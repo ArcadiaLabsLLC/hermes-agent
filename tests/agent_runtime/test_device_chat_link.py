@@ -114,8 +114,14 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
 
     assert "hello phone" in json.dumps(events) and "hello phone" in json.dumps(opened["messages"])
     assert {"tool.start", "tool.complete"} <= {event["type"] for event in replayed["events"]}
-    # The chunks go as the model writes them, as this serve's own do; everything that holds the whole reply is masked.
-    events, replayed["events"] = ([event for event in told if event["type"] != "message.delta"]
+    told = [event["payload"] for event in events if event["type"] == "session.info"]
+    assert ["look"] in [[row["text"] for row in info.get("pending", ())] for info in told]
+    assert any(event["type"] == PLUGIN + "spoken_sentence" and event["payload"]["final"] for event in events)
+    assert {True, False} <= {info.get("running") for info in told} and told[-1]["execution_generation"]
+    # The chunks and the spoken sentences go as the model writes them, as this serve's own do; everything that holds
+    # the whole reply is masked.
+    parts = {"message.delta", PLUGIN + "spoken_sentence"}
+    events, replayed["events"] = ([event for event in told if event["type"] not in parts]
                                   for told in (events, replayed["events"]))
     shown = json.dumps([events, picture, opened, replayed])
     # MUTATION: mask by ``redacted_chat_text`` alone and the password is in the finished reply and the opened chat.

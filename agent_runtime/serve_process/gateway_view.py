@@ -27,7 +27,7 @@ DEVICE_EVENTS = frozenset({
     "session.info", "session.replay_gap", "session.title", "session.updated", "session.usage", "status.update",
     "subagent.complete",
     "thinking.delta", "todo.updated", "tool.complete", "tool.generating", "tool.progress", "tool.start",
-    PLUGIN + "retry_wait", PLUGIN + "tool.extra", PLUGIN + "turn.facts",
+    PLUGIN + "retry_wait", PLUGIN + "spoken_sentence", PLUGIN + "tool.extra", PLUGIN + "turn.facts",
 })
 
 #: Of a tool event, beside its arguments and output. A diff, a preview or a label carries the file's own text.
@@ -257,10 +257,13 @@ def _output(name: Any, raw: Any) -> str:
 #: How each event's payload is shown; one not here goes as it is, without :data:`_NEVER`.
 _SHOWN = {
     **dict.fromkeys(("tool.start", "tool.complete"), _tool),
-    **dict.fromkeys(("message.complete", "message.interim", "reasoning.available"), _masked),
+    **dict.fromkeys((
+        "message.complete", "message.interim", "reasoning.available", PLUGIN + "spoken_sentence"), _masked),
     **dict.fromkeys(("approval.request", "clarify.request"), lambda payload: _masked(_only(payload, _ASKED))),
     "message.start": _said,
-    "session.info": lambda payload: _only(payload, _INFO),
+    # The queue, and whether a turn runs, come in this event alone.
+    # MUTATION: show the model's facts only and test_a_device_chats_and_reads_no_more_than_today sees no queue.
+    "session.info": lambda payload: _only(payload, _INFO | _UPDATED),
     "session.updated": lambda payload: _only(payload, _UPDATED),
     "subagent.complete": lambda payload: _masked(_only(payload, _HELPER)),
     "tool.progress": _progress,
