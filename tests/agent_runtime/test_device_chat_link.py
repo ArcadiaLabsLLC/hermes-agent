@@ -218,6 +218,29 @@ def test_a_device_sends_a_file_picks_a_model_and_takes_a_message_back(persona_tu
     assert "forget this" not in asked() and "my notes.txt" in asked()
 
 
+@pytest.mark.timeout(180)  # a real gateway start
+def test_a_device_is_asked_about_a_costly_model_and_its_yes_picks_it(persona_turns, seat):  # noqa: F811
+    phone = _Link(persona_turns[0], MINE)
+    chat, second = phone.chat(seat), phone.chat(seat)
+
+    def pick(session_id, **confirm):
+        now = phone.ask("session.resume", session_id=session_id)
+        return phone.ask("session.mutate", session_id=session_id, operation="model", request_id=uuid.uuid4().hex,
+                        payload={"model": "openai/gpt-5.5-pro", **confirm}, expected_revision=now["revision"],
+                        expected_generation=now["execution_generation"])
+
+    def model_of(session_id):
+        return phone.ask("model.options", session_id=session_id)["model"]
+
+    asked, before = pick(chat), model_of(chat)
+    assert asked["status"] == "confirmation_required" and asked["target_model"] == "openai/gpt-5.5-pro"
+    assert "EXPENSIVE MODEL WARNING" in asked["confirm_message"]
+    assert pick(second, confirm=asked["confirm"])["status"] == "confirmation_required"  # another chat's yes is not its
+    assert model_of(chat) == model_of(second) == before != asked["target_model"]
+    picked = pick(chat, confirm=asked["confirm"])
+    assert picked["model"] == model_of(chat) == asked["target_model"] and "confirm" not in picked
+
+
 @pytest.mark.timeout(120)
 def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkeypatch):  # noqa: F811
     from hermes_cli.profiles import create_profile
