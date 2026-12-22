@@ -55,3 +55,21 @@ def test_a_picture_a_device_only_typed_is_not_its_to_fetch(kind, kept, monkeypat
         {"turn_request_id": "k", "persona_id": "neko", "message": f"look\nMEDIA:{PICTURE}"},
         verb="runtime.chat.message", spawn=None, caller=kind and RpcCaller(kind=kind))
     assert _declared(sent[0]) == ({PICTURE} if kept else set())
+
+
+def test_a_queued_turns_text_declares_no_picture(monkeypatch):
+    """The old engine's one start for a Work row, a schedule and a platform message."""
+    from agent_runtime.chat_turn.engine import queue_turn as queued
+
+    class Taken(Exception):
+        pass
+
+    def taken(*args):
+        raise Taken(args[4])
+
+    monkeypatch.setattr(queued, "_ended", lambda *_a: False)
+    monkeypatch.setattr(queued.send_queue, "find", lambda *_a: None)
+    monkeypatch.setattr(queued, "turn_args", taken)
+    with pytest.raises(Taken) as sent:
+        queued.queue_turn("neko", "i", "root", "c", f"look\nMEDIA:{PICTURE}", requested_by="t", origin={})
+    assert _declared(str(sent.value)) == set()

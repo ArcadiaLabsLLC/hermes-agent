@@ -1,7 +1,8 @@
 """The saved chats' messages that declare media, newest first, read from every chat store: the media scope's source.
 
 A user row is read as its chat shows it (``chat_media.shown_message`` turns what either engine stored for a picture
-into ``MEDIA:`` lines); an agent row as stored. Never raises: a head that cannot be read adds nothing.
+into ``MEDIA:`` lines); an agent row as stored. A row of a kind (a notice, a steer) and a summary are nobody's message
+and declare nothing. Never raises: a head that cannot be read adds nothing.
 """
 
 from __future__ import annotations
@@ -20,7 +21,9 @@ __all__ = ["chat_media_messages"]
 _MARKS = (*DECLARATION_ADMITS, "[Image attached", "@image:")
 _SQL = (
     "SELECT m.timestamp, m.id, m.session_id, m.role, m.content FROM messages m JOIN sessions s ON s.id = m.session_id "
-    f"WHERE {agent_chat_sql('s', continuations=True)} AND m.role IN ('user', 'assistant') AND ("
+    f"WHERE {agent_chat_sql('s', continuations=True)} AND m.role IN ('user', 'assistant') "
+    # MUTATION: drop these and a notice's row, or a steer somebody else wrote, declares the picture its text names.
+    "AND (m.role = 'assistant' OR m.display_kind IS NULL) AND COALESCE(m._compressed_summary, 0) = 0 AND ("
     + " OR ".join("instr(m.content, ?) > 0" for _ in _MARKS)
     + ") ORDER BY m.timestamp DESC, m.id DESC LIMIT ?"
 )

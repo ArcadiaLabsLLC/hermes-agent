@@ -58,8 +58,11 @@ def queue_turn(persona_id: str, persona_instance_id: str, root: str, cmid: str, 
     working directory (``run_workdir``, on top of the agent's ladder)."""
 
     from agent_runtime.chat_turn.engine.mission_chat_workdir import RUN_WORKDIR_ARG
+    from agent_runtime.chat_media import unmarked
     from agent_runtime.chat_turn.engine.send_runner_wake import wake_queued_send_runner
 
+    # MUTATION: queue it as it came and a platform message's MEDIA: line makes any picture here one of the chat's.
+    message = unmarked(message)  # a row's, a schedule's or a platform's text: nobody types here
     if send_queue.find(root, cmid) is None and _ended(root, cmid):
         return Queued(f"{root}/{cmid}", "", 0, True)
     turn = turn_args(persona_id, persona_instance_id, root, cmid, message, requested_by)
