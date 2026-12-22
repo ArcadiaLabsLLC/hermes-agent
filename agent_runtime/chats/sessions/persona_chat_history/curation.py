@@ -11,9 +11,6 @@ memo (``curation_memo``).
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import transcript_rows
-from persistence.conversation.messages import TranscriptRead, TranscriptView
-
 import base64
 import hashlib
 import json
@@ -22,6 +19,7 @@ from typing import Any, Mapping
 
 from agent_runtime.chat_turn import CHECKPOINT_TRIGGER_TIMER, CHECKPOINT_TRIGGER_TOOL_GATE
 from agent_runtime.vocabulary import safe_assignment_text
+from agent_runtime.chats.sessions.persona_chat_history.thread_reader import stored_messages
 from agent_runtime.chats.sessions.persona_chat_history.curation_memo import _CURATION_MEMO, _curation_memo_key
 from agent_runtime.chats.sessions.persona_chat_history.curation_state import CurationState
 from agent_runtime.chats.sessions.persona_chat_history.role_curators import ROLE_CURATORS
@@ -52,9 +50,7 @@ def _safe_curated_messages(
 ) -> tuple[list[dict[str, Any]], str, dict[str, Any] | None]:
     """Return every redaction-safe operator-facing row for one logical chat.
 
-    Snapshot callers continue to take a bounded tail through
-    :func:`_safe_recent_messages`; the on-demand authority pages this complete
-    ordered list with opaque cursors.
+    The history page reads this complete ordered list with opaque cursors.
 
     Third element: ``None`` when the transcript was READ, otherwise a typed
     ``{"error_kind", "detail"}`` block naming why it was not. It is the only
@@ -73,7 +69,7 @@ def _safe_curated_messages(
             },
         )
     try:
-        raw_messages = _read_raw_messages(session_db, session_id)
+        raw_messages = stored_messages(session_db, session_id)
         try:
             memo_key = _curation_memo_key(session_db, session_id, raw_messages, preview=preview)
         except Exception:  # a key that cannot be read is no memo, never a failed transcript read
@@ -157,29 +153,6 @@ def _typed_iteration_limit_nudge(
     if record.get("budget_trigger") in _CHECKPOINT_TRIGGERS:
         return {**raw, "display_kind": "hidden"}
     return {**raw, "display_kind": PERSONA_RUNTIME_NOTICE_KIND, "display_metadata": dict(_ITERATION_LIMIT_NOTICE)}
-
-
-def _read_raw_messages(session_db: Any, session_id: str) -> Any:
-    """The chat's persisted rows across its native compression lineage (raises on a failed read)."""
-
-    from agent_runtime.chat_media import shown_message
-    from agent_runtime.chats.sessions.chat_session_policy import is_canonical_session_persistence
-    from agent_runtime.upstream_doors import session_store
-
-    try:
-        native_tip = session_store(session_db).lineage.resolve_resume_target(session_id)
-    except Exception:
-        native_tip = session_id
-    if is_canonical_session_persistence(session_db):
-        # Display history includes archived compression rows and exact stored
-        # bodies. Model replay deliberately omits/normalizes those records.
-        rows = transcript_rows(
-            session_db, native_tip, TranscriptRead(view=TranscriptView.DISPLAY, include_lineage=True)
-        )
-    else:
-        rows = transcript_rows(session_db, session_id)
-    # MUTATION: return ``rows`` and a chat's history and its search show an attached file's text and path.
-    return [shown_message(row) for row in rows]
 
 
 def _history_revision(

@@ -13,7 +13,7 @@ from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chat_views.history_messages import _conversation_history_message
-from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
+from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
 from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
 
 SESSION = "s-retry"

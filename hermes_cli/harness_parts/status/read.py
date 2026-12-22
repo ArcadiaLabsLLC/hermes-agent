@@ -101,7 +101,7 @@ def _build_status_in_runtime_scope(agent_store: AgentStore | None = None, event_
     data["persona_chat_history"] = persona_chat_history_summary(
         persona_instances=instances,
         session_db=session_db,
-        message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
+        transcript=False,
     )
     data["persona_chat_trace"] = persona_chat_trace_summary(
         persona_instances=instances,

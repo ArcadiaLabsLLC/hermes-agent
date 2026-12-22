@@ -218,7 +218,7 @@ def _session_rows(instance_ids: frozenset[str], limit: int, reader: Any) -> list
     rows = persona_chat_history_summary(
         persona_instances=PersonaInstanceStore().list_all(),
         limit=limit,
-        message_tail=1,
+        transcript=False,
         only_instance_ids=instance_ids,
         reader=reader,
     )

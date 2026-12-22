@@ -3,7 +3,7 @@
 from agent_runtime.upstream_doors import transcript_rows
 import pytest
 
-from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
+from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
 from agent_runtime.vocabulary import render_runtime_context_envelope, render_skill_preload_envelope
 from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
 

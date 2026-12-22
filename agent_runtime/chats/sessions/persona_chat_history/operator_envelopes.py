@@ -4,7 +4,6 @@ import functools
 import re
 from typing import Any
 
-from agent_runtime.chat_turn import is_stored_operator_image_path, with_media_lines
 from agent_runtime.vocabulary import extract_runtime_context_envelope, extract_skill_preload_envelope
 
 __layer__ = "policy"
@@ -16,24 +15,6 @@ _NATIVE_MEDIA_TAIL = re.compile(
     r'(?P<notes>(?:\r?\n+(?:\[Image attached(?: at)?: [^\r\n]+\]|MEDIA:[^\r\n]+))+)'
     r'(?P<slots>(?:\r?\n+\[screenshot(?: detail=(?:low|high|auto))?\])*)\s*\Z'
 )
-
-
-def _operator_media_tail(tail: re.Match[str]) -> str:
-    """Project a stored upload in the same format as the live mirror."""
-    slots = tail["slots"]
-    if not slots:
-        return tail[0]
-    from agent.image_routing import split_image_notes
-
-    notes = tail["notes"].replace("\r\n", "\n")
-    preceding, paths = split_image_notes(notes)
-    if (
-        not paths
-        or len(paths) != sum(bool(line) for line in slots.splitlines())
-        or not all(is_stored_operator_image_path(path) for path in paths)
-    ):
-        return tail[0]
-    return with_media_lines(preceding, paths)
 
 
 def strip_operator_envelopes(content: Any, *, include_media: bool = True) -> tuple[str, Any, Any]:
@@ -55,5 +36,5 @@ def _stripped(text: str, include_media: bool) -> tuple[str, Any, Any]:
     composed = text[:tail.start()] if tail else text
     composed, runtime_context = extract_runtime_context_envelope(composed)
     composed, skill_preload = extract_skill_preload_envelope(composed)
-    media = _operator_media_tail(tail) if tail and include_media else ""
+    media = tail[0] if tail and include_media else ""
     return composed + media, runtime_context, skill_preload

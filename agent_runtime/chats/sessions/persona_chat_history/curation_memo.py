@@ -26,7 +26,7 @@ __all__ = [
 # build. The memo keeps one chat's curated answer under a digest of EVERYTHING the curation
 # reads, so a chat whose rows, journal or settings moved by one byte is curated afresh:
 #
-# * the stored rows exactly as ``_read_raw_messages`` returned them (read on every call — the
+# * the stored rows exactly as ``stored_messages`` returned them (read on every call — the
 #   key is never a counter or a timestamp that could miss an in-place rewrite);
 # * the turn journal's file bytes for the chat AND for every ``history_source_session`` it
 #   inherits records from, which hold each turn's state and its live ``elements`` (a turn in

@@ -219,7 +219,7 @@ def bind_turn_instance(*, chain_in, turn_chain, instance_id) -> RelayDecision:
 #
 # The sender identity rides the row's ``finish_reason`` column — the same
 # typed-marker-in-``finish_reason`` precedent the pre_trace_ack ack rows use
-# (see persona_chat_history._safe_recent_messages) — so no SessionDB schema
+# (see persona_chat_history.role_curators) — so no SessionDB schema
 # change is needed and operator/CLI sends (``finish_reason`` stays None) keep
 # byte-identical persistence. This module is the SINGLE build/parse authority
 # for the marker: no second parse site exists anywhere else in the codebase.

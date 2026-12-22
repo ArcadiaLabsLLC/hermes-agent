@@ -92,7 +92,7 @@ def test_the_indexed_read_is_actually_taken(tmp_path, monkeypatch):
     """Without this, parity could hold because both sides took the full read."""
     db = open_test_store(tmp_path / "state.db")
     _lineage(db)
-    monkeypatch.setattr("agent_runtime.chats.sessions.persona_chat_history.curation._read_raw_messages",
+    monkeypatch.setattr("agent_runtime.chats.sessions.persona_chat_history.thread_reader.stored_messages",
                         lambda *a, **k: pytest.fail("full read taken for a plain tool id"))
     assert _outcome(db, "tip", "call-a", "tool_result")[0] == "text"
     assert _outcome(db, "tip", "call-a", "tool_input")[0] == "text"
