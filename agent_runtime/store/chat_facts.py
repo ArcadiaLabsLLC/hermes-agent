@@ -30,6 +30,7 @@ __layer__ = "models"
 __all__ = [
     "CHAT_ROOT_SEND_QUEUE_DIRNAME",
     "CHAT_TURN_RESERVATIONS_DIRNAME",
+    "MISSION_CHAT_STEER_DIRNAME",
     "RUNNING_ROOM_PHASE",
     "TURN_JOURNAL_DIRNAME",
     "instances_in_turn",
@@ -43,6 +44,8 @@ __all__ = [
 
 TURN_JOURNAL_DIRNAME = "mission_chat_turns"
 CHAT_ROOT_SEND_QUEUE_DIRNAME = "chat_root_send_queue"
+#: The words added to a running turn that its engine had taken and not yet given to the model.
+MISSION_CHAT_STEER_DIRNAME = "mission_chat_steer"
 #: The chat lane's ACCEPT receipts. Named so the core cache's exclusion sets import them
 #: (RT-CORE-CACHE-INPUT-FAMILIES): rewritten on every turn and read by no projection section.
 CHAT_TURN_RESERVATIONS_DIRNAME = "chat_turn_reservations"

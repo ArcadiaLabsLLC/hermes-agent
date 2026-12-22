@@ -110,6 +110,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_turn_reservation_lock": "agent_runtime.store.locks",
     "CHAT_ROOT_SEND_QUEUE_DIRNAME": "agent_runtime.store.chat_facts",
     "CHAT_TURN_RESERVATIONS_DIRNAME": "agent_runtime.store.chat_facts",
+    "MISSION_CHAT_STEER_DIRNAME": "agent_runtime.store.chat_facts",
     "RUNNING_ROOM_PHASE": "agent_runtime.store.chat_facts",
     "OwnerChat": "agent_runtime.store.session_owner",
     "OwnerWork": "agent_runtime.store.session_owner",

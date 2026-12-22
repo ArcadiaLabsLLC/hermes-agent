@@ -34,9 +34,11 @@ def _requeue_dead_turn_steers() -> None:
     The steer directory is listed first, so a boot with no ledger imports nothing of the chat lane."""
 
     from agent_runtime.chat_turn import roots_owing_steers
-    from agent_runtime.install_roots import roots
+    from agent_runtime.install_roots import roots, session_owner_chats
 
-    if roots_owing_steers(runtime_root=roots.store_root()):
+    # MUTATION: drop the switch here and test_the_switch_leaves_a_dead_turns_steer_on_disk loses it: it is taken off
+    # its file for a queue that refuses it. The person is shown it instead (``chats.sessions.waited_messages``).
+    if not session_owner_chats() and roots_owing_steers(runtime_root=roots.store_root()):
         from agent_runtime.chat_turn import requeue_dead_turn_steers
 
         requeue_dead_turn_steers()
