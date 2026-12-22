@@ -6,6 +6,7 @@ Separate because it is the package's one SessionDB reader for session rows
 
 from __future__ import annotations
 
+from agent_runtime.chat_media import outward_preview
 from agent_runtime.upstream_doors import conversation_messages, session_record_row
 from persistence.conversation.messages import ConversationRequest
 
@@ -138,7 +139,7 @@ def chat_history_row(
     title_fallback = "Untitled persona chat" if raw_title else _fallback_title(raw, persona_id=persona_id)
     title, title_status = _safe_display_text(raw.get("title"), fallback=title_fallback, limit=120)
     preview, preview_status = _safe_display_text(
-        raw.get("preview"),
+        outward_preview(raw.get("preview")),
         fallback="No messages yet.",
         redacted_fallback="Preview hidden by redaction boundary",
         limit=180,
@@ -520,7 +521,7 @@ def _persona_token_from_chat_session_tail(value: str) -> str | None:
 
 
 def _fallback_title(raw: dict[str, Any], *, persona_id: str) -> str:
-    preview, status = _safe_display_text(raw.get("preview"), fallback="", limit=80)
+    preview, status = _safe_display_text(outward_preview(raw.get("preview")), fallback="", limit=80)
     if status == "safe" and preview and not any(marker in preview for marker in INTERNAL_SCAFFOLDING_MARKERS):
         return preview
     label = persona_id.replace("_", " ").strip().title() if persona_id else "Persona"

@@ -256,6 +256,7 @@ def _door(turn, agent):
     from agent_runtime.chat_turn.engine.profile_runner.mcp_lane import _steer_mcp_admission_notice
     from agent_runtime.chat_turn.engine.profile_runner.runner import _normalize_result
     from agent_runtime.chat_turn.engine.submission_lends import LendUnread
+    from agent_runtime.chat_media import split_attached_block
     from agent_runtime.vocabulary import positive_float
 
     original, request = agent.run_conversation, turn.request
@@ -265,12 +266,18 @@ def _door(turn, agent):
     def run_conversation(user_message=None, **kwargs):
         if gateway.get("inside"):  # the policy's own call: the gateway's arguments plus the persona's system message
             return original(gateway["message"], **{**gateway["kwargs"], "system_message": request.system_message})
+        # An attached file's text goes the same way as the tail below: a row would hand it to every search and reader.
+        # MUTATION: keep it in the message and test_submission_lends' attached file is in the store.
+        user_message, block = _without_attached_text(user_message, split_attached_block)
+        if kwargs.get("persist_user_message") is not None:
+            kwargs["persist_user_message"] = _without_attached_text(kwargs["persist_user_message"], split_attached_block)[0]
+        added = "\n\n".join(text for text in (block, turn.tail.strip()) if text)
         gateway.update(message=user_message, kwargs=kwargs, inside=True)
         callbacks = {}
         try:
             turn.agent = agent
             # The policy's per-turn tail (skill preload, HUD, what Eternia lent): in the turn's requests, never stored.
-            agent._turn_added_text, agent._turn_added_text_sent = turn.tail.strip(), False
+            agent._turn_added_text, agent._turn_added_text_sent = added, False
             bind_turn_rules(turn, agent)
             bind_chat_root(turn)
             if request.scoped_skill_index:
@@ -280,7 +287,7 @@ def _door(turn, agent):
             callbacks = _heard(turn, agent)
             wall, cleanup = positive_float(request.max_wall_seconds), _notify_agent_ready(request, agent)
             raw = (converse_unbounded(turn, cleanup) if wall is None else converse_under_wall(turn, wall, cleanup))[0]
-            if turn.tail and raw.get("api_calls") and not agent._turn_added_text_sent:
+            if added and raw.get("api_calls") and not agent._turn_added_text_sent:
                 raise LendUnread("What was added to this message did not reach the model.")
             result = _normalize_result(raw, agent=agent)
             _emit_budget_pressure_warning(result, request)
@@ -294,6 +301,17 @@ def _door(turn, agent):
 
     with _swapped(agent, "run_conversation", run_conversation):
         yield
+
+
+def _without_attached_text(message, split):
+    """``(message, the text upstream attached under it)``, for a string or a message with pictures (its first part)."""
+
+    if isinstance(message, str):
+        return split(message)
+    if isinstance(message, list) and message and isinstance(message[0], dict) and isinstance(message[0].get("text"), str):
+        kept, block = split(message[0]["text"])
+        return [{**message[0], "text": kept}, *message[1:]], block
+    return message, ""
 
 
 def _run_record(submission_id, refusal):

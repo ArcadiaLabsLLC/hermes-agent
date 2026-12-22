@@ -11,6 +11,7 @@ modules here import one another, never this door. Its modules, lowest first:
 - ``artifacts``: a local artifact, a paired install's artifact, a refusal, and a scope of them.
 - ``declarations``: which ``MEDIA:`` / ``FILE:`` lines in a message body declare a file.
 - ``digests``: the per-file digest memo, keyed on the stat triple (the process's one memo).
+- ``stored_marks``: what upstream writes into a stored message for its attachments, taken back out.
 - ``mint``: one declared path to an artifact, and the handles one reply mints.
 
 Why a handle and never a path, and the image and size bounds, are argued once in
@@ -42,6 +43,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OPERATOR_FILE_EXTENSIONS": "agent_runtime.chat_media.grammar",
     "OPERATOR_FILE_TYPES": "agent_runtime.chat_media.grammar",
     "OPERATOR_FILES_DIRNAME": "agent_runtime.chat_media.grammar",
+    "outward_preview": "agent_runtime.chat_media.stored_marks",
+    "outward_text": "agent_runtime.chat_media.stored_marks",
     "parse_media_declaration": "agent_runtime.chat_media.declarations",
     "REASON_ARTIFACT_TOO_LARGE": "agent_runtime.chat_media.grammar",
     "REASON_ARTIFACT_UNREADABLE": "agent_runtime.chat_media.grammar",
@@ -49,6 +52,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REASON_HANDLE_INVALID": "agent_runtime.chat_media.grammar",
     "REASON_UNKNOWN_HANDLE": "agent_runtime.chat_media.grammar",
     "RemoteMediaArtifact": "agent_runtime.chat_media.artifacts",
+    "shown_message": "agent_runtime.chat_media.stored_marks",
+    "split_attached_block": "agent_runtime.chat_media.stored_marks",
+    "typed_and_attached": "agent_runtime.chat_media.stored_marks",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

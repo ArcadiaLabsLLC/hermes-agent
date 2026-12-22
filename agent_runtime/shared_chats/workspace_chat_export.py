@@ -224,19 +224,21 @@ ATTACHMENT_PREFIX = "ATTACHMENT:"
 ATTACHMENT_UNAVAILABLE = "ATTACHMENT:unavailable"
 
 
-def shared_attachments(content: Any) -> tuple[str, list[dict[str, Any]]]:
-    """``(content with every attachment declaration replaced by its handle marker, attachments)``.
+def shared_attachments(content: Any, *, typed: bool = False) -> tuple[str, list[dict[str, Any]]]:
+    """``(content with every attachment declaration replaced by its handle marker, attachments)``. ``typed``: a
+    person's own message, which upstream's session authority also stores its marks in (``typed_and_attached``).
 
     ``attachments`` is ``[{handle, media_type, size_bytes}]`` in declaration order, or
     ``{handle: None, status: "unavailable"}`` for one this disk cannot back. Prose that only mentions
     ``MEDIA:`` (not absolute, not an admitted file) is not a declaration and passes unchanged.
     """
 
-    from agent_runtime.chat_media import mint_reply_media, parse_media_declaration
+    from agent_runtime.chat_media import artifact_for, mint_reply_media, parse_media_declaration, typed_and_attached
 
-    text = content if isinstance(content, str) else str(content)
     out_lines: list[str] = []
     attachments: list[dict[str, Any]] = []
+    # MUTATION: read ``content`` as it is stored and a shared chat publishes local paths and attached files' text.
+    text, stored = typed_and_attached(content) if typed else (content if isinstance(content, str) else str(content), [])
     for line in text.split("\n"):
         reference = parse_media_declaration(line)
         if reference is None:
@@ -251,6 +253,11 @@ def shared_attachments(content: Any) -> tuple[str, list[dict[str, Any]]]:
         else:
             attachments.append({"handle": None, "status": "unavailable"})
             out_lines.append(ATTACHMENT_UNAVAILABLE)
+    for item in stored:
+        artifact = artifact_for(item.path)
+        attachments.append({"handle": artifact.handle, "media_type": artifact.media_type,
+                            "size_bytes": artifact.size_bytes} if artifact else {"handle": None, "status": "unavailable"})
+        out_lines.append(ATTACHMENT_PREFIX + artifact.handle if artifact else ATTACHMENT_UNAVAILABLE)
     return "\n".join(out_lines), attachments
 
 
@@ -272,7 +279,7 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
         if not uid or int(message.get("id") or 0) <= last_id or uid in seen:
             continue
         seq += 1
-        content, attachments = shared_attachments(message.get("content") or "")
+        content, attachments = shared_attachments(message.get("content") or "", typed=message.get("role") == "user")
         line = {"turn_uid": uid, "seq": seq, "role": message.get("role"), "ts": message.get("timestamp"),
                 "content": scrub_secret_values(content), "parent_turn_uid": parent,
                 "author": author, "address": address}
@@ -353,9 +360,11 @@ def export_session(home: ChatHome | str, session_id: str, session_db: Any, *,
     body = "".join(json.dumps(line, sort_keys=True, ensure_ascii=False) + "\n" for line in lines)
     payload: dict[str, Any] = {"appends": {f"{roots.safe_path_token(session_id)}/{writer_file_name()}": body}}
     if not cursor.get("chat_written"):
+        from agent_runtime.chat_media import outward_preview
+
         session = session_record_row(session_db, session_id) or {}
         payload["files"] = {f"{roots.safe_path_token(session_id)}/chat.json": json.dumps({
-            "format": EXPORT_FORMAT, "session_id": session_id, "title": session.get("title"),
+            "format": EXPORT_FORMAT, "session_id": session_id, "title": outward_preview(session.get("title")) or None,
             "persona_instance_id": lines[0]["author"].get("persona_instance_id"),
             "mission_chat_root_id": session_id, "first_turn_at": lines[0]["ts"]}, indent=2, sort_keys=True) + "\n"}
     receipt = _publish_chat_turns(home, session_id, f"chat.{roots.safe_path_token(session_id)}.{lines[-1]['turn_uid']}",

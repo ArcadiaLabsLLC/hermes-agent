@@ -162,8 +162,8 @@ def _typed_iteration_limit_nudge(
 def _read_raw_messages(session_db: Any, session_id: str) -> Any:
     """The chat's persisted rows across its native compression lineage (raises on a failed read)."""
 
+    from agent_runtime.chat_media import shown_message
     from agent_runtime.chats.sessions.chat_session_policy import is_canonical_session_persistence
-
     from agent_runtime.upstream_doors import session_store
 
     try:
@@ -173,10 +173,13 @@ def _read_raw_messages(session_db: Any, session_id: str) -> Any:
     if is_canonical_session_persistence(session_db):
         # Display history includes archived compression rows and exact stored
         # bodies. Model replay deliberately omits/normalizes those records.
-        return transcript_rows(
+        rows = transcript_rows(
             session_db, native_tip, TranscriptRead(view=TranscriptView.DISPLAY, include_lineage=True)
         )
-    return transcript_rows(session_db, session_id)
+    else:
+        rows = transcript_rows(session_db, session_id)
+    # MUTATION: return ``rows`` and a chat's history and its search show an attached file's text and path.
+    return [shown_message(row) for row in rows]
 
 
 def _history_revision(

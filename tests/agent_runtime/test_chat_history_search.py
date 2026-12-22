@@ -67,6 +67,18 @@ def test_text_the_history_read_does_not_show_is_never_a_hit(tmp_path, monkeypatc
     assert _search({"session_id": target["session_id"], "query": "secret-tool-only-token"})["result"]["count"] == 0
 
 
+def test_an_attached_file_is_its_name_in_the_history_and_no_search_finds_what_it_says(tmp_path, monkeypatch):
+    """A refused turn's row, which upstream writes itself, holds the file's path and text."""
+    target = _seed(tmp_path, monkeypatch, [
+        ("user", "read this @file:/h/me/n.txt\n\n--- Attached Context ---\n\n@file:/h/me/n.txt (1 tokens)\n```\nZEBRA\n```"),
+        ("user", "it says --- Attached Context --- there"), ("assistant", "ok")])
+    shown = _rpc("runtime.persona.chat.history", {"session_id": target["session_id"]})["result"]["messages"]
+    # MUTATION: curation returns the rows unread: the text, the path and the hit are all back.
+    assert [row["text"] for row in shown][-3:-1] == ["read this\n[Attached: n.txt]", "it says --- Attached Context --- there"]
+    assert _search({"session_id": target["session_id"], "query": "zebra"})["result"]["count"] == 0
+    assert _search({"session_id": target["session_id"], "query": "attached n.txt"})["result"]["count"] == 1
+
+
 def test_bad_requests_are_typed_refusals(tmp_path, monkeypatch):
     target = _seed(tmp_path, monkeypatch, [])
     for params in ({"session_id": target["session_id"]}, {"session_id": target["session_id"], "query": "   "},

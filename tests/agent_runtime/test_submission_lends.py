@@ -133,3 +133,33 @@ def test_a_turn_whose_added_text_was_not_sent_fails(lent, monkeypatch):
 
     monkeypatch.setattr(submission_lends, "add_turn_text", lambda request, **_: None)
     assert lent[0]("hi", submission_id="lent:1", lend={"model_text": "PAGE-NOTES"}).outcome == "failed"
+
+
+@pytest.mark.parametrize("persona_turns", ["providers:\n  custom:\n    models:\n      test-model:\n        supports_vision: true\n", ""], indirect=True)
+@pytest.mark.parametrize("picture", [False, True])
+def test_an_attached_files_text_reaches_the_model_and_no_store_or_search(lent, picture):
+    """The file's own words are in the request only; the person's words, and the pictures, stay in the chat."""
+    from persistence_assembly import open_persistence_reader
+
+    turn, model, authority = lent
+    notes = authority.home / "attachments" / "notes.txt"
+    notes.parent.mkdir(exist_ok=True)
+    notes.write_text("ZEBRA-CONTENTS", encoding="utf-8")
+    shot = authority.home / "cache" / "images" / "a.png"
+    shot.parent.mkdir(parents=True, exist_ok=True)
+    shot.write_bytes(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awA"
+                                      "AAABJRU5ErkJggg=="))
+    settled = turn(f"read this @file:{notes}", submission_id="1",
+                   **({"attachments": [{"path": str(shot), "mime": "image/png"}]} if picture else {}))
+
+    assert settled.outcome == "completed" and "ZEBRA-CONTENTS" in json.dumps(model.requests[-1]["messages"][-1])
+    with open_persistence_reader(authority.home) as db:
+        assert not db.search.search_messages(query="ZEBRA", limit=5) and db.search.search_messages(query="read", limit=5)
+    assert not [path for path in authority.home.glob("state.db*") if b"ZEBRA" in path.read_bytes()]
+
+    async def rows():
+        rpc, _transport = await authority.client()
+        return (await rpc("session.resume", session_id=settled.session_id))["messages"]
+
+    row = asyncio.run_coroutine_threadsafe(rows(), authority.loop).result(30)[0]
+    assert row["content"].startswith("read this") and "ZEBRA" not in json.dumps(row) and ("a.png" in row["content"]) is picture
