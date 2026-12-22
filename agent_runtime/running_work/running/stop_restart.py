@@ -3,9 +3,10 @@ guard) and ``stop_running``."""
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
-from agent_runtime.running_work.running.cancel import cancel_work
+from agent_runtime.running_work.running.cancel import cancel_work, ended_on_the_owner
 from agent_runtime.running_work.running.surface import find_work_row
 from agent_runtime.vocabulary import parse_iso_utc
 
@@ -55,11 +56,15 @@ def _refused(code: str, work_id: str, row: dict[str, Any] | None) -> dict[str, A
     return {"status": "refused", "code": code, "work_id": work_id, "started_at": (row or {}).get("started_at")}
 
 
-def stop_running(work_id: str, *, issued_at: str = "", reason: str = "operator_cancel") -> dict[str, Any]:
+def stop_running(work_id: str, *, issued_at: str = "", reason: str = "operator_cancel",
+                 sees: Callable[[dict[str, Any]], bool] | None = None) -> dict[str, Any]:
     """Stop what ``work_id`` names now (``runtime.work.cancel``): :func:`cancel_work`'s answer, or ``status:
-    refused`` with the :func:`target_work_row` ``code``, ``work_id`` and the row's ``started_at``."""
+    refused`` with the :func:`target_work_row` ``code``, ``work_id`` and the row's ``started_at``. ``sees``: a paired
+    account's rule (``build_running_work``)."""
 
     row, refused = target_work_row(work_id, issued_at)
+    if refused == TARGET_NOT_FOUND and (over := ended_on_the_owner(work_id, sees)) is not None:
+        return over
     if refused:
         return _refused(refused, work_id, row)
     return cancel_work(row["work_id"], reason=reason)

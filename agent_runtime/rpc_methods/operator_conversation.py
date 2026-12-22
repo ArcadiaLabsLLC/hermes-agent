@@ -49,10 +49,12 @@ def stop(rid, params: dict, context: RpcContext | None = None) -> dict:
     if context is None or context.interrupt_operator is None:
         return err(rid, 4090, "Stop is unavailable on this connection.", {"reason": "control_unavailable"})
     validate_operator_conversation(params)
-    from agent_runtime.running_work import cancel_turn_dispatches
+    from agent_runtime.running_work import cancel_turn_dispatches, ran_on_the_owner, stop_on_the_owner
 
-    return ok(rid, stop_operator_execution(params["session_id"], params.get("turn_request_id"),
-                                           cancel_dispatches=cancel_turn_dispatches))
+    session, turn = params["session_id"], str(params.get("turn_request_id") or "").strip()
+    return ok(rid, stop_operator_execution(
+        session, params.get("turn_request_id"), cancel_dispatches=cancel_turn_dispatches,
+        on_owner=lambda: stop_on_the_owner(session, turn), ended_on_owner=lambda: session in ran_on_the_owner(turn)))
 
 
 @method("runtime.operator.conversation.status", tier=TIER_CONSOLE)

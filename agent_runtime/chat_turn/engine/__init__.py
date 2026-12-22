@@ -6,6 +6,8 @@ budgets it, and pushes when it settles. Its modules:
 - ``first_turn_warmup``: Pay a chat actor's first-turn-only costs on the prewarm thread.
 - ``idle_turn_keeper``: h-idle-turn: the first turn after an idle pause reads warm memos and rides a warm socket
   (2026-10-07).
+- ``owner_calls``: One tool call of a turn the session owner runs, asked by the serve: what it shows, its Stop and
+  "Send to background".
 - ``persona_prewarm_hook``: The persona prewarm a send asks for, installed by the serve at start-up so the engine
   never imports the warmup.
 - ``prewarmed_system_prompt``: The system prompt a chat-actor prewarm builds, and the first turn that adopts it.

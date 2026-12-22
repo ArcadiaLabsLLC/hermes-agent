@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from agent_runtime.providers import ACTIVE_MODEL_ROUTE, MODEL_ROUTE
 from typing import Any
 from agent_runtime.vocabulary import parse_iso_utc
@@ -133,16 +135,18 @@ class ChatTurnLane(LanePass):
         """The turns the session owner runs, in no journal of ours; whether it answered. A chat the journal says is
         running has its row already."""
 
+        from agent_runtime.running_work.running.owner_calls import live_on_the_owner
         from agent_runtime.running_work.running.owner_running import owner_turns
 
         turns, answered = owner_turns()
         told = {row["owner"]["session_id"] for row in self.rows if not row.get("finished_at")}
+        turns = [turn for turn in turns if not turn.session_id or turn.session_id not in told]
+        live = live_on_the_owner(turns)
         for turn in turns:
-            if not turn.session_id or turn.session_id not in told:
-                self.owner_row(turn)
+            self.owner_row(turn, *live.get(turn.admission_id, ()))
         return answered
 
-    def owner_row(self, turn: Any) -> None:
+    def owner_row(self, turn: Any, live: Any = None, promotable: frozenset[str] = frozenset()) -> None:
         self.consider()
         self.lane, chat = LANE_LIVE, turn.chat
         self.rows.append(work_row(
@@ -166,6 +170,12 @@ class ChatTurnLane(LanePass):
                    **({MODEL_ROUTE: turn.route} if turn.route else {}),
                    "steerable": bool(turn.admission_id), "waiting": chat.waiting,
                    "asked_by": None, "cwd": None, **self.context.workspace(turn.instance_id)}))
+        if live is not None:
+            row = self.rows[-1]
+            self.show_live(row, turn.turn_id, live, promotable.__contains__)
+            row["asked_by"] = None  # the owner's turn carries no marker of who asked
+            if chat.waiting:
+                row["status"] = STATUS_RUNNING
 
     def named(self, instance_id: str) -> str:
         if not instance_id:
@@ -254,8 +264,12 @@ class ChatTurnLane(LanePass):
             live = live_turn_view(turn_id)
         except Exception:
             live = None
-        if live is None:
-            return
+        if live is not None:
+            self.show_live(row, turn_id, live, lambda call_id: _promotable(turn_id, call_id))
+
+    def show_live(self, row: dict[str, Any], turn_id: str, live: Any, promotable: Callable[[str], bool]) -> None:
+        """What the process that runs the turn says of it, on its row, and a row for each command it waits on."""
+
         self.lane = LANE_LIVE
         row["source_lane"] = LANE_LIVE
         current = live.tools[-1] if live.tools else None
@@ -272,7 +286,7 @@ class ChatTurnLane(LanePass):
                 "elapsed_seconds": int(current.elapsed_seconds),
                 "timeout_seconds": current.timeout_seconds,
                 # The running card's "Send to background" (``runtime.work.background.promote``).
-                "promotable": _promotable(turn_id, current.call_id),
+                "promotable": promotable(current.call_id),
             }
         row["asked_by"] = self.context.asked_by_marker(live.asked_by_marker)
         row["cwd"] = bounded_operator_text(live.workdir, limit=1024) or None

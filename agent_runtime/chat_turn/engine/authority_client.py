@@ -30,10 +30,15 @@ from pathlib import Path
 from typing import Any
 
 __layer__ = "stores"
-__all__ = ["AuthorityClient"]
+__all__ = ["MAX_TURNS", "AuthorityClient"]
 
 #: In-process calls answer promptly (admissions and reads); the bound upstream's own client puts on them.
 _CALL_TIMEOUT_SECONDS = 30
+_LOOK_WITHIN_SECONDS = 2
+#: The running turns one look names at most.
+MAX_TURNS = 200
+#: ``owner_calls``, as the plugin serves it.
+_RUNNING = "plugin.eternia-harness.running."
 
 
 class AuthorityClient:
@@ -162,6 +167,27 @@ class AuthorityClient:
             return any(told)
 
         return self._run(profile_home, verb)
+
+    def running_turns(self, profile_home: Path, turn_ids: list[str]) -> dict[str, tuple[Any, frozenset[str]]]:
+        """``{admission id: (what the turn is doing, the calls that can go to the background)}`` of the turns that run
+        now. A list waits for it, so it gives up soon."""
+        from agent_runtime.chat_turn.engine.live_turns import live_turn_of
+
+        told = self._run(profile_home, lambda rpc: asyncio.wait_for(
+            rpc(_RUNNING + "turns", turn_ids=turn_ids[:MAX_TURNS]), _LOOK_WITHIN_SECONDS))["turns"]
+        return {each: (live_turn_of(entry["view"]), frozenset(entry["promotable"])) for each, entry in told.items()}
+
+    def stop_call(self, profile_home: Path, session_id: str, **named: str) -> bool:
+        """End one tool call of the chat, its turn going on: ``turn_id`` (the admission) and ``call_id``, or the
+        ``handle`` of one in the background. False when the call is over."""
+
+        return self._run(profile_home, lambda rpc: rpc(_RUNNING + "stop_call", session_id=session_id, **named))["stopped"]
+
+    def background_call(self, profile_home: Path, session_id: str, turn_id: str, call_id: str) -> dict[str, Any]:
+        """Send one tool call of the running turn to the background: ``long_tool_calls.request_promotion``'s answer."""
+
+        return self._run(profile_home, lambda rpc: rpc(
+            _RUNNING + "background_call", session_id=session_id, turn_id=turn_id, call_id=call_id))
 
     def prompts(self, profile_home: Path, session_id: str) -> list[dict[str, Any]]:
         """The approvals and questions the chat waits on now, as its viewers are shown them."""

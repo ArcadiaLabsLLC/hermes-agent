@@ -33,6 +33,7 @@ import threading
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 from typing import Any, Iterator
 
 from agent_runtime.vocabulary import register_process_state
@@ -47,6 +48,7 @@ __all__ = [
     "interrupt_turn",
     "lens_turn_scope",
     "live_turn",
+    "live_turn_of",
     "live_turn_view",
     "persona_instance_of",
     "set_call_worker",
@@ -55,6 +57,7 @@ __all__ = [
     "stoppable_here",
     "tool_finished",
     "tool_started",
+    "turn_of_chat",
     "turn_stop_handle",
 ]
 
@@ -123,6 +126,8 @@ class _Turn:
     workdir: str = ""
     asked_by_marker: str = ""
     turn_account: tuple[str | None] | None = None
+    #: The session owner's own id of the chat this turn runs in ("" for a turn of the serve's engine).
+    owner_chat: str = ""
 
 
 @dataclass(eq=False)
@@ -331,6 +336,15 @@ def lens_turn_scope() -> tuple[str | None] | None:
         return turn.turn_account
 
 
+def turn_of_chat(turn_id: str, chat: str) -> bool:
+    """Whether the session owner's turn ``turn_id``, live here, runs in the chat ``chat`` of its own ids."""
+
+    # MUTATION: answer whether the turn runs at all and a call that names its own chat stops another chat's command.
+    with _LIVE.lock:
+        turn = _LIVE.turns.get(turn_id)
+        return turn is not None and bool(chat) and turn.owner_chat == chat
+
+
 def persona_instance_of(agent: Any) -> str | None:
     """The persona instance of the live turn running ``agent``, else None."""
 
@@ -427,6 +441,15 @@ def live_turn_view(turn_id: str | None) -> LiveTurn | None:
             for call in calls
         ),
     )
+
+
+def live_turn_of(raw: dict[str, Any]) -> LiveTurn:
+    """The view another process read (:func:`live_turn_view`) and sent as plain data (``dataclasses.asdict``)."""
+
+    def call(tool: dict[str, Any]) -> LiveToolCall:
+        return LiveToolCall(**{**tool, "foreground": tool["foreground"] and SimpleNamespace(**tool["foreground"])})
+
+    return LiveTurn(**{**raw, "tools": tuple(call(tool) for tool in raw["tools"])})
 
 
 def interrupt_tool_call(turn_id: str | None, call_id: Any, *, reason: str) -> bool:

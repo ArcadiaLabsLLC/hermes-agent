@@ -111,11 +111,18 @@ def _live_tool_call(row: dict[str, Any]) -> Any:
 
     parent = str(row.get("parent_work_id") or "")
     turn_id = parent.partition(":")[2]
-    view = live_turn_view(turn_id)
+    view = live_turn_view(turn_id) or _view_on_the_owner(str((row.get("owner") or {}).get("session_id") or ""), turn_id)
     if view is None:
         return None
     call_id = str(row.get("tool_call_id") or "")
     return next((call for call in view.tools if call.call_id == call_id), None)
+
+
+def _view_on_the_owner(session: str, turn_id: str) -> Any:
+    from agent_runtime.running_work.running.owner_calls import live_on_the_owner, turn_on_the_owner
+
+    turn = turn_on_the_owner(session, turn_id)
+    return live_on_the_owner([turn]).get(turn.admission_id, (None,))[0] if turn is not None else None
 
 
 def _peek_tool_call(payload: dict[str, Any], row: dict[str, Any]) -> dict[str, Any]:

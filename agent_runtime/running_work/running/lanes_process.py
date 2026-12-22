@@ -362,8 +362,9 @@ class McpJobLane(LanePass):
             elapsed = elapsed_ms // 1000
         else:
             elapsed = elapsed_seconds(started, now=self.now)
-        session = bounded_operator_text(entry.get("session_key"), limit=200)
-        owner_persona, owner_instance = _owner_of(session, memo=self.owners)
+        # MUTATION: keep the owner's own key as the session and the chat's account does not see its row.
+        session = chat_session_of(entry.get("session_key"))
+        owner_persona, owner_instance = _owner_of(entry.get("session_key"), memo=self.owners)
         return work_row(
             kind=KIND_MCP_JOB, stable_id=stable_id,
             label=bounded_operator_text(entry.get("label"), limit=120) or stable_id,
@@ -469,8 +470,8 @@ class BackgroundToolCallLane(McpJobLane):
         elapsed_ms = _whole(entry.get("elapsed_ms"))
         finished = elapsed_ms is not None and status != STATUS_RUNNING
         elapsed = elapsed_ms // 1000 if finished else elapsed_seconds(started, now=self.now)
-        session = bounded_operator_text(entry.get("session_key"), limit=200)
-        owner_persona, owner_instance = _owner_of(session, memo=self.owners)
+        session = chat_session_of(entry.get("session_key"))
+        owner_persona, owner_instance = _owner_of(entry.get("session_key"), memo=self.owners)
         tool_name = bounded_operator_text(entry.get("tool_name"), limit=120)
         return work_row(
             kind=KIND_TOOL_CALL, stable_id=stable_id,
@@ -491,6 +492,15 @@ class BackgroundToolCallLane(McpJobLane):
                 "finished_at": _iso(entry.get("finished_at")),
             },
         )
+
+
+def background_call_session_key(handle: str) -> str:
+    """The key of the chat whose turn sent the call ``handle`` to the background, as its writer recorded it."""
+
+    head, _provenance = _head_home()
+    entries = _read_checkpoint(head / _TOOL_CALLS_FILENAME)[0] if head is not None else None
+    return next((str(entry.get("session_key") or "") for entry in entries or ()
+                 if isinstance(entry, dict) and entry.get("handle") == handle), "")
 
 
 def _collect_background_tool_calls(

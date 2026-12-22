@@ -19,7 +19,7 @@ from agent_runtime.store import OwnerChat, OwnerWork, chat_of_session_key, owner
 from agent_runtime.vocabulary import safe_assignment_token
 
 __layer__ = "stores"
-__all__ = ["OwnerTurn", "owner_turns", "recorded_agent"]
+__all__ = ["OwnerTurn", "chats_a_turn_ended_in", "owner_turns", "recorded_agent"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -60,6 +60,26 @@ def recorded_agent(session_key: str) -> tuple[str, str] | None:
     return named if all(named) else None
 
 
+def chats_a_turn_ended_in(turn_id: str) -> tuple[str, ...]:
+    """The chats whose turn ``turn_id`` (a row's id: its submission's, or its admission's) the owner ran to its end.
+    A store that does not read answers nothing."""
+
+    from agent_runtime.store import owner_homes
+
+    chats: list[str] = []
+    for home in owner_homes():
+        try:
+            with _store(home) as conn:
+                rows = conn.execute(
+                    "SELECT s.id, s.model_config FROM session_admissions a JOIN sessions s ON s.id=a.target_session_id "
+                    "WHERE ? IN (a.request_id, a.admission_id) AND a.status IN ('terminal','unknown')",
+                    (turn_id,)).fetchall()
+            chats += [str(_stamp(config).get("mission_chat_root_id") or chat) for chat, config in rows]
+        except (OSError, ValueError, sqlite3.Error):
+            continue
+    return tuple(chats)
+
+
 def _store(home: Path) -> Any:
     from sqlite_support import read_only_db_uri
 
@@ -80,9 +100,11 @@ def _turn(chat: OwnerChat, at: int) -> OwnerTurn:
     try:
         with _store(chat.home) as conn:
             row = conn.execute("SELECT title, model_config FROM sessions WHERE id=?", (chat.session_id,)).fetchone()
-            turn = conn.execute("SELECT admission_id, request_id, transcript_mark FROM session_admissions WHERE "
-                                "target_session_id=? AND status='started' ORDER BY seq DESC LIMIT 1",
-                                (chat.session_id,)).fetchone()
+            # Messages that waited together run as one turn: the first names it, to the owner and to the app.
+            # MUTATION: take the newest and the row of such a turn matches no message and no Stop.
+            merged = conn.execute("SELECT admission_id, request_id, transcript_mark FROM session_admissions WHERE "
+                                  "target_session_id=? AND status='started' ORDER BY seq", (chat.session_id,)).fetchall()
+            turn = merged[0] if merged else None
             first = conn.execute("SELECT timestamp FROM messages WHERE session_id=? AND id>? ORDER BY id LIMIT 1",
                                  (chat.session_id, turn[2])).fetchone() if turn else None
         config = _stamp(row and row[1])
@@ -92,9 +114,11 @@ def _turn(chat: OwnerChat, at: int) -> OwnerTurn:
     provider = bounded_operator_text(ran.get("provider"), limit=120) if isinstance(ran, dict) else ""
     # MUTATION: skip the comparison and a turn on a newly picked model names the one before it.
     route = {"provider": provider, "model": chat.model} if provider and ran.get("model") == chat.model else None
-    admission, request = (turn[0], turn[1]) if turn else ("", "")
+    admission = turn[0] if turn else ""
+    # A notice merged ahead of a person's message has no plain word for its id.
+    request = next((sent for _, sent, _ in merged if sent and safe_assignment_token(sent) == sent), "")
     return OwnerTurn(
         chat, str(config.get("mission_chat_root_id") or chat.session_id),
-        (request if request and safe_assignment_token(request) == request else admission) or chat.session_id,
+        request or admission or chat.session_id,
         admission, str(config.get("persona_instance_id") or ""), str(config.get("persona_id") or ""),
         str((row and row[0]) or ""), route, first[0] if first else counted)

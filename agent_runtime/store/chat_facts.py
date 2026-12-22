@@ -6,6 +6,7 @@ read of one record on disk; none takes a lock or writes:
 
 - the turn journal (``<store root>/mission_chat_turns/*.json``, one map of turn records per session): the newest
   turn start per instance and the instances with a turn in flight;
+- the chat stores of the session owner (each profile's ``state.db``): the newest turn start of its chats;
 - the busy-root send queue (``<store root>/chat_root_send_queue/<root>/*.json``): whether a send waits on a root;
 - the accept receipts (``<store root>/chat_turn_reservations/*.json``): the instances a first send has chosen;
 - the discussion run tables in the head home's ``state.db``: the instances seated in a running room.
@@ -22,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime import install_roots
-from agent_runtime.vocabulary import process_proven_gone, read_versioned_receipt, safe_assignment_text
+from agent_runtime.vocabulary import iso_timestamp, process_proven_gone, read_versioned_receipt, safe_assignment_text
 
 __layer__ = "models"
 
@@ -56,6 +57,14 @@ _CLAIMING = frozenset({"accepted", "allocating"})
 RUNNING_ROOM_PHASE = "phase NOT IN ('ended','failed')"
 _SEATED = ("SELECT DISTINCT m.instance_id FROM mc_discussion_members m JOIN mc_discussion_runs r ON r.run_id=m.run_id"
            " WHERE r." + RUNNING_ROOM_PHASE + " AND m.status!='removed' AND m.install_id=? AND m.instance_id IS NOT NULL")
+
+_AGENT = "CASE WHEN json_valid({0}.model_config) THEN json_extract({0}.model_config,'$.persona_instance_id') END"
+_LAST_TURNS = (
+    f"SELECT COALESCE({_AGENT.format('s')},{_AGENT.format('p')}) agent, MAX((SELECT m.timestamp FROM messages m WHERE "
+    "m.session_id=a.target_session_id AND m.id>a.transcript_mark ORDER BY m.id LIMIT 1)) "
+    "FROM (SELECT target_session_id, MAX(seq) last FROM session_admissions WHERE transcript_mark IS NOT NULL "
+    "GROUP BY target_session_id) t JOIN session_admissions a ON a.seq=t.last JOIN sessions s ON s.id=a.target_session_id "
+    "LEFT JOIN sessions p ON p.id=s.parent_session_id GROUP BY agent")
 
 
 def turn_journal_files() -> list[Path]:
@@ -94,7 +103,7 @@ def last_turn_started_by_instance() -> dict[str, str]:
     """The newest turn start per persona instance, ``{instance_id: started_at}`` (the directory's ``last_used_at``).
 
     RT-AGENT-INSTANCE-SAYS-WHEN-IT-WAS-LAST-USED: the journal is the one record of a chat turn on an instance, so
-    "last used" is derived here, never stored twice. A turn counts from its admission (``started_at``, else
+    "last used" is derived here, never stored twice. A chat on the session owner has its turns in its own store, read beside it. A turn counts from its admission (``started_at``, else
     ``updated_at``), whatever state it reached; the journal's stamps order lexically.
     """
 
@@ -104,7 +113,30 @@ def last_turn_started_by_instance() -> dict[str, str]:
         stamp = safe_assignment_text(record.get("started_at") or record.get("updated_at"), limit=80)
         if instance_id and stamp and stamp > newest.get(instance_id, ""):
             newest[instance_id] = stamp
+    # MUTATION: read the journal alone and an agent's last use stops at its last turn of the old engine.
+    for instance_id, stamp in _owner_turn_starts():
+        if stamp > newest.get(instance_id, ""):
+            newest[instance_id] = stamp
     return newest
+
+
+def _owner_turn_starts():
+    """``(instance id, started_at)`` of the newest turn of each agent's chats on the session owner, from the row that
+    turn wrote first. A chat branched from another carries no agent of its own: its parent's. A store that does not
+    read says nothing."""
+
+    from agent_runtime.store.session_owner import owner_homes
+    from sqlite_support import read_only_db_uri
+
+    for home in owner_homes():
+        try:
+            with closing(sqlite3.connect(read_only_db_uri(home / "state.db"), uri=True, timeout=1.0)) as conn:
+                rows = conn.execute(_LAST_TURNS).fetchall()
+        except (OSError, sqlite3.Error):
+            continue
+        for instance_id, started in rows:
+            if instance_id and (stamp := iso_timestamp(started)):
+                yield safe_assignment_text(instance_id, limit=200), stamp
 
 
 def instances_in_turn() -> frozenset[str]:

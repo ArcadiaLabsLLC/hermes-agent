@@ -548,6 +548,29 @@ def adopt_legacy_chats_rpc(params, **_context):
     return _adopt(params)
 
 
+def running_turns_rpc(params, **_context):
+    """``plugin.eternia-harness.running.turns {turn_ids}``: what those turns, running here now, are doing."""
+    from agent_runtime.plugin_doors.harness import running_turns_rpc as _turns
+
+    return _turns(params)
+
+
+def stop_call_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.running.stop_call {session_id, turn_id, call_id}`` (or ``handle``): one tool call of
+    that chat ends, its turn goes on. The gateway has already checked that the connection may control that chat."""
+    from agent_runtime.plugin_doors.harness import stop_call_rpc as _stop
+
+    return _stop(params, session_id)
+
+
+def background_call_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.running.background_call {session_id, turn_id, call_id}``: that call moves on in the
+    background."""
+    from agent_runtime.plugin_doors.harness import background_call_rpc as _background
+
+    return _background(params, session_id)
+
+
 def forget_turn_facts(**kwargs):
     """``on_session_delete``: a deleted chat's turn facts go with it."""
     from agent_runtime.plugin_doors.harness import forget_turn_facts as _forget
@@ -613,6 +636,9 @@ def register(ctx) -> None:
     ctx.register_hook("post_tool_call", after_tool_call)
     ctx.register_hook("on_session_delete", forget_turn_facts)
     ctx.register_rpc("turn_facts", turn_facts_rpc)
+    ctx.register_rpc("running.turns", running_turns_rpc)
+    ctx.register_rpc("running.stop_call", stop_call_rpc)
+    ctx.register_rpc("running.background_call", background_call_rpc)
     from agent_runtime.plugin_doors.harness import classify_challenge_refusal
 
     # A 403 challenge page, typed (transport_mismatch / upstream_blocked) and named by its path.

@@ -111,6 +111,10 @@ DOOR: dict[str, str] = {
     "owner_turn_ended": "agent_runtime.chats",
     "owner_prompt_opened": "agent_runtime.chats",
     "owner_prompt_settled": "agent_runtime.chats",
+    # what the serve asks the session owner of a running turn's tool calls
+    "running_turns_rpc": "agent_runtime.chat_turn",
+    "stop_call_rpc": "agent_runtime.chat_turn",
+    "background_call_rpc": "agent_runtime.chat_turn",
     "export_after_owner_turn": "agent_runtime.shared_chats",
     # registration
     "register_summary_tasks": "agent_runtime.console",
