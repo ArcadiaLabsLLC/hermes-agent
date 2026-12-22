@@ -162,6 +162,30 @@ def test_a_turns_facts_keep_what_it_cost_and_left_behind(served, tmp_path):
     assert "cost" not in first["usage"]
 
 
+def test_a_spoken_message_says_so_while_it_runs_and_once_reopened(served):
+    authority, turn, model = served
+    chat = turn("typed").session_id
+    seen = []
+
+    def while_it_waits(session_id):
+        async def look():
+            await asyncio.sleep(2)
+            seen.extend(await asyncio.to_thread(authority.run, facts(session_id)))
+        asyncio.ensure_future(look())
+
+    async def facts(session_id):
+        rpc, _ = await authority.client()
+        return (await rpc("plugin.eternia-harness.turn_facts", session_id=session_id))["facts"]
+
+    model.script = [{"text": "heard", "sleep": 5}]
+    spoken = turn("said aloud", session_id=chat, before=while_it_waits, voice_turn=True)
+
+    [live] = [event["payload"] for event in spoken.events if event.get("type") == _FACTS]
+    first, reopened = _reload(authority, chat)
+    assert "voice_turn" not in first and live["voice_turn"] is reopened["voice_turn"] is True
+    assert seen[-1]["voice_turn"] is True and "run_budget" not in seen[-1]  # it ran still
+
+
 def test_a_reopened_chat_knows_how_far_its_plan_is(served):
     authority, turn, model = served
     steps = [{"id": str(n), "content": f"step {n}", "status": status}
