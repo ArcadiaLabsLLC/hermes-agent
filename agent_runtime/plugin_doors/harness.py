@@ -37,6 +37,7 @@ DOOR: dict[str, str] = {
     "rewrite_request_safety_sentence": "agent_runtime.chat_turn",
     "app_function_guidance_lines": "agent_runtime.chat_tools",
     "offered_to_bound_link": "agent_runtime.chat_tools",
+    "settle_lost_automation": "agent_runtime.chat_turn",
     "AuthorityAnswerers": "agent_runtime.chat_tools",
     "profile_agent": "agent_runtime.agents",
     "readable_chats_rpc": "agent_runtime.chats",

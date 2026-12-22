@@ -8,7 +8,6 @@ import contextvars
 import os
 import subprocess
 import sys
-import sqlite3
 import time
 import types
 
@@ -108,42 +107,51 @@ def start_owner(tmp_path, monkeypatch):
         child.wait()
 
 
-def test_a_killed_owners_turn_is_unknown_and_never_run_again(start_owner, persona_turns):  # noqa: F811
+def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_about(start_owner, persona_turns):  # noqa: F811
     from hermes_cli.gateway_client import connect_gateway
     from hermes_constants import set_hermes_home_override
 
     held, model, _persona = persona_turns
     client, home, owner = AuthorityClient(), held.home, start_owner()
+    mine, device = host_owner_subject(), 'auth:v1:["eternia-device","ns","phone"]'
 
-    async def new_chat():
+    async def new_chat(request_id):
         set_hermes_home_override(home)
         async with connect_gateway() as viewer:
-            return (await viewer.rpc("session.create", request_id="chat", cwd=str(home), source="gui"))["session_id"]
+            return (await viewer.rpc("session.create", request_id=request_id, cwd=str(home), source="gui"))["session_id"]
 
-    session_id = _answered(lambda: contextvars.copy_context().run(asyncio.run, new_chat()))
-    model.script = [{"sleep": 30, "text": "late"}]
+    def submit(chat, submission_id, subject):
+        return _answered(lambda: client.submit(home, chat, submission_id, subject=subject, submission_id=submission_id,
+                                               turn_author=WORK))
 
-    def submit():
-        return client.submit(home, session_id, "task", subject=host_owner_subject(), submission_id="msg:1",
-                             turn_author=WORK)
-
-    sent = _answered(submit)
-    for _ in range(300):
-        if model.requests:
+    model.script = [{"sleep": 60, "text": "late"}] * 3
+    # An agent's message; a person's; and a paired device's, which it named as automation is named.
+    sent = {}
+    for name, subject in (("msg:1", mine), ("typed", mine), ("dispatch:x", device)):
+        chat = _answered(lambda: contextvars.copy_context().run(asyncio.run, new_chat(name)))
+        sent[name] = (chat, submit(chat, name, subject)["admission_id"], subject)
+    behind = submit(sent["msg:1"][0], "msg:2", mine)["admission_id"]
+    for _ in range(600):
+        if len(model.requests) == 3:
             break
         time.sleep(0.1)
     owner.kill()
     owner.wait()
     start_owner()
 
-    lost = _wait(client, home, session_id, sent["admission_id"], "unknown", "terminal")
-    assert lost["status"] == "unknown"
-    again = _answered(submit)
-    assert (again["admission_id"], again["status"]) == (sent["admission_id"], "unknown")
-    settled = client.resolve_unknown(home, session_id, sent["admission_id"], lost["execution_generation"])
-    assert settled["status"] == "terminal" and settled["outcome"] != "completed"
+    ended = _wait(client, home, sent["msg:1"][0], sent["msg:1"][1], "unknown", "terminal")
+    assert (ended["status"], ended["outcome"]) == ("terminal", "interrupted")
+    assert _wait(client, home, sent["msg:1"][0], behind, "terminal")["outcome"] == "completed"  # its chat goes on
+    for name in ("typed", "dispatch:x"):
+        chat, admission_id, subject = sent[name]
+        lost = _wait(client, home, chat, admission_id, "unknown", "terminal")
+        assert lost["status"] == "unknown", name
+        again = submit(chat, name, subject)
+        assert (again["admission_id"], again["status"]) == (admission_id, "unknown")
+        settled = client.resolve_unknown(home, chat, admission_id, lost["execution_generation"])
+        assert settled["status"] == "terminal" and settled["outcome"] != "completed"
     time.sleep(1)
-    assert len(model.requests) == 1  # asked once, before the kill, whatever was sent again
+    assert len(model.requests) == 4  # each lost turn was asked once, before the kill, whatever was sent again
 
 
 def test_a_lent_run_gets_its_folder_and_skills_once_and_a_refused_one_leaves_no_record(persona_turns, tmp_path):  # noqa: F811
@@ -331,31 +339,3 @@ def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_
     until(lambda: not live_runs())
     queue = chat_root_send_queue.chat_root_send_queue_dir()
     assert not queue.is_dir() or not [entry for entry in queue.rglob("*") if entry.is_file()]
-
-
-def test_a_run_lost_with_its_owner_is_settled_by_the_chats_next_run(persona_turns, monkeypatch):  # noqa: F811
-    """Nobody watches a scheduled chat: a turn left ``unknown`` would hold every later run of it."""
-    from types import SimpleNamespace
-
-    from agent_runtime.chat_turn import lent_runs, submit_lent_run
-
-    authority, _model, _persona = persona_turns
-    client, home = AuthorityClient(authority.held["runner"], authority.loop), authority.home
-    session_id = authority.turn("hello").session_id
-    settled = []
-
-    def lend(submission_id, **patches):
-        fake = SimpleNamespace(submit=client.submit, resolve_unknown=lambda *row: settled.append(row), **patches)
-        return submit_lent_run(fake, home, session_id, "Tidy up.", subject=host_owner_subject(), origin={"schedule": "daily"},
-                               submission_id=submission_id, turn_author=WORK)
-
-    sent = lend("sched:daily:1")
-    _wait(client, home, session_id, sent["admission_id"], "terminal")
-    with sqlite3.connect(home / "state.db") as db:
-        db.execute("UPDATE session_admissions SET status='unknown', outcome=NULL, generation=7 WHERE admission_id=?",
-                   (sent["admission_id"],))
-    assert lent_runs("schedule") == []
-    lend("sched:daily:1")
-    assert settled == []  # the same run sent again is answered, never settled or run
-    lend("sched:daily:2")
-    assert settled == [(home, session_id, sent["admission_id"], 7)]
