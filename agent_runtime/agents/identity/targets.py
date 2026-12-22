@@ -181,7 +181,8 @@ class _Batch:
             return []
         if workspace not in self.steering:
             coverage = read_persona_instance_steering(workspace, check=self.check)
-            if not coverage["complete"]:
+            # An unproven parent is not the reader's to see, so it is no edge: only a real failure stops the read.
+            if not coverage["complete"] and coverage["reason"] != "membership_unproven":
                 raise TargetRefused(_Status.UNAVAILABLE, coverage["reason"])
             self.steering[workspace] = {
                 row["persona_instance_id"]: row["parents"] for row in coverage["steering"]

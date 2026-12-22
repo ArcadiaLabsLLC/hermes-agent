@@ -122,7 +122,8 @@ def read_persona_instance_steering(workspace_id: str, *, check: Any = None) -> d
 
     With *check* (``workspaces.AccessCheck``, the asking reader's), a parent the reader may not read is left
     out and a chart it may not read is null, as ``runtime.flow.get`` answers them; a parent whose membership
-    could not be checked makes the answer incomplete (``membership_unavailable``)."""
+    could not be checked makes the answer incomplete (``membership_unavailable``; ``membership_unproven`` when no
+    credential here can ask)."""
 
     from agent_runtime.flow_charts import flow_chart_edge_origins
 
@@ -162,6 +163,8 @@ def read_persona_instance_steering(workspace_id: str, *, check: Any = None) -> d
         return {"steering": rows, "complete": False, "reason": "instance_scan_partial"}
     if fence.unknown:
         return {"steering": rows, "complete": False, "reason": "membership_unavailable"}
+    if fence.unproven:
+        return {"steering": rows, "complete": False, "reason": "membership_unproven"}
     return {"steering": rows, "complete": True}
 
 
@@ -169,7 +172,7 @@ class _SteeringFence:
     """Which parents and charts one reader's steering answer may name (no check: every one)."""
 
     def __init__(self, check: Any, instances: Any, store: Any):
-        self.check, self.unknown, self._store = check, False, store
+        self.check, self.unknown, self.unproven, self._store = check, False, False, store
         self._open = check is None or check.reader.unbounded
         self._seats = {} if self._open else dict(instances_by_identity(instances))
 
@@ -180,6 +183,7 @@ class _SteeringFence:
 
         answer = self.check.instance(self._seats.get(agent_id))
         self.unknown |= answer is Access.UNKNOWN
+        self.unproven |= answer is Access.UNPROVEN
         return answer is Access.ALLOWED
 
     def chart(self, graph_id: str | None) -> str | None:
@@ -190,4 +194,5 @@ class _SteeringFence:
 
         answer = flow_chart_access(graph_id, self.check.reader, store=self._store)
         self.unknown |= answer is Access.UNKNOWN
+        self.unproven |= answer is Access.UNPROVEN
         return graph_id if answer is Access.ALLOWED else None

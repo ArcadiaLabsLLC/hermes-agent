@@ -14,6 +14,7 @@ Pairing and access
 - ``gateway_listen_setting``: the narrow writes of the listen pair and the "Allow access" flag.
 - ``gateway_endpoints/``: where another install should dial this one (addresses, candidates, routes).
 - ``hello_address``: which machine and namespace a hello comes from and a ``hello_ok`` answers from.
+- ``own_account``: which account this namespace belongs to, and whether a caller is proven to be on it.
 
 Paired installs
 - ``gateway_peers/``: per-peer credentials and their cache (pair, join, verify, revoke); the dial is ``peer_calls``'.
@@ -124,10 +125,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "lookup_peer": "agent_runtime.devices.gateway_peers",
     "mint_pairing_code": "agent_runtime.devices.serve_gateway_auth",
     "mint_peer_code": "agent_runtime.devices.gateway_peers",
+    "namespace_account": "agent_runtime.devices.own_account",
     "note_device_seen": "agent_runtime.devices.serve_gateway_auth",
     "note_dial_result": "agent_runtime.devices.gateway_peers",
     "note_peer_seen": "agent_runtime.devices.gateway_peers",
     "note_peer_store_read": "agent_runtime.devices.gateway_peers",
+    "on_own_account": "agent_runtime.devices.own_account",
     "own_namespace": "agent_runtime.devices.hello_address",
     "pairing_store_path": "agent_runtime.devices.serve_gateway_auth",
     "peer_directory_change": "agent_runtime.devices.serve_gateway_peers_rpc",

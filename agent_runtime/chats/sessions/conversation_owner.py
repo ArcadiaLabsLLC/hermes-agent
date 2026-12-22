@@ -102,6 +102,13 @@ class ChatPrincipal:
     computer_grant_current: Callable[[], bool] | None = None
     peer_session_id: str | None = None
     operator: bool = False
+    #: Asks whether the caller is proven on this namespace's own account (``devices.on_own_account``), when a reader
+    #: is built; None proves nothing.
+    proves_own: Callable[[], bool] | None = None
+
+    @property
+    def own(self) -> bool:
+        return self.proves_own is not None and self.proves_own()
 
     def require_live(self) -> None:
         if self.computer_grant_current is not None and not self.computer_grant_current():

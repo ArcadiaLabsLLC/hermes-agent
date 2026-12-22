@@ -29,7 +29,7 @@ def workspace_access(context, workspace, reader, *, write):
     return reviewed
 
 
-def definition_access(context, workspace, owner, granted, *, write=False):
+def definition_access(context, workspace, owner, granted, *, own=False, write=False):
     from agent_runtime.chats import client_scope, ConversationOwnerError
 
     try:
@@ -37,7 +37,7 @@ def definition_access(context, workspace, owner, granted, *, write=False):
             raise DiscussionError("scope_denied")
     except ConversationOwnerError as exc:
         raise DiscussionError("scope_denied") from exc
-    reviewed = workspace_access(context, workspace, owner_reader(owner), write=write)
+    reviewed = workspace_access(context, workspace, owner_reader(owner, own), write=write)
 
     def current():
         return granted() and context.workspace_current(reviewed, write=write)
@@ -45,11 +45,11 @@ def definition_access(context, workspace, owner, granted, *, write=False):
     return DefinitionAccess(context.install_id, owner, workspace, write, current)
 
 
-def execute_definition(service, family, action, params, granted):
+def execute_definition(service, family, action, params, granted, *, own=False):
     from agent_runtime.store import realm_write_lock
 
     store, workspace = service.definitions, params["workspace_id"]
-    access = definition_access(service.context, workspace, params.get("client_scope"), granted,
+    access = definition_access(service.context, workspace, params.get("client_scope"), granted, own=own,
                                write=action not in {"get", "list"})
     if action == "list":
         page = store.list(access, family, workspace, limit=params.get("limit", 50), after=params.get("after"))

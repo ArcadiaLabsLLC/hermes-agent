@@ -92,11 +92,11 @@ class RoomCommands:
         if not execution_spec(run).settings["allow_invitations"]:
             raise DiscussionError("invitations_disabled")
         participant = ParticipantRef.parse(body["participant"])
+        from .native_context import run_reader
         from .room_owner import room_client_scope
-        owner = room_client_scope(run)
         resolve = self.context.resolve
         if run["table_id"] is None:
-            resolve = self.context.room_resolver(owner)
+            resolve = self.context.room_resolver(run_reader(room_client_scope(run)))
         live = resolve(participant, run["workspace_id"])
         member = self.runs.join(run["run_id"], live)
         self.state.executions.for_run(run).ensure_session(run, member)

@@ -47,7 +47,7 @@ def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: s
             principal=None, recheck=None) -> dict[str, Any]:
     from agent_runtime.workspace_access import AccessReader
     params = _principal_request(operation, raw, principal)
-    reader = AccessReader(principal.client_scope, principal.operator)
+    reader = AccessReader(principal.client_scope, principal.operator, principal.own)
 
     def granted():
         return recheck is None or recheck()
@@ -56,11 +56,11 @@ def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: s
         raise DiscussionError("scope_denied")
     if operation.startswith(("table.", "preset.")):
         family, action = operation.split(".", 1)
-        return execute_definition(service, family, action, params, granted)
+        return execute_definition(service, family, action, params, granted, own=reader.own)
     if operation in _CONTEXT_READS:
         return _CONTEXT_READS[operation](service, params)
     if operation in {"roster", "workspaces"}:
-        return _catalog(service, operation, params, granted)
+        return _catalog(service, operation, params, granted, reader.own)
     # run.list reads its own selector; a start asks the one rule with run intent at admission
     # (``DiscussionService.begin`` / ``begin_room`` through ``definition_access``), so it is not asked twice here.
     if operation not in {"run.list", "run.start", "run.start_room"}:
@@ -71,7 +71,7 @@ def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: s
                        account_access=True, granted=granted, reader=reader)
 
 
-def _catalog(service, operation, params, granted):
+def _catalog(service, operation, params, granted, own):
     from agent_runtime.chats import client_scope, ConversationOwnerError
 
     try:
@@ -81,7 +81,7 @@ def _catalog(service, operation, params, granted):
     if not owner or not granted():
         raise DiscussionError("scope_denied")
     from .native_context import owner_reader
-    visible = {k: w for k, w in service.context.authorized_workspaces(owner_reader(owner)).items() if not w.archived}
+    visible = {k: w for k, w in service.context.authorized_workspaces(owner_reader(owner, own)).items() if not w.archived}
     install = service.context.install_id
     if operation == "workspaces":
         return {"workspaces": [{"id": w.id, "name": w.name} for w in visible.values()], "install_id": install}
@@ -115,7 +115,7 @@ def subscription(service: DiscussionService, raw: Any, *, principal=None, grante
     workspace, owner = params["workspace_id"], params.get("client_scope")
 
     def authorize():
-        return definition_access(service.context, workspace, owner, granted)
+        return definition_access(service.context, workspace, owner, granted, own=principal.own)
 
     initial = authorize()
     covered = service.definitions.sequence(initial)

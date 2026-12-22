@@ -163,13 +163,14 @@ class DiscussionService:
             active_member_ids=active, **self.state.policy_args(run))
 
     def begin(self, workspace_id: str, table_id: str, *, expect_revision: int,
-              key: str, topic: str, actor_id: str, client_scope: str, granted=lambda: True) -> dict[str, Any]:
+              key: str, topic: str, actor_id: str, client_scope: str, granted=lambda: True,
+              own: bool = False) -> dict[str, Any]:
         if not self.accepting:
             raise DiscussionError("runtime_stopping")
         from agent_runtime.store import realm_write_lock
         from .definition_rpc import definition_access
 
-        access = definition_access(self.context, workspace_id, client_scope, granted, write=True)
+        access = definition_access(self.context, workspace_id, client_scope, granted, own=own, write=True)
         with self._lock, self.context.scope(), realm_write_lock():
             access.require(workspace_id, write=True)
             if not self.accepting:
@@ -183,12 +184,14 @@ class DiscussionService:
         return self.runs.get(run["run_id"])
 
     def begin_room(self, workspace_id: str, spec: RoomSpec, *, key: str,
-                   topic: str, actor_id: str, client_scope: str, granted=lambda: True) -> dict[str, Any]:
+                   topic: str, actor_id: str, client_scope: str, granted=lambda: True,
+                   own: bool = False) -> dict[str, Any]:
         from agent_runtime.store import realm_write_lock
         from .definition_rpc import definition_access
+        from .native_context import owner_reader
 
-        access = definition_access(self.context, workspace_id, client_scope, granted, write=True)
-        resolve = self.context.room_resolver(client_scope)
+        access = definition_access(self.context, workspace_id, client_scope, granted, own=own, write=True)
+        resolve = self.context.room_resolver(owner_reader(client_scope, own))
         with self._lock, self.context.scope(), realm_write_lock():
             access.require(workspace_id, write=True)
             if not self.accepting:

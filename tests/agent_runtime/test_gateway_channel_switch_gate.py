@@ -29,7 +29,6 @@ from agent_runtime.vocabulary import (
 from agent_runtime.devices.serve_gateway_auth import (
     DeviceCredential,
     PairingCode,
-    lookup_device,
     mint_pairing_code,
     redeem_pairing_code,
 )
@@ -134,11 +133,13 @@ def test_a_channel_code_redeemed_while_the_switch_is_off_leaves_no_live_row(gate
         finally:
             connection.close()
     assert reply["event"] == "hello_rejected" and reply["reason"] == "external_access_off", reply
-    from agent_runtime.devices.serve_gateway_auth import list_devices
+    from agent_runtime.devices import hello_fields, list_devices, redeem_pairing_code
 
-    [record] = list_devices(_store_root())
-    assert record.revoked and record.kind == DEVICE_KIND_CHANNEL
-    assert lookup_device(_store_root(), record.device_id).revoked
+    # A revoke deletes the row in its own write (f9a67f56136), and the code is spent.
+    assert list_devices(_store_root()) == []
+    again = redeem_pairing_code(_store_root(), code.code, **hello_fields())
+    assert not again.ok and again.reason == "invalid_code", again
+    assert list_devices(_store_root()) == []
 
 
 def test_a_channel_code_redeemed_while_the_switch_is_on_learns_its_binding(gateway_on, switch):

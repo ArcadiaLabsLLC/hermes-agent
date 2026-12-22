@@ -91,7 +91,7 @@ def existing_chat_session(*, session_id: str, client_scope: str | None = None) -
 
 @dataclass(frozen=True, slots=True)
 class ArtifactReader(AccessReader):
-    """One authenticated reader (``workspaces.AccessReader``'s two facts). A chat answers by the account the
+    """One authenticated reader (``workspaces.AccessReader``'s three facts). A chat answers by the account the
     reader names, the operator's connection included; only the operator naming no account reads every chat and
     orphan evidence."""
 

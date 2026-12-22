@@ -251,7 +251,13 @@ RPC_CONTRACT_VERSION = 1
 #       one; a running room whose owner lost ``publish`` takes no next turn. A local instance (no realm, or a
 #       realm with no server) is unchanged (2026-12-18,
 #       RT-PKG-A-REALM-MEMBER-WHO-MAY-ONLY-PULL-STARTS-NO-DISCUSSION-RUN-ON-THE-REALMS-AGENTS).
-RPC_REVISION = 25
+#  26 — A device paired through the account's own sign-in (``runtime.gateway.introduce``), a computer on that
+#       account's live grant and this computer's console naming that account read, change and run in every
+#       workspace and realm the namespace holds, as its operator reads them, with no realm credential; what no
+#       account owns stays the operator's to change. A list that left a server realm's thing out because no
+#       credential could ask about it answers ``complete: false`` (a steering list: ``membership_unproven``)
+#       (2026-12-21, RT-FU-YOUR-OWN-PAIRED-DEVICE-SEES-THE-SHARED-WORKSPACES-YOUR-COMPUTER-HOLDS).
+RPC_REVISION = 26
 
 
 JSONRPC_VERSION = "2.0"

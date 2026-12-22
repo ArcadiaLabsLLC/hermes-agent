@@ -58,7 +58,8 @@ def world(monkeypatch):
 
     def credential(*, expected_scope):
         if expected_scope not in (MEMBER, PUSHER):
-            raise RealmSyncError("sync_auth_failed", "No credential bound to this account.")
+            raise RealmSyncError("sync_auth_failed", "No credential bound to this account.",
+                                 safe_details={"bound_to": "another_account"})  # as RealmSyncCredential.load does
         return expected_scope
 
     def provider(realm, scope):

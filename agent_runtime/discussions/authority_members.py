@@ -138,11 +138,11 @@ class AuthorityExecution:
         """The receipt of a turn that may not start: the account lost the workspace, or the agent changed."""
         from agent_runtime.workspace_access import Intent
 
-        from .native_context import owner_reader
+        from .native_context import run_reader
 
         workspace = run["workspace_id"]
         # MUTATION: ask read intent here and test_discussion_authority_members' demoted member's room takes a turn.
-        allowed = self.context.authorized_workspaces(owner_reader(run["owner_scope"]), intent=Intent.RUN,
+        allowed = self.context.authorized_workspaces(run_reader(run["owner_scope"]), intent=Intent.RUN,
                                                      workspace_id=workspace)
         if workspace not in allowed or allowed[workspace].archived:
             if self._stop_revoked is not None:

@@ -167,7 +167,7 @@ def _runtime_operator_channel_list(rid: Any, params: dict, context: RpcContext |
         places = InstancePlaces(check)
         answers = [places.answer(row.get("persona_instance_id")) for row in channels]
         return {"channels": [row for row, answer in zip(channels, answers) if answer is Access.ALLOWED],
-                "complete": not any(answer is Access.UNKNOWN for answer in answers)}
+                "complete": not any(answer.unasked for answer in answers)}
 
     return list_read(rid, {}, context, method_name, read)
 
