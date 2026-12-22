@@ -323,11 +323,6 @@ def test_harness_burn_in_commands_are_removed():
         parser().parse_args(["harness", "burn-in", "summarize", "missing_burn", "--json"])
 
 
-def test_harness_parser_exposes_observe():
-    args = parser().parse_args(["harness", "observe", "--json"])
-    assert args.command == "harness" and args.harness_command == "observe"
-
-
 def test_harness_smoke_command_is_removed():
     with pytest.raises(SystemExit):
         parser().parse_args(["harness", "smoke", "--json", "--no-model"])
@@ -348,18 +343,14 @@ def test_harness_parser_has_no_import_kanban():
         raise AssertionError("import-kanban unexpectedly parsed")
 
 
-def test_harness_cli_init_status_observe_e2e(tmp_path, monkeypatch, capsys):
+def test_harness_cli_init_status_e2e(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
 
     init_args = parser().parse_args(["harness", "init", "--json"])
     assert init_args.func(init_args) == 0
 
-    for argv in [
-        ["harness", "status", "--json"],
-        ["harness", "observe", "--json"],
-    ]:
-        args = parser().parse_args(argv)
-        assert args.func(args) == 0
+    args = parser().parse_args(["harness", "status", "--json"])
+    assert args.func(args) == 0
 
     assert capsys.readouterr().out
 

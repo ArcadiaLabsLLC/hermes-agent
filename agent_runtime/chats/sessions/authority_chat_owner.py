@@ -20,8 +20,8 @@ from agent_runtime.chats.sessions.conversation_owner import (
 from agent_runtime.chats.sessions.episode_marks import owner_row
 
 __layer__ = "lanes"
-__all__ = ["STAMP_KEYS", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner", "unstamped_chat"]
-__all__ = ["STAMP_KEYS", "archived_chats_rpc", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner"]
+__all__ = ["STAMP_KEYS", "archived_chats_rpc", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner",
+           "unstamped_chat"]
 
 STAMP_KEYS = ("client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id")
 
