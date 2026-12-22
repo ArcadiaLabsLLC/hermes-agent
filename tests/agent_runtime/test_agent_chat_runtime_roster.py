@@ -159,8 +159,7 @@ def test_plain_head_caller_keeps_ambiguity_and_exact_handle_admission(relay_runt
 
 
 def test_a_real_agent_request_uses_head_roster_and_keeps_sibling_threads_distinct(relay_runtime, monkeypatch):
-    """The old engine's. HOLD: on the session owner a repeat with ``new_session=False`` does not go on in the thread the
-    first request opened, and an agent only the head's config declares cannot be asked."""
+    """The old engine's, which goes with it."""
     from agent_runtime.chat_turn import AgentRunResult, ProfileAgentRunner
     from tests.agent_runtime._delivery_queue import a_lane_that_takes_the_answer_back, delivered
     from tools.registry import registry

@@ -21,6 +21,7 @@ from agent_runtime.upstream_doors import (
     session_clone_message_rows, session_db_resume_lineage_ids, session_dedupe_display_generations,
     session_fetch_conversation_rows, session_rows_to_conversation,
 )
+from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.session_store_reads import store_holder
 
 __layer__ = "stores"
@@ -304,12 +305,15 @@ def branch_before_message(
             raise HistoryControlError("target_unavailable")
         if conn.execute("SELECT 1 FROM sessions WHERE id = ?", (child_session_id,)).fetchone():
             raise HistoryControlError("branch_already_exists")
-        # Copy settings/routing explicitly. Lifecycle, counters, read state
+        # Copy settings explicitly. Lifecycle, counters, read state, the route
         # and cache/session identity belong to the new conversation.
-        columns = ("source", "created_source", "model", "system_prompt", "system_prompt_hash",
+        columns = ("created_source", "model", "system_prompt", "system_prompt_hash",
                    "cwd", "git_repo_root", "git_branch", "profile_name", "transport_profile",
-                   "user_id", "chat_type", "origin_json", "display_name")
+                   "chat_type", "display_name")
         copied = {name: source[name] for name in columns if name in source.keys()}
+        # The session owner opens no chat that names another one's route or user; one with the label it takes over.
+        # MUTATION: copy ``origin_json`` and test_a_branch_takes_a_message_at_once's message is refused.
+        copied["source"] = PERSONA_CHAT_SESSION_SOURCE
         copied.update(id=child_session_id, parent_session_id=session_id,
                       started_at=time.time(), title=next_title_in_lineage(conn, title),
                       model_config=json.dumps(model_config))

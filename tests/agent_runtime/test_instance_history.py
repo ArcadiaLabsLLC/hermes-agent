@@ -4,6 +4,7 @@ from persistence.conversation.sessions import NewSession
 from persistence.conversation.messages import NewMessage
 from contextlib import closing
 import json
+from pathlib import Path
 
 import pytest
 
@@ -14,13 +15,9 @@ from agent_runtime.agents import persona_instances_dir
 from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.upstream_doors import session_db_execute_write
-from agent_runtime.chats import default_persona_session_db
-from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
-from tests.agent_runtime.test_serve_rpc_open_chat import _call
-from tests.agent_runtime.placed_agent import PERSONA, qa_persona, placed_agent  # noqa: F401  (fixtures)
-
-OWNER, OTHER = "a" * 64, "b" * 64
-
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
+from tests.agent_runtime.placed_agent import (  # noqa: F401  (fixtures)
+    OTHER, OWNER, PERSONA, chat_head, placed_agent, qa_persona)
 
 
 def _write_sql(db, sql, params):
@@ -28,10 +25,20 @@ def _write_sql(db, sql, params):
     (a row without its owner stamps). Since v0.23.6 ``SessionDB`` has no ``_write_sql``."""
     session_db_execute_write(db, lambda conn: conn.execute(sql, params))
 
-def create(instance, key, owner=OWNER):
-    return _call(dict(persona_id=PERSONA, persona_instance_id=instance["persona_instance_id"],
-                      new_session=True, idempotency_key=key,
-                      **({"client_scope": owner} if owner is not None else {})))["result"]["session_id"]
+
+def create(instance, _key, owner=OWNER, persona=PERSONA):
+    """A new chat of the agent, in the store its chats are in; the agent's current one now."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import bind_chat
+    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, persona_chat_session_id_for
+
+    store, seat = PersonaInstanceStore(), instance["persona_instance_id"]
+    held = store.get(seat)
+    own = held.chat_head_kind == CHAT_HEAD_KIND_PER_PROFILE
+    with closing(chat_store(Path(held.chat_head_home) if own else None)) as db:
+        chat = stored_chat(db, persona_chat_session_id_for(seat), persona, client_scope=owner)
+    bind_chat(store, persona_id=persona, persona_instance_id=seat, session_id=chat)
+    return chat
 
 
 def read_history(*, caller=LOCAL_CONSOLE, **params):
@@ -64,7 +71,7 @@ def test_filter_precedes_page_bound_and_cursor_survives_new_conversations(placed
     rows = read_history(all_accounts=True)["result"]["conversations"]
     assert {row["session_id"] for row in rows} == seeded | own | others | {legacy, newest}
     assert {row.get("client_scope") for row in rows} == {OWNER, OTHER, None}
-    with closing(default_persona_session_db()) as db:
+    with closing(chat_store()) as db:
         db.messages.append(first["session_id"], NewMessage(role="user", content="Keep this history"))
     refreshed = read_history()["result"]["conversations"]
     assert next(row for row in refreshed if row["session_id"] == first["session_id"])["message_count"] == 1
@@ -94,7 +101,7 @@ def test_history_requires_console_and_cursors_cannot_cross_account_or_install(pl
 
 def test_unowned_history_without_metadata_requires_all_accounts(placed_agent):
     session = create(placed_agent, "unassigned", None)
-    with closing(default_persona_session_db()) as db:
+    with closing(chat_store()) as db:
         _write_sql(db, "UPDATE sessions SET model_config=NULL WHERE id=?", (session,))
     assert session not in {row["session_id"] for row in read_history()["result"]["conversations"]}
     rows = read_history(all_accounts=True)["result"]["conversations"]
@@ -111,7 +118,7 @@ def test_instance_filter_precedes_page_bound_and_scopes_the_cursor(placed_agent)
     own = {create(placed_agent, f"own-{i}") for i in range(3)}
     foreign = {create(placed_agent, f"foreign-{i}") for i in range(4)}
     minted_only = create(placed_agent, "minted-only")
-    with closing(default_persona_session_db()) as db:
+    with closing(chat_store()) as db:
         for session in foreign:
             _write_sql(db, "UPDATE sessions SET model_config=json_set(model_config,'$.persona_instance_id',?)"
                            " WHERE id=?", ("personainst_someone_else", session))
@@ -140,7 +147,7 @@ def test_persona_filter_precedes_page_bound_and_survives_an_instance_restamp(pla
     restamped = create(placed_agent, "persona-restamped")
     unstamped = create(placed_agent, "persona-unstamped")
     foreign = {create(placed_agent, f"persona-foreign-{i}") for i in range(3)}
-    with closing(default_persona_session_db()) as db:
+    with closing(chat_store()) as db:
         _write_sql(db, "UPDATE sessions SET model_config=json_set(model_config,'$.persona_instance_id',?)"
                        " WHERE id=?", ("personainst_rebound_elsewhere", restamped))
         _write_sql(db, "UPDATE sessions SET model_config=json_remove(model_config,'$.persona_id')"
@@ -196,11 +203,11 @@ def test_each_row_says_whether_the_asking_client_may_open_it(placed_agent):
     rows = {row["session_id"]: row for row in read_history(all_accounts=True)["result"]["conversations"]}
     assert (rows[own]["openable"], rows[other]["openable"], rows[legacy]["openable"]) == (True, False, True)
     assert all(row["openable"] for row in read_history()["result"]["conversations"])
-    # The flag agrees with the open the client would send for each row.
-    for session, row in ((own, rows[own]), (other, rows[other]), (legacy, rows[legacy])):
-        opened = _call(dict(persona_id=PERSONA, persona_instance_id=placed_agent["persona_instance_id"],
-                            session_id=session, client_scope=OWNER))
-        assert ("result" in opened) is row["openable"], (session, opened)
+    # The flag agrees with what the chat itself answers the client.
+    for session in (own, other, legacy):
+        read = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "chat", "method": "runtime.persona.chat.get",
+                                         "params": {"session_id": session, "client_scope": OWNER}})
+        assert ("result" in read) is rows[session]["openable"], (session, read)
     # An unscoped operator keeps its authority over every row, as the open path does.
     install = ensure_install_identity(roots.store_root()).install_id
     unscoped = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "history",
@@ -208,6 +215,17 @@ def test_each_row_says_whether_the_asking_client_may_open_it(placed_agent):
         serve_rpc.RpcContext(caller=LOCAL_CONSOLE))["result"]["conversations"]
     assert {own, other, legacy} <= {row["session_id"] for row in unscoped}
     assert all(row["openable"] for row in unscoped)
+
+
+def test_the_openable_flag_agrees_with_open_chat(placed_agent):
+    from tests.agent_runtime.test_serve_rpc_open_chat import _call
+
+    for account in (OWNER, OTHER, None):
+        chat = create(placed_agent, "asked", account)
+        row, = (row for row in read_history(all_accounts=True)["result"]["conversations"] if row["session_id"] == chat)
+        opened = _call(dict(persona_id=PERSONA, persona_instance_id=placed_agent["persona_instance_id"],
+                            session_id=chat, client_scope=OWNER))
+        assert ("result" in opened) is row["openable"], opened
 
 
 def _computer(grant):
@@ -249,7 +267,7 @@ def test_a_search_finds_a_chat_on_a_page_never_loaded(placed_agent):
     MC-FU-A-CHAT-HISTORY-SEARCH-FINDS-A-CHAT-ON-A-PAGE-NOT-YET-LOADED)."""
     target = create(placed_agent, "target")
     rest = [create(placed_agent, str(i)) for i in range(4)]
-    with closing(default_persona_session_db()) as db:
+    with closing(chat_store()) as db:
         # The chat was compressed: its title lives on the session the compression rotated it into.
         db.sessions.end(target, "compression")
         db.sessions.create(
@@ -297,7 +315,7 @@ def test_a_chat_that_moves_while_the_list_is_read_stays_on_it(placed_agent, monk
         rows = page_read(db, **page)
         if moving:
             with (open_persistence(profile_scope(home=get_profile_dir("mover"))) as own,
-                  closing(default_persona_session_db()) as head):
+                  closing(chat_store()) as head):
                 adopt_session_lineage(own, head, moving.pop(), retire_donor=True)
         return rows
 
@@ -307,7 +325,7 @@ def test_a_chat_that_moves_while_the_list_is_read_stays_on_it(placed_agent, monk
     for name, asked in (("plain", {}), ("archived", {"archived_only": True}), ("lantern", {"query": "lantern"})):
         for order in (sorted, lambda chats: sorted(chats)[::-1]):  # the move meets the reader, and runs ahead of it
             chats = {create(placed_agent, f"{name}{order is sorted}{i}") for i in range(4)}
-            with closing(default_persona_session_db()) as db:
+            with closing(chat_store()) as db:
                 for at, chat in enumerate(sorted(chats)):
                     _write_sql(db, "UPDATE sessions SET started_at=?, archived=?, title=? WHERE id=?",
                                (5000 + at, int(name == "archived"), f"{name} {chat}", chat))
@@ -324,7 +342,7 @@ def test_a_chat_that_moves_while_it_is_opened_is_found(placed_agent, monkeypatch
     account's agent may be bound to it. It is never the answer for a chat on its way, nor for a store that did not open."""
     from contextlib import contextmanager
 
-    from agent_runtime.chats import chat_agent, chat_session_db, chat_store_home
+    from agent_runtime.chats import chat_agent, chat_owner_refusal, chat_session_db, chat_store_home
     from agent_runtime.chats.sessions.chat_record import ChatNotFound
     from hermes_cli.profiles import create_profile, get_profile_dir
     from lineage_adoption import adopt_session_lineage
@@ -345,17 +363,14 @@ def test_a_chat_that_moves_while_it_is_opened_is_found(placed_agent, monkeypatch
         with read_scope(scope) as db:
             yield db
         if moving and scope.head_home == home:
-            with (open_persistence(profile_scope(home=home)) as own, closing(default_persona_session_db()) as head):
+            with (open_persistence(profile_scope(home=home)) as own, closing(chat_store()) as head):
                 adopt_session_lineage(own, head, moving.pop(), retire_donor=True)
 
     monkeypatch.setattr(chat_session_db, "chat_session_db_read_scope", move_after_its_own_store)
     seat = placed_agent["persona_instance_id"]
     for name, ask, told in (
             ("agent", chat_agent, seat), ("home", chat_store_home, home),
-            ("account", lambda chat: serve_rpc.handle_request({
-                "jsonrpc": "2.0", "id": "new", "method": "runtime.persona.instance.create", "params": {
-                    "persona_id": PERSONA, "display_name": "Mine", "session_id": chat, "client_scope": OTHER}},
-                caller_context(LOCAL_CONSOLE))["error"]["data"]["error_kind"], "conversation_owner_changed")):
+            ("account", lambda chat: chat_owner_refusal(chat, OTHER)["error_kind"], "conversation_owner_changed")):
         chat = create(placed_agent, name)
         moving.append(chat)
         assert ask(chat) == told and not moving, name
@@ -395,7 +410,7 @@ def test_an_old_chat_that_runs_or_waits_is_on_the_first_page(placed_agent, monke
 def test_a_chat_whose_record_does_not_read_leaves_the_others_listed(placed_agent, broken):
     """Whoever asks, for one account or for all: its words are nobody's to see."""
     good, bad = create(placed_agent, "good"), create(placed_agent, "bad")
-    with closing(default_persona_session_db()) as db:
+    with closing(chat_store()) as db:
         db.messages.append(bad, NewMessage(role="user", content="secret words"))
         config = {**db.sessions.get(bad).model_config, **broken}
         _write_sql(db, "UPDATE sessions SET model_config=?, title='secret title' WHERE id=?", (json.dumps(config), bad))

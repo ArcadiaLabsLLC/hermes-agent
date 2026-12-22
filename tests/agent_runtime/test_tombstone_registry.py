@@ -1975,14 +1975,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "s56",
         "be6e2efb8",
         Form.ATTR,
-        "the busy reason for a worker state nothing can enter",
-        "BUSY_ACTIVE_WORKER",
-        scope=("agent_runtime.agents.profiles.instance_busy",),
-    ),
-    *rows(
-        "s56",
-        "be6e2efb8",
-        Form.ATTR,
         "six runtime_config blocks removed whole, plus the compat shim that "
         "mapped one unread block onto another",
         "ContinuousRoleSessionConfig",
@@ -2249,8 +2241,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
             "hermes_cli/harness_parts/entry.py",
             "hermes_cli/harness_parts/errors.py",
             "agent_runtime/chat_verbs/chat_delete.py",
-            "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/__init__.py",
-            "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py",
         ),
     ),
     *rows(
@@ -2476,14 +2466,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "self-test evidence islands retired with it",
         "agent_runtime.dev_discipline",
         "agent_runtime.self_test_evidence",
-    ),
-    *rows(
-        "s63",
-        "6502b87f8",
-        Form.ATTR,
-        "caller-less task-run write surface removed after the operator contract ruling",
-        "RunProgressSink",
-        scope=("agent_runtime.agents.identity.progress",),
     ),
     *rows(
         "s63",
@@ -3957,16 +3939,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "s-r-deadcode",
         "HEAD",
         Form.ATTR,
-        "fork-hygiene: a synchronous copy of QueuedSendRunner.dispatch_once's "
-        "loop that no serve ran; the suites drive the real runner through "
-        "tests/_downstream/_seams.py (lane r-deadcode)",
-        "run_queued_sends_once",
-        scope=("agent_runtime.chat_turn.engine.chat_root_send_runner",),
-    ),
-    *rows(
-        "s-r-deadcode",
-        "HEAD",
-        Form.ATTR,
         "runtime-queue: persona_profile_context is context-local only (its "
         "export_env os.environ mirror had no production caller after "
         "run-serialization S5), so the context-local alias folded into it "
@@ -4356,15 +4328,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "OPERATOR_RESOLVABLE_TURN_STATES",
         "RESEND_BLOCKING_TURN_STATES",
         scope=("agent_runtime.chat_turn.record.turn_states", "agent_runtime.chat_turn"),
-    ),
-    *rows(
-        "s-w1218zu-restart",
-        "HEAD",
-        Form.ATTR,
-        "RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART: no abandoned turns, so no abandoned-id read",
-        "abandoned_mission_chat_message_ids",
-        "is_abandoned_mission_chat_message",
-        scope=("agent_runtime.chat_turn.engine.mission_chat_turns.reads", "agent_runtime.chat_turn"),
     ),
     *rows(
         "s-w1218zu-restart",

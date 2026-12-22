@@ -29,6 +29,8 @@ Modules:
   lists and answers its pending approvals.
 - ``operator_session_models``: lists the models a console session may use and selects one for an instance, a chat
   or a team member.
+- ``session_picks``: a saved local model, the agent's own endpoint and "use the agent's default", picked in a chat on
+  the session owner.
 - ``clarify_dismiss``: closes an agent's open question without answering it, at the operator's ask.
 
 Stores written: through the owning stores only (queued skills, the turn
@@ -50,6 +52,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "operator_approval_facts": "agent_runtime.chat_verbs.operator_session_controls",
     "operator_control_facts": "agent_runtime.chat_verbs.operator_session_controls",
     "authority_model_facts": "agent_runtime.chat_verbs.operator_session_models",
+    "learn_eternias_model_picks": "agent_runtime.chat_verbs.session_picks",
     "offered_model": "agent_runtime.chat_verbs.operator_session_models",
     "operator_model_facts": "agent_runtime.chat_verbs.operator_session_models",
     "operator_selected_model_facts": "agent_runtime.chat_verbs.operator_session_models",

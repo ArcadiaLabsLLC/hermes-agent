@@ -3,6 +3,7 @@ another account is neither shown nor given it (``plugin.eternia-harness.chat_own
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import uuid
 
@@ -24,10 +25,16 @@ def seat(persona_turns):  # noqa: F811
 
 @pytest.mark.timeout(120)  # a real gateway start and two turns
 def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_turns, seat):  # noqa: F811
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.chats import chat_in, chat_owner_refusal, readable_profile_chats
     from persistence_assembly import open_persistence_reader
 
     authority, _model, _persona = persona_turns
+    store = PersonaInstanceStore()
+    retired, second = f"{seat}_copy", f"{seat}_second"
+    for copy in (retired, second):
+        store.write(dataclasses.replace(store.get(seat), id=copy))
+    store.retire(retired, reason="test")
 
     async def made():
         rpc, _ = await authority.client()
@@ -43,9 +50,23 @@ def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_tur
                          "mission_chat_root_id": mine}
         for refused in ({"client_scope": OTHER}, {"client_scope": None}, {"persona_instance_id": "personainst_nobody"}):
             await rpc(STAMP, refused=True, **{**stamp, **refused})
+        # MUTATION: answer a retired copy in ``agents.profile_agent`` and it is given a new chat.
+        await rpc(STAMP, refused=True, session_id=unstamped, persona_instance_id=retired, client_scope=MINE)
         for verb, named in ((STAMP, {"session_id": unstamped, "persona_instance_id": seat}),
                             (READABLE, {"session_ids": [mine]})):
             await rpc(verb, refused=True, **named)  # the account left out is an error, not "signed out"
+        # The caller died between the two calls: the same request finds its chat, which takes the stamp then.
+        halfway, again = [(await rpc("session.create", request_id="one-request", source="gui"))["session_id"]
+                          for _ in range(2)]
+        assert halfway == again
+        kept = await rpc(STAMP, session_id=again, persona_instance_id=seat, client_scope=MINE)
+        # MUTATION: skip ``stamp_chat_owner``'s refusal of a chat that holds a stamp and a second agent takes the first one's chat.
+        assert (await rpc("session.create", request_id="one-request", source="gui"))["session_id"] == halfway
+        await rpc(STAMP, refused=True, session_id=halfway, persona_instance_id=second, client_scope=MINE)
+        assert await rpc(STAMP, session_id=halfway, persona_instance_id=seat, client_scope=MINE) == kept
+        with open_persistence_reader(authority.home) as db:
+            row = db.sessions.get(halfway).model_config
+        assert (row["persona_instance_id"], row["client_scope"]) == (seat, MINE)
         terminal = (await rpc("session.create", request_id=uuid.uuid4().hex, source="cli"))["session_id"]
         return mine, unstamped, terminal
 
@@ -251,6 +272,7 @@ def test_a_helper_is_its_parent_chats_accounts(persona_turns, seat):  # noqa: F8
     """``subagent.list`` / ``.tail`` / ``.steer`` / ``.interrupt`` and a helper's ``session.transcript`` name a helper by
     one of its two ids; the account that may not reach its parent chat reaches it by neither."""
     from agent_runtime.chats import account_reaches_helper
+    from persistence.conversation.sessions import NewSession
     from persistence_assembly import open_persistence, profile_scope
 
     authority, model, _persona = persona_turns
@@ -269,6 +291,14 @@ def test_a_helper_is_its_parent_chats_accounts(persona_turns, seat):  # noqa: F8
 
     assert reached(MINE) == [True, True]
     assert reached(OTHER) == reached(None) == [False, False]
+    # A helper's own helper is the root chat's too, by either id.
+    with open_persistence(profile_scope(home=authority.home)) as db:
+        db.sessions.create(NewSession(session_id="deeper", source="subagent", parent_session_id=child, model_config={
+            "_delegate_from": child, "_subagent_id": "sa-1-deeper"}))
+    for account, reaches in ((MINE, True), (OTHER, False), (None, False)):
+        # MUTATION: have ``_parent_chat`` stop at the first parent's stored row and every account reaches it.
+        assert {account_reaches_helper(authority.home, helper, client_scope=account)
+                for helper in ("deeper", "sa-1-deeper")} == {reaches}, account
     # A chat is no helper, and an id nobody has names none.
     for other in (chat, "sa-0-00000000", ""):
         assert not account_reaches_helper(authority.home, other, client_scope=MINE)

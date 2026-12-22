@@ -574,7 +574,6 @@ def test_the_newest_or_the_named_chats_are_settled_first(two_stores):
 def test_what_waited_is_shown_until_it_was(persona_turns, older):  # noqa: F811
     """Messages the old engine queued and never sent, in a chat the switch moved: its account alone is answered them,
     and what was not shown is answered again."""
-    from agent_runtime.chat_turn.engine import chat_root_send_queue as queue
     from agent_runtime.chats import adopt_chat
     from agent_runtime.install_roots import roots
     from gateway.owner_identity import host_owner_subject
@@ -589,16 +588,18 @@ def test_what_waited_is_shown_until_it_was(persona_turns, older):  # noqa: F811
     store = roots.store_root()
     (store / "operator_files").mkdir(parents=True, exist_ok=True)
     (store / "operator_files" / "ab.name.json").write_text(json.dumps({"name": "plan.pdf"}), encoding="utf-8")
-    with pytest.MonkeyPatch.context() as patch:
-        patch.delenv("HERMES_SESSION_OWNER_CHATS")
-        for cmid, args in {
-            "one": {"message": "first", "requested_by": "gateway_device", "files": ["sha256:ab.pdf"],
-                    "course_credential": "never told", "surface_prompt": "never told"},
-            "two": {"message": "second"}, "asked": {"message": "which one?"},  # its turn had begun
-            "schedule-1": {"message": "daily", "requested_by": "schedule:daily"},
-        }.items():
-            queue.enqueue(chat, cmid, args)
-    (torn := next((store / "chat_root_send_queue").iterdir()) / "torn.json").write_text("{", encoding="utf-8")
+    (queue := store / "chat_root_send_queue" / roots.safe_path_token(chat)).mkdir(parents=True)
+    for seq, (cmid, args) in enumerate({
+        "one": {"message": "first", "requested_by": "gateway_device", "files": ["sha256:ab.pdf"],
+                "course_credential": "never told", "surface_prompt": "never told"},
+        "two": {"message": "second"}, "asked": {"message": "which one?"},  # its turn had begun
+        "schedule-1": {"message": "daily", "requested_by": "schedule:daily"},
+    }.items(), 1):  # as the old engine wrote them
+        (queue / f"{hashlib.sha256(cmid.encode()).hexdigest()}.json").write_text(json.dumps({
+            "schema_version": 1, "root_session_id": chat, "client_message_id": cmid, "seq": seq, "state": "queued",
+            "attempts": 0, "args": args, **dict.fromkeys(("queued_at", "updated_at"), f"2026-12-01T10:00:0{seq}Z")}),
+            encoding="utf-8")
+    (torn := queue / "torn.json").write_text("{", encoding="utf-8")
     accepted = store / "mission_chat_steer" / torn.parent.name / "accepted"
     accepted.mkdir(parents=True)
     (accepted / "s.json").write_text(json.dumps(

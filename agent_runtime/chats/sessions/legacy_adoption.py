@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from collections.abc import Collection, Iterator, Sequence
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any
@@ -30,7 +30,7 @@ from agent_runtime.chats.sessions.old_chat_parts import follow_old_chat_parts, o
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.persona_chat_session import (
-    chat_model_override_from_config, chat_session_model_config, stored_reasoning_effort)
+    _apply_chat_model_override, chat_model_override_from_config, chat_session_model_config, stored_reasoning_effort)
 from agent_runtime.chats.sessions.switch_backup import ChatNotAdopted, backup_chats_once
 from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all, session_record_row
@@ -38,7 +38,7 @@ from persistence.conversation.sessions import END_REASON_ADOPTED
 
 __layer__ = "lanes"
 __all__ = ["adopt_chat", "adopt_legacy_chats", "adopt_legacy_chats_rpc", "settle_before_opening",
-           "settled_effort"]
+           "settled_effort", "unsettled_config"]
 
 logger = logging.getLogger(__name__)
 
@@ -355,6 +355,20 @@ def _whose(db: Any, session_id: str) -> dict[str, str]:
         return {}
     facts = {key: config[key] for key in ("client_scope", "peer_install_id", "lens_monitor_id") if config.get(key)}
     return {**facts, "mission_chat_root_id": session_id, "persona_instance_id": holder}
+
+
+#: What the session owner writes about a chat's own runs and its settling.
+_OWNERS_FACTS = ("_context_route", "_usage_anchor", "gateway_runtime", "provider", "follow_profile_config",
+                 "reasoning_config", SETTLED_MARK, _EFFORT)
+
+
+def unsettled_config(config: Mapping[str, Any], picked: dict[str, Any] | None) -> dict[str, Any]:
+    """The metadata a branch takes from *config*, that of a chat the session owner runs: the branch starts as an old
+    engine's chat, and is settled when it is first opened. ``picked``: the model and effort chosen for the first chat,
+    None when it runs its agent's."""
+
+    kept = {key: value for key, value in config.items() if key not in _OWNERS_FACTS}
+    return _apply_chat_model_override(kept, picked or {"clear": True})
 
 
 def settled_effort(model_config: Any) -> dict[str, str]:
