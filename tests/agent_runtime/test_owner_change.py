@@ -20,7 +20,7 @@ def machine(tmp_path, monkeypatch):
 
     (tmp_path / "gateway.lock").touch()
     store = tmp_path / "agent-runtime"
-    box = SimpleNamespace(root=tmp_path, mine="new", owner="old", instance="i1", switch="0", store=str(store),
+    box = SimpleNamespace(root=tmp_path, mine="new", owner="old", instance="i1", switch="0", store=str(store), folder=None,
                           argv=["gateway", "run", "--idle-exit"], waiting=[], alive=True, asked=[], now=1000.0)
 
     def ensure(home, **_how):
@@ -39,6 +39,7 @@ def machine(tmp_path, monkeypatch):
     monkeypatch.setattr("gateway.control_socket.pause_gateway_for_update", ask)
     monkeypatch.setattr(gateway_runtime, "ensure_gateway_runtime", ensure)
     monkeypatch.setattr(version_info, "installed_commit_sha", lambda: box.mine)
+    monkeypatch.setattr("hermes_cli._startup_fast.project_root_str", lambda: box.folder or f"/{box.mine}")
     monkeypatch.setattr(owner_change, "_commit_time", {"old": 1, "new": 2}.get)
     monkeypatch.setattr(owner_change, "_process", lambda pid: (
         box.argv, {"HERMES_SESSION_OWNER_CHATS": box.switch, "HERMES_AGENT_RUNTIME_ROOT": box.store}, None))
@@ -78,6 +79,24 @@ def test_two_versions_that_cannot_read_each_other_do_not_take_turns(machine, mon
     monkeypatch.setattr(owner_change, "_commit_time", lambda commit: None)
     machine.mine, machine.now = "other", machine.now + 3600
     assert current_owner(machine.root) == "i1+" and machine.asked == ["i1"]
+
+
+def test_a_packaged_owner_is_replaced_after_the_app_was_updated(machine, monkeypatch, tmp_path):
+    """The packaged app's stamp names no commit, so neither does its owner; its baked file does, updated in place."""
+    from hermes_cli import version_info
+
+    machine.mine, machine.owner, machine.folder = None, None, str(tmp_path / "app")
+    monkeypatch.setattr(version_info, "installed_commit_sha", lambda: None)
+    monkeypatch.setattr(owner_change, "_commit_time", lambda commit: None)
+    baked = tmp_path / "app" / ".hermes_build_sha"
+    baked.parent.mkdir()
+    baked.write_text("a" * 40)
+    assert current_owner(machine.root) == "i1+" == current_owner(machine.root)  # an unknown owner, once
+    machine.now += 3600
+    assert current_owner(machine.root) == "i1+"
+    baked.write_text("b" * 40)
+    assert current_owner(machine.root) == "i1++" == current_owner(machine.root)
+    assert machine.asked == ["i1", "i1+"]
 
 
 def test_an_owner_on_the_other_route_is_refused_in_words_while_it_works(machine):

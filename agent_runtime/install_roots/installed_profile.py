@@ -38,8 +38,9 @@ def edition_bundled() -> bool:
 
 def toolsets_withheld(root: Path | None = None) -> bool:
     """Whether this install holds back its profile's switched-off toolsets: the bundled edition, and a desktop tree
-    that cannot say what it is (its stamp does not read, or it has none and is no git checkout either). A phone's
-    profile ships none of them, so only its stamp decides."""
+    that cannot say what it is (its stamp does not read, or it has none and carries the commit only a packaged tree
+    does). A plain copy of the source has neither and is the Developer Edition. A phone's profile ships none of them,
+    so only its stamp decides."""
     from pm.paths import install_stamp_path
 
     if edition_bundled() or sys.platform in PHONE_PLATFORMS:
@@ -47,7 +48,7 @@ def toolsets_withheld(root: Path | None = None) -> bool:
     root = root or Path(__file__).resolve().parents[2]
     stamp = install_stamp_path(root)
     if not stamp.exists():
-        return not (root / ".git").exists()
+        return (root / ".hermes_build_sha").exists() and not (root / ".git").exists()
     from hermes_cli.steward import read_install_stamp
 
     # MUTATION: answer False and test_a_tree_that_cannot_say_what_it_is_withholds_them reddens.

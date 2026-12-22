@@ -26,6 +26,7 @@ __layer__ = "models"
 
 # name -> module owning it (the single source of truth for __all__ and __getattr__).
 _LAZY_EXPORTS: dict[str, str] = {
+    "baked_sha": "agent_runtime.build_identity.checkout_probe",
     "baked_build_stamp": "agent_runtime.build_identity.process_stamp",
     "build_stamp": "agent_runtime.build_identity.process_stamp",
     "BuildWatch": "agent_runtime.build_identity.build_watch",

@@ -112,7 +112,9 @@ def test_a_tree_that_cannot_say_what_it_is_withholds_them(tmp_path, monkeypatch)
     from pm.paths import install_stamp_path
 
     held = lambda: installed_profile.toolsets_withheld(tmp_path)  # noqa: E731
-    assert held()  # no stamp and no checkout
+    assert not held()  # a plain copy of the source, as a ZIP leaves it
+    (tmp_path / ".hermes_build_sha").write_text("a" * 40, encoding="utf-8")
+    assert held()  # a packaged tree that lost its stamp
     (tmp_path / ".git").mkdir()
     assert not held()  # the Developer Edition
     stamp = install_stamp_path(tmp_path)

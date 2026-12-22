@@ -83,7 +83,7 @@ def current_owner(home: Path) -> Any:
             if (owner := _answering_owner(root)) is not None and (differs := _differs(root, owner)):
                 _replace(root, owner, differs)
             found = ensure_gateway_runtime(home, idle_exit=True, sessions_only=True)
-            _keep(root)
+            _keep(root, owner)
     except HarnessLockUnavailable as exc:
         raise OwnerRefused("owner_changing", _FINISHING) from exc
     return found
@@ -101,7 +101,10 @@ def _answering_owner(root: Path) -> _Owner | None:
     if not isinstance(pid, int):
         return None
     argv, env, _cwd = _process(pid)
-    return _Owner(pid, str(said.get("instance_id") or ""), said.get("code_sha") or None, "--idle-exit" in argv,
+    instance, record = str(said.get("instance_id") or ""), read_json_dict(root / RECORD) or {}
+    # A packaged owner names no commit (its stamp has none): what was kept beside it when it started does.
+    commit = said.get("code_sha") or (record.get("commit") if record.get("instance") == instance else None)
+    return _Owner(pid, instance, commit, "--idle-exit" in argv,
                   None if env is None else env.get(SESSION_OWNER_CHATS_ENV) == "1",
                   None if env is None else env.get("HERMES_AGENT_RUNTIME_ROOT") or str(root / "agent-runtime"))
 
@@ -130,13 +133,21 @@ def _differs(root: Path, owner: _Owner) -> str:
     return "code" if _another_version(owner.commit) else ""
 
 
-def _another_version(commit: str | None) -> bool:
-    from agent_runtime.build_identity import code_tree_unchanged
+def _commit_on_disk() -> str | None:
+    """This install's version on disk, which is what a new owner would run, not the one this process started with."""
+    from agent_runtime.build_identity import baked_sha
     from hermes_cli._startup_fast import project_root_str
     from hermes_cli.version_info import installed_commit_sha
 
-    # The version on disk, which is what a new owner would run, not the one this process started with.
-    mine = installed_commit_sha()
+    # MUTATION: drop the baked one and test_a_packaged_owner_is_replaced_after_the_app_was_updated keeps the old owner.
+    return installed_commit_sha() or baked_sha(Path(project_root_str()))
+
+
+def _another_version(commit: str | None) -> bool:
+    from agent_runtime.build_identity import code_tree_unchanged
+    from hermes_cli._startup_fast import project_root_str
+
+    mine = _commit_on_disk()
     return mine is not None and commit != mine and not code_tree_unchanged(project_root_str(), commit, mine)
 
 
@@ -167,13 +178,16 @@ def _stays(refuse: bool, reason: str, words: str) -> None:
 
 
 def _older(owner: _Owner, record: dict[str, Any]) -> bool:
-    """Whether this install is the newer of the two. An owner that no Eternia recorded counts as older."""
+    """Whether this install is the newer of the two. An owner that no Eternia recorded counts as older, and so does one
+    started from this very folder: it was updated in place."""
 
-    from hermes_cli.version_info import installed_commit_sha
+    from hermes_cli._startup_fast import project_root_str
 
     recorded = record.get("instance") == owner.instance
+    if recorded and record.get("install") == project_root_str():
+        return True
     theirs = _commit_time(owner.commit) or (record.get("commit_time") if recorded else None)
-    mine = _commit_time(installed_commit_sha())
+    mine = _commit_time(_commit_on_disk())
     if theirs is None or mine is None:
         return not recorded
     return mine > theirs
@@ -198,12 +212,24 @@ def _commit_time(commit: str | None) -> int | None:
         return None
 
 
-def _keep(root: Path) -> None:
-    """Keep the version of an owner this install runs too, for an install that cannot read it from its own history."""
+def _keep(root: Path, before: _Owner | None) -> None:
+    """Keep the version of an owner this install runs too, for an install that cannot read it from its own history and
+    for one whose owner names none. One that was not there ``before`` was started from this install."""
 
-    if (owner := _answering_owner(root)) is not None and not _another_version(owner.commit):
-        record = read_json_dict(root / RECORD) or {}
-        write_json_atomic(root / RECORD, {**record, "instance": owner.instance, "commit_time": _commit_time(owner.commit)})
+    from hermes_cli._startup_fast import project_root_str
+
+    if (owner := _answering_owner(root)) is None:
+        return
+    started = before is None or owner.instance != before.instance
+    commit = owner.commit or (_commit_on_disk() if started else None)
+    if _another_version(commit):
+        return
+    record = read_json_dict(root / RECORD) or {}
+    if not started and record.get("instance") == owner.instance:
+        return  # kept when it started
+    write_json_atomic(root / RECORD, {**record, "instance": owner.instance, "commit": commit,
+                                      "commit_time": _commit_time(commit),
+                                      "install": project_root_str() if started else None})
 
 
 def _ask_to_leave(root: Path) -> bool:
