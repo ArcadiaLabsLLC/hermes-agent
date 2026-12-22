@@ -219,12 +219,10 @@ hermes harness workspace slots bind WORKSPACE_ID SLOT /abs/checkout --json
 
 ```bash
 hermes harness status --json
-hermes harness doctor --json
 hermes harness work list --json
 ```
 
-`doctor` is inspection **as shown**; repair flags change that scope. Inspect the
-root/profile, typed errors and task-specific receipts instead of assuming an
+Inspect the root/profile, typed errors and task-specific receipts instead of assuming an
 empty panel means an empty runtime. [Observability](07-observability.md),
 [boot/lifecycle](04-boot-and-lifecycle.md) and [transport](03-transport-and-wire.md)
 explain the evidence. Never restart or reap the operator's Launcher merely to
