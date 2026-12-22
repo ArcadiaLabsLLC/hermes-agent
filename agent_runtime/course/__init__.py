@@ -22,6 +22,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "course_tool": "agent_runtime.course.course_tool",
     "CourseRefusal": "agent_runtime.course.course_authoring",
     "CourseRefused": "agent_runtime.course.course_authoring",
+    "course_grant": "agent_runtime.course.course_authoring",
     "parse_credential": "agent_runtime.course.course_authoring",
     "pull_request": "agent_runtime.course.course_authoring",
     "VERB_LOCK": "agent_runtime.course.course_authoring",
