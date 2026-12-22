@@ -19,7 +19,7 @@ def catalog(monkeypatch):
     registry = registry_module.ToolRegistry()
     monkeypatch.setattr(registry_module, "registry", registry)
     monkeypatch.setattr(tools_config, "_tool_token_cache", None)
-    monkeypatch.setitem(sys.modules, "model_tools", ModuleType("model_tools"))
+    monkeypatch.setitem(sys.modules, "tools.schemas", ModuleType("tools.schemas"))
     token_inputs = []
 
     class Encoder:
