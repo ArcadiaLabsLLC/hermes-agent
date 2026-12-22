@@ -4,14 +4,13 @@ Two things are pinned here and they are the whole stage on this side of the wire
 
 **Deterministic refusals cost nothing.** An unknown install, a revoked edge, an ambiguous name and a
 malformed qualifier are all pure functions of THIS install's peer store, so they are answered before
-anything is sent: no peer call starts and nothing is queued.
+anything is sent: no message, no chat and no note of a request.
 
-**One peer call, and its answer is the reply.** A request to a paired install is ONE
-``peer.agent_chat.execute`` call on a thread of its own (``remote.start_far_request``); whatever comes back
--- the turn's answer, a refusal, an install that did not answer, a replayed turn -- is sent to the sender as
-the request's one reply. There is no retry loop and no record (row
-``RT-SM-A-DISPATCH-RUNS-ITS-TARGET-TURN-ON-THE-NORMAL-SEND-RUNNER``); the ``turn_request_id`` is still derived
-from the request id, so a re-presented request replays on the far install instead of running twice.
+**One request, and its answer is the reply.** A request to a paired install is noted by the send and made by the
+serve's next pass as a ``peer.agent_chat.execute`` call; whatever comes back -- the turn's answer, a refusal, an
+install that did not answer, a replayed turn -- is sent to the sender as the request's one reply. The
+``turn_request_id`` is derived from the request id, so a re-presented request replays on the far install instead
+of running twice.
 
 The far install is a fake connection here, deliberately. What is under test is the LEG: what goes out, and
 what reply each kind of answer becomes. The real wire is proven end to end by
@@ -21,22 +20,15 @@ what reply each kind of answer becomes. The real wire is proven end to end by
 from __future__ import annotations
 
 import json
-import threading
 
 import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
-from agent_runtime.chat_turn.engine import chat_root_send_queue as send_queue
 from agent_runtime.devices.gateway_peers import record_peer, revoke_peer
 from agent_runtime.running_work.dispatch.agent_chat_dispatch import remote
 from agent_runtime.vocabulary import install_peer_dialler
-from tests.agent_runtime.dispatch_turn_stub import replies_on, requests_in_flight, the_sender_is
-from tests._downstream.load_wait import wait_for
-from tools.agent_chat_tool import agent_chat_send
-
-SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
-SENDER = ("neko_supervisor", "personainst_neko")
+from tests.agent_runtime.asking_agent import asker, recorded_owner, teammates  # noqa: F401  (fixtures)
 
 
 @pytest.fixture
@@ -49,40 +41,11 @@ def store_home(tmp_path, monkeypatch):
 
 
 @pytest.fixture
-def runtime_root(tmp_path, monkeypatch):
-    """A peer store of this install's own, reached the way production reaches it.
+def runtime_root(asker):  # noqa: F811
+    """This install's own peer store, reached the way production reaches it."""
+    from agent_runtime.devices import peer_store_root
 
-    The env layer wins in ``resolve_runtime``, so pinning ``HERMES_AGENT_RUNTIME_ROOT`` makes
-    ``gateway_targets.peer_store_root()`` answer here -- and exercises that resolver rather than stubbing it.
-    """
-
-    root = tmp_path / "runtime"
-    root.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    # The install's personas live in its runtime root, and a local send's admission asks the turn's own
-    # resolver, which reads them: the samples the module's mark persisted went to the root this fixture
-    # replaced, so they are persisted here too.
-    from agent_runtime.agents import AgentStore
-    from tests.agent_runtime.persona_samples import sample_personas
-
-    for persona in sample_personas():
-        AgentStore().save(persona)
-    return root
-
-
-@pytest.fixture
-def sender(monkeypatch):
-    the_sender_is(monkeypatch, SENDER_ROOT, SENDER)
-
-
-@pytest.fixture
-def far_calls(monkeypatch):
-    """Record the peer calls a send would start, without making them: ``(dispatch_id, spec, request)``."""
-
-    calls: list[tuple[str, dict, dict]] = []
-    monkeypatch.setattr(remote, "start_far_request",
-                        lambda dispatch_id, spec, request, reply: calls.append((dispatch_id, spec, request)))
-    return calls
+    return peer_store_root()
 
 
 def _pair(root, *, install_id: str, name: str, machine_id: str = "mach_b0001") -> None:
@@ -102,20 +65,6 @@ def _address(machine: str = "mach_b0001", instance: str = "personainst_dev", nam
     from agent_runtime.install_roots import here
 
     return f"machine:{machine}/namespace:{namespace or here().get(Kind.NAMESPACE)}/persona-instance:{instance}"
-
-
-def _send(**overrides):
-    payload = {
-        "target": _address(),
-        "message": "Run the launcher suite on your machine and report failures.",
-        "requested_by_session": SENDER_ROOT,
-    }
-    payload.update(overrides)
-    return json.loads(agent_chat_send(**payload))
-
-
-def _nothing_was_sent(far_calls) -> bool:
-    return far_calls == [] and send_queue.roots_with_entries() == []
 
 
 # -- the send: one route from the address; every refusal starts nothing ------
@@ -139,88 +88,85 @@ def _nothing_was_sent(far_calls) -> bool:
     ],
 )
 def test_text_that_is_no_agent_address_refuses_before_anything_is_sent(
-    store_home, runtime_root, sender, far_calls, target, reason
+    runtime_root, asker, target, reason  # noqa: F811
 ):
     _pair(runtime_root, install_id="install-b", name="workstation")
 
-    result = _send(target=target)
+    result = asker.send(target)
 
     assert result["ok"] is False
     assert result["error_kind"] == reason
-    assert _nothing_was_sent(far_calls)
+    assert asker.sent_nothing()
 
 
-def test_an_address_on_an_unpaired_machine_refuses_and_sends_nothing(store_home, runtime_root, sender, far_calls):
+def test_an_address_on_an_unpaired_machine_refuses_and_sends_nothing(runtime_root, asker):  # noqa: F811
     _pair(runtime_root, install_id="install-b", name="workstation")
 
-    result = _send(target=_address(machine="mach_z0001"))
+    result = asker.send(_address(machine="mach_z0001"))
 
     assert result["error_kind"] == "machine_not_paired"
-    assert _nothing_was_sent(far_calls)
+    assert asker.sent_nothing()
 
 
-def test_an_address_in_another_namespace_is_refused_before_any_dial(store_home, runtime_root, sender, far_calls):
+def test_an_address_in_another_namespace_is_refused_before_any_dial(runtime_root, asker):  # noqa: F811
     """No request crosses accounts: a paired machine in another namespace is not ours to reach."""
 
     _pair(runtime_root, install_id="install-b", name="workstation")
 
-    result = _send(target=_address(namespace="someone-elses"))
+    result = asker.send(_address(namespace="someone-elses"))
 
     assert result["error_kind"] == "other_namespace"
-    assert _nothing_was_sent(far_calls)
+    assert asker.sent_nothing()
 
 
-def test_an_address_naming_a_paired_machine_by_its_name_is_refused(store_home, runtime_root, sender, far_calls):
+def test_an_address_naming_a_paired_machine_by_its_name_is_refused(runtime_root, asker):  # noqa: F811
     """An address names a machine by its id; the edge's display name or install id is not a machine."""
 
     _pair(runtime_root, install_id="install-b", name="workstation")
 
     for machine in ("workstation", "install-b"):
-        result = _send(target=_address(machine=machine))
+        result = asker.send(_address(machine=machine))
         assert result["error_kind"] == "machine_not_paired"
-    assert _nothing_was_sent(far_calls)
+    assert asker.sent_nothing()
 
 
-def test_a_revoked_edge_refuses_with_its_own_reason(store_home, runtime_root, sender, far_calls):
+def test_a_revoked_edge_refuses_with_its_own_reason(runtime_root, asker):  # noqa: F811
     _pair(runtime_root, install_id="install-b", name="workstation")
     revoke_peer(runtime_root, "install-b")
 
-    result = _send()
+    result = asker.send(_address())
 
     assert result["error_kind"] == "peer_revoked"
-    assert _nothing_was_sent(far_calls)
+    assert asker.sent_nothing()
 
 
-def test_two_edges_on_one_machine_refuse_and_hand_back_both_ids(store_home, runtime_root, sender, far_calls):
+def test_two_edges_on_one_machine_refuse_and_hand_back_both_ids(runtime_root, asker):  # noqa: F811
     _pair(runtime_root, install_id="install-b", name="workstation")
     _pair(runtime_root, install_id="install-c", name="laptop")
 
-    result = _send()
+    result = asker.send(_address())
 
     assert result["error_kind"] == "ambiguous_peer_install"
     assert result["candidates"] == ["install-b", "install-c"]
-    assert _nothing_was_sent(far_calls)
+    assert asker.sent_nothing()
 
 
-def test_a_bare_name_and_a_local_address_stay_on_this_machine(store_home, runtime_root, sender, far_calls):
+def test_a_bare_name_and_a_local_address_stay_on_this_machine(runtime_root, asker, teammates):  # noqa: F811
     """A bare name never reaches the peer resolver, and an address on this machine is here."""
 
     from agent_runtime.vocabulary import Kind
     from agent_runtime.install_roots import here
-    from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
     _pair(runtime_root, install_id="install-b", name="workstation")
-    handle = mint_placed_instance("dev").id
+    handle = "personainst_dev_agent_2"
     for target in ("dev", _address(machine=here().get(Kind.MACHINE), instance=handle)):
-        result = _send(target=target)
+        result = asker.send(target)
         assert result["ok"] is True, result
-    assert far_calls == []
-    entries = requests_in_flight()
-    assert len(entries) == 2
-    assert entries[1].args["persona_instance_id"] == handle
+    assert [request["agent"] for request in asker.requests()] == [handle, handle]
+    assert not any(note.get("far") for note in asker.notes())
 
 
-def test_a_bare_unknown_name_is_not_here_and_reaches_no_peer(store_home, runtime_root, sender, far_calls):
+def test_a_bare_unknown_name_is_not_here_and_reaches_no_peer(runtime_root, asker):  # noqa: F811
     """Owner 2026-12-04: a name with no machine resolves on this machine only, even when a paired
     machine has an agent by that name."""
 
@@ -229,32 +175,32 @@ def test_a_bare_unknown_name_is_not_here_and_reaches_no_peer(store_home, runtime
     _pair(runtime_root, install_id="install-b", name="workstation")
     mint_placed_instance("dev")
 
-    result = _send(target="Nobody Here")
+    result = asker.send("Nobody Here")
 
     assert result["error_kind"] == "not_here"
     assert "machine=" in result["error"]
-    assert _nothing_was_sent(far_calls)
+    assert asker.sent_nothing()
 
 
 # -- the send: a paired target is one peer call ------------------------------
 
 
-def test_a_paired_send_starts_one_peer_call_that_names_the_id_not_the_name(store_home, runtime_root, sender, far_calls):
+def test_a_paired_send_is_one_noted_request_that_names_the_id_not_the_name(runtime_root, asker):  # noqa: F811
     _pair(runtime_root, install_id="install-b", name="workstation")
 
-    result = _send(notify_operator=True)
+    result = asker.send(_address(), notify_operator=True)
 
     assert (result["ok"], result["dispatched"], result["session_id"]) == (True, True, None)
     assert "reply" not in result
-    ((dispatch_id, spec, request),) = far_calls
-    assert dispatch_id == result["dispatch_id"]
-    assert spec["remote_install_id"] == "install-b"
-    assert spec["remote_display_name"] == "workstation"
-    assert spec["remote_target"] == "personainst_dev"
-    assert spec["client_message_id"] == f"agent-dispatch-{dispatch_id}"
-    assert request["sender_root"] == SENDER_ROOT and request["notify_operator"] is True
-    # The request lives on the far install: nothing of it is queued here.
-    assert send_queue.roots_with_entries() == []
+    (note,) = asker.notes()
+    assert note["dispatch_id"] == result["dispatch_id"]
+    assert note["far"]["remote_install_id"] == "install-b"
+    assert note["far"]["remote_display_name"] == "workstation"
+    assert note["far"]["remote_target"] == "personainst_dev"
+    assert note["far"]["client_message_id"] == f"agent-dispatch-{result['dispatch_id']}"
+    assert note["sender_root"] == asker.root and note["notify_operator"] is True
+    # The request lives on the far install: nothing of it runs here.
+    assert asker.owner.sent == [] and asker.owner.made == []
 
 
 # -- the leg: what each answer becomes ---------------------------------------
@@ -310,19 +256,17 @@ def _answer_with(connection):
     install_peer_dialler(lambda root, install_id, *, timeout_seconds, **_: (connection, {"event": "hello_ok"}))
 
 
-def _far_install_answers(payload: dict) -> threading.Event:
-    """Dial an install whose turn answers ``payload``, once the returned gate is set (its frames are named by
-    the request id the send mints, so they are built at dial time)."""
+def _far_install_answers(payload: dict) -> list:
+    """Dial an install whose turn answers ``payload``; the connections made."""
 
-    gate = threading.Event()
+    dialled: list = []
 
     def dial(root, install_id, *, timeout_seconds, **_):
-        gate.wait(10)
-        # The request's own id is derived into the call's id; the fake answers whatever call it was sent.
-        return _AnswersWhatItIsAsked(payload), {"event": "hello_ok"}
+        dialled.append(_AnswersWhatItIsAsked(payload))
+        return dialled[-1], {"event": "hello_ok"}
 
     install_peer_dialler(dial)
-    return gate
+    return dialled
 
 
 class _AnswersWhatItIsAsked(_FakeConnection):
@@ -337,41 +281,30 @@ class _AnswersWhatItIsAsked(_FakeConnection):
         self._frames = [_ack(message["id"])] + _turn_frames("chat-1", self._payload)
 
 
-def _await_reply():
-    wait_for(lambda: replies_on(SENDER_ROOT), 10, what="the far request's reply")
-    (reply,) = replies_on(SENDER_ROOT)
-    return reply
-
-
-def test_a_paired_send_returns_at_once_and_the_far_answer_arrives_as_its_own_message(
-    store_home, runtime_root, sender
-):
+def test_a_paired_send_returns_at_once_and_the_far_answer_arrives_as_its_own_message(runtime_root, asker):  # noqa: F811
     """Owner 2026-12-04 ("it should just send it right away no wait needed"), the paired half: a send to an
     agent on a paired machine returns its handle with no reply in it, the far serve runs the turn as its own
     (``peer.agent_chat.execute``), and its answer is delivered here as one message.
 
-    # MUTATION: make ``local.send_reply`` return False at the top, and this reddens (nothing is delivered).
+    # MUTATION: make ``on_owner._deliver_answer`` return at the top, and this reddens (nothing is delivered).
     """
 
     _pair(runtime_root, install_id="install-b", name="workstation")
-    gate = _far_install_answers({"ok": True, "reply": "suite is green on B", "session_id": "root-on-b"})
+    dialled = _far_install_answers({"ok": True, "reply": "suite is green on B", "session_id": "root-on-b"})
 
-    result = _send()
+    result = asker.send(_address())
 
-    # The send is back while the far call is still waiting on its dial: the sender is not held.
+    # The send is back before anything is dialled: the sender is not held.
     assert (result["ok"], result["dispatched"]) == (True, True) and "reply" not in result
-    assert replies_on(SENDER_ROOT) == []
-    gate.set()
-    reply = _await_reply()
+    assert dialled == []
+    (reply,) = asker.hear()
 
-    assert reply.client_message_id == f"dispatch-delivery-{result['dispatch_id']}"
-    assert "suite is green on B" in reply.args["message"] and "root-on-b" in reply.args["message"]
-    assert requests_in_flight() == []
+    assert (reply["session_id"], reply["submission_id"]) == (asker.root, f"delivery:{result['dispatch_id']}")
+    assert "suite is green on B" in reply["text"] and "root-on-b" in reply["text"]
+    assert asker.hear() == [reply] and len(dialled) == 1 and asker.notes() == []
 
 
-def test_a_far_question_reaches_the_asker_with_its_token_and_the_answer_goes_out_carrying_it(
-    store_home, runtime_root, sender, monkeypatch
-):
+def test_a_far_question_reaches_the_asker_with_its_token_and_the_answer_goes_out_carrying_it(runtime_root, asker):  # noqa: F811
     """RT-FU-A-CLARIFY-ANSWER-REACHES-AN-AGENT-ON-A-PAIRED-MACHINE, the sender's half: B's agent asks back; the
     reply hands the asker B's token; an answer with it to that same address goes out on
     ``peer.agent_chat.execute`` carrying the token.
@@ -380,21 +313,19 @@ def test_a_far_question_reaches_the_asker_with_its_token_and_the_answer_goes_out
 
     _pair(runtime_root, install_id="install-b", name="workstation")
     token = "clarify-0123456789ab"
-    gate = _far_install_answers({
+    _far_install_answers({
         "ok": True, "reply": "launcher or backend?", "session_id": "root-on-b",
         "clarify_request": {"question": "launcher or backend?", "clarify_token": token},
     })
-    gate.set()
-    _send()
-    assert f"clarify_token={token}" in _await_reply().args["message"]
+    asker.send(_address())
+    (reply,) = asker.hear()
+    assert f"The id of their question: {token}" in reply["text"]
 
-    calls = []
-    monkeypatch.setattr(remote, "start_far_request",
-                        lambda dispatch_id, spec, request, reply: calls.append((dispatch_id, spec)))
-    answer = _send(message="launcher", clarify_token=token)
+    answer = asker.send(_address(), "launcher", clarify_token=token)
 
     assert answer["ok"] is True, answer
-    params = remote.build_peer_execute_params(*calls[0])
+    (note,) = asker.notes()
+    params = remote.build_peer_execute_params(note["dispatch_id"], note["far"])
     assert (params["clarify_token"], params["target"]) == (token, "personainst_dev")
 
 

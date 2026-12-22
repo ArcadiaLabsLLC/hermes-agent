@@ -240,44 +240,43 @@ def test_a_row_and_a_schedule_each_run_once_and_an_until_done_row_is_continued_b
     assert str(finished) in asked()[2]
 
 
-@pytest.mark.parametrize("lies_in", ["the chat head's store", "its agent's own store"])
-def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authority(persona_turns, older, lies_in, monkeypatch):  # noqa: F811
-    """Until the cut-over a row and a schedule go the old way and leave the chat as today's engine runs it; after it,
-    a run that comes before anyone opened the chat takes it over and is not lost."""
+@pytest.fixture(params=["the chat head's store", "its agent's own store"])
+def older_home_chat(persona_turns, older, request):  # noqa: F811
+    """``(chat, its agent with it as home chat, stored())``: an older chat that lies in either store; ``stored()`` is how
+    each store has it."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import persona_chat_root_lease
-    from agent_runtime.work import PersonaTurnExecutor, Reason, RowRef, WorkRefused
-    from agent_runtime.work.boards.work_store.executor import Assignment
-    from agent_runtime.work.boards.work_store.models import Brief
     from lineage_adoption import adopt_session_lineage
     from persistence_assembly import open_persistence, open_persistence_reader, profile_scope
 
-    authority, model, _persona = persona_turns
-    head, (chat, _retired) = older
-    if lies_in == "its agent's own store":
-        with (open_persistence(profile_scope(home=authority.home)) as own, open_persistence(profile_scope(home=head)) as db):
+    own_home, (head, (chat, _retired)) = persona_turns[0].home, older
+    if request.param == "its agent's own store":
+        with (open_persistence(profile_scope(home=own_home)) as own, open_persistence(profile_scope(home=head)) as db):
             adopt_session_lineage(own, db, chat)
-    agent = chat.removeprefix("persona_chat_").removesuffix("_0123456789ab")
-    store, turns = PersonaInstanceStore(), PersonaTurnExecutor()
-    seat = store.get(agent)
-    seat.default_chat_session_id = chat
-    store.write(seat)
 
     def stored():
         found = []
-        for home in (head, authority.home):
+        for home in (head, own_home):
             with open_persistence_reader(home) as db:
                 row = db.sessions.get(chat)
                 found.append(None if row is None else (row.end_reason, "old_engine_settled" in row.model_config))
         return found
 
-    before = stored()
-    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS")
-    turns.queue_message(agent, "water the plants", request_id="daily:0", origin={}, cmid_prefix="schedule-",
-                        requested_by="schedule:daily:0")
-    turns.start_from(Assignment((RowRef("repo", "q.md", "RT-1"),), agent, Brief(title="Row", objective="Row"), "row-0"), {})
-    assert stored() == before and not any(row and row[1] for row in before)
+    store = PersonaInstanceStore()
+    seat = store.get(chat.removeprefix("persona_chat_").removesuffix("_0123456789ab"))
+    seat.default_chat_session_id = chat
+    store.write(seat)
+    return chat, seat.id, stored
 
+
+def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authority(persona_turns, older_home_chat, monkeypatch):  # noqa: F811
+    """A run that comes before anyone opened the chat takes it over and is not lost."""
+    from agent_runtime.chats import persona_chat_root_lease
+    from agent_runtime.work import PersonaTurnExecutor, Reason, WorkRefused
+
+    authority, model, _persona = persona_turns
+    (chat, agent, stored), turns = older_home_chat, PersonaTurnExecutor()
+    before = stored()
+    assert not any(row and row[1] for row in before)
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     client = AuthorityClient(authority.held["runner"], authority.loop)
     with persona_chat_root_lease(chat), pytest.MonkeyPatch.context() as patch, pytest.raises(WorkRefused) as busy:
@@ -295,10 +294,10 @@ def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authorit
 
 
 def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_turns, tmp_path, monkeypatch):  # noqa: F811
-    """On: nothing enters the old queue, and a run reads as live while its owner holds it or its goal goes on."""
+    """A run reads as live while its owner holds it or its goal goes on."""
     from datetime import UTC, datetime
 
-    from agent_runtime.chat_turn import chat_root_send_queue, lent_runs
+    from agent_runtime.chat_turn import lent_runs
     from agent_runtime.running_work import KIND_SCHEDULED_TURN, build_running_work
     from agent_runtime.work import PersonaPrompt, PersonaTurnExecutor, RowRef, Trigger
     from agent_runtime.work.boards.work_store.executor import (
@@ -345,5 +344,18 @@ def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_
     assert (live.run_id, live.rows, live.repeats, live.workspace_id) == (run.run_id, (ref,), True, "ws")
     client.clear_goal(authority.home, run.root_session_id)
     until(lambda: not live_runs())
-    queue = chat_root_send_queue.chat_root_send_queue_dir()
-    assert not queue.is_dir() or not [entry for entry in queue.rglob("*") if entry.is_file()]
+
+
+def test_until_the_switch_a_row_and_a_schedule_leave_an_older_chat_as_it_is(older_home_chat, monkeypatch):
+    """The old engine's way, which goes with it."""
+    from agent_runtime.work import PersonaTurnExecutor, RowRef
+    from agent_runtime.work.boards.work_store.executor import Assignment
+    from agent_runtime.work.boards.work_store.models import Brief
+
+    (_chat, agent, stored), turns = older_home_chat, PersonaTurnExecutor()
+    before = stored()
+    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS")
+    turns.queue_message(agent, "water the plants", request_id="daily:0", origin={}, cmid_prefix="schedule-",
+                        requested_by="schedule:daily:0")
+    turns.start_from(Assignment((RowRef("repo", "q.md", "RT-1"),), agent, Brief(title="Row", objective="Row"), "row-0"), {})
+    assert stored() == before and not any(row and row[1] for row in before)
