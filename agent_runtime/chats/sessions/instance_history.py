@@ -154,9 +154,12 @@ def _account_page(install_id, *, asker, limit, persona_id=None, **page):
         instances = _live_instances()
         persona = None if persona_id is None else (persona_id, sorted(
             instance.id for instance in instances.values() if instance.persona_id == persona_id))
-        # Every store paged with the same keyset, merged by that key.
-        raw = _merged_pages([(db, _history_page(db, asker=asker, persona=persona, limit=limit, **page))
-                             for _, db in stores if db is not None], limit)
+        # Every store paged with the same keyset, merged by that key. The chat head's is read first: a chat on its way
+        # to its agent's own store is copied there before it leaves the head, so it is in one page or in both.
+        # MUTATION: read the head last and test_a_chat_that_moves_while_the_list_is_read_stays_on_it misses chats.
+        pages = [(db, _history_page(db, asker=asker, persona=persona, limit=limit, **page))
+                 for _, db in reversed(stores) if db is not None]
+        raw = _merged_pages(reversed(pages), limit)
         return raw, _projected(raw[:limit], instances, install_id, asker=asker)
 
 
