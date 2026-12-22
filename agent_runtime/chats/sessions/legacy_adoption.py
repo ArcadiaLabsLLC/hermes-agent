@@ -2,8 +2,9 @@
 
 A chat from before agents kept their chats in their own profile lies in the chat head's ``state.db``, which no
 persona's owner reads. :func:`adopt_chat` moves one with upstream's ``lineage_adoption``: every row, its metadata (so
-its account) and its goal go over, and the head's copy is archived, never deleted. Nothing converts a chat, and nothing
-sweeps at a start: whoever is about to list or run the chat asks.
+its account) and its goal go over, and the head's copy is archived, never deleted. A chat the old engine kept, there or
+already in its profile's store, is settled once (:func:`_settle`) so the session authority runs and lists it as that
+engine did. Nothing sweeps at a start: whoever is about to list or run the chat asks.
 """
 
 from __future__ import annotations
@@ -15,11 +16,24 @@ from agent_runtime.agents import profile_agent
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_record import agent_chat_sql, chat_in
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
+from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.persona_chat_session import chat_model_override_from_config, chat_session_model_config
 from agent_runtime.upstream_doors import session_db_read_all
+from persistence.conversation.sessions import END_REASON_ADOPTED
 
 __layer__ = "lanes"
 __all__ = ["ChatNotAdopted", "adopt_chat", "adopt_legacy_chats_rpc"]
+
+#: A root's mark that :func:`_settle` ran: a model or a hide chosen since is the person's own.
+_SETTLED = "old_engine_settled"
+
+#: Home's prepared chat (``home_next_chat``: an account's own independent chat) with a person's message in it. A group
+#: discussion's member chat, also hidden, is not independent; Eternia offers no way to hide a chat.
+_FINISHED_BUT_HIDDEN = """hidden=1 AND archived=0 AND json_valid(model_config)
+    AND json_extract(model_config,'$.independent_conversation')=1
+    AND COALESCE(json_extract(model_config,'$.client_scope'),'')<>''
+    AND EXISTS (SELECT 1 FROM messages m WHERE m.session_id=sessions.id AND m.role='user'
+                AND COALESCE(m.display_kind,'')<>'hidden')"""
 
 #: How long a second caller waits for the first one's move of the same chat.
 _WAIT_S = 10.0
@@ -41,6 +55,10 @@ def adopt_chat(profile_home: Path, session_id: str) -> bool:
 
     head = chat_session_db.chat_session_db_path().parent
     if _same_home(head, profile_home) or not _held_for(head, profile_home, session_id):
+        if session_id in _unsettled(profile_home, session_id):
+            with (persona_chat_root_lease(session_id, observer_kind="adoption", timeout_seconds=_WAIT_S),
+                  open_persistence(profile_scope(home=profile_home)) as store):
+                _settle(store, head, session_id)
         return _holds(profile_home, session_id)
     with persona_chat_root_lease(session_id, observer_kind="adoption", timeout_seconds=_WAIT_S):
         if not _holds(head, session_id):  # another caller moved it meanwhile
@@ -53,23 +71,26 @@ def adopt_chat(profile_home: Path, session_id: str) -> bool:
                 key = f"goal:{item}"
                 if store.state_meta.get(key) is None and (goal := donor.state_meta.get(key)) is not None:
                     store.state_meta.set(key, goal)
-            _keep_its_model_rule(donor, head, session_id)
+            _settle(donor, head, session_id)
             moved = adopt_session_lineage(store, donor, session_id)
             if not moved["adopted"]:
                 raise ChatNotAdopted(f"{session_id}: {moved.get('error') or moved.get('errors')}")
     return True
 
 
-def _keep_its_model_rule(donor: Any, head: Path, session_id: str) -> None:
-    """Record, where upstream's adoption reads it, what the chat's next message runs on: the model picked for this
-    chat, else its agent's current one. Unmarked, upstream freezes the route that last billed the chat, and refuses to
-    open one that names no model. Written on the head's rows before they move, so a move cut short repeats it."""
+def _settle(db: Any, head: Path, session_id: str) -> None:
+    """Record in the chat's rows, once, what the old engine kept elsewhere. Its model: the one picked for this chat,
+    else its agent's current one; unsettled, upstream freezes the route that last billed the chat, and refuses to open
+    one that names no model. Its place in the lists: Home's prepared chat stayed hidden after the person wrote in it.
+    A chat about to move is settled on the head's rows, so a move cut short repeats it."""
 
     from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.store import chat_root_config_lock
     from persistence.conversation.sessions import ReplaceSessionConfig
 
-    pick = chat_model_override_from_config(chat_session_model_config(donor, session_id)) or {}
+    if (db.sessions.get(session_id).model_config or {}).get(_SETTLED):
+        return
+    pick = chat_model_override_from_config(chat_session_model_config(db, session_id)) or {}
     if pick.get("model"):
         mark, model = {}, pick["model"]
         if pick["provider"]:
@@ -80,25 +101,29 @@ def _keep_its_model_rule(donor: Any, head: Path, session_id: str) -> None:
         # The name only lets upstream open the chat; a chat that follows its agent never runs on it.
         mark, model = {"follow_profile_config": True}, load_agent_runtime_config(head / "config.yaml").default_model
     with chat_root_config_lock(session_id):
-        for item in donor.lineage.chain(session_id):
-            row = donor.sessions.get(item)
+        if session_db_read_all(db, f"SELECT 1 FROM sessions WHERE id=? AND {_FINISHED_BUT_HIDDEN}", [session_id]):
+            db.sessions.set_hidden(session_id, False)
+        for item in reversed(db.lineage.chain(session_id)):  # the root, whose mark says settled, goes last
+            row = db.sessions.get(item)
             name = model if pick.get("model") or not row.model else None
-            donor.sessions.replace_session_config(
-                item, ReplaceSessionConfig(model_config={**(row.model_config or {}), **mark}, model=name or None))
+            db.sessions.replace_session_config(item, ReplaceSessionConfig(
+                model_config={**(row.model_config or {}), **mark, _SETTLED: True}, model=name or None))
             if pick.get("model"):  # the endpoint that billed the last reply is not the pick's
-                donor.usage.set_billing_route(item, provider=pick["provider"] or "", base_url="")
+                db.usage.set_billing_route(item, provider=pick["provider"] or "", base_url="")
 
 
 def adopt_legacy_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any]:
     """RPC ``chat_owner.adopt {}`` -> ``{adopted, waiting}``: moves each chat the chat head still holds for this
-    profile's agents here. ``waiting``: the ones a running turn or a failed move left, for the next call."""
+    profile's agents here, and settles the old engine's chats already here. ``waiting``: the ones a running turn or a
+    failed move left, for the next call."""
 
     from hermes_constants import get_hermes_home
 
     home, adopted, waiting = Path(get_hermes_home()), [], []
-    for session_id in _legacy_chats(home):
+    moving = _legacy_chats(home)
+    for session_id in [*moving, *_unsettled(home)]:
         try:
-            if adopt_chat(home, session_id):
+            if adopt_chat(home, session_id) and session_id in moving:
                 adopted.append(session_id)
         except (ChatNotAdopted, PersonaChatBusyError):
             waiting.append(session_id)
@@ -125,6 +150,21 @@ def _legacy_chats(home: Path) -> list[str]:
             if own[chat.instance_id]:
                 chats.append(session_id)
     return chats
+
+
+def _unsettled(home: Path, session_id: str | None = None) -> list[str]:
+    """The old engine's chats in the store at *home*, or *session_id* alone when it is one, that were never settled."""
+
+    from persistence_assembly import open_persistence_reader
+
+    if not (home / "state.db").is_file():
+        return []
+    with open_persistence_reader(home) as db:
+        rows = session_db_read_all(
+            db, "SELECT id FROM sessions WHERE source=? AND COALESCE(end_reason,'')<>? AND json_valid(model_config) "
+                f"AND json_extract(model_config,'$.{_SETTLED}') IS NULL AND id=COALESCE(?,id) ORDER BY started_at, id",
+            [PERSONA_CHAT_SESSION_SOURCE, END_REASON_ADOPTED, session_id])
+        return [item for (item,) in rows if (chat := chat_in(db, item)) is not None and chat.is_root]
 
 
 def _holds(home: Path, session_id: str) -> bool:
