@@ -4,7 +4,7 @@ Plan ``docs/agent-runtime-harness/planned/p10-messaging-2026-10-19.md`` §2.5–
 v1 runs on the serve the OS scheduler starts (``harness serve --ndjson --service``, no ``--parent-pid``,
 templates under ``docs/agent-runtime-harness/reference/service/``); no installer, no third bundle profile.
 
-``queued_turns.start_serve_work_engine`` calls :func:`start_messaging_bridge` after the scheduler, on the
+``work_engine.start_serve_work_engine`` calls :func:`start_messaging_bridge` after the scheduler, on the
 same executor. The lane is one daemon thread that RECONCILES each tick (and at once on :func:`poke`):
 
 * a platform runs when ``messaging_enabled`` is true AND its bot token is present AND no drain has begun;

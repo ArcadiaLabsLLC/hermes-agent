@@ -227,7 +227,7 @@ def test_the_serve_starts_a_realmless_fold_ticker_that_folds(tmp_path):
     import threading
     import time
 
-    from agent_runtime.serve_process.queued_turns import start_realmless_fold_ticker
+    from agent_runtime.serve_process.work_engine import start_realmless_fold_ticker
 
     solo = _shared_workspace_with_a_peer_turn(tmp_path, "solo", "ticked")
     stop = threading.Event()

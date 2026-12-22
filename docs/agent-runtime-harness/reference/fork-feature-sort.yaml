@@ -2495,6 +2495,7 @@ sorts:
       - agent_runtime/serve_process/operator_interrupt.py
       - agent_runtime/serve_process/queued_turn_origin.py
       - agent_runtime/serve_process/queued_turns.py
+      - agent_runtime/serve_process/work_engine.py
       - agent_runtime/serve_process/request_pool.py
       - agent_runtime/serve_process/reverse_lanes.py
       - agent_runtime/serve_process/shell.py

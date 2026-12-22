@@ -59,8 +59,8 @@ Lanes:
   message id.
 - ``lanes``: runs one argv request end to end on the pool, and lets the method lane put a chat turn or a
   deferred reply on it.
-- ``queued_turns``: streams a queued chat turn on the control channel like a sent one, and starts the serve's
-  work engine, scheduler and tickers.
+- ``queued_turns``: streams a queued chat turn on the control channel like a sent one.
+- ``work_engine``: starts the serve's Work executor, scheduler, shared-chat fold and messaging bridge.
 - ``lens_session_turn``: runs a Lens Episode's turn on the session authority: its own private chat, its limits lent.
 - ``queued_turn_origin``: records who sent a queued chat send and where its turn answers when it runs.
 - ``subscriptions``: the socket lanes' plumbing: per-connection sinks, broadcast, disconnect and socket teardown.

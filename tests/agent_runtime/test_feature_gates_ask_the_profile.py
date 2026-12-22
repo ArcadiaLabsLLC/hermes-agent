@@ -144,7 +144,7 @@ def test_runs_here_on_a_developer_install_is_presence():
 
 def _serve_start(monkeypatch) -> list[str]:
     from agent_runtime.work.boards.work_store import persona_turn
-    from agent_runtime.serve_process import queued_turns
+    from agent_runtime.serve_process import work_engine
 
     started: list[str] = []
     monkeypatch.setattr(persona_turn, "PersonaTurnExecutor", lambda **_: SimpleNamespace())
@@ -157,11 +157,11 @@ def _serve_start(monkeypatch) -> list[str]:
         return run
 
     for name in ("start_serve_scheduler", "start_realmless_fold_ticker"):
-        monkeypatch.setattr(queued_turns, name, step(name))
+        monkeypatch.setattr(work_engine, name, step(name))
     from agent_runtime.messaging import serve_lane
 
     monkeypatch.setattr(serve_lane, "start_messaging_bridge", lambda session: started.append("messaging"))
-    queued_turns.start_serve_work_engine(SimpleNamespace(serve_request_home=None, drain_state=None,
+    work_engine.start_serve_work_engine(SimpleNamespace(serve_request_home=None, drain_state=None,
                                                          liveness_stop=None))
     return started
 

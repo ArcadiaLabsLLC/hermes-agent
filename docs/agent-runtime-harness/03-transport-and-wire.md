@@ -3160,7 +3160,7 @@ engine (the fire's run settling) both write it. `fires` counts fires that starte
 `schedule.ended` receipt; an edit (`replace`) keeps `fires` and `last_result`. Console tier, deferred through `spawn_reply`. Refusals: `invalid_request` /
 `schedule_invalid` (-32602) and `machine_identity_unavailable` (4090).
 
-The serve ticks it every 60 s beside the Work engine (`queued_turns.start_serve_scheduler`); nothing fires
+The serve ticks it every 60 s beside the Work engine (`work_engine.start_serve_scheduler`); nothing fires
 during a drain, and only the owning machine fires a record. A fire is a QUEUED send on the instance's
 chat root (`PersonaTurnExecutor.queue_prompt` / `start_from`), its origin naming `schedule: <key>`; at most
 `agent_runtime.scheduler.max_parallel` (root config, read each tick; default 4, `0` unlimited) scheduled turns are in flight (an over-cap fire stays due and logs `schedule.queued`, its fire carries
@@ -3223,7 +3223,7 @@ Each connection has a bounded queue. Disconnect, a failed write or a full queue 
 subscription. A new subscribe gets a fresh baseline.
 
 The bridge is a serve lane (`agent_runtime/messaging/platforms/serve_lane.py::start_messaging_bridge`, started by
-`queued_turns.start_serve_work_engine` after the scheduler, on the same executor): a platform runs while the
+`work_engine.start_serve_work_engine` after the scheduler, on the same executor): a platform runs while the
 setting is true, its token is present and no drain has begun, else it is `off` with a typed `LaneReason`
 (`disabled`, `credential_absent`, `start_failed`, `not_serving`) — a missing token is reported, never raised.
 An inbound message is a QUEUED send (`chat_turn.queue_turn`, cmid `msg-<platform>-<update_id>`,

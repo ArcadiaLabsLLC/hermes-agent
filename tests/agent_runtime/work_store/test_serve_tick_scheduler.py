@@ -365,7 +365,7 @@ def test_arm_with_replace_overwrites_the_record_under_the_key():
 def test_the_serve_binds_run_task_to_its_row_door():
     import threading
 
-    from agent_runtime.serve_process.queued_turns import start_serve_scheduler
+    from agent_runtime.serve_process.work_engine import start_serve_scheduler
 
     stop = threading.Event()
     stop.set()

@@ -97,7 +97,7 @@ class BackgroundWorkers:
             listen_for_idle_rekeys(home=home)
 
         def _work_engine() -> None:
-            from agent_runtime.serve_process.queued_turns import start_serve_work_engine
+            from agent_runtime.serve_process.work_engine import start_serve_work_engine
 
             start_serve_work_engine(self)
 

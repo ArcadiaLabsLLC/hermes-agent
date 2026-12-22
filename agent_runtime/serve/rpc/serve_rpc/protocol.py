@@ -542,7 +542,7 @@ class RpcContext:
     spawn_reply: Callable[[Callable[[], dict]], bool] | None = None
     interrupt_operator: Callable[[str], bool] | None = None
     launcher_request: Callable[[str, dict], dict] | None = None
-    #: The serve session's Work executor (``queued_turns.start_serve_work_engine``): a claim starts its agent's turn
+    #: The serve session's Work executor (``work_engine.start_serve_work_engine``): a claim starts its agent's turn
     #: on it. ``None`` with no serve behind the call; a claim then refuses ``door_unbound``.
     work_executor: Callable[[], Any] | None = None
     console_suggestions: Callable[[], Any] | None = None

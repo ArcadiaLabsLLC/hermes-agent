@@ -25,7 +25,7 @@ writable open makes sure of (:func:`_ensure_uid_index`).
   writer's pushed lines, this machine's own included, so the store is complete on every machine.
 * **When**: after every local export (the turn-end hook), on ``runtime.workspace.chat.fold``, after each
   realm pull (:func:`fold_realm_workspaces`), and — for a workspace in no realm — on the serve's bounded
-  tick (``agent_runtime.serve_process.queued_turns.start_realmless_fold_ticker``, round-robin,
+  tick (``agent_runtime.serve_process.work_engine.start_realmless_fold_ticker``, round-robin,
   ``REALMLESS_FOLD_LIMIT`` per tick).
 * **Drop** (:func:`drop_chats`): when the chats share turns off, the store, its offsets and the export
   cursors go — and nothing else: the agent's own ``state.db``, the git folder and every other
