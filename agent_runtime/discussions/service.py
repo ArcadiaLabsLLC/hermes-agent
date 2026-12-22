@@ -46,7 +46,8 @@ class DiscussionService:
                  context_fill: Callable[[str, str], dict[str, int] | None] | None = None,
                  authority: Any = None) -> None:
         """``authority`` (a ``chat_turn.AuthorityClient``) runs the members' turns on the session authority; with
-        none they run on this process's own engine. ``lease_ttl`` is the room driver lease's lifetime: a successor serve adopts a room
+        none they run on this process's own engine.
+        ``lease_ttl`` is the room driver lease's lifetime: a successor serve adopts a room
         whose previous owner left a task running only once that lease expires, so this
         bounds restart recovery (tests shorten it rather than wait the production 30 s).
         ``feed`` is the serve's ``runtime.discussion.changed`` subscriptions, handed down at bind;
@@ -71,8 +72,8 @@ class DiscussionService:
         # The checkpoint's DDL indexes hosted_room_events: open the room store (its schema) first.
         rooms.list_rooms(self.store, placement=PLACEMENT, limit=1)
         self.checkpoints = HostedRoomPolicyCheckpoint(self.store, placement=PLACEMENT, max_active_events=256)
-        self.executions = Executions(context, self.attempts, runs=self.runs, authority=authority, activity_changed=self._announce_activity,
-                                     stop_revoked=self._stop_revoked)
+        self.executions = Executions(context, self.attempts, runs=self.runs, authority=authority,
+                                     activity_changed=self._announce_activity, stop_revoked=self._stop_revoked)
         self.turns = self.executions.instances.turns
         self.state = RoomState(self.store, context.install_id, self.runs,
             self.attempts, self.executions, self.checkpoints)
