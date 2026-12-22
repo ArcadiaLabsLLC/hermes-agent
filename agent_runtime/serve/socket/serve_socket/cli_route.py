@@ -250,6 +250,9 @@ def lent_turn_token(origin: str) -> Iterator[str]:
                 if frame.get("id") == "turn-token":
                     lent = str((frame.get("result") or {}).get("token") or "")
                     break
+        if not lent:
+            logger.warning("no serve lent this turn a token (%s); its harness changes are refused",
+                           "none is running" if connection is None else "it answered without one")
     except Exception:  # health: allow BLE001 -- no token is the closed answer: the turn's shell is refused
         logger.warning("no serve lent this turn a token; its harness changes are refused", exc_info=True)
     try:
