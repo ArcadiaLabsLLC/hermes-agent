@@ -8,7 +8,8 @@ so a test that replaces the runtime function on its own module is what the hook 
 ``hermes_cli/data/plugin_api_fork.json``. The fork-only modules that sit in upstream packages
 (``hermes_cli.harness_*``, ``hermes_cli.fork_install``'s postinstall handler and flags,
 ``agent_runtime.chat_tools.downstream_schema``) and the upstream names the plugin reads (
-``tools.skills_tool.check_skills_requirements``, ``terminal_backends.terminal_scope.terminal_env``) are reached here,
+``tools.skills_tool.check_skills_requirements``, ``terminal_backends.terminal_scope.terminal_env``,
+``agent.runtime_session_store.is_worker_process``) are reached here,
 in fork core, so no plugin file names them.
 """
 
@@ -117,6 +118,7 @@ DOOR: dict[str, str] = {
     "read_turn_facts": "agent_runtime.chat_turn",
     "price_turn_usage": "agent_runtime.chat_turn",
     "mark_compacted_rows": "agent_runtime.chats",
+    "is_worker_process": "agent.runtime_session_store",
     "forget_turn_facts": "agent_runtime.chat_turn",
     "add_turn_text": "agent_runtime.chat_turn",
     "SubmissionLends": "agent_runtime.chat_turn",
