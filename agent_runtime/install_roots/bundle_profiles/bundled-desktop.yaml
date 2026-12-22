@@ -137,6 +137,15 @@ packaging:
     - agent_runtime.install_roots.namespace
     - agent_runtime.install_roots.namespace_admin
     - agent_runtime.install_roots.namespace_manifest
+    # Reached only by a name in a string, which the import walk cannot follow (scripts/bundles/judged_absences.py
+    # refuses the next one). The tools: agent_runtime.plugin_doors.fork_tools and tools.registry list them, and a
+    # table entry that does not import is a tool the agent silently lacks.
+    - tools.agent_chat_tool
+    - tools.course_tool
+    - tools.process_manage_tool       # off with the shell family; an agent whose grant brings terminal back needs it
+    - tools.video_generation_tool
+    - pm.security_packages            # pm.registry imports it for every package lookup: search_files finds ripgrep through it
+    - agent.agent_runtime_helpers_dead_connections   # agent.client_lifecycle forwards to it at each turn's start
   # Optional extras (pyproject [project.optional-dependencies]) the bundle ships.
   # Every other extra is absent: full Hermes installs extras lazily and their
   # import sites tolerate absence; this profile turns lazy installs off, so an
@@ -226,6 +235,88 @@ packaging:
     - tests
     - scripts
     - evals
+  # Switched-off modules a forced module imports lazily and unguarded on a path a player reaches: the shell family
+  # ships off, and works for the agent whose grant brings it back.
+  forced_modules:
+    terminal_backends.sudo_password_note: "every foreground terminal command imports it (terminal_backends.spawn): without it no command ran in the built bundle"
+    terminal_backends.macos_open: "every terminal command imports it on every OS (it acts on macOS alone)"
+    terminal_backends.pty_query_responder: "a background process with a PTY (process_registry's reader) imports it to answer the program's terminal queries; POSIX only"
+    tools.code_execution_lifecycle: "execute_code's launch imports it when its host is a supervised gateway, as launchd starts the chat owner on macOS"
+    gateway.media_fetch: "a background result naming a missing file (gateway.run_background, gateway.run_notifications) asks it; the chat owner runs the gateway's loop"
+    gateway.platforms.base_chunking: "the gateway's progress text is cut to length by it (gateway.run_turn_progress)"
+  # Every other name shipped code holds (a lazy import, a table's string, a plugin folder) of something this bundle
+  # leaves out. The packager refuses one that is neither shipped nor judged here (scripts/bundles/judged_absences.py).
+  left_out:
+    - why: "tools and commands of Hermes's own desktop window (its preview, terminal and read panes): the Launcher is the window here, and each registers only inside a Hermes Desktop session"
+      names:
+        - tools.annotate_preview_tool
+        - tools.close_terminal_tool
+        - tools.drive_preview_tool
+        - tools.focus_pane_tool
+        - tools.react_to_message_tool
+        - tools.read_preview_tool
+        - tools.read_terminal_tool
+        - tools.read_window_tool
+        - tools.tip_tool
+    - why: "command-line commands (`hermes gateway enroll`, `hooks`, `pairing`, `skin`): the Launcher runs none, and a player has no Hermes command line"
+      names:
+        - hermes_cli.gateway_enroll
+        - hermes_cli.hooks
+        - hermes_cli.pairing
+        - hermes_cli.skin_cmd
+    - why: "only with a setting no bundled profile writes: `plugins.isolation: host` (default in_process), and HERMES_CONFIG_BACKEND=remote"
+      names:
+        - hermes_cli.plugin_host_child
+        - plugins.config_backends
+        - plugins/config_backends
+    - why: "browser and computer use, off with the shell family, drive a program the bundle does not ship (browser_harness, cua-driver); a grant alone cannot make them run"
+      names:
+        - agent.vault_login_classifier
+        - tools.browser_url_policy
+        - tools.computer_use.cua_backend_device
+        - plugins/browser
+        - plugins/computer_use
+    - why: "messaging adapters and the HTTP API server: gateway.platform_adapters is false, so the gateway starts none"
+      names:
+        - gateway.platforms._http_client_limits
+        - gateway.platforms.api_server_cron_jobs
+        - gateway.platforms.api_server_media_parts
+        - gateway.platforms.api_server_response_admissions
+        - gateway.platforms.api_server_response_identity
+        - gateway.platforms.api_server_turn_boundary
+        - gateway.platforms.base_session_command
+        - gateway.platforms.webhook
+        - plugins.platforms.a2a.card_signature
+        - plugins.platforms.whatsapp_cloud.gateway_env
+        - plugins/platforms
+    - why: "a remote execution backend: terminal.external_backends is false, only `local` may be created"
+      names:
+        - terminal_backends.daytona
+    - why: "Hermes's own updater: the bundle updates with the Launcher, and `hermes update` refuses on this edition before it gets here"
+      names:
+        - hermes_cli._install_repair
+        - hermes_cli._scan_venv_blockers
+        - hermes_cli.backup_cron_prompts
+        - hermes_cli.fork_update.update_inventory_history
+        - hermes_cli.source_completion
+        - hermes_cli.sqlite_runtime
+        - hermes_cli.update_cmd_fleet_checkout
+        - hermes_cli.update_cmd_fleet_gatewayless
+        - hermes_cli.update_launch_files
+        - hermes_cli.update_windows_acl
+    - why: "the tools that build and release Hermes: no bundle builds a bundle"
+      names:
+        - scripts.build.agent
+        - scripts.build.inputs
+        - scripts.bundles.bytecode
+        - scripts.bundles.hpkg_packages
+        - scripts.bundles.msix_names
+        - scripts.bundles.native_prepared
+        - scripts.bundles.payload
+        - scripts.releases.r2
+    - why: "it holds no plugin, only the loader, which the import walk ships"
+      names:
+        - plugins/secret_store
   # --- the packaging step (scripts/bundle_profile_package.py) ---
   # Engine packs: extras the core bundle does NOT carry. Each is built as its
   # own output (only the distributions the core lacks) and downloaded on first
@@ -273,6 +364,7 @@ packaging:
     - kanban
     - cron_providers
     - dashboard_auth
+    - delegation          # delegation/default: delegate_task has no other strategy; without it no helper starts
     - security-guidance
     - disk-cleanup
     - hermes-achievements

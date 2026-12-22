@@ -147,8 +147,8 @@ def test_packaging_modules_name_real_modules(profile):
     """Every closure root and switched-off prefix names a first-party module in this tree."""
     from scripts.bundle_profile_closure import module_index
 
-    index = module_index()
     manifest = load_profile(profile)
+    index = module_index(plugins=manifest.packaging_plugins)  # as the walk names them: plugins.eternia_harness
     missing = [
         name for name in (*manifest.packaging_roots, *manifest.switched_off_modules)
         if not any(m == name or m.startswith(name + ".") for m in index)
