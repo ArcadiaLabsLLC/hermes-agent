@@ -27,6 +27,7 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "take_as_words": "agent_runtime.chat_turn.engine.authority_text",
     "authority_turn": "agent_runtime.chat_turn.engine.authority_policy",
     "forget_turn_facts": "agent_runtime.chat_turn.engine.authority_turn_facts",
     "read_turn_facts": "agent_runtime.chat_turn.engine.authority_turn_facts",

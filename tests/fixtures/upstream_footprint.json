@@ -1,7 +1,7 @@
 {
   "measured_at": "2026-12-21",
   "base": "364f658202",
-  "files": 221,
+  "files": 222,
   "deleted_lines": 790,
   "heavy": 1,
   "reasons": [
@@ -1825,6 +1825,21 @@
       },
       "reason": "the persona's turn policy on a session-authority turn: two lines enter the fork's authority_turn door after bind_turn_workspace; leave with the cut-over's seam removals",
       "owner_ruling": "2026-12-21 \u00b7 front door (FRONT_DOOR_RULINGS.md, Route D accepted; design section 3 seam)"
+    },
+    {
+      "change": "RT-END-WORK-SCHEDULES-AND-LENS-SEND-THEIR-TURNS-THROUGH-THE-SESSION-AUTHORITY / w1222q-hmsenders",
+      "before": {
+        "files": 221,
+        "deleted_lines": 790,
+        "heavy": 1
+      },
+      "after": {
+        "files": 222,
+        "deleted_lines": 790,
+        "heavy": 1
+      },
+      "reason": "a message in an owner Eternia started is words for the model, never a gateway command: two lines hand each admitted row's event to the fork's take_as_words door",
+      "owner_ruling": "2026-12-21 \u00b7 front door (Route D accepted; the seam itself decided by the coordinator, 2026-12-21)"
     }
   ]
 }
