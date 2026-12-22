@@ -59,3 +59,26 @@ def call(operation, params, *, spawn=None):
     return serve_rpc.handle_request(dict(jsonrpc="2.0", id="read",
         method=f"runtime.operator.conversation.{operation}", params=params),
         serve_rpc.RpcContext(spawn_chat_turn=spawn))
+
+
+def chat_store():
+    """The store this process reads its agents' chats from, opened to write; closed when the test ends."""
+    from agent_runtime.chats import chat_session_db_path
+
+    return open_test_store(db_path=chat_session_db_path())
+
+
+def stored_chat(db, session_id, persona_id, *, title=None, messages=(), **owner):
+    """An agent's chat as the store holds it: its agent's name on the row, and ``client_scope``, ``lens_monitor_id`` or
+    another owner fact where ``owner`` names one. ``messages`` are ``(role, text)``."""
+    from agent_runtime.vocabulary import chat_session_owner_instance_id
+
+    named = {"persona_id": persona_id, "persona_instance_id": chat_session_owner_instance_id(session_id),
+             "mission_chat_root_id": session_id, **owner}
+    db.sessions.create(NewSession(session_id=session_id, source=PERSONA_CHAT_SESSION_SOURCE,
+                                  model_config={key: value for key, value in named.items() if value is not None}))
+    if title:
+        db.sessions.set_title(session_id, title)
+    for role, text in messages:
+        db.messages.append(session_id, NewMessage(role=role, content=text))
+    return session_id

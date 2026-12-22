@@ -1,17 +1,16 @@
 """``runtime.work.running.scoped``: Eternia follows a chat's, agent's or workspace's running work with one call.
 
-Driven through the serve dispatcher over turns written to the real turn journal, so each answer is
+Driven through the serve dispatcher over turns the session owner says it runs or ran, so each answer is
 what Eternia's running-work capability and the boards' live runs get, with no snapshot frame:
 a running turn, an ended one (kept a while, with its outcome) and another workspace's.
 """
 
 from __future__ import annotations
 
-from contextlib import ExitStack
+from contextlib import closing
 
 import pytest
 
-from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import UNKNOWN_CALLER
@@ -20,6 +19,8 @@ from agent_runtime.running_work import RowContext
 from agent_runtime.running_work import work_row
 from agent_runtime.running_work.running.rows import _source
 from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 METHOD = "runtime.work.running.scoped"
 WORKSPACES = {"inst-a": "ws-a", "inst-a2": "ws-a", "inst-b": "ws-b"}
@@ -30,24 +31,18 @@ def _call(params: dict | None = None, context: RpcContext | None = None) -> dict
                                     context=context)
 
 
-def _turn(held: ExitStack, instance: str, session: str, turn: str) -> None:
-    from agent_runtime.chat_turn import persist_mission_chat_turn
-
-    held.enter_context(persona_chat_root_lease(session))  # a running turn holds its chat's root lease
-    persist_mission_chat_turn(session_id=session, client_message_id=turn, turn_id=turn, elements=None,
-                              state="executing", write_ahead=True,
-                              metadata={"persona_instance_id": instance, "root_chat_session_id": session})
+def _chat(instance: str, session: str) -> None:
+    with closing(chat_store()) as db:
+        stored_chat(db, session, "agent", persona_instance_id=instance)
 
 
-def _end(session: str, turn: str) -> None:
-    from agent_runtime.chat_turn import persist_mission_chat_turn
-
-    persist_mission_chat_turn(session_id=session, client_message_id=turn, turn_id=turn, elements=None,
-                              state="projected")
+def _turn(owner, instance: str, session: str, turn: str) -> None:
+    _chat(instance, session)
+    owner.start(session, submission_id=turn)
 
 
 @pytest.fixture
-def home(tmp_path, monkeypatch, isolate_agent_runtime_root):
+def home(tmp_path, monkeypatch, isolate_agent_runtime_root, recorded_owner):  # noqa: F811
     head = tmp_path / "home"
     head.mkdir()
     for module in (lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership):
@@ -55,15 +50,14 @@ def home(tmp_path, monkeypatch, isolate_agent_runtime_root):
             monkeypatch.setattr(module, "_head_home", lambda: (head, "test_home"))
     monkeypatch.setattr(lanes_chat_turn, "_chat_titles", lambda ids: {})
     monkeypatch.setattr(RowContext, "_read_workspace", lambda self, handle: (WORKSPACES.get(handle), None))
-    with ExitStack() as held:
-        yield held
+    return recorded_owner
 
 
 @pytest.fixture
 def turns(home):
     _turn(home, "inst-a", "chat-a", "turn-a-running")
     _turn(home, "inst-a", "chat-a-old", "turn-a-ended")
-    _end("chat-a-old", "turn-a-ended")
+    home.end("chat-a-old")
     _turn(home, "inst-b", "chat-b", "turn-b-running")
 
 
@@ -138,11 +132,11 @@ def test_with_no_scope_only_the_five_newest_answer(home):
     assert _call()["result"]["scope"] is None
 
 
-def test_a_poll_with_the_last_revision_answers_unchanged_until_a_turn_ends(turns):
+def test_a_poll_with_the_last_revision_answers_unchanged_until_a_turn_ends(turns, home):
     first = _call({"workspace_id": "ws-b"})["result"]
     quiet = _call({"workspace_id": "ws-b", "since_revision": first["revision"]})["result"]
     assert quiet["unchanged"] is True and "rows" not in quiet and quiet["revision"] == first["revision"]
-    _end("chat-b", "turn-b-running")
+    home.end("chat-b")
     moved = _call({"workspace_id": "ws-b", "since_revision": first["revision"]})["result"]
     assert "unchanged" not in moved and moved["rows"][0]["status"] == "completed"
     assert moved["revision"] != first["revision"]
@@ -174,15 +168,13 @@ def test_the_console_tier_refuses_an_unknown_caller(turns):
 def agent_request(home, monkeypatch):
     """chat-a sent an agent request (``dispatch:req-1``); inst-b's turn for it ran a tool call under it.
 
-    The target turn is a real journal turn under the request's turn request id, so its
-    ``parent_work_id`` is the projection's own link; the request row and the tool call are lane rows.
+    The target turn is the owner's for that request, so its ``parent_work_id`` is the projection's own link; the
+    request row and the tool call are lane rows.
     chat-b's own turn is unrelated work."""
 
-    from agent_runtime.running_work import dispatch_turn_request_id
-
-    target = dispatch_turn_request_id("req-1")
     _turn(home, "inst-a", "chat-a", "turn-a-running")
-    _turn(home, "inst-b", "chat-b-for-a", target)
+    _chat("inst-b", "chat-b-for-a")
+    target = home.start_request("req-1", sender_root="chat-a", session_id="chat-b-for-a")
     _turn(home, "inst-b", "chat-b", "turn-b-running")
 
     def requests(*, now, accountant):
