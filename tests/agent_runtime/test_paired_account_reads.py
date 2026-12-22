@@ -133,3 +133,18 @@ def test_the_own_account_changes_no_local_workspaces_content(account):  # noqa: 
                for intent in Intent}
     assert answers == {Intent.READ: [Access.ALLOWED] * 2, Intent.RUN: [Access.ALLOWED] * 2,
                        Intent.WRITE: [Access.DENIED, Access.ALLOWED]}
+
+
+def test_the_phones_chat_link_reaches_the_shared_workspaces_agents(account, monkeypatch):  # noqa: F811
+    """The chat link's gate asks the same rule with the same proof."""
+
+    import agent_runtime.agents
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.serve_process.gateway_gate import DeviceGate, _Refused
+
+    team = PersonaInstanceStore().get(account["team"])
+    monkeypatch.setattr(agent_runtime.agents, "profile_seats", lambda _home: [team], raising=False)
+    phone, typed = _paired(MEMBER), _paired(MEMBER, introduced=False)
+    assert DeviceGate(phone.caller)._agent("dev")[1] == [team]
+    with pytest.raises(_Refused, match="profile_not_available"):
+        DeviceGate(typed.caller)._agent("dev")
