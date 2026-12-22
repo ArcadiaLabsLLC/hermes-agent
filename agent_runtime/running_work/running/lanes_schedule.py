@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue, lent_runs
+from agent_runtime.chat_turn import scheduled_sends
 from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.ownership import _owner_of
@@ -39,20 +39,15 @@ class ScheduledTurnLane(LanePass):
 
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         try:
-            entries = send_queue.entries_from(send_queue.SCHEDULE_ORIGIN_KEY)
+            rows = [self.row(*send) for send in scheduled_sends()]
         except OSError as exc:
             return [], _source(SOURCE_UNAVAILABLE, lane=LANE_DURABLE, reason="store_unreadable",
                                detail=type(exc).__name__)
-        rows = [self.row(entry.root_session_id, entry.client_message_id, entry.args.get(send_queue.ORIGIN_ARG) or {},
-                         entry.queued_at, queued=entry.state != send_queue.STATE_RUNNING) for entry in entries]
-        # MUTATION: list the queue alone and test_the_switch_alone's fire is nowhere while its owner runs it.
-        rows += [self.row(run.root_session_id, run.submission_id, run.origin, None, queued=run.phase == "queued")
-                 for run in lent_runs(send_queue.SCHEDULE_ORIGIN_KEY)]
         return self.finish(rows), _source(SOURCE_OK, lane=LANE_DURABLE)
 
-    def row(self, root: str, message_id: str, origin: dict[str, Any], queued_at: Any, *, queued: bool) -> dict[str, Any]:
+    def row(self, root: str, message_id: str, schedule: Any, origin: dict[str, Any], queued_at: str, queued: bool) -> dict[str, Any]:
         self.consider()
-        key = bounded_operator_text(origin.get(send_queue.SCHEDULE_ORIGIN_KEY), limit=120)
+        key = bounded_operator_text(schedule, limit=120)
         persona_id, instance_id = _owner_of(root, memo=self.owners)  # rule 5: one authority
         started = _epoch(origin.get("fired_at")) or _epoch(queued_at)
         return work_row(
