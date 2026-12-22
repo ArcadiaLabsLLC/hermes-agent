@@ -109,7 +109,7 @@ def shown_message(row: dict[str, Any]) -> dict[str, Any]:
         return row
     lines = [f"{MEDIA_DECLARATION_PREFIX}{item.path}" if item.kind == "image" else f"[Attached: {item.name}]"
              for item in attached]
-    return {**row, "content": "\n".join([*([words] if words else []), *lines]), "api_content": None}
+    return {**row, "content": "\n\n".join(filter(None, (words, "\n".join(lines)))), "api_content": None}
 
 
 def outward_text(content: Any) -> str:

@@ -46,8 +46,6 @@ editable install.
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance
-
 import json
 import os
 import subprocess
@@ -520,6 +518,7 @@ print(json.dumps({"session_id": session_id}))
 #: a runtime-global placement, in reach from every scope.
 _PLACE_SOURCE = """
 from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.chats import add_instance
 
 add_instance(PersonaInstanceStore(), persona_id="dev", placement_id="dev_agent_1")
 """

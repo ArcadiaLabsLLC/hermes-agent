@@ -74,7 +74,7 @@ def test_an_attached_file_is_its_name_in_the_history_and_no_search_finds_what_it
         ("user", "it says --- Attached Context --- there"), ("assistant", "ok")])
     shown = _rpc("runtime.persona.chat.history", {"session_id": target["session_id"]})["result"]["messages"]
     # MUTATION: curation returns the rows unread: the text, the path and the hit are all back.
-    assert [row["text"] for row in shown][-3:-1] == ["read this\n[Attached: n.txt]", "it says --- Attached Context --- there"]
+    assert [row["text"] for row in shown][-3:-1] == ["read this\n\n[Attached: n.txt]", "it says --- Attached Context --- there"]
     assert _search({"session_id": target["session_id"], "query": "zebra"})["result"]["count"] == 0
     assert _search({"session_id": target["session_id"], "query": "attached n.txt"})["result"]["count"] == 1
 
