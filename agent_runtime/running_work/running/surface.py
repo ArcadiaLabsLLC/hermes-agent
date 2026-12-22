@@ -182,9 +182,8 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
       vocabulary.py     models  PROJECTION, the limits, KIND_* / RUNNING_WORK_KINDS / _SOURCES, STATUS_*,
                                 SOURCE_*, LANE_*, REASON_NOT_IN_PROCESS, the stale fallbacks, the two
                                 store filenames (a vocabulary module: exempt from the floor)
-      rows.py           policy  the row and source shape every lane emits: bounded_operator_text,
-                                ISO stamps, progress, work_row, the preview, the source entry, the
-                                per-lane cap, and LanePass (consider / drop / finish)
+      rows.py           policy  the row and source shape every lane emits: ISO stamps, progress, work_row,
+                                the preview, the source entry, the per-lane cap, and LanePass (consider / drop / finish)
       ownership.py      stores  the head home, running_work_store_paths (the ONE authority),
                                 the session owner (rule 5), the ambient block
       lanes_process.py  lanes   liveness is a PROCESS this runtime owns: TerminalLane, McpJobLane,

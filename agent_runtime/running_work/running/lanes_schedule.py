@@ -18,7 +18,8 @@ from agent_runtime.chat_turn import scheduled_sends
 from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.ownership import _owner_of
-from agent_runtime.running_work.running.rows import LanePass, _source, bounded_operator_text, elapsed_seconds, work_row
+from agent_runtime.vocabulary import bounded_operator_text
+from agent_runtime.running_work.running.rows import LanePass, _source, elapsed_seconds, work_row
 from agent_runtime.running_work.running.vocabulary import KIND_SCHEDULED_TURN, LANE_DURABLE, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_RUNNING
 
 __layer__ = "lanes"

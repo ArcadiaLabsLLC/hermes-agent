@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable
 
 from agent_runtime.vocabulary.projection_accountant import ProjectionAccountant
-from agent_runtime.vocabulary.redaction import TEXT_SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary.redaction import bounded_operator_text
 
 __layer__ = "models"
 
@@ -74,17 +74,11 @@ UNKNOWNS_TRUNCATED = "unknowns_truncated"
 def redact_evidence(value: Any) -> str:
     """Whitespace-collapsed, secret-masked, ``EVIDENCE_LIMIT``-bounded evidence text.
 
-    The same ruling ``running_work.rows.bounded_operator_text`` applies (paths are the
-    CONTENT on an operator console; only secret-shaped assignments are masked, in place).
+    :func:`bounded_operator_text`'s rule: paths are the CONTENT on an operator console; only secret-shaped
+    assignments are masked, in place.
     """
 
-    if value is None:
-        return ""
-    text = " ".join(str(value).split())
-    text = TEXT_SECRET_ASSIGNMENT_RE.sub(lambda m: f"{m.group(1)}: [redacted]", text)
-    if len(text) > EVIDENCE_LIMIT:
-        return text[: EVIDENCE_LIMIT - 1] + "…"
-    return text
+    return bounded_operator_text(value, limit=EVIDENCE_LIMIT)
 
 
 @dataclass(frozen=True)

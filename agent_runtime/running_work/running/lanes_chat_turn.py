@@ -28,6 +28,7 @@ from agent_runtime.running_work.running.ended import (
 )
 from agent_runtime.running_work.running.ownership import _owner_of
 from agent_runtime.running_work.running.row_context import ASKED_BY_DELIVERY, RowContext, plan_items
+from agent_runtime.vocabulary import bounded_operator_text
 from agent_runtime.running_work.running.rows import (
     LanePass,
     _iso,
@@ -35,7 +36,6 @@ from agent_runtime.running_work.running.rows import (
     _progress,
     _source,
     stall_verdict,
-    bounded_operator_text,
     elapsed_seconds,
     work_id_of,
     work_row,

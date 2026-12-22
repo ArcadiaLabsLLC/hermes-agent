@@ -6,7 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.running_work.running.rows import bounded_operator_text
+from agent_runtime.vocabulary import bounded_operator_text
 from agent_runtime.running_work.running.vocabulary import _CHECKPOINT_FILENAME, _MCP_JOBS_FILENAME, STATE_DB_FILENAME, _TOOL_CALLS_FILENAME
 
 __layer__ = "stores"

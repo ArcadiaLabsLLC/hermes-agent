@@ -9,7 +9,8 @@ from agent_runtime.running_work.running.ended import is_ended
 from agent_runtime.running_work.running.owner_calls import (
     owner_client, ran_on_the_owner, stop_background_call, stop_call, stop_on_the_owner, turn_on_the_owner)
 from agent_runtime.running_work.running.owner_running import sent_admission
-from agent_runtime.running_work.running.rows import _module, bounded_operator_text
+from agent_runtime.vocabulary import bounded_operator_text
+from agent_runtime.running_work.running.rows import _module
 from agent_runtime.running_work.running.surface import find_work_row, split_work_id
 from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_DELEGATION, KIND_DISPATCH, KIND_MESSAGING_TURN, KIND_TERMINAL, KIND_TOOL_CALL, KILL_NOT_FOUND, REASON_NOT_IN_PROCESS
 

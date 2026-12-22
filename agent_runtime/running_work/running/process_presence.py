@@ -28,7 +28,8 @@ from __future__ import annotations
 import threading
 from typing import Any
 
-from agent_runtime.running_work.running.rows import _iso, bounded_operator_text, work_id_of
+from agent_runtime.vocabulary import bounded_operator_text
+from agent_runtime.running_work.running.rows import _iso, work_id_of
 from agent_runtime.running_work.running.vocabulary import KIND_TERMINAL
 
 __layer__ = "lanes"
