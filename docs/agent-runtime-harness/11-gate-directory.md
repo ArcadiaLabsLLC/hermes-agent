@@ -51,6 +51,7 @@ or registry entry names something real).
 | `tests/tooling/test_refactor_stays_downstream.py` | fence | a `refactor(` commit never touches an upstream file |
 | `tests/tooling/test_refactor_reach_census.py` | runtime | the reach census's static pre-filter strikes rows with a production reference |
 | `tests/tooling/test_process_globals_declared.py` | ratchet | process-global state in fork modules is declared with its reset |
+| `tests/tooling/test_serve_threads_start_bound.py` | fence | every thread the serve engine starts runs bound to its serve's scope: `agent_runtime/serve_process/` starts one only through `vocabulary.start_serve_thread` |
 | `tests/tooling/test_function_local_imports_resolve.py` | fence | a deferred `from <fork module> import <name>` names something bound |
 | `tests/tooling/test_seam_local_imports_resolve.py` | fence | a deferred fork import inside an upstream file resolves |
 | `tests/tooling/test_plugin_imports_public_surface.py` | fence | `plugins/eternia-harness/` never imports the fork's edits to upstream files |
