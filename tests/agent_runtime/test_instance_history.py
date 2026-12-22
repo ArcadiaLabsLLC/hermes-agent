@@ -4,6 +4,8 @@ from persistence.conversation.sessions import NewSession
 from persistence.conversation.messages import NewMessage
 from contextlib import closing
 
+import pytest
+
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
@@ -299,8 +301,8 @@ def test_a_chat_that_moves_while_the_list_is_read_stays_on_it(placed_agent, monk
                 adopt_session_lineage(own, head, moving.pop(), retire_donor=True)
         return rows
 
-    with open_persistence(profile_scope(home=get_profile_dir("mover"))):
-        pass  # the agent's own store is there before the first chat moves
+    with open_persistence(profile_scope(home=get_profile_dir("mover"))) as own:  # there before the first chat moves
+        own.sessions.create(NewSession(session_id="its-own", source="gui"))
     monkeypatch.setattr(instance_history, "_history_page", move_one_after)
     for name, asked in (("plain", {}), ("archived", {"archived_only": True}), ("lantern", {"query": "lantern"})):
         for order in (sorted, lambda chats: sorted(chats)[::-1]):  # the move meets the reader, and runs ahead of it
@@ -315,3 +317,52 @@ def test_a_chat_that_moves_while_the_list_is_read_stays_on_it(placed_agent, monk
                 found += [row["session_id"] for row in page["conversations"] if row["session_id"] in chats]
                 cursor = page["next_cursor"]
             assert not moving and sorted(found) == sorted(chats), name
+
+
+def test_a_chat_that_moves_while_it_is_opened_is_found(placed_agent, monkeypatch):
+    """The answer "no such chat" means a new one to its callers: whose chat it is, where its goal is written, and whether another
+    account's agent may be bound to it. It is never the answer for a chat on its way, nor for a store that did not open."""
+    from contextlib import contextmanager
+
+    from agent_runtime.chats import chat_agent, chat_session_db, chat_store_home
+    from agent_runtime.chats.sessions.chat_record import ChatNotFound
+    from hermes_cli.profiles import create_profile, get_profile_dir
+    from lineage_adoption import adopt_session_lineage
+    from persistence_assembly import open_persistence, profile_scope
+
+    create_profile("mover", no_alias=True, no_skills=True)
+    home, read_scope = get_profile_dir("mover"), chat_session_db.chat_session_db_read_scope
+    with open_persistence(profile_scope(home=home)) as own:
+        own.sessions.create(NewSession(session_id="its-own", source="gui"))
+    moving, reads, shut = [], [], []
+
+    @contextmanager
+    def move_after_its_own_store(scope):
+        reads.append(scope.head_home)
+        if scope.head_home in shut:
+            yield None
+            return
+        with read_scope(scope) as db:
+            yield db
+        if moving and scope.head_home == home:
+            with (open_persistence(profile_scope(home=home)) as own, closing(default_persona_session_db()) as head):
+                adopt_session_lineage(own, head, moving.pop(), retire_donor=True)
+
+    monkeypatch.setattr(chat_session_db, "chat_session_db_read_scope", move_after_its_own_store)
+    seat = placed_agent["persona_instance_id"]
+    for name, ask, told in (
+            ("agent", chat_agent, seat), ("home", chat_store_home, home),
+            ("account", lambda chat: serve_rpc.handle_request({
+                "jsonrpc": "2.0", "id": "new", "method": "runtime.persona.instance.create", "params": {
+                    "persona_id": PERSONA, "display_name": "Mine", "session_id": chat, "client_scope": OTHER}},
+                caller_context(LOCAL_CONSOLE))["error"]["data"]["error_kind"], "conversation_owner_changed")):
+        chat = create(placed_agent, name)
+        moving.append(chat)
+        assert ask(chat) == told and not moving, name
+
+    reads.clear()
+    assert chat_agent("local-nobodys") is None and len(reads) == len(set(reads))  # each store asked once
+    shut.append(home)
+    for ask in (chat_agent, chat_store_home):
+        with pytest.raises(ChatNotFound, match="session_db_unavailable"):
+            ask("local-nobodys")

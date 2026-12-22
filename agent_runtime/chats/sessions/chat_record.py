@@ -175,13 +175,21 @@ def open_chat(session_id: str) -> Iterator[tuple[ChatRecord, Any]]:
     """``(chat, reader)`` of the saved chat *session_id*, from whichever store holds it, or :class:`ChatNotFound`.
     Checks no account: the caller asks :meth:`ChatRecord.require_owner`."""
 
-    unread = False
-    for scope in _profile_store_scopes():
-        with chat_session_db.chat_session_db_read_scope(scope) as db:
-            unread = unread or db is None
-            if db is not None and (chat := chat_in(db, session_id, scope)) is not None:
-                yield chat, db
-                return
+    for _look in range(2):
+        unread = moved = False
+        for scope in _profile_store_scopes():
+            with chat_session_db.chat_session_db_read_scope(scope) as db:
+                if db is None:
+                    unread = True
+                elif (chat := chat_in(db, session_id, scope)) is not None:
+                    yield chat, db
+                    return
+                else:
+                    moved = moved or owner_row(db, session_id) is not None
+        # The head, read last, says the chat went to its agent's own store: it may have got there after that one was read.
+        # MUTATION: look once and test_a_chat_that_moves_while_it_is_opened_is_found answers "no such chat".
+        if not moved:
+            break
     raise ChatNotFound("session_db_unavailable" if unread else "session_not_found")
 
 
@@ -228,10 +236,14 @@ def chat_agent(session_id: str) -> str | None:
 
 
 def chat_store_home(session_id: str) -> Any:
-    """The home whose store holds the chat; ``None``, the running home, for a session no store holds yet."""
+    """The home whose store holds the chat; ``None``, the running home, for a session no store holds yet. A store that
+    may hold it and does not read raises :class:`ChatNotFound`."""
 
     try:
         with open_chat(session_id) as (chat, _):
             return chat.scope.head_home
-    except ChatNotFound:
-        return None
+    except ChatNotFound as exc:
+        # MUTATION: answer None here too and the same test's unread store sends a chat's goal to the running home.
+        if exc.reason == "session_not_found":
+            return None
+        raise
