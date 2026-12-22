@@ -207,10 +207,12 @@ def _progress(payload: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _masked(value: Any) -> Any:
+    from agent_runtime.chat_turn import redact_persona_chat_text
     from agent_runtime.chats import redacted_chat_text
 
     if isinstance(value, str):
-        return redacted_chat_text(value)
+        # The first misses an assignment inside a sentence, which this serve's own replies mask.
+        return redact_persona_chat_text(redacted_chat_text(value))
     if isinstance(value, Mapping):
         return {key: item if key.endswith("_id") else _masked(item) for key, item in value.items() if key not in _NEVER}
     return [_masked(item) for item in value] if isinstance(value, list) else value

@@ -74,13 +74,13 @@ def _lines(folder):
 def test_a_shared_chat_exports_one_line_per_message_and_a_second_turn_appends_one(team, chat):
     first = export.share_workspace_chat(team["ws"], "chat_1", True, session_db=chat)
     assert first["exported"] == 1 and first["pushed"] is True
-    chat.messages.append("chat_1", NewMessage(role="assistant", content=f"set {SECRET} in your shell"))
+    chat.messages.append("chat_1", NewMessage(role="assistant", content=f"set {SECRET} in your shell, the password: zebra-9911 is set. Authorization: Bearer {'q7W' * 9}"))
     assert export.export_session(team["ws"], "chat_1", chat)["exported"] == 1
     lines = _lines(_published(team["remote"], team["tmp"], "peer"))
     uids = [m["message_uid"] for m in transcript_rows(chat, "chat_1")]
     assert [line["turn_uid"] for line in lines] == uids and [line["seq"] for line in lines] == [1, 2]
     assert lines[1]["parent_turn_uid"] == uids[0] and lines[0]["role"] == "user"
-    assert "sk-abcdefghijklmnopqrstuvwxyz0123" not in lines[1]["content"]
+    assert not [part for part in ("sk-abcdefghijklmnopqrstuvwxyz0123", "zebra-9911", "q7Wq7W") if part in lines[1]["content"]]
     assert (_published(team["remote"], team["tmp"], "peer2") / "chat.json").is_file()
     # Nothing new: nothing exported, nothing committed.
     assert export.export_session(team["ws"], "chat_1", chat)["exported"] == 0

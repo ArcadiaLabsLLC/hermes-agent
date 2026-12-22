@@ -17,6 +17,8 @@ from concurrent.futures import Future
 from contextvars import copy_context
 from typing import Any, Mapping
 
+from agent_runtime.chat_turn import redact_persona_chat_text
+
 from .room_definition import execution_spec
 from .run_values import DiscussionError, digest
 from .session_rpc import NativeSessionRPC
@@ -512,7 +514,8 @@ def _receipt(admission: Mapping[str, Any]) -> dict[str, Any]:
     if outcome == "completed":
         result = admission.get("result")
         text = result.get("final_response") if isinstance(result, dict) else None
-        return {"status": "settled", "text": text or "", "error": None}
+        # The room shows it to people and to the other members; the member's own chat keeps what it wrote.
+        return {"status": "settled", "text": redact_persona_chat_text(text), "error": None}
     if outcome in ("interrupted", "cancelled"):
         return {"status": "cancelled", "text": "", "error": None}
     # "lost": the word the room has always used for a turn that died with its process.

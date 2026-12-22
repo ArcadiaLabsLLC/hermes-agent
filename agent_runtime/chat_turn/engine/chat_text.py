@@ -7,6 +7,10 @@ __all__ = ["redact_persona_chat_text"]
 
 
 def redact_persona_chat_text(value) -> str:
-    """Retain the whole body and the display lane's full secret-value masking."""
-    text = str(value or "").replace("\x00", " ")
+    """The whole body, its secret values masked: upstream's rule (a bearer token, a bare key), then the display
+    lane's (an assignment inside a sentence)."""
+    from agent.redact import redact_sensitive_text
+
+    # Upstream's first: the assignment rule alone takes the word "Bearer" for the value and leaves the token.
+    text = redact_sensitive_text(str(value or "").replace("\x00", " "), force=True)
     return TEXT_SECRET_ASSIGNMENT_RE.sub(r"\1: [redacted]", text)

@@ -13,11 +13,13 @@ import pytest
 
 from agent_runtime import rpc_methods  # noqa: F401 - registers the methods
 from agent_runtime.serve import RpcContext, serve_rpc
+from agent_runtime.upstream_doors import transcript_rows
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 
 MINE, OTHER = "a" * 64, "b" * 64
 CONVERSATION = "runtime.operator.conversation."
+SPOKEN = "plugin.eternia-harness.spoken_sentence"
 
 
 def _call(method, **params):
@@ -108,6 +110,33 @@ def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, c
         assert "result" in _call(method, **params, client_scope=MINE), method
         assert _reason(_call(method, **params, client_scope=OTHER)) in (
             "conversation_owner_changed", "session_not_found"), method
+
+
+@pytest.mark.timeout(120)  # a real gateway start and two turns
+def test_a_secret_in_a_reply_is_masked_where_it_is_spoken_saved_and_listed(persona_turns, chat):  # noqa: F811
+    from persistence_assembly import open_persistence_reader
+
+    authority, model, _persona = persona_turns
+    secrets = ["zebra-9911", "q7W" * 9, "sk-ant-api03-" + "a1B2" * 12]
+    model.script = [{"text": "The password: {} is set.\nAuthorization: Bearer {} goes with it.\nThe key is {} okay.".format(
+        *secrets)}]
+    turn = authority.turn("tell me", session_id=chat["session_id"])
+
+    def shown(value):
+        return [secret for secret in secrets if secret in str(value)]
+
+    spoken = [event["payload"] for event in turn.events if event["type"] == SPOKEN]
+    # MUTATION: leave upstream's rule out of ``redact_persona_chat_text`` and the token and the key are spoken.
+    assert spoken and not shown(spoken)
+    with open_persistence_reader(authority.home) as db:
+        saved = transcript_rows(db, chat["session_id"])[-1]["content"]
+    assert "is set." in saved and shown(saved) == secrets[:1]  # upstream's row, which the model reads back
+    session = {"session_id": chat["session_id"], "client_scope": MINE}
+    history = _call("runtime.persona.chat.history", **session)
+    assert history["result"]["messages"][-1]["redaction_status"] == "redacted" and not shown(history)
+    assert not shown(_call("runtime.persona.chat.get", **session))
+    listed = _call(CONVERSATION + "list", install_id=chat["install_id"], client_scope=MINE)["result"]["conversations"]
+    assert [row["session_id"] for row in listed] == [chat["session_id"]] and not shown(listed)
 
 
 @pytest.mark.timeout(180)  # a real gateway start and two turns

@@ -101,7 +101,8 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
     phone, tablet = _Link(authority, MINE), _Link(authority, OTHER)
     secret = "sk-ant-api03-" + "a1B2" * 12
     chat = phone.chat(seat)
-    model.script = [{"tool": "terminal", "args": {"command": f"echo {secret} {'x' * 3000}"}}, {"text": "hello phone"}]
+    model.script = [{"tool": "terminal", "args": {"command": f"echo {secret} {'x' * 3000}"}},
+                    {"text": f"hello phone, the password: zebra-9911 is set. Authorization: Bearer {'q7W' * 9} {secret}"}]
 
     phone.turn(chat, text="hi")
     picture = phone.ask("image.attach_bytes", session_id=chat, content_base64=_PNG, filename="a.png")
@@ -113,7 +114,12 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
 
     assert "hello phone" in json.dumps(events) and "hello phone" in json.dumps(opened["messages"])
     assert {"tool.start", "tool.complete"} <= {event["type"] for event in replayed["events"]}
+    # The chunks go as the model writes them, as this serve's own do; everything that holds the whole reply is masked.
+    events, replayed["events"] = ([event for event in told if event["type"] != "message.delta"]
+                                  for told in (events, replayed["events"]))
     shown = json.dumps([events, picture, opened, replayed])
+    # MUTATION: mask by ``redacted_chat_text`` alone and the password is in the finished reply and the opened chat.
+    assert "zebra-9911" not in shown and "q7Wq7W" not in shown
     assert secret not in shown and str(tmp_path) not in shown
     assert max(len(json.dumps(event)) for event in events) < 12000  # the operator view's bounds, not the output's size
     assert phone.gate.subject != host_owner_subject()  # what makes its app tools answer as a paired device's

@@ -109,14 +109,15 @@ def test_a_table_asks_the_person_and_concludes(table):
     from hermes_cli.profiles import get_profile_dir
 
     table.model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Which?", "choices": ["A", "B"]}]}},
-                          {"text": "Neko says A"}, {"text": "Mimi agrees"}, {"text": "We take A"}]
+                          {"text": "Neko says A, the password: zebra-9911 too"}, {"text": "Mimi agrees"}, {"text": "We take A"}]
     table.open("pick one", moderator=table.seats[0], synthesize=True)
     task = table.asked()
     assert task["question"]["question"] == "Which?"
     table.reply("answer", task, answer="A please")
 
     assert table.finished() == ["settled"] * 3
-    assert table.said() == ["Neko says A", "Mimi agrees", "We take A"]
+    # MUTATION: hand the receipt's text on as it is and the room shows the password.
+    assert table.said() == ["Neko says A, the password: [redacted] too", "Mimi agrees", "We take A"]
     assert "A please" in table.model.tool_results()[0]
     assert [body["model"] for body in table.model.requests] == ["test-model", "test-model", "mimi-model", "test-model"]
     chat, home = table.members[0]["session_id"], get_profile_dir("neko")
