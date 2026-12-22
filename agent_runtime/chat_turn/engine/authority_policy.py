@@ -216,7 +216,8 @@ def _turn_requester(owner):
 def _sent_before(authority, session_id, seq):
     """The people's admissions before *seq* in the chat and in each chat it was branched from: a branch copies the
     words, not who sent them. A compressed chat keeps its first id, and a reset starts without the words. Raises when a
-    chat on the way is gone, does not read, or holds words no admission accounts for."""
+    chat on the way is gone, does not read, or holds words no admission accounts for: a chat from before the session
+    authority (``chats.adopt_chat``) says nowhere that a bot did not write in it. The person's own terminal is theirs."""
     from gateway.session_authorities import admission_owner
     from gateway.session_persistence import authority_persistence
 
@@ -231,9 +232,21 @@ def _sent_before(authority, session_id, seq):
         origin = None if chat.reset_from else chat.branched_from or chat.parent_session_id
         if not own and (len(seen) == 1 or not origin):  # an unwritten branch between two others adds no words
             raise LookupError(f"nobody is recorded as writing in chat {session_id}")
+        if not origin and chat.source not in ("cli", "tui") and _older_words(store, session_id):
+            raise LookupError(f"chat {session_id} holds words from before its senders were recorded")
         sent += own
         session_id = admission_owner(authority, origin) if origin else None
     return sent
+
+
+def _older_words(store, session_id):
+    """Whether the chat held a message to its agent when its first admitted turn started."""
+    from agent_runtime.upstream_doors import session_db_read_all
+
+    return bool(session_db_read_all(store, (
+        "SELECT 1 FROM messages WHERE session_id=? AND role='user' AND id<=("
+        "SELECT MIN(transcript_mark) FROM session_admissions WHERE target_session_id=?) LIMIT 1"),
+        (session_id, session_id)))
 
 
 def _principal_caller(principal):

@@ -15,6 +15,7 @@ import pytest
 
 from agent_runtime.serve import TurnRequesters
 from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, UNKNOWN_CALLER
+from tests.agent_runtime.test_adopt_chat import older  # noqa: F401
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
 from tests.agent_runtime.test_serve_socket_lane import running_serve
 
@@ -167,7 +168,7 @@ def test_the_words_of_a_chat_are_traced_to_every_chat_they_came_from(monkeypatch
 
     def chat(name, *senders, **facts):
         chats[name] = Row(**{"reset_from": None, "branched_from": None, "parent_session_id": None,
-                             "model_config_corrupt": False, **facts})
+                             "model_config_corrupt": False, "source": "cli", **facts})
         sent.extend(Row(seq=n, chat=name, principal_id=who) for n, who in enumerate(senders, len(sent)))
 
     store = Row(sessions=Row(get=chats.get), admissions=Row(
@@ -194,6 +195,32 @@ def test_the_words_of_a_chat_are_traced_to_every_chat_they_came_from(monkeypatch
             people(name)
     with pytest.raises(LookupError):
         people("root", seq=0)
+
+
+@_ASKING
+def test_a_goal_round_in_an_older_chat_is_held(persona_turns, older):  # noqa: F811
+    """What was written before the session authority names no sender, so a moved chat's rounds ask, and a branch's of
+    it; the person's own terminal chat goes on as theirs. Mutations: drop the ``_older_words`` arm; drop the terminal
+    exception."""
+    from agent_runtime.chats import adopt_chat
+    from persistence.conversation.messages import NewMessage
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.fixtures.storage_seed import seed_session
+
+    authority, model, _persona = persona_turns
+    _head, (chat, _retired) = older
+    assert adopt_chat(authority.home, chat)
+    authority.identity = _owner()
+    authority.turn("carry on", session_id=chat)
+    assert _round_is_held(authority, model, chat)
+    child = authority.run(_mutate(authority, chat, "branch"))["branched_session_id"]
+    authority.turn("carry on", session_id=child)
+    assert _round_is_held(authority, model, child)
+    with open_persistence(profile_scope(home=authority.home)) as db:
+        seed_session(db, "terminal", "cli")
+        db.messages.append("terminal", NewMessage(role="user", content="from my terminal"))
+    authority.turn("carry on", session_id="terminal")
+    assert not _round_is_held(authority, model, "terminal")
 
 
 def test_your_turns_shell_carries_a_token_the_serve_answers_until_the_turn_ends(persona_turns, monkeypatch):  # noqa: F811
