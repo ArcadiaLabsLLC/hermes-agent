@@ -4,6 +4,8 @@ its account and goal with it (``chats.adopt_chat``, ``plugin.eternia-harness.cha
 from __future__ import annotations
 
 import dataclasses
+import hashlib
+import json
 import os
 import threading
 from pathlib import Path
@@ -439,3 +441,67 @@ def test_the_newest_or_the_named_chats_are_settled_first(two_stores):
     assert adopt_legacy_chats(home, limit=1) == {"adopted": [chats[1]], "waiting": {}, "left": 2}
     assert adopt_legacy_chats(home, only=[chats[2]]) == {"adopted": [], "waiting": {}, "left": 1}
     assert adopt_legacy_chats(home)["adopted"] == [chats[0]]
+
+
+@pytest.mark.timeout(180)  # a real gateway start
+def test_what_waited_is_shown_until_it_was(persona_turns, older):  # noqa: F811
+    """Messages the old engine queued and never sent, in a chat the switch moved: its account alone is answered them,
+    and what was not shown is answered again."""
+    from agent_runtime.chat_turn.engine import chat_root_send_queue as queue
+    from agent_runtime.chats import adopt_chat
+    from agent_runtime.install_roots import roots
+    from gateway.owner_identity import host_owner_subject
+    from persistence.conversation.messages import NewMessage
+    from persistence_assembly import open_persistence, profile_scope
+
+    authority, _model, _persona = persona_turns
+    head, (chat, _retired) = older
+    with open_persistence(profile_scope(home=head)) as db:
+        db.messages.append(chat, NewMessage(role="user", content="which one?", platform_message_id="asked"))
+        db.messages.append(chat, NewMessage(role="assistant", content="I asked you"))
+    store = roots.store_root()
+    (store / "operator_files").mkdir(parents=True, exist_ok=True)
+    (store / "operator_files" / "ab.name.json").write_text(json.dumps({"name": "plan.pdf"}), encoding="utf-8")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.delenv("HERMES_SESSION_OWNER_CHATS")
+        for cmid, args in {
+            "one": {"message": "first", "requested_by": "gateway_device", "files": ["sha256:ab.pdf"],
+                    "course_credential": "never told", "surface_prompt": "never told"},
+            "two": {"message": "second"}, "asked": {"message": "which one?"},  # its turn had begun
+            "schedule-1": {"message": "daily", "requested_by": "schedule:daily"},
+        }.items():
+            queue.enqueue(chat, cmid, args)
+    (torn := next((store / "chat_root_send_queue").iterdir()) / "torn.json").write_text("{", encoding="utf-8")
+    accepted = store / "mission_chat_steer" / torn.parent.name / "accepted"
+    accepted.mkdir(parents=True)
+    (accepted / "s.json").write_text(json.dumps(
+        {"client_message_id": "s", "message": "also this", "accepted_at": 4102444800.0}), encoding="utf-8")
+    journal = store / "mission_chat_turns" / f"x_{hashlib.sha256(chat.encode()).hexdigest()[:12]}.json"
+    journal.parent.mkdir(exist_ok=True)
+    journal.write_text(json.dumps({"asked": {"client_message_id": "asked", "auxiliary_result": {
+        "clarify": {"question": "red or blue?", "choices": ["red", "blue"]}}}}), encoding="utf-8")
+    assert adopt_chat(authority.home, chat)
+    authority.identity = {"provider": "local", "user_id": host_owner_subject()}  # this computer's own Eternia
+
+    async def ask(verb, scope=MINE, **more):
+        rpc, _ = await authority.client()
+        await rpc("session.resume", session_id=chat)
+        return await rpc("plugin.eternia-harness.chat_owner." + verb, session_id=chat, client_scope=scope, **more)
+
+    with pytest.raises(Exception, match="session_not_found"):
+        authority.run(ask("waited", OTHER))
+    told = authority.run(ask("waited"))
+    assert [(item["id"], item["text"], item["attachments"]) for item in told["waited"]] == [
+        ("one", "first", [{"name": "plan.pdf"}]), ("two", "second", []), ("s", "also this", [])]
+    assert all(item["queued_at"] for item in told["waited"]) and "never told" not in json.dumps(told)
+    assert told["others"] == [{"kind": "schedule", "ids": ["schedule-1"]}] and told["unreadable"] == ["file:torn.json"]
+    assert told["question"] == {"id": "asked", "text": "red or blue?", "choices": ["red", "blue"]}
+
+    for _ in range(2):  # the answer to the first call may be lost
+        authority.run(ask("waited_shown", ids=["one", "s", "schedule-1", "file:torn.json", "asked"]))
+    left = authority.run(ask("waited"))
+    assert [item["id"] for item in left["waited"]] == ["two"]
+    assert (left["others"], left["unreadable"], left["question"]) == ([], [], None)
+    authority.run(ask("waited_shown", ids=["two"]))
+    # Nothing waits in the chat any more, and nothing was deleted.
+    assert not torn.parent.exists() and len(list((store / "chat_waited_shown" / torn.parent.name).iterdir())) == 7

@@ -85,6 +85,8 @@ Who may read a chat:
 - ``continuation_owner.py``: reads whose a branch, reset or compressed chat is from the chat it continues, and flags a
   chat nobody stamped.
 - ``legacy_adoption.py``: moves an agent's older chat from the chat head's store into its own profile's.
+- ``waited_messages.py``: the messages the old engine's queue still held when the install's chats moved to the session
+  owner, answered to their person until shown.
 - ``switch_backup.py``: the backup of the namespace's chats made once before the first of those moves.
 - ``chat_record.py``: finds a saved chat by its id in whichever store holds it, and says which agent and account it
   belongs to: the one reader of every kept chat verb.

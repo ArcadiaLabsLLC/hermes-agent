@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent_runtime import install_roots
-from agent_runtime.store import CHAT_ROOT_SEND_QUEUE_DIRNAME, CHAT_TURN_RESERVATIONS_DIRNAME
+from agent_runtime.store import CHAT_ROOT_SEND_QUEUE_DIRNAME, CHAT_TURN_RESERVATIONS_DIRNAME, MISSION_CHAT_STEER_DIRNAME
 
 __layer__ = "models"
 
@@ -21,9 +21,6 @@ __all__ = [
     "patch_diffs_archive_dir",
     "patch_diffs_dir",
 ]
-
-
-MISSION_CHAT_STEER_DIRNAME = "mission_chat_steer"
 
 
 #: Parent of every chat's scratch folder (naming-map ruling 5,

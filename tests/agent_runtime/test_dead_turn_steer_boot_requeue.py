@@ -113,6 +113,17 @@ def test_a_dead_turns_process_notice_is_not_sent_as_operator_input(monkeypatch, 
     assert not send_queue_has_entries(ROOT)
 
 
+def test_the_switch_leaves_a_dead_turns_steer_on_disk(monkeypatch, isolate_agent_runtime_root):
+    """On the session owner the old queue takes nothing, so the sweep must not take the steer off its file."""
+
+    from agent_runtime.serve_process.boot_sweeps import _requeue_dead_turn_steers
+
+    _a_turn_dies_holding_a_steer(monkeypatch)
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    _requeue_dead_turn_steers()
+    assert [item["session_id"] for item in roots_owing_steers(runtime_root=roots.store_root())] == [ROOT]
+
+
 def test_serve_boot_runs_the_dead_turn_steer_sweep(monkeypatch, isolate_agent_runtime_root):
     """The boot phase that repairs orphaned turns also queues their steers: the real
     ``boot_sweeps.run_boot_sweeps`` runs, and the dead turn's steer is the root's next turn.

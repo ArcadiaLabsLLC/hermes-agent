@@ -42,6 +42,8 @@ DOOR: dict[str, str] = {
     "profile_agent": "agent_runtime.agents",
     "readable_chats_rpc": "agent_runtime.chats",
     "adopt_legacy_chats_rpc": "agent_runtime.chats",
+    "waited_messages_rpc": "agent_runtime.chats",
+    "waited_shown_rpc": "agent_runtime.chats",
     "archived_chats_rpc": "agent_runtime.chats",
     "stamp_chat_owner": "agent_runtime.chats",
     "lent_local_model": "agent_runtime.serve",
