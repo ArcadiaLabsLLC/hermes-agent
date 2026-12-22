@@ -79,6 +79,10 @@ from agent_runtime.chat_turn.engine.chat_verb_names import (
     CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, PEER_CHAT_EXECUTE_METHOD, ChatTurnInvalid,
 )
 from agent_runtime.chat_turn.engine.operator_message import MAX_MESSAGE_LENGTH
+from agent_runtime.chats import (
+    ChatPrincipal, ConversationOwnerError, chat_principal_scope, current_chat_principal, peer_chat_selection,
+    require_peer_chat, validate_conversation_access,
+)
 
 __layer__ = "lanes"
 
@@ -509,11 +513,6 @@ def _admitted_principal(send: ChatSend, request: ChatTurnRequest, *, session_id:
     """Who this send acts as, checked before any receipt: the live principal; for a peer's send, that peer bound to
     the one chat it may use (refused ``foreign_session`` otherwise); and an account-scoped send's chat access."""
 
-    from agent_runtime.chats import (
-        ChatPrincipal, ConversationOwnerError, current_chat_principal, peer_chat_selection, require_peer_chat,
-        validate_conversation_access,
-    )
-
     principal = current_chat_principal()
     if principal is not None:
         principal.require_live()
@@ -543,8 +542,6 @@ def _require_peer_replay(record: Any, request: ChatTurnRequest, peer: str) -> No
     """A peer replays only its own receipt: the chat it was bound to, or, for a first send that failed before it had
     a chat (an unknown teammate), only its own peer-scoped failure receipt. Else ``foreign_session``."""
 
-    from agent_runtime.chats import ConversationOwnerError, require_peer_chat
-
     if record.peer_root:
         require_peer_chat(record.peer_root, peer)
     elif request.peer_root or (record.state != STATE_ACCEPTED and not record.exit_code):
@@ -572,7 +569,6 @@ def _perform_chat_turn(
     """
 
     from agent_runtime.chat_turn.engine.message_admission import require_new_message
-    from agent_runtime.chats import chat_principal_scope
 
     verb = send.verb
     peer = getattr(send, "peer_install_id", "")
