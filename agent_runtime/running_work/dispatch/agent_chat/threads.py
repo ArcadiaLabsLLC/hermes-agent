@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from functools import partial
 from types import SimpleNamespace
 
 from agent_runtime.install_roots import persona_instance_address_field
@@ -86,8 +85,6 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
             scope_workspace_id=scope_workspace_id,
         )
 
-    # Title / last-activity / message-count come from the SAME projection the
-    # persona-chat-history frame uses; keyed by the session the row renders under.
     history_by_session: dict[str, dict] = {}
     try:
         for row in persona_chat_history_summary(persona_instances=instances, reader=reader):
@@ -99,10 +96,7 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
 
     readable = None if reader is None else reader.readable(
         getattr(instance, "default_chat_session_id", None) for instance in instances)
-    # ONE ROW PER INSTANCE: a persona can run more than one live instance
-    # (canonical primary + placement-backed siblings). Each is addressed by its
-    # OWN handle and threads its OWN default session — collapsing them to the
-    # persona's canonical channel would make siblings unreachable/invisible.
+    # One row per instance: each is addressed by its own handle and threads its own default session.
     threads = []
     seen_handles: set[str] = set()
     for instance in instances:
@@ -110,8 +104,7 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
         instance_handle = safe_assignment_text(getattr(instance, "id", None), limit=160)
         if not instance_persona or not instance_handle:
             continue
-        # Only real, reachable teammates: the address must resolve as an
-        # agent_chat_send target (skips mothballed/unroutable rows honestly).
+        # Only teammates agent_chat_send can reach.
         try:
             reachable_persona = resolve_mission_chat_persona_id(instance_persona, instance_persona)
         except ValueError:
@@ -232,7 +225,6 @@ def agent_chat_open(*, persona_id, session_id=None, limit=20, query=None, before
             "Tell the operator instead of retrying."
         )
 
-    from agent_runtime.chats import persona_chat_session_search
     from agent_runtime.devices import read_chat_lane_tail
 
     # The one route, before anything looks at the target: an address on a paired machine reads there, a
@@ -258,7 +250,7 @@ def agent_chat_open(*, persona_id, session_id=None, limit=20, query=None, before
         limit=limit,
         requested_by_session=requested_by_session,
         before=before,
-        read=partial(persona_chat_session_search, query=str(query)) if query else None,
+        query=str(query) if query else None,
         resolve_target=resolve_chat_lane_target,
     )
     return json.dumps(data, default=str)

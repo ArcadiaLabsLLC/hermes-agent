@@ -84,6 +84,7 @@ def test_an_agent_reads_its_accounts_chats_alone(chats):
         assert SECRET not in str(said) and theirs not in str(said), way
     assert _tool("agent_chat_threads", {}, mine)["threads"][0]["session_id"] is None
     assert _tool("agent_chat_open", {"persona_id": agent}, mine)["has_thread"] is False
+    assert _tool("session_search", {"query": f"{SECRET} 2"}, mine, db=store, persistence=store)["results"] == []  # its title
     # A chat that may not be read is answered as one that does not exist.
     gone = _tool("session_search", {"session_id": "gone"}, mine, db=store, persistence=store)["error"]
     assert _tool("session_search", {"session_id": theirs}, mine, db=store, persistence=store)["error"] \

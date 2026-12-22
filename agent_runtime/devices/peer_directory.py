@@ -254,7 +254,7 @@ def read_chat_lane_tail(
     limit: Any = 20,
     requested_by_session: Any = None,
     before: Any = None,
-    read: Callable[..., dict[str, Any]] | None = None,
+    query: str | None = None,
     peer: bool = False,
     peer_install_id: str | None = None,
     resolve_target: Callable[..., tuple[Any, str | None]],
@@ -266,7 +266,7 @@ def read_chat_lane_tail(
 
     ``peer.thread.read`` refuses machine-local and unclassifiable targets.
 
-    On this machine ``before`` pages back and ``read`` (a search) replaces the tail read; the peer door
+    On this machine ``before`` pages back and ``query`` searches instead of reading the tail; the peer door
     reads the tail only. One lane guard for both doors, so neither can widen it alone.
 
     Returns the success dict, or ``{"ok": False, "error": …, "error_kind": …}``
@@ -279,7 +279,7 @@ def read_chat_lane_tail(
     (``thread_unreadable`` at the peer door, carrying the reader's own word).
     """
 
-    from agent_runtime.chats import chat_in_lane, persona_chat_session_messages
+    from agent_runtime.chats import chat_in_lane, chat_page_or_hits
     target, refusal = resolve_target(
         persona_id, requested_by_session=requested_by_session, verb="agent_chat_open"
     )
@@ -340,12 +340,12 @@ def read_chat_lane_tail(
         try:
             with existing_chat_session(session_id=target_session) as chat:
                 require_peer_owner(chat.row, peer_install_id)
-                data = persona_chat_session_messages(session_id=target_session, limit=limit or 20, session_db=chat.db)
+                data = chat_page_or_hits(session_id=target_session, limit=limit or 20, session_db=chat.db)
                 require_peer_owner(session_record_row(chat.db, target_session), peer_install_id)
         except Exception:
             return {"ok": False, "error_kind": "foreign_session", "error": "Thread unavailable."}
     else:
-        data = (read or persona_chat_session_messages)(session_id=target_session, limit=limit or 20, before=before or None)
+        data = chat_page_or_hits(session_id=target_session, limit=limit or 20, before=before or None, query=query)
     if data.get("ok") is False:
         # Propagated, never flattened into the success envelope: ``count: 0``
         # over an UNREAD transcript is the single most misleading answer

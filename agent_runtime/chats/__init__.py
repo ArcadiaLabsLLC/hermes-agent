@@ -290,6 +290,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_chat_session_messages": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "persona_chat_session_owner": "agent_runtime.chats.sessions.persona_chat_session",
     "persona_chat_session_search": "agent_runtime.chats.sessions.persona_chat_history.search",
+    "chat_page_or_hits": "agent_runtime.chats.sessions.persona_chat_history.search",
     "PERSONA_CHAT_SESSION_SOURCE": "agent_runtime.chats.sessions.persona_chat_identity",
     "persona_chat_trace_summary": "agent_runtime.chats.sessions.persona_chat_history.trace",
     "PERSONA_FAILED_TURN_KIND": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
