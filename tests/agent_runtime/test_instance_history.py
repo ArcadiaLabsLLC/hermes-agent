@@ -278,3 +278,40 @@ def test_a_search_finds_a_chat_on_a_page_never_loaded(placed_agent):
         "reason"] == "invalid_history_cursor"
     for bad in ("", "   ", "x" * 201, 7):
         assert read_history(query=bad)["error"]["data"]["reason"] == "invalid_history_query"
+
+
+def test_a_chat_that_moves_while_the_list_is_read_stays_on_it(placed_agent, monkeypatch):
+    """The move takes every old chat to its agent's own store. A list read meanwhile, page by page, archived or by a
+    word, shows each chat once: one whose page is still to come, one on the page being read, one already shown."""
+    from agent_runtime.chats.sessions import instance_history
+    from hermes_cli.profiles import create_profile, get_profile_dir
+    from lineage_adoption import adopt_session_lineage
+    from persistence_assembly import open_persistence, profile_scope
+
+    create_profile("mover", no_alias=True, no_skills=True)
+    page_read, moving = instance_history._history_page, []
+
+    def move_one_after(db, **page):
+        rows = page_read(db, **page)
+        if moving:
+            with (open_persistence(profile_scope(home=get_profile_dir("mover"))) as own,
+                  closing(default_persona_session_db()) as head):
+                adopt_session_lineage(own, head, moving.pop(), retire_donor=True)
+        return rows
+
+    with open_persistence(profile_scope(home=get_profile_dir("mover"))):
+        pass  # the agent's own store is there before the first chat moves
+    monkeypatch.setattr(instance_history, "_history_page", move_one_after)
+    for name, asked in (("plain", {}), ("archived", {"archived_only": True}), ("lantern", {"query": "lantern"})):
+        for order in (sorted, lambda chats: sorted(chats)[::-1]):  # the move meets the reader, and runs ahead of it
+            chats = {create(placed_agent, f"{name}{order is sorted}{i}") for i in range(4)}
+            with closing(default_persona_session_db()) as db:
+                for at, chat in enumerate(sorted(chats)):
+                    _write_sql(db, "UPDATE sessions SET started_at=?, archived=?, title=? WHERE id=?",
+                               (5000 + at, int(name == "archived"), f"{name} {chat}", chat))
+            moving[:], found, cursor = order(chats), [], None
+            while cursor or not found:
+                page = read_history(limit=1, **asked, **({"before": cursor} if cursor else {}))["result"]
+                found += [row["session_id"] for row in page["conversations"] if row["session_id"] in chats]
+                cursor = page["next_cursor"]
+            assert not moving and sorted(found) == sorted(chats), name
