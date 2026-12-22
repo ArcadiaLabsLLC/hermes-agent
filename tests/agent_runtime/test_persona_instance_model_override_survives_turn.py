@@ -6,7 +6,7 @@ of the row put the override away and nothing in the event log said so.
 """
 
 from __future__ import annotations
-from agent_runtime.chats import create_operator_chat
+from agent_runtime.chats import bind_chat
 
 from datetime import UTC, datetime
 
@@ -18,10 +18,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 
 def _chat_instance(store: PersonaInstanceStore):
-    return create_operator_chat(
-        store,
-        persona_id="profile:alice", display_name="Alice Agent", session_id="chat_alice"
-    )
+    return bind_chat(store, persona_id="profile:alice", display_name="Alice Agent", session_id="chat_alice")
 
 
 T1 = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)

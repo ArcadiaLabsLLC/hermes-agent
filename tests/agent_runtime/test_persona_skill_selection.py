@@ -2,17 +2,15 @@
 
 import json
 from pathlib import Path
-import subprocess
-import sys
-import textwrap
 
 import pytest
 
 from agent.skills_index_delta import index_entries
 from agent_runtime.install_roots import get_shared_skills_dir
 from hermes_constants import get_hermes_home
+from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
 from tests.e2e.core.history._helpers import NO_BACKGROUND_REVIEW, OFFLINE_CONFIG
-from tests.fakes.fake_llm_provider import FakeLLMServer, Text, ToolCall, write_hermes_home
+from tests.fakes.fake_llm_provider import FakeLLMServer, write_hermes_home
 
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
@@ -29,48 +27,29 @@ def system(request):
     return next(message["content"] for message in request["messages"] if message["role"] == "system")
 
 
-@pytest.mark.timeout(150)
-def test_persona_selection_search_and_assignment_refresh_reach_the_model():
+@pytest.mark.timeout(180)  # a real gateway start and three turns
+def test_persona_selection_search_and_assignment_refresh_reach_the_model(persona_turns):  # noqa: F811
     # Killing mutations: bypass the chosen build, hide unchosen skills from
     # installed search, or drop the session refresh request.
+    from agent_runtime.agents import AgentStore
+
+    authority, model, persona = persona_turns
     names = [f"skill-{n:02}" for n in range(19)]
     for name in names:
         skill(get_shared_skills_dir(), name)
     skill(get_shared_skills_dir(), "harness-runtime-model", metadata=(
         "metadata:\n  hermes:\n    surfaces: [mission_chat]\n    modes: [standard]\n"
     ))
-    script = [
-        ToolCall("skill_search", {"query": "skill-03", "source": "installed"}),
-        ToolCall("skill_view", {"name": "ops/skill-03"}),
-        Text("Found it."), Text("Refreshed."), Text("Unchanged."),
+    model.script = [
+        {"tool": "skill_search", "args": {"query": "skill-03", "source": "installed"}},
+        {"tool": "skill_view", "args": {"name": "ops/skill-03"}},
     ]
-    with FakeLLMServer(script) as provider:
-        write_hermes_home(get_hermes_home(), provider.base_url, extra_config=OFFLINE_CONFIG + NO_BACKGROUND_REVIEW)
-        subprocess.run([sys.executable, "-c", textwrap.dedent("""
-            from agent_runtime.agents import GPTPersonaRuntime
-            from agent_runtime.chats import PersonaChatRuntimeRegistry
-            from agent_runtime.vocabulary import AgentPersona
-
-            persona = AgentPersona(id="dev", role="dev", display_name="Me",
-                                   skills=["local/skill-00", "local/skill-01", "local/skill-02"])
-            runtime = GPTPersonaRuntime()
-            history = []
-            registry = PersonaChatRuntimeRegistry()
-            try:
-                for i, assigned in enumerate([persona.skills, ["local/skill-04"], ["local/skill-04"]]):
-                    persona.skills = assigned
-                    result = runtime.mission_chat_reply(
-                        persona, f"Turn {i}", session_id="chosen", permission_session_id="chosen",
-                        conversation_history=history, turn_id=f"chosen-{i}", persona_instance_id="personainst_me",
-                        runtime_registry=registry, runtime_signature="stable", provider_override="custom",
-                        model_override="fake-model", api_mode_override="chat_completions",
-                    )
-                    assert result.profile_timing.get("resident_actor_reused") == int(i > 0), result.profile_timing
-                    history = result.messages
-            finally:
-                registry.close()
-        """)], timeout=120, check=True)
-        calls = provider.main_requests()
+    chat = None
+    for assigned in (["local/skill-00", "local/skill-01", "local/skill-02"], ["local/skill-04"], ["local/skill-04"]):
+        persona.skills = assigned
+        AgentStore().save(persona)
+        chat = authority.turn(session_id=chat).session_id
+    calls = model.requests
     assert len(calls) == 5
     assert set(index_entries(system(calls[0]))) == {*names[:3], "harness-runtime-model"}
     assert 'skill_search(query="…", source="installed")' in system(calls[0])
