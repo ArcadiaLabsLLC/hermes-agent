@@ -35,6 +35,9 @@ ENTRY_ID = re.compile(r"(?<![\w.])launcher\.(?!parent\.)[a-z][a-z0-9_]*(?:\.[a-z
 ALLOWED: dict[tuple[str, str], str] = {
     ("agent_runtime/chat_tools/app_functions/launcher_app_functions.py", "launcher.app_functions.list"):
         "LIST_METHOD — the discovery request itself, the one id the runtime must know",
+    ("agent_runtime/chat_tools/app_functions/launcher_app_functions.py", "launcher.chat.follow"):
+        "FOLLOW_METHOD — protocol: the serve asks this computer's Eternia to open a chat on the session owner before "
+        "a paired device's turn, so that chat's app functions are answered; never listed, never offered to a model",
     ("scripts/vendor_launcher_catalog.py", "launcher.app_functions.list"):
         "names the discovery request whose answer the vendored fixture copies",
     **{("evals/genui_first_response_ab.py", f"launcher.generated.{verb}"):
