@@ -21,7 +21,7 @@ from agent_runtime.console.drafts.settings import (
     SuggestionRefused, SuggestionSettings, suggestion_failure_reason, suggestion_home,
 )
 from agent_runtime.console.drafts.store import SuggestionStore, attempt_key
-from agent_runtime.agents import OPERATOR_IDENTITY_PARAMS
+from agent_runtime.subagents import OPERATOR_IDENTITY_PARAMS
 
 from agent_runtime.console.drafts.notifications import SuggestionNotifications
 

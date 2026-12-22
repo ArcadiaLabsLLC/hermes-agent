@@ -72,9 +72,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-tools, chat-turn, chats, install-roots, running-work, runtime-config, skills, store, upstream-doors, vocabulary.
+- Waits on: agents, chat-tools, chat-turn, chats, install-roots, running-work, runtime-config, skills, store, subagents, upstream-doors, vocabulary.
 - Waited on by: chat-undo, chat-verbs, harness-cli, rpc-methods, serve, serve-process, work.
-- Uses (links): chats (74), chat-turn (22), vocabulary (16), install-roots (12), agents (5), chat-tools (4), running-work (4), skills (3), store (3), runtime-config (2), upstream-doors (1).
+- Uses (links): chats (74), chat-turn (22), vocabulary (16), install-roots (12), agents (4), chat-tools (4), running-work (4), skills (3), store (3), runtime-config (2), subagents (1), upstream-doors (1).
 - Used by (links): rpc-methods (15), chat-verbs (5), harness-cli (4), chat-undo (2), serve (2), serve-process (1), work (1).
 
 ### Upward edges it owns

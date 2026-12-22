@@ -6,7 +6,7 @@ Regenerate tests/agent_runtime/serve_rpc_manifest.expected.json with its produce
 """
 from types import MappingProxyType
 
-from agent_runtime.agents.subagents.model import REQUIRED_PARAMS
+from agent_runtime.subagents.model import REQUIRED_PARAMS
 
 __layer__ = "models"
 

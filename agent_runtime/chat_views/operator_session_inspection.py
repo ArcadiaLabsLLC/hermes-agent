@@ -61,7 +61,7 @@ def inspect_operator_permissions(params: dict[str, Any]) -> dict[str, Any]:
 
 def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
     """The conversation's skills; with ``child_ref`` (or for ``lend``) the addressed worker child's."""
-    from agent_runtime.agents import SKILLS_OPERATIONS
+    from agent_runtime.subagents import SKILLS_OPERATIONS
 
     operation = params.get("operation")
     if operation not in SKILLS_OPERATIONS:

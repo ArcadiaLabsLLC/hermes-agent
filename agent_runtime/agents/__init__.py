@@ -1,4 +1,4 @@
-"""Creates, copies, places and retires your agents, and keeps who each agent is: its template, its instances, its profile, its look and the agents it starts.
+"""Creates, copies, places and retires your agents, and keeps who each agent is: its template, its instances, its profile and its look.
 
 The door of the fork feature ``agents``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
@@ -14,9 +14,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``profiles/``: each agent's Hermes profile and what it allows: the persona binding, profile resolution and
   context, the agent's model its profile holds, artwork, readiness, discovery and the safe settings summary.
 - ``files/``: an agent's files as one tree and the files named to a device driving it.
-- ``subagents/``: the child agents a running agent starts and the skills lent to them: the wire model, the native
-  registry boundary, host observation, operator resolution, the bounded transcript projection, the shared history
-  read service and the profile's delegation defaults.
+- ``subagents/``: a conversation's child runs read through its exact operator conversation, and a child's summary posted
+  back to its parent chat. The child runs themselves are the feature ``subagents``.
 
 Its top-level modules:
 
@@ -190,16 +189,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_session_held_by": "agent_runtime.agents.identity.persona_assignments.chat_moves",
     "chat_session_owner_persona": "agent_runtime.agents.identity.persona_assignments.lookups",
     "ChatProgressSink": "agent_runtime.agents.identity.progress",
-    "child_events": "agent_runtime.agents.subagents.child_events",
-    "child_record": "agent_runtime.agents.subagents.native",
-    "child_registered": "agent_runtime.agents.subagents.native",
-    "child_target": "agent_runtime.agents.subagents.skill_lends",
     "coerce_agent_role": "agent_runtime.agents.identity.personas",
-    "CommandReceipts": "agent_runtime.agents.subagents.commands",
     "Composer": "agent_runtime.agents.characters.charsheet.draft.compose",
     "CONFLICT_REASONS": "agent_runtime.agents.create.agent_retire",
-    "control_ack": "agent_runtime.agents.subagents.compute",
-    "handle_observe": "agent_runtime.agents.subagents.compute",
     "create_agent_template": "agent_runtime.agents.identity.persona_assignments.independent",
     "create_independent_agent": "agent_runtime.agents.identity.persona_assignments.independent",
     "CreateSubphases": "agent_runtime.agents.agent_create_phases",
@@ -208,7 +200,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DEFAULT_FRAME_H": "agent_runtime.agents.characters.charsheet.spec",
     "DEFAULT_FRAME_W": "agent_runtime.agents.characters.charsheet.spec",
     "DEFAULT_THUMB_SCALE": "agent_runtime.agents.characters.charsheet.draft.layout",
-    "DELEGATION_FIELDS": "agent_runtime.agents.subagents.settings",
     "DIRECTION_TOKENS": "agent_runtime.agents.characters.charsheet.spec",
     "DirectionScheme": "agent_runtime.agents.characters.charsheet.spec",
     "DISPLAY_NAME_KEY": "agent_runtime.agents.identity.account_name",
@@ -231,7 +222,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ERR_CONFLICT": "agent_runtime.agents.create.agent_create.outcome",
     "ERR_HANDLER_FAILED": "agent_runtime.agents.create.agent_create.outcome",
     "ERR_INVALID_PARAMS": "agent_runtime.agents.create.agent_create.outcome",
-    "ERROR_CODES": "agent_runtime.agents.subagents.model",
     "fake_draftsman": "agent_runtime.agents.characters.charsheet.fake_draftsman",
     "FakeDraftsman": "agent_runtime.agents.characters.charsheet.fake_draftsman",
     "fill_user": "agent_runtime.agents.identity.account_name",
@@ -241,15 +231,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "GPTPersonaRuntime": "agent_runtime.agents.identity.persona_runtime",
     "HARNESS_LANE_DEFAULT_TOOLSETS": "agent_runtime.agents.identity.personas",
     "harness_query": "agent_runtime.agents.identity.harness_query",
-    "host_ref": "agent_runtime.agents.subagents.spawning",
     "identity_aliases_for_rows": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
     "ImageRevisionStore": "agent_runtime.agents.characters.charsheet.revisions",
     "incompatible_skills": "agent_runtime.agents.create.persona_seed_defaults",
-    "inspect_history": "agent_runtime.agents.subagents.history",
-    "inspect_native": "agent_runtime.agents.subagents.native",
     "inspect_operator": "agent_runtime.agents.subagents.operator",
     "inspect_operator_child_skills": "agent_runtime.agents.subagents.operator",
-    "inspect_spawning": "agent_runtime.agents.subagents.spawning",
     "installed_rows": "agent_runtime.agents.characters.charsheet.draft.payloads",
     "instance_catalog": "agent_runtime.agents.identity.instance_catalog",
     "instance_change": "agent_runtime.agents.identity.instance_working",
@@ -266,15 +252,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_runtime_persona": "agent_runtime.agents.identity.persona_lifecycle",
     "is_shipped_id": "agent_runtime.agents.create.bundled_agents.realm",
     "is_shipped_profile_path": "agent_runtime.agents.create.bundled_agents.realm",
-    "lent_to": "agent_runtime.agents.subagents.skill_lends",
-    "LIVE_OPERATIONS": "agent_runtime.agents.subagents.model",
     "let_go_of_chat": "agent_runtime.agents.identity.persona_runtime",
     "load_chat_moves": "agent_runtime.agents.identity.persona_assignments.chat_moves",
     "LOCK_FILENAME": "agent_runtime.agents.characters.charsheet.draft_lock",
     "MANIFEST_FILENAME": "agent_runtime.agents.characters.charsheet.draft.layout",
     "MAX_FRAMES_PER_ROW": "agent_runtime.agents.characters.charsheet.spec",
     "MAX_RESOLVE_IDS": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
-    "METHOD_PARAMS": "agent_runtime.agents.subagents.params",
     "MIN_FRAMES_PER_ROW": "agent_runtime.agents.characters.charsheet.spec",
     "mint_placement_id": "agent_runtime.agents.create.agent_create.placement_id",
     "mission_chat_envelope_scope": "agent_runtime.agents.identity.persona_runtime",
@@ -285,9 +268,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "offered": "agent_runtime.agents.identity.roster_reach",
     "offered_persona_instances": "agent_runtime.agents.identity.persona_assignments.roster",
     "opened_instance_identity": "agent_runtime.agents.identity.instance_selection",
-    "OPERATIONS": "agent_runtime.agents.subagents.model",
     "OPERATOR_ACTOR": "agent_runtime.agents.identity.request_actor",
-    "OPERATOR_IDENTITY_PARAMS": "agent_runtime.agents.subagents.params",
     "palette": "agent_runtime.agents.characters.charsheet.palette",
     "PALETTE_FILENAME": "agent_runtime.agents.characters.charsheet.draft.layout",
     "PALETTE_OPS_KEY": "agent_runtime.agents.characters.charsheet.draft.layout",
@@ -360,8 +341,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_persona_list": "agent_runtime.agents.identity.persona_templates.listing",
     "read_persona_list_with_new_profiles": "agent_runtime.agents.identity.persona_templates.listing",
     "read_persona_template": "agent_runtime.agents.identity.persona_templates.listing",
-    "read_public_tail": "agent_runtime.agents.subagents.output",
-    "read_settings": "agent_runtime.agents.subagents.settings",
     "READINESS_AUTH_ATTENTION": "agent_runtime.agents.profiles.readiness_words",
     "READINESS_MCP_ATTENTION": "agent_runtime.agents.profiles.readiness_words",
     "REBIND_EVENT_TYPE": "agent_runtime.agents.profiles.persona_profile_binding",
@@ -372,7 +351,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REFERENCE_BODY": "agent_runtime.agents.create.bundled_agents.realm",
     "reference_body": "agent_runtime.agents.create.bundled_agents.realm",
     "reference_record": "agent_runtime.agents.create.bundled_agents.resolve",
-    "Refusal": "agent_runtime.agents.subagents.model",
     "REGISTRY_HYGIENE_BLOCKED_TOOLS": "agent_runtime.agents.identity.personas",
     "request_actor": "agent_runtime.agents.identity.request_actor:request_actor",
     "require_known_persona": "agent_runtime.agents.create.agent_create.roster",
@@ -412,12 +390,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "shipped_agent_reference": "agent_runtime.agents.create.bundled_agents.resolve",
     "shipped_profile_tokens": "agent_runtime.agents.create.bundled_agents.realm",
     "shipped_soul_for_turn": "agent_runtime.agents.create.bundled_agents.resolve",
-    "skill_lends": "agent_runtime.agents.subagents.skill_lends",
-    "SKILLS_OPERATIONS": "agent_runtime.agents.subagents.params",
     "slots_for": "agent_runtime.agents.characters.charsheet.fake_draftsman",
     "slugify": "agent_runtime.agents.characters.charsheet._support",
-    "spawn_pause_refusal": "agent_runtime.agents.subagents.spawning",
-    "spawning": "agent_runtime.agents.subagents.spawning",
     "spec": "agent_runtime.agents.characters.charsheet.spec",
     "spec_from_dict": "agent_runtime.agents.characters.charsheet.draft.layout",
     "spec_to_dict": "agent_runtime.agents.characters.charsheet.draft.layout",
@@ -431,10 +405,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "STATE_PLACED": "agent_runtime.agents.create.agent_create_reservations",
     "STATE_ROLLED_BACK": "agent_runtime.agents.create.agent_create_reservations",
     "StateSpec": "agent_runtime.agents.characters.charsheet.spec",
-    "steer_child": "agent_runtime.agents.subagents.native",
     "strip_image": "agent_runtime.agents.characters.charsheet.fake_draftsman",
-    "SubagentError": "agent_runtime.agents.subagents.model",
-    "sweep": "agent_runtime.agents.subagents.skill_lends",
     "sync_shipped_agents": "agent_runtime.agents.create.bundled_agents.resolve",
     "thumb_result": "agent_runtime.agents.characters.charsheet.draft.payloads",
     "timed_create_subphase": "agent_runtime.agents.agent_create_phases",
@@ -452,8 +423,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "verify_instance_install": "agent_runtime.agents.identity.instance_selection",
     "WITHHELD_REASON": "agent_runtime.agents.create.bundled_agents.realm",
     "withheld_row": "agent_runtime.agents.create.bundled_agents.realm",
-    "write_settings": "agent_runtime.agents.subagents.settings",
-    "WRITES": "agent_runtime.agents.subagents.model",
     "SlotAssignmentRefused": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
     "drop_removed_slots": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
     "set_instance_recall": "agent_runtime.agents.identity.persona_assignments.slot_assignment",

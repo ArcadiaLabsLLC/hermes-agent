@@ -230,7 +230,7 @@ class ComputeHost:
         self._guarded(frame, "respond.error", body)
 
     def _handle_observe(self, frame: dict[str, Any]) -> None:
-        from agent_runtime.agents import handle_observe
+        from agent_runtime.subagents import handle_observe
         handle_observe(self, frame)
 
     def _run_real_turn(self, frame: dict[str, Any]) -> None:
@@ -487,7 +487,7 @@ class ComputeHost:
         """control.ack payload for one classified route, or ``{"error": message}``."""
         if frame.get("route_name") in {"eternia.subagents.steer", "eternia.subagents.stop",
                                        "eternia.subagents.spawning.set"}:
-            from agent_runtime.agents import control_ack
+            from agent_runtime.subagents import control_ack
             return control_ack(server, frame, self._transport)
         sid = str(frame.get("sid") or "")
         route_name = str(frame.get("route_name") or "")

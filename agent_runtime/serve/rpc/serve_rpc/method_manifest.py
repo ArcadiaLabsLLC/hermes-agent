@@ -102,7 +102,7 @@ def manifest() -> dict[str, Any]:
     from agent_runtime.realms import REALM_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.twin_params import (COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_MODE_METHOD_PARAMS,
                               TWIN_METHOD_PARAMS)
-    from agent_runtime.agents import METHOD_PARAMS as SUBAGENT_METHOD_PARAMS
+    from agent_runtime.subagents import METHOD_PARAMS as SUBAGENT_METHOD_PARAMS
     from agent_runtime.install_roots import runs_here
 
     # The Work read params ride beside the Work methods: where the profile switches Work off (the

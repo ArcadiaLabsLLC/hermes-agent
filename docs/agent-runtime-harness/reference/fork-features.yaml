@@ -100,6 +100,7 @@ order:
   - local-llm
   - local-inference
   - providers
+  - subagents
   - agents
   - chats
   - devices
@@ -419,6 +420,17 @@ features:
       - agent_runtime/secret_files/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
+  - id: subagents
+    name: An agent's child runs
+    does: Lets you see, steer or stop the child runs an agent starts, under its delegation settings.
+    layer: L2
+    home: agent_runtime/subagents/
+    door: agent_runtime/subagents/__init__.py
+    truth: upstream
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    paths:
+      - agent_runtime/subagents/
+
   - id: agents
     name: Agents
     does: >-
@@ -516,15 +528,7 @@ features:
           - harness characters *
         paths:
           - agent_runtime/agents/characters/
-      # Final feature subagents (L2): home agent_runtime/subagents/, door agent_runtime/subagents/__init__.py with
-      # its door classes; slot: agents' slot, above it (BIG_FEATURES; chosen above, no edge either way). Its files
-      # have not moved yet.
           - agent_runtime/agents/profiles/profile_avatar.py
-      - id: agents.subagents
-        name: An agent's child runs
-        does: Lets you see, steer or stop the child runs an agent starts, under its delegation settings.
-        paths:
-          - agent_runtime/agents/subagents/
       # Final feature chat-lists (L2): home agent_runtime/chat_lists/, door agent_runtime/chat_lists/__init__.py
       # with its door classes; slot: chat-actions' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.
       - id: agents.chat-lists
@@ -596,6 +600,7 @@ features:
           - agent_runtime/agents/identity/persona_templates/rows.py
           - agent_runtime/agents/profiles/persona_profile_binding.py
           - agent_runtime/agents/profiles/profile_rebind_report.py
+          - agent_runtime/agents/subagents/__init__.py
           - agent_runtime/agents/subagents/operator.py
           - agent_runtime/agents/subagents/return_summary.py
 
