@@ -105,6 +105,7 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
 
     head, model = _install(tmp_path, monkeypatch), _Model()
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
+    monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
     (head / "config.yaml").write_text(
         _signed_in(model) + f"providers:\n  other:\n    base_url: {model.base_url}\n    api_key: k\n", encoding="utf-8")
     init_harness_store()

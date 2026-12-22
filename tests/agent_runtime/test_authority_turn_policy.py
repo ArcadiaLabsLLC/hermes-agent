@@ -245,15 +245,35 @@ def test_a_shipped_agent_that_names_no_model_answers_on_the_installs(tmp_path, m
     from hermes_cli.profiles import get_profile_dir
 
     root, model = _install(tmp_path, monkeypatch), _Model()
-    (root / "config.yaml").write_text(_signed_in(model), encoding="utf-8")
+    monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
+    provider = f"providers:\n  {{}}:\n    base_url: {model.base_url}\n    api_key: {{}}\n"
+    (root / "config.yaml").write_text(_signed_in(model) + provider.format("shared", "install-key"), encoding="utf-8")
     init_harness_store()
-    authority = _Authority(get_profile_dir("base"))
+    (get_profile_dir("neko") / "config.yaml").write_text(
+        _signed_in(model).replace("test-model", "nekos-model") + provider.format("nekos", "nekos-key"), encoding="utf-8")
+    home = get_profile_dir("base")
+    authority = _Authority(home)
+
+    async def pick(session_id, provider, **refused):
+        rpc, _ = await authority.client()
+        chat = await rpc("session.resume", session_id=session_id)
+        return await rpc("session.mutate", session_id=session_id, request_id=provider, operation="model",
+                         expected_revision=chat["revision"], expected_generation=chat["execution_generation"],
+                         payload={"model": "picked", "provider": provider}, **refused)
+
     try:
         first = authority.turn("hello")
         assert (first.outcome, model.requests[0]["model"]) == ("completed", "test-model")
-        (root / "config.yaml").write_text(_signed_in(model).replace("test-model", "other-model"), encoding="utf-8")
+        config = (root / "config.yaml").read_text(encoding="utf-8")
+        (root / "config.yaml").write_text(config.replace("test-model", "other-model"), encoding="utf-8")
         assert authority.turn("again", session_id=first.session_id).outcome == "completed"
         assert model.requests[-1]["model"] == "other-model"  # the chat follows a later change, as today
+        # Another agent's sign-in is no choice here; the install's is, and its key stays out of the agent's store.
+        assert authority.run(pick(first.session_id, "nekos", refused=True))["message"] == "model_resolution_failed"
+        authority.run(pick(first.session_id, "shared"))
+        assert authority.turn("on the picked one", session_id=first.session_id).outcome == "completed"
+        assert model.requests[-1]["model"] == "picked"
+        assert not [path for path in home.glob("state.db*") if b"install-key" in path.read_bytes()]
         asked = len(model.requests)
 
         async def frozen():  # a client that does not ask the chat to follow its agent

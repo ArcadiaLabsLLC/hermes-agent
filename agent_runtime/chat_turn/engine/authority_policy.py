@@ -89,7 +89,6 @@ def _policy(turn_runner, run, record, lent, seen):
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
     with _counted_agent_run(), operator_turn_scopes.scopes(turn, "converse") as scope:
         _refuse_without_the_harness_guard(ProfileRunnerError)
-        _follow_the_installs_model(turn_runner)
         turn.tail += lent_text(*lent, ctx.session_id)
         turn.mcp_scope = scope
         refuse_an_unusable_chosen_credential(request)
@@ -118,36 +117,6 @@ def _policy(turn_runner, run, record, lent, seen):
         finally:
             if record is not None:
                 record.unlink(missing_ok=True)  # read once: the run it lent is over
-
-
-def _model_or_the_installs(config):
-    """``config`` naming the model a turn of its profile runs: its own, else (every shipped agent's profile) the
-    install's, as the provider resolver reads it."""
-    from hermes_cli.runtime_provider import frozen_runtime_config, load_config
-
-    config = config or {}
-    if config.get("model"):
-        return config
-    with frozen_runtime_config(config):
-        model = load_config().get("model")
-    return {**config, "model": model} if model else config
-
-
-def _follow_the_installs_model(turn_runner):
-    """A chat that follows its agent (``follow_profile_config``) and has no pick of its own runs the install's model
-    when the agent's profile names none: filled into this turn's one profile read (``gateway.session_policy``)."""
-    from agent_runtime.upstream_doors import hold_turn_profile
-    from gateway.session_authorities import active_authority
-    from gateway.session_policy import policy_for_source
-
-    runner, ctx = turn_runner._runner, turn_runner._ctx
-    policy = policy_for_source(runner, ctx.source)
-    if policy is None:  # a messaging chat: its model is read from the turn's own config
-        ctx.user_config = _model_or_the_installs(ctx.user_config)
-        return
-    live, frozen = policy.read_profile(active_authority(runner)), json.loads(policy.config_json).get("model")
-    if live is not None and not (isinstance(frozen, dict) and frozen.get("selection_profile")):
-        hold_turn_profile((policy, _model_or_the_installs(live)))  # the gateway's own policy scope ends it
 
 
 @contextmanager

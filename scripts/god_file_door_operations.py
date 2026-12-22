@@ -44,7 +44,6 @@ OPERATIONS = {
     "valid_approval_modes": Operation("tool_guards", "approval.context", "_VALID_MODES"),
     "tool_registry_generation": Operation("tool_guards", "tools.registry", "generation", "registry"),
     "scan_bundled_platform_names": Operation("gateway_state", "gateway.config", "_scan_bundled_plugin_platforms", "Platform"),
-    "hold_turn_profile": Operation("gateway_state", "gateway.session_policy", "set", "_TURN_PROFILE"),
     "frame_is_blank": Operation("pet_art", "agent.pet.render", "_frame_is_blank"),
     "platform_default_hermes_home": Operation("cli_home", "hermes_constants", "_get_platform_default_hermes_home"),
 }

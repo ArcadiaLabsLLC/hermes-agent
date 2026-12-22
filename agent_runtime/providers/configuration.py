@@ -1,4 +1,5 @@
 """Read shared provider definitions without changing profile configuration."""
+import os
 from pathlib import Path
 
 from agent_runtime.providers.credentials import bound_provider_home
@@ -17,6 +18,29 @@ def configuration_at(home: Path) -> dict:
 
     hydrate_profile_secret_sources(home)
     return ConfigStore.for_home(home).read(ConfigLayer.EFFECTIVE, on_error=OnReadError.RAISE)
+
+
+def filled_from_the_install(profile_home, live: dict) -> dict:
+    """*live*, the current config of the agent's profile at *profile_home*, with the model and the provider entries it
+    does not name itself taken from the install's: what a chat on the session authority resolves from. Unchanged for
+    the install's own profile and outside the launcher."""
+    from agent_runtime.install_roots import launcher_spawned
+    from hermes_constants import get_process_hermes_home
+
+    install = Path(get_process_hermes_home()).resolve()
+    if not launcher_spawned(os.environ) or Path(str(profile_home)).resolve() == install:
+        return live
+    shared, filled = configuration_at(install), dict(live)
+    if not filled.get("model") and shared.get("model"):
+        filled["model"] = shared["model"]
+    if shared.get("providers"):
+        filled["providers"] = {**shared["providers"], **(filled.get("providers") or {})}
+    if shared.get("custom_providers"):
+        own = filled.get("custom_providers") or []
+        named = {entry.get("name") for entry in own if isinstance(entry, dict)}
+        filled["custom_providers"] = [*own, *(entry for entry in shared["custom_providers"]
+                                              if isinstance(entry, dict) and entry.get("name") not in named)]
+    return filled
 
 
 def provider_configuration(profile: dict) -> dict:
