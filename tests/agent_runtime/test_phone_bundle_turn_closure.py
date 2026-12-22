@@ -31,13 +31,14 @@ pytestmark = [pytest.mark.slow_native, pytest.mark.timeout(300)]  # the packager
 @pytest.fixture(scope="module")
 def phone_modules() -> frozenset[str]:
     from agent_runtime.install_roots import load_profile
-    from scripts.bundle_profile_closure import profile_walk
+    from scripts.bundle_profile_closure import profile_walk, walking_for
     from scripts.bundles.plan import _with_parents, forced_modules, forced_tree_plan
 
     manifest = load_profile("bundled-phone")
-    walk, index = profile_walk(manifest, parents=True)
-    kept = _with_parents(set(walk.kept), index)
-    pinned = forced_modules(walk, index)
+    with walking_for(manifest.packaging_targets):
+        walk, index = profile_walk(manifest, parents=True)
+        kept = _with_parents(set(walk.kept), index)
+        pinned = forced_modules(walk, index)
     shipped = _with_parents(kept | pinned, index)
     return frozenset(shipped | forced_tree_plan(manifest, shipped, pinned))
 

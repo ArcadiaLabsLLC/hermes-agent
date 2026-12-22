@@ -13,8 +13,9 @@ import ast
 _PLATFORM_PROBES = {("os", "name"): "os_name", ("sys", "platform"): "sys_platform"}
 
 
-def _platform_value(node: ast.expr, env: dict) -> str | None:
-    """``os.name`` / ``sys.platform`` / ``platform.system()`` -> the target's value, else None."""
+def _platform_value(node: ast.expr, env: dict) -> str | tuple[str, ...] | None:
+    """``os.name`` / ``sys.platform`` / ``platform.system()`` -> the target's value (a tuple when one walk serves
+    several targets that differ on it), else None."""
     if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
         key = _PLATFORM_PROBES.get((node.value.id, node.attr))
         return env.get(key) if key else None
@@ -24,22 +25,28 @@ def _platform_value(node: ast.expr, env: dict) -> str | None:
     return None
 
 
+def _agreed(value: str | tuple[str, ...] | None, holds) -> bool | None:
+    """What ``holds`` answers when every target's value gives the same answer, else None: both arms stay live."""
+    if value is None:
+        return None
+    answers = {holds(one) for one in ((value,) if isinstance(value, str) else value)}
+    return answers.pop() if len(answers) == 1 else None
+
+
 def _compare_truth(test: ast.Compare, env: dict) -> bool | None:
     if not (len(test.ops) == 1 and isinstance(test.ops[0], (ast.Eq, ast.NotEq))
             and isinstance(test.comparators[0], ast.Constant) and isinstance(test.comparators[0].value, str)):
         return None
-    value = _platform_value(test.left, env)
-    if value is None:
-        return None
-    return (value == test.comparators[0].value) == isinstance(test.ops[0], ast.Eq)
+    wanted, equal = test.comparators[0].value, isinstance(test.ops[0], ast.Eq)
+    return _agreed(_platform_value(test.left, env), lambda value: (value == wanted) == equal)
 
 
 def _startswith_truth(test: ast.Call, env: dict) -> bool | None:
     if not (isinstance(test.func, ast.Attribute) and test.func.attr == "startswith"
             and len(test.args) == 1 and isinstance(test.args[0], ast.Constant) and isinstance(test.args[0].value, str)):
         return None
-    value = _platform_value(test.func.value, env)
-    return None if value is None else value.startswith(test.args[0].value)
+    prefix = test.args[0].value
+    return _agreed(_platform_value(test.func.value, env), lambda value: value.startswith(prefix))
 
 
 def _uses_profile_probe(tree: ast.AST) -> bool:

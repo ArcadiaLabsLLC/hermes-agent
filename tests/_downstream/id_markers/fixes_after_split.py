@@ -65,12 +65,4 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         "tests/agent/test_skill_view_dedup_after_spill.py::test_dedup_stub_row_does_not_release_the_entry_it_points_at",
         "tests/agent/test_skill_view_dedup_after_spill.py::test_view_delivered_whole_with_a_guardrail_warning_keeps_its_entry",
     )},
-    # The phone child's boot sweep imports the serve listing its bundle switches off (110dff8417 vs
-    # bundled-phone.yaml since 405fc95131); recorded, fixed after the split.
-    "tests/agent_runtime/test_embedded_phone_session.py::"
-    "test_sign_in_and_one_chat_turn_leave_no_secret_on_disk_and_protect_the_history[phone]": (
-        pytest.mark.xfail(strict=True, reason=(
-            "the phone serve's boot sweep imports agent_runtime.install_roots.serve_listing, which "
-            "bundled-phone.yaml switches off; row RT-PKG-THE-PHONE-SERVE-BOOTS-WITHOUT-A-MODULE-ITS-BUNDLE-SWITCHES-OFF")),
-    ),
 }

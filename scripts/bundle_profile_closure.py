@@ -48,6 +48,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import contextlib
 import importlib.metadata as md
 import functools
 import importlib
@@ -163,6 +164,25 @@ TARGETS = {
     "ios_arm64": {**TARGET_ENV, "sys_platform": "ios", "platform_system": "iOS",
                   "platform_machine": "arm64", "os_name": "posix", "platform_release": ""},
 }
+
+
+@contextlib.contextmanager
+def walking_for(targets):
+    """Inside the block the walk reads each platform branch as ``targets`` run it (:func:`dead_for_target`): a branch
+    they answer differently keeps both arms. The packager's planning child sets its ONE target the same way. With no
+    targets the walk stays the desktop installer's."""
+    saved = dict(TARGET_ENV)
+    # MUTATION: skip this update and the phone gate reads Windows branches as live: pywin32 is "shipped" on Android.
+    if targets:
+        for key in ("os_name", "sys_platform", "platform_system"):
+            values = tuple(dict.fromkeys(TARGETS[target][key] for target in targets))
+            TARGET_ENV[key] = values if len(values) > 1 else values[0]
+    try:
+        yield
+    finally:
+        TARGET_ENV.clear()
+        TARGET_ENV.update(saved)
+
 
 #: Import names whose distribution name is not derivable from the import name.
 IMPORT_ALIASES = {

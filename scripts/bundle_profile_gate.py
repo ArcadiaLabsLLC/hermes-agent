@@ -68,6 +68,7 @@ from scripts.bundle_profile_closure import (  # after the path insert, like the 
     _norm,
     refusals as closure_refusals,
     stale_against_lock,
+    walking_for,
 )
 from scripts.bundles.phone_wheels import alignment_problems, loaded_by, pinned_wheel, with_companions
 
@@ -265,7 +266,7 @@ def eager_imported_names(pinned: set[str], kept, index: dict[str, Path],
     return out
 
 
-#: Run in a child interpreter: the profile's switched-off modules absent, the loop's placeholders
+#: Run in a child interpreter: the profile's switched-off modules and omitted libraries absent, the loop's placeholders
 #: registered as the embedded entry registers them, then each name the kept code imports at module
 #: level asked of the module that is actually in ``sys.modules``.
 _PLACEHOLDER_PROBE = r"""
@@ -276,7 +277,7 @@ sys.path.insert(0, root)
 class Absent:
     def find_spec(self, name, path=None, target=None):
         if any(name == m or name.startswith(m + ".") for m in off):
-            raise ModuleNotFoundError(f"switched off: {name}", name=name)
+            raise ModuleNotFoundError(f"not on this profile: {name}", name=name)
 
 sys.meta_path.insert(0, Absent())
 from agent_runtime.chat_tools import ensure_lifecycle_placeholders, is_lifecycle_placeholder
@@ -309,8 +310,10 @@ def placeholder_seams(manifest, walk, index: dict[str, Path]) -> dict[str, list[
     wanted = {m: sorted(n) for m, n in names.items() if n}
     if not wanted:
         return {}
+    # A library the profile leaves out is absent too: a stand-in may stand where only that library is missing.
+    absent = [*manifest.switched_off_modules, *(top for row in manifest.omitted_distributions for top in row["imports"])]
     done = subprocess.run(
-        [sys.executable, "-c", _PLACEHOLDER_PROBE, str(ROOT), json.dumps(list(manifest.switched_off_modules)),
+        [sys.executable, "-c", _PLACEHOLDER_PROBE, str(ROOT), json.dumps(absent),
          json.dumps(wanted)],
         capture_output=True, text=True, timeout=300, cwd=ROOT, check=False)
     if done.returncode != 0:
@@ -535,6 +538,11 @@ def gate(profile: str) -> dict:
     unknown = sorted(set(manifest.packaging_targets) - set(TARGETS))
     if unknown:
         raise ValueError(f"packaging.targets names no known target: {unknown}")
+    with walking_for(manifest.packaging_targets):
+        return _profile_report(manifest)
+
+
+def _profile_report(manifest) -> dict:
     # One walk for the kept modules AND every target's distribution half (the packager's own
     # WalkFacts / GraphFacts): the full closure() report re-walked per target and added the
     # excludable walk and the size facts, which the gate never reads (5m23s cold, 2026-11-16;

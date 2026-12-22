@@ -53,12 +53,13 @@ pytestmark = pytest.mark.timeout(280)
 #: Upstream v1.0.7 merge (RT-PKG-THE-PHONE-BUNDLE-GATE-IS-UNDER-ITS-SHRINK-ONLY-CEILING-AGAIN-AFTER-V1-0-7, never raised):
 #: 344 -> 343 and 17 -> 13: the phone ships the small upstream modules kept code now imports at module level,
 #: switches off the new desktop surfaces it reaches lazily, and answers the new spawn sites with stand-ins. Killing
-#: mutation: drop the ``hermes_cli.version_info._git`` stand-in -> subprocess_call 14 > 13, red. ``browser`` and
-#: ``pinned`` are still over (10/9, 6/2): their seams are the loop's placeholders, waiting on the runtime's split.
+#: mutation: drop the ``hermes_cli.version_info._git`` stand-in -> subprocess_call 14 > 13, red.
+#: 343 -> 340 and ``pinned`` 2 -> 0: the gate reads platform branches as a phone runs them (it read Windows's), the
+#: loop's placeholders answer the names v1.0.7 binds, and the git-worktree and preview-pane modules leave. Killing
+#: mutations: drop ``build_subprocess_env`` from ``loop_tool_lifecycles`` -> closure 1; skip ``walking_for`` -> native 2.
 CEILING = {
     "browser": 9,
-    "lazy_unshipped": 343,
-    "pinned": 2,
+    "lazy_unshipped": 340,
     "subprocess_call": 13,
 }
 

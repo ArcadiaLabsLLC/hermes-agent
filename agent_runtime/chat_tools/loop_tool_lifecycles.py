@@ -66,10 +66,15 @@ DELEGATE_TOOL = "agent.subagents.spawn"
 FILE_TOOLS = "tools.builtin.files.tool"
 COMPUTER_USE_TOOL = "tools.computer_use.tool"
 BROWSER_CLOUD = "browser.session_cloud"
+BROWSER_SUPERVISOR = "browser.supervisor"
 LOCAL_ENVIRONMENT = "terminal_backends.local"
 HOSTED_SCOPE = "terminal_backends.hosted_scope"
+VERCEL_SANDBOX = "terminal_backends.vercel_sandbox"
 LOCAL_TTS = "speech.synthesis.local"
 LOCAL_RUNTIME_CAPABILITIES = "hermes_cli.local_runtime.capabilities"
+LOCAL_RUNTIME_GROWTH = "hermes_cli.local_runtime.growth"
+CRON_PREFLIGHT = "cron.scheduler_preflight"
+SERVICE_MANAGER = "hermes_cli.service_manager"
 GIT_COMMAND = "agent_runtime.vocabulary.git_cmd"
 VAULT_BACKENDS = "agent.vault_backends"
 VAULT_BACKENDS_BASE = "agent.vault_backends.base"
@@ -81,6 +86,8 @@ BASE_ENVIRONMENT = "terminal_backends.environment"
 HERMES_TOOLS_MCP_SERVER = "agent.transports.hermes_tools_mcp_server"
 WAKE = "gateway.wake"
 TERMINAL_TOOL = "tools.terminal_tool"
+MCP_SIGN_IN = "tools.mcp.auth.coordinator"
+DASHBOARD_ROUTERS = "hermes_cli.web_routers._common"
 PROCESS_REGISTRY = "terminal_backends.process_registry"
 #: ``HERMES_TOOLS_MCP_SERVER_NAME`` as upstream spells it (``agent/transports/hermes_tools_mcp_server.py``);
 #: ``tests/agent_runtime/chat_tools/test_loop_tool_lifecycles.py`` holds the two equal.
@@ -173,13 +180,14 @@ def _absent_object(module: str, name: str) -> Any:
     return Absent()
 
 
-def _absent_class(module: str, name: str) -> type:
-    """A stand-in for a class of *module* where *module* is not shipped: constructing one raises."""
+def _absent_class(module: str, name: str, base: type = object) -> type:
+    """A stand-in for a class of *module* where *module* is not shipped: constructing one raises. ``base``: an
+    exception class where importers name it in an ``except`` clause."""
 
     def __init__(self, *_args: Any, **_kwargs: Any) -> None:
         raise LifecycleNotShipped(f"{module}.{name} is not in this installation")
 
-    return type(name, (), {"__init__": __init__, "__module__": module})
+    return type(name, (base,), {"__init__": __init__, "__module__": module})
 
 
 #: module -> the names upstream imports from it, as the absent tool answers them.
@@ -198,9 +206,14 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
     FILE_TOOLS: {"clear_file_ops_cache": _no_cleanup},
     COMPUTER_USE_TOOL: {"release_computer_use_session": _no_cleanup},
     BROWSER_CLOUD: {"is_headed_mode": _not_headed},
+    BROWSER_SUPERVISOR: {"SUPERVISOR_REGISTRY": _absent_object(BROWSER_SUPERVISOR, "SUPERVISOR_REGISTRY")},
     # ``agent.transports.codex_app_server`` binds ``served_model_cli_env`` (upstream v1.0.7; ``hermes_subprocess_env``
     # before it, which ``agent.copilot_acp_client`` still asks for lazily).
-    LOCAL_ENVIRONMENT: _loud(LOCAL_ENVIRONMENT, "hermes_subprocess_env", "served_model_cli_env"),
+    # ``tools.vision_tools_video_prep`` binds ``build_subprocess_env``: a phone starts no ffmpeg.
+    LOCAL_ENVIRONMENT: _loud(LOCAL_ENVIRONMENT, "build_subprocess_env", "hermes_subprocess_env", "served_model_cli_env"),
+    # ``hermes_cli.vercel_auth`` (``hermes_cli.status`` imports it) reads a sandbox's credentials: no sandbox here.
+    VERCEL_SANDBOX: {"RoutedCredentialsMissing": _absent_class(VERCEL_SANDBOX, "RoutedCredentialsMissing", ValueError),
+                     **_loud(VERCEL_SANDBOX, "multiplexed_gateway_credentials")},
     # Upstream v0.23.6 keys the tool-definitions memo and the hosted tool refusal on
     # ``terminal_backends.hosted_scope.hosted_scope()`` (tools.schemas, tools.context); a phone serves no
     # hosted tenant, so it answers as a local install does: no hosted scope.
@@ -209,7 +222,14 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
                 **_loud(LOCAL_TTS, "_generate_kittentts", "_generate_neutts", "_generate_piper_tts",
                         "_load_kittentts_model_for_config", "_load_piper_voice_for_config")},
     LOCAL_RUNTIME_CAPABILITIES: {"is_managed_provider": _not_managed,
+                                 "managed_reasoning_efforts": _no_callback,
+                                 "managed_reasoning_effort_overrides": _no_callback,
                                  **_loud(LOCAL_RUNTIME_CAPABILITIES, "managed_model_supports_vision")},
+    LOCAL_RUNTIME_GROWTH: {"is_managed_endpoint": _not_managed},  # the prompt-cache clock asks after a call
+    # A home's provider check at boot asks cron's default route (cron is off: none), and creating a profile asks which
+    # supervisor would run its gateway (a phone app has none).
+    CRON_PREFLIGHT: {"cron_default_provider": lambda _cfg: ""},
+    SERVICE_MANAGER: {"detect_service_manager": lambda: "none", **_loud(SERVICE_MANAGER, "get_service_manager")},
     GIT_COMMAND: _loud(GIT_COMMAND, "ORIGIN_PUSH_URL", "UNTRACKED_PATHS_Z", "VERIFY_HEAD", "run_git"),
     # The secrets vault (owner decision D3, 2026-09-30: the phone drops the local store and the
     # password managers; the host's secure store is its vault). Every turn wires the managers'
@@ -222,7 +242,8 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
         "get_save_login_prompt_callback", "set_code_prompt_callback", "get_code_prompt_callback",
         "get_current_session_id", "set_current_session_id", "release_session")} | _loud(VAULT_UNLOCK, "lock"),
     VAULT_BACKENDS: _loud(VAULT_BACKENDS, "enabled_backends", "backend_for_handle"),
-    VAULT_BACKENDS_BASE: _loud(VAULT_BACKENDS_BASE, "external_backend_classes", "is_installed"),
+    VAULT_BACKENDS_BASE: {"LoginBackend": _absent_class(VAULT_BACKENDS_BASE, "LoginBackend"),
+                          **_loud(VAULT_BACKENDS_BASE, "external_backend_classes", "is_installed")},
     VAULT_STORE: _loud(VAULT_STORE, "get_vault_store"),
     # Language servers (upstream v0.22.4): the tool executor and the turn context import
     # ``agent.lsp.deferred`` at module level to forward late verdicts on edits, and the turn end
@@ -245,7 +266,12 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
     # ``device`` (or ``device="agent"``) runs as before and never reaches them.
     TERMINAL_TOOL: _loud(TERMINAL_TOOL, "_qualify_task_key", "_resolve_container_alias", "_shell_state_chain",
                          "clear_session_cwd", "get_session_cwd", "record_session_cwd", "register_task_env_overrides",
-                         "resolve_task_overrides"),
+                         "resolve_task_overrides", "tool_session_cwd") | {"_get_approval_callback": _no_callback},
+    # The connection manager (``tools.connectors.mcp_ops``) binds an MCP sign-in and the dashboard routers' config
+    # scope at module level; a phone runs no MCP client (``mcp.client: false``) and serves no dashboard, and the
+    # routers' module needs fastapi, so without a stand-in the connections tool does not load there.
+    MCP_SIGN_IN: _loud(MCP_SIGN_IN, "interactive_login"),
+    DASHBOARD_ROUTERS: _loud(DASHBOARD_ROUTERS, "config_write_scope"),
     PROCESS_REGISTRY: {"process_registry": _absent_object(PROCESS_REGISTRY, "process_registry")},
 }
 
@@ -253,9 +279,13 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
 #: package's spec does not run its ``__init__`` (``hermes_cli.local_runtime``'s imports the whole runtime).
 _PRESENCE: dict[str, str] = {
     LOCAL_RUNTIME_CAPABILITIES: "hermes_cli.local_runtime",
+    LOCAL_RUNTIME_GROWTH: "hermes_cli.local_runtime",
+    CRON_PREFLIGHT: "cron",
     VAULT_BACKENDS_BASE: VAULT_BACKENDS,
     VAULT_UNLOCK: VAULT_BACKENDS,
     LSP_DEFERRED: LSP,
+    # The bundle carries the module (kept code reaches it lazily) but not the library it imports first.
+    DASHBOARD_ROUTERS: "fastapi",
 }
 
 
@@ -263,7 +293,8 @@ _PRESENCE: dict[str, str] = {
 #: ``start()`` mounts the forced tree: upstream v0.22.4's ``hermes_state_common`` reaches
 #: ``agent.turn_context`` (and its ``agent.lsp.deferred`` import) at module import.
 # Course registration also binds the git door before the first request.
-EARLY = (LSP, LSP_DEFERRED, GIT_COMMAND)
+# The default workspace's first agent creates a profile before the serve starts.
+EARLY = (LSP, LSP_DEFERRED, GIT_COMMAND, SERVICE_MANAGER)
 
 
 def ensure_lifecycle_placeholders(modules: tuple[str, ...] | None = None) -> tuple[str, ...]:
