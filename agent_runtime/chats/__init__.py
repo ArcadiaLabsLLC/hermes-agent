@@ -343,6 +343,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "archived_chats_rpc": "agent_runtime.chats.sessions.authority_chat_owner",
     "account_reaches_helper": "agent_runtime.chats.sessions.authority_chat_owner",
     "readable_profile_chats": "agent_runtime.chats.sessions.authority_chat_owner",
+    "chat_heads": "agent_runtime.chats.sessions.authority_chat_owner",
+    "mark_compacted_rows": "agent_runtime.chats.sessions.compaction_marks",
     "stamp_chat_owner": "agent_runtime.chats.sessions.authority_chat_owner",
     "unstamped_chat": "agent_runtime.chats.sessions.authority_chat_owner",
     "ready_chat": "agent_runtime.chats.sessions.home_next_chat",

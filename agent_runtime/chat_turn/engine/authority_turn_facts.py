@@ -1,5 +1,5 @@
 """What a persona's turn on upstream's session authority leaves beside its history rows: one append-only line
-per turn in ``<profile_home>/turn_facts/<session_id>.jsonl``, written once when the policy door
+per turn in ``<profile_home>/turn_facts/<chat root>.jsonl``, written once when the policy door
 (:mod:`.authority_policy`) closes the turn, and sent live as ``plugin.eternia-harness.turn.facts`` on the
 session's own replayable stream, before the gateway publishes ``message.complete``.
 
@@ -65,7 +65,7 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
 
     from agent_runtime.chat_turn.engine.run_budget import safe_accounting_block
 
-    session_id = str(ctx.session_id or "")
+    session_id = _chat_root(str(ctx.session_id or ""))
     ids = _submission_ids(ctx)
     path = _facts_path(session_id)
     if path is None or not ids:
@@ -172,7 +172,7 @@ def read_turn_facts(session_id: str, submission_ids: Any = None) -> list[dict[st
     """The chat's lines in the order written, then one for each message that waits or runs (:func:`_unfinished`);
     only those naming one of ``submission_ids`` when given."""
 
-    session_id = str(session_id or "")
+    session_id = _chat_root(str(session_id or ""))
     path = _facts_path(session_id)
     if path is None:
         return []
@@ -202,6 +202,17 @@ def forget_turn_facts(session_id: str = "", deleted_ids: Any = None, reason: str
         path = _facts_path(str(sid or ""))
         if path is not None:
             path.unlink(missing_ok=True)
+
+
+def _chat_root(session_id: str) -> str:
+    """The chat's first part, whose id the lists and the stream name: a compression moves its turns to a new part."""
+
+    from hermes_constants import get_hermes_home
+    from persistence_assembly import open_persistence_reader
+
+    with open_persistence_reader(Path(get_hermes_home())) as db:
+        # MUTATION: answer ``session_id`` and test_authority_compressed_chat loses the turns after the compression.
+        return next(iter(db.lineage.lineage(session_id)), session_id)
 
 
 def _facts_path(session_id: str) -> Path | None:

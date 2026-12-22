@@ -80,6 +80,7 @@ Who may read a chat:
   reader.
 - ``episode_marks.py``: reads a chat row for the owner check, flagging an owner-less chat an old Lens Episode
   opened, so the check holds it operator-only.
+- ``compaction_marks.py``: says in each row a compression rewrote what a person is shown of it.
 - ``authority_chat_owner.py``: stamps a chat made on the session authority with its agent and account, and answers which
   of a profile's chats an account may read.
 - ``continuation_owner.py``: reads whose a branch, reset or compressed chat is from the chat it continues, and flags a

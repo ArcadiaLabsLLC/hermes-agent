@@ -20,6 +20,7 @@ from typing import Any
 from agent_runtime.agents import profile_agent
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_record import SETTLED_MARK, agent_chat_sql, chat_in
+from agent_runtime.chats.sessions.compaction_marks import mark_compacted_rows
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.persona_chat_session import chat_model_override_from_config, chat_session_model_config
@@ -220,6 +221,7 @@ def _settle_old_chat(db: Any, head: Path, session_id: str) -> None:
             name = model if pick.get("model") or not row.model else None
             if pick.get("model"):  # the endpoint that billed the last reply is not the pick's
                 db.usage.set_billing_route(item, provider=pick["provider"] or "", base_url="")
+            mark_compacted_rows(db, item)
             db.sessions.replace_session_config(item, ReplaceSessionConfig(
                 model_config={**(row.model_config or {}), **mark, SETTLED_MARK: True}, model=name or None))
 

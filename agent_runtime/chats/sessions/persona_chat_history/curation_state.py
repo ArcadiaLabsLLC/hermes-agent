@@ -103,6 +103,10 @@ class CurationState:
         uid = raw.get("message_uid")
         if uid in self.displayed_uids or raw.get("display_kind") == "hidden":
             return
+        from session_rules.turns import project_compaction_message_for_display
+
+        if raw.get("_compressed_summary") and (raw := project_compaction_message_for_display(raw)) is None:
+            return
         client_message_id = safe_assignment_text(
             raw.get("platform_message_id")
             or raw.get("message_id")

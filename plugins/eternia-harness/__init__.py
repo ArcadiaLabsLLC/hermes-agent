@@ -622,6 +622,17 @@ def background_call_rpc(params, *, session_id=None, **_context):
     return _background(params, session_id)
 
 
+def mark_compaction(session_id="", **_hook):
+    """``post_compaction``: the summary the compressor wrote for the model is marked before anyone reads it."""
+    from hermes_constants import get_hermes_home
+    from persistence_assembly import open_persistence, profile_scope
+
+    from agent_runtime.plugin_doors.harness import mark_compacted_rows
+
+    with open_persistence(profile_scope(home=get_hermes_home())) as db:
+        mark_compacted_rows(db, session_id)
+
+
 def forget_turn_facts(**kwargs):
     """``on_session_delete``: a deleted chat's turn facts go with it."""
     from agent_runtime.plugin_doors.harness import forget_turn_facts as _forget
@@ -692,6 +703,7 @@ def register(ctx) -> None:
     ctx.register_hook("post_llm_call", after_llm_call)
     ctx.register_hook("post_tool_call", after_tool_call)
     ctx.register_hook("on_session_delete", forget_turn_facts)
+    ctx.register_hook("post_compaction", mark_compaction)
     ctx.register_rpc("turn_facts", turn_facts_rpc)
     ctx.register_rpc("running.turns", running_turns_rpc)
     ctx.register_rpc("running.stop_call", stop_call_rpc)

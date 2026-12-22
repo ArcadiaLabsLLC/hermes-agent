@@ -266,6 +266,7 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
     """``(lines, next cursor)``: every active message after the cursor, as turn-log lines."""
 
     from agent_runtime.vocabulary import scrub_secret_value_tree, scrub_secret_values
+    from session_rules.turns import project_compaction_message_for_display
 
     messages = transcript_rows(session_db, _tip(session_db, session_id), TranscriptRead(include_lineage=True))
     last_id = int(cursor.get("last_id") or 0)
@@ -277,6 +278,9 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
     for message in messages:
         uid = message.get("message_uid")
         if not uid or int(message.get("id") or 0) <= last_id or uid in seen:
+            continue
+        # MUTATION: share the stored row and test_authority_compressed_chat's summary is published.
+        if (message := project_compaction_message_for_display(message)) is None:
             continue
         seq += 1
         content, attachments = shared_attachments(message.get("content") or "", typed=message.get("role") == "user")

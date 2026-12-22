@@ -354,9 +354,13 @@ class DeviceGate:
         return result
 
     def _listed(self, home: Path, _chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
+        from agent_runtime.chats import chat_heads
+
         rows = _rows(result.get("sessions"))
         mine = self._readable(home, [str(row.get("session_id")) for row in rows])
-        return {**result, "sessions": [row for row in rows if row.get("session_id") in mine]}
+        heads = chat_heads(home, mine)
+        return {**result, "sessions": [{**row, **heads.get(row["session_id"], {})} for row in rows
+                                       if row.get("session_id") in mine]}
 
     def _helped(self, home: Path, _chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
         return {**result, "subagents": [row for row in _rows(result.get("subagents")) if self._reaches(

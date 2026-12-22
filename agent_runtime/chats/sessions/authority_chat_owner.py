@@ -25,8 +25,8 @@ from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESS
 from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE
 
 __layer__ = "lanes"
-__all__ = ["STAMP_KEYS", "archived_chats_rpc", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner",
-           "unstamped_chat", "account_reaches_helper"]
+__all__ = ["STAMP_KEYS", "archived_chats_rpc", "chat_heads", "readable_chats_rpc", "readable_profile_chats",
+           "stamp_chat_owner", "unstamped_chat", "account_reaches_helper"]
 
 STAMP_KEYS = ("client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id")
 #: A delegated helper's rows and an agent run's scratch ones carry its agent but are no chat of the person's.
@@ -75,14 +75,27 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
 
 
 def readable_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any]:
-    """RPC ``chat_owner.readable {session_ids, client_scope}`` -> ``{session_ids}``: those of this profile's chats the
-    account may read, for a list upstream answers unfiltered (``session.list``)."""
+    """RPC ``chat_owner.readable {session_ids, client_scope}`` -> ``{session_ids, heads}``: those of this profile's
+    chats the account may read, for a list upstream answers unfiltered (``session.list``), and :func:`chat_heads`."""
 
     ids = params.get("session_ids")
     if not isinstance(ids, list) or not all(isinstance(item, str) for item in ids):
         raise ValueError("chat_owner.readable names the chats it asks about: session_ids")
     readable = readable_profile_chats(_profile_home(), ids, client_scope=_named_account(params))
-    return {"session_ids": [item for item in ids if item in readable]}
+    shown = [item for item in ids if item in readable]
+    return {"session_ids": shown, "heads": chat_heads(_profile_home(), shown)}
+
+
+def chat_heads(home: Path, session_ids: Iterable[str]) -> dict[str, dict[str, Any]]:
+    """``{chat: {title, message_count}}`` of each compressed one: ``session.list`` reads both off its first part, which
+    a compression leaves behind with no title; a rename and the next message write to the last."""
+
+    from persistence_assembly import open_persistence_reader
+
+    with open_persistence_reader(home) as db:
+        parts = db.lineage.current_segments(list(session_ids))
+        rows = {chat: db.sessions.get(part) for chat, part in parts.items() if part != chat}
+    return {chat: {"title": row.title or "", "message_count": row.message_count} for chat, row in rows.items() if row}
 
 
 def archived_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any]:
@@ -104,7 +117,8 @@ def archived_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any
                    if not (entry.session.hidden or entry.session.auto_archived)]
     # MUTATION: page before this filter and a page is short of the rows another account hides.
     readable = readable_profile_chats(home, [entry.session.session_id for entry in entries], client_scope=scope)
-    rows = [{"session_id": entry.session.session_id, "title": entry.session.title or "",
+    # MUTATION: name ``session.session_id`` and test_authority_compressed_chat's archived chat is unknown to the list.
+    rows = [{"session_id": entry.lineage_root_id or entry.session.session_id, "title": entry.session.title or "",
              "preview": entry.preview or None, "message_count": entry.session.message_count,
              "started_at": entry.session.started_at, "last_active_at": entry.last_active}
             for entry in entries if entry.session.session_id in readable]

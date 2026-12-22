@@ -28,6 +28,9 @@ logger = logging.getLogger(__name__)
 
 #: A submission named for a lent run (Work row, schedule, run, Lens Episode): its sender wrote a run record first.
 _LENT_RUN_PREFIXES = ("work:", "sched:", "run:", "lens:", "msg:")
+_NO_MODEL = ("No model is chosen for this chat, so nothing was sent. Choose a model for the chat or its agent, "
+             "then send the message again.")
+_MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
 
 
 @contextmanager
@@ -38,6 +41,7 @@ def authority_turn(turn_runner):
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
     from agent_runtime.chat_turn.engine.submission_lends import LendUnread
+    from agent_runtime.providers import ChatModelUnsetError
 
     ctx, seen, record = turn_runner._ctx, {}, None
     try:
@@ -47,6 +51,10 @@ def authority_turn(turn_runner):
         with (_author_scopes(turn_runner), _lends(turn_runner) as lent,
               _policy(turn_runner, run, record, lent, seen)):
             yield
+    # MUTATION: drop this and test_an_agent_with_no_model_says_so's turn fails with no notice.
+    except ChatModelUnsetError as exc:  # no tier names a model: nothing was composed
+        seen["notice"] = _MODEL_UNSET
+        raise ProfileRunnerError(_MODEL_UNSET["text"]) from exc
     except LendUnread as exc:
         seen["notice"] = exc.notice  # the reply's own text names no reason
         raise
@@ -405,10 +413,8 @@ def _policy_agent(turn, blocked, seen, **kwargs):
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
     if not kwargs.get("model"):  # a chat frozen with no model: never an empty id to the provider
-        text = ("No model is chosen for this chat, so nothing was sent. Choose a model for the chat or its agent, "
-                "then send the message again.")
-        seen["notice"] = {"code": "model_unset", "title": text, "text": text}
-        raise ProfileRunnerError(text)
+        seen["notice"] = _MODEL_UNSET
+        raise ProfileRunnerError(_MODEL_UNSET["text"])
     request = turn.request
     kwargs.update(skip_context_files=request.skip_context_files, skip_memory=request.skip_memory,
                   load_soul_identity=False, blocked_tool_names=blocked, max_iterations=request.max_iterations,
