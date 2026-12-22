@@ -217,12 +217,6 @@ features:
           # The typed-unknown index moved down from running work (coordinator ruling c2): a record shape written on
           # rows, registry records and sources' sub-health, read by the workspaces probe, workspace-admin and realms.
           - agent_runtime/vocabulary/build_unknowns.py
-          # The toolset words moved down from chat-tools (lane w1221j-hmlandingA): which toolsets exist, what each
-          # holds and the one toolset a persona declares, read from the committed manifest without tool code.
-          - agent_runtime/vocabulary/harness_toolset.py
-          - agent_runtime/vocabulary/toolset_names.py
-          - agent_runtime/vocabulary/toolset_manifest.py
-          - agent_runtime/vocabulary/toolset_manifest.json
       - id: vocabulary.events
         name: The event log's words
         does: >-
@@ -501,7 +495,6 @@ features:
           - agent_runtime/agents/identity/edits/
           - agent_runtime/agents/identity/persona_templates/
           - agent_runtime/agents/identity/persona_assignments/
-          - agent_runtime/agents/identity/personas.py
           - agent_runtime/agents/identity/roster.py
           - agent_runtime/agents/identity/persona_instance_prune_rules.py
           - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
@@ -952,6 +945,10 @@ features:
           - agent_runtime/chat_tools/registry_population.py
           - agent_runtime/chat_tools/profile_readiness_memo.py
           - agent_runtime/chat_tools/toolset_*.py
+          - agent_runtime/chat_tools/toolset_manifest.json
+          - agent_runtime/chat_tools/harness_toolset.py
+          - agent_runtime/chat_tools/personas.py
+          - agent_runtime/chat_tools/persona_profiles.py
           - agent_runtime/chat_tools/bundled_toolsets.py
           - agent_runtime/chat_tools/loop_tool_lifecycles.py
           - agent_runtime/chat_tools/generated_tree_teach.py

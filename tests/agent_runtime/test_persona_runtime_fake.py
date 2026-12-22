@@ -20,7 +20,7 @@ def test_clarify_enabled_and_unblocked_on_chat_lane_but_blocked_on_runs():
         _blocked_tool_names_for_chat,
         _enabled_toolsets_for_chat,
     )
-    from agent_runtime.agents import blocked_tool_names
+    from agent_runtime.chat_tools import blocked_tool_names
 
     personas = {p.id: p for p in sample_personas()}
     for pid in ("neko_supervisor", "dev", "qa"):
@@ -512,7 +512,7 @@ def test_mission_chat_behavior_is_role_agnostic_and_profile_owned():
 def test_profile_role_sentinel_resolves_to_supervisor_capabilities():
     # A synthetic operator-channel persona built from a raw Hermes profile carries
     # the "profile" role sentinel. It must resolve down to its own configured toolsets.
-    from agent_runtime.agents import effective_toolsets
+    from agent_runtime.chat_tools import effective_toolsets
     from agent_runtime.vocabulary import AgentPersona, persona_role
 
     profile = AgentPersona(
@@ -526,7 +526,7 @@ def test_profile_role_sentinel_resolves_to_supervisor_capabilities():
     # No ceiling intersects anything — and since S0a the lane reads the bound
     # PROFILE's declaration rather than this field, so what has to hold is that
     # the sentinel role resolves and the declaration answers for it.
-    from agent_runtime.agents import declared_lane_toolsets
+    from agent_runtime.chat_tools import declared_lane_toolsets
 
     declaration = declared_lane_toolsets(profile)
     assert declaration.source in {"lane_default", "profile_config", "profile_unresolved"}

@@ -2,7 +2,7 @@
  "against_order": {
   "agents|chat-turn": 13,
   "agents|chats": 48,
-  "chat-tools|agents": 19,
+  "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,
   "chat-turn|running-work": 5,
@@ -30,11 +30,10 @@
   "agent_runtime/agents|create/|identity/": 45,
   "agent_runtime/agents|identity/|create/": 27,
   "agent_runtime/agents|identity/|look/": 4,
-  "agent_runtime/agents|identity/|profiles/": 22,
+  "agent_runtime/agents|identity/|profiles/": 18,
   "agent_runtime/agents|look/|identity/": 4,
   "agent_runtime/agents|look/|profiles/": 5,
-  "agent_runtime/agents|profiles/|create/": 2,
-  "agent_runtime/agents|profiles/|identity/": 19
+  "agent_runtime/agents|profiles/|identity/": 5
  },
  "layers": [
   "models",
@@ -184,14 +183,14 @@
   "agent_runtime/upstream_doors/transcription.py|speech.transcription.local|_join_confident_segments"
  ],
  "sideways_cycles": {
-  "agents|chat-tools": 18,
+  "agents|chat-tools": 23,
   "agents|chat-turn": 13,
   "agents|chats": 48,
-  "chat-tools|agents": 19,
+  "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,
-  "chat-turn|agents": 15,
-  "chat-turn|chat-tools": 13,
+  "chat-turn|agents": 14,
+  "chat-turn|chat-tools": 14,
   "chat-turn|chats": 26,
   "chat-turn|console": 5,
   "chat-turn|running-work": 5,

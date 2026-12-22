@@ -51,7 +51,7 @@ merged with persisted store rows (`agent_runtime/agents/identity/roster.py::ensu
 `agent_runtime/store/base.py::AgentStore`). Nothing in code declares them — S11 left
 `DEFAULT_PERSONA_IDS`, `BASE_PERSONA_ID`, `DEFAULT_SUPERVISOR_PERSONA_ID`,
 `ALLOWED_TOOLSETS_BY_ROLE` and `PER_ROLE_TOOL_DENIES` retired from
-`agent_runtime.agents.identity.personas`. A definition can be withheld without being deleted:
+`agent_runtime.chat_tools.personas`. A definition can be withheld without being deleted:
 `persona_lifecycle.py`'s `DISABLED_ROLE_TOKENS` / `MOTHBALLED_*` keep it in the
 administrative catalog but never let it acquire a live instance
 (`is_runtime_persona`). Since S0a (2026-09-03) the persona's `toolsets` field is
@@ -988,7 +988,7 @@ continuity, scope and evidence.
 One thing was kept for a while: `agent_runtime/blueprints/resolve.py`, a
 re-export of `promote_profile_to_persona` for the profile-promotion endpoint; it
 was deleted 2026-12-10 and the endpoint's door imports
-`agent_runtime/agents/profiles/persona_profiles.py` directly. (`TaskStoreStub`, kept under ruling R-3 for an import
+`agent_runtime/chat_tools/persona_profiles.py` directly. (`TaskStoreStub`, kept under ruling R-3 for an import
 `tools/board_tool.py` later dropped, was deleted 2026-10-29 — RT-TASK-STORE-STUB-FATE.) Personas and profiles were **not** deleted:
 nothing under `.hermes/profiles/` was touched, only the hardcoded logic that
 declared them.
@@ -1110,7 +1110,7 @@ these files under `archive/2026-08-22-pre-consolidation/`:
   mode, tasks-as-HUD and proof gates are history.
 - [02-execution-engine.md](archive/2026-08-22-pre-consolidation/02-execution-engine.md)
   — the removed stage-graph engine. Only its profile→persona promotion
-  substrate survives, in `agent_runtime/agents/profiles/persona_profiles.py`.
+  substrate survives, in `agent_runtime/chat_tools/persona_profiles.py`.
 - [08-blueprint-as-script-collapse.md](archive/2026-08-22-pre-consolidation/08-blueprint-as-script-collapse.md)
   — the root-node execution model; ancestor of "no judgment in Python", nothing
   more.

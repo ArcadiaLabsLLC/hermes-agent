@@ -16,7 +16,7 @@ into the reply. The source is the agent's own resolution, never the runtime's
   :func:`agent_runtime.agents.profiles.profile_model.agent_model_choice` (the seat's override, else the
   agent's profile model, else the runtime default), the tiers the turn folds;
 * ``toolsets`` — the bound profile's ``toolsets:`` declaration as
-  :func:`agent_runtime.agents.profiles.persona_profiles.declared_lane_toolsets` resolves it (the lane default when
+  :func:`agent_runtime.chat_tools.persona_profiles.declared_lane_toolsets` resolves it (the lane default when
   the profile declares none).
 
 Eternia shows these fields and never keeps its own copy of the list.
@@ -45,7 +45,7 @@ def agent_settings_summary(persona, instance=None) -> dict[str, Any]:
     Every key of :data:`SAFE_SETTINGS_FIELDS` is present; an unresolved value is ``None`` (model,
     provider) or ``[]`` (toolsets), never a guess."""
 
-    from agent_runtime.agents.profiles.persona_profiles import declared_lane_toolsets
+    from agent_runtime.chat_tools import declared_lane_toolsets
     from agent_runtime.agents.profiles.profile_model import agent_model_choice
 
     choice = agent_model_choice(persona, instance)

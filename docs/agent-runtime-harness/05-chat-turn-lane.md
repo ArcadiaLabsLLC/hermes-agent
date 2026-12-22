@@ -743,7 +743,7 @@ Every consumer reads one answer, from `permission_options_for_chat` (`:285-301`)
 does on the lane (`agent_runtime/chat_tools/chat_lane_bundle.py`, where the chat-lane scope family lives since lane L5):
 
 - `_blocked_tool_names_for_chat` returns `[]` outright (`:583-586`), so the pre-ruling
-  `PERSONA_BLOCKED_TOOLS` set (`agent_runtime/agents/identity/personas.py::persona_blocked_tools`: `delegate_task`, `clarify`,
+  `PERSONA_BLOCKED_TOOLS` set (`agent_runtime/chat_tools/personas.py::persona_blocked_tools`: `delegate_task`, `clarify`,
   `memory`, `send_message`, `cronjob`, plus registry hygiene) does not apply to the default posture. Registry-hygiene names are still
   unioned at agent construction on every lane — hygiene is junk removal, not a permission tier
   (`:594-597`).
@@ -846,18 +846,18 @@ preview read 32 toolsets / 79 tools. It also carries the typed account of what t
 ### 4c. The declared toolset (S0a, 2026-09-03)
 
 The harness lane admits by the persona's BOUND PROFILE `toolsets:` key, read by
-`agent_runtime/agents/profiles/persona_profiles.py::declared_lane_toolsets` and handed to every caller through
-`agent_runtime/agents/profiles/persona_profiles.py::effective_toolsets`. A profile that declares nothing — or only the upstream default
+`agent_runtime/chat_tools/persona_profiles.py::declared_lane_toolsets` and handed to every caller through
+`agent_runtime/chat_tools/persona_profiles.py::effective_toolsets`. A profile that declares nothing — or only the upstream default
 `["hermes-cli"]` that `hermes_cli/config_defaults.py` writes for an unset key — resolves
-`agent_runtime/agents/identity/personas.py::HARNESS_LANE_DEFAULT_TOOLSETS` = `harness_core`, reported as
+`agent_runtime/chat_tools/personas.py::HARNESS_LANE_DEFAULT_TOOLSETS` = `harness_core`, reported as
 `toolset_declaration.source: lane_default`; any other list is honored verbatim as `profile_config`;
 an unresolvable profile home resolves the same default as `profile_unresolved`. A YAML fault
-resolves narrow, never wide. `harness_core` (`agent_runtime/vocabulary/harness_toolset.py::HARNESS_CORE_INCLUDES`, registered into
+resolves narrow, never wide. `harness_core` (`agent_runtime/chat_tools/harness_toolset.py::HARNESS_CORE_INCLUDES`, registered into
 upstream's `TOOLSETS` by `ensure_harness_core`) is a composite of 16 member
 toolsets — `agent_chat`, `board`, `clarify`, `delegation`, `terminal`, `file`, `web`, `browser`,
 `browser-cdp`, `skills`, `memory`, `todo`, `session_search`, `vision`, `code_execution`, `course` (the
 course persona tools, `agent_runtime/course/course_tool.py`, since 2026-10-26) — expanded
-to those NAMES by `agent_runtime/vocabulary/toolset_names.py::expand_toolset_names` so the cost policy, which drops by name, still
+to those NAMES by `agent_runtime/chat_tools/toolset_names.py::expand_toolset_names` so the cost policy, which drops by name, still
 sees them. Measured 2026-09-03 on all four mission personas: **43 callable tools, 0 withheld**
 (was 79 / 17). `model_tool_tokens` read 1149 then, a names-only envelope (~12 tokens a tool); since
 lane h-prompt-tools (2026-10-05) it is measured from each registered schema as the wire carries it,

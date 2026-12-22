@@ -18,7 +18,7 @@ from tests.agent_runtime.chat_tools.test_chat_lane_defer import _BUILTINS, _MCP_
 from tests.agent_runtime.chat_tools.test_tool_search_downstream import _launcher_qa_registration
 from tests.tools.test_tool_search import _td
 
-#: The fork's harness tools, by the toolset each registers into (``agent_runtime/vocabulary/toolset_manifest.json``).
+#: The fork's harness tools, by the toolset each registers into (``agent_runtime/chat_tools/toolset_manifest.json``).
 HARNESS_TOOLS = {
     "agent_chat_open": "agent_chat", "agent_chat_threads": "agent_chat",
     "agent_chat_installs": "agent_chat",

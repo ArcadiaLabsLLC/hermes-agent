@@ -2,7 +2,7 @@
 
 The two arms, and why one is not enough
 ---------------------------------------
-``agent_runtime/vocabulary/toolset_manifest.json`` is a generated in-tree artifact: every builtin
+``agent_runtime/chat_tools/toolset_manifest.json`` is a generated in-tree artifact: every builtin
 tool name and the toolset it registers into, read statically so the answer costs
 a JSON parse instead of importing the 38 registrar modules (3.16 s measured on
 this checkout, warm).
@@ -41,7 +41,7 @@ from pathlib import Path
 import pytest
 
 from scripts.toolset_scan import scan_registered_tools
-from agent_runtime.vocabulary.toolset_manifest import (
+from agent_runtime.chat_tools.toolset_manifest import (
     MANIFEST_PATH,
     builtin_tool_names_for_toolsets,
     builtin_toolset_for_tool,
@@ -166,10 +166,10 @@ def test_the_reader_answers_a_toolset_without_importing_a_registrar_module():
 
     program = (
         "import sys, json\n"
-        "from agent_runtime.vocabulary.toolset_manifest import builtin_toolset_for_tool, builtin_tool_names_for_toolsets, builtin_toolset_names\n"
+        "from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_for_tool, builtin_tool_names_for_toolsets, builtin_toolset_names\n"
         "answer = builtin_toolset_for_tool('read_terminal')\n"
         "registrars = [m for m in sys.modules if m.startswith('tools.') and m not in "
-        "{'tools.registry', 'agent_runtime.vocabulary.toolset_manifest'}]\n"
+        "{'tools.registry', 'agent_runtime.chat_tools.toolset_manifest'}]\n"
         "print(json.dumps({'answer': answer, 'count': len(builtin_tool_names_for_toolsets(builtin_toolset_names())), "
         "'model_tools': 'tools.schemas' in sys.modules, 'registrars': sorted(registrars)}))\n"
     )

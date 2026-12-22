@@ -18,7 +18,7 @@ from typing import Any
 
 from hermes_cli.runtime_provider import resolve_runtime_provider
 
-from agent_runtime.agents import blocked_tool_names_with_registry_hygiene
+from agent_runtime.chat_tools import blocked_tool_names_with_registry_hygiene
 from agent_runtime.vocabulary import register_process_state
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
 

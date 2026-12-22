@@ -55,7 +55,7 @@ from scripts.toolset_scan import scan_registered_tools
 #: Bumped when the SHAPE moves, never when a tool is added or removed.
 MANIFEST_SCHEMA_VERSION = 1
 
-DEFAULT_ARTIFACT = Path("agent_runtime/vocabulary/toolset_manifest.json")
+DEFAULT_ARTIFACT = Path("agent_runtime/chat_tools/toolset_manifest.json")
 
 
 def build_manifest() -> dict:

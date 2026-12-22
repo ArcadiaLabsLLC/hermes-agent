@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Iterable, List, Set, Tuple
 
 from tools.toolsets import TOOLSETS
-from agent_runtime.vocabulary.harness_toolset import ensure_harness_core
+from agent_runtime.chat_tools.harness_toolset import ensure_harness_core
 
 __layer__ = "models"
 
@@ -71,7 +71,7 @@ def unknown_toolset_names(names: Iterable[str]) -> tuple[str, ...]:
     """The names in ``names`` no toolset authority knows, in order, deduped.
 
     Known means: a ``toolsets.TOOLSETS`` key, a builtin toolset in the committed
-    manifest (``agent_runtime.vocabulary.toolset_manifest`` — ``agent_chat``, ``board`` and
+    manifest (``agent_runtime.chat_tools.toolset_manifest`` — ``agent_chat``, ``board`` and
     ``browser-cdp`` are registry-only and live there, not in ``TOOLSETS``), an
     ``mcp-*`` name (admission's domain), or a toolset a loaded PLUGIN registered.
 
@@ -89,7 +89,7 @@ def unknown_toolset_names(names: Iterable[str]) -> tuple[str, ...]:
             pending.append(text)
     if not pending:
         return ()
-    from agent_runtime.vocabulary.toolset_manifest import builtin_toolset_names
+    from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_names
 
     builtin = set(builtin_toolset_names())
     pending = [name for name in pending if name not in builtin]
@@ -108,7 +108,7 @@ def unknown_toolset_names(names: Iterable[str]) -> tuple[str, ...]:
 
 def known_toolset_names() -> set[str]:
     """Static toolsets plus every toolset a builtin registers into (no registrar import)."""
-    from agent_runtime.vocabulary.toolset_manifest import builtin_toolset_names
+    from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_names
 
     ensure_harness_core()
     return set(TOOLSETS) | set(builtin_toolset_names())

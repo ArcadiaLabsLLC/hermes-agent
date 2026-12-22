@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona, register_process_state
-from agent_runtime.agents.identity.personas import AutonomyLevel
+from agent_runtime.vocabulary import AutonomyLevel
 from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
 
 __layer__ = "stores"

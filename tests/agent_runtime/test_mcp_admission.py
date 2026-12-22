@@ -1280,7 +1280,7 @@ def test_a_failed_admission_does_not_leave_the_toolset_on_the_run(qa_profile, mo
 
 
 def test_registry_hygiene_still_applies_alongside_admission(qa_profile, monkeypatch):
-    from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
+    from agent_runtime.chat_tools import REGISTRY_HYGIENE_BLOCKED_TOOLS
     from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
 
     admission = resolve_mcp_admission(

@@ -15,8 +15,8 @@ from agent_runtime.mcp import MCP_DENIAL_CODES, machine_root_issue_codes
 from agent_runtime.chat_turn import MissionChatWorkdir
 from agent_runtime.vocabulary import AgentPersona, persona_role
 from agent_runtime.vocabulary import permission_mode_is_unbounded
-from agent_runtime.agents import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, ToolsetDeclaration, blocked_tool_names
-from agent_runtime.agents import declared_lane_toolsets, effective_toolsets
+from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, ToolsetDeclaration, blocked_tool_names
+from agent_runtime.chat_tools.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.mcp import declared_mcp_server_names
 from agent_runtime.vocabulary import unique_texts
 from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
@@ -375,7 +375,7 @@ def requirement_severity(code: Any) -> str:
 def _guard_every_code_decided() -> None:
     """Every code a producer here emits has one severity (asked by test_requirement_severity: an import-time call
     would close an import cycle through the agents door)."""
-    from agent_runtime.agents import DeclarationIssueKind
+    from agent_runtime.chat_tools.personas import DeclarationIssueKind
     from agent_runtime.chat_tools.chat_lane_toolsets import (
         SKILL_DROPPED_BY_CHAT_LANE_SURFACE, TOOL_DROPPED_BY_CHAT_LANE_POLICY, TOOLSET_DROPPED_BY_CHAT_LANE_POLICY)
 

@@ -28,9 +28,9 @@ from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.mcp import mission_chat_mcp_lane_line
 from agent_runtime.chat_turn import mission_chat_workdir_for_persona
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents import effective_toolsets
+from agent_runtime.chat_tools.persona_profiles import effective_toolsets
 from agent_runtime.agents import PERSONA_ROOT_NODE_MODE, PERSONA_SKILL_SURFACE
-from agent_runtime.agents import blocked_tool_names_with_registry_hygiene, blocked_tool_names
+from agent_runtime.chat_tools.personas import blocked_tool_names_with_registry_hygiene, blocked_tool_names
 from agent_runtime.chat_tools.tool_permissions import (
     extra_blocked_tools_for_permission_mode,
     permission_mode_is_unbounded,
