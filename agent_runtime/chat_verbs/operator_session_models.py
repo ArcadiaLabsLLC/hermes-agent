@@ -169,12 +169,16 @@ def authority_model_facts(instance, session_id: str, info: dict) -> dict:
     from hermes_cli.inventory import load_picker_context
     from hermes_constants import resolve_reasoning_config
     from agent_runtime.agents import reasoning_effort_label
+    from agent_runtime.local_llm import PROVIDER_ID, model_alias
 
     revision, inventory = reserve_chat_read_revision(), operator_model_inventory(instance)
     with _model_profile(instance):
         default = load_picker_context()
         default_effort = reasoning_effort_label(resolve_reasoning_config(load_config_readonly() or {}, info.get("model")))
     provider, name = info.get("provider") or default.current_provider, info.get("model")
+    saved = next((model for model in _local_llama_presets() if model_alias(model) == name), None)
+    if saved is not None:  # the picker names the saved model, the session its server's name for it
+        provider, name = PROVIDER_ID, saved
     effort = info.get("reasoning_effort") or None
     facts = _model_facts(instance, session_id, {
         "effective_provider": provider, "effective_model": name,
@@ -192,11 +196,15 @@ def authority_model_facts(instance, session_id: str, info: dict) -> dict:
 def offered_model(instance, choice: str) -> tuple[str, str]:
     """``choice``'s provider and model as upstream's switch names them; one the agent's profile does not offer is
     refused with why."""
+    from agent_runtime.local_llm import PROVIDER_ID, model_alias
+
     inventory = operator_model_inventory(instance)
     selection = choices(inventory).get(choice)
     if selection is None:
         raise OperatorConversationRefused(_unlisted_choice_reason(choice, inventory))
     provider, model = selection
+    if provider == PROVIDER_ID and model in _local_llama_presets():
+        return provider, model_alias(model)  # the name its server knows the saved model by
     return ("custom" if _bare_custom_endpoint(inventory, provider) else provider), model
 
 

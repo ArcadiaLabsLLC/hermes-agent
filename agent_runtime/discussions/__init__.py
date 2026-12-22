@@ -20,7 +20,8 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``native_context``: Resolves the host-selected runtime and the Mission Control participants, read as the account
   that owns the discussion.
 - ``authority_members``: A member's turn, question, approval and model as those of a hidden chat of its own profile on
-  the session authority; the service takes it instead of ``native`` when it is given an ``AuthorityClient``.
+  the session authority, acting for whoever sent the room message; the service takes it instead of ``native`` when it
+  is given an ``AuthorityClient``. A room from before goes on: its members' old chats move when first used.
 - ``executions``: The execution adapter: runs native member turns on the room scheduler and settles a turn whose
   serve died at the room's next command.
 - ``session_rpc``: Carries one room task to a member's native session over either execution adapter.

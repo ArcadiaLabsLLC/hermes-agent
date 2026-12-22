@@ -95,10 +95,10 @@ class InstanceExecution(SessionExecution):
 
 
 class Executions:
-    def __init__(self, context, attempts, *, runs, authority=None, activity_changed=None, stop_revoked=None):
+    def __init__(self, context, attempts, *, runs, store=None, authority=None, activity_changed=None, stop_revoked=None):
         told = {"activity_changed": activity_changed, "stop_revoked": stop_revoked}
         self.instances = (InstanceExecution(context, attempts, **told) if authority is None
-                          else AuthorityExecution(context, runs, authority, **told))
+                          else AuthorityExecution(context, runs, authority, store, **told))
 
     def for_run(self, run):
         return self.instances
