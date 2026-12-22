@@ -68,7 +68,6 @@ def test_unchanged_client_reuses_but_clears_turn_state_and_keeps_usage_anchor():
         _usage_anchor=anchor,
         session_prompt_tokens=12,
         _interrupt_requested=True,
-        _current_turn_id="old-turn",
     )
     factory = Mock(return_value=agent)
     registry = PersonaChatRuntimeRegistry()
@@ -79,8 +78,9 @@ def test_unchanged_client_reuses_but_clears_turn_state_and_keeps_usage_anchor():
     assert second.agent is agent and factory.call_count == 1
     assert second.timing["resident_actor_reused"] == 1
     # The engine's turn adopts the reused actor (``operator_turn_actor.adopt_actor``, in the door): that is
-    # where the last turn's state is cleared and the usage anchor kept.
+    # where the last turn's counters and stop are cleared and the usage anchor kept. Its ids went as it ended
+    # (``_finish_resident_persona_chat_agent``; a turn that raised evicts its actor), and upstream binds the next ones.
     operator_turn_actor.adopt_actor(second, second.agent)
     assert agent._usage_anchor is anchor
     assert agent.session_prompt_tokens == 0
-    assert not agent._interrupt_requested and agent._current_turn_id is None
+    assert not agent._interrupt_requested
