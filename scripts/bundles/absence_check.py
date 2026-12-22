@@ -35,7 +35,7 @@ _READERS = ("scripts/bundle_profile_closure.py", "scripts/bundles/closure_platfo
 
 
 class KeptImports:
-    """``bundle_profile_closure._parse_imports`` with its answers kept on disk by content, module name, platform and switches."""
+    """``bundle_profile_closure._parse_imports`` with its answers kept on disk by content, module name and platform."""
 
     def __init__(self, path: Path, parse):
         self._path, self._parse, self._used = path, parse, {}
@@ -48,9 +48,11 @@ class KeptImports:
 
     def __call__(self, path: Path, module: str, is_pkg: bool, switched_off=()):
         env = [closure.TARGET_ENV.get(key) for key in ("os_name", "sys_platform", "platform_system")]
-        about = json.dumps([module, is_pkg, env, list(switched_off)]).encode()
+        source = path.read_bytes()
+        # The switches matter only to a file that asks them, so a profile's new switch re-reads those few and not the tree.
+        about = json.dumps([module, is_pkg, env, list(switched_off) if b"runs_here" in source else []]).encode()
         # MUTATION: leave the content out of the key and test_bundle_absence_check's edited-file case reddens.
-        key = hashlib.sha256(about + path.read_bytes()).hexdigest()[:32]
+        key = hashlib.sha256(about + source).hexdigest()[:32]
         rows = self._kept.get(key)
         if rows is None:
             rows = [list(row) for row in self._parse(path, module, is_pkg, switched_off)]

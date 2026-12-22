@@ -16,18 +16,20 @@ def test_a_kept_answer_is_used_until_the_file_changes(tmp_path):
         parsed.append(path)
         return closure._parse_imports(path, *rest)
 
-    def imports():
+    def imports(*switches):
         kept = check.KeptImports(tmp_path / "cache" / "kept.json", parse)
-        rows = kept(module, "a", False, ())
+        rows = kept(module, "a", False, switches)
         kept.save()
         return [row[0] for row in rows]
 
     module.write_text("import one\n", encoding="utf-8")
-    assert imports() == imports() == ["one"] and len(parsed) == 1
+    assert imports() == imports("off") == ["one"] and len(parsed) == 1
     module.write_text("import two\n", encoding="utf-8")
     assert imports() == ["two"] and len(parsed) == 2
+    module.write_text("import three  # runs_here\n", encoding="utf-8")
+    assert imports() == imports("off") == ["three"] and len(parsed) == 4
     (tmp_path / "cache" / "kept.json").write_text("{torn", encoding="utf-8")
-    assert imports() == ["two"] and len(parsed) == 3
+    assert imports() == ["three"] and len(parsed) == 5
 
 
 def test_the_phones_new_import_is_named_with_what_to_do(monkeypatch):
