@@ -320,6 +320,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "readable_chats_rpc": "agent_runtime.chats.sessions.authority_chat_owner",
     "readable_profile_chats": "agent_runtime.chats.sessions.authority_chat_owner",
     "stamp_chat_owner": "agent_runtime.chats.sessions.authority_chat_owner",
+    "unstamped_chat": "agent_runtime.chats.sessions.authority_chat_owner",
     "ready_chat": "agent_runtime.chats.sessions.home_next_chat",
     "ready_session_ids_for": "agent_runtime.chats.sessions.home_next_chat",
     "RECENT_CHATS_LIMIT": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",

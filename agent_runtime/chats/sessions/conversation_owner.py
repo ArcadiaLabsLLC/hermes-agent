@@ -68,6 +68,10 @@ def recorded_client_scope(row: Mapping[str, Any]) -> str | None:
 #: 2026-12-20). An ordinary untagged chat carries no marker and stays open (owner 2026-12-12).
 LENS_EPISODE_MARKED = "lens_episode_marked"
 
+#: A row fact (never stored metadata): a chat made on the session authority that records no agent and no account
+#: (``continuation_owner``): its client stopped before stamping it. It reads operator-only, never as untagged.
+UNSTAMPED = "owner_unstamped"
+
 
 def session_client_scope(row: Mapping[str, Any]) -> str | None:
     """The chat audience. Peer roots and unattributed episodes, old marked ones included, stay private to
@@ -76,7 +80,7 @@ def session_client_scope(row: Mapping[str, Any]) -> str | None:
     owner = _chat_owner_digest(config)
     if "peer_install_id" in config or ("lens_monitor_id" in config and owner is None):
         return _OPERATOR_ONLY
-    if owner is None and row.get(LENS_EPISODE_MARKED) is True:
+    if owner is None and (row.get(LENS_EPISODE_MARKED) is True or row.get(UNSTAMPED) is True):
         return _OPERATOR_ONLY
     return owner
 

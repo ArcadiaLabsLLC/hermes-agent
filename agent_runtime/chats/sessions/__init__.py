@@ -83,6 +83,8 @@ Who may read a chat:
   opened, so the check holds it operator-only.
 - ``authority_chat_owner.py``: stamps a chat made on the session authority with its agent and account, and answers which
   of a profile's chats an account may read.
+- ``continuation_owner.py``: reads whose a branch, reset or compressed chat is from the chat it continues, and flags a
+  chat nobody stamped.
 - ``chat_owners.py``: picks which of a set of chats an account may read, by each chat's recorded owner.
 - ``instance_history.py``: answers account-scoped pages of an instance's past conversations from native
   history.
