@@ -110,8 +110,7 @@ def test_each_turns_facts_arrive_before_its_reply_and_a_reload_reads_the_same_li
 
 def test_a_turns_facts_name_what_answered(served):
     authority, turn, model = served
-    model.script = [{"text": "one", "thought": 7}, {"tool": "terminal", "args": {"command": "true"}, "thought": 3},
-                    {"text": "two", "thought": 2}]
+    model.script = [{"tool": "terminal", "args": {"command": "true"}, "thought": 4}, {"text": "one", "thought": 3}]
     chat = turn("think").session_id
     turn("again", session_id=chat)
     config = authority.home / "config.yaml"
@@ -122,7 +121,7 @@ def test_a_turns_facts_name_what_answered(served):
 
     named = ("model", "provider", "reasoning_effort", "reasoning_tokens")
     lines = [tuple(line.get(key) for key in named) for line in _reload(authority, chat)]
-    assert lines == [("test-model", "custom", "high", 7), ("test-model", "custom", "high", 5),
+    assert lines == [("test-model", "custom", "high", 7), ("test-model", "custom", "high", None),
                      ("backup-model", "custom", None, None)]
 
 

@@ -12,20 +12,19 @@ The join, end to end:
    :func:`observe_call_result` binds the job id to it.
 2. The server later sends ``notifications/message`` whose ``data`` is a job-finished event
    (``event == "qa_build_finished"`` from logger ``stagec_qa_mcp_server.qa_build``, or any
-   ``*_finished`` event with a ``job_id``). :func:`on_log_notification` turns it into a
-   ``mcp_job_finished`` event on ``process_registry.completion_queue`` — the queue every surface
-   (CLI, TUI, serve's persona-chat lane) already drains for finished background terminals.
-3. :func:`format_job_finished` renders the ``[IMPORTANT: ...]`` text the drain injects.
+   ``*_finished`` event with a ``job_id``). :func:`on_log_notification` queues its wake
+   (:meth:`WakeRowStore.wake`) on ``process_registry.completion_queue`` — the queue every surface
+   (the gateway, CLI, TUI, serve's persona-chat lane) already drains for finished background terminals.
+3. :func:`format_job_finished` words what the agent is told.
 4. Background work: every bound job is a row in ``<background-work home>/mcp_jobs.json`` — the
    checkpoint the ``running_work`` projection's ``mcp_job`` lane reads, beside ``processes.json``
    (``agent_runtime/running_work/running/lanes_process.py``). ``running`` on bind; ``ready``/``failed``
    (with elapsed and the redacted tail) on the finish notification; gone once a drain settles the
-   wake (:func:`note_wake_settled` — the serve drain directly, CLI / TUI / quiet mode through their
-   ``complete_event_delivery`` ack, ``agent_runtime/long_tool_calls/fork_completion_events.py``), or past the row's own
-   ``expires_at``.
+   wake (``settle_fork_completion_event``, called by upstream's ``complete_event_delivery`` ack), or past the row's
+   own ``expires_at``.
    **Except a QA build** (``job_kind == qa_build``, build plan §8 step 3, row H9): its writer
-   announces it into the build registry, so it is a ``build`` row and no ``mcp_job`` row is
-   written for it. Its route — and so its wake — is bound exactly as before.
+   announces it into the build registry, so background work shows it as a ``build`` row and passes over
+   the row here, which only says whom to tell when this process dies first (:func:`wake_lost_jobs`).
 
 A job id wakes at most once: the binding is popped when the wake is queued. A notification for a
 job id nobody bound — unknown, foreign, or already woken — is logged and dropped. A notification
@@ -48,9 +47,9 @@ import threading
 import time
 from collections import OrderedDict
 from pathlib import Path
-from typing import Any, Callable, Mapping, Optional
+from typing import Any, Callable, Iterable, Mapping, Optional
 
-from agent_runtime.vocabulary import register_process_state
+from agent_runtime.vocabulary import ProcessIdentity, register_process_state, same_process
 
 __layer__ = "stores"
 
@@ -69,6 +68,8 @@ _TAIL_CHARS = 4000
 _FINISHED_TTL_S = 30 * 60.0
 CHECKPOINT_FILENAME = "mcp_jobs.json"
 ROW_RUNNING, ROW_READY, ROW_FAILED = "running", "ready", "failed"
+#: Its process died before it finished (RT-LONG-CALL-WAKE-LOST-ON-RESTART).
+ROW_LOST = "lost"
 #: The launcher QA server's build — woken here, SHOWN as a ``build`` row (build plan §8).
 JOB_KIND_QA_BUILD = "qa_build"
 _OK_OUTCOMES = frozenset({"ready", "finished", "completed", "succeeded", "done", "ok"})
@@ -91,9 +92,9 @@ class WakeRowStore:
     two instances.
     """
 
-    def __init__(self, event_type: str, key: Callable[[Mapping[str, Any]], Any],
-                 words: Callable[[Mapping[str, Any]], str]) -> None:
-        self.event_type, self._key, self._words = event_type, key, words
+    def __init__(self, event_type: str, key: Callable[[Mapping[str, Any]], Any], filename: str,
+                 text: Callable[[Mapping[str, Any]], str]) -> None:
+        self.event_type, self._key, self._filename, self._text = event_type, key, filename, text
         self.lock = threading.Lock()
         self.live: OrderedDict = OrderedDict()
         self.rows: OrderedDict = OrderedDict()
@@ -125,16 +126,18 @@ class WakeRowStore:
                 "pid": pid, "host_start_time": start, "checkpoint": str(routing.get("checkpoint") or "")}
 
     def wake(self, identity: str, routing: Mapping[str, Any], **fields: Any) -> dict:
-        """Queue the wake on ``process_registry.completion_queue``, the queue every drain reads, or hand it
-        to the session owner when the chat is one it runs here (``owner_wake``); returns it.
+        """Hand the wake to the session owner when it runs the chat here (``owner_wake``), else queue it on
+        ``process_registry.completion_queue``, the queue every drain reads; returns it.
 
-        *identity* is the drains' per-event key; the routing proves the owner the way a terminal's does."""
+        Queued, it is upstream's ``watch_disabled`` notice: its ``message`` goes to the agent as written. *identity* is
+        the drains' per-event key; the routing proves the owner the way a terminal's does."""
         from agent_runtime.long_tool_calls.owner_wake import tell_the_owners_chat
         from terminal_backends.process_registry import process_registry
-        event = {"type": self.event_type, "session_id": identity,
-                 **{k: str(routing.get(k) or "") for k in ROUTE_KEYS}, **fields}
-        # MUTATION: always queue it and a chat on the session owner never hears its background call finished.
-        if not tell_the_owners_chat(event, self._words(event), self.settle):
+        event = {**{k: str(routing.get(k) or "") for k in ROUTE_KEYS}, **fields, "fork_wake": self.event_type,
+                 "type": "watch_disabled", "session_id": identity, "event_id": identity}
+        event["message"] = self._text(event)
+        # MUTATION: always queue it and test_authority_background_work's chat gets it as a notice it may have muted.
+        if not tell_the_owners_chat(event, f"[IMPORTANT: {event['message']}]", self.settle):
             process_registry.completion_queue.put(event)
         return event
 
@@ -142,13 +145,43 @@ class WakeRowStore:
         """The drain is done with this wake (delivered, steered, or dropped for good): retire its row.
 
         True when a row was removed. Any other event type, or a wake with no row, is a no-op."""
-        if not isinstance(evt, Mapping) or evt.get("type") != self.event_type:
+        if not isinstance(evt, Mapping) or evt.get("fork_wake") != self.event_type:
             return False
         with self.lock:
             row = self.rows.pop(self._key(evt), None)
             if row is not None:
                 self.write_locked(row["checkpoint"])
         return row is not None
+
+    def take_over_lost(self, homes: Iterable[Path], *, now: Callable[[], float] = time.time,
+                       identity: Callable[[Any, Any], ProcessIdentity] = same_process) -> list[dict]:
+        """The rows under *homes* whose ``(pid, host_start_time)`` is provably gone, now :data:`ROW_LOST` and this
+        process's own (so the reader keeps them until their wake settles). One that had finished is taken over too: a
+        row goes once its chat is told, and a chat told just before is not told again, by the wake's id. An unprovable
+        pid is left alone, an expired row is left to expire and an unreadable file is skipped."""
+        wall, (pid, start), taken = float(now()), self.writer(), []
+        for path in (Path(home) / self._filename for home in homes):
+            try:
+                stored = json.loads(path.read_text(encoding="utf-8-sig"))
+            except (OSError, ValueError):
+                continue
+            mine = []
+            for entry in stored if isinstance(stored, list) else ():
+                if (not isinstance(entry, dict) or not self._key(entry) or entry.get("pid") == pid
+                        or (entry.get("status") != ROW_LOST and (entry.get("expires_at") or wall + 1) <= wall)
+                        or not identity(entry.get("pid"), entry.get("host_start_time")).gone):
+                    continue
+                if entry.get("status") == ROW_RUNNING:
+                    entry.update(finished_at=wall,
+                                 elapsed_ms=int(max(0.0, wall - float(entry.get("started_at") or wall)) * 1000))
+                mine.append({**entry, "status": ROW_LOST, "pid": pid, "host_start_time": start, "checkpoint": str(path),
+                             "expires_at": wall + _FINISHED_TTL_S})
+            if mine:
+                with self.lock:
+                    self.rows.update({self._key(row): row for row in mine if self._key(row) not in self.rows})
+                    self.write_locked(str(path))
+                taken += mine
+        return taken
 
     def write_locked(self, path: str) -> None:
         """Rewrite *path*: this process's rows for it, plus other writers' unexpired entries.
@@ -188,7 +221,7 @@ def redacted(text: str) -> str:
 
 #: The process's MCP job wakes: the MCP call result, the log notification and the settle all meet here.
 JOB_WAKES = WakeRowStore(EVENT_TYPE, lambda e: (str(e.get("server") or ""), str(e.get("job_id") or "")),
-                         lambda e: format_job_finished(e))
+                         CHECKPOINT_FILENAME, lambda e: format_job_finished(e))
 register_process_state(__name__, JOB_WAKES.clear, holds=("JOB_WAKES",))
 
 
@@ -268,15 +301,12 @@ def _bind(server_name: str, job_id: str, routing: dict, facts: Optional[dict] = 
         if key in JOB_WAKES.live:
             return  # the agent that STARTED the job is the one woken
         JOB_WAKES.live[key] = {**routing, "bound_at": time.monotonic()}
-        rows_moved = (facts or {}).get("job_kind") != JOB_KIND_QA_BUILD
-        if rows_moved:
-            JOB_WAKES.rows[key] = _running_row(server_name, job_id, routing, facts or {})
+        JOB_WAKES.rows[key] = _running_row(server_name, job_id, routing, facts or {})
         while len(JOB_WAKES.live) > _MAX_ROUTES:
             dropped, _ = JOB_WAKES.live.popitem(last=False)
-            rows_moved = JOB_WAKES.rows.pop(dropped, None) is not None or rows_moved
+            JOB_WAKES.rows.pop(dropped, None)
             logger.warning("MCP job route cap reached; forgetting %s/%s", *dropped)
-        if rows_moved:
-            JOB_WAKES.write_locked(routing.get("checkpoint", ""))
+        JOB_WAKES.write_locked(routing.get("checkpoint", ""))
     logger.info("MCP server '%s': job %s will wake session %r when it finishes",
                 server_name, job_id, routing.get("session_key"))
 
@@ -373,7 +403,7 @@ def on_log_notification(server_name: str, params: Any) -> bool:
             job_kind=JOB_KIND_QA_BUILD if logger_name == QA_BUILD_LOGGER else "",
             outcome=str(data.get("outcome") or "finished"), elapsed_ms=data.get("elapsed_ms"),
             failure_tail=redacted(tail[-_TAIL_CHARS:]) if isinstance(tail, str) else "",
-            message=str(data.get("message") or "")[:_TAIL_CHARS])
+            note=str(data.get("message") or "")[:_TAIL_CHARS])
         logger.info("MCP server '%s': job %s %s — wake queued for session %r",
                     server_name, job_id, event["outcome"], event["session_key"])
         return True
@@ -393,6 +423,15 @@ def _finished_job_id(data: Any, logger_name: str) -> Optional[str]:
     return job_id if event.endswith("_finished") else None
 
 
+def wake_lost_jobs(homes: Iterable[Path], **proof: Any) -> None:
+    """Tell each chat whose MCP job the process that listened for it died with: nobody hears its end now."""
+    for row in JOB_WAKES.take_over_lost(homes, **proof):
+        JOB_WAKES.wake(wake_identity(row["server"], row["job_id"]), row, server=row["server"], job_id=row["job_id"],
+                       job_kind=str(row.get("job_kind") or ""), outcome=ROW_LOST,
+                       note="The runtime restarted before its end reached you. Ask for it again if you "
+                            "still need it.")
+
+
 def wake_identity(server_name: str, job_id: str) -> str:
     """The wake's per-event identity: a 32-char digest of both names.
 
@@ -403,17 +442,17 @@ def wake_identity(server_name: str, job_id: str) -> str:
 
 
 def format_job_finished(evt: Mapping[str, Any]) -> str:
-    """The ``[IMPORTANT: ...]`` text a drain injects for an ``mcp_job_finished`` event."""
+    """What the agent is told of a finished job."""
     job_id, outcome = evt.get("job_id", "?"), str(evt.get("outcome") or "finished")
     tail = str(evt.get("failure_tail") or "")
     if evt.get("job_kind") == JOB_KIND_QA_BUILD:
         if outcome == "ready":
-            return f"[IMPORTANT: QA build ready, job {job_id} — continue: call launch_or_attach/open_app_tab again.]"
-        return (f"[IMPORTANT: QA build {outcome}, job {job_id} — read the failure tail, fix that cause, "
-                f"then call launch_or_attach again to start a new build.\nFailure tail:\n{tail or '(none reported)'}]")
-    message = str(evt.get("message") or "")
-    return (f"[IMPORTANT: MCP server {evt.get('server', '?')} job {job_id} finished ({outcome})."
-            + (f"\n{message}" if message else "") + (f"\nFailure tail:\n{tail}" if tail else "") + "]")
+            return f"QA build ready, job {job_id} — continue: call launch_or_attach/open_app_tab again."
+        return (f"QA build {outcome}, job {job_id} — read the failure tail, fix that cause, "
+                f"then call launch_or_attach again to start a new build.\nFailure tail:\n{tail or '(none reported)'}")
+    message = str(evt.get("note") or "")
+    return (f"MCP server {evt.get('server', '?')} job {job_id} finished ({outcome})."
+            + (f"\n{message}" if message else "") + (f"\nFailure tail:\n{tail}" if tail else ""))
 
 
 # Background-work rows: the ``mcp_job`` lane of ``running_work`` reads what these write.
@@ -440,6 +479,3 @@ def _finish_row_locked(key: tuple[str, str], data: dict) -> None:
                expires_at=wall + _FINISHED_TTL_S)
     JOB_WAKES.write_locked(row["checkpoint"])
 
-
-#: The drain is done with this wake: retire its background-work row (``WakeRowStore.settle``).
-note_wake_settled = JOB_WAKES.settle

@@ -381,6 +381,9 @@ def restore_undelivered_completions(target_queue) -> int:
         # The ordinary owner restores delivery-only results; a compute import
         # must neither reap that owner's ledger nor steal its delivery queue.
         return 0
+    from agent_runtime.install_roots import get_hermes_background_work_home  # fork: a long call or MCP job of this
+    from agent_runtime.long_tool_calls import sweep_orphaned_rows  # home whose process died wakes its chat too
+    sweep_orphaned_rows([get_hermes_background_work_home()])
     if not _ledger_exists():
         return 0  # nothing to replay; a replay must not create (or migrate) the ledger (#123265)
     recover_abandoned_delegations()

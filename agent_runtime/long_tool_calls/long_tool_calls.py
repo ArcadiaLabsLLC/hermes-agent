@@ -18,18 +18,16 @@ The join, end to end:
    "bg:<id>"}`` — so the provider gets its one tool_result per tool_use and the turn goes on.
    Nothing is promoted while the session holds a blocking approval prompt. An interrupt of the
    turn while the call is still foreground is forwarded to the worker (cooperative).
-3. **Re-entry.** A promoted call's finish puts a :data:`EVENT_TYPE` event on
-   ``process_registry.completion_queue``, routed like a background ``terminal``'s completion
-   (``mcp_job_wake.routing_for_call``); the fork event table (``agent_runtime/long_tool_calls/fork_completion_events.py``)
-   formats it and settles it; the serve drain forges the continuation turn.
+3. **Re-entry.** A promoted call's finish puts one of upstream's own notices on
+   ``process_registry.completion_queue`` (``WakeRowStore.wake``), routed like a background ``terminal``'s completion
+   (``mcp_job_wake.routing_for_call``): the gateway admits it to the chat as it admits a terminal's.
 4. **Background work.** Every promoted call is a row in ``<background-work home>/tool_calls.json``
    (``running`` -> ``ready`` / ``failed`` / ``cancelled``), read by ``running_work``'s
    ``BackgroundToolCallLane`` as a ``tool_call`` row (``work_id = tool_call:bg:<id>``), gone once
    a drain settles the wake or past its own ``expires_at``. Cancel (``runtime.work.cancel``) sets
    the worker thread's interrupt bit; the wake then carries ``cancelled``.
-5. **Lost on restart.** A ``running`` row whose writer died never finishes; the serve boot's
-   :func:`sweep_orphaned_rows` re-owns it as ``lost`` and queues a ``tool_call_finished`` wake with
-   ``outcome = "lost"``, settled like any finish.
+5. **Lost on restart.** A ``running`` row whose writer died never finishes; :func:`sweep_orphaned_rows`, at the
+   start of the process that runs the chats, re-owns it as ``lost`` and queues its wake, settled like any finish.
 6. **Await semantics.** No turn blocks on a promoted call. The same tool with the same arguments in
    the same session while one runs returns the existing handle (:func:`bracket`'s dedupe).
 
@@ -51,8 +49,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Optional
 
-from agent_runtime.long_tool_calls.mcp_job_wake import WakeRowStore, redacted, routing_for_call
-from agent_runtime.vocabulary import ProcessIdentity, register_process_state, same_process
+from agent_runtime.long_tool_calls.mcp_job_wake import (
+    JOB_WAKES, ROW_LOST, WakeRowStore, redacted, routing_for_call, wake_lost_jobs)
+from agent_runtime.vocabulary import register_process_state
 
 logger = logging.getLogger(__name__)
 
@@ -76,9 +75,6 @@ NEVER_PROMOTE = frozenset({
 })
 CHECKPOINT_FILENAME = "tool_calls.json"
 ROW_RUNNING, ROW_READY, ROW_FAILED, ROW_CANCELLED = "running", "ready", "failed", "cancelled"
-#: A promoted call whose writer died before it finished (RT-LONG-CALL-WAKE-LOST-ON-RESTART): the
-#: boot sweep re-owns the row and wakes the session with this outcome.
-ROW_LOST = "lost"
 LOST_RESULT = ("The runtime restarted while this call ran; its result was never produced. "
                "Re-issue the call if you still need it.")
 _RESULT_CHARS = 12000
@@ -113,7 +109,7 @@ class _Call:
 
 
 #: Bracketed calls (``live``) and the rows of promoted ones, keyed by handle; a row outlives its call until settled.
-_STORE = WakeRowStore(EVENT_TYPE, lambda e: str(e.get("handle") or ""),
+_STORE = WakeRowStore(EVENT_TYPE, lambda e: str(e.get("handle") or ""), CHECKPOINT_FILENAME,
                       lambda e: format_tool_call_finished(e))
 register_process_state(__name__, _STORE.clear, holds=("_STORE",))
 
@@ -341,64 +337,25 @@ def _bounded(text: str) -> str:
     return redacted(text[:_RESULT_CHARS] + "… [truncated]" if len(text) > _RESULT_CHARS else text)
 
 
-def sweep_orphaned_rows(homes: Iterable[Path], *, now: Callable[[], float] = time.time,
-                        identity: Callable[[Any, Any], ProcessIdentity] = same_process) -> list[str]:
-    """Serve boot: re-own every promoted call whose writer is provably gone, and wake its session.
-
-    For each ``tool_calls.json`` under *homes*: a ``running`` row whose ``(pid, host_start_time)``
-    is dead or recycled becomes a :data:`ROW_LOST` row owned by THIS process (so the reader keeps it
-    and :func:`note_wake_settled` retires it), and a ``tool_call_finished`` wake with
-    ``outcome = "lost"`` is queued. A ``lost`` row of a dead writer (a second restart before its wake
-    settled) is re-owned and re-woken — the drains key the event by ``tool_call:<handle>``. An
-    unprovable pid (no baseline, unreadable start time) is left alone. A ``running`` row past its own
-    ``expires_at`` is left to expire (the reader already shows nothing). Returns the swept handles.
-    Never raises per file: an unreadable checkpoint is skipped.
-    """
-    wall = float(now())
-    pid, start = _STORE.writer()
-    swept: list[tuple[dict, bool]] = []
-    for home in homes:
-        path = Path(home) / CHECKPOINT_FILENAME
-        try:
-            stored = json.loads(path.read_text(encoding="utf-8-sig"))
-        except (OSError, ValueError):
-            continue
-        if not isinstance(stored, list):
-            continue
-        adopted: list[tuple[dict, bool]] = []
-        for entry in stored:
-            if not isinstance(entry, dict) or not entry.get("handle"):
-                continue
-            status = entry.get("status")
-            if status not in (ROW_RUNNING, ROW_LOST) or entry.get("pid") == pid:
-                continue
-            expires = entry.get("expires_at")
-            if status == ROW_RUNNING and isinstance(expires, (int, float)) and expires <= wall:
-                continue
-            if not identity(entry.get("pid"), entry.get("host_start_time")).gone:
-                continue
-            row = dict(entry)
-            if status == ROW_RUNNING:
-                started = row.get("started_at")
-                elapsed = int(max(0.0, wall - float(started)) * 1000) if isinstance(started, (int, float)) else 0
-                row.update(status=ROW_LOST, finished_at=wall, elapsed_ms=elapsed)
-            row.update(pid=pid, host_start_time=start, checkpoint=str(path), expires_at=wall + _FINISHED_TTL_S)
-            adopted.append((row, status == ROW_LOST))
-        if not adopted:
-            continue
-        with _STORE.lock:
-            for row, _again in adopted:
-                _STORE.rows.setdefault(str(row["handle"]), row)
-            _STORE.write_locked(str(path))
-        swept.extend(adopted)
-    for row, again in swept:
+def sweep_orphaned_rows(homes: Iterable[Path], **proof: Any) -> list[str]:
+    """Start of the process that runs the chats: every promoted call and MCP job whose process is provably gone is
+    taken over as lost (``WakeRowStore.take_over_lost``) and its chat woken with that. Returns the calls' handles."""
+    homes = list(homes)
+    calls = _STORE.take_over_lost(homes, **proof)
+    for row in calls:
         logger.info("long_tool_call_receipt %s", json.dumps({
             "event": "lost", "handle": row["handle"], "tool": row.get("tool_name"),
-            "session_key": row.get("session_key", ""), "rewoken": again}))
+            "session_key": row.get("session_key", "")}))
         _finished_receipt(_STORE.wake(f"tool_call:{row['handle']}", row, handle=str(row["handle"]),
                                       tool=str(row.get("tool_name") or "?"), outcome=ROW_LOST,
                                       elapsed_ms=int(row.get("elapsed_ms") or 0), result=LOST_RESULT))
-    return [str(row["handle"]) for row, _again in swept]
+    wake_lost_jobs(homes, **proof)
+    return [str(row["handle"]) for row in calls]
+
+
+def settle_fork_completion_event(evt: Any) -> bool:
+    """A drain is done with this wake: retire its background-work row. ``False`` for any other event."""
+    return _STORE.settle(evt) or JOB_WAKES.settle(evt)
 
 
 def _finished_receipt(event: Mapping[str, Any]) -> None:
@@ -408,14 +365,10 @@ def _finished_receipt(event: Mapping[str, Any]) -> None:
 
 
 def format_tool_call_finished(evt: Mapping[str, Any]) -> str:
-    """The ``[IMPORTANT: ...]`` text a drain injects for a ``tool_call_finished`` event."""
+    """What the agent is told of a finished call."""
     seconds = round((evt.get("elapsed_ms") or 0) / 1000)
-    return (f"[IMPORTANT: Background tool call {evt.get('tool', '?')} ({evt.get('handle', '?')}) finished "
-            f"({evt.get('outcome') or 'ready'}) after {seconds}s. Its result:\n{evt.get('result') or '(empty)'}]")
-
-
-#: A drain is done with this wake: retire its background-work row (``WakeRowStore.settle``).
-note_wake_settled = _STORE.settle
+    return (f"Background tool call {evt.get('tool', '?')} ({evt.get('handle', '?')}) finished "
+            f"({evt.get('outcome') or 'ready'}) after {seconds}s. Its result:\n{evt.get('result') or '(empty)'}")
 
 
 # ── background-work rows (running_work's BackgroundToolCallLane reads these) ──

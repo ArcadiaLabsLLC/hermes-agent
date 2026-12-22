@@ -110,7 +110,7 @@ def test_positive_control_routed_job_wakes_its_session_once(registry):
     pairs = _drained(registry)
     assert [text for _evt, text in pairs] == [READY_TEXT]
     evt = pairs[0][0]
-    assert (evt["type"], evt["session_key"], evt["task_id"], evt["job_id"]) == (
+    assert (evt["fork_wake"], evt["session_key"], evt["task_id"], evt["job_id"]) == (
         "mcp_job_finished", SESSION, SESSION, JOB)
 
 
@@ -163,7 +163,7 @@ def test_generic_job_shape_is_covered(registry):
     evt = reg_queue.get_nowait()
     assert isinstance(reg_queue, queue.Queue)
     assert mcp_job_wake.format_job_finished(evt) == (
-        "[IMPORTANT: MCP server other_srv job j-1 finished (done).\nexport.zip written]")
+        "MCP server other_srv job j-1 finished (done).\nexport.zip written")
 
 
 def test_a_wake_never_carries_text_the_redactor_could_not_run_on(registry, monkeypatch):
