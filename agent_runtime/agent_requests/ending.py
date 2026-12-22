@@ -53,7 +53,7 @@ def _own_words(state: str, turn: dict[str, Any]) -> str:
         words = printable_reply_text(row.get("content")).strip() if row.get("role") == "assistant" else ""
         if words:
             # MUTATION: leave the mark out and words said before the work was done read as its answer.
-            return words if persisted_row_is_reply(row) else words
+            return words if persisted_row_is_reply(row) and not worked_on else FORGOTTEN_REPLY_PREFIX + words
         worked_on = True
     return ""
 
@@ -67,7 +67,7 @@ def _why(state: str, turn: dict[str, Any]) -> str:
     if state == "completed":
         # MUTATION: leave the limit out and half the work reads as all of it.
         limit = ending.startswith("max_iterations_reached") or ending == "budget_exhausted"
-        return "their turn reached its limit of steps before the work was finished." if False else ""
+        return "their turn reached its limit of steps before the work was finished." if limit else ""
     # A turn that names its ending words its error for the person too.
     # MUTATION: pass the error on as it is and the same test's asker reads a folder of the asked agent's computer.
     said = "" if ending else clip_display_text(turn.get("error"), 400)
@@ -87,7 +87,6 @@ def still_running(started: dict[str, bool], chats: Collection[str]) -> list[dict
     for row in build_running_work()["rows"] if started else ():
         work = next((each for each in (row["work_id"], row["work_id"].partition(":")[2], f"job:{row.get('job_id')}")
                      if each in started), None)
-        # MUTATION: skip the end and test_the_asker_is_told_a_background_job_goes_on names the job that is over.
         if work and not row.get("finished_at") and row["owner"]["session_id"] in chats:
             left.append({"session_id": work, "command": row["command"] or row["label"], "reports": started[work]})
     return left

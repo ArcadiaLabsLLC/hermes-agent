@@ -227,8 +227,9 @@ def _peer_turn_answer(result: dict[str, Any], session_id: str | None) -> dict[st
                **({"clarify_request": asked} if (asked := result.get("clarify_request")) else {}),
                # The pictures the reply names, by handle: only this computer holds them.
                **({"media": pictures} if (pictures := mint_reply_media(result.get("reply"))) else {}),
-               **({} if ok else {"error": clip_display_text(result["error"], 600), "error_kind": kind,
-                                 "stopped": result["state"] == "cancelled"})}
+               # A turn that answered may still have stopped at its limit of steps.
+               **({"error": clip_display_text(why, 600)} if (why := result.get("error")) else {}),
+               **({} if ok else {"error_kind": kind, "stopped": result["state"] == "cancelled"})}
     if jobs := still_running(result.get("started") or {}, {session_id, result.get("target_session_id")}):
         payload["background_jobs"] = [{**job, "command": clip_display_text(job["command"], 160)} for job in jobs]
     stamp_retry_answer(payload)

@@ -11,7 +11,8 @@ import time
 import pytest
 
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.test_agent_messages_on_the_session_owner import ASK, KEY, REFUSED, REPLY, _Endings, _Script
+from tests.agent_runtime.test_agent_messages_on_the_session_owner import ASK, REPLY, _Script
+from tests.agent_runtime.test_how_a_request_ended import KEY, REFUSED, _Endings
 from tests.agent_runtime.test_authority_turn_policy import _signed_in
 
 #: Run in an install before its serve starts: its one agent, on the test's model.
