@@ -115,6 +115,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "FROM_OWNER": "agent_runtime.chats.sessions.owner_events",
     "owner_prompt_opened": "agent_runtime.chats.sessions.owner_events",
     "owner_prompt_settled": "agent_runtime.chats.sessions.owner_events",
+    "mask_settled_inputs": "agent_runtime.chats.sessions.settled_input_text",
     "owner_turn_ended": "agent_runtime.chats.sessions.owner_events",
     "owner_turn_started": "agent_runtime.chats.sessions.owner_events",
     "chat_turn_running": "agent_runtime.chats.sessions.chat_activity",

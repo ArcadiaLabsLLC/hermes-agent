@@ -42,6 +42,7 @@ def channel_turn(*, device_id: str, name: str, client_scope: str | None, instanc
     from persistence_assembly import open_persistence_reader
 
     from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.chats import redacted_chat_text
     from agent_runtime.work import PersonaTurnExecutor, Reason, WorkRefused
 
     turns, client = PersonaTurnExecutor(), client or AuthorityClient()
@@ -78,7 +79,7 @@ def channel_turn(*, device_id: str, name: str, client_scope: str | None, instanc
                 Reason.UNAVAILABLE, Reason.UNKNOWN, Reason.DRAIN_BEGUN)) from refused
         _remember(sent)
         row = admitted()
-    elif row.payload.get("text") != message:
+    elif row.payload.get("text") not in (message, redacted_chat_text(message)):  # its owner masks it once it ended
         raise ChannelTurnRefused("turn_request_conflict", "this turn_request_id was sent with another message")
     return {"turn_request_id": turn_request_id, "session_id": row.target_session_id,
             "persona_instance_id": instance_id, "channel_key": channel_key, **_stands(home, row, client, mine)}

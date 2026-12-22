@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import time
+import sqlite3
 from types import SimpleNamespace
 
 import pytest
@@ -57,6 +58,11 @@ def bots(persona_turns, monkeypatch):  # noqa: F811
     return rig
 
 
+def _kept(home):
+    with sqlite3.connect(home / "state.db") as db:
+        return str(db.execute("SELECT payload_json FROM session_admissions").fetchall())
+
+
 def test_one_message_is_one_turn_under_the_gateways_own_name(bots):
     """Mutations: submit as the machine's owner; key the chat or the turn without the device or the conversation; drop
     the check of another text; drop the redactor."""
@@ -65,17 +71,22 @@ def test_one_message_is_one_turn_under_the_gateways_own_name(bots):
     from persistence_assembly import open_persistence_reader
 
     bots.model.script = [{"tool": "terminal", "args": {"command": "echo [$HERMES_SESSION_TURN_AUTHORITY]"}},
-                         {"sleep": 1, "text": "the password: hunter2hunter2"}, {"text": "two"}, {"text": "three"}, {"text": "four"}]
+                         {"sleep": 1, "text": "the password: hunter2hunter2"}, {"text": "with the key"},
+                         {"text": "two"}, {"text": "three"}, {"text": "four"}]
     assert bots.send(sender="Ada")["state"] == "working"
     first = bots.ended(sender="Ada")
     assert first["reply"].endswith("[redacted]") and first["ask_again_after_ms"] is None
     assert bots.send(sender="Ada") == first and bots.send("other words") == "turn_request_conflict"
+    # MUTATION: compare with the words as sent alone and a message whose key was masked is refused as another one.
+    said = dict(text="use sk-ant-api03-" + "tY9P" * 12, turn="key", key="tg:key")
+    told = bots.ended(**said)
+    assert told["state"] == "answered" and _until(lambda: said["text"] not in _kept(bots.home)) and bots.send(**said) == told
     assert json.loads(bots.model.tool_results()[0])["output"].strip() == "[]"
     second, elsewhere, theirs = bots.ended("next", "2"), bots.ended("hi", key="tg:7"), bots.ended("hi", bot=bots.other)
     assert (second["reply"], elsewhere["reply"], theirs["reply"]) == ("two", "three", "four")
     assert second["session_id"] == first["session_id"]
     assert len({first["session_id"], elsewhere["session_id"], theirs["session_id"]}) == 3
-    assert len(bots.model.requests) == 5
+    assert len(bots.model.requests) == 6
 
     with open_persistence_reader(bots.home) as db:
         rows = db.admissions.list(session_id=first["session_id"], pending_only=False)

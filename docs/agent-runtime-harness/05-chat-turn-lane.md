@@ -174,6 +174,15 @@ the same redaction policy as live/cold replay; non-native persistence and opaque
 reasoning fields remain upstream-owned. This does not rewrite historical rows.
 Controls: `tests/agent_runtime/test_native_representation_downstream.py`.
 
+### The session owner's queue table
+
+The owner's queue table (`session_admissions`) keeps each message as it was sent, because a queued one must run as
+typed. `agent_runtime/chats/sessions/settled_input_text.py` masks its text once its turn is over, whatever the end, and
+at the owner's start whatever the last one left. The digest stays, so a repeated send is still recognised. Left as
+sent: a queued, running or unknown message, a group chat's and the HTTP API's. The database file keeps no copy
+(`secure_delete`); its `-wal` file can hold one until later writes overwrite it or the owner closes the store.
+Control: `tests/agent_runtime/test_settled_input_text.py`.
+
 ### Native redaction boundary
 
 `persona_chat_continuity/wire.py::native_wire_row` owns native readable-content
