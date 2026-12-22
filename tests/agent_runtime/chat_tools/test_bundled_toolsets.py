@@ -81,6 +81,20 @@ def test_a_toolset_whose_modules_do_not_ship_is_refused(home, monkeypatch):
     assert refused.value.reason is bt.Reason.TOOLSET_NOT_SHIPPED
 
 
+def test_a_toolset_that_cannot_run_here_is_neither_offered_nor_granted(home, monkeypatch):
+    """The browser's tool registers in the bundle, its program does not ship: a grant would change nothing.
+    Mutation: ask the registry only whether a tool is registered."""
+    from tools.registry import registry
+
+    _edition(monkeypatch, True)
+    monkeypatch.setattr(registry, "is_toolset_available", lambda name: name in ("terminal", "code_execution"))
+    monkeypatch.setattr(registry, "get_tool_names_for_toolset", lambda _name: ["browser_exec"])
+    assert [offer["toolset"] for offer in bt.toolset_offers(home)] == ["terminal", "code_execution"]
+    with pytest.raises(bt.ToolsetApprovalRefused) as refused:
+        bt.write_approval(home, "browser-use", mode="grant")
+    assert refused.value.reason is bt.Reason.TOOLSET_NOT_SHIPPED
+
+
 def test_the_developer_edition_writes_no_record(home, monkeypatch):
     _edition(monkeypatch, False)
     with pytest.raises(bt.ToolsetApprovalRefused) as refused:
