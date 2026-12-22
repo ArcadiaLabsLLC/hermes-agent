@@ -22,13 +22,15 @@ from contextlib import contextmanager
 from pathlib import Path
 
 __layer__ = "lanes"
-__all__ = ["authority_turn"]
+__all__ = ["LENT_ROUTE_KEYS", "authority_turn"]
 
 logger = logging.getLogger(__name__)
 
 _NO_MODEL = ("No model is chosen for this chat, so nothing was sent. Choose a model for the chat or its agent, "
              "then send the message again.")
 _LIMIT = "This reply went past a limit set for its agent, so it was ended. What it already did stays done."
+#: What a lent local model's route puts in place of the chat's own: where to ask, with which key, spoken how.
+LENT_ROUTE_KEYS = ("provider", "base_url", "api_key", "api_mode")
 _MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
 
 
@@ -328,7 +330,7 @@ def _local_model(turn_runner, request, seen):
         def on_the_lent_route(route, *args):
             built = local_llama_construction_kwargs(runtime)
             route.update(model=runtime["model"], service_tier=None, request_overrides=built["request_overrides"])
-            route["runtime"].update({key: runtime[key] for key in ("provider", "base_url", "api_key", "api_mode")},
+            route["runtime"].update({key: runtime[key] for key in LENT_ROUTE_KEYS},
                                     requested_provider=built["requested_provider"], max_tokens=built["max_tokens"],
                                     credential_pool=None, command=None, args=[])
             # Read for the agent's cache key: a model loaded again with another context gets a new agent.

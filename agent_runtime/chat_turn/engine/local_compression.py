@@ -96,7 +96,8 @@ async def _lent(turn, lent_local_model):
 
 
 def _agent_kwargs(runtime, route):
+    from agent_runtime.chat_turn.engine.authority_policy import LENT_ROUTE_KEYS
     from agent_runtime.local_llm import local_llama_construction_kwargs
 
-    return {**runtime, **{key: route[key] for key in ("provider", "base_url", "api_key", "api_mode")},
+    return {**runtime, **{key: route[key] for key in LENT_ROUTE_KEYS},
             **local_llama_construction_kwargs(route), "credential_pool": None, "command": None, "args": []}
