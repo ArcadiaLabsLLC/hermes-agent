@@ -62,7 +62,8 @@ class _Connection:
         self._last = message["op"]
 
     def read_frame(self):
-        return self.answers[self._last]
+        answer = self.answers[self._last]
+        return answer.pop(0) if isinstance(answer, list) else answer
 
     def close(self):
         pass
@@ -117,3 +118,10 @@ def test_a_stop_whose_serve_will_not_exit_says_exit_unconfirmed(serve, monkeypat
     result, state = serve("stop", {"drain_for_restart": {"event": "drain_complete"}}, timeout=0.3)
     assert (result["status"], result["ok"]) == ("exit_unconfirmed", False)
     assert state.spawned == []
+
+
+def test_a_restart_past_a_silent_session_owner_says_a_reply_may_be_cut_off(serve):
+    """Killing mutation: _request_drain drops the draining frame's word."""
+    result, _ = serve("stop", {"drain_for_restart": [{"event": "draining", "reply_may_be_cut_off": True},
+                                                      {"event": "drain_complete"}]})
+    assert (result["status"], result["reply_may_be_cut_off"]) == ("stopped", True)

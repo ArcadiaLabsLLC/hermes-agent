@@ -53,15 +53,16 @@ class OwnerWork(NamedTuple):
         return bool(self.chats) or self.other or not self.answered
 
 
-def owner_work() -> OwnerWork:
-    """What the owner of this process's runtime root runs now. Never raises: a read that fails is no answer."""
+def owner_work(root: Path | None = None) -> OwnerWork:
+    """What the owner of ``root`` (this process's own runtime root unless named) runs now. Never raises: a read that
+    fails is no answer."""
 
     try:
         from gateway.control_socket import query_gateway_control_checked
         from hermes_cli.gateway_runtime import discover_gateway_endpoint
         from hermes_constants import get_default_hermes_root, get_hermes_home
 
-        root = get_default_hermes_root(home=get_hermes_home())
+        root = root or get_default_hermes_root(home=get_hermes_home())
         if not (root / "gateway.lock").exists():  # no owner ever started here
             return OwnerWork()
         answer, reached = query_gateway_control_checked(root, "active-work", timeout=_ANSWER_WITHIN_S)

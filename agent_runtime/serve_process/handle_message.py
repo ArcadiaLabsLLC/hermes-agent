@@ -151,6 +151,7 @@ OP_HANDLERS: Final[Mapping[str, Callable[..., str | None]]] = MappingProxyType(
         "play_sessions_pending": LauncherSupervision._op_play_sessions_pending,
         "shutdown": DrainOps._op_shutdown,
         "stacks": MessageHandling._op_stacks,
+        "stop_session_owner": DrainOps._op_stop_session_owner,
         "version": HandshakeOps._op_version,
     }
 )

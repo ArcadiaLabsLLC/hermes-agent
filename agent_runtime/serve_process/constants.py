@@ -377,6 +377,8 @@ OPS_EVERY_TRANSPORT: Final[tuple[str, ...]] = (
     "play_sessions_ack",
     "play_sessions_pending",
     "stacks",
+    # Asked before a drain that replaces this install's files; membership tells the launcher an older engine lacks it.
+    "stop_session_owner",
     "version",
 )
 
@@ -430,7 +432,7 @@ GATEWAY_TRANSPORT = "gateway"
 #: (``RT-FU-A-PAIRED-DEVICE-CAN-READ-THIS-COMPUTERS-THREAD-STACKS-AND-ITS-CONNECTION-LIST``).
 OPS_GATEWAY_DENIED: tuple[str, ...] = (
     "connections", "drain", "drain_if_idle", "drain_for_restart", "launcher_beat", "play_sessions_ack", "play_sessions_pending",
-    "stacks")
+    "stacks", "stop_session_owner")
 
 
 

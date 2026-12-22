@@ -96,7 +96,8 @@ def _recover(
             return _result("unavailable", "update_needed", previous_boot_id=expected)
         if mode == "restart" and bound and (parent_pid is None or not process_alive(parent_pid)):
             return _result("refused", "owner_unverified", previous_boot_id=expected)
-        verdict = _request_drain(connection, expected, deadline, if_idle=if_idle)
+        told: dict[str, Any] = {}
+        verdict = _request_drain(connection, expected, deadline, told, if_idle=if_idle)
         if verdict is not None:
             return verdict
     finally:
@@ -109,12 +110,12 @@ def _recover(
         return _result("exit_unconfirmed", "old_serve_exit_unconfirmed", previous_boot_id=expected)
     if mode == "stop":
         # MUTATION: fall through to the spawn and test_an_idle_serve_stops_and_nothing_replaces_it reddens.
-        return _result("stopped", previous_boot_id=expected)
+        return _result("stopped", previous_boot_id=expected, **told)
 
     # The new serve competes for the same socket lock as every regular boot.
     # A concurrent winner is verified by the same handshake as our own child.
     _spawn_replacement_serve(replacement_prefix, parent_pid=parent_pid if bound else None)
-    return _await_replacement(root, expected, bound, deadline)
+    return {**_await_replacement(root, expected, bound, deadline), **told}
 
 
 def _await_replacement(root: Path, expected: str | None, bound: bool, deadline: float) -> dict[str, Any]:
@@ -178,9 +179,12 @@ def _verify_recovery_boot(connection: ServeSocketClient, target: SocketTarget) -
     return None
 
 
-def _request_drain(connection: ServeSocketClient, expected: str, deadline: float, *, if_idle: bool) -> dict[str, Any] | None:
+def _request_drain(
+    connection: ServeSocketClient, expected: str, deadline: float, told: dict[str, Any], *, if_idle: bool,
+) -> dict[str, Any] | None:
     """Drain the verified boot: ``drain_if_idle`` (refused while anything holds the serve) or
-    ``drain_for_restart`` (refused only by a chat turn). ``None`` once the drain completed."""
+    ``drain_for_restart`` (refused only by a chat turn). ``None`` once the drain completed. ``told`` gets
+    ``reply_may_be_cut_off`` when the restart ends a session owner that stopped answering."""
     # MUTATION: always send drain_for_restart and test_a_busy_serve_refuses_if_idle_naming_its_hold reddens.
     op = "drain_if_idle" if if_idle else "drain_for_restart"
     connection.send({"op": op, "force": True, "boot_id": expected, "id": "recover-drain"})
@@ -190,6 +194,8 @@ def _request_drain(connection: ServeSocketClient, expected: str, deadline: float
             break
         event = frame.get("event")
         match event:
+            case "draining" if frame.get("reply_may_be_cut_off"):
+                told["reply_may_be_cut_off"] = True
             case "drain_complete":
                 return None
             case "drain_deferred":

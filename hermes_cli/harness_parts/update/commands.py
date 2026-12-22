@@ -10,6 +10,7 @@ import subprocess
 import sys
 from types import SimpleNamespace
 
+from agent_runtime.serve import stop_session_owner
 from agent_runtime.upstream_doors import (
     update_backup_outcome,
     update_base_git_cmd,
@@ -39,6 +40,7 @@ from hermes_cli.gitlock import fetch_with_partial_clone_recovery
 from hermes_cli.update_cmd_check import tracking_refspec
 from hermes_cli.update_contract import evaluate_update_admission
 from hermes_cli.update_lock import UpdateLock
+from hermes_constants import get_default_hermes_root
 from hermes_cli.update_owning_install import owning_install_root, retarget_to_owning_install
 from hermes_cli.venv_sync import completion_pending_path
 
@@ -188,6 +190,10 @@ def _apply_checked(checkout: _Checkout, response: dict, args, history) -> None:
     update_snapshot_stage(backup_args, snapshot)
     desktop_dir = root / "apps" / "desktop"
     desktop = update_desktop_present(desktop_dir)
+    # Upstream's pause waits up to half an hour for a running reply, longer than whoever asked for this update does.
+    # MUTATION: drop this stop and test_an_update_ends_the_session_owner_first reddens.
+    stopped = stop_session_owner(get_default_hermes_root(), force=True, every_account=True)
+    print(f"Chats: {stopped.state}, replies ended or finished: {stopped.chats + stopped.other_accounts}", file=sys.stderr)
     paused = update_pause_gateways(opts)
     request = None
     try:

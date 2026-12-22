@@ -8,6 +8,7 @@ import subprocess
 
 import pytest
 
+from agent_runtime.serve.lifecycle.owner_change import OwnerStop
 from hermes_cli import main, update_cmd, update_cmd_pause_gate, update_receipt
 from hermes_cli import update_cmd_commit as commit
 from hermes_cli.fork_update import update_history
@@ -218,3 +219,15 @@ def test_pause_guard_surrounds_git_and_resume_runs_before_unlock(source, capsys,
     reply = _apply(capsys, checked)
     assert reply["status"] == ("completion_pending" if completion_fails else "applied")
     assert events == ["enter", "exit", "complete", "resume", "unlock"]
+
+
+def test_an_update_ends_the_session_owner_first(source, capsys, monkeypatch):
+    """A long reply on the session owner would hold upstream's pause past the caller's own limit."""
+    local, origin = source
+    _commit(origin, "published-only")
+    checked, seen = _command(capsys, "check"), []
+    monkeypatch.setattr(commands, "stop_session_owner", lambda root, **how: seen.append(
+        (_git(local, "rev-parse", "HEAD"), how)) or OwnerStop("gone", 1))
+    monkeypatch.setattr(update_cmd, "_pause_gateways_for_update", lambda opts: seen.append("pause"))
+    assert _apply(capsys, checked)["status"] == "applied"
+    assert seen == [(checked["head"], {"force": True, "every_account": True}), "pause"]

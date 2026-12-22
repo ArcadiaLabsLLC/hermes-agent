@@ -1,0 +1,159 @@
+"""Which running session owner an attach takes, replaces or refuses. The owner here is what the control socket and the
+process table say of it; the live runs with real owners are in the landing notes."""
+
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from agent_runtime.serve.lifecycle import owner_change
+from agent_runtime.serve.lifecycle.owner_change import OwnerRefused, current_owner, stop_session_owner
+
+
+@pytest.fixture
+def machine(tmp_path, monkeypatch):
+    """One data root with one owner. Two versions, old (time 1) and new (time 2); ``asked`` counts the stops."""
+
+    from agent_runtime.install_roots import roots
+    from hermes_cli import gateway_runtime, version_info
+
+    (tmp_path / "gateway.lock").touch()
+    store = tmp_path / "agent-runtime"
+    box = SimpleNamespace(root=tmp_path, mine="new", owner="old", instance="i1", switch="0", store=str(store),
+                          argv=["gateway", "run", "--idle-exit"], waiting=[], alive=True, asked=[], now=1000.0)
+
+    def ensure(home, **_how):
+        if not box.alive:
+            box.alive, box.owner, box.instance = True, box.mine, box.instance + "+"
+            box.switch, box.store, box.argv = "0", str(store), ["gateway", "run", "--idle-exit"]
+        return box.instance
+
+    def ask(home):
+        box.asked.append(box.instance)
+        box.alive = bool(box.waiting)
+        return {"waiting_on": box.waiting}
+
+    monkeypatch.setattr("gateway.control_socket.query_gateway_control", lambda *a, **k: (
+        {"pid": 42, "instance_id": box.instance, "code_sha": box.owner} if box.alive else None))
+    monkeypatch.setattr("gateway.control_socket.pause_gateway_for_update", ask)
+    monkeypatch.setattr(gateway_runtime, "ensure_gateway_runtime", ensure)
+    monkeypatch.setattr(version_info, "installed_commit_sha", lambda: box.mine)
+    monkeypatch.setattr(owner_change, "_commit_time", {"old": 1, "new": 2}.get)
+    monkeypatch.setattr(owner_change, "_process", lambda pid: (
+        box.argv, {"HERMES_SESSION_OWNER_CHATS": box.switch, "HERMES_AGENT_RUNTIME_ROOT": box.store}, None))
+    monkeypatch.setattr(owner_change, "pid_alive", lambda pid: box.alive)
+    monkeypatch.setattr(owner_change, "_LEAVES_WITHIN_S", 0.2)
+    monkeypatch.setattr(roots, "store_root", lambda: store)
+    monkeypatch.setattr(owner_change, "time", SimpleNamespace(
+        time=lambda: box.now, monotonic=__import__("time").monotonic, sleep=lambda s: None))
+    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS", raising=False)
+    return box
+
+
+@pytest.mark.parametrize("commit", ["old", None])
+def test_an_idle_owner_of_an_older_or_unnamed_version_is_replaced(machine, commit):
+    machine.owner = commit
+    assert current_owner(machine.root) == "i1+" and machine.asked == ["i1"]
+    assert current_owner(machine.root) == "i1+" and machine.asked == ["i1"]
+
+
+def test_a_busy_older_owner_is_asked_to_leave_and_goes_on_answering(machine):
+    machine.waiting = ["chat"]
+    assert current_owner(machine.root) == "i1" == current_owner(machine.root)
+    assert set(machine.asked) == {"i1"}
+
+
+def test_two_versions_do_not_stop_each_others_owner(machine):
+    current_owner(machine.root)
+    for mine in ("old", "new", "old", "new"):
+        machine.mine, machine.now = mine, machine.now + 3600
+        assert current_owner(machine.root) == "i1+"
+    assert machine.asked == ["i1"]
+
+
+def test_two_versions_that_cannot_read_each_other_do_not_take_turns(machine, monkeypatch):
+    """Two bundles: neither knows when the other's commit was made, only what was kept beside the owner."""
+    current_owner(machine.root)
+    monkeypatch.setattr(owner_change, "_commit_time", lambda commit: None)
+    machine.mine, machine.now = "other", machine.now + 3600
+    assert current_owner(machine.root) == "i1+" and machine.asked == ["i1"]
+
+
+def test_an_owner_on_the_other_route_is_refused_in_words_while_it_works(machine):
+    """Killing mutation: attach on `route` too, and a chat starts on an owner without the switch."""
+    machine.owner, machine.switch, machine.waiting = "new", "1", ["chat"]
+    with pytest.raises(OwnerRefused, match="still finishing a reply") as refused:
+        current_owner(machine.root)
+    assert refused.value.reason == "owner_finishing"
+    machine.waiting = []
+    assert current_owner(machine.root) == "i1+"
+
+
+def test_an_owner_of_another_data_folder_is_replaced(machine):
+    machine.owner, machine.store = "new", "/somewhere/else"
+    assert current_owner(machine.root) == "i1+"
+
+
+def test_a_newer_eternia_on_the_other_route_is_not_stopped(machine):
+    machine.mine, machine.owner, machine.switch = "old", "new", "1"
+    with pytest.raises(OwnerRefused, match="Update this one"):
+        current_owner(machine.root)
+    assert machine.asked == []
+
+
+def test_a_gateway_a_person_started_is_never_stopped(machine):
+    """Killing mutation: drop the on_demand check, and a messaging gateway run by hand ends for good."""
+    machine.argv = ["gateway", "run"]
+    assert current_owner(machine.root) == "i1"
+    machine.switch = "1"
+    with pytest.raises(OwnerRefused, match="hermes gateway stop"):
+        current_owner(machine.root)
+    assert machine.asked == []
+
+
+def test_no_second_owner_is_stopped_within_a_minute(machine):
+    current_owner(machine.root)
+    machine.owner = "old"  # a terminal brought the old version back
+    assert current_owner(machine.root) == "i1+" and machine.asked == ["i1"]
+    machine.now += 61
+    assert current_owner(machine.root) == "i1++"
+
+
+@pytest.fixture
+def owners(tmp_path, monkeypatch):
+    """This account's owner and another's, each answering what it runs."""
+
+    from agent_runtime import store
+    from agent_runtime.store.session_owner import OwnerChat, OwnerWork
+
+    mine, other = tmp_path / "mine", tmp_path / "other"
+    chat = OwnerChat("neko", mine, "c")
+    box = SimpleNamespace(mine=mine, alive={1, 2}, ended=[], work={mine: OwnerWork(), other: OwnerWork((chat, chat))})
+    monkeypatch.setattr(owner_change, "_other_roots", lambda root: [other])
+    monkeypatch.setattr(owner_change, "_owner_pid", lambda home, any_install: {mine: 1, other: 2}[home])
+    monkeypatch.setattr(store, "owner_work", lambda home: box.work[home])
+    monkeypatch.setattr(owner_change, "_ask_to_leave",
+                        lambda home: box.work[home].busy or box.alive.discard({mine: 1, other: 2}[home]))
+    monkeypatch.setattr(owner_change, "pid_alive", lambda pid: pid in box.alive)
+    monkeypatch.setattr(owner_change, "_end_owner_now", lambda home, pid: box.ended.append(pid) or not box.alive.discard(pid))
+    monkeypatch.setattr(owner_change, "REPLY_ENDS_WITHIN_S", 0.2)
+    return box
+
+
+def test_a_stop_without_force_leaves_another_accounts_reply_alone_and_counts_it(owners):
+    """Killing mutation: ignore the other roots when not forced, and their reply is ended without a word."""
+    assert tuple(stop_session_owner(owners.mine, every_account=True)) == ("replying", 0, 2, None)
+    assert owners.alive == {1, 2}
+    assert tuple(stop_session_owner(owners.mine)) == ("gone", 0, 0, None)
+    assert owners.alive == {2} and owners.ended == []
+
+
+def test_a_forced_stop_ends_what_did_not_finish_in_time(owners):
+    assert tuple(stop_session_owner(owners.mine, force=True, every_account=True)) == ("gone", 0, 2, None)
+    assert owners.alive == set() and owners.ended == [2]
+
+
+def test_a_silent_owner_is_said_to_be_there_still(owners):
+    owners.work[owners.mine] = owners.work[owners.mine]._replace(answered=False)
+    assert stop_session_owner(owners.mine)[0::3] == ("still_here", "owner_silent")

@@ -12,6 +12,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.serve.lifecycle.owner_change import OwnerRefused, current_owner
+
 __layer__ = "lanes"
 __all__ = ["SessionOwnerUnavailable", "attach_session_owner"]
 
@@ -30,7 +32,7 @@ class SessionOwnerUnavailable(RuntimeError):
 def attach_session_owner(home: Path) -> dict[str, Any]:
     """Ensure the sessions-only owner serving ``home`` and answer its url, protocol, a fresh host ticket and endpoint.
 
-    Idempotent: a running owner is attached to unchanged. Raises :class:`SessionOwnerUnavailable` when no owner
+    Idempotent: a running owner of this version is attached to unchanged (``owner_change``). Raises :class:`SessionOwnerUnavailable` when no owner
     is attachable or its ticket cannot be minted.
     """
     from hermes_cli.gateway_client import GATEWAY_WS_PROTOCOL, gateway_ws_target
@@ -69,15 +71,17 @@ def dial_session_owner(home: Path, *, subject: str) -> Any:
 
 def _host_ticket(home: Path, subject: str | None = None) -> tuple[Any, str]:
     from hermes_cli.gateway_lock_repair import lock_decision
-    from hermes_cli.gateway_runtime import (attachable, ensure_gateway_runtime, gateway_profile_home,
-                                           run_elsewhere_verdict)
+    from hermes_cli.gateway_runtime import attachable, gateway_profile_home, run_elsewhere_verdict
     from hermes_cli.gateway_runtime_attach import TicketUnavailable, mint_ticket
     from hermes_cli.gateway_runtime_discovery import DiscoveryError
 
     if (found := run_elsewhere_verdict(home)) is None:  # as given: resolving may lead out of the root
         with lock_decision(home):
             owner_home = gateway_profile_home(home)
-            found = ensure_gateway_runtime(owner_home, idle_exit=True, sessions_only=True)
+            try:
+                found = current_owner(owner_home)
+            except OwnerRefused as exc:
+                raise SessionOwnerUnavailable("draining", exc.reason, str(exc)) from exc
     if not attachable(found):
         raise SessionOwnerUnavailable(found.state, found.reason_code or "not_ready", found.detail)
     try:

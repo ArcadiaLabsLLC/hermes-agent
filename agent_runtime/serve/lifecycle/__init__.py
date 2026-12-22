@@ -5,6 +5,8 @@
 - ``serve_idle``: what holds an idle drain or a drain for restart (``IdleDrainHold``).
 - ``gateway_attach``: ensures this root's sessions-only session owner and mints a host ticket to dial it
   (``runtime.gateway.attach``).
+- ``owner_change``: which session owner may serve this root: an outdated one leaves before a new one starts, and the
+  clean stop before an install's files are replaced.
 - ``gateway_listener/``: keeps the desktop serve's LAN gateway listener bound to the saved listen and access
   settings and publishes each change to discovery and paired peers.
 

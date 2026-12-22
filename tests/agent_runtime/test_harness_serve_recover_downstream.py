@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import psutil
 import pytest
 
+from agent_runtime.serve import OwnerHold
 from agent_runtime.serve import read_serve_ended
 from agent_runtime.install_roots import ProcessProbe, list_serve_instances
 from agent_runtime.serve import prune_stale_serve_instances, register_serve_instance
@@ -54,9 +55,10 @@ def test_recovery_prune_spares_a_replacement_registration(tmp_path, monkeypatch)
 
 def test_restart_refuses_an_admitted_chat_turn_before_claiming_drain():
     session = SimpleNamespace(boot_id="boot", inflight_lock=threading.Lock(),
-                              drain_state=None, inflight={"turn": SimpleNamespace(is_chat_turn=True)},
+                              drain_state=None, owner_hold=OwnerHold(), inflight={"turn": SimpleNamespace(is_chat_turn=True)},
                               drain_deadline_seconds=30, drain_socket_minimum_deadline_seconds=30)
     session._request_drain = MessageHandling._request_drain.__get__(session)
+    session._defer = MessageHandling._defer.__get__(session)
     frames = []
     MessageHandling._op_drain_for_restart(session, {"boot_id": "boot", "id": "restart"},
                                           SimpleNamespace(emit=frames.append), None)
