@@ -17,7 +17,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **dispatch-delivery** (Delivering finished work): Delivers finished work back into the chat that is waiting for it.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,607; not sorted yet 11 / 1,761.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,604; not sorted yet 11 / 1,761.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -44,7 +44,7 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 
 - Waits on: agents, build-identity, chat-media, chat-tools, chats, console, install-roots, local-llm, long-tool-calls, mcp, observability, providers, runtime-config, skills, speech, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-undo, chat-verbs, chat-views, course, discussions, harness-cli, lens, messaging, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve, serve-process, work, work-schedules.
-- Uses (links): vocabulary (221), chats (146), agents (61), install-roots (42), providers (33), chat-tools (25), store (19), running-work (18), skills (17), upstream-doors (17), local-llm (15), observability (14), runtime-config (11), console (6), chat-media (5), mcp (5), workspaces (5), long-tool-calls (4), build-identity (2), lens (1), speech (1).
+- Uses (links): vocabulary (221), chats (146), agents (61), install-roots (42), providers (33), chat-tools (25), store (20), running-work (18), skills (17), upstream-doors (17), local-llm (15), observability (14), runtime-config (11), console (6), chat-media (5), mcp (5), workspaces (5), long-tool-calls (4), build-identity (2), lens (1), speech (1).
 - Used by (links): chats (60), running-work (42), rpc-methods (40), serve-process (38), agents (22), chat-views (22), harness-cli (21), chat-verbs (20), work (13), serve (12), lens (8), prompt-observability (8), chat-tools (7), chat-undo (6), discussions (5), realm-rekey (5), messaging (4), work-schedules (4), course (1), providers (1), public-access (1).
 
 ### Upward edges it owns
@@ -219,7 +219,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/turn_stop.py` | Stop on a running reply, ONE function for every door and every starter (``RT-STOP-REACHES-EVERY- RUNNING-REPLY-THROUGH-ONE-SEAM``). | turn-engine | 202 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/user_row_marker.py` | Stage a turn's user message so the row the runtime writes for it carries the turn's marker. | engine | 70 | good | move whole | The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d). |  |  |
 | `agent_runtime/chat_turn/engine/voice_call_rules.py` | Hermes's voice-call rules for a client that owns its own microphone (RT-FU-ETERNIAS-AGENT- CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES). | engine | 96 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/locations.py` | Names where a chat turn keeps its files under the store root: accept receipts, settle-push records, the busy-root send queue, goal bindings and parks, each chat's scratch folder, steer inboxes and patch diffs. | engine | 90 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
+| `agent_runtime/chat_turn/locations.py` | Names where a chat turn keeps its files under the store root: accept receipts, settle-push records, the busy-root send queue, goal bindings and parks, each chat's scratch folder, steer inboxes and patch diffs. | engine | 87 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/chat_turn/record/__init__.py` |  | record | 17 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/record/patch_diff_artifacts.py` | Local diff artifacts for patch tool calls. | record | 234 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/summary_call_usage.py` | The iteration-summary call's usage, read at the HTTP client the fork already hooks. | record | 195 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
