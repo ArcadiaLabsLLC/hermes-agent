@@ -228,7 +228,8 @@ def stop_session_owner(root: Path, *, force: bool = False, every_account: bool =
     """End the session owner of ``root``. Without ``force`` one that still works is left alone and only counted. With
     it a running reply gets :data:`REPLY_ENDS_WITHIN_S` to finish and then reads interrupted; queued messages wait for
     the next owner. ``every_account``: also the owners of this computer user's other data roots that run from this
-    install, whose replies are only counted. Bounded: an owner that does not leave is said so."""
+    install, whose replies are only counted. A gateway a person or a service runs is counted but never stopped
+    (``owner_not_ours``). Bounded: an owner that does not leave is said so."""
 
     from agent_runtime.store import owner_work
 
@@ -240,14 +241,18 @@ def stop_session_owner(root: Path, *, force: bool = False, every_account: bool =
         if any(not each.answered for each in work.values()):
             return OwnerStop("still_here", chats, elsewhere, "owner_silent")
         return OwnerStop("replying", chats, elsewhere)
-    for home, _pid in owners:
+    # MUTATION: stop every owner and test_a_gateway_a_person_started_is_counted_and_left_running reddens.
+    ours = [(home, pid) for home, pid in owners if "--idle-exit" in _process(pid)[0]]
+    for home, _pid in ours:
         _ask_to_leave(home)
     end = time.monotonic() + (REPLY_ENDS_WITHIN_S if force else _LEAVES_WITHIN_S)
-    left = [(home, pid) for home, pid in owners
+    left = [(home, pid) for home, pid in ours
             if not _gone(pid, max(0.0, end - time.monotonic()) if work[home].answered else 0.0)]
     if force:
         left = [(home, pid) for home, pid in left if not _end_owner_now(home, pid)]
-    return OwnerStop("still_here", chats, elsewhere, "owner_did_not_leave") if left else OwnerStop("gone", chats, elsewhere)
+    if left or len(ours) < len(owners):
+        return OwnerStop("still_here", chats, elsewhere, "owner_did_not_leave" if left else "owner_not_ours")
+    return OwnerStop("gone", chats, elsewhere)
 
 
 def _owner_pid(home: Path, *, any_install: bool) -> int | None:

@@ -129,10 +129,12 @@ def owners(tmp_path, monkeypatch):
 
     mine, other = tmp_path / "mine", tmp_path / "other"
     chat = OwnerChat("neko", mine, "c")
-    box = SimpleNamespace(mine=mine, alive={1, 2}, ended=[], work={mine: OwnerWork(), other: OwnerWork((chat, chat))})
+    box = SimpleNamespace(mine=mine, alive={1, 2}, ended=[], argv={1: ["--idle-exit"], 2: ["--idle-exit"]},
+                           work={mine: OwnerWork(), other: OwnerWork((chat, chat))})
     monkeypatch.setattr(owner_change, "_other_roots", lambda root: [other])
     monkeypatch.setattr(owner_change, "_owner_pid", lambda home, any_install: {mine: 1, other: 2}[home])
     monkeypatch.setattr(store, "owner_work", lambda home: box.work[home])
+    monkeypatch.setattr(owner_change, "_process", lambda pid: (box.argv[pid], None, None))
     monkeypatch.setattr(owner_change, "_ask_to_leave",
                         lambda home: box.work[home].busy or box.alive.discard({mine: 1, other: 2}[home]))
     monkeypatch.setattr(owner_change, "pid_alive", lambda pid: pid in box.alive)
@@ -157,3 +159,10 @@ def test_a_forced_stop_ends_what_did_not_finish_in_time(owners):
 def test_a_silent_owner_is_said_to_be_there_still(owners):
     owners.work[owners.mine] = owners.work[owners.mine]._replace(answered=False)
     assert stop_session_owner(owners.mine)[0::3] == ("still_here", "owner_silent")
+
+
+def test_a_gateway_a_person_started_is_counted_and_left_running(owners):
+    owners.argv[2] = ["gateway", "run"]
+    assert stop_session_owner(owners.mine, every_account=True).state == "replying"
+    assert tuple(stop_session_owner(owners.mine, force=True, every_account=True)) == ("still_here", 0, 2, "owner_not_ours")
+    assert owners.alive == {2} and owners.ended == []

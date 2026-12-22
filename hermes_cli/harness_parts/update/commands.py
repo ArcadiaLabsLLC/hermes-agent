@@ -53,9 +53,9 @@ _ALLOWED = {"fast_forward": (_FAST_FORWARD,), "diverged": (_PRESERVE_AND_RESET,)
 
 
 class _Refusal(Exception):
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str, **facts):
         super().__init__(message)
-        self.code = code
+        self.code, self.facts = code, facts
 
 
 @dataclass(frozen=True)
@@ -176,11 +176,31 @@ def _move(checkout: _Checkout, response: dict, history, mode: str, paused) -> No
     update_interrupted_pull_marker(root).unlink(missing_ok=True)
 
 
+def _end_chats(end_replies: bool) -> None:
+    """Stop the session owners before anything changes, or refuse: upstream's own pause would wait up to half an hour
+    for a running reply, longer than whoever asked for this update does. A gateway a person or a service runs is left
+    to that pause, which starts it again afterwards; it is idle here unless ``end_replies`` was asked for."""
+    # MUTATION: force here whatever was asked and test_an_update_leaves_a_running_reply_alone_unless_told reddens.
+    stopped = stop_session_owner(get_default_hermes_root(), force=end_replies, every_account=True)
+    if stopped.state == "replying":
+        raise _Refusal(
+            "replies_running",
+            f"Agents are still working (your chats: {stopped.chats}, other accounts on this computer: "
+            f"{stopped.other_accounts}). Update when they are done, or update anyway and end their replies.",
+            replies={"this_account": stopped.chats, "other_accounts": stopped.other_accounts})
+    if stopped.reason == "owner_silent":
+        raise _Refusal("owner_silent", "The part of Hermes that runs your chats is not answering. A reply may still be "
+                                       "running. Try again, or update anyway and end it.")
+    if stopped.reason == "owner_did_not_leave":
+        raise _Refusal("owner_did_not_leave", "The part of Hermes that runs your chats did not stop. Nothing was changed.")
+
+
 def _apply_checked(checkout: _Checkout, response: dict, args, history) -> None:
     if args.mode not in response["allowed_modes"]:
         raise _Refusal("mode_refused", "The requested action does not apply to this checkout's current history.")
+    _end_chats(args.end_replies)
     root, git = checkout.root, checkout.git
-    opts = update_resolve_options(SimpleNamespace(yes=True), False)
+    opts = update_resolve_options(SimpleNamespace(yes=True, force=args.end_replies), False)
     commit.record_run_start(git, root)
     update_refuse_before_commit_point(git, history.target_head, None)
     plan = update_begin_receipt_and_plan(args)
@@ -190,10 +210,6 @@ def _apply_checked(checkout: _Checkout, response: dict, args, history) -> None:
     update_snapshot_stage(backup_args, snapshot)
     desktop_dir = root / "apps" / "desktop"
     desktop = update_desktop_present(desktop_dir)
-    # Upstream's pause waits up to half an hour for a running reply, longer than whoever asked for this update does.
-    # MUTATION: drop this stop and test_an_update_ends_the_session_owner_first reddens.
-    stopped = stop_session_owner(get_default_hermes_root(), force=True, every_account=True)
-    print(f"Chats: {stopped.state}, replies ended or finished: {stopped.chats + stopped.other_accounts}", file=sys.stderr)
     paused = update_pause_gateways(opts)
     request = None
     try:
@@ -270,7 +286,7 @@ def _run_source_update_command(args, *, applying: bool) -> int:
             finally:
                 lock.release()
         except _Refusal as exc:
-            refusal = {"code": exc.code, "message": str(exc)}
+            refusal = {"code": exc.code, "message": str(exc), **exc.facts}
         except SystemExit as exc:
             refusal = {"code": "update_failed", "message": f"Hermes could not complete the update (exit {exc.code}). See the update log."}
         except (OSError, RuntimeError, subprocess.SubprocessError) as exc:

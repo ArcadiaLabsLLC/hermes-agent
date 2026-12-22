@@ -66,11 +66,11 @@ def _command(capsys, *argv):
     return reply
 
 
-def _apply(capsys, check, mode="fast-forward"):
+def _apply(capsys, check, mode="fast-forward", extra=()):
     return _command(
         capsys, "apply", "--expected-checkout", check["checkout"],
         "--expected-branch", check["branch"], "--expected-head", check["head"],
-        "--expected-target", check["target"], "--mode", mode,
+        "--expected-target", check["target"], "--mode", mode, *extra,
     )
 
 
@@ -221,13 +221,45 @@ def test_pause_guard_surrounds_git_and_resume_runs_before_unlock(source, capsys,
     assert events == ["enter", "exit", "complete", "resume", "unlock"]
 
 
-def test_an_update_ends_the_session_owner_first(source, capsys, monkeypatch):
-    """A long reply on the session owner would hold upstream's pause past the caller's own limit."""
+@pytest.fixture
+def chats(monkeypatch):
+    """What the stop of the session owners answers, and how it was asked."""
+    said = {"answer": OwnerStop("gone"), "asked": [], "options": []}
+    monkeypatch.setattr(commands, "stop_session_owner", lambda root, **how: said["asked"].append(how) or said["answer"])
+    monkeypatch.setattr(update_cmd, "_pause_gateways_for_update", lambda opts: said["options"].append(opts.force))
+    return said
+
+
+def test_an_update_leaves_a_running_reply_alone_unless_told(source, capsys, chats):
     local, origin = source
     _commit(origin, "published-only")
-    checked, seen = _command(capsys, "check"), []
-    monkeypatch.setattr(commands, "stop_session_owner", lambda root, **how: seen.append(
-        (_git(local, "rev-parse", "HEAD"), how)) or OwnerStop("gone", 1))
-    monkeypatch.setattr(update_cmd, "_pause_gateways_for_update", lambda opts: seen.append("pause"))
-    assert _apply(capsys, checked)["status"] == "applied"
-    assert seen == [(checked["head"], {"force": True, "every_account": True}), "pause"]
+    checked = _command(capsys, "check")
+    chats["answer"] = OwnerStop("replying", 1, 2)
+    refused = _apply(capsys, checked)
+    assert refused["status"] == "refused" and refused["refusal"]["code"] == "replies_running"
+    assert refused["refusal"]["replies"] == {"this_account": 1, "other_accounts": 2}
+    assert "your chats: 1, other accounts on this computer: 2" in refused["refusal"]["message"]
+    # An Eternia from before the flag reads the four fields it approved, then shows the message.
+    assert {key: refused[key] for key in ("checkout", "branch", "head", "target")} == {
+        key: checked[key] for key in ("checkout", "branch", "head", "target")}
+    assert _git(local, "rev-parse", "HEAD") == checked["head"] and chats["options"] == []
+
+    chats["answer"] = OwnerStop("gone", 1, 2)
+    assert _apply(capsys, checked, extra=["--end-replies"])["status"] == "applied"
+    assert [how["force"] for how in chats["asked"]] == [False, True] and chats["options"] == [True]
+
+
+@pytest.mark.parametrize("reason", ["owner_silent", "owner_did_not_leave"])
+def test_an_update_does_not_start_over_an_owner_that_stays(source, capsys, chats, reason):
+    """Killing mutation: go on, and upstream's pause waits half an hour for that owner."""
+    _commit(source[1], "published-only")
+    chats["answer"] = OwnerStop("still_here", reason=reason)
+    assert _apply(capsys, _command(capsys, "check"))["refusal"]["code"] == reason
+    assert chats["options"] == []
+
+
+def test_a_gateway_a_person_runs_is_left_to_upstreams_pause(source, capsys, chats):
+    """Killing mutation: refuse on owner_not_ours, and nobody with a gateway service can update."""
+    _commit(source[1], "published-only")
+    chats["answer"] = OwnerStop("still_here", reason="owner_not_ours")
+    assert _apply(capsys, _command(capsys, "check"))["status"] == "applied" and chats["options"] == [False]

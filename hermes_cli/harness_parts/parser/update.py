@@ -21,4 +21,6 @@ def add_update(subs) -> None:
     apply.add_argument("--expected-head", required=True)
     apply.add_argument("--expected-target", required=True)
     apply.add_argument("--mode", choices=("fast-forward", "preserve-and-reset"), default="fast-forward")
+    apply.add_argument("--end-replies", action="store_true",
+                       help="End replies that are still running; without it a running reply refuses the update")
     apply.set_defaults(func=commands.apply)
