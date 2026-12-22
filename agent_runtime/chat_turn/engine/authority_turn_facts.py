@@ -42,19 +42,19 @@ _FACTS_EVENT = "turn.facts"
 _NOTICES_ATTR = "_turn_runtime_notices"
 
 
-def record_turn_facts(ctx: Any, turn: Any) -> dict[str, Any] | None:
+def record_turn_facts(ctx: Any, turn: Any, notice: dict[str, str] | None = None) -> dict[str, Any] | None:
     """Append the turn's line and send it to the chat's viewers; the line, or None when the turn names no
     submission. ``turn`` is the policy's ``OperatorTurn``, None when the policy refused the turn before composing
-    one. Never raises: a fact log never fails the turn it describes."""
+    one, with the ``notice`` that says why. Never raises: a fact log never fails the turn it describes."""
 
     try:
-        return _append_turn_line(ctx, turn)
+        return _append_turn_line(ctx, turn, notice)
     except Exception:
         logger.warning("turn facts for session %s not recorded", getattr(ctx, "session_id", ""), exc_info=True)
         return None
 
 
-def _append_turn_line(ctx: Any, turn: Any) -> dict[str, Any] | None:
+def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dict[str, Any] | None:
     from hermes_cli.plugin_events import emit_plugin_session_event
 
     from agent_runtime.runtime_config import PLUGIN_ID
@@ -73,7 +73,7 @@ def _append_turn_line(ctx: Any, turn: Any) -> dict[str, Any] | None:
         "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": _origin(ids[0]),
         "run_budget": safe_accounting_block(accounting) if accounting["budgets"] else None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
-        "notices": _take_notices(getattr(turn, "agent", None)),
+        "notices": [*_take_notices(getattr(turn, "agent", None)), *([notice] if notice else [])],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as out:

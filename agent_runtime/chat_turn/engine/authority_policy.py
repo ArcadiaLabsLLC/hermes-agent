@@ -34,19 +34,25 @@ def authority_turn(turn_runner):
     from agent_runtime.chat_turn.engine.authority_turn_facts import record_turn_facts
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
+    from agent_runtime.chat_turn.engine.submission_lends import PickedSkillsUnread
+
     ctx, seen = turn_runner._ctx, {}
     try:
         submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
         run, record = _run_record(submission_id, ProfileRunnerError)
-        with _app_functions(turn_runner), _policy(turn_runner, run, record, seen):
+        with (_app_functions(turn_runner), _lends(turn_runner) as skills,
+              _policy(turn_runner, run, record, skills, seen)):
             yield
+    except PickedSkillsUnread as exc:
+        seen["notice"] = exc.notice  # the reply's own text names no reason
+        raise
     finally:  # a refused turn's line too, before message.complete; it never raises: the turn's outcome stands
         if not seen.get("plain"):
-            record_turn_facts(ctx, seen.get("turn"))
+            record_turn_facts(ctx, seen.get("turn"), seen.get("notice"))
 
 
 @contextmanager
-def _policy(turn_runner, run, record, seen):
+def _policy(turn_runner, run, record, skills, seen):
     """The persona's policy around the turn, composed with this chat's app functions already bound (the lane
     offers their toolset only while the registry holds them)."""
 
@@ -58,6 +64,7 @@ def _policy(turn_runner, run, record, seen):
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
     from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile
     from agent_runtime.chat_turn.engine.profile_runner.workdir import _counted_agent_run, _validate_workdir
+    from agent_runtime.chat_turn.engine.submission_lends import lent_skill_prompt
 
     ctx = turn_runner._ctx
     found = _policy_from_persona(ctx, run)
@@ -79,6 +86,7 @@ def _policy(turn_runner, run, record, seen):
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
     with _counted_agent_run(), operator_turn_scopes.scopes(turn, "converse") as scope:
         _refuse_without_the_harness_guard(ProfileRunnerError)
+        turn.tail += lent_skill_prompt(skills, ctx.session_id)
         turn.mcp_scope = scope
         refuse_an_unusable_chosen_credential(request)
         turn.prepare(turn.ledger)
@@ -120,6 +128,18 @@ def _app_functions(turn_runner):
         return contextlib.nullcontext()
     owner = turn_runner._approval_owner
     return answerers.turn_link(owner[1] if owner else turn_runner._ctx.session_id, _turn_origin(owner))
+
+
+def _lends(turn_runner):
+    """What Eternia lent the messages this turn answers (``SubmissionLends``, reached as the answerers are)."""
+    from hermes_cli.plugin_rpc import plugin_rpc_handler
+
+    lends = getattr(plugin_rpc_handler("plugin.eternia-harness.submission.lend"), "__self__", None)
+    if lends is None:
+        return contextlib.nullcontext([])
+    owner, sent = turn_runner._approval_owner, turn_runner._ctx.persist_user_display_metadata or {}
+    ids = sent.get("submission_ids") or [sent.get("submission_id")]
+    return lends.turn(owner[1] if owner else turn_runner._ctx.session_id, [str(i) for i in ids if i])
 
 
 def _turn_origin(owner) -> str:
@@ -235,6 +255,7 @@ def _door(turn, agent):
     from agent_runtime.chat_turn.engine.profile_runner.budget import _emit_budget_pressure_warning, _enforce_result_budgets
     from agent_runtime.chat_turn.engine.profile_runner.mcp_lane import _steer_mcp_admission_notice
     from agent_runtime.chat_turn.engine.profile_runner.runner import _normalize_result
+    from agent_runtime.chat_turn.engine.submission_lends import read_and_stored
     from agent_runtime.vocabulary import positive_float
 
     original, request = agent.run_conversation, turn.request
@@ -245,10 +266,10 @@ def _door(turn, agent):
         if gateway.get("inside"):  # the policy's own call: the gateway's arguments plus the persona's system message
             return original(gateway["message"], **{**gateway["kwargs"], "system_message": request.system_message})
         # The policy's per-turn tail (skill preload, HUD) reaches the model only: the stored row keeps the typed text.
-        tail = turn.tail if isinstance(user_message, str) else ""
-        if tail:
-            kwargs.setdefault("persist_user_message", user_message)
-        gateway.update(message=user_message + tail if tail else user_message, kwargs=kwargs, inside=True)
+        typed = kwargs.get("persist_user_message")
+        if isinstance(user_message, (str, list)) and (turn.tail or typed is not None):
+            user_message, kwargs["persist_user_message"] = read_and_stored(user_message, turn.tail, typed)
+        gateway.update(message=user_message, kwargs=kwargs, inside=True)
         callbacks = {}
         try:
             turn.agent = agent

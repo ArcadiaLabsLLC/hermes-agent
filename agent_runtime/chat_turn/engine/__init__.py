@@ -141,6 +141,8 @@ budgets it, and pushes when it settles. Its modules:
 - ``tool_call_outcome``: How a finished tool call ended, carried from one record of it to the next.
 - ``tool_heartbeat``: Sends a periodic tool-progress frame while a tool runs, so a long silent command shows as
   running, not hung.
+- ``submission_lends``: What Eternia lends one message's turn on the session authority, in memory only: the
+  composer's skills and the course grant.
 - ``turn_activity``: Is a chat turn ADMITTED right now?
 - ``turn_attendance``: Whether a person is reading the Mission Control chat turn that is running (RT-MC-TURN-READS-
   UNATTENDED).

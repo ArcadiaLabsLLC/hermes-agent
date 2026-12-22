@@ -50,6 +50,7 @@ __all__ = [
     "admit",
     "checkout",
     "commit",
+    "course_grant",
     "parse_credential",
     "pull_request",
 ]
@@ -159,6 +160,14 @@ def admit(credential: RealmSyncCredential) -> str:
     if credential.is_expired():
         raise CourseRefused(CourseRefusal.CREDENTIAL_EXPIRED, "course credential expired; re-broker it")
     return credential.subject_id
+
+
+def course_grant(raw: object) -> RealmSyncCredential:
+    """The inline credential of a message's turn: parsed, and admitted for a course now."""
+
+    credential = parse_credential(raw)
+    admit(credential)
+    return credential
 
 
 @dataclass(frozen=True)

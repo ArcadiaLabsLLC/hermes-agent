@@ -91,6 +91,9 @@ DOOR: dict[str, str] = {
     # the chat's turn facts and live extras on the session authority's stream
     "read_turn_facts": "agent_runtime.chat_turn",
     "forget_turn_facts": "agent_runtime.chat_turn",
+    "SubmissionLends": "agent_runtime.chat_turn",
+    "require_loadable_turn_skills": "agent_runtime.chats",
+    "course_grant": "agent_runtime.course",
     "tool_extra": "agent_runtime.chat_turn",
     "redact_persona_chat_text": "agent_runtime.chat_turn",
     "open_spoken_turn": "agent_runtime.speech",
