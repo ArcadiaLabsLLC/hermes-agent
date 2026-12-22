@@ -133,3 +133,37 @@ plan left open, each recorded here:
 Not built, filed: an account-scoped conversation list omits channel conversations, because a channel
 credential carries no `client_scope` (they list under `all_accounts`) — `RT-EXTERNAL-GATEWAY-CHANNEL-CLIENT-SCOPE`.
 Attachments are refused, not relayed. Serve-supervised gateways (D7a) and remote gateways are later slices.
+
+## 7. On the session owner (lane w1222v-hmrequester, 2026-12-22)
+
+With an install's chats on the session owner (`HERMES_SESSION_OWNER_CHATS`), `runtime.channel.message` is one turn there
+(`agent_runtime/messaging/upstream_gateway/channel_turns.py`). With the switch off nothing changed.
+
+**Kept:** the params, the pairing, the bound agents, the external-access switch on every call, one chat per
+`(gateway, channel_key)` stamped `channel_source` / `channel_key` and the pairing's account, `<sender>: <text>`,
+attachments refused `channel_attachments_unsupported`.
+
+**Changed: the gateway asks, nothing streams.** The answer comes on the call itself, not on a frame lane. Send the
+message; while `ask_again_after_ms` is set, send the SAME call again (same `channel_key`, `turn_request_id`, `text`,
+`sender`). It is the same turn however often it is asked, after any restart, and an ended turn's `reply` never changes.
+
+| field | meaning |
+|---|---|
+| `state` | `working`, `waiting_for_approval` (the owner answers in Eternia), `answered`, `failed` |
+| `reply` | the agent's words, secrets masked; for `failed`, how the turn ended; null before that |
+| `later` | what the agent said since about work the turn left in the background (a tool call past 45 s, a build, a helper), in order: post each once |
+| `later_expected` | more may come: ask again for as long as you care to (`ask_again_after_ms` says how often) |
+| `ask_again_after_ms` | null when there is nothing more to hear |
+
+- `turn_request_id` is the gateway's own id within one `channel_key`; a platform's message id serves. Another text under
+  a used id is refused `turn_request_conflict`.
+- An error with `retryable: true` (the owner is starting or stopping) sent nothing it will send twice: repeat the call.
+- A person who deletes the conversation in Eternia ends it: its messages answer `conversation_deleted` and are not sent
+  again; the next new message starts a new chat.
+- The turn runs as the gateway (`auth:v1:["eternia-channel","",<device id>]`), never as the machine's owner. Like a
+  Telegram sender's, its commands that change agents or read secrets wait for the owner's approval.
+- Conversations a gateway opened while the switch was off stay in the list; its next message starts a new chat. No
+  gateway was paired when this landed, so nothing is moved.
+
+The credential's other three verbs (`runtime.chat.message`, `runtime.chat.steer`, `runtime.persona.instance.open_chat`)
+run on the serve's own engine and go with it.

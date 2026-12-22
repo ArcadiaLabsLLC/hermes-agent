@@ -238,14 +238,21 @@ class PersonaTurnExecutor:
         return None if instance is None else resolve_persona_profile(AgentStore().get(instance.persona_id)).profile_home
 
     def submit_from_person(self, client: AuthorityClient, persona_instance_id: str, message: str, *, subject: str,
-                           submission_id: str, turn_author: dict[str, Any]) -> tuple[Path, str, dict[str, Any]]:
+                           submission_id: str, turn_author: dict[str, Any],
+                           open_chat: Callable[[], str] | None = None) -> tuple[Path, str, dict[str, Any]]:
         """Someone's message from a chat platform on the session authority: ``message`` verbatim as one lent turn of the
-        agent's home chat, acting for ``subject`` and nobody else; the chat's home, its id and the turn's receipt."""
+        agent's home chat, or of the one ``open_chat`` answers, acting for ``subject`` and nobody else; the chat's home,
+        its id and the turn's receipt."""
 
         from agent_runtime.chat_turn import submit_lent_run
 
         with _answered():
-            home, root = self._ready_on(client, persona_instance_id, submission_id)
+            if open_chat is None:
+                home, root = self._ready_on(client, persona_instance_id, submission_id)
+            elif (refusal := self.can_start(persona_instance_id)) is not None:
+                raise WorkRefused(refusal, persona_instance_id)
+            else:
+                home, root = self.profile_home(persona_instance_id), open_chat()
             return home, root, submit_lent_run(client, home, root, message, subject=subject,
                                                submission_id=submission_id, turn_author=turn_author)
 

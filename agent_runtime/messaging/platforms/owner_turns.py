@@ -10,6 +10,8 @@ one. A worker thread walks the notes in the order they came:
   run again.
 * ``reply``: sent, and sent again while the platform does not take it, for a day. A serve that stopped mid-send
   cannot know whether it arrived: the second copy says so.
+* ``follow``: the turn left work in the background. What the chat says of it later becomes a note of its own and goes
+  to the same place, once (``chat_turn.background_answers``); that note stays as ``done`` while another may name it.
 
 An update delivered again finds its note, or once answered its admission in the chat's store.
 """
@@ -21,6 +23,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -43,6 +46,8 @@ LOOK_SECONDS = 2.0
 RETRY_SECONDS = (5.0, 15.0, 60.0, 300.0)
 #: How long a reply the platform does not take is kept.
 KEEP_REPLY_SECONDS = 24 * 3600.0
+#: How long the answers of work left in the background are waited for, and how often they are looked for.
+FOLLOW_SECONDS, FOLLOW_LOOK_SECONDS = 7 * 24 * 3600.0, 5.0
 KEPT_NOTICE = "Hermes can't take messages right now. Yours is kept and goes in as soon as it can."
 TEXT_ONLY = "Only text reaches the agent from here. Send it as words."
 MAYBE_TWICE = "(You may have this answer already.)\n"
@@ -167,7 +172,9 @@ class OwnerTurns:
         if not note["text"].strip():
             return self._write(path, note, state="reply", reply=TEXT_ONLY)
         subject = "auth:v1:" + json.dumps([MESSAGING_SUBJECT_PROVIDER, self.platform.value, note["user_id"]], separators=(",", ":"))
-        author = {"id": f"messaging:{self.platform.value}:{note['user_id']}", "name": note["user_display"] or note["user_id"]}
+        # One author per message, so the owner never answers two that waited together as one turn.
+        # MUTATION: leave the update out and test_messages_that_waited_together get the same answer twice.
+        author = {"id": f"{self._place(note)}{note['user_id']}:{note['update_id']}", "name": note["user_display"] or note["user_id"]}
         try:
             home, root, receipt = self.turns.submit_from_person(
                 self.client, note["persona_instance_id"], note["text"], subject=subject,
@@ -195,6 +202,7 @@ class OwnerTurns:
 
     def _sent(self, path: Path, note: dict[str, Any]) -> dict[str, Any] | None:
         """The turn's reply once it ended; None while it waits or runs."""
+        from agent_runtime.chat_turn import promises_an_answer, reply_text
         from hermes_cli.gateway_client import GatewayRPCError
 
         home, root, admission_id = Path(note["home"]), note["root"], note["admission_id"]
@@ -212,7 +220,8 @@ class OwnerTurns:
             self.client.resolve_unknown(home, root, admission_id, receipt["execution_generation"])
         elif receipt["status"] != "terminal":
             return None
-        return self._write(path, note, state="reply", tries=0, reply=_reply_text(receipt))
+        return self._write(path, note, state="reply", tries=0, reply=reply_text(receipt),
+                           follows=promises_an_answer(receipt.get("result")))
 
     def _reply(self, path: Path, note: dict[str, Any]) -> None:
         text = (MAYBE_TWICE if note.get("sending") else "") + note["reply"]
@@ -228,10 +237,40 @@ class OwnerTurns:
             emit("messaging.reply_kept", platform=self.platform.value, update_id=note["update_id"], run_id=run_id)
             self._later(path, {**note, "sending": False})
             return
-        path.unlink(missing_ok=True)
         self._due.pop(path.name, None)
+        if note.get("follows") or note.get("follow_up"):
+            self._write(path, note, state="follow" if note.get("follows") else "done", sending=False)
+        else:
+            path.unlink(missing_ok=True)
         emit("messaging.replied" if taken else "messaging.reply_dropped", platform=self.platform.value,
              update_id=note["update_id"], run_id=run_id)
+
+    def _follow(self, path: Path, note: dict[str, Any]) -> None:
+        """What the chat has said since of the work the turn left in the background, each answer as its own note."""
+        from agent_runtime.chat_turn import background_answers
+
+        said, waiting = background_answers(Path(note["home"]), note["admission_id"], mine=self._place(note))
+        for admission_id, words in said:
+            # Named for the answer and the place: two messages whose results came back together get it once.
+            # MUTATION: name it for the message and test_a_background_answer's one answer to two messages comes twice.
+            answer = path.with_name(f"later-{admission_id}-{self._place(note).split(':')[2]}.json")
+            if not answer.exists():
+                self._write(answer, {**note, "state": "reply", "at": time.time_ns(), "reply": words, "follow_up": True,
+                                     "follows": False, "message_id": None})
+                self._wake.set()
+        if waiting and time.time() - note["at"] / 1e9 < FOLLOW_SECONDS:
+            self._due[path.name] = time.monotonic() + FOLLOW_LOOK_SECONDS
+        else:
+            path.unlink(missing_ok=True)
+
+    def _place(self, note: dict[str, Any]) -> str:
+        """What the author id of every message from the note's platform chat and thread starts with."""
+        place = sha256(json.dumps([note["chat_id"], note["thread_id"]]).encode()).hexdigest()[:12]
+        return f"messaging:{self.platform.value}:{place}:"
+
+    def _done(self, path: Path, note: dict[str, Any]) -> None:
+        if time.time() - note["at"] / 1e9 >= FOLLOW_SECONDS:
+            path.unlink(missing_ok=True)
 
 
 def _admissions(home: Path, submission_id: str) -> list[Any]:
@@ -248,13 +287,3 @@ def _turns_before(home: Path, root: str, admission_id: str) -> int:
     with open_persistence_reader(home) as db:
         waiting = [row.admission_id for row in db.admissions.list(session_id=root)]
     return waiting.index(admission_id) if admission_id in waiting else 0
-
-
-def _reply_text(receipt: dict[str, Any]) -> str:
-    """What the platform is sent for an ended turn: its words with secrets masked, else how it ended."""
-    from agent_runtime.chat_turn import redact_persona_chat_text
-
-    result = receipt.get("result")
-    text = redact_persona_chat_text(result.get("final_response") if isinstance(result, dict) else "")
-    ended = "was cut off when Hermes stopped" if receipt["status"] == "unknown" else f"ended {receipt.get('outcome')}"
-    return text if text.strip() else f"(no reply: the turn {ended})"
