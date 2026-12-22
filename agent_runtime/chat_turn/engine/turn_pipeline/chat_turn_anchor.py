@@ -36,11 +36,9 @@ from agent_runtime.chat_turn.engine.persona_chat_events import (
     mission_chat_emit,
     publish_persona_chat_send_refused_event,
 )
-from .chat_request import (
-    _clarify_token_chat,
-)
 from agent_runtime.chats import explicit_root_owner
-from .chat_turn_target import (
+from agent_runtime.chat_turn.engine.clarify_waiting import _clarify_token_chat
+from agent_runtime.chat_turn.engine.chat_turn_target import (
     _session_target,
     bind_turn,
     caller_instance_pin,

@@ -244,13 +244,13 @@ def owner_requests() -> list[OwnerRequest]:
 
     from datetime import datetime, timezone
 
-    from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+    from agent_runtime.chat_turn import ORIGIN_ARG, STATE_QUEUED, STATE_RUNNING
 
     found = []
     for note, request in sorted(_notes(), key=lambda pair: pair[1]["dispatched_at"]):
         status = "started" if request.get("far") else _standing(note["home"], note["submission_id"], request["subject"])[0]
-        found.append(OwnerRequest({send_queue.ORIGIN_ARG: {_KEY: request}}, note["root_session_id"], note["submission_id"],
-                                  send_queue.STATE_RUNNING if status == "started" else send_queue.STATE_QUEUED,
+        found.append(OwnerRequest({ORIGIN_ARG: {_KEY: request}}, note["root_session_id"], note["submission_id"],
+                                  STATE_RUNNING if status == "started" else STATE_QUEUED,
                                   datetime.fromtimestamp(request["dispatched_at"], timezone.utc).isoformat()))
     return found
 
