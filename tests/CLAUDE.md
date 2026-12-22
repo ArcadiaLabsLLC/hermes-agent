@@ -23,3 +23,11 @@ Fork-owned; `tests/AGENTS.md` is upstream's and is not read (owner 2026-10-16). 
   security and timing tests included. Never raise a time limit to hide a slow test, and never call a time-out
   load without timing the file on a quiet box. A hand-back names the seconds of each new or changed test
   file, before and after.
+- **Every test run has a short cutoff** (owner 2026-12-22: "tests need to be run with reasonably short cutoff timers so it's not hanging forever after a lane write code that hangs by accident").
+  The 30 s per test (set in `tests/_downstream/conftest_plugin.py`) and the 300 s per file stay on; never pass a
+  longer `--timeout` or `--file-timeout` for a whole run. Every
+  test command gets a `timeout` of about three times what those files take on a quiet box, not the longest value
+  allowed. A run that prints nothing new for longer than its slowest test needs is looked at, never waited out.
+  A cutoff that fires is a finding: name the test, find what it waits for and fix that; it is never answered by
+  running again with a longer limit. A test or file that truly needs longer (a real session owner's start)
+  declares it on itself, `@pytest.mark.timeout(N)`, with the reason.

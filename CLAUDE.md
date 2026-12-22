@@ -62,7 +62,7 @@ Which tests exist (owner 2026-12-20, carrying Eternia's IMPLEMENTATION_DISCIPLIN
 - **Few test lines.** Breaking cases share one setup, no case another test already covers. A hand-back names,
   per new test file, the consumer use it covers and its line count.
 - **Fast tests.** Every new or changed test is timed and optimised hard before it lands, never by checking less
-  or raising a limit (`tests/CLAUDE.md`).
+  or raising a limit; every run has a short cutoff, so a hang is stopped and named (`tests/CLAUDE.md`).
 
 ## Design rules (owner 2026-12-20)
 
