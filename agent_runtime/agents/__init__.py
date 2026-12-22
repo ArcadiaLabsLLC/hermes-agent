@@ -343,6 +343,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "profile_agent": "agent_runtime.agents.identity.persona_runtime",
     "profile_seats": "agent_runtime.agents.identity.persona_runtime",
     "agent_profile_config": "agent_runtime.agents.identity.agent_store",
+    "fall_back_as_the_install": "agent_runtime.agents.identity.install_fallback",
     "profile_persona_request": "agent_runtime.agents.identity.persona_runtime",
     "profile_personas": "agent_runtime.agents.identity.agent_store",
     "PERSONA_SKILL_SURFACE": "agent_runtime.agents.create.persona_seed_defaults",

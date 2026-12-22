@@ -12,7 +12,7 @@ What this gate walks (a NEGATIVE guarantee — "no rebind without a registered
 control" — so a source walk is the right instrument):
 
 * in every fork production file, an assignment to (or ``setattr`` on) an
-  attribute of a name bound by importing an UPSTREAM module;
+  attribute of a name bound by importing an UPSTREAM module, or of a class in it;
 * in every upstream file, a module-scope ``name = fork_fn(name)  # fork seam``.
 
 Each site must be a key of :data:`CONTROLS`, whose value names the test that
@@ -36,6 +36,10 @@ ROOT = probe.ROOT
 
 #: site -> ``test file::test name`` driving upstream's caller through the rebound object.
 CONTROLS = {
+    "agent_runtime/agents/identity/install_fallback.py::run_config_loaders.GatewayConfigLoadersMixin.<dynamic>": (
+        "tests/agent_runtime/test_owner_turn_providers.py"
+        "::test_the_installs_fallback_answers_when_the_first_model_cannot"
+    ),
     "agent_runtime/chat_turn/engine/local_compression.py::session_mutation_compress.prepare_compress": (
         "tests/agent_runtime/test_authority_turn_local_model.py"
         "::test_a_long_chat_is_compressed_on_the_lent_model_before_a_turn_and_by_hand"
@@ -51,6 +55,15 @@ CONTROLS = {
     "agent_runtime/chats/sessions/owner_chat_moves.py::session_mutations.write_mutation": (
         "tests/agent_runtime/test_owner_chat_moves.py"
         "::test_a_chat_changed_on_the_session_owner_is_told_to_its_accounts_windows"
+    ),
+    "agent_runtime/chat_verbs/session_picks.py::upstream.resolve_model_pick": (
+        "tests/agent_runtime/test_authority_model_picks.py::test_a_saved_local_model_can_be_picked"
+    ),
+    "agent_runtime/chat_verbs/session_picks.py::upstream.prepare_model": (
+        "tests/agent_runtime/test_authority_model_picks.py::test_the_agents_own_endpoint_can_be_picked"
+    ),
+    "agent_runtime/chat_verbs/session_picks.py::upstream.configured_default": (
+        "tests/agent_runtime/test_authority_model_picks.py::test_the_agents_default_is_followed_again"
     ),
     "agent_runtime/chats/sessions/settled_input_text.py::session_ingress_media.release_admission_media": (
         "tests/agent_runtime/test_settled_input_text.py"
@@ -115,13 +128,12 @@ def _fork_rebinds(path: str, upstream: frozenset[str]) -> set[str]:
         if isinstance(node, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
         elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "setattr"
-              and len(node.args) >= 2 and isinstance(node.args[0], ast.Name) and node.args[0].id in modules):
+              and len(node.args) >= 2 and (owner := ast.unparse(node.args[0])).split(".")[0] in modules):
             attr = node.args[1].value if isinstance(node.args[1], ast.Constant) else "<dynamic>"
-            sites.add(f"{path}::{node.args[0].id}.{attr}")
+            sites.add(f"{path}::{owner}.{attr}")
         for target in targets:
-            if (isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name)
-                    and target.value.id in modules):
-                sites.add(f"{path}::{target.value.id}.{target.attr}")
+            if isinstance(target, ast.Attribute) and (owner := ast.unparse(target.value)).split(".")[0] in modules:
+                sites.add(f"{path}::{owner}.{target.attr}")
     return sites
 
 
@@ -141,7 +153,7 @@ def rebind_sites() -> set[str]:
     fork = set(probe.fork_production_files())
     sites: set[str] = set()
     # Candidate fork files: any line that assigns an attribute or calls setattr (the AST then decides).
-    for path in _git_grep(r"^\s*(setattr\(|[A-Za-z_]\w*\.[A-Za-z_]\w*\s*(=|\+=|:))"):
+    for path in _git_grep(r"^\s*(setattr\(|[A-Za-z_]\w*(\.[A-Za-z_]\w*)+\s*(=|\+=|:))"):
         if path in fork:
             sites |= _fork_rebinds(path, upstream)
     for path, lines in _git_grep(r"# *fork seam").items():
