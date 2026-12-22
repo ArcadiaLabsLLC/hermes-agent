@@ -31,7 +31,7 @@ from typing import Any
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
-from agent_runtime.vocabulary import AgentPersona
+from agent_runtime.vocabulary import AgentPersona, hold_file_lock
 from agent_runtime.vocabulary import (
     FALLBACK_DEFAULT_PERMISSION_MODE,
     PERMISSION_MODE_BOUNDED,
@@ -52,11 +52,14 @@ from agent_runtime.vocabulary import (
 )
 from agent_runtime.chat_tools.permission_default import default_permission_mode
 from agent_runtime.chat_tools.tool_names import READ_ONLY_BLOCKS
+from agent_runtime.chat_tools.turn_grant import turn_grant
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, permission_state_for_persona
 
 __layer__ = "stores"
 
 logger = logging.getLogger(__name__)
+
+_WRITE_WAITS_S = 10.0
 
 #: ``permission_source`` for an answer that came from the runtime default rather
 #: than from any stored record. Replaces the old ``persona_role_policy``
@@ -80,6 +83,12 @@ class ChatToolPermission:
 class ChatToolPermissionStore:
     def __init__(self, path=None):
         self.path = path or roots.store_root() / "tool_permissions.json"
+
+    def _writing(self):
+        """One writer at a time: a choice made while a turn spends its own never brings the spent one back."""
+        locks = self.path.parent / "locks"
+        locks.mkdir(parents=True, exist_ok=True)
+        return hold_file_lock(locks / f"{self.path.name}.lock", timeout_seconds=_WRITE_WAITS_S)
 
     def get(self, *, persona_id: str, session_id: str | None) -> ChatToolPermission | None:
         if not session_id:
@@ -152,7 +161,6 @@ class ChatToolPermissionStore:
             expires_at=str(expires_at or ""),
             turns_remaining=turns_remaining if turns_remaining is None else max(0, int(turns_remaining)),
         )
-        raw = self._read()
         payload = {
             "persona_id": record.persona_id,
             "session_id": record.session_id,
@@ -165,18 +173,22 @@ class ChatToolPermissionStore:
             payload["expires_at"] = record.expires_at
         if record.turns_remaining is not None:
             payload["turns_remaining"] = record.turns_remaining
-        raw[_key(persona_id, session_id)] = payload
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        atomic_json_write(self.path, raw, indent=2, sort_keys=True)
-        from agent_runtime.chats import ChatActivity, tell_chat_activity
-
-        # MUTATION: drop this and test_a_chats_permission_change_tells_its_owner_and_moves_its_row hears nothing.
-        tell_chat_activity(session_id, ChatActivity.PERMISSION_CHANGED)
+        with self._writing():
+            raw = self._read()
+            raw[_key(persona_id, session_id)] = payload
+            atomic_json_write(self.path, raw, indent=2, sort_keys=True)
+        _tell(session_id)
         return record
 
     def consume_turn(self, *, persona_id: str, session_id: str | None) -> ChatToolPermission | None:
-        if not session_id:
+        if not session_id or self.get(persona_id=persona_id, session_id=session_id) is None:
             return None
+        with self._writing():
+            spent = self._spend(persona_id, session_id)
+        _tell(session_id)
+        return spent
+
+    def _spend(self, persona_id: str, session_id: str) -> ChatToolPermission | None:
         raw = self._read()
         key = _key(persona_id, session_id)
         item = raw.get(key)
@@ -211,7 +223,6 @@ class ChatToolPermissionStore:
             item["turns_remaining"] = next_turns
         item["updated_at"] = datetime.now(UTC).isoformat().replace("+00:00", "Z")
         raw[key] = item
-        self.path.parent.mkdir(parents=True, exist_ok=True)
         atomic_json_write(self.path, raw, indent=2, sort_keys=True)
         return self.get(persona_id=persona_id, session_id=session_id)
 
@@ -221,6 +232,13 @@ class ChatToolPermissionStore:
         except (FileNotFoundError, json.JSONDecodeError, OSError):
             return {}
         return data if isinstance(data, dict) else {}
+
+
+def _tell(session_id: str) -> None:
+    from agent_runtime.chats import ChatActivity, tell_chat_activity
+
+    # MUTATION: drop this and test_a_chats_permission_change_tells_its_owner_and_moves_its_row hears nothing.
+    tell_chat_activity(session_id, ChatActivity.PERMISSION_CHANGED)
 
 
 def _record_expresses_opinion(record: ChatToolPermission | None) -> bool:
@@ -296,7 +314,8 @@ def permission_options_for_subject(
     one answer.
     """
 
-    record = (store or ChatToolPermissionStore()).get(persona_id=subject, session_id=session_id)
+    held = turn_grant(subject, session_id)  # a running turn's own answer, which its count no longer shows
+    record = held.permission if held else (store or ChatToolPermissionStore()).get(persona_id=subject, session_id=session_id)
     if _record_expresses_opinion(record):
         mode = effective_permission_mode(record.mode)
         source = record.source
@@ -376,8 +395,8 @@ def _permission_expired(record: ChatToolPermission) -> bool:
     raw = record.expires_at.strip()
     try:
         expires_at = datetime.fromisoformat(raw)
-    except ValueError:
-        return False
+    except ValueError:  # a wider right whose end cannot be read has ended; a narrower one holds
+        return not permission_mode_is_restriction(record.mode)
     if expires_at.tzinfo is None:
         expires_at = expires_at.replace(tzinfo=UTC)
     return expires_at <= datetime.now(UTC)

@@ -153,7 +153,7 @@ def set_chat_permission(
     ``ttl_seconds`` stands in for ``expires_at`` when that is blank."""
 
     expires = str(expires_at or "").strip() or None
-    if expires is None and ttl_seconds is not None and ttl_seconds > 0:
+    if expires is None and ttl_seconds is not None:  # 0 has ended, it is not for ever
         expires = (datetime.now(UTC) + timedelta(seconds=ttl_seconds)).isoformat().replace("+00:00", "Z")
     record = ChatToolPermissionStore().set(
         persona_id=subject,

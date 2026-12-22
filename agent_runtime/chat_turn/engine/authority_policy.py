@@ -51,8 +51,8 @@ def authority_turn(turn_runner):
         plain = seen["plain"] = _plain_profile(record, seen)
         # MUTATION: read a plain turn's owner and test_a_plain_profiles_turn_needs_no_session_owner fails on it.
         with (_author_scopes(turn_runner), _attendance(None if plain else turn_runner._approval_owner, submission_id, run),
-              _lends(turn_runner) as lent,
-              contextlib.nullcontext() if plain else _policy(turn_runner, run, record, lent, seen)):
+              _lends(turn_runner) as lent, contextlib.ExitStack() as held,
+              contextlib.nullcontext() if plain else _policy(turn_runner, run, record, lent, seen, held)):
             yield
     except LendUnread as exc:
         seen["notice"] = exc.notice  # the reply's own text names no reason
@@ -129,7 +129,7 @@ def _refuse(seen, code, text):
 
 
 @contextmanager
-def _policy(turn_runner, run, record, lent, seen):
+def _policy(turn_runner, run, record, lent, seen, held):
     """The persona's policy around the turn, composed with this chat's app functions already bound (the lane
     offers their toolset only while the registry holds them)."""
 
@@ -155,10 +155,12 @@ def _policy(turn_runner, run, record, lent, seen):
     # MUTATION: drop this and test_a_chat_nobody_stamped_runs_no_turn_under_the_launcher reaches the model.
     if launcher_spawned(os.environ) and (chat is None or chat.unstamped):
         _refuse(seen, "chat_without_owner", "This chat records no agent or account, so its turn is refused.")
+    root = str(chat.root["id"]) if chat is not None else ctx.session_id
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
     runner, request, invocation = _policy_from_persona(
-        ctx, run, chat.instance_id if chat is not None else None, _turn_account(store, ctx.session_id, run),
+        ctx, run, root, chat.instance_id if chat is not None else None, _turn_account(store, ctx.session_id, run),
         _folder_is_chosen(store, chat))
+    held.enter_context(invocation)
     _validate_workdir(request.workdir)
     binding = _binding_for_profile(request.profile)
     if binding.readiness != "ready":
@@ -167,7 +169,6 @@ def _policy(turn_runner, run, record, lent, seen):
     typed, composed = ctx.message, request.user_message
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
     with _counted_agent_run(), operator_turn_scopes.scopes(turn, "converse") as scope:
-        scope.enter_context(invocation)
         _refuse_without_the_harness_guard(ProfileRunnerError)
         turn.tail += lent_text(*lent, ctx.session_id)
         turn.mcp_scope = scope
@@ -175,6 +176,7 @@ def _policy(turn_runner, run, record, lent, seen):
         scope.enter_context(_local_model(turn_runner, request, seen))
         turn.prepare(turn.ledger)
         blocked = _blocked_tool_names_for_run(request)
+        _leave_an_agent_built_with_other_tools(turn_runner, blocked)
         turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
         if turn.toolsets is not None and "bot_room" in (ctx.enabled_toolsets or ()):
             turn.toolsets = [*turn.toolsets, "bot_room"]  # a hosted room member keeps the room's own tools
@@ -194,11 +196,23 @@ def _policy(turn_runner, run, record, lent, seen):
 
         def with_policy(agent, *args):
             with (_door(turn, agent, ctx), _run_folder(ctx.session_key, request.workdir, lent=bool(run.get("workdir"))),
-                  suggestion_after(agent, chat.root["id"] if chat else ctx.session_id, own_message(ctx))):
+                  suggestion_after(agent, root, own_message(ctx))):
                 return run_conversation(agent, *args)
 
         with _swapped(turn_runner, "_run_conversation_with_approval", with_policy):
             yield
+
+
+def _leave_an_agent_built_with_other_tools(turn_runner, blocked):
+    """A chat's kept agent was built without the tools blocked then, which upstream's cache key does not name: when the
+    chat's permission has changed since, the turn builds another."""
+
+    runner, key = turn_runner._runner, turn_runner._ctx.session_key
+    entry = runner._agent_cache.get(key)
+    kept = getattr(entry[0] if isinstance(entry, tuple) else entry, "_eternia_blocked", None)
+    # MUTATION: drop this and test_a_narrower_choice_holds_every_turn's chat stays without its tools.
+    if kept is not None and kept != frozenset(blocked):
+        runner._evict_cached_agent(key)
 
 
 @contextmanager
@@ -467,6 +481,7 @@ def _policy_agent(turn, blocked, seen, **kwargs):
         kwargs["chat_lane_defer_tools"] = list(request.chat_lane_defer_tools)
     agent = build_agent(turn.runner._agent_factory, **kwargs)
     refuse_an_unshipped_transport(agent)
+    agent._eternia_blocked = frozenset(blocked)
     return agent
 
 
@@ -598,7 +613,7 @@ def _folder_is_chosen(store, chat):
     return "cwd" in launch and launch.get("cwd_explicit") is not False and not chat.settled
 
 
-def _shown_origin(ctx, account):
+def _shown_origin(ctx, root, account):
     """Where what the turn makes in Eternia belongs: under the reply to this message, for the account its tools act
     for; None without one. The message is named by its submission id, which its viewers know it by."""
     from agent_runtime.agents import install_id
@@ -607,15 +622,16 @@ def _shown_origin(ctx, account):
 
     sent = str((ctx.persist_user_display_metadata or {}).get("submission_id") or "")
     # MUTATION: answer None and test_what_an_app_function_is_told's widget has no place under its reply.
-    return operator_origin(install_id(), account[0], ctx.session_id, safe_assignment_token(sent), sent) if account else None
+    return operator_origin(install_id(), account[0], root, safe_assignment_token(sent), sent) if account else None
 
 
-def _policy_from_persona(ctx, run, instance_id, account, folder_is_chosen):
+def _policy_from_persona(ctx, run, root, instance_id, account, folder_is_chosen):
     """``(runner, request, invocation)`` for the persona whose profile this turn runs in, composed by its chat lane,
     with what a lent run lent it."""
     from hermes_constants import get_hermes_home, get_process_hermes_home
 
     from agent_runtime.agents import profile_persona_request
+    from agent_runtime.chat_turn.engine.authority_turn_facts import own_message
     from agent_runtime.chat_turn.engine.mission_chat_workdir import MissionChatWorkdir
     from agent_runtime.runtime_config import load_agent_runtime_config
 
@@ -626,9 +642,10 @@ def _policy_from_persona(ctx, run, instance_id, account, folder_is_chosen):
         model = {"provider": install.default_provider, "default": install.default_model}
     runner, request, invocation = profile_persona_request(
         get_hermes_home(), ctx.message, default_provider=model.get("provider"), default_model=model.get("default"),
-        session_id=sid, root_chat_session_id=sid, client_message_id=str(ctx.inbound_message_id or ""),
+        session_id=sid, permission_session_id=root, root_chat_session_id=root, client_message_id=str(ctx.inbound_message_id or ""),
         turn_id=str(ctx.inbound_message_id or ""), persona_instance_id=instance_id, turn_account=account,
-        operator_origin=_shown_origin(ctx, account),
+        by_a_person=own_message(ctx) is not None,
+        operator_origin=_shown_origin(ctx, root, account),
         workdir=MissionChatWorkdir() if folder_is_chosen or run.get("workdir") else None,
         max_wall_seconds=run.get("max_wall_seconds"), preloaded_skill_prompt=run.get("skill_prompt"))
     if run.get("workdir"):

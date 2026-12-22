@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any, Callable
 
@@ -24,7 +25,7 @@ from agent_runtime.agents.identity.progress import ChatProgressSink
 from agent_runtime.agents.identity.mission_chat_turn_inputs import MissionChatLane, MissionChatPrompt, MissionChatTurn
 from agent_runtime.chat_turn import with_surface_prompt_note
 from agent_runtime.chat_turn import with_interruption_note
-from agent_runtime.chat_tools import ChatToolPermissionStore
+from agent_runtime.chat_tools import turn_permission_scope
 
 __layer__ = "lanes"
 
@@ -118,9 +119,9 @@ class GPTPersonaRuntime:
         """
 
         turn = MissionChatTurn(persona=persona, message=message, **turn_fields)
-        lane = self._set_up_lane(turn)
-        prompt = _assemble_prompt(turn)
-        result = self._execute(turn, lane, prompt)
+        with turn_permission_scope(persona, turn.perm_session_id or "", by_a_person=True):
+            lane = self._set_up_lane(turn)
+            result = self._execute(turn, lane, _assemble_prompt(turn))
         return _settle_mission_chat_turn(result, turn, lane)
 
     def _set_up_lane(self, turn: MissionChatTurn) -> MissionChatLane:
@@ -192,12 +193,14 @@ def _invocation(turn: MissionChatTurn, lane: MissionChatLane) -> Any:
 
 
 def profile_persona_request(home: Path, message: str, *, default_provider: str | None, default_model: str | None,
-                            max_wall_seconds: float | None = None,
+                            max_wall_seconds: float | None = None, by_a_person: bool = False,
                             **turn_fields) -> tuple[ProfileAgentRunner, AgentRunRequest, Any] | None:
     """``(runner, request, invocation)`` the chat lane composes for the persona whose profile home is ``home``, for a
     turn another engine runs (the session authority's policy door, ``agent_runtime.chat_turn``), in
     ``workdir`` or, with none given, where the persona's chats work: the same lane, prompt, refusals and the persona's own wall, API-call and
-    token budgets. ``invocation`` names the turn to the app functions it calls. None when no persona owns ``home``; two personas on one profile is no single policy, refused."""
+    token budgets. ``invocation``, entered already and closed by the caller, names the turn to the app functions it calls
+    and holds the chat's permission for it, spent when one given for a number of replies was used (``by_a_person``: a
+    person sent the turn). None when no persona owns ``home``; two personas on one profile is no single policy, refused."""
 
     from agent_runtime.agents.identity.agent_store import profile_personas
 
@@ -212,8 +215,12 @@ def profile_persona_request(home: Path, message: str, *, default_provider: str |
     turn = MissionChatTurn(
         persona=persona, message=message, max_api_calls=persona.max_api_calls, max_total_tokens=persona.max_total_tokens,
         max_wall_seconds=persona.max_wall_seconds if max_wall_seconds is None else max_wall_seconds, **turn_fields)
-    lane = runtime._set_up_lane(turn)
-    return runtime._runner, runtime._request(turn, lane, _assemble_prompt(turn)), _invocation(turn, lane)
+    with ExitStack() as held:
+        held.enter_context(turn_permission_scope(persona, turn.perm_session_id or "", by_a_person=by_a_person))
+        lane = runtime._set_up_lane(turn)
+        request = runtime._request(turn, lane, _assemble_prompt(turn))
+        held.enter_context(_invocation(turn, lane))
+        return runtime._runner, request, held.pop_all()
 
 
 def profile_agent(home: Path, instance_id: object, *, retired: bool = False) -> tuple[str, str] | None:
@@ -389,12 +396,10 @@ def _prompt_fields(turn: MissionChatTurn, lane: MissionChatLane, prompt: Mission
 
 
 def _settle_mission_chat_turn(result, turn: MissionChatTurn, lane: MissionChatLane) -> AgentRunResult:
-    """A finished mission-chat turn's settlement: its reasoning usage traced, its one-turn permission consumed,
-    and its clarify request and workdir receipt on ``result.raw``."""
+    """A finished mission-chat turn's settlement: its reasoning usage traced, and its clarify request and workdir receipt on ``result.raw``."""
 
     if lane.trace_sink is not None:
         lane.trace_sink.record_reasoning_usage(getattr(result, "reasoning_window", None))
-    ChatToolPermissionStore().consume_turn(persona_id=turn.persona.id, session_id=turn.perm_session_id)
     if lane.clarify_capture.requested and isinstance(result.raw, dict):
         result.raw["clarify_request"] = lane.clarify_capture.request
     if isinstance(result.raw, dict):

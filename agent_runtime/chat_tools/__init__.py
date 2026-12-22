@@ -50,6 +50,8 @@ The agent's terminal
 - ``foreground_watch``: the read-only registry of the terminal tool's running foreground commands.
 
 Tool permissions and approvals
+- ``turn_permission``: the chat permission that counts turns, spent around one turn.
+- ``turn_grant``: what the running turn holds of such a permission, and what a helper that outlives the turn has left.
 - ``tool_blocks``: a run's blocked tools, bound per session and enforced at construction, on the wire and at the call.
 - ``tool_permissions``: a chat's permission mode, the tools each mode blocks, and the per-chat store.
 - ``permission_default``: the runtime-wide default chat permission mode, the one reader of its root-config knob.
@@ -231,6 +233,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "TOOLSET_APPROVAL_MODES": "agent_runtime.chat_tools.bundled_toolsets:APPROVAL_MODES",
     "ToolVisibilityOptions": "agent_runtime.chat_tools.tool_visibility",
     "turn_defer_tools": "agent_runtime.chat_tools.chat_lane_defer",
+    "turn_permission_scope": "agent_runtime.chat_tools.turn_permission",
     "turn_tool_context_for_persona": "agent_runtime.chat_tools.tool_visibility",
     "undeclared_registered_toolsets": "agent_runtime.chat_tools.toolset_census",
     "unresolved_message": "agent_runtime.chat_tools.self_repo_guard_vars",

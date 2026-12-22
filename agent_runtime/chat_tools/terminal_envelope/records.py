@@ -11,12 +11,13 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Iterator
 
 from agent_runtime.vocabulary import permission_mode_is_unbounded
 
 from agent_runtime.chat_tools.terminal_envelope.classes import GOVERNED_LANES, LANE_MISSION_CHAT
+from agent_runtime.chat_tools.turn_grant import ended_grant
 
 __layer__ = "models"
 
@@ -73,7 +74,8 @@ def terminal_envelope_scope(scope: TerminalEnvelopeScope | None) -> Iterator[Non
 
 
 def current_terminal_envelope_scope() -> TerminalEnvelopeScope | None:
-    return _ENVELOPE_SCOPE.get()
+    scope, ended = _ENVELOPE_SCOPE.get(), ended_grant()
+    return replace(scope, permission_mode=ended.mode_after) if scope is not None and ended else scope
 
 
 # ── typed outcomes ──────────────────────────────────────────────────────────

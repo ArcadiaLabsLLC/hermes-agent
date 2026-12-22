@@ -29,6 +29,7 @@ from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from typing import Any, Iterable, Iterator
 
+from agent_runtime.chat_tools.turn_grant import ended_grant
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "policy"
@@ -121,7 +122,8 @@ def bound_tool_block(names: Iterable[Any] | None, *, session_ids: Iterable[Any] 
 def blocked_tools_for(session_id: Any = None) -> frozenset[str]:
     """The block bound for ``session_id``, else the current run's, else nothing."""
 
-    return RUN_TOOL_BLOCKS.blocked_for(session_id)
+    ended = ended_grant()  # a helper that outlived the turn its wider right was for
+    return RUN_TOOL_BLOCKS.blocked_for(session_id) | (ended.block_after if ended else frozenset())
 
 
 def tool_definition_name(entry: Any) -> str:

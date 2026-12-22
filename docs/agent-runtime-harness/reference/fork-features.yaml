@@ -1031,6 +1031,8 @@ features:
           - harness persona permission *
         paths:
           - agent_runtime/chat_tools/tool_permissions.py
+          - agent_runtime/chat_tools/turn_permission.py
+          - agent_runtime/chat_tools/turn_grant.py
           - agent_runtime/chat_tools/permission_default.py
           - agent_runtime/chat_tools/permission_operations.py
           - agent_runtime/chat_tools/tool_blocks.py
