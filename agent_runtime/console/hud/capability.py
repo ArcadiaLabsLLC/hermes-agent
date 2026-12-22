@@ -1,6 +1,6 @@
 """The agent-visible lines of this lane's capability account: what the cost policy DROPPED, what the envelope REFUSES.
 
-``chat_tools.capability_account`` assembles the account; ``with_tool_surface`` joins the turn's settled tool
+``chat_tools.capability_block`` assembles the account; ``with_tool_surface`` joins the turn's settled tool
 surface to it and ``render_capability_block`` writes the volatile tail's lines.
 """
 

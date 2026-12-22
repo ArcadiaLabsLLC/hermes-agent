@@ -1479,6 +1479,7 @@ sorts:
       - agent_runtime/chat_tools/bash_resolution_memo.py
       - agent_runtime/chat_tools/bundled_toolsets.py
       - agent_runtime/chat_tools/capability_account.py
+      - agent_runtime/chat_tools/capability_block.py
       - agent_runtime/chat_tools/chat_lane_bundle.py
       - agent_runtime/chat_tools/chat_lane_defer.py
       - agent_runtime/chat_tools/chat_lane_scope.py

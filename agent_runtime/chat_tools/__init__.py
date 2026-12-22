@@ -6,6 +6,7 @@ import only the names in ``__all__``; the modules here import one another, never
 Which tools ride a turn
 - ``chat_lane_scope``: which toolsets a chat turn enables, which tools it blocks, and its MCP admission line.
 - ``chat_lane_bundle``: one chat-lane visibility resolve per turn, reused across turns by identity.
+- ``capability_block``: what a lane's capability account says, assembled from facts already resolved.
 - ``capability_account``: one persona's capability account, from its permission posture, chat-lane drops and envelope view.
 - ``chat_lane_toolsets``: the toolset cost policy, which toolsets a conversational lane may ship.
 - ``chat_lane_tool_form``: the one owner of a persona chat actor's ``tools``.
@@ -216,7 +217,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "render_terminal_envelope_explanation": "agent_runtime.chat_tools.terminal_envelope_explain",
     "reprune_turn_agent": "agent_runtime.chat_tools.tool_blocks",
     "reset_launcher_link": "agent_runtime.chat_tools.app_functions.launcher_app_functions",
-    "resolve_capability_block": "agent_runtime.chat_tools.capability_account",
+    "resolve_capability_block": "agent_runtime.chat_tools.capability_block",
     "resolve_chat_lane_bundle": "agent_runtime.chat_tools.chat_lane_bundle:chat_lane_bundle",
     "resolve_tool_visibility": "agent_runtime.chat_tools.tool_visibility",
     "RUN_TOOL_BLOCKS": "agent_runtime.chat_tools.tool_blocks",
@@ -230,7 +231,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "shell_path_operand": "agent_runtime.chat_tools.path_identity",
     "ShellVars": "agent_runtime.chat_tools.self_repo_guard_vars",
     "shipped": "agent_runtime.chat_tools.loop_tool_lifecycles",
-    "surface_buckets": "agent_runtime.chat_tools.capability_account",
+    "surface_buckets": "agent_runtime.chat_tools.capability_block",
     "surface_gateway_session": "agent_runtime.chat_tools.approval_surface_policy",
     "surface_mode": "agent_runtime.chat_tools.approval_surface_policy",
     "terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope.records",
