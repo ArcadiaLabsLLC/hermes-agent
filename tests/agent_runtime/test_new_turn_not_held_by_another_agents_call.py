@@ -27,18 +27,14 @@ from __future__ import annotations
 
 import os
 import threading
+from concurrent.futures import Future
 from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
-from agent_runtime.chat_turn import mission_chat_turn_record
-from agent_runtime.chat_turn import TERMINAL_TURN_STATES
 from agent_runtime.chat_turn import ProfileRunnerError
 from agent_runtime.chat_turn.engine.profile_runner.workdir import _posix_process_home
-from tests.agent_runtime.held_model_turn import OWNER, HeldModel, Running, operator_turn
-from tests.agent_runtime.test_serve_rpc_open_chat import _call
-from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
+from tests.agent_runtime.placed_agent import OWNER, PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 pytestmark = [pytest.mark.timeout(180), pytest.mark.skipif(os.name == "nt", reason="HOME is not written on Windows")]
 HELD = "HOLD-THIS-ONE: write me a long essay."
@@ -46,16 +42,11 @@ _WAIT = 20.0
 
 
 @pytest.fixture
-def chat_head(monkeypatch, isolate_agent_runtime_root):
+def model(monkeypatch, isolate_agent_runtime_root):
     from hermes_constants import get_hermes_home
+    from tests.agent_runtime.held_model_turn import HeldModel
 
     monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
-
-
-@pytest.fixture
-def model(chat_head):
-    from hermes_constants import get_hermes_home
-
     held = HeldModel()
     held.hold_if = lambda body: any(HELD in str(m.get("content")) for m in body["messages"])
     held.configure(get_hermes_home())
@@ -64,11 +55,17 @@ def model(chat_head):
 
 
 def _chat(instance: str, key: str, persona: str = PERSONA) -> str:
+    from tests.agent_runtime.test_serve_rpc_open_chat import _call
+
     return _call(dict(persona_id=persona, persona_instance_id=instance, new_session=True,
                       idempotency_key=key, client_scope=OWNER))["result"]["session_id"]
 
 
-def test_agent_b_is_built_and_answers_while_agent_a_waits_on_its_model_call(placed_agent, model):
+def test_agent_b_is_built_and_answers_while_agent_a_waits_on_its_model_call(placed_agent, model):  # noqa: F811
+    from agent_runtime.chat_turn import TERMINAL_TURN_STATES, mission_chat_turn_record
+    from agent_runtime.serve import serve_rpc
+    from tests.agent_runtime.held_model_turn import operator_turn
+
     a = placed_agent["persona_instance_id"]
     second = serve_rpc.handle_request(dict(jsonrpc="2.0", id="seed-2", method="runtime.agent.create", params=dict(
         persona_id=PERSONA, workspace_id=WORKSPACE, position=[3.0, 2.0], idempotency_key="second-agent",
@@ -110,11 +107,25 @@ def _profile(tmp_path, name: str, *, with_home: bool, empty_home: bool = False) 
     return SimpleNamespace(profile_home=root)
 
 
+def _on_a_thread(call) -> Future:
+    """``call()`` on a daemon thread: one that waits for ever is a red here, and does not hold the process."""
+    done: Future = Future()
+
+    def _run():
+        try:
+            done.set_result(call())
+        except BaseException as exc:  # the test reads it
+            done.set_exception(exc)
+
+    threading.Thread(target=_run, daemon=True).start()
+    return done
+
+
 class _Inside:
     """A run parked inside the gate on its own thread until ``leave``; ``home`` is the HOME it saw."""
 
     def __init__(self, binding, order: list | None = None, name: str = "") -> None:
-        self.entered, self.leave, self.home = threading.Event(), threading.Event(), None
+        self.entered, self.leave, self.home, self.leaving = threading.Event(), threading.Event(), None, False
 
         def _run():
             with _posix_process_home(binding):
@@ -123,12 +134,13 @@ class _Inside:
                     order.append(name)
                 self.entered.set()
                 self.leave.wait(_WAIT * 4)  # longer than any wait below: a run let in late is a red, not a pass
+                self.leaving = True
 
-        self.run = Running(_run)
+        self.run = _on_a_thread(_run)
 
     def out(self) -> None:
         self.leave.set()
-        self.run.join(_WAIT)
+        self.run.result(_WAIT)
 
 
 def test_runs_that_write_no_home_stand_inside_together_and_home_is_left_alone(tmp_path, monkeypatch):
@@ -192,7 +204,7 @@ def test_a_nested_run_with_its_own_home_gets_home_to_itself_and_puts_the_outer_o
         with _posix_process_home(_profile(tmp_path, "outer", with_home=False)):
             assert second_in.wait(_WAIT)
             with _posix_process_home(inner_home):
-                seen["beside_was_out"] = not beside.run.thread.is_alive()
+                seen["beside_was_out"] = beside.leaving
                 seen["inner"] = os.environ.get("HOME")
             seen["outer_again"] = os.environ.get("HOME")
 
@@ -207,13 +219,13 @@ def test_a_nested_run_with_its_own_home_gets_home_to_itself_and_puts_the_outer_o
             except ProfileRunnerError:
                 refused.set()
 
-    nested = Running(_nested)
-    second = Running(_second_nested)
+    nested = _on_a_thread(_nested)
+    second = _on_a_thread(_second_nested)
     assert refused.wait(_WAIT), "two nested runs asking for HOME at once must not wait on each other for ever"
-    second.join(_WAIT)
+    second.result(_WAIT)
     assert "inner" not in seen, "the nested run wrote its HOME while another run was still inside"
     beside.out()
-    nested.join(_WAIT)
+    nested.result(_WAIT)
     assert seen == {"beside_was_out": True, "inner": str(inner_home.profile_home / "home"),
                     "outer_again": "/the/process/home"}
     assert os.environ["HOME"] == "/the/process/home"

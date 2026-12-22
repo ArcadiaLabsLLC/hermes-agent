@@ -24,7 +24,6 @@ from agent_runtime.running_work import (
     parse_harness_delivery_marker,
     parse_relay_sender_marker,
 )
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 from tests._downstream.split_package_source import patch_where_bound
 
 
@@ -140,6 +139,8 @@ def test_every_other_provenance_is_left_alone():
 
 
 def _marker_for(requested_by):
+    """What the old engine writes on the row; every test that asks goes with it."""
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 
     class _Store:
         def list_all(self):
