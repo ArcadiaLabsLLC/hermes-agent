@@ -196,12 +196,12 @@ def test_a_shared_chat_goes_on_updating_the_workspace(two_nekos, team):  # noqa:
     assert [line["content"] for line in _lines(folder)] == ["first", "done", "second", "the second reply"]
 
 
-def test_a_chat_replying_on_the_session_owner_is_neither_moved_nor_rewritten(two_nekos, monkeypatch):
+def test_a_chat_replying_on_the_session_owner_is_not_changed_under_its_reply(two_nekos, monkeypatch):
     from types import SimpleNamespace
 
     from agent_runtime.chat_undo.operator_history import require_history_idle
     from agent_runtime.chat_verbs.operator_session_models import _require_idle
-    from agent_runtime.chats import OperatorConversationRefused
+    from agent_runtime.chats import OperatorConversationRefused, PersonaChatBusyError
     from agent_runtime.chats.sessions.open_chat import _move_off_a_busy_holder
 
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
@@ -212,6 +212,15 @@ def test_a_chat_replying_on_the_session_owner_is_neither_moved_nor_rewritten(two
     def named(session_id):
         chat.append(session_id)
         _name_the_chats_agent(authority, session_id, holder.id)
+
+    def move():
+        from contextlib import closing
+
+        from agent_runtime.chats import move_chat
+        from tests._downstream.state_db_scope import open_test_store
+
+        with closing(open_test_store(db_path=authority.home / "state.db")) as db:
+            return move_chat(session_db=db, session_id=chat[0], to_instance_id="personainst_neko_two").instance.id
 
     def guards():
         return (lambda: require_history_idle({"session_id": chat[0], "persona_id": "neko", "persona_instance_id": holder.id}),
@@ -228,6 +237,44 @@ def test_a_chat_replying_on_the_session_owner_is_neither_moved_nor_rewritten(two
     for guard in guards():
         with pytest.raises(OperatorConversationRefused, match="conversation_busy"):
             guard()
+    with pytest.raises(PersonaChatBusyError):
+        move()
     turn.join(60)
     for guard in guards():
         guard()
+    assert move() == "personainst_neko_two"
+
+
+def test_what_the_old_engine_left_open_holds_nothing_on_the_session_owner(two_nekos, monkeypatch):
+    """A turn it died in and a question it asked: only the chat's next turn of that engine closed either, and none comes
+    any more."""
+    from agent_runtime.chat_turn.engine.mission_chat_turns.journal import persist_mission_chat_turn
+    from agent_runtime.chat_undo.operator_history import require_history_idle
+    from agent_runtime.chat_verbs.operator_session_models import _require_idle
+    from agent_runtime.chats import OperatorConversationRefused
+
+    _authority, _model, store = two_nekos
+    agent, chat = store.get("personainst_neko_one"), "persona_chat_personainst_neko_one_0123456789ab"
+    record = dict(turn_id="t1", elements=[], write_ahead=True)
+    names = {"persona_instance_id": agent.id, "persona_id": "neko"}
+    persist_mission_chat_turn(session_id=f"{chat}cd", client_message_id="died", state="executing", metadata=names, **record)
+    persist_mission_chat_turn(session_id=chat, client_message_id="asked", state="executing", metadata=names, **record)
+    persist_mission_chat_turn(session_id=chat, client_message_id="asked", turn_id="t1", elements=[], state="projected",
+                              metadata={**names, "auxiliary_result": {"clarify": {"question": "Which?", "choices": []}}})
+
+    def held():
+        yield store.turn_in_flight(agent)
+        yield agent.id in store.agents_in_turn([agent])
+        for guard in (lambda: _require_idle(chat), lambda: require_history_idle(
+                {"session_id": chat, "persona_id": "neko", "persona_instance_id": agent.id})):
+            try:
+                guard()
+                yield False
+            except OperatorConversationRefused as refused:
+                yield refused.reason == "conversation_busy"
+
+    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS", raising=False)
+    assert list(held()) == [True] * 4
+    monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    assert list(held()) == [False] * 4

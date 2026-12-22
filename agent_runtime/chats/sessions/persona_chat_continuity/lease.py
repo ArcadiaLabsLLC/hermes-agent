@@ -209,6 +209,20 @@ def persona_chat_root_lease(
         _release(fd, root, owner_path, acquired=acquired)
 
 
+@contextmanager
+def chat_at_rest(root_session_id: str, *, owner_id: str | None, observer_kind: str) -> Iterator[None]:
+    """Hold the chat for a change no turn may meet (its archive, delete or move), or :class:`PersonaChatBusyError`.
+    A turn on the session owner takes no lease here, so the owner is asked as well."""
+
+    from agent_runtime.store import owner_runs_chat
+
+    with persona_chat_root_lease(root_session_id, owner_id=owner_id, observer_kind=observer_kind):
+        # MUTATION: skip the owner and a chat is archived, deleted or moved under its running reply.
+        if owner_runs_chat(root_session_id):
+            raise PersonaChatBusyError(root_session_id)
+        yield
+
+
 def chat_root_lease_holder(root_session_id: str, *, probe_owner: str) -> dict[str, Any] | None:
     """Who holds the root's lease right now: ``None`` when no turn does, else its owner record.
 

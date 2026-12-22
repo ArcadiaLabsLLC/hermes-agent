@@ -12,17 +12,13 @@ from typing import Any
 from agent_runtime.chats import chat_session_db
 from agent_runtime.chats import requested_chat_model_override
 from agent_runtime.install_roots import roots
-from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.chats import require_session_owner
 from agent_runtime.providers import credential_pool_snapshot
-from agent_runtime.chat_turn import mission_chat_turn_records
-from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
+from agent_runtime.chat_turn import chat_may_be_busy
 from agent_runtime.chats import OperatorConversationRefused, operator_session_writer
 from agent_runtime.chat_views import inspection_persona, inspect_operator_settings, operator_session_read
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chat_turn import waiting_clarify_ticket
-from agent_runtime.store import owner_runs_chat
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats import chat_model_override_from_config, persist_chat_model_override, chat_session_model_config, log_model_selection
 from agent_runtime.agents import persona_profile_context
@@ -290,10 +286,7 @@ def operator_selected_model_facts(params: dict) -> dict:
 
 
 def _require_idle(session_id: str) -> None:
-    protected = INFLIGHT_TURN_STATES
-    if (any(turn["state"] in protected for turn in mission_chat_turn_records(session_id=session_id))
-            or unsettled_chat_receipts(session_id)
-            or waiting_clarify_ticket(session_id) or owner_runs_chat(session_id)):
+    if chat_may_be_busy(session_id):
         raise OperatorConversationRefused("conversation_busy")
 
 

@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import threading
+import time
 import types
 from pathlib import Path
 
@@ -100,9 +101,16 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
         assert [row.content for row in store.messages.read_transcript(grown)] == ["written later"]
 
     authority.identity = {"provider": "local", "user_id": host_owner_subject()}  # this computer's own Eternia
-    model.script = [{"text": "the lighthouse"}]
-    assert authority.turn("what was it?", session_id=chat).outcome == "completed"
-    assert "remember the lighthouse" in str(model.requests[-1]["messages"])
+    model.script, asked = [{"text": "the lighthouse", "sleep": 4}], len(model.requests)
+    turn = threading.Thread(target=lambda: answers.append(authority.turn("what was it?", session_id=chat).outcome))
+    turn.start()
+    while len(model.requests) == asked and turn.is_alive():
+        time.sleep(0.02)
+    # MUTATION: leave the owner out of chat_at_rest and the chat goes while its agent still writes the reply.
+    for verb in ("archive", "delete"):
+        assert _reason(_call(f"runtime.persona.chat.{verb}", session_id=chat, client_scope=MINE)) == "chat_busy"
+    turn.join(60)
+    assert answers == ["completed"] * 2 and "remember the lighthouse" in str(model.requests[-1]["messages"])
     assert _call("runtime.chat.goal.status", session_id=chat, client_scope=MINE)["result"]["goal"]["goal"] == "ship it"
     for session_id in (chat, retired):
         assert "result" in _call("runtime.persona.chat.get", session_id=session_id, client_scope=MINE)

@@ -58,6 +58,7 @@ budgets it, and pushes when it settles. Its modules:
 - ``gateway/``: The turn engine's native-gateway modules, out of upstream's ``tui_gateway/``.
 - ``local_compression``: Compressing a chat on a saved local model outside its turn (the gateway's pass before a turn,
   ``/compress``), on the model borrowed from the serve.
+- ``chat_busy``: Whether a chat may have a turn in it: what a change to the chat asks first.
 - ``lost_automation``: An automated message lost with its chat's owner ends without asking a person, wherever an owner
   starts.
 - ``live_turns``: Live chat turns in THIS process: who is executing, what tool call is in flight, and the turn's

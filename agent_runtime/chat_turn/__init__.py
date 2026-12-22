@@ -126,6 +126,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_turn": "agent_runtime.chat_turn.engine.chat_turn",
     "CHAT_TURN_METHODS": "agent_runtime.chat_turn.engine.chat_verb_names",
     "chat_turn_settles": "agent_runtime.chat_turn.engine.chat_turn_settles",
+    "chat_may_be_busy": "agent_runtime.chat_turn.engine.chat_busy",
     "chat_turns_accepted": "agent_runtime.chat_turn.engine.turn_activity",
     "chat_turns_admitted": "agent_runtime.chat_turn.engine.turn_activity",
     "ChatErrorKind": "agent_runtime.chat_turn.engine.mission_chat_outcome",

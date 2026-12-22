@@ -15,16 +15,13 @@ import uuid
 from agent_runtime.chats import chat_session_db
 from agent_runtime.chats import history_controls
 from agent_runtime.chats import resume_tip
-from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.chats import require_session_owner
 from agent_runtime.chats import STANDING_RULE_CONFIG_KEY
 from agent_runtime.vocabulary import HarnessLockUnavailable
-from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock, owner_runs_chat
+from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock
 from agent_runtime.chats import OperatorConversationRefused, inspection_identity, operator_session_read
-from agent_runtime.chat_turn import waiting_clarify_ticket
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
-from agent_runtime.chat_turn import mission_chat_turn_records
-from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
+from agent_runtime.chat_turn import chat_may_be_busy
 from agent_runtime.chats import require_not_cancelled
 
 __layer__ = "lanes"
@@ -57,10 +54,7 @@ def require_history_idle(params):
     pending = pending_history_operation(session)
     if pending is not None and pending != params.get("operation_id"):
         raise OperatorConversationRefused("history_recovery_required")
-    protected = INFLIGHT_TURN_STATES
-    if (any(turn["state"] in protected for turn in mission_chat_turn_records(session_id=session))
-            or unsettled_chat_receipts(set(_scopes(params)), peer_prefix=PEER_REQUESTED_BY_PREFIX)
-            or waiting_clarify_ticket(session) or owner_runs_chat(session)):
+    if chat_may_be_busy(session, scopes=_scopes(params), peer_prefix=PEER_REQUESTED_BY_PREFIX):
         raise OperatorConversationRefused("conversation_busy")
 
 

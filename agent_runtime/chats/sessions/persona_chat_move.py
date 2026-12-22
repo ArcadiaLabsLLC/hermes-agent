@@ -172,7 +172,7 @@ def move_chat(
     """
 
     from agent_runtime.chat_turn import ChatErrorKind
-    from agent_runtime.chats.sessions.persona_chat_continuity import persona_chat_root_lease
+    from agent_runtime.chats.sessions.persona_chat_continuity import chat_at_rest
 
     store = store or PersonaInstanceStore()
     session = safe_assignment_text(session_id, limit=200)
@@ -213,7 +213,7 @@ def move_chat(
         return ChatMoved(instance=bound, moved_from=None)
 
     with _move_locks(store, holder_id, target, staffing_held=staffing_held), \
-            persona_chat_root_lease(session, owner_id=requested_by, observer_kind="move"):
+            chat_at_rest(session, owner_id=requested_by, observer_kind="move"):
         config = chat_session_model_config(session_db, session)
         moves = list(config.get(_MOVES_CONFIG_KEY) or []) if isinstance(config.get(_MOVES_CONFIG_KEY), list) else []
         moves.append({"from": holder_id, "to": target.id, "at": now().isoformat()})

@@ -22,7 +22,7 @@ from agent_runtime.chats import resolve_conversation_chat_scope
 from agent_runtime.chats import announce_chat_deleted
 from agent_runtime.chats import with_chat_session_writer_owner
 from agent_runtime.chats import ConversationOwnerError, require_session_owner
-from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
+from agent_runtime.chats import PersonaChatBusyError, chat_at_rest
 from agent_runtime.chats import persona_chat_runtime_registry
 from agent_runtime.chats import PersonaChatPersistenceError, default_persona_session_db, persona_session_db_for
 from agent_runtime.chats import persona_chat_bound_owner, persona_chat_session_owner
@@ -151,7 +151,7 @@ def delete_chat(ask: DeleteChatAsk) -> VerbAnswer:
                          "error": "chat root is not owned by the requested persona instance", "session_id": session_id,
                          "persona_instance_id": requested_instance or None})
     try:
-        with persona_chat_root_lease(session_id, owner_id=safe_assignment_token(ask.requested_by),
+        with chat_at_rest(session_id, owner_id=safe_assignment_token(ask.requested_by),
                                      observer_kind="delete"):
             return _delete_under_lease(ask, session_db, session_id, owner_instance_id, requested_persona, chat_owner)
     except PersonaChatBusyError as exc:

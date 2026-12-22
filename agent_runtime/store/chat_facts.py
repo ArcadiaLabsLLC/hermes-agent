@@ -144,8 +144,11 @@ def _owner_turn_starts():
 
 def instances_in_turn() -> frozenset[str]:
     """The agents with a chat turn in flight now: one journal walk, whatever the number of agents. A chat's
-    newest record with no ended word is its running turn (a dead one counts until the chat's next turn)."""
+    newest record with no ended word is its running turn (a dead one counts until the chat's next turn). None once
+    chats run on the session owner (``session_owner.owner_work``): no later turn would end a dead one there."""
 
+    if install_roots.session_owner_chats():
+        return frozenset()
     instances = set()
     for path in turn_journal_files():
         records = [record for record in read_turn_journal(path).values() if isinstance(record, dict)]
@@ -157,8 +160,11 @@ def instances_in_turn() -> frozenset[str]:
 
 
 def send_queue_has_entries(root_session_id: str) -> bool:
-    """Whether any send is waiting for (or running on) this chat root."""
+    """Whether any send is waiting for (or running on) this chat root. Never once chats run on the session owner: what
+    waited then is shown to the person (``chats.sessions.waited_messages``), and nothing runs it."""
 
+    if install_roots.session_owner_chats():
+        return False
     root = str(root_session_id or "").strip()
     directory = install_roots.store_root() / CHAT_ROOT_SEND_QUEUE_DIRNAME / install_roots.safe_path_token(root)
     return directory.is_dir() and any(directory.glob("*.json"))
@@ -167,8 +173,11 @@ def send_queue_has_entries(root_session_id: str) -> bool:
 def start_claimed_instances() -> frozenset[str]:
     """The instances a first send has chosen and not yet finished with: a start receipt still ``allocating``, or
     ``accepted`` and not settled. The staffing rule reads these as busy, so two competing sends never both reuse
-    one instance before its worker takes the chat's lease. An unreadable receipt claims nothing."""
+    one instance before its worker takes the chat's lease. An unreadable receipt claims nothing, and none does once
+    chats run on the session owner."""
 
+    if install_roots.session_owner_chats():
+        return frozenset()
     claimed: set[str] = set()
     for path in (install_roots.store_root() / CHAT_TURN_RESERVATIONS_DIRNAME).glob("*.json"):
         try:

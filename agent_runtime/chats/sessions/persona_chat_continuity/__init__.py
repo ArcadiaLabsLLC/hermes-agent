@@ -26,6 +26,7 @@ Stores:
   observations.
 
     entry point                                          opens
+    chat_at_rest                                         lease
     persona_chat_root_lease                              lease
     chat_root_is_busy / chat_root_lease_holder           lease
     safe_native_history / native_wire_row                wire -> bounds
@@ -61,6 +62,7 @@ from agent_runtime.chats.sessions.persona_chat_continuity.lease import (
     chat_root_lease_holder,
     chat_root_session_key_scope,
     current_tool_execution_scope,
+    chat_at_rest,
     persona_chat_root_lease,
     tool_execution_scope,
 )
@@ -122,6 +124,7 @@ __all__ = [
     "native_history_revision",
     "native_lineage_summary",
     "native_wire_row",
+    "chat_at_rest",
     "persona_chat_root_lease",
     "persona_chat_runtime_registry",
     "record_wire_boundary_drift",

@@ -288,6 +288,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_chat_native_revision_of_read": "agent_runtime.chats.sessions.persona_chat_session",
     "persona_chat_native_tip": "agent_runtime.chats.sessions.session_store_reads",
     "persona_chat_persistence_failed": "agent_runtime.chats.sessions.persona_chat_durability",
+    "chat_at_rest": "agent_runtime.chats.sessions.persona_chat_continuity.lease",
     "persona_chat_root_lease": "agent_runtime.chats.sessions.persona_chat_continuity.lease",
     "persona_chat_runtime_observer": "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry",
     "persona_chat_runtime_registry": "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry",

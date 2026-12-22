@@ -75,7 +75,7 @@ def apply_persona_chat_archived(session_id: str, *, archived: bool, asker_scope:
 
 def _write_archive(chat: SavedChat, session_id: str, *, archived: bool, requester: str | None) -> dict:
     from agent_runtime.chat_turn import ChatErrorKind
-    from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
+    from agent_runtime.chats import PersonaChatBusyError, chat_at_rest
 
     owner = chat.instance
 
@@ -112,7 +112,7 @@ def _write_archive(chat: SavedChat, session_id: str, *, archived: bool, requeste
                 "error": f"{owner.display_name}'s open chat is not archived; open another chat on it first."}
     try:
         # MUTATION: write without the lease and test_a_chat_a_turn_is_running_on_is_not_archived reddens.
-        with persona_chat_root_lease(session_id, owner_id=requester, observer_kind="archive"):
+        with chat_at_rest(session_id, owner_id=requester, observer_kind="archive"):
             return write()
     except PersonaChatBusyError as exc:
         return {"ok": False, "session_id": session_id, "error_kind": ChatErrorKind.CHAT_BUSY,
