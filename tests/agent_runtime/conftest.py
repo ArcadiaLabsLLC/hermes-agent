@@ -153,11 +153,14 @@ def reset_chat_curation_memo():
     monkeypatched curation step from the next test's over the same rows and journal.
     """
 
-    from agent_runtime.chats.sessions.persona_chat_history.curation_memo import _CURATION_MEMO
+    def clear():  # only a test that loaded the module can have filled it (H6 deletes it)
+        memo = sys.modules.get("agent_runtime.chats.sessions.persona_chat_history.curation_memo")
+        if memo is not None:
+            memo._CURATION_MEMO.clear()
 
-    _CURATION_MEMO.clear()
+    clear()
     yield
-    _CURATION_MEMO.clear()
+    clear()
 
 
 @pytest.fixture(autouse=True)
