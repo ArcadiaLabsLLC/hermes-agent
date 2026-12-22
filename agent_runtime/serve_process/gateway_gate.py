@@ -246,7 +246,9 @@ class DeviceGate:
         """This computer's Eternia, when it is open, answers the app tools of a chat only a device has open. Asked
         once, and again after a refusal: its own connection to the owner may be back. Without them the turn runs."""
 
-        from agent_runtime.chat_tools import FOLLOW_METHOD, ORIGIN_PAIRED_DEVICE, device_local_launcher_link
+        from agent_runtime.app_functions import (
+            FOLLOW_METHOD, ORIGIN_PAIRED_DEVICE, device_local_launcher_link,
+        )
         from agent_runtime.vocabulary import ClientRequestFailed
 
         chat, link = params["session_id"], device_local_launcher_link(ORIGIN_PAIRED_DEVICE)

@@ -10,7 +10,7 @@ from agent_runtime.chat_tools import ChatLaneBundle, resolve_chat_lane_bundle as
 from agent_runtime.provider_connections import persona_cache_scope_id
 from agent_runtime.skills import agent_skill_pointers
 from agent_runtime.mcp import LANE_MISSION_CHAT
-from agent_runtime.chat_tools import launcher_invocation
+from agent_runtime.app_functions import launcher_invocation
 from agent_runtime.chat_turn import attended_turn
 from agent_runtime.agents.identity.account_name import fill_user
 from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE, AgentPersona, NotFound

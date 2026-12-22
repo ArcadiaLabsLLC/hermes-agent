@@ -22,7 +22,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from agent_runtime.chat_tools import (
+from agent_runtime.app_functions import (
     ORIGIN_LOCAL,
     ORIGIN_PAIRED_DEVICE,
     LauncherLink,

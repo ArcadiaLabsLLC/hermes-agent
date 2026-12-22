@@ -345,7 +345,7 @@ def test_a_queued_send_gets_the_same_app_function_tools_as_a_direct_send(
 ):
     import dataclasses
 
-    from agent_runtime.chat_tools import launcher_app_functions
+    from agent_runtime.app_functions import launcher_app_functions
     from agent_runtime.serve_process import queued_turn_origin
     from agent_runtime.serve_process.queued_turns import queued_turn_runner_policy
 

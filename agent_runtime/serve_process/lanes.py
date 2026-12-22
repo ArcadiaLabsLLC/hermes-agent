@@ -18,7 +18,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from agent_runtime.chat_tools import (
+from agent_runtime.app_functions import (
     ORIGIN_LOCAL,
     ORIGIN_PAIRED_DEVICE,
     LauncherLink,

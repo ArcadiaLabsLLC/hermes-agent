@@ -95,7 +95,7 @@ def never_defer_tool_names(config=None) -> frozenset[str]:
         from tools.deferral import load_config_readonly
 
         config = load_config_readonly()  # no write on discovery
-    from agent_runtime.chat_tools.app_functions.launcher_app_functions import always_loaded_app_function_tools
+    from agent_runtime.app_functions import always_loaded_app_function_tools
 
     return (_NEVER_DEFER_TOOLS | always_loaded_app_function_tools() |
             frozenset(getattr(config, "never_defer", None) or ()))

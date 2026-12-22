@@ -195,7 +195,7 @@ def _ask_virtual(rid: Any, params: Any, context: RpcContext | None, name: str, v
     remote project mapping for a generated document.
     """
 
-    from agent_runtime.chat_tools import ORIGIN_LOCAL, device_local_launcher_link
+    from agent_runtime.app_functions import ORIGIN_LOCAL, device_local_launcher_link
     from agent_runtime.vocabulary import ClientRequestFailed
 
     params = params if isinstance(params, dict) else {}

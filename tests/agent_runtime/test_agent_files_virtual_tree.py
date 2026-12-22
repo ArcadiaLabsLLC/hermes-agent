@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chat_tools import launcher_app_functions as app
+from agent_runtime.app_functions import launcher_app_functions as app
 from agent_runtime.serve import caller_for_connection
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import CALLER_DEVICE, STDIO_OWNER, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller

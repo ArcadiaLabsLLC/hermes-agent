@@ -257,7 +257,7 @@ def _prewarm_created_chat_root(result: Any, context: RpcContext | None) -> None:
     if not root:
         return
     try:
-        from agent_runtime.chat_tools import launcher_link_of
+        from agent_runtime.app_functions import launcher_link_of
         from agent_runtime.chat_turn import request_chat_actor_prewarm
 
         request_chat_actor_prewarm(

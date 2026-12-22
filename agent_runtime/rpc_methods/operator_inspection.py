@@ -85,7 +85,7 @@ def model_facts(rid, params: dict, context: RpcContext | None = None):
 @changes("persona_instance_id", when=lambda params: params.get("scope") == "agent_default")
 def select_model(rid, params: dict, context: RpcContext | None = None):
     from agent_runtime.chat_verbs import select_model_and_rewarm
-    from agent_runtime.chat_tools import launcher_link_of
+    from agent_runtime.app_functions import launcher_link_of
 
     link = launcher_link_of(context.launcher_request if context is not None else None)
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.model.select",

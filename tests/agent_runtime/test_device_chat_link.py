@@ -487,8 +487,8 @@ class _Eternia:
 
 @pytest.mark.timeout(180)
 def test_this_computers_eternia_follows_a_chat_before_a_devices_message(persona_turns, seat, monkeypatch):  # noqa: F811
-    from agent_runtime.chat_tools import declare_answerer
-    from agent_runtime.chat_tools.app_functions import launcher_app_functions
+    from agent_runtime.app_functions import declare_answerer
+    from agent_runtime.app_functions import launcher_app_functions
 
     phone = _Link(persona_turns[0], MINE)
     chat = phone.chat(seat)

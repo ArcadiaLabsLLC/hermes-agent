@@ -1,7 +1,7 @@
 """The gateway turn's Launcher link, and a Mission Control chat's agent built by its own lane."""
 from __future__ import annotations
 
-from agent_runtime.chat_tools import launcher_app_functions as app
+from agent_runtime.app_functions import launcher_app_functions as app
 
 __layer__ = "lanes"
 

@@ -14,7 +14,7 @@ import threading
 
 import pytest
 
-from agent_runtime.chat_tools import launcher_app_functions as laf
+from agent_runtime.app_functions import launcher_app_functions as laf
 from agent_runtime.vocabulary import client_requests as lcr
 from agent_runtime.serve_process.argv_lane import _ArgvRequest
 from agent_runtime.serve_process.handle_message import MessageHandling
@@ -120,7 +120,7 @@ def test_a_model_supplied_meta_cannot_restate_the_origin():
 
 
 def test_runtime_invocation_survives_nested_calls_and_cannot_be_forged():
-    from agent_runtime.chat_tools import current_invocation, launcher_invocation
+    from agent_runtime.app_functions import current_invocation, launcher_invocation
     launcher = _Launcher()
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
     laf.refresh_app_function_tools(link)

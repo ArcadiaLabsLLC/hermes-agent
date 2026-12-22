@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from threading import RLock
 
-from agent_runtime.chat_tools import (
+from agent_runtime.app_functions import (
     LauncherLink,
     ORIGIN_LOCAL,
     bind_launcher_link,
@@ -11,7 +11,7 @@ from agent_runtime.chat_tools import (
     refresh_app_function_tools,
 )
 from agent_runtime.vocabulary import resolve_response
-from agent_runtime.chat_tools import launcher_invocation
+from agent_runtime.app_functions import launcher_invocation
 
 __layer__ = "stores"
 _request = ContextVar("discussion_launcher_request", default=None)

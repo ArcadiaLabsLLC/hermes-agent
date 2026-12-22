@@ -19,7 +19,7 @@ import secrets
 import threading
 from contextlib import contextmanager
 
-from agent_runtime.chat_tools.app_functions.launcher_app_functions import (
+from agent_runtime.app_functions.launcher_app_functions import (
     LIST_METHOD, LauncherLink, bind_launcher_link, forget_launcher_connection, refresh_app_function_tools,
     reset_launcher_link)
 from agent_runtime.vocabulary import CLIENT_REQUESTS, ClientRequestFailed, is_response_frame

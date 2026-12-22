@@ -10,9 +10,8 @@ Decides which tools a chat lane sees and may run: toolsets, permissions, the ter
 - **permissions** (Tool permissions and approvals): What a chat may do without asking and what it must ask, its blocked tools, and a coordinator's budget.
 - **terminal** (The agent's terminal): The terminal safety envelope, its timeouts, and guards against risky commands.
 - **file-tools** (File tool clocks): Path identity and version clocks for the file tools.
-- **app-functions** (Eternia's app functions as tools): Eternia's app functions offered to agents as tools, their answers and the caller's placement.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 57 / 11,590; not sorted yet 4 / 310.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 53 / 10,804; not sorted yet 3 / 199.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.per-call-reads
@@ -27,10 +26,10 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: build-identity, install-roots, mcp, runtime-config, skills, upstream-doors, vocabulary.
-- Waited on by: agents, chat-turn, chat-undo, chat-views, chats, console, discussions, harness-cli, lens, rpc-methods, serve-process, shared-chats.
-- Uses (links): vocabulary (65), mcp (26), agents (20), install-roots (20), chat-turn (7), runtime-config (7), skills (7), upstream-doors (7), chats (4), build-identity (1).
-- Used by (links): chat-turn (25), serve-process (25), agents (19), rpc-methods (16), chats (15), harness-cli (8), lens (7), discussions (6), chat-views (4), chat-undo (2), console (2), shared-chats (1).
+- Waits on: app-functions, build-identity, install-roots, mcp, runtime-config, skills, upstream-doors, vocabulary.
+- Waited on by: agents, chat-turn, chat-undo, chat-views, chats, console, harness-cli, lens, rpc-methods, serve-process.
+- Uses (links): vocabulary (59), mcp (26), agents (20), install-roots (20), app-functions (8), chat-turn (7), runtime-config (7), skills (7), upstream-doors (7), chats (4), build-identity (1).
+- Used by (links): chat-turn (24), agents (18), chats (13), harness-cli (8), lens (7), serve-process (6), chat-views (4), rpc-methods (4), chat-undo (2), console (2).
 
 ### Upward edges it owns
 
@@ -42,12 +41,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_tools/__init__.py` |  | scope | 267 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-turn, chat-undo, chat-views, chats, console, discussions, harness-cli, lens, plugin-doors, rpc-methods, serve-process, shared-chats, upstream | agent/ (1), approval/ (3), speech/ (1), terminal_backends/ (2), tools/ (9), tui_gateway/ (2) |
-| `agent_runtime/chat_tools/app_functions/__init__.py` |  | app-functions | 13 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
-| `agent_runtime/chat_tools/app_functions/authority_answerers.py` | on a session-authority turn, the one connection per chat that declared it answers app functions, and the turn's link to it. | app-functions | 111 | not sorted yet |  |  |  |  |
-| `agent_runtime/chat_tools/app_functions/launcher_app_function_answers.py` | what an app-function answer means to the model (a typed refusal or a result). | app-functions | 155 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
-| `agent_runtime/chat_tools/app_functions/launcher_app_functions.py` | Eternia's app functions as agent tools (the catalog listed over the serve connection, one tool per entry, each call a request on that connection). | app-functions | 553 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
-| `agent_runtime/chat_tools/app_functions/launcher_invocation.py` | runtime-owned placement identity (channel, session, turn) stamped on app-function requests. | app-functions | 33 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
+| `agent_runtime/chat_tools/__init__.py` |  | scope | 235 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-turn, chat-undo, chat-views, chats, console, harness-cli, lens, plugin-doors, rpc-methods, serve-process, upstream | agent/ (1), approval/ (3), speech/ (1), terminal_backends/ (2), tools/ (9), tui_gateway/ (2) |
 | `agent_runtime/chat_tools/approval_read_only_code.py` | inline ``python -c`` / ``powershell -Command`` code that only reads or waits. | permissions | 259 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/vocabulary/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/approval_surface_policy.py` | the task-scoped approval policy of an interactive surface (Mission Chat's root). | permissions | 96 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/vocabulary/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/bash_resolution_memo.py` | remembers the resolved bash so a command does not probe for it again. | terminal | 51 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/vocabulary/toolset_manifest.py, so they stay). |  |  |

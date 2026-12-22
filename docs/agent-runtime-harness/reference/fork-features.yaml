@@ -96,6 +96,7 @@ order:
   - mcp
   - skills
   - skill-review
+  - app-functions
   - chat-tools
   - long-tool-calls
   - local-llm
@@ -989,6 +990,20 @@ features:
           - agent_runtime/chat_turn/warmup/persona_prewarm.py
           - agent_runtime/chat_turn/warmup/prewarm_worker.py
 
+  - id: app-functions
+    name: Eternia's app functions as tools
+    does: >-
+      Eternia's app functions offered to agents as tools, their answers and the caller's
+      placement.
+    layer: L2
+    home: agent_runtime/app_functions/
+    door: agent_runtime/app_functions/__init__.py
+    truth: hermes
+    extraction: RT-END-SIX-PARTS-THAT-SHARE-NO-IMPORTS-WITH-THEIR-FEATURE-MOVE-OUT
+    paths:
+      - agent_runtime/app_functions/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
   - id: chat-tools
     name: Which tools a chat may run
     does: >-
@@ -1063,13 +1078,6 @@ features:
         paths:
           - agent_runtime/chat_tools/path_identity.py
           - agent_runtime/chat_tools/file_version_clocks.py
-      - id: chat-tools.app-functions
-        name: Eternia's app functions as tools
-        does: >-
-          Eternia's app functions offered to agents as tools, their answers and the caller's
-          placement.
-        paths:
-          - agent_runtime/chat_tools/app_functions/
   - id: long-tool-calls
     name: Tool calls that outlive their turn
     does: >-

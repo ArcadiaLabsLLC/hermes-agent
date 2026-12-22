@@ -50,9 +50,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-media, chat-tools, install-roots, local-llm, observability, providers, runtime-config, skills, store, subagents, upstream-doors, vocabulary, workspace-access, workspaces.
+- Waits on: agents, app-functions, chat-media, chat-tools, install-roots, local-llm, observability, providers, runtime-config, skills, store, subagents, upstream-doors, vocabulary, workspace-access, workspaces.
 - Waited on by: agent-requests, chat-turn, chat-undo, chat-verbs, chat-views, console, device-media, devices, discussions, harness-cli, lens, messaging, prompt-observability, realm-families, rpc-methods, running-work, serve, serve-process, shared-chats, work, work-schedules.
-- Uses (links): vocabulary (184), upstream-doors (104), agents (72), chat-turn (60), install-roots (33), store (32), chat-tools (15), subagents (12), providers (11), running-work (10), skills (6), chat-media (5), runtime-config (4), workspaces (3), local-llm (1), observability (1), workspace-access (1).
+- Uses (links): vocabulary (184), upstream-doors (104), agents (72), chat-turn (60), install-roots (33), store (32), chat-tools (13), subagents (12), providers (11), running-work (10), skills (6), chat-media (5), runtime-config (4), workspaces (3), app-functions (2), local-llm (1), observability (1), workspace-access (1).
 - Used by (links): chat-turn (146), chat-verbs (98), chat-views (74), chat-undo (61), rpc-methods (59), agents (51), discussions (26), serve (26), harness-cli (23), serve-process (17), work (16), agent-requests (14), devices (11), running-work (10), shared-chats (7), prompt-observability (5), chat-tools (4), lens (3), messaging (3), console (1), device-media (1), realm-families (1), work-schedules (1).
 
 ### Upward edges it owns

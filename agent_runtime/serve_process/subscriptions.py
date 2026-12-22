@@ -169,7 +169,7 @@ class SubscriptionLanes:
             # gone — drop its cached tool list and fail its open requests now
             # rather than at the call timeout; a reconnect lists afresh and
             # never inherits a request.
-            from agent_runtime.chat_tools import forget_launcher_connection
+            from agent_runtime.app_functions import forget_launcher_connection
 
             forget_launcher_connection(launcher_sink)
 

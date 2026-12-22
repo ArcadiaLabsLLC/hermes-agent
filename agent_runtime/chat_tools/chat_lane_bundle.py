@@ -329,7 +329,7 @@ class ChatLaneBundle:
 
     def tool_contract(self) -> dict[str, Any]:
         contract = copy.deepcopy(self._tool_contract)
-        from agent_runtime.chat_tools.app_functions.launcher_app_functions import (
+        from agent_runtime.app_functions import (
             APP_FUNCTIONS_TOOLSET,
             current_launcher_link,
         )

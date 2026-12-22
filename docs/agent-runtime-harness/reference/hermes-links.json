@@ -257,6 +257,14 @@
    ],
    "pushes": []
   },
+  "app-functions": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.app_functions",
+   "door": "agent_runtime/app_functions/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "chat-tools": {
    "package": "agent_runtime",
    "module": "agent_runtime.chat_tools",
