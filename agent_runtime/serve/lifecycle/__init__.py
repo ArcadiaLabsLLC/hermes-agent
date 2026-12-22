@@ -7,6 +7,7 @@
   (``runtime.gateway.attach``).
 - ``owner_change``: which session owner may serve this root: an outdated one leaves before a new one starts, and the
   clean stop before an install's files are replaced.
+- ``owner_start``: takes out of that owner's start what it does twice or for nothing.
 - ``gateway_listener/``: keeps the desktop serve's LAN gateway listener bound to the saved listen and access
   settings and publishes each change to discovery and paired peers.
 
