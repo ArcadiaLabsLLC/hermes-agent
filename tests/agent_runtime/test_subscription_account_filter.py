@@ -108,3 +108,19 @@ def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connection
     assert monitors("a") == ["status"]
     assert monitors("operator") == ["status"]
     assert monitors("b") == []
+
+
+def test_a_chat_already_an_accounts_is_never_bound_for_another(isolate_agent_runtime_root):
+    """The id of a new agent's first chat may be held already. MUTATION: drop both ``require_session_owner`` calls in
+    ``ensure_persona_chat_session`` -> it is answered as the new agent's, red."""
+
+    from agent_runtime.chats import ConversationOwnerError, PersonaChatPersistenceError, durable_chat_root, open_chat
+    from agent_runtime.vocabulary import persona_chat_session_id_for
+
+    chat_id = persona_chat_session_id_for("personainst_dev_1")
+    assert durable_chat_root(chat_id, persona_id="dev", client_scope=ACCOUNT_A) == chat_id
+    with pytest.raises(PersonaChatPersistenceError) as refused:
+        durable_chat_root(chat_id, persona_id="dev", client_scope=ACCOUNT_B)
+    assert isinstance(refused.value.__cause__, ConversationOwnerError)
+    with open_chat(chat_id) as (chat, _db):
+        assert chat.require_owner(ACCOUNT_A) == ACCOUNT_A
