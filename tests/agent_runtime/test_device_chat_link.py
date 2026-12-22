@@ -240,6 +240,21 @@ def test_a_device_is_asked_about_a_costly_model_and_its_yes_picks_it(persona_tur
     picked = pick(chat, confirm=asked["confirm"])
     assert picked["model"] == model_of(chat) == asked["target_model"] and "confirm" not in picked
 
+    def asked_later():
+        told = [phone.gate.tell(event) for event in list(phone.transport.events)]
+        return [event["params"]["payload"] for event in told if event and event["params"]["type"] == "session.updated"
+                and "confirm" in event["params"]["payload"]]
+
+    persona_turns[1].script = [{"text": "slow", "sleep": 5}]
+    phone.ask("prompt.submit", session_id=second, text="x", submission_id="s1")
+    wait_until(lambda: phone.ask("session.resume", session_id=second)["running"], what="the reply", timeout=30)
+    assert pick(second)["status"] == "deferred"
+    wait_until(asked_later, what="the question once the reply ended", timeout=60)
+    assert asked_later()[-1]["status"] == "confirmation_required" and "EXPENSIVE" in asked_later()[-1]["confirm_message"]
+    assert model_of(second) == before
+    pick(second, confirm=asked_later()[-1]["confirm"])
+    assert model_of(second) == asked["target_model"]
+
 
 @pytest.mark.timeout(120)
 def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkeypatch):  # noqa: F811
