@@ -57,7 +57,9 @@ def compress_local_chats_on_a_lent_model(lent_local_model) -> None:
         from agent_runtime.local_llm import LocalLlamaError
 
         snapshot = prepared["snapshot"]
-        config, model = restore_policy(snapshot["receipt"]["policy"]).effective(authority)
+        if not (policy := snapshot["receipt"]["policy"]):  # a chat with no policy of its own runs no saved model
+            return await prepare(authority, live, payload, prepared)
+        config, model = restore_policy(policy).effective(authority)
         turn = _on_a_local_model((config.get("model") or {}).get("provider"), model, snapshot["target"])
         if turn is None or payload.get("preview"):
             return await prepare(authority, live, payload, prepared)

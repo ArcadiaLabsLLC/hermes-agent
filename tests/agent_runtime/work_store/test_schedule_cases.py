@@ -29,7 +29,8 @@ from agent_runtime.work_schedules import ServeTickScheduler
 
 CASES = json.loads((Path(__file__).parents[2] / "fixtures" / "schedule_cases.json").read_text(encoding="utf-8"))
 #: A turn door that queues nothing: the cases read when a schedule fires, not what the fire runs.
-TURNS = SimpleNamespace(queue_message=lambda *_args, **_kw: SimpleNamespace(run_id="run-1"))
+_ran = lambda *_args, **_kw: SimpleNamespace(run_id="run-1")  # noqa: E731
+TURNS = SimpleNamespace(queue_message=_ran, submit_message=_ran)
 ACTION = {"type": "persona_prompt", "persona_instance_id": "inst-1", "prompt": "hello"}
 
 

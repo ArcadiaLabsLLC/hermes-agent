@@ -62,7 +62,12 @@ def _profile() -> tuple[dict, dict]:
 
 def _own_endpoint(provider: str) -> dict | None:
     """The agent's ``model:`` block when ``provider`` names the endpoint that block gives itself."""
-    if provider not in _OWN_ENDPOINT:
+    from agent_runtime.agents import profile_personas
+    from hermes_constants import get_hermes_home
+
+    # MUTATION: leave the agents out and upstream's test_following_pick_validates_on_the_current_endpoint is not asked:
+    # a plain profile's pick is upstream's, which asks the endpoint for the model.
+    if provider not in _OWN_ENDPOINT or not profile_personas(get_hermes_home()):
         return None
     block = _profile()[1].get("model")
     return block if isinstance(block, dict) and block.get("provider") == "custom" and block.get("base_url") else None
