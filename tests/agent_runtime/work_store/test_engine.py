@@ -1,9 +1,9 @@
 """Row turns: a claim or a schedule fire starts its agent's turn; nothing ticks and nothing is recorded.
 
 Owner rulings 2026-12-20 (``RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS``): the row's
-claim (``persona:<id> on <machine>``) and the chat's queued Work turn are the whole run state. A fake executor
-queues each started turn on the real send queue (as ``PersonaTurnExecutor.start_from`` does), so ``live_runs`` reads
-it; a fake writer applies each ``RowOp`` to a real note with the real ``grammar.apply``.
+claim (``persona:<id> on <machine>``) and the agent's waiting or running Work turn are the whole run state. Each started
+turn is a real lent run on a recorded session owner (``LendingExecutor``), so ``live_runs`` reads it; a fake writer
+applies each ``RowOp`` to a real note with the real ``grammar.apply``.
 """
 
 from __future__ import annotations
@@ -13,16 +13,15 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work import Synced
 from agent_runtime.work import Board
 from agent_runtime.work import live_runs
 from agent_runtime.work.boards.work_store import engine
-from agent_runtime.chat_turn.engine.queue_turn import Queued
 from agent_runtime.work.boards.work_store.executor import GoalMode
-from agent_runtime.work import Op, Status, apply as apply_line, archive_note_for, find, parse_note, row_defects
+from agent_runtime.work import Op, apply as apply_line, archive_note_for, find, parse_note, row_defects
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import Receipt
+from tests.agent_runtime.work_engine_support import LendingExecutor
 
 WS = "ws_work_test"
 BRAIN = "Repo_Brain/20 — Active Initiatives"
@@ -72,31 +71,6 @@ class FakeWriter:
 
 
 
-
-class FakeExecutor:
-    """``start_from`` queues the turn on the real send queue with the origin the real executor writes."""
-
-    def __init__(self) -> None:
-        self.started = []
-        self.origins = []
-        self.refuse: Reason | None = None
-
-    def can_start(self, a):
-        return self.refuse
-
-    def start_from(self, a, origin, workdir=None):
-        self.started.append(a)
-        self.origins.append(dict(origin))
-        cmid = f"work-{a.request_id}"
-        send_queue.enqueue("root", cmid, {send_queue.ORIGIN_ARG: {**origin, "kind": "work", "work": a.request_id,
-                                                                    "rows": [ref.items() for ref in a.rows]}})
-        return Queued(f"root/{cmid}", "now", 1, False)
-
-    def settle(self, a) -> None:
-        """The turn ended: its queue entry goes, as the runner removes it."""
-        send_queue.remove("root", f"work-{a.request_id}")
-
-
 @pytest.fixture
 def board(tmp_path):
     def make(*rows: str) -> tuple[FakeWriter, Board]:
@@ -115,7 +89,7 @@ def _pinned(monkeypatch):
 
 def _door(writer, board, executor=None, *, workspaces=None, sync=None):
     """``engine.fire_row`` bound as the serve binds it: to the executor and the (fake) boards."""
-    executor = executor or FakeExecutor()
+    executor = executor or LendingExecutor()
     sync = sync or (lambda ws: Synced([board], {"repo": writer}, False))
     return functools.partial(engine.fire_row, executor, sync=sync, workspaces=workspaces or (lambda: [WS])), executor
 
@@ -265,14 +239,14 @@ def test_a_scheduled_task_whose_board_cannot_be_read_keeps_its_schedule(board):
     assert [r.key for r in schedule_store.load_all()] == ["nightly"] and executor.started == []
 
 
-def test_a_scheduled_task_fire_while_its_last_turn_is_queued_starts_no_second_run(board):
-    """The live run is read from the chat's queue. Killing mutation: ``fire_row`` skips ``_live_run_of`` → a
+def test_a_scheduled_task_fire_while_its_last_turn_waits_starts_no_second_run(board):
+    """The live run is read from the chat. Killing mutation: ``fire_row`` skips ``_live_run_of`` → a
     second turn is started, red."""
 
     _writer, _boards, executor, scheduler, (t1, t2, _t3) = _task_schedule(board, _row("RT-S"))
     scheduler.tick(t1)
     [fire] = scheduler.tick(t2)
-    assert fire["kind"] == "schedule.skipped" and fire["run_id"].startswith("root/work-")
+    assert fire["kind"] == "schedule.skipped" and fire["run_id"].startswith("root-inst-1/work:")
     assert len(executor.started) == 1
 
 
@@ -307,7 +281,7 @@ def test_a_claim_that_asked_for_it_runs_until_done_judged_against_the_tasks_text
     writer, b = board(f"- **`RT-A` — do rt-a** · brief: `docs/RT-A.md` · READY {DATE} · **TAKEN {DATE} persona:inst-1 on machine-a**")
     (writer.worktree / "docs").mkdir()
     (writer.worktree / "docs" / "RT-A.md").write_text("Answer every thread.\nTests: `pytest tests/inbox`", encoding="utf-8")
-    executor = FakeExecutor()
+    executor = LendingExecutor()
     engine.start_row_turn(executor, WS, _rows(writer)["RT-A"], writer, persona="inst-1", claim_request="c1",
                           goal_mode=GoalMode.UNTIL_DONE)
     [kept] = executor.started
@@ -322,19 +296,19 @@ def test_a_row_with_skills_hands_them_to_the_assignment(board):
 
     lent = f"- **`RT-L` — lend** · `docs/RT-L.md` · skills: `git-workflow`, `eternia/qa` · READY {DATE} · **TAKEN {DATE} persona:inst-1 on machine-a**"
     writer, b = board(lent)
-    executor = FakeExecutor()
+    executor = LendingExecutor()
     engine.start_row_turn(executor, WS, _rows(writer)["RT-L"], writer, persona="inst-1", claim_request="c1")
     [assignment] = executor.started
     assert assignment.skills == ("git-workflow", "eternia/qa")
     assert "`git-workflow`" not in assignment.brief.inputs[1:]
 
 
-def test_the_lane_cap_counts_the_workspaces_queued_work_turns(board):
+def test_the_lane_cap_counts_the_workspaces_work_turns(board):
     """The cap reads live runs from the chat, never a record. Killing mutation: ``start_refusal`` drops its cap arm →
     the fifth start is not refused, red."""
 
     writer, b = board(*(_row(f"RT-{n}", "persona:inst-1 on machine-a") for n in range(5)))
-    executor = FakeExecutor()
+    executor = LendingExecutor()
     rows = _rows(writer)
     for n in range(4):
         assert engine.start_refusal(executor, WS, "inst-1") is None
