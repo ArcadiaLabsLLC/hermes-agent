@@ -310,34 +310,6 @@ class ToolsetDeclaration:
         }
 
 
-def all_registered_toolsets() -> list[str]:
-    """Every toolset NAME the registry holds. No availability verdict.
-
-    Through ``get_registered_toolset_names`` and not ``get_available_toolsets``,
-    which answers the SAME key set — both are ``{entry.toolset for entry in <one
-    snapshot>}`` — plus an ``available`` boolean per toolset that this caller
-    discards. That boolean is the whole cost: it runs every toolset's
-    ``check_fn``, which probes binaries, reads env and builds external clients.
-    Measured warm on this checkout, first call: **3.96 s**, and this function is
-    on ``perform_agent_create``'s path — the permission preview
-    ``persona_instance_summary`` projects onto the wire row it emits — so an
-    agent create paid four seconds of machine-capability probing to learn a list
-    of strings the registry already had.
-
-    ``import tools.schemas`` first on purpose: importing it is what POPULATES
-    the registry, and a reader that reached the singleton without it would read
-    an EMPTY one and answer "there are no toolsets" — a silent wrong answer,
-    exactly the trap ``chat_tools.registry_population.ensure_tool_registry_populated``
-    documents. The names accessor itself is upstream's
-    ``ToolRegistry.get_registered_toolset_names``.
-    """
-
-    import tools.schemas  # noqa: F401 - populates the registry
-    from tools.registry import registry
-
-    return [str(name) for name in registry.get_registered_toolset_names()]
-
-
 def role_or_attr(persona: object) -> str:
     """The persona's role as the role vocabulary reads it, or its raw ``role``
     attribute when that read faults. Never raises (both callers decorate a

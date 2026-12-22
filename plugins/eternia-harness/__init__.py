@@ -647,7 +647,7 @@ def background_call_rpc(params, *, session_id=None, **_context):
 def mark_compaction(session_id="", **_hook):
     """``post_compaction``: the summary the compressor wrote for the model is marked before anyone reads it. In the
     owner only: a worker's store is the owner's, and it may not open it itself (agent chats run in the owner)."""
-    from agent.runtime_session_store import is_worker_process
+    from agent_runtime.plugin_doors.harness import is_worker_process
 
     # MUTATION: drop this and test_worker_rotation_adoption finds the worker holding the store.
     if is_worker_process():
