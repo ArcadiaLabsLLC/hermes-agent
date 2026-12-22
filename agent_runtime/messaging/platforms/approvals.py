@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -41,7 +42,7 @@ from agent_runtime.messaging.platforms.operators import OperatorStore
 from agent_runtime.messaging.platforms.transport import Button, CallbackPress, MessageRef, Transport
 
 __layer__ = "lanes"
-__all__ = ["CALLBACK_PREFIX", "ApprovalCards", "card_choices", "card_text"]
+__all__ = ["CALLBACK_PREFIX", "ApprovalCards", "Card", "card_choices", "card_text"]
 
 logger = logging.getLogger(__name__)
 
@@ -106,11 +107,12 @@ def _current_root(instance_id: str) -> str | None:
 
 
 @dataclass
-class _Card:
+class Card:
     root: str
     instance_id: str
     refs: list[MessageRef] = field(default_factory=list)
     done: bool = False
+    shown_at: float = field(default_factory=time.monotonic)
 
 
 class ApprovalCards:
@@ -127,18 +129,14 @@ class ApprovalCards:
         self._lock = threading.Lock()
         self._roots: dict[str, tuple[str, list[tuple[str, str | None]]]] = {}  # root -> (instance, chats)
         self._notifiers: dict[str, Callable[[dict], None]] = {}
-        self._cards: dict[str, _Card] = {}
+        self._cards: dict[str, Card] = {}
 
     # ── which roots are watched ──
 
     def refresh(self) -> set[str]:
         """Register a notifier for every root a binding reaches; drop the rest. Returns the watched roots."""
 
-        roots: dict[str, tuple[str, list[tuple[str, str | None]]]] = {}
-        for binding in self.bindings.list(self.platform):
-            root = self._current_root(binding.persona_instance_id)
-            if root:
-                roots.setdefault(root, (binding.persona_instance_id, []))[1].append((binding.chat_id, binding.thread_id))
+        roots = self._bound_roots()
         with self._lock:
             gone = set(self._notifiers) - set(roots)
             self._roots = roots
@@ -150,6 +148,14 @@ class ApprovalCards:
                     session_controls.register_approval_notifier(root, self._notifiers[root])
         return set(roots)
 
+    def _bound_roots(self) -> dict[str, tuple[str, list[tuple[str, str | None]]]]:
+        roots: dict[str, tuple[str, list[tuple[str, str | None]]]] = {}
+        for binding in self.bindings.list(self.platform):
+            root = self._current_root(binding.persona_instance_id)
+            if root:
+                roots.setdefault(root, (binding.persona_instance_id, []))[1].append((binding.chat_id, binding.thread_id))
+        return roots
+
     def close(self) -> None:
         with self._lock:
             for root, cb in self._notifiers.items():
@@ -159,13 +165,15 @@ class ApprovalCards:
     # ── a pending approval ──
 
     def on_pending(self, root: str, data: dict[str, Any]) -> None:
-        approval_id = str(data.get("request_id") or "")
+        self._show(root, str(data.get("request_id") or ""), data)
+
+    def _show(self, root: str, approval_id: str, data: dict[str, Any]) -> None:
         with self._lock:
             instance_id, chats = self._roots.get(root, ("", []))
         if not approval_id or not chats:
             return
         buttons = [Button(label, f"{CALLBACK_PREFIX}:{approval_id}:{choice}") for choice, label in card_choices()]
-        card = _Card(root, instance_id)
+        card = Card(root, instance_id)
         text = card_text(data)
         for chat, thread in chats:
             try:
@@ -176,6 +184,10 @@ class ApprovalCards:
             self._cards[approval_id] = card
         emit("messaging.approval_card", platform=self.platform.value, root=root, approval_id=approval_id,
              cards=len(card.refs))
+        self._follow(root, approval_id)
+
+    def _follow(self, root: str, approval_id: str) -> None:
+        """Hear the wait's end from upstream's settle hook."""
         from approval.gate import register_gateway_settle
 
         register_gateway_settle(root, approval_id, lambda reason: self._ended(approval_id, reason))
@@ -189,7 +201,7 @@ class ApprovalCards:
             return
         self._edit(card, _timed_out_text() if reason == "timeout" else _ENDED_ELSEWHERE.get(reason, "Closed."))
 
-    def _edit(self, card: _Card, text: str) -> None:
+    def _edit(self, card: Card, text: str) -> None:
         card.done = True
         for ref in card.refs:
             try:
@@ -210,20 +222,15 @@ class ApprovalCards:
                  user_id=press.user_id, reason=Reason.UNKNOWN_OPERATOR.value)
             self.transport.answer_callback(press.callback_id, "Not allowed.")
             return
-        with self._lock:
-            card = self._cards.get(approval_id)
+        card = self._card_of(approval_id, press)
         if card is None:
             self.transport.answer_callback(press.callback_id, "This approval is no longer pending.")
             return
-        params = {**self._identity(card.root, card.instance_id), "approval_id": approval_id, "choice": choice}
         card.done = True  # the settle hook this answer fires must not edit the card first
-        try:
-            operator_session_controls.respond_operator_approval(params)
-        except operator_session_controls.OperatorConversationRefused as refused:
-            emit("messaging.approval_refused", platform=self.platform.value, approval_id=approval_id,
-                 reason=refused.reason)
+        if (refused := self._answer(card, approval_id, choice)) is not None:
+            emit("messaging.approval_refused", platform=self.platform.value, approval_id=approval_id, reason=refused)
             card.done = False
-            if refused.reason == "approval_expired":
+            if refused == "approval_expired":
                 self._edit(card, _timed_out_text())
             self.transport.answer_callback(press.callback_id, "Not accepted.")
             return
@@ -233,3 +240,16 @@ class ApprovalCards:
         emit("messaging.approval_answered", platform=self.platform.value, approval_id=approval_id, choice=choice,
              user_id=press.user_id)
         self.transport.answer_callback(press.callback_id, "Done.")
+
+    def _card_of(self, approval_id: str, _press: CallbackPress) -> Card | None:
+        with self._lock:
+            return self._cards.get(approval_id)
+
+    def _answer(self, card: Card, approval_id: str, choice: str) -> str | None:
+        """None once answered, else the refusal's reason."""
+        params = {**self._identity(card.root, card.instance_id), "approval_id": approval_id, "choice": choice}
+        try:
+            operator_session_controls.respond_operator_approval(params)
+        except operator_session_controls.OperatorConversationRefused as refused:
+            return refused.reason
+        return None

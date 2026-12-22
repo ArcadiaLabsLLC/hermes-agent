@@ -47,6 +47,7 @@ from hashlib import sha256
 from typing import Any
 from urllib.parse import urlsplit
 
+from agent_runtime.install_roots import session_owner_chats
 from agent_runtime.runtime_config import harness_setting
 from agent_runtime.observability import emit
 from agent_runtime.messaging.platforms import credentials
@@ -275,8 +276,10 @@ class MessagingLane:
             if not has_own_intake_gate(INTAKE_GATED.get(platform.value)):
                 raise RuntimeError(f"no intake gate for upstream's {platform.value} adapter")
             transport = TRANSPORTS[platform](token, lambda: home_scope(self.home))
-            approvals = ApprovalCards(transport, platform=platform)
-            bridge = MessagingBridge(transport, executor, platform=platform, approvals=approvals)
+            approvals, owner_turns = ApprovalCards(transport, platform=platform), None
+            if session_owner_chats():
+                approvals, owner_turns = self._on_the_session_owner(transport, executor, platform)
+            bridge = MessagingBridge(transport, executor, platform=platform, approvals=approvals, owner_turns=owner_turns)
             running = _Running(bridge, fingerprint)
             bridge.start(lambda update: self._inbound(running, update))
         except Exception as exc:
@@ -285,6 +288,19 @@ class MessagingLane:
             return
         self._running[platform] = running
         self._set(platform, LaneState.RUNNING)
+
+    def _on_the_session_owner(self, transport: Transport, executor: Any, platform: Platform) -> tuple[Any, Any]:
+        """The cards and the turns of an install whose chats run on the session owner."""
+        from functools import partial
+
+        from agent_runtime.chat_turn import AuthorityClient
+        from agent_runtime.messaging.platforms.owner_approvals import OwnerApprovalCards
+        from agent_runtime.messaging.platforms.owner_turns import OwnerTurns
+        from agent_runtime.work import home_scope
+
+        client = AuthorityClient()
+        cards = OwnerApprovalCards(transport, platform=platform, client=client, home_of=executor.profile_home)
+        return cards, partial(OwnerTurns, client=client, scope=lambda: home_scope(self.home), look=cards.look)
 
     def _stop(self, platform: Platform) -> None:
         running = self._running.pop(platform, None)
