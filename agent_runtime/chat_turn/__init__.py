@@ -344,6 +344,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bind_peer_turn_root": "agent_runtime.chat_turn.engine.chat_turn_reservations",
     "read_chat_turn_receipt": "agent_runtime.chat_turn.engine.chat_turn_reservations",
     "reads": "agent_runtime.chat_turn.engine.mission_chat_turns.reads",
+    "patch_diff_of": "agent_runtime.chat_turn.record.patch_diff_artifacts",
     "record_patch_diff": "agent_runtime.chat_turn.record.patch_diff_artifacts",
     "record_usage": "agent_runtime.chat_turn.record.usage_ledger",
     "redone_message_ids": "agent_runtime.chat_turn.engine.chat_turn_redo",

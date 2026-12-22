@@ -232,3 +232,18 @@ def record_patch_diff(result: Any, *, root_session_id: str | None = None) -> dic
         }
     except Exception:
         return None
+
+
+def patch_diff_of(result: Any, *, root_session_id: str) -> dict[str, Any] | None:
+    """:func:`record_patch_diff`'s fields for a result read back: the live file the turn wrote for it in this chat, or
+    None once it is archived."""
+
+    diff = result_diff(result)
+    if diff is None or not root_session_id:
+        return None
+    key = _artifact_key(root_session_id, _bounded_diff(diff).encode("utf-8"))
+    for path in sorted(patch_diffs_dir().glob(f"*_{key}.diff")):
+        if _verified_origin(path, key) == root_session_id:
+            adds, dels = diff_counts(diff)
+            return {"patch_artifact": str(path), "patch_adds": adds, "patch_dels": dels}
+    return None

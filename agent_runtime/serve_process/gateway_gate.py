@@ -14,6 +14,7 @@ import logging
 import re
 import threading
 from collections.abc import Mapping
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -353,7 +354,7 @@ class DeviceGate:
             params = frame.get("params")
             chat = params.get("session_id") if isinstance(params, Mapping) else None
             # MUTATION: skip the open set and an event of a chat this link never opened is told.
-            shown = device_event(params) if chat in self._open else None
+            shown = device_event(params, partial(_files_of, chat)) if chat in self._open else None
             return None if shown is None else {"jsonrpc": "2.0", "method": "event", "params": self._told(shown)}
         if "method" in frame:
             return None  # the owner asks this computer (a password, a connection), never a device
@@ -371,7 +372,8 @@ class DeviceGate:
 
     def _answer(self, verb: str, home: Path, chat: str | None, result: Any) -> dict[str, Any]:
         result, settle = result if isinstance(result, Mapping) else {}, _SETTLES.get(verb)
-        shown = device_result(verb, result if settle is None else settle(self, home, chat, result))
+        shown = device_result(verb, result if settle is None else settle(self, home, chat, result),
+                              partial(_files_of, result.get("session_id") or chat))
         if isinstance(shown.get("events"), list):  # the chat's replayed ones
             shown["events"] = [self._told(event) for event in shown["events"]]
         return shown
@@ -466,6 +468,25 @@ _SETTLES = {"session.create": DeviceGate._created, "session.resume": DeviceGate.
             "session.detach": DeviceGate._detached, "session.list": DeviceGate._listed,
             "subagent.list": DeviceGate._helped, PLUGIN + "turn_facts": DeviceGate._facts,
             **dict.fromkeys(ATTACHES, DeviceGate._attached)}
+
+
+def _files_of(chat: Any, name: str, args: Any, result: Any) -> dict[str, Any]:
+    """The files a call changed, and a patch's diff: kept under the chat's first id, whose account alone opens it
+    (``runtime.media.get``)."""
+
+    from agent_runtime.chat_turn import patch_diff_of, tool_extra
+    from agent_runtime.chats import ChatNotFound, open_chat
+
+    changed = tool_extra(name, args, result).get("changed_paths")
+    files = {"changed_paths": changed} if changed else {}
+    if not isinstance(result, Mapping) or not result.get("diff"):
+        return files
+    try:
+        with open_chat(str(chat)) as (held, _):
+            root = str(held.root["id"])
+    except ChatNotFound:
+        return files
+    return files | (patch_diff_of(result, root_session_id=root) or {})
 
 
 def _rows(rows: Any) -> list[Mapping[str, Any]]:

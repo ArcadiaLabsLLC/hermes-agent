@@ -135,6 +135,47 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
     assert not [told for event in phone.transport.events if (told := tablet.gate.tell(event))]
 
 
+@pytest.mark.timeout(180)  # a real gateway start and one turn
+def test_a_device_is_shown_how_a_call_ended_and_opens_its_diff(persona_turns, seat, tmp_path):  # noqa: F811
+    """Live, replayed and reopened alike: the exit code, the time limit, the failure, the files and the diff."""
+    from agent_runtime.devices import build_media_scope
+    from agent_runtime.chats import ArtifactReader
+
+    authority, model, _persona = persona_turns
+    phone, code = _Link(authority, MINE), tmp_path / "code.py"
+    chat = phone.chat(seat)
+    code.write_text("one\ntwo\n", encoding="utf-8")
+    model.script = [{"tool": "read_file", "args": {"path": str(code)}},
+                    {"tool": "patch", "args": {"path": str(code), "old_string": "two", "new_string": "three"}},
+                    {"tool": "terminal", "args": {"command": "exit 3"}},
+                    {"tool": "terminal", "args": {"command": "sleep 9", "timeout": 1}},
+                    {"tool": "write_file", "args": {"path": "notes.txt", "content": "x"}}]
+
+    events = phone.turn(chat, text="change it")
+    opened = phone.ask("session.resume", session_id=chat)
+
+    live = [event["payload"] for event in events if event["type"] == "tool.complete"]
+    stored = [row for row in opened["messages"] if row["role"] == "tool"]
+    said = ("is_error", "exit_code", "timed_out", "stopped", "patch_artifact", "patch_adds", "patch_dels",
+            "changed_paths")
+    assert [[row.get(key) for key in said] for row in live] == [[row.get(key) for key in said] for row in stored]
+    _read, patched, failed, late, wrote = stored
+    [extra] = [event["payload"]["changed_paths"] for event in events if event["type"] == PLUGIN + "tool.extra"
+               and event["payload"]["tool_call_id"] == wrote["tool_call_id"]]
+    assert wrote["changed_paths"] == extra == ["notes.txt"]
+    assert (patched["patch_adds"], patched["patch_dels"], patched["is_error"]) == (1, 1, False)
+    assert (failed["exit_code"], failed["is_error"], "timed_out" in failed) == (3, True, False)
+    assert late["timed_out"] is late["is_error"] is True
+
+    def opens(scope):
+        served = build_media_scope(agent_files=True, reader=ArtifactReader(scope, False), chat_admits=lambda _: False,
+                                   remote_completions=())
+        return patched["patch_artifact"] in str(served)
+
+    assert "+three" in open(patched["patch_artifact"], encoding="utf-8").read()
+    assert opens(MINE) and not opens(OTHER)
+
+
 @pytest.mark.timeout(180)  # a real gateway start and three turns
 def test_a_device_sends_a_file_picks_a_model_and_takes_a_message_back(persona_turns, seat, tmp_path):  # noqa: F811
     authority, model, _persona = persona_turns
