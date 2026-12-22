@@ -16,7 +16,6 @@ import pytest
 
 from agent_runtime.chat_verbs import operator_session_controls
 from agent_runtime.chats import session_controls
-from agent_runtime.install_roots import roots
 from agent_runtime.messaging import ApprovalCards, card_choices
 from agent_runtime.messaging import Binding, BindingStore
 from agent_runtime.messaging import MessagingBridge
@@ -24,9 +23,7 @@ from agent_runtime.messaging import Platform
 from agent_runtime.messaging import Operator, OperatorStore
 from agent_runtime.chats import OperatorConversationRefused
 from agent_runtime.chats import APPROVAL_CHOICES, approval_notifiers, session_approval_scope
-from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from tests.agent_runtime.messaging.recording_transport import RecordingTransport
-from tests.agent_runtime.work_engine_support import queue_on
 from tests.waiting import wait_until
 
 TG = Platform.TELEGRAM
@@ -45,19 +42,12 @@ def _manual_approvals():
     approval_notifiers.reset()
 
 
-class _Instances:
-    def get(self, instance_id):
-        return SimpleNamespace(id=instance_id, persona_id="alice", runtime_root=str(roots.store_root()))
-
-
 @pytest.fixture
 def rig(monkeypatch):
     api = transport = RecordingTransport()
-    queue_on(monkeypatch, lambda store, persona_instance_id, **_: ROOTS.get(persona_instance_id))
-    turns = PersonaTurnExecutor(instances=_Instances())
     cards = ApprovalCards(transport, identity=lambda root, iid: {"session_id": root, "persona_instance_id": iid},
                           current_root=ROOTS.get)
-    bridge = MessagingBridge(transport, turns, roster=list, approvals=cards)
+    bridge = MessagingBridge(transport, None, roster=list, approvals=cards)
     OperatorStore().allow(Operator(TG, "42", "Max", "rpc:stdio_owner", "2026-10-19T00:00:00+00:00"))
     BindingStore().set(Binding(TG, "-1001", None, "inst-alice", "rpc:stdio_owner", "2026-10-19T00:00:00+00:00"))
     resolved: list[dict] = []
@@ -71,7 +61,7 @@ def rig(monkeypatch):
         return {"accepted": True}
 
     monkeypatch.setattr(operator_session_controls, "respond_operator_approval", respond)
-    return SimpleNamespace(api=api, transport=transport, turns=turns, cards=cards, bridge=bridge, resolved=resolved)
+    return SimpleNamespace(api=api, transport=transport, cards=cards, bridge=bridge, resolved=resolved)
 
 
 def _guarded(root=ROOT):
