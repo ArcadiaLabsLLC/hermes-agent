@@ -22,7 +22,7 @@ import pytest
 
 from hermes_cli.harness_parts.parser import build_parser
 from agent_runtime.agents import normalize_persona_or_template_id
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_target
+from agent_runtime.chat_turn.engine import chat_turn_target
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 
@@ -59,7 +59,7 @@ def test_unknown_data_declared_id_survives_normalization(tmp_path, monkeypatch):
 
 def test_safe_data_declared_persona_precedes_instance_fallback(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    resolved = chat_target._resolve_mission_chat_persona_id(
+    resolved = chat_turn_target._resolve_mission_chat_persona_id(
         "Some Display Name", "personainst_dev"
     )
     assert resolved == "Some_Display_Name"

@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from agent_runtime.chat_turn.engine import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn.engine.chat_verb_names import ORIGIN_ARG, SCHEDULE_ORIGIN_KEY, STATE_RUNNING
 from agent_runtime.vocabulary import register_process_state
 
 if TYPE_CHECKING:
@@ -196,14 +196,16 @@ class ScheduledSend(NamedTuple):
 def scheduled_sends() -> list[ScheduledSend]:
     """The fires on the serve's own queue and those on their chats' owners. ``OSError``: the queue does not read."""
 
-    def send(root: str, message_id: str, origin: dict[str, Any], queued_at: str, queued: bool) -> ScheduledSend:
-        return ScheduledSend(root, message_id, origin[send_queue.SCHEDULE_ORIGIN_KEY], origin, queued_at, queued)
+    from agent_runtime.chat_turn.engine.chat_root_send_queue import entries_from
 
-    key = send_queue.SCHEDULE_ORIGIN_KEY
+    def send(root: str, message_id: str, origin: dict[str, Any], queued_at: str, queued: bool) -> ScheduledSend:
+        return ScheduledSend(root, message_id, origin[SCHEDULE_ORIGIN_KEY], origin, queued_at, queued)
+
     # MUTATION: list the queue alone and test_the_switch_alone's fire is nowhere while its owner runs it.
-    return [send(entry.root_session_id, entry.client_message_id, entry.args[send_queue.ORIGIN_ARG], entry.queued_at,
-                 entry.state != send_queue.STATE_RUNNING) for entry in send_queue.entries_from(key)] + [
-            send(run.root_session_id, run.submission_id, run.origin, "", run.phase in ("sending", "queued")) for run in lent_runs(key)]
+    return [send(entry.root_session_id, entry.client_message_id, entry.args[ORIGIN_ARG], entry.queued_at,
+                 entry.state != STATE_RUNNING) for entry in entries_from(SCHEDULE_ORIGIN_KEY)] + [
+            send(run.root_session_id, run.submission_id, run.origin, "", run.phase in ("sending", "queued"))
+            for run in lent_runs(SCHEDULE_ORIGIN_KEY)]
 
 
 def stop_run(client: AuthorityClient, profile_home: Path, session_id: str, admission_id: str, *, root: str,

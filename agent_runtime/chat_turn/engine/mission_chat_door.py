@@ -16,7 +16,7 @@ reaches every caller:
   (``mission-chat message``), answering the exit code and printing as the
   handler does;
 - :func:`run_turn_target` — the turn's own target resolver
-  (``turn_pipeline.chat_turn_target.admit_turn_target``), asked by the agent-chat
+  (``chat_turn_target.admit_turn_target``), asked by the agent-chat
   tool before it accepts a send, so a send the turn would refuse is refused in
   the turn that made it (row RT-FU-A-SEND-TO-AN-UNPLACED-AGENT-…).
 
@@ -113,7 +113,7 @@ def run_turn_target(args: Any) -> dict:
 
     ``ok`` when the turn would run on that target, else the refusal the turn itself would return.
     """
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_target
+    from agent_runtime.chat_turn.engine import chat_turn_target
 
     with _head_scope():
         return chat_turn_target.admit_turn_target(args)

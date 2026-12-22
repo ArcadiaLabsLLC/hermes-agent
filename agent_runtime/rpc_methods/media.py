@@ -168,6 +168,7 @@ def _runtime_media_index(
 
 def _index_answer(rid, params, context):
     from agent_runtime.chat_media import MAX_FETCH_BYTES
+    from agent_runtime.chat_turn import far_pictures
     from agent_runtime.devices import build_media_scope
 
     correlation_id = _correlation_id_param(params)
@@ -175,7 +176,7 @@ def _index_answer(rid, params, context):
     chat_admits = _chat_admits(params)
     reader = artifact_reader(params, context)
     scope = build_media_scope(agent_files=True, reader=reader, context_frames=_context_frames(reader),
-                              chat_admits=chat_admits)
+                              chat_admits=chat_admits, remote_completions=far_pictures())
     may_write = _caller_may_write_context_files(context)
     result: dict[str, Any] = {
         "contract": MEDIA_CONTRACT,
@@ -320,6 +321,7 @@ def _runtime_media_get(
 
 def _get_answer(rid, params, reader, context):
     from agent_runtime.chat_media import MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact
+    from agent_runtime.chat_turn import far_pictures
     from agent_runtime.devices import read_artifact_bytes, resolve_media_handle
 
     correlation_id = _correlation_id_param(params)
@@ -334,7 +336,9 @@ def _get_answer(rid, params, reader, context):
 
     chat_admits = _chat_admits(params)
     resolved = resolve_media_handle(raw, reader=reader, context_frames=_context_frames(reader),
-                                    resource_id=params.get("resource_id"), chat_admits=chat_admits)
+                                    resource_id=params.get("resource_id"), chat_admits=chat_admits,
+                                    # MUTATION: leave it out and test_pictures_between_two_computers opens none.
+                                    remote_completions=far_pictures())
     if isinstance(resolved, MediaRefusal):
         return media_refused(rid, "runtime.media.get", resolved)
     if isinstance(resolved, RemoteMediaArtifact):

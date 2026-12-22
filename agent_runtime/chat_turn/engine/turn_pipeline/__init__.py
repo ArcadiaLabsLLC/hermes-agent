@@ -5,8 +5,8 @@ Moved here from the harness CLI (``hermes_cli/harness_parts/persona/``). Its mod
 Stores:
 
 - ``chat_request``: Validates a chat request and builds every refusal a turn returns before it runs (model override,
-  caller, clarify binding, retired target).
-- ``chat_target``: Resolves the persona a chat names, decides the mission-chat target and auto-titles the chat.
+  caller, clarify binding).
+- ``chat_target``: Auto-titles the chat.
 - ``chat_reply_stamps``: Stamps turn visibility and reply media on a reply payload.
 
 Lanes:
@@ -20,8 +20,6 @@ Lanes:
   components, pre-admit sub-spans and overlapped prewarms.
 - ``chat_admission``: Answers a send that lost the chat-root lease: duplicate in flight, idempotent replay,
   may-have-run, queued or busy.
-- ``chat_turn_target``: Decides which persona and instance a turn runs as and whether its relay chain lets it run;
-  also asked by the agent-chat tool before it accepts a send.
 - ``chat_turn_commit/``: The run-and-commit half, ``TurnCommit`` with one method per ledger phase (admit, context,
   stream, run, settle, settle-failure, stopped, the turn record, leftover steers).
 - ``chat_turn_anchor``: Decides which chat a message turn targets and who is asking: the turn's anchor, its

@@ -1,4 +1,4 @@
-"""The chat-turn verbs' method names and the refusal a chat-turn request raises, spelled once.
+"""The chat-turn verbs' method names, a send's origin keys and states, and the refusal a request raises, spelled once.
 
 Below ``chat_turn`` (which lowers and performs the sends) and the modules it runs (the first send's
 start, the operator execution), so they name a verb or refuse a request without importing it back.
@@ -42,6 +42,20 @@ CHAT_TURN_METHODS: tuple[str, ...] = (
     CHAT_STEER_METHOD,
     PEER_CHAT_EXECUTE_METHOD,
 )
+
+#: Whether a send that is not over waits for its chat or runs in it.
+STATE_QUEUED = "queued"
+STATE_RUNNING = "running"
+#: Who sent the send, ``{"owner": <connection key> | "stdio" | None, "gateway": bool}``:
+#: the serve's queued-turn stream binds the link a direct run would and answers a
+#: paired-device sender (``agent_runtime/serve_process/queued_turn_origin.py``).
+ORIGIN_ARG = "send_origin"
+#: The origin key a scheduler fire carries (``work_store/serve_scheduler.py``); the ``scheduled_turn``
+#: running-work lane reads the sends that name it.
+SCHEDULE_ORIGIN_KEY = "schedule"
+#: The origin block a platform message carries (``messaging/bridge.py``); the ``messaging_turn`` lane and the
+#: serve's idle-drain hold read the entries that name it.
+MESSAGING_ORIGIN_KEY = "messaging"
 
 
 class ChatTurnInvalid(Refusal, Exception):

@@ -25,7 +25,8 @@ from typing import Any, Mapping
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots, session_owner_chats
-from agent_runtime.chat_turn.engine.chat_verb_names import ChatTurnInvalid
+from agent_runtime.chat_turn.engine.chat_verb_names import (  # noqa: F401 - the queue's readers name them here
+    MESSAGING_ORIGIN_KEY, ORIGIN_ARG, SCHEDULE_ORIGIN_KEY, STATE_QUEUED, STATE_RUNNING, ChatTurnInvalid)
 from agent_runtime.chat_turn.locations import chat_root_send_queue_dir
 from agent_runtime.store import chat_root_send_queue_lock
 from agent_runtime.vocabulary import now_iso_micro, read_versioned_receipt
@@ -34,8 +35,6 @@ __layer__ = "stores"
 
 _SCHEMA_VERSION = 1
 
-STATE_QUEUED = "queued"
-STATE_RUNNING = "running"
 _VALID_STATES = frozenset({STATE_QUEUED, STATE_RUNNING})
 #: How much of a waiting send's text :func:`queued_send_listing` shows, the ``…`` included.
 QUEUED_PREVIEW_CHARS = 120
@@ -43,16 +42,6 @@ QUEUED_PREVIEW_CHARS = 120
 #: Set on the argument namespace of a send the runner executes FROM the queue, so
 #: the turn's pre-lease gate lets the head through instead of answering "queued".
 QUEUED_RUN_ARG = "queued_send_run"
-#: Who sent the send, ``{"owner": <connection key> | "stdio" | None, "gateway": bool}``:
-#: the serve's queued-turn stream binds the link a direct run would and answers a
-#: paired-device sender (``agent_runtime/serve_process/queued_turn_origin.py``).
-ORIGIN_ARG = "send_origin"
-#: The origin key a scheduler fire carries (``work_store/serve_scheduler.py``); the ``scheduled_turn``
-#: running-work lane reads the entries that name it (:func:`entries_from`).
-SCHEDULE_ORIGIN_KEY = "schedule"
-#: The origin block a platform message carries (``messaging/bridge.py``); the ``messaging_turn`` lane and the
-#: serve's idle-drain hold read the entries that name it.
-MESSAGING_ORIGIN_KEY = "messaging"
 
 #: Fields of the send's argument namespace that are never persisted: the
 #: transport (the queued run is answered through the door's sink, never a
