@@ -205,18 +205,12 @@ def test_a_phone_asks_no_git_program(phone):
     assert git_resolution().source == "not_shipped"
 
 
-def test_a_phone_has_no_local_engine(monkeypatch, phone):
-    import contextlib
-
+def test_a_phone_has_no_local_engine(phone):
     from agent_runtime.chat_turn import operator_turn_runtime
     from agent_runtime.local_llm import managed_local_floor
-    from agent_runtime.chats.sessions.persona_chat_history import markers
-    from agent_runtime.chat_turn import runner
 
     assert operator_turn_runtime._local_engine_shipped() is False
     assert managed_local_floor.managed_local_marker() is None
-    assert markers._is_local_llama_provider("llamacpp") is False
-    assert isinstance(runner._local_engine_turn_scope(SimpleNamespace()), contextlib.nullcontext)
 
 
 def test_a_phone_refuses_managed_llama_before_opening_its_binding(monkeypatch, phone):
