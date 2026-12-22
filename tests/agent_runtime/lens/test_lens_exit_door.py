@@ -496,6 +496,8 @@ def test_a_paused_monitors_episode_stays_owed_until_enabled(door):
 
 
 def test_a_failed_turn_is_a_typed_receipt_and_is_not_retried(door):
+    """The owner settles a failed result with the outcome ``failed``, never ``completed`` (``session_results.prepare_result``)."""
+
     store = _armed(_monitor())
     door.failure = "provider_refused"
 
@@ -547,11 +549,11 @@ def test_the_forge_thread_starts_only_where_lens_ships_and_stops_with_the_serve(
 
     stop = threading.Event()
     monkeypatch.setattr(poller, "lens_shipped", lambda: False)
-    assert trigger.start_lens_forge(stop_event=stop) is None
+    assert trigger.start_lens_forge(stop_event=stop, forge=session_episode_forge(None)) is None
 
     monkeypatch.setattr(poller, "lens_shipped", lambda: True)
     monkeypatch.setattr(trigger, "TICK_SECONDS", 0.01)
-    thread = trigger.start_lens_forge(stop_event=stop)
+    thread = trigger.start_lens_forge(stop_event=stop, forge=session_episode_forge(None))
     assert thread is not None and thread.daemon and thread.name == "harness-serve-lens-forge"
     stop.set()
     thread.join(timeout=5)
