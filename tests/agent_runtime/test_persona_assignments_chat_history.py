@@ -6,11 +6,11 @@ Split from one 5,169-line file so the per-file runner parallelises it
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
+from agent_runtime.chats import add_instance, bind_chat
 
 from tests._downstream.state_db_scope import message_repository, session_record, list_entries
 
-from agent_runtime.upstream_doors import session_record_row, transcript_rows
+from agent_runtime.upstream_doors import session_record_row
 from persistence.conversation.sessions import NewSession
 from persistence.conversation.messages import NewMessage
 
@@ -23,24 +23,17 @@ import pytest
 
 from agent_runtime.agents import persona_instances_archive_dir
 from agent_runtime.store import EventLog
-from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
-from agent_runtime.vocabulary import persona_instance_id_for
 from agent_runtime.chats import persona_chat_history_summary
 from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
-    chat_commands,
 )
-from agent_runtime.chat_verbs import chat_delete
-from agent_runtime.chats.sessions import open_chat
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes, chat_turn_anchor, chat_turn_message, chat_turn_root
-from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
+from tests.agent_runtime.chat_seed import chat_store
 from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config,
     _FailingTranscriptDB,
     _TranscriptDB,
 )
-from tests.chat_turn_request import unserved_turn
 from tests.agent_runtime.persona_samples import save_discovered_profile_persona
 from agent_runtime.workspaces import ensure_default_scope
 
@@ -399,12 +392,7 @@ def test_persona_instance_update_profile_persists_runtime_overrides_only(isolate
 
     save_discovered_profile_persona("alice")
     store = PersonaInstanceStore()
-    instance = create_operator_chat(
-        store,
-        persona_id="profile_alice",
-        display_name="Alice Agent",
-        session_id="chat_alice",
-    )
+    instance = bind_chat(store, persona_id="profile_alice", session_id="chat_alice", display_name="Alice Agent")
 
     updated = store.update_profile(
         instance.id,
@@ -536,6 +524,9 @@ def test_mission_chat_never_forwards_retired_goal_opt_in(
     capsys,
     isolate_agent_runtime_root,
 ):
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
+    from tests.chat_turn_request import unserved_turn
 
     db = _TranscriptDB()
     seen = []
@@ -572,6 +563,9 @@ def test_mission_chat_required_pre_model_transcript_failure_skips_provider(
     capsys,
     isolate_agent_runtime_root,
 ):
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
+    from tests.chat_turn_request import unserved_turn
 
     provider_calls = []
 
@@ -608,6 +602,9 @@ def test_mission_chat_session_db_acquisition_failure_is_typed_and_skips_provider
     capsys,
     isolate_agent_runtime_root,
 ):
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
+    from tests.chat_turn_request import unserved_turn
 
     provider_calls = []
 
@@ -642,6 +639,10 @@ def test_mission_chat_fake_runtime_does_not_use_legacy_assistant_append(
     capsys,
     isolate_agent_runtime_root,
 ):
+    from agent_runtime.chat_turn import mission_chat_turn_record
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
+    from tests.chat_turn_request import unserved_turn
 
     db = _FailingTranscriptDB("assistant_append")
     provider_calls = []
@@ -687,11 +688,8 @@ def test_mission_chat_fake_runtime_does_not_use_legacy_assistant_append(
 def test_persona_instance_create_persists_empty_operator_chat_history(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
-
     cfg = _assignment_config()
-    db = _TranscriptDB()
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
     save_discovered_profile_persona("reviewer", make_profile=True)
     ensure_default_scope(boot=True)  # the chat opens on an instance placed in the Default workspace
 
@@ -718,7 +716,9 @@ def test_persona_instance_create_persists_empty_operator_chat_history(
     _, second_session_id = _create("Reviewer Two")
 
     assert first_session_id != second_session_id
-    assert sorted(session_ids(db)) == sorted([first_session_id, second_session_id])
+    db = chat_store()
+    placed_with, = set(session_ids(db)) - {first_session_id, second_session_id}  # the chat its placement made
+    assert placed_with.startswith(f"persona_chat_{instance_id}_") and len(session_ids(db)) == 3
 
     rows = persona_chat_history_summary(
         persona_instances=PersonaInstanceStore().list_all(),
@@ -726,7 +726,7 @@ def test_persona_instance_create_persists_empty_operator_chat_history(
     )
     by_session = {row["session_id"]: row for row in rows}
 
-    assert set(by_session) == {first_session_id, second_session_id}
+    assert set(by_session) == {placed_with, first_session_id, second_session_id}
     assert by_session[first_session_id]["persona_id"] == "profile_reviewer"
     assert by_session[first_session_id]["persona_instance_id"] == instance_id
     assert by_session[first_session_id]["last_message_preview"] == "No messages yet."
@@ -738,6 +738,10 @@ def test_persona_instance_create_persists_empty_operator_chat_history(
 def test_persona_chat_delete_removes_session_and_clears_binding(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
+    from agent_runtime.chat_verbs import chat_delete
+    from agent_runtime.chats import create_operator_chat
+    from agent_runtime.chats.sessions import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands
 
     cfg = _assignment_config()
     db = _TranscriptDB()
@@ -781,6 +785,9 @@ def test_persona_chat_delete_removes_session_and_clears_binding(
 def test_persona_chat_delete_clears_stale_binding_when_session_already_missing(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
+    from agent_runtime.chat_verbs import chat_delete
+    from agent_runtime.chats.sessions import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands
 
     cfg = _assignment_config()
     db = _TranscriptDB()
@@ -817,6 +824,11 @@ def test_persona_chat_delete_unbinds_every_row_pointing_at_the_deleted_session(
     owner-filtered loop, and the projection could then only hide it and account
     a permanent ``session_not_in_db`` parity drop (live 2026-07-25: 10 of them).
     """
+
+    from agent_runtime.chat_verbs import chat_delete
+    from agent_runtime.chats import create_operator_chat
+    from agent_runtime.chats.sessions import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands
 
     cfg = _assignment_config()
     db = _TranscriptDB()
@@ -861,6 +873,9 @@ def test_persona_chat_delete_unbinds_every_row_pointing_at_the_deleted_session(
 def test_persona_chat_delete_reports_missing_without_silent_success(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
+    from agent_runtime.chat_verbs import chat_delete
+    from agent_runtime.chats.sessions import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands
 
     cfg = _assignment_config()
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
@@ -887,6 +902,10 @@ def test_persona_chat_delete_reports_missing_without_silent_success(
 def test_persona_chat_delete_rejects_foreign_instance_before_mutation(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
+    from agent_runtime.chat_verbs import chat_delete
+    from agent_runtime.chats import create_operator_chat
+    from agent_runtime.chats.sessions import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands
 
     cfg = _assignment_config()
     db = _TranscriptDB()
