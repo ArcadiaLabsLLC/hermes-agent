@@ -325,6 +325,8 @@ async def execute_admission(authority, ref, row):
 
 async def _execute_claimed(authority, ref, row):
     raw = authority.take_admission_raw(row['admission_id'])  # every path below ends the row
+    from agent_runtime.chat_turn import with_only_typed_marks  # fork seam
+    row = await with_only_typed_marks(authority, ref, row)
     from gateway.session_completion_notes import note_if_unviewed
     noted = await note_if_unviewed(authority, ref, row)  # #134889 LC-7: no viewer, no turn
     if noted is not None:

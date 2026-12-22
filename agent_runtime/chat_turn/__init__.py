@@ -38,6 +38,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "LentRun": "agent_runtime.chat_turn.engine.run_record",
     "take_spent": "agent_runtime.chat_turn.engine.run_record",
     "take_as_words": "agent_runtime.chat_turn.engine.authority_text",
+    "with_only_typed_marks": "agent_runtime.chat_turn.engine.authority_text",
     "settle_lost_automation": "agent_runtime.chat_turn.engine.lost_automation",
     "authority_turn": "agent_runtime.chat_turn.engine.authority_policy",
     "compress_local_chats_on_a_lent_model": "agent_runtime.chat_turn.engine.local_compression",
