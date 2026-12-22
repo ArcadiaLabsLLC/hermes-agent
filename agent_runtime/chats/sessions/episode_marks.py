@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 from typing import Any, Iterable, Mapping
 
+from agent_runtime.chats.sessions.continuation_owner import settle_owner_facts
 from agent_runtime.chats.sessions.conversation_owner import LENS_EPISODE_MARKED, session_client_scope
 from agent_runtime.upstream_doors import session_db_read_all, session_record_row
 from agent_runtime.vocabulary import LENS_EPISODE_FINISH_REASON_PREFIX
@@ -44,7 +45,11 @@ def stored_chat_audience(db: Any, session_id: str) -> tuple[bool, str | None]:
 
 
 def mark_lens_episodes(db: Any, rows: Iterable[dict]) -> None:
-    """Flag, in place, each row whose chat an owner-less old Lens Episode opened (one read per chunk)."""
+    """Settle, in place, whose each row is before an owner check: a continuation's origin
+    (:func:`~agent_runtime.chats.sessions.continuation_owner.settle_owner_facts`), then the flag on each row whose
+    chat an owner-less old Lens Episode opened (one read per chunk)."""
+    rows = list(rows)
+    settle_owner_facts(db, rows)
     roots: dict[str, list[dict]] = {}
     for row in rows:
         root = _unowned_independent_root(row)

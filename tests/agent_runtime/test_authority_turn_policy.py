@@ -34,12 +34,14 @@ class _Model:
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-                if not body.get("tools"):  # the gateway's side calls (title): not the turn
+                if not body.get("tools") and not body.get("stream"):  # the gateway's side calls (title): not the turn
                     return self._send("application/json", json.dumps({"choices": [{"index": 0, "finish_reason": "stop",
                         "message": {"role": "assistant", "content": "title"}}], "id": "c", "model": "m"}).encode())
                 else:
-                    model.requests.append(body)
-                    step = model.script.pop(0) if model.script else {"text": "done"}
+                    step = {"text": "title"}  # a streamed side call (a compression's summary)
+                    if body.get("tools"):
+                        model.requests.append(body)
+                        step = model.script.pop(0) if model.script else {"text": "done"}
                     time.sleep(step.get("sleep", 0))
                     reply, finish = {"role": "assistant", "content": step.get("text", "")}, "stop"
                     if "tool" in step:

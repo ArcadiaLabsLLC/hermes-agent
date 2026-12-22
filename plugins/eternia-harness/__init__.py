@@ -476,7 +476,7 @@ def turn_facts_rpc(params, *, session_id=None, **_context):
 
 
 def stamp_chat_owner_rpc(params, *, session_id=None, **_context):
-    """``plugin.eternia-harness.chat_owner.stamp {session_id, persona_instance_id, client_scope?}``: the agent and
+    """``plugin.eternia-harness.chat_owner.stamp {session_id, persona_instance_id, client_scope}``: the agent and
     account of a chat just made here, stamped once."""
     from hermes_constants import get_hermes_home
 
