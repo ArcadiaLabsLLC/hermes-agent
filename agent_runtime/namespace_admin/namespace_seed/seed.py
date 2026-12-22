@@ -33,7 +33,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from ..namespace_layout import (
+from agent_runtime.install_roots import (
     BASE_ID,
     MANIFEST_NAME,
     ORIGIN_ACCOUNT,
@@ -54,7 +54,9 @@ from ..namespace_admin import (
     _now,
     existing_namespace,
 )
-from ..namespace_manifest import ensure_manifest, epoch_admitted, stamped, write_manifest
+from agent_runtime.install_roots import (
+    ensure_manifest, epoch_admitted, stamped_manifest as stamped, write_manifest,
+)
 from agent_runtime.vocabulary import has_secret_value
 from .instances import HANDLED as INSTANCES_HANDLED
 from .instances import InstancePlan, plan_instances, write_instances

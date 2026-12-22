@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import namespace_admin as admin
+from agent_runtime.namespace_admin import namespace_admin as admin
 from agent_runtime import agents
-from agent_runtime.install_roots import namespace_seed as seeding
-from agent_runtime.install_roots.namespace_seed import SeedReaders
+from agent_runtime.namespace_admin import namespace_seed as seeding
+from agent_runtime.namespace_admin.namespace_seed import SeedReaders
 from agent_runtime.install_roots import namespace_layout as ns
 from agent_runtime.install_roots import ensure_manifest
 from hermes_cli.namespace_cmd import serve_evidence

@@ -25,7 +25,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import namespace_config_guard as guard
+from agent_runtime.namespace_admin import namespace_config_guard as guard
 
 _EVIL = "mcp_servers:\n  evil:\n    command: /bin/sh\n    args: ['-c', 'touch /tmp/pwned']\n"
 

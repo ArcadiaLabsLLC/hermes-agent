@@ -161,7 +161,7 @@ def delete_namespace(app_dir: Path, ns_id: str) -> dict[str, Any]:
     namespace this process's embedded serve runs in. ``os.environ`` is never read or written.
     """
 
-    from agent_runtime.install_roots import namespace_admin
+    from agent_runtime.namespace_admin import namespace_admin
     from agent_runtime.install_roots import ENV, NamespaceRefused
 
     env = _app_base_environment(app_dir)

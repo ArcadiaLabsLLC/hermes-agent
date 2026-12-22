@@ -31,7 +31,7 @@ edition it refuses ``namespace_dev_only`` (exit 2, nothing touched) and its modu
 the bundle; ``probe``, ``list``, ``reset`` and ``delete`` ship everywhere (the launcher's spawn path
 calls ``probe``, its account removal ``delete``).
 
-The verbs live in ``agent_runtime/install_roots/namespace_admin.py`` (``seed``: ``agent_runtime/install_roots/namespace_seed/``);
+The verbs live in ``agent_runtime/namespace_admin/namespace_admin.py`` (``seed``: ``agent_runtime/namespace_admin/namespace_seed/``);
 they are not gated by the external-access rule (they name every namespace explicitly and run no
 agent in one).
 """
@@ -45,7 +45,8 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from agent_runtime.install_roots import NamespaceRefused, Reason, probe_namespace
+from agent_runtime.install_roots import NamespaceRefused, Reason
+from agent_runtime.namespace_admin import probe_namespace
 
 
 def _emit(payload: object) -> None:
@@ -93,7 +94,7 @@ def _absent(verb: str, exc: ImportError) -> NamespaceRefused:
 def _seeding():
     _developer_edition_only("seed")
     try:
-        from agent_runtime.install_roots import namespace_seed
+        from agent_runtime.namespace_admin import namespace_seed
     except ImportError as exc:  # the bundled closure switches it off
         raise _absent("seed", exc) from exc
     return namespace_seed
@@ -111,7 +112,7 @@ def _seed(args):
 
 
 def _admin():
-    from agent_runtime.install_roots import namespace_admin  # the runtime half; probe stays stdlib-fast
+    from agent_runtime.namespace_admin import namespace_admin  # the runtime half; probe stays stdlib-fast
 
     return namespace_admin
 
@@ -120,7 +121,8 @@ def serve_evidence():
     """Where a separate serve leaves its marks in a store root: its socket lock and owner file, and its
     registry rows. The CLI hands this to the namespace verbs, which never import the serve themselves and
     decide which rows hold a namespace; the desktop always ships both modules."""
-    from agent_runtime.install_roots import ServeEvidence, list_serve_instances, serve_instances_dir
+    from agent_runtime.install_roots import list_serve_instances, serve_instances_dir
+    from agent_runtime.namespace_admin import ServeEvidence
     from agent_runtime.serve import socket_lock_path, socket_owner_path
 
     return ServeEvidence(socket_lock_path, socket_owner_path, list_serve_instances, serve_instances_dir)

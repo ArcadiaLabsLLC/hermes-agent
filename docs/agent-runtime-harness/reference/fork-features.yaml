@@ -78,6 +78,7 @@ order:
   - upstream-doors
   - vocabulary
   - install-roots
+  - namespace-admin
   - build-identity
   - runtime-config
   - store
@@ -313,15 +314,10 @@ features:
       - id: install-roots.namespaces
         name: Namespaces
         does: >-
-          Keeps each namespace's stores apart, and probes, lists, resets, deletes, moves and seeds them.
-        commands:
-          - namespace *
+          Which namespace this process runs in, where its stores sit, and the manifest that says who wrote them last.
         paths:
           - agent_runtime/install_roots/namespace.py
           - agent_runtime/install_roots/namespace_layout.py
-          - agent_runtime/install_roots/namespace_admin.py
-          - agent_runtime/install_roots/namespace_config_guard.py
-          - agent_runtime/install_roots/namespace_seed/
           - agent_runtime/install_roots/namespace_manifest.py
       - id: install-roots.edition
         name: Which build and edition this is
@@ -344,6 +340,22 @@ features:
           - agent_runtime/install_roots/module_presence.py
           - agent_runtime/install_roots/bundle_profiles/
           - agent_runtime/install_roots/claude_code_release.py
+
+  - id: namespace-admin
+    name: Making and removing a namespace
+    does: >-
+      Probes, lists, resets, deletes, moves and seeds namespaces, and keeps an agent of a bundled install from
+      writing a config that steers another profile.
+    layer: L1
+    home: agent_runtime/namespace_admin/
+    door: agent_runtime/namespace_admin/__init__.py
+    truth: machine
+    extraction: RT-END-SIX-PARTS-THAT-SHARE-NO-IMPORTS-WITH-THEIR-FEATURE-MOVE-OUT
+    commands:
+      - namespace *
+    paths:
+      - agent_runtime/namespace_admin/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: build-identity
     name: Which build is running

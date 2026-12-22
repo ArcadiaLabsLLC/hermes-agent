@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import namespace_admin as admin
+from agent_runtime.namespace_admin import namespace_admin as admin
 from agent_runtime import agents
-from agent_runtime.install_roots import namespace_seed as seeding
-from agent_runtime.install_roots.namespace_seed import SeedReaders
+from agent_runtime.namespace_admin import namespace_seed as seeding
+from agent_runtime.namespace_admin.namespace_seed import SeedReaders
 from agent_runtime.vocabulary import try_lock_exclusive, unlock
 from agent_runtime.serve import register_serve_instance
 from agent_runtime.serve import socket_lock_path

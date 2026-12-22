@@ -135,7 +135,7 @@ packaging:
     # them through the install-roots door's lazy table, so they are roots by name.
     - agent_runtime.install_roots.namespace_layout
     - agent_runtime.install_roots.namespace
-    - agent_runtime.install_roots.namespace_admin
+    - agent_runtime.namespace_admin.namespace_admin
     - agent_runtime.install_roots.namespace_manifest
     # Reached only by a name in a string, which the import walk cannot follow (scripts/bundles/judged_absences.py
     # refuses the next one). The tools: agent_runtime.plugin_doors.fork_tools and tools.registry list them, and a
@@ -221,7 +221,7 @@ packaging:
     - hermes_cli.fork_postinstall.gateway_launcher_check
     # Namespace seed: Developer Edition only (owner 2026-10-19); the CLI refuses it on a bundled
     # edition before the guarded import (hermes_cli.namespace_cmd).
-    - agent_runtime.install_roots.namespace_seed
+    - agent_runtime.namespace_admin.namespace_seed
     # Realm sync's pure-Python git (dulwich) is the phone's backend only: this profile sets no
     # realm_sync.git_backend, so it runs the git program (agent_runtime/realm_git/git_plumbing.py::sync_git_backend,
     # the one owner of "which backend"); dulwich (extra realm-sync-pure) never ships on desktop.

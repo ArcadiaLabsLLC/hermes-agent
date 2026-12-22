@@ -95,7 +95,7 @@ DOOR: dict[str, str] = {
     "finish_tool_call": "agent_runtime.lens",
     "lent_lens_turn": "agent_runtime.lens",
     "agent_skill_write_refusal": "agent_runtime.skill_review",
-    "namespace_config_write_refusal": "agent_runtime.install_roots",
+    "namespace_config_write_refusal": "agent_runtime.namespace_admin",
     "attribute_commits": "agent_runtime.chat_turn",
     "default_background_notify": "agent_runtime.chat_turn",
     "remember_stream_agent": "agent_runtime.observability",

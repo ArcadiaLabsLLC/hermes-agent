@@ -19,7 +19,7 @@ import pytest
 import agent_runtime
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import namespace_layout as ns
-from agent_runtime.install_roots import probe_namespace
+from agent_runtime.namespace_admin import probe_namespace
 
 ID = "i" * 32  # a uuid4 hex: the representative id length the budget is measured at
 _STORE_ROOT_ARGS = {"gateway_dir", "install_record_path"}

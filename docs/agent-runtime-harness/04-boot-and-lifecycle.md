@@ -68,7 +68,7 @@ before any hermes module imports:
 - **Stamp.** The owner record, the `serve_instances` row, the `ready` frame, every service-log line and
   receipt line carry `namespace` (`""` for the base root).
 - **`hermes namespace probe | list | seed | reset | delete`** (`hermes_cli.namespace_cmd`,
-  `agent_runtime.install_roots.namespace_admin`, `agent_runtime.install_roots.namespace_seed`): `probe` is the launcher's pre-spawn
+  `agent_runtime.namespace_admin.namespace_admin`, `agent_runtime.namespace_admin.namespace_seed`): `probe` is the launcher's pre-spawn
   capability check (exit 0 + JSON); `seed` copies the allowlist once, at creation, and accounts every
   source entry as copied, skipped with a reason, or borrowed (`seed --dry-run` prints that plan and
   writes nothing; `--with-memories` adds each home's `memories/` and is refused unless the target is

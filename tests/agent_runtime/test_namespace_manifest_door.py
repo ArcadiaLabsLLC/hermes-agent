@@ -11,7 +11,7 @@ import pytest
 
 from agent_runtime.install_roots import namespace_manifest as nm
 from agent_runtime.install_roots import namespace_layout as ns
-from agent_runtime.install_roots import probe_namespace
+from agent_runtime.namespace_admin import probe_namespace
 
 NS = "stagec-smoke"
 

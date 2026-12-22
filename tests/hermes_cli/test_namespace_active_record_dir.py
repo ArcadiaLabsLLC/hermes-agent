@@ -14,10 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import namespace_admin as admin
+from agent_runtime.namespace_admin import namespace_admin as admin
 from hermes_cli.fork_install import namespace_bootstrap as ns
 from agent_runtime.install_roots import namespace_layout as nsl
-from agent_runtime.install_roots import probe_namespace
+from agent_runtime.namespace_admin import probe_namespace
 from hermes_cli.namespace_cmd import serve_evidence
 
 SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)

@@ -743,7 +743,7 @@ packaging:
     - hermes_cli.fork_postinstall.gateway_launcher_check
     # Namespace seed: Developer Edition only (owner 2026-10-19); the CLI refuses it on a bundled
     # edition before the guarded import (hermes_cli.namespace_cmd).
-    - agent_runtime.install_roots.namespace_seed
+    - agent_runtime.namespace_admin.namespace_seed
     - tests
     - scripts
     - evals

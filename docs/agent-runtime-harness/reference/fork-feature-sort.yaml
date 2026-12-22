@@ -44,7 +44,7 @@ sorts:
     why: "w1220s-hmleftovers, read in full: the one text rule and caps for what the operator's tool view shows (command, output, input, result, paths), built on vocabulary.redaction; one job, idempotent, no state, every operator path calls it"
     by: lane w1220s-hmleftovers
   - paths:
-      - agent_runtime/install_roots/namespace_seed/readers.py
+      - agent_runtime/namespace_admin/namespace_seed/readers.py
     kind: good
     why: "w1220s-hmleftovers, read in full: the two domain readers the namespace seed is handed by its caller (placed instance ids, the shipped agent), so install-roots reads no agent or office code; one frozen dataclass, one job"
     by: lane w1220s-hmleftovers
@@ -822,11 +822,12 @@ sorts:
       - agent_runtime/install_roots/machine_identity.py
       - agent_runtime/install_roots/module_presence.py
       - agent_runtime/install_roots/namespace.py
-      - agent_runtime/install_roots/namespace_config_guard.py
-      - agent_runtime/install_roots/namespace_seed/__init__.py
-      - agent_runtime/install_roots/namespace_seed/instances.py
-      - agent_runtime/install_roots/namespace_seed/seed.py
-      - agent_runtime/install_roots/namespace_seed/shipped.py
+      - agent_runtime/namespace_admin/__init__.py
+      - agent_runtime/namespace_admin/namespace_config_guard.py
+      - agent_runtime/namespace_admin/namespace_seed/__init__.py
+      - agent_runtime/namespace_admin/namespace_seed/instances.py
+      - agent_runtime/namespace_admin/namespace_seed/seed.py
+      - agent_runtime/namespace_admin/namespace_seed/shipped.py
       - agent_runtime/install_roots/profile_home.py
       - agent_runtime/install_roots/profile_identity.py
       - agent_runtime/install_roots/persona_profile.py
@@ -1834,7 +1835,7 @@ sorts:
     why: Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door.
     by: sort sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/install_roots/namespace_admin.py
+      - agent_runtime/namespace_admin/namespace_admin.py
       - agent_runtime/install_roots/namespace_manifest.py
       - agent_runtime/install_roots/namespace_layout.py
     kind: good

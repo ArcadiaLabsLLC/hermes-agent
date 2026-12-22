@@ -62,7 +62,7 @@ def bundled_install() -> bool:
     """A phone, or a desktop whose build stamp says ``bundled`` -- the one owner of "bundled"
     (``agent_runtime.install_roots.install_switches._installed_profile_config`` asks the same two)."""
 
-    from .installed_profile import install_is_bundled  # the one owner of the two answers
+    from agent_runtime.install_roots import install_is_bundled  # the one owner of the two answers
 
     return install_is_bundled()
 
@@ -156,10 +156,10 @@ def _runs_without_a_shell(path: Path) -> str | None:
 
     from hermes_constants import get_hermes_home
 
-    from .namespace_layout import base_root, namespaces_dir
-    from .roots import store_root
-    from .runs_by_itself import runs_by_itself
-    from .withheld_toolsets import toolsets_withheld_from
+    from agent_runtime.install_roots import base_root, namespaces_dir
+    from agent_runtime.install_roots import store_root
+    from agent_runtime.install_roots import path_runs_by_itself
+    from agent_runtime.install_roots import toolsets_withheld_from
 
     if not {"terminal", "code_execution"} & set(toolsets_withheld_from(get_hermes_home())):
         return None
@@ -169,7 +169,7 @@ def _runs_without_a_shell(path: Path) -> str | None:
     except OSError:
         others = []
     homes = {Path(os.path.realpath(home)) for home in (*namespace_roots(), base, *others)}
-    return runs_by_itself(path, homes, store_root())
+    return path_runs_by_itself(path, homes, store_root())
 
 
 def write_paths(tool_name: str, args: dict) -> list[str]:

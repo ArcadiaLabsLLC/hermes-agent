@@ -286,7 +286,7 @@ def _generated_tree_write(tool_name, args):
 
 def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_call_id="", **_context):
     """``pre_tool_call`` hook: a run beside an agent's chat, a blocked tool, a bundled install's write to the namespace root's or another
-    profile's config (``agent_runtime.install_roots.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
+    profile's config (``agent_runtime.namespace_admin.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
     did not allow (``agent_runtime.lens.act``), an agent's write to a skill set to manual
     (``agent_runtime.skill_review.skill_modes``), a host write to a generated-document
     path (``agent_runtime.chat_tools.generated_tree_teach``), then a ``flutter build`` that collides with the live

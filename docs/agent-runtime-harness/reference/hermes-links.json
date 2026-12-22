@@ -20,7 +20,18 @@
    "commands": [
     "harness roots list",
     "harness roots set",
-    "harness roots unset",
+    "harness roots unset"
+   ],
+   "pushes": [
+    "runtime.describe"
+   ]
+  },
+  "namespace-admin": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.namespace_admin",
+   "door": "agent_runtime/namespace_admin/__init__.py",
+   "calls": [],
+   "commands": [
     "namespace delete",
     "namespace list",
     "namespace move",
@@ -28,9 +39,7 @@
     "namespace reset",
     "namespace seed"
    ],
-   "pushes": [
-    "runtime.describe"
-   ]
+   "pushes": []
   },
   "build-identity": {
    "package": "agent_runtime",

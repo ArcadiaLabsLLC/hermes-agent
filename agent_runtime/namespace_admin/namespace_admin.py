@@ -3,7 +3,7 @@
 Plan: ``EterniaLauncher/docs/embedded_hermes/planned/ONE_HERMES_INSTALL_PROFILE_NAMESPACE_2026-10-19.md``
 §2.4, §2.8, §3, §4 H3; owner rulings Q3/Q4 (persistent QA namespace, explicit reset) and Q10 (a
 namespace leaves the disk only by ``delete``). The one-time seed lives in
-:mod:`agent_runtime.install_roots.namespace_seed`.
+:mod:`agent_runtime.namespace_admin.namespace_seed`.
 
 Every verb names its namespaces explicitly; nothing here enumerates ``hermes-namespaces/`` to pick
 a source (``list`` reports, it never chooses). ``reset`` and ``delete`` hold the namespace's socket
@@ -25,29 +25,13 @@ from utils import rmtree_readonly
 
 from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 
-from .namespace_layout import (
-    BASE_ID,
-    DIR_ENV,
-    ENV,
-    MANIFEST_NAME,
-    MAX_PATH_CHARS,
-    ROOT_BUDGET,
-    SCHEMA,
-    Layout,
-    NamespaceRefused,
-    Reason,
-    base_root,
-    is_inside,
-    launcher_spawned,
-    layout,
-    namespace_kind,
-    namespace_origin,
-    namespaces_dir,
-    read_active_record,
-    validate_id,
+from agent_runtime.install_roots import (
+    BASE_ID, DIR_ENV, ENV, MANIFEST_NAME, MAX_PATH_CHARS, ROOT_BUDGET, NAMESPACE_SCHEMA as SCHEMA, Layout,
+    NamespaceRefused, Reason, base_root, is_inside, launcher_spawned, layout, namespace_kind,
+    namespace_origin, namespaces_dir, read_active_record, validate_id,
 )
-from . import namespace_layout  # probe reads long_paths_enabled where a test replaces it
-from .namespace_manifest import guard, stamped, write_manifest
+from agent_runtime.install_roots import namespace_layout  # probe reads long_paths_enabled where a test replaces it
+from agent_runtime.install_roots import manifest_guard as guard, stamped_manifest as stamped, write_manifest
 
 __layer__ = "lanes"
 
