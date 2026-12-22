@@ -3,15 +3,21 @@
 Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-THE-GATEWAY-PUBLISHES-ITS-PROCESS-AND-DELIVERY-STATE``
 - ``FH-UP-THE-GATEWAY-PUBLISHES-BUNDLED-PLATFORM-NAMES``
+
+``session_next_run`` reads what a chat's stored policy resolves to, by upstream's own rule, without its owner running.
 """
 
 from __future__ import annotations
+
+from types import SimpleNamespace
+from typing import Any
 
 __layer__ = "models"
 __all__ = [
     "declare_async_delivery_channel",
     "pid_exists",
     "scan_bundled_platform_names",
+    "session_next_run",
 ]
 
 
@@ -46,3 +52,20 @@ def scan_bundled_platform_names() -> set[str]:
     from gateway.config import Platform
 
     return Platform._scan_bundled_plugin_platforms()[0]
+
+
+def session_next_run(db: Any, session_id: str) -> tuple[str | None, str | None, dict | None] | None:
+    """``(provider, model, reasoning config)`` the session authority runs the next turn of chat *session_id* on: a pick
+    made with ``session.mutate``, else what the chat follows. None for a chat the authority has not opened yet."""
+    from gateway.session_policy import restore_policy
+    from hermes_constants import resolve_reasoning_config
+    from persistence.core.errors import AuthorityRefusal
+
+    try:
+        policy = restore_policy(dict(db.bindings.receipt(session_id).policy))
+    except AuthorityRefusal:
+        return None
+    owner = SimpleNamespace(persistence=db, profile_id=str(db.scope.profile_dir))
+    config, model = policy.effective(owner, secrets=False)
+    block = config.get("model")
+    return (block.get("provider") if isinstance(block, dict) else None), model, resolve_reasoning_config(config, model or "")

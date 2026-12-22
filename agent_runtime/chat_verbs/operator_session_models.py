@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from agent_runtime.chats import owner_row
+from agent_runtime.upstream_doors import session_next_run
 
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
@@ -362,6 +363,10 @@ def _validate_effort(capabilities, effort, *, strict):
 
 
 def _select_operator_model(params: dict) -> dict:
+    with operator_session_read(params) as (_, session):
+        # Saved here it would answer ok and change nothing: that chat's model is ``session.mutate``'s.
+        if session_next_run(session.db, params["session_id"]) is not None:
+            raise OperatorConversationRefused("model_kept_by_the_session")
     effort = _chat_effort_request(params)
     if effort is not None:
         return _select_chat_effort(params, effort)

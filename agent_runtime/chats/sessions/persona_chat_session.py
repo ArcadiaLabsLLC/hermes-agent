@@ -6,7 +6,7 @@ bound to; the actor prewarm reads the same helpers so its signature matches.
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import conversation_messages, session_record_row
+from agent_runtime.upstream_doors import conversation_messages, session_next_run, session_record_row
 from persistence.conversation.messages import ConversationRequest
 
 import hashlib
@@ -14,7 +14,7 @@ import json
 import logging
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.agents import PersonaInstanceStore, effective_model_payload, personas_equal
+from agent_runtime.agents import PersonaInstanceStore, effective_model_payload, personas_equal, reasoning_effort_label
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats.sessions.persona_chat_continuity import native_history_revision
 from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
@@ -333,11 +333,30 @@ def next_turn_model_selection(
     ``None`` is a chat not yet made (a draft); ``dispatched_from`` (``predecessor_chat_session_id``,
     ``requested_by_session``) is the lineage a thread not yet minted will carry, so a lead reads the model a
     dispatch to its helper would run on before it sends it. ``model_source`` says which tier chose it.
+
+    A chat the session authority has opened runs what its stored policy says; the fork's own override does not count.
     """
 
+    if session_id and session_db is not None and (held := session_next_run(session_db, session_id)) is not None:
+        return _authority_model(held, persona=persona, config=config, instance=instance)
     override = chat_model_override_from_config(chat_session_model_config(session_db, session_id)) if session_id else None
     return _fold_turn_model(session_db=session_db, session_id=session_id, override=override, persona=persona,
                             config=config, instance=instance, dispatched_from=dispatched_from)
+
+
+def _authority_model(held, **cascade) -> dict[str, object]:
+    """The cascade's answer for the run *held* (``session_next_run``): what differs from the agent's own is the chat's."""
+
+    provider, model, reasoning = held
+    override: dict[str, object] = {"source": "session"}
+    selection = effective_model_payload(override=None, **cascade)
+    if model and (provider or selection["effective_provider"], model) != (
+            selection["effective_provider"], selection["effective_model"]):
+        override |= {"provider": provider, "model": model}
+        selection = effective_model_payload(override=override, **cascade)
+    if (effort := reasoning_effort_label(reasoning)) != selection["effective_reasoning_effort"]:
+        selection = effective_model_payload(override={**override, "reasoning_effort": effort}, **cascade)
+    return {**selection, "model_source": chat_model_source(selection)}
 
 
 def _fold_turn_model(

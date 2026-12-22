@@ -193,3 +193,35 @@ def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
     assert _call(respond, **{**answer, "choice": "deny"}, client_scope=MINE)["result"]["accepted"]
     turn.join(60)
     assert victim.is_dir() and _call(read, **chat, client_scope=MINE)["result"]["approvals"] == []
+
+
+@pytest.mark.timeout(120)  # a real gateway start and four turns
+def test_a_new_chats_model_and_speed_are_the_ones_its_turns_run(persona_turns, chat, monkeypatch):  # noqa: F811
+    """A model picked on the session is what the speed control judges, and the speed set there reaches the provider."""
+    authority, model, _persona = persona_turns
+    monkeypatch.setattr("hermes_cli.models._fast_mode_route_supported", lambda *a, **k: True)  # the test's endpoint
+
+    async def mutate(operation, payload):
+        rpc, _ = await authority.client()
+        now = await rpc("session.resume", session_id=chat["session_id"])
+        await rpc("session.mutate", session_id=chat["session_id"], request_id=uuid.uuid4().hex, operation=operation,
+                  expected_revision=now["revision"], expected_generation=now["execution_generation"], payload=payload)
+
+    def speed(value):
+        reply = _call(CONVERSATION + "control.set", **chat, client_scope=MINE, setting="service_tier", value=value,
+                      expected_provider="custom", expected_model="gpt-6.1-sol")
+        assert "result" in reply, reply
+        assert authority.turn("go on", session_id=chat["session_id"]).outcome == "completed"
+        return model.requests[-1].get("service_tier")
+
+    authority.run(mutate("model", {"model": "gpt-6.1-sol", "provider": "custom"}))
+    authority.run(mutate("reasoning", {"effort": "low"}))
+    # MUTATION: answer None from session_next_run and the control refuses the picked model (``model_changed``).
+    assert [speed("priority"), speed(None)] == ["priority", None]
+    shown = _call(CONVERSATION + "settings", **chat, client_scope=MINE)["result"]["model"]
+    ran = model.requests[-1]
+    assert (shown["effective_model"], shown["effective_reasoning_effort"]) == (ran["model"], ran["reasoning_effort"]) \
+        == ("gpt-6.1-sol", "low")
+    # The old engine's picker would save a choice no turn of this chat reads.
+    assert _reason(_call(CONVERSATION + "model.select", **chat, client_scope=MINE, scope="conversation",
+                         use_agent_default=True)) == "model_kept_by_the_session"

@@ -77,7 +77,8 @@ def adopt_chat(profile_home: Path, session_id: str, *, wait_s: float | None = No
                     store.state_meta.set(key, goal)
             _settle_old_chat(donor, head, session_id)
             moved = adopt_session_lineage(store, donor, session_id)
-            if not moved["adopted"]:
+            # ``donor_retired`` False: the head's copy grew after a move cut short, and those messages are there alone.
+            if not moved["adopted"] or not moved["donor_retired"]:
                 raise ChatNotAdopted(f"{session_id}: {moved.get('error') or moved.get('errors')}")
     return True
 
@@ -110,10 +111,10 @@ def _settle_old_chat(db: Any, head: Path, session_id: str) -> None:
         for item in reversed(db.lineage.chain(session_id)):  # the root, whose mark says settled, goes last
             row = db.sessions.get(item)
             name = model if pick.get("model") or not row.model else None
-            db.sessions.replace_session_config(item, ReplaceSessionConfig(
-                model_config={**(row.model_config or {}), **mark, _SETTLED: True}, model=name or None))
             if pick.get("model"):  # the endpoint that billed the last reply is not the pick's
                 db.usage.set_billing_route(item, provider=pick["provider"] or "", base_url="")
+            db.sessions.replace_session_config(item, ReplaceSessionConfig(
+                model_config={**(row.model_config or {}), **mark, _SETTLED: True}, model=name or None))
 
 
 def adopt_legacy_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any]:

@@ -176,11 +176,13 @@ def resolve_default_chat_session_id_for_instance(
     """Return the target's EXISTING default chat session id WITHOUT minting.
 
     Read the canonical instance pointer and return its bound session ONLY when it
-    is a chat-shaped ``persona_chat_*`` session. Returns ``None`` when the target
+    is a chat of this instance. Returns ``None`` when the target
     has never chatted (or its pointer is a task/worker session) — the honest
     "no thread yet" answer the read verbs (``agent_chat_threads`` /
     ``agent_chat_open``) surface instead of fabricating a session. Never writes.
     """
+    from agent_runtime.chats import chat_agent
+
     instance_id = canonical_chat_instance_id(persona_id, persona_instance_id)
     if not instance_id:
         return None  # a bare agent names no instance, so it has no thread
@@ -192,21 +194,14 @@ def resolve_default_chat_session_id_for_instance(
         existing_session = safe_assignment_text(
             getattr(existing, "default_chat_session_id", None), limit=200
         )
-        # Reuse only a chat-shaped session: a task/worker session on the pointer
-        # (task_bound mode) is not the persona's chat lane and must never absorb
-        # a chat relay's transcript.
-        #
-        # AND only when it is THIS instance's own session. A pointer poisoned with
-        # a SIBLING's session (``persona_chat_<other-instance>_<hex>``) must not be
-        # adopted as this instance's default — that adoption is the sibling steal
-        # that folded ``personainst_qa`` onto ``personainst_qa_agent_2``'s chat
-        # lane (2026-07-18). A foreign pointer falls through to a fresh own mint,
-        # self-healing the corrupted pointer on the next send. A chat the move
-        # lane moved HERE is this instance's own (``chat_moves``).
-        if (
-            existing_session
-            and existing_session.startswith(_PERSONA_CHAT_SESSION_PREFIX)
-            and not chat_session_is_held_elsewhere(existing_session, instance_id)
+        # Only this instance's own chat: never a task's or worker's session, nor a pointer naming a sibling's chat
+        # (it folded ``personainst_qa`` onto its copy's lane, 2026-07-18), which the next send mints anew. An old
+        # chat's id says whose it is, a move aside (``chat_moves``); a chat made on the session authority, its row.
+        # MUTATION: ask the id alone and an agent's scheduled runs open a new chat each time.
+        if existing_session and (
+            not chat_session_is_held_elsewhere(existing_session, instance_id)
+            if existing_session.startswith(_PERSONA_CHAT_SESSION_PREFIX)
+            else chat_agent(existing_session) == instance_id
         ):
             return existing_session
     return None

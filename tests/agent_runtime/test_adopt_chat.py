@@ -43,9 +43,13 @@ def older(persona_turns, monkeypatch):  # noqa: F811
 
 @pytest.mark.timeout(180)  # a real gateway start and three turns
 def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(persona_turns, older):  # noqa: F811
-    from agent_runtime.chats import PersonaChatBusyError, adopt_chat, persona_chat_root_lease
+    from agent_runtime.chats import ChatNotAdopted, PersonaChatBusyError, adopt_chat, persona_chat_root_lease
     from gateway.owner_identity import host_owner_subject
     from hermes_cli.profiles import create_profile, get_profile_dir
+    from lineage_adoption import adopt_session_lineage
+    from persistence.conversation.messages import NewMessage
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.fixtures.storage_seed import seed_session
 
     authority, model, _persona = persona_turns
     head, (chat, retired) = older
@@ -58,6 +62,17 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
         with pytest.raises(PersonaChatBusyError), pytest.MonkeyPatch.context() as patch:
             patch.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
             adopt_chat(authority.home, retired)
+
+    # A move cut short, then a message written to the head's copy: said, never taken for moved.
+    with (open_persistence(profile_scope(home=authority.home)) as store,
+          open_persistence(profile_scope(home=head)) as donor):
+        grown = "persona_chat_grown_0123456789ab"
+        seed_session(donor, grown, "persona_chat", model_config={
+            **donor.sessions.get(retired).model_config, "mission_chat_root_id": grown})
+        adopt_session_lineage(store, donor, grown, retire_donor=False)
+        donor.messages.append(grown, NewMessage(role="user", content="written later"))
+    with pytest.raises(ChatNotAdopted):
+        adopt_chat(authority.home, grown)
 
     # The profile's owner is in the middle of another chat's turn, and two callers ask at once.
     model.script = [{"text": "slow", "sleep": 4}]
@@ -76,7 +91,7 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
         return [await rpc("plugin.eternia-harness.chat_owner.adopt") for _ in range(2)]
 
     # The list's call takes the retired copy's chat too, and nothing twice.
-    assert authority.run(adopt()) == [{"adopted": [retired], "waiting": []}, {"adopted": [], "waiting": []}]
+    assert authority.run(adopt()) == [{"adopted": [retired], "waiting": [grown]}, {"adopted": [], "waiting": [grown]}]
 
     authority.identity = {"provider": "local", "user_id": host_owner_subject()}  # this computer's own Eternia
     model.script = [{"text": "the lighthouse"}]
