@@ -257,7 +257,11 @@ RPC_CONTRACT_VERSION = 1
 #       account owns stays the operator's to change. A list that left a server realm's thing out because no
 #       credential could ask about it answers ``complete: false`` (a steering list: ``membership_unproven``)
 #       (2026-12-21, RT-FU-YOUR-OWN-PAIRED-DEVICE-SEES-THE-SHARED-WORKSPACES-YOUR-COMPUTER-HOLDS).
-RPC_REVISION = 26
+#  27 — ``runtime.realm.rights.set`` (this computer's console alone): Eternia hands over what its signed-in account may
+#       publish, per realm, in memory only. Where the backend cannot be asked it decides whether that account runs a
+#       discussion or changes something in a server realm: may not publish is refused as a pull-only member is;
+#       a run with nothing said is refused ``membership_unavailable`` (2026-12-21, the pull-only ruling of revision 25).
+RPC_REVISION = 27
 
 
 JSONRPC_VERSION = "2.0"

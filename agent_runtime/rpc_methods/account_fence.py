@@ -177,12 +177,13 @@ def refusal(rid: Any, answer, key: str, value: Any, missing: Callable[[], dict] 
     return err(rid, ERR_NOT_FOUND, f"No such {key.removesuffix('_id')}.", {"reason": "not_found", key: value})
 
 
-def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True):
+def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pulls: bool = False):
     """Declare, under ``@method``, the params naming what a call changes (``workspace_id``, ``realm_id``, an agent's id;
     dotted for a nested one). A paired caller's call on a SERVER realm's workspace, realm or agent then runs only if
     its account may ``publish`` that realm now, asked of THE access rule; else it answers as a missing thing does,
     before any param is judged. The proof is this install's own credential: one sent inline names the server that
-    vouches for it, so it proves nothing here. What no account owns is unchanged by this: any paired account."""
+    vouches for it, so it proves nothing here. What no account owns is unchanged by this: any paired account. A call that only takes
+    what the realm already shares (*pulls*) needs no ``publish`` of this namespace's own account."""
 
     def declare(handler):
         @functools.wraps(handler)
@@ -202,7 +203,8 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True):
                 asker = context.principal
                 reader = AccessReader(None, False) if asker is None else AccessReader(
                     asker.client_scope, False, asker.own)
-                check = AccessCheck(reader, intent=Intent.WRITE)
+                # MUTATION: ask WRITE always and test_known_rights' pull-only phone cannot take the realm's changes.
+                check = AccessCheck(reader, intent=Intent.READ if pulls and reader.own else Intent.WRITE)
                 # MUTATION: skip this loop and test_paired_account_writes' stranger changes another account's realm.
                 for key, value, realm in named:
                     frame = refusal(rid, check.realm(realm), key, value)

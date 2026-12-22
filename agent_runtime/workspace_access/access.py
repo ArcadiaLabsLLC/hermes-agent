@@ -25,7 +25,9 @@ for agent files and flow charts):
 * This namespace's **own account** (:attr:`AccessReader.own`) needs no asking: what this computer holds is that
   account's, so its phone and its other computers reach every workspace and realm here as its console does (owner
   ruling 2026-12-21: a phone and a desktop reach a namespace by the same path). Changing what no account owns stays
-  the operator's, and a run in a server realm is refused where the backend answers that the account may only pull.
+  the operator's. To run or change in a server realm it needs ``publish`` as any member does: the backend's answer,
+  or, where the backend cannot be asked, the one this computer's Eternia handed over
+  (``realm_membership.known_rights``). With neither, a run is :attr:`Access.UNKNOWN` and a change is made.
 * A workspace in an **archived realm**, and the archived realm itself, stay the unscoped operator's and the own
   account's.
 * Chats and discussions keep their own owner rule for their RECORDS (``chats.owner_admits``); this rule is
@@ -206,8 +208,10 @@ class AccessCheck:
                 return Access.MISSING
             if realm is _UNREADABLE:
                 return Access.UNKNOWN
-        if self.reader.unbounded or self.reader.own:
+        if self.reader.unbounded:
             return Access.ALLOWED
+        if self.reader.own:
+            return self._own_publishes(realm) if self.write and realm.server_id else Access.ALLOWED
         if not self.reader.scope or realm.archived:
             return Access.DENIED
         return self._member(realm, write=self.write)
@@ -279,15 +283,30 @@ class AccessCheck:
         return realm is None or (realm is not _UNREADABLE and not realm.server_id)
 
     def _own(self, workspace: Any, *, write: bool) -> Access:
-        """The namespace's own account reaches all this computer holds, unasked. Setting a server realm's agents working
-        keeps its own ruling (a member who may only pull runs nothing there) wherever somebody can answer it."""
+        """The namespace's own account reads all this computer holds, unasked; running and changing in a server realm
+        take its right to publish there (:meth:`_own_publishes`)."""
 
-        if self.intent is not Intent.RUN or not write or self._owned_by_no_account(workspace):
+        if not write or self._owned_by_no_account(workspace):
             return Access.ALLOWED
         realm = self._realm(workspace.realm_id)
-        answer = Access.UNKNOWN if realm is _UNREADABLE else self._member(realm, write=True)
-        # MUTATION: answer ALLOWED always and test_discussion_realm_runs' own pull-only member starts a room.
-        return Access.ALLOWED if answer is Access.UNPROVEN else answer
+        return Access.UNKNOWN if realm is _UNREADABLE else self._own_publishes(realm)
+
+    def _own_publishes(self, realm: Any) -> Access:
+        """The backend's answer; where it cannot be asked, what this computer's Eternia last said it was; where nobody
+        has said, a run waits (:attr:`Access.UNKNOWN`) and a change is made, as it was before the right was handed
+        over: the backend still refuses to publish it."""
+
+        answer = self._member(realm, write=True)
+        # MUTATION: ask what is known first and test_known_rights' real answer loses to it.
+        if not answer.unasked:
+            return answer
+        from agent_runtime.realm_membership import known_publish_right
+
+        known = known_publish_right(self.reader.scope, realm.id)
+        if known is None:
+            # MUTATION: answer ALLOWED for a run too and test_known_rights' unsaid right starts a discussion.
+            return Access.UNKNOWN if self.intent is Intent.RUN else Access.ALLOWED
+        return Access.ALLOWED if known else Access.DENIED
 
     def _scoped(self, workspace: Any, *, write: bool) -> Access:
         if not self.reader.scope:
@@ -314,7 +333,7 @@ class AccessCheck:
     def _member(self, realm: Any, *, write: bool) -> Access:
         key = (realm.id, write)
         if key not in self._membership:
-            self._membership[key] = _membership(realm, self.reader.scope, write=write)
+            self._membership[key] = _membership(realm, self.reader.scope, write=write, own=self.reader.own)
         return self._membership[key]
 
 
@@ -331,15 +350,17 @@ def _holds(realm: Any, workspace: Any) -> bool:
             and workspace.id not in realm.deleted_workspace_ids)
 
 
-def _membership(realm: Any, scope: str, *, write: bool) -> Access:
+def _membership(realm: Any, scope: str, *, write: bool, own: bool = False) -> Access:
     """Revocation, then the realm's server: a local realm admits every account; a server realm asks the
-    backend with the credential bound to *scope* (``pull`` / ``publish``)."""
+    backend with the credential bound to *scope* (``pull`` / ``publish``). A mark that only says the git host is
+    gone took nothing from the member, so it does not stop this namespace's *own* account."""
 
     from agent_runtime.realm_kit import RealmSyncError, read_realm_revocation
     from agent_runtime.realm_membership import load_realm_sync_credential, select_membership_provider
 
     try:
-        if read_realm_revocation(realm.id) is not None:
+        mark = read_realm_revocation(realm.id)
+        if mark is not None and not (own and mark["host_state"]):
             return Access.DENIED
         if not realm.server_id:
             return Access.ALLOWED

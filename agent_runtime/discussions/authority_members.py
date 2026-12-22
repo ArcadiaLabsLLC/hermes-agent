@@ -225,7 +225,13 @@ class AuthorityExecution:
                 raise DiscussionError("runtime_stopping")
             if (turn := self._turns.get(key)) is not None:
                 return turn
-        refused, home = self._refused(run, member), None
+        home = None
+        try:
+            refused = self._refused(run, member)
+        except DiscussionError as exc:
+            if on_terminal is None:  # a turn that may be running already: asked again, never called failed
+                raise
+            refused = {"status": "failed", "text": "", "error": exc.reason}
         if refused is None:
             try:
                 home = self._home(member)

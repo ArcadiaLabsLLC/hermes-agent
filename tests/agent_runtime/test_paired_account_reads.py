@@ -131,7 +131,8 @@ def test_the_own_account_changes_no_local_workspaces_content(account):  # noqa: 
     mine = AccessReader(MEMBER, False, True)
     answers = {intent: [AccessCheck(mine, intent=intent).workspace(item) for item in (WORKSPACE, TEAM)]
                for intent in Intent}
-    assert answers == {Intent.READ: [Access.ALLOWED] * 2, Intent.RUN: [Access.ALLOWED] * 2,
+    # A run in the shared one waits until its right to publish is known (``test_known_rights``).
+    assert answers == {Intent.READ: [Access.ALLOWED] * 2, Intent.RUN: [Access.ALLOWED, Access.UNKNOWN],
                        Intent.WRITE: [Access.DENIED, Access.ALLOWED]}
 
 

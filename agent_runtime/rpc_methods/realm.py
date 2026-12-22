@@ -22,6 +22,8 @@ from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
 
+_MAX_RIGHTS = 10000
+
 __all__ = ["REALM_LANE_ONLY_METHODS", "REALM_METHODS", "operator_realm_row"]
 
 class _Refused(Refusal):
@@ -180,6 +182,35 @@ def operator_realm_row(row: dict | None, context: RpcContext | None) -> dict | N
     return row
 
 
+@method("runtime.realm.rights.set", tier=TIER_CONSOLE)
+def _runtime_realm_rights_set(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """What the account this computer's Eternia is signed in to may publish, as the backend told Eternia:
+    ``{client_scope, rights: {realm_id: bool}}`` replaces all that was known, ``rights: null`` forgets it (a sign-out).
+    Kept in memory, read only where the backend cannot be asked (``realm_membership.known_rights``). This computer's
+    console alone (``LOCAL_CONSOLE_METHODS``). An account that is not this namespace's is refused."""
+
+    from agent_runtime.devices import is_namespace_account
+    from agent_runtime.realm_membership import remember_publish_rights
+    from agent_runtime.rpc_methods.read_frames import client_scope_param
+
+    if set(params) != {"client_scope", "rights"}:
+        return err(rid, ERR_INVALID_PARAMS, "client_scope and rights are required, and nothing else.",
+                   {"reason": "invalid_params"})
+    good, scope = client_scope_param(params)
+    if not good or not scope:
+        return err(rid, ERR_INVALID_PARAMS, "client_scope must name an account.",
+                   {"reason": "invalid_params", "param": "client_scope"})
+    rights = params["rights"]
+    if rights is not None and not (isinstance(rights, dict) and len(rights) <= _MAX_RIGHTS and all(
+            isinstance(key, str) and key and type(value) is bool for key, value in rights.items())):
+        return err(rid, ERR_INVALID_PARAMS, "rights must map realm ids to true or false.",
+                   {"reason": "invalid_params", "param": "rights"})
+    if rights is not None and not is_namespace_account(scope):
+        return err(rid, ERR_INVALID_PARAMS, "This runtime belongs to another account.", {"reason": "account_mismatch"})
+    remember_publish_rights(scope, rights)
+    return ok(rid, {"known": None if rights is None else len(rights)})
+
+
 @method("runtime.realm.agent_rekeys.resolve", tier=TIER_READ)
 def _runtime_realm_agent_rekeys_resolve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Resolve prior placements on this install. Hidden and unknown resources have the same refusal."""
@@ -233,7 +264,7 @@ _CHANGE_THE_REALM = frozenset({
 
 def _register(name: str, body: Callable[[dict], dict]) -> None:
     @method(name, tier=TIER_CONSOLE)
-    @changes(*(("realm_id",) if name in _CHANGE_THE_REALM else ()))
+    @changes(*(("realm_id",) if name in _CHANGE_THE_REALM else ()), pulls=name == "runtime.realm.sync.pull")
     def _handler(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
         def _answer() -> dict:
             with _REALM_VERB_LOCK:

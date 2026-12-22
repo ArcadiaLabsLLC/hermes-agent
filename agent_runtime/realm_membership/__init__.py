@@ -7,6 +7,7 @@ Modules, lowest first:
   membership provider and each backend ask (permission, grants, publish notice, host refusal).
 - ``git_authorization``: decides who may sync or publish a realm, asked by every feature that writes realm-synced
   data.
+- ``known_rights``: what this computer's Eternia last said its account may publish, kept in memory only.
 - ``host_refusal``: reports a git call the host refused for authorization to the backend, once per verb.
 
 The surface is served lazily (PEP 562, ``lazy_door``), so reading one name loads only its module.
@@ -28,10 +29,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "fetch_realm_grants": "agent_runtime.realm_membership.realm_membership",
     "host_refusal": "agent_runtime.realm_membership.host_refusal",
     "host_refusal_reported": "agent_runtime.realm_membership.host_refusal",
+    "known_publish_right": "agent_runtime.realm_membership.known_rights",
     "load_realm_sync_credential": "agent_runtime.realm_membership.realm_membership",
     "may_publish": "agent_runtime.realm_membership.git_authorization",
     "notify_realm_published": "agent_runtime.realm_membership.realm_membership",
     "realm_membership": "agent_runtime.realm_membership.realm_membership",
+    "remember_publish_rights": "agent_runtime.realm_membership.known_rights",
     "report_host_refusal": "agent_runtime.realm_membership.host_refusal",
     "select_membership_provider": "agent_runtime.realm_membership.realm_membership",
 }

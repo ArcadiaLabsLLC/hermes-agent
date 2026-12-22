@@ -132,12 +132,14 @@ def own(realm, monkeypatch):
 def test_the_namespaces_own_account_runs_in_a_realm_nobody_here_can_ask_about(own, monkeypatch):
     from agent_runtime import realm_membership
     from agent_runtime.realm_kit import RealmSyncError
+    from agent_runtime.realm_membership import remember_publish_rights
     from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
 
     def nobody(realm_row, scope):
         raise RealmSyncError("sync_auth_failed", "no credential")
 
     monkeypatch.setattr(realm_membership, "select_membership_provider", nobody)
+    remember_publish_rights(PULLER, {"r": True})  # what this computer's Eternia said
     service, context, _ = own
     assert _start(service, PUSHER, "other") == (None, "workspace_not_found")
     run, refused = _start(service, PULLER, "mine")
@@ -158,11 +160,13 @@ def test_the_console_runs_there_with_no_device_ever_paired(own, monkeypatch):
     from agent_runtime import realm_membership
     from agent_runtime.devices import own_account
     from agent_runtime.realm_kit import RealmSyncError
+    from agent_runtime.realm_membership import remember_publish_rights
 
     def nobody(realm_row, scope):
         raise RealmSyncError("sync_auth_failed", "no credential")
 
     monkeypatch.setattr(realm_membership, "select_membership_provider", nobody)
+    remember_publish_rights(PULLER, {"r": True})  # what this computer's Eternia said
     monkeypatch.setattr(own_account, "_introduced", lambda: [])
     service, context, _ = own
     run, refused = _start(service, PULLER, "mine")
@@ -176,3 +180,26 @@ def test_the_own_account_the_backend_holds_to_pull_still_runs_nothing(own):
     assert _start(service, PULLER, "puller") == (None, "workspace_not_found")
     listed, refused = _call(service, "table.list", PULLER)
     assert refused is None and listed["records"] == []
+
+
+def test_with_nobody_to_ask_eternias_word_decides_the_run_and_silence_starts_none(own, monkeypatch):
+    from agent_runtime import realm_membership
+    from agent_runtime.realm_kit import RealmSyncError
+    from agent_runtime.realm_membership import remember_publish_rights
+
+    def nobody(realm_row, scope):
+        raise RealmSyncError("sync_auth_failed", "no credential")
+
+    monkeypatch.setattr(realm_membership, "select_membership_provider", nobody)
+    service, context, _ = own
+    call = {"jsonrpc": "2.0", "id": 1, "method": "runtime.discussion.table.save", "params": {
+        "workspace_id": "ws", "client_scope": PULLER, "table_id": "t", "expect_revision": 0, "idempotency_key": "t",
+        "spec": table_value(2)}}
+    error = handle_request(call, RpcContext(caller=STDIO_OWNER, discussions=lambda: service))["error"]
+    assert error["data"]["reason"] == "membership_unavailable"  # Eternia words it (``discussionRefusalMessage``)
+    remember_publish_rights(PULLER, {"r": False})
+    assert _start(service, PULLER, "mine") == (None, "workspace_not_found")  # as a pull-only member is told
+    remember_publish_rights(PULLER, {"r": True})
+    run, refused = _start(service, PULLER, "mine")
+    assert refused is None
+    wait_until(lambda: context.calls)

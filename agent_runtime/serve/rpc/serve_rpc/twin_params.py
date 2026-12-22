@@ -20,6 +20,7 @@ __all__ = [
     "PETS_METHOD_PARAMS",
     "PROFILES_METHOD_PARAMS",
     "REALM_METHOD_PARAMS",
+    "REALM_RIGHTS_METHOD_PARAMS",
     "SKILL_MODE_METHOD_PARAMS",
     "TWIN_METHOD_PARAMS",
 ]
@@ -107,6 +108,9 @@ SKILL_MODE_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.skills.mode.set": ("client_scope", "mode", "profile", "skill"),
 }
 
+#: ``runtime.realm.rights.set`` (``rpc_methods/realm.py``) — method-lane-only, no argv twin: no shell verb says it.
+REALM_RIGHTS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {"runtime.realm.rights.set": ("client_scope", "rights")}
+
 #: ``runtime.persona.toolset.*`` (``rpc_methods/console_operations.py``) — method-lane-only, no argv twin.
 PERSONA_TOOLSET_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.toolset.approve": ("mode", "persona_id", "reason", "toolset"),
@@ -118,6 +122,7 @@ TWIN_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     **CHARACTERS_METHOD_PARAMS,
     **PETS_METHOD_PARAMS,
     **GATEWAY_ACTION_METHOD_PARAMS,
+    **REALM_RIGHTS_METHOD_PARAMS,
     **PROFILES_METHOD_PARAMS,
     **HEALTH_METHOD_PARAMS,
     **CHAT_VERB_METHOD_PARAMS,
