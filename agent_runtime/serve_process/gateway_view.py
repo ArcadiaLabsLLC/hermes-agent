@@ -65,6 +65,8 @@ _REPLY = frozenset({
     "others", "question", "unreadable", "waited",
     "available", "found", "reset", "rows", "subagent_id", "subagents", "text", "truncated",
     "client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id"})
+#: Of a pick the owner asks about first, and of no other reply: the person's yes is the same pick with ``confirm``.
+_CONFIRM = frozenset({"confirm", "confirm_message", "target_model"})
 #: Of a model provider: never its endpoint, the name of its key, or the accounts signed in to it.
 _PROVIDER = frozenset({
     "aliases", "capabilities", "featured_models", "free_tier", "free_tier_pending", "free_tier_row", "is_current",
@@ -109,6 +111,9 @@ def device_result(verb: str, result: Any, files_of: FilesOf = _no_files) -> dict
     """A reply as a device may see it: a chat's messages and replayed events under the same rules."""
 
     shown = _only(result, _REPLY) if isinstance(result, Mapping) else {}
+    if verb == "session.mutate" and shown.get("status") == "confirmation_required":
+        # MUTATION: skip this and test_a_device_is_asked_about_a_costly_model has nothing to confirm with.
+        shown |= _only(result, _CONFIRM)
     if verb in ATTACHES:
         shown["path"] = result.get("path")  # the gate's name for it, never the staging path
     if isinstance(shown.get("info"), Mapping):
