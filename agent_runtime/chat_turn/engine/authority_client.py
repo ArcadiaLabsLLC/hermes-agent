@@ -23,7 +23,6 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import itertools
-import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -56,51 +55,6 @@ class AuthorityClient:
 
         return self._run(profile_home, verb, subject)
 
-    def create_chat(self, profile_home: Path, persona_instance_id: str, *, title: str, request_id: str) -> str:
-        """A new chat of the agent, stamped as its own (no account) before any prompt; one chat per
-        ``request_id`` however often it is asked."""
-
-        async def verb(rpc):
-            made = await rpc("session.create", request_id=request_id, source="gui", title=title)
-            await rpc("plugin.eternia-harness.chat_owner.stamp", session_id=made["session_id"],
-                      persona_instance_id=persona_instance_id, client_scope=None)
-            return made["session_id"]
-
-        return self._run(profile_home, verb)
-
-    def set_goal(self, profile_home: Path, session_id: str, objective: str, *, acceptance: str = "",
-                 gates: tuple[str, ...] = (), max_turns: int | None = None) -> bool:
-        """Set the chat's goal in its owner, which judges each turn and queues the next: the objective, the
-        acceptance as its contract, one gate per test command. False, and nothing set, when it already works
-        another; the same goal with no turn judged yet is this send's own, whose submit was lost."""
-
-        async def verb(rpc):
-            await rpc("session.resume", session_id=session_id, omit_messages=True)
-
-            async def goal(call, *args, **kwargs):
-                answer = await rpc("session.automation", session_id=session_id, kind="goal", call=call,
-                                   args=list(args), kwargs=kwargs)
-                if "error" in answer:
-                    raise ValueError(f"goal {call}: {answer['error']['message']}")
-                return json.loads(answer["state"]) if answer["state"] else {}
-
-            held = await goal("state")
-            if held.get("status") == "active":
-                return held["goal"] == objective.strip() and not held.get("turns_used")
-            await goal("set", objective, max_turns=max_turns,
-                       contract={"outcome": acceptance, "verification": "; ".join(gates)})
-            for command in gates:
-                await goal("add_gate", command)
-            return True
-
-        return self._run(profile_home, verb)
-
-    def clear_goal(self, profile_home: Path, session_id: str) -> None:
-        """Drop the chat's goal: the run it was set for never started."""
-
-        self._run(profile_home, lambda rpc: rpc("session.automation", session_id=session_id, kind="goal",
-                                                call="clear", args=[], kwargs={}))
-
     def receipt(self, profile_home: Path, session_id: str, admission_id: str, *,
                 include_result: bool = False) -> dict[str, Any]:
         """The admission as it stands; ``include_result`` adds a finished turn's ``result`` and ``usage``."""
@@ -117,7 +71,7 @@ class AuthorityClient:
             "prompt.resolve_unknown", session_id=session_id, admission_id=admission_id,
             execution_generation=execution_generation))
 
-    def _run(self, profile_home: Path, verb, subject: str | None = None) -> Any:
+    def _run(self, profile_home: Path, verb, subject: str | None = None) -> dict[str, Any]:
         from gateway.owner_identity import host_owner_subject
         from gateway.session_identity import parse_authenticated_subject
 
@@ -156,22 +110,20 @@ async def _dialed(profile_home: Path, subject: str | None):
 @asynccontextmanager
 async def _in_process(gateway: Any, profile_home: Path, subject: str):
     from gateway.session_controls import AuthorityConnection
-    from hermes_cli.gateway_client import GatewayUnavailableError, rpc_error
+    from hermes_cli.gateway_client import rpc_error
     from hermes_constants import profile_name_for_home
 
     primary, calls = gateway.session_authority, itertools.count(1)
-    # A native client's host ticket, less what a sender never does (``create`` also opens an old chat).
+    # A native client's host ticket, less what a sender never does (``create`` also opens an old chat); upstream routes ``profile`` to its authority.
     connection = AuthorityConnection(primary, _Unwatched(), {
         "user_id": subject, "provider": "local", "profile_id": primary.profile_id,
         "instance_id": primary.instance_id, "native_bootstrap": True, "profile_scope": "host",
         "capabilities": ["session:create", "session:read", "session:submit", "session:control"]}, operator=True)
-    # The profile picks the connection, not each call: ``session.automation`` takes no ``profile``.
-    serving = connection.serving_connection({"profile": profile_name_for_home(profile_home)})
+    profile = profile_name_for_home(profile_home)
 
     async def rpc(method: str, **params: Any) -> dict[str, Any]:
-        if serving is None:
-            raise GatewayUnavailableError("the gateway does not serve this profile", "not_served", "profile_mismatch")
-        reply = await serving.dispatch({"jsonrpc": "2.0", "id": next(calls), "method": method, "params": params})
+        reply = await connection.dispatch({"jsonrpc": "2.0", "id": next(calls), "method": method,
+                                           "params": {**params, "profile": profile}})
         if "error" in reply:
             raise rpc_error(reply["error"])
         return reply["result"]

@@ -17,19 +17,15 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
-from agent_runtime.chat_turn import chat_goal, queue_turn
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
+from agent_runtime.chat_turn import queue_turn
 from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store import goal_turns
 from agent_runtime.work.boards.work_store.executor import REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, GoalMode
 from agent_runtime.work.boards.work_store.grammar import RowRef
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
-
-if TYPE_CHECKING:
-    from agent_runtime.chat_turn import AuthorityClient
 
 __layer__ = "lanes"
 __all__ = ["BRIEF_MAX_LINES", "ROW_TOOL_CLOSING", "LiveRun", "PersonaTurnExecutor", "live_runs", "render_brief"]
@@ -162,74 +158,6 @@ class PersonaTurnExecutor:
             raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, ", ".join(sorted(rejected)) or str(reply.get("error") or ""),
                               data={"rejected_skills": rejected})
 
-    def submit_from(self, client: AuthorityClient, a: Assignment, *, workdir: str | None = None) -> str:
-        """:meth:`start_from` on the session authority: the brief as one lent turn of its agent's home chat,
-        under the row's own author; its run id. The cut-over puts it in that method's place."""
-
-        home, root = self._ready_on(client, a.persona_instance_id, a.request_id)
-        skills = self._lent_skills(home, root, a)
-        keeps_going = a.goal_mode is GoalMode.UNTIL_DONE
-        if keeps_going and not client.set_goal(home, root, a.brief.objective or a.brief.title,
-                                               acceptance=a.brief.acceptance, max_turns=chat_goal.MAX_PASSES,
-                                               gates=a.brief.tests if a.goal_gates else ()):
-            raise WorkRefused(Reason.EXECUTOR_BUSY, f"chat root {root} already works a goal")
-        author = f"work:{a.request_id}"
-        try:
-            run_id = _submit(client, home, root, render_brief(a), author, author, a.brief.title,
-                             workdir=workdir, skill_prompt=skills)
-        except WorkRefused:
-            if keeps_going:
-                client.clear_goal(home, root)
-            raise
-        receipts.emit("work.exec_start", run_id=run_id, request_id=a.request_id,
-                      persona_instance_id=a.persona_instance_id, rows=[ref.id for ref in a.rows])
-        return run_id
-
-    def _ready_on(self, client: AuthorityClient, persona_instance_id: str, key: str) -> tuple[Path, str]:
-        """The agent's profile home and its home chat there; an agent that never chatted gets one made by the
-        chat's owner, stamped as its own and selected as its default."""
-
-        from agent_runtime.agents import AgentStore, resolve_default_chat_session_id_for_instance
-        from agent_runtime.chats import bind_chat
-        from agent_runtime.install_roots import resolve_persona_profile
-
-        if (refusal := self.can_start(persona_instance_id)) is not None:
-            raise WorkRefused(refusal, persona_instance_id)
-        instance = self._instance(persona_instance_id)
-        home = resolve_persona_profile(AgentStore().get(instance.persona_id)).profile_home
-        if home is None:
-            raise WorkRefused(Reason.PERSONA_UNAVAILABLE, f"{instance.persona_id} has no profile")
-        root = resolve_default_chat_session_id_for_instance(self._instances, persona_id=instance.persona_id,
-                                                            persona_instance_id=instance.id)
-        if not root:
-            root = client.create_chat(home, instance.id, title=f"{instance.display_name} chat",
-                                      request_id=f"work-open-{key}")
-            bind_chat(self._instances, persona_id=instance.persona_id, session_id=root,
-                      persona_instance_id=instance.id)
-        return home, root
-
-    @staticmethod
-    def _lent_skills(home: Path, root: str, a: Assignment) -> str | None:
-        if not a.skills:
-            return None
-        from agent_runtime.chat_turn import lent_skills_prompt
-        from agent_runtime.chats import rejected_chat_skills
-
-        if rejected := rejected_chat_skills(list(a.skills)):
-            raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, ", ".join(sorted(rejected)), data={"rejected_skills": rejected})
-        try:
-            return lent_skills_prompt(home, root, list(a.skills))
-        except ValueError as exc:
-            raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, str(exc)) from exc
-
-    def submit_message(self, client: AuthorityClient, persona_instance_id: str, message: str, *, key: str,
-                       fire_id: str) -> str:
-        """A schedule's prompt on the session authority: ``message`` verbatim as one lent turn of the agent's home
-        chat, one admission per ``fire_id``. The cut-over puts it in :meth:`queue_message`'s place."""
-
-        home, root = self._ready_on(client, persona_instance_id, fire_id)
-        return _submit(client, home, root, message, f"sched:{fire_id}", f"schedule:{fire_id}", key)
-
     def queue_message(self, persona_instance_id: str, message: str, *, request_id: str, origin: Mapping[str, Any],
                       cmid_prefix: str, requested_by: str) -> Any:
         """Queue ``message`` verbatim as one turn of the agent's root (a scheduled prompt, a messaging inbound),
@@ -238,25 +166,6 @@ class PersonaTurnExecutor:
         instance, root = self._ready(persona_instance_id, request_id)
         return queue_turn(instance.persona_id, instance.id, root, f"{cmid_prefix}{request_id}", message,
                           requested_by=requested_by, origin=dict(origin))
-
-
-def _submit(client: AuthorityClient, home: Path, root: str, message: str, submission_id: str, author_id: str,
-            author_name: str, **lent: Any) -> str:
-    """One lent turn as this machine's owner, under an author of its own, so no two sends share a turn. The owner's
-    refusal is a ``WorkRefused``; no owner to dial, or an answer that never came, is raised as it is: a schedule
-    stays due and its next tick sends the same id."""
-
-    from gateway.owner_identity import host_owner_subject
-    from hermes_cli.gateway_client import GatewayRPCError
-
-    from agent_runtime.chat_turn import submit_lent_run
-
-    try:
-        submit_lent_run(client, home, root, message, subject=host_owner_subject(), submission_id=submission_id,
-                        turn_author={"id": author_id, "name": author_name, "is_bot": True}, **lent)
-    except GatewayRPCError as refusal:
-        raise WorkRefused(Reason.PERSONA_UNAVAILABLE, f"the chat's owner refused the turn: {refusal}") from refusal
-    return f"{root}/{submission_id}"
 
 
 @dataclass(frozen=True)

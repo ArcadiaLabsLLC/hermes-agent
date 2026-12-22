@@ -7,7 +7,7 @@ recency anchors and ``clarify_token`` (the chat's waiting question's token, or
 ``None``), the transcript dropped and flagged ``messages_evicted``. One chat's turns are
 ``runtime.persona.chat.history``; one agent's whole, paged chat list is
 ``runtime.operator.conversation.list``. One chat found by its id alone, with the agent and
-workspace it belongs to, is :func:`read_persona_chat` (``runtime.persona.chat.get``).
+workspace it belongs to, is ``instance_history.read_persona_chat`` (``runtime.persona.chat.get``).
 
 A move of a listed chat (created, archived, unarchived, renamed, auto-titled) is announced once on the event log
 by ``chat_list_moves.announce_chat_list_move``; the serve's ``serve.list_changes`` follows the log and tells the
@@ -33,7 +33,6 @@ __all__ = [
     "chat_list_row",
     "chat_list_rows",
     "chat_list_session_db",
-    "read_persona_chat",
     "read_persona_chat_list",
     "without_inline_messages",
 ]
@@ -142,50 +141,3 @@ def read_persona_chat_list(
         # MUTATION: keep every row here and test_an_unscoped_chat_list_is_the_five_newest reddens.
         rows = rows[:UNSCOPED_RECENT_CHATS]
     return [chat_list_row(row) for row in rows]
-
-
-def read_persona_chat(
-    session_id: str,
-    *,
-    persona_instances: Iterable[PersonaInstance] | None = None,
-    session_db: Any | None = None,
-    client_scope: str | None = None,
-) -> dict[str, Any] | None:
-    """One chat by its id alone: its lean list row (:func:`chat_list_row`, the bounded read's row for it)
-    plus the ``persona_id`` and ``workspace_id`` it belongs to, so a client opens it without paging
-    the chat list (row ``RT-PKG-ETERNIA-FINDS-A-CHATS-AGENT-FROM-ITS-CHAT-ID-ALONE``).
-
-    ``None`` when no chat has that id, or when *client_scope* (the account a paired device acts as) may
-    not open it under the one owner rule (``conversation_owner.owner_admits``): both answer alike, so a
-    device learns nothing of another account's chats, as the list leaves them out. ``workspace_id`` is
-    the holding agent's placement, ``None`` for a retired holder or an unplaced one."""
-
-    found = _one_chat(session_id, persona_instances=persona_instances, session_db=session_db,
-                      client_scope=client_scope)
-    if found is None:
-        return None
-    row, instances = found
-    holder = next((instance for instance in instances if instance.id == row.get("persona_instance_id")), None)
-    return {**chat_list_row(row), "persona_id": row.get("persona_id"),
-            "workspace_id": getattr(holder, "workspace_id", None)}
-
-
-def _one_chat(session_id: str, *, persona_instances: Iterable[PersonaInstance] | None, session_db: Any | None,
-              client_scope: str | None) -> tuple[dict[str, Any], list[PersonaInstance]] | None:
-    """The bounded read's row for *session_id* and the roster it was attributed against, when *client_scope* may read it."""
-
-    if persona_instances is None:
-        from agent_runtime.agents import offered_persona_instances
-
-        persona_instances = offered_persona_instances()
-    instances = list(persona_instances)
-    with chat_list_session_db(session_db) as db:
-        # MUTATION: pin nothing here and test_a_chat_is_found_by_its_id_alone's old chat is not found.
-        rows = persona_chat_frame_history(
-            persona_instances=instances, session_db=db, message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
-            client_scope=client_scope, also_pinned=frozenset({session_id}), only_session_ids=frozenset({session_id}))
-    row = next((row for row in rows if isinstance(row, dict) and row.get("session_id") == session_id), None)
-    # MUTATION: drop the owner_admits arm and test_a_chat_is_found_by_its_id_alone's other-account read answers its row.
-    if row is None or not owner_admits(row.get("client_scope"), client_scope):
-        return None
-    return row, instances

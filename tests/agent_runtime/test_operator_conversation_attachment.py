@@ -7,6 +7,7 @@ import uuid
 from contextlib import closing
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
+from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
@@ -30,7 +31,7 @@ def fixture(home, monkeypatch, name, *, persona_id="builder"):
         display_name=name, runtime_root=str(roots.store_root()),
         workspace_id="ws", default_chat_session_id=session))
     with closing(open_test_store(db_path=home / "state.db")) as db:
-        db.sessions.create(NewSession(session_id=session, source="mission_chat"))
+        db.sessions.create(NewSession(session_id=session, source=PERSONA_CHAT_SESSION_SOURCE))
         for i in range(44):
             db.messages.append(
                 session, NewMessage(role="user" if i % 2 == 0 else "assistant", content=f"{name} message {i}")
@@ -106,7 +107,7 @@ def test_attachment_refuses_retargeting_or_missing_sessions_without_mint(tmp_pat
     for mutation, reason in [
         ({"workspace_id": "other"}, "workspace_changed"),
         ({"persona_id": "other"}, "agent_changed"),
-        ({"session_id": "persona_chat_personainst_other_123456abcdef"}, "foreign_session"),
+        ({"session_id": "persona_chat_personainst_other_123456abcdef"}, "session_not_found"),
         ({"session_id": "persona_chat_personainst_builder_abcdef123456"}, "session_not_found"),
         ({"new_session": True}, "replace_not_allowed"),
         ({"persona_instance_id": "../../outside"}, "conversation_identity_invalid"),

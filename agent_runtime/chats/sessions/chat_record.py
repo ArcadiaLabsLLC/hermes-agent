@@ -1,0 +1,209 @@
+"""Which agent, account and store a saved chat belongs to, found by its session id: the one reader every kept chat
+verb asks, for a chat made on upstream's session authority and for one the fork minted alike.
+
+A chat lives in the ``state.db`` of the profile its agent runs in; one from before that lives in the chat head's. The
+chat's own row names its agent and account (``authority_chat_owner.STAMP_KEYS``). A row the fork minted is read as it
+stands: its source label makes it a chat, and one with no stamp is its minted id's agent's (:func:`recorded_chat_holder`).
+A continuation is judged with the chat it continues, so one that lost its stamp is no more open than its root.
+"""
+from __future__ import annotations
+
+from collections.abc import Iterator, Mapping
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
+import json
+from typing import Any
+
+from agent_runtime.chats.sessions import chat_session_db
+from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, _same_path
+from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope, require_session_owner
+from agent_runtime.chats.sessions.episode_marks import owner_row
+from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.vocabulary import (
+    canonical_persona_instance_id, chat_session_owner_instance_id, safe_assignment_text, safe_assignment_token,
+)
+from persistence.conversation.sessions import END_REASON_ADOPTED
+
+__layer__ = "stores"
+
+__all__ = [
+    "ChatNotFound",
+    "ChatRecord",
+    "agent_chat_sql",
+    "chat_holder",
+    "chat_in",
+    "chat_in_lane",
+    "chat_store_home",
+    "open_chat",
+    "open_chat_stores",
+    "open_chat_writer",
+    "recorded_chat_holder",
+]
+
+
+class ChatNotFound(LookupError):
+    """No store holds the chat (``session_not_found``), or one that may could not be read (``session_db_unavailable``)."""
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+@dataclass(frozen=True, slots=True)
+class ChatRecord:
+    """A saved chat: the store it is in, its row, the row of the chat it continues (itself for a root) and the agent
+    that holds it (``None`` when no agent is recorded)."""
+
+    session_id: str
+    scope: ChatSessionScope | None
+    row: Mapping[str, Any]
+    root: Mapping[str, Any]
+    instance_id: str | None
+
+    @property
+    def is_root(self) -> bool:
+        return self.root["id"] == self.session_id
+
+    def require_owner(self, client_scope: str | None) -> str | None:
+        """The account that owns the chat, or the one owner rule's ``ConversationOwnerError``."""
+        for row in (self.root, self.row):
+            require_session_owner(row, client_scope)
+        return recorded_client_scope(self.root)
+
+
+def _config(row: Mapping[str, Any]) -> dict[str, Any]:
+    raw = row.get("model_config") or {}
+    try:
+        config = json.loads(raw) if isinstance(raw, str) else raw
+    except ValueError:
+        return {}
+    return dict(config) if isinstance(config, Mapping) else {}
+
+
+def chat_holder(row: Mapping[str, Any]) -> str | None:
+    """The instance id of the agent whose chat this row is, ``None`` for a row that is no agent's chat."""
+
+    session_id, config = str(row.get("id") or ""), _config(row)
+    if safe_assignment_token(row.get("source")) == PERSONA_CHAT_SESSION_SOURCE:
+        holder = recorded_chat_holder(session_id, config)
+    else:
+        # A compressed chat's next row, or an agent's helper, names the root it belongs to: only the root is the chat.
+        # A reset starts a chat of its own that still names the one before it (``continuation_owner``).
+        own = config.get("mission_chat_root_id") == session_id or config.get("_reset_from")
+        holder = safe_assignment_token(config.get("persona_instance_id")) if own else None
+    return (canonical_persona_instance_id(holder) or holder) if holder else None
+
+
+def recorded_chat_holder(session_id, config):
+    """The recorded holder before alias resolution, including the move ledger's sole exception."""
+    config_source = safe_assignment_token(config.get("source"))
+    if config_source and config_source != PERSONA_CHAT_SESSION_SOURCE:
+        return None
+
+    metadata_owner = safe_assignment_token(config.get("persona_instance_id")) or None
+    structural_owner = chat_session_owner_instance_id(session_id)
+    if metadata_owner and structural_owner and metadata_owner != structural_owner:
+        from agent_runtime.agents import load_chat_moves
+
+        if load_chat_moves().get(safe_assignment_text(session_id, limit=200) or "") != metadata_owner:
+            return None
+    return metadata_owner or structural_owner
+
+
+def agent_chat_sql(alias: str = "sessions", *, continuations: bool = False) -> str:
+    """The SQL predicate of an agent's chat among ``sessions`` rows, as :func:`chat_holder` reads one: a stamped root,
+    or a row the fork minted. ``continuations``: every row that continues another chat too; only the chat it continues
+    says whose it is, so the caller asks :func:`chat_in`. A chat another profile has adopted is that profile's."""
+
+    def fact(key: str) -> str:
+        return f"CASE WHEN json_valid({alias}.model_config) THEN json_extract({alias}.model_config,'$.{key}') END"
+
+    chat = f"COALESCE({fact('persona_instance_id')},'')<>'' AND {fact('mission_chat_root_id')}={alias}.id"
+    if continuations:
+        chat += f") OR ({alias}.parent_session_id IS NOT NULL AND {fact('_delegate_from')} IS NULL"
+    return (f"(({alias}.source='{PERSONA_CHAT_SESSION_SOURCE}' OR ({chat})) "
+            f"AND COALESCE({alias}.end_reason,'')<>'{END_REASON_ADOPTED}')")
+
+
+def _chat_scopes() -> list[ChatSessionScope]:
+    """Every profile's chat store that exists, the chat head's last."""
+
+    from hermes_cli.profiles import get_profile_dir, list_profile_names
+
+    head = chat_session_db.chat_session_db_path().parent
+    homes = [home for name in list_profile_names() if not _same_path(home := get_profile_dir(name), head)]
+    scopes = (ChatSessionScope(home, ChatHeadSource.INSTANCE_RECORDED) for home in (*homes, head))
+    return [scope for scope in scopes if chat_session_db.chat_session_store_exists(scope)]
+
+
+@contextmanager
+def open_chat_stores() -> Iterator[list[tuple[ChatSessionScope, Any | None]]]:
+    """Every chat store opened read-only, the chat head's last; ``None`` for one that is there and did not open."""
+
+    with ExitStack() as readers:
+        yield [(scope, readers.enter_context(chat_session_db.chat_session_db_read_scope(scope)))
+               for scope in _chat_scopes()]
+
+
+def chat_in(db: Any, session_id: str, scope: ChatSessionScope | None = None) -> ChatRecord | None:
+    """The chat *session_id* as *db* holds it, or ``None``."""
+
+    row = owner_row(db, session_id)
+    if row is None or row.get("end_reason") == END_REASON_ADOPTED:
+        return None
+    root_id = next(iter(db.lineage.lineage(session_id)), session_id)
+    root = row if root_id == session_id else owner_row(db, root_id) or row
+    return ChatRecord(session_id, scope, row, root, chat_holder(root))
+
+
+@contextmanager
+def open_chat(session_id: str) -> Iterator[tuple[ChatRecord, Any]]:
+    """``(chat, reader)`` of the saved chat *session_id*, from whichever store holds it, or :class:`ChatNotFound`.
+    Checks no account: the caller asks :meth:`ChatRecord.require_owner`."""
+
+    unread = False
+    for scope in _chat_scopes():
+        with chat_session_db.chat_session_db_read_scope(scope) as db:
+            unread = unread or db is None
+            if db is not None and (chat := chat_in(db, session_id, scope)) is not None:
+                yield chat, db
+                return
+    raise ChatNotFound("session_db_unavailable" if unread else "session_not_found")
+
+
+@contextmanager
+def open_chat_writer(session_id: str) -> Iterator[Any]:
+    """The writer on the store that holds *session_id*, or :class:`ChatNotFound`. Checks no account."""
+
+    with open_chat(session_id) as (chat, _):
+        scope = chat.scope
+    db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.WRITE)
+    if db is None:
+        raise ChatNotFound("session_db_unavailable")
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def chat_store_home(session_id: str) -> Any:
+    """The home whose store holds the chat; ``None``, the running home, for a session no store holds yet."""
+
+    try:
+        with open_chat(session_id) as (chat, _):
+            return chat.scope.head_home
+    except ChatNotFound:
+        return None
+
+
+def chat_in_lane(session_id: str, *, handle: str, default_session: str | None) -> bool:
+    """Whether *session_id* is a chat of the agent instance *handle*: its default chat, or one whose row names it.
+    Any other agent's chat, a worker's session or one no store holds is not."""
+
+    if default_session and session_id == default_session:
+        return True
+    try:
+        with open_chat(session_id) as (chat, _):
+            return bool(handle) and chat.is_root and chat.instance_id == handle
+    except ChatNotFound:
+        return False

@@ -9,7 +9,6 @@ from types import SimpleNamespace
 from agent_runtime.install_roots import persona_instance_address_field
 
 from agent_runtime.running_work.dispatch.agent_chat.lane import _canonical_persona_token, _instance_handle, refusal_json, scope_off
-from agent_runtime.vocabulary import session_belongs_to_chat_lane
 from agent_runtime.running_work.dispatch.agent_chat.remote import _remote_thread_read, machine_threads
 
 __layer__ = "lanes"
@@ -256,6 +255,5 @@ def agent_chat_open(*, persona_id, session_id=None, limit=20, query=None, before
         before=before,
         read=partial(persona_chat_session_search, query=str(query)) if query else None,
         resolve_target=resolve_chat_lane_target,
-        session_in_lane=session_belongs_to_chat_lane,
     )
     return json.dumps(data, default=str)

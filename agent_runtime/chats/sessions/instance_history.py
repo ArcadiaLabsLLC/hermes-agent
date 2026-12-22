@@ -6,7 +6,6 @@ import math
 from typing import Any
 
 from agent_runtime.chats.sessions import chat_heads
-from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.upstream_doors import session_chain_search_where, session_db_read_all
 from agent_runtime.chats.sessions.episode_marks import mark_lens_episodes
 from agent_runtime.chats.sessions.conversation_owner import (
@@ -14,10 +13,11 @@ from agent_runtime.chats.sessions.conversation_owner import (
 )
 from agent_runtime.agents import verify_instance_install, InstanceSelectionError
 from agent_runtime.chats.sessions.instance_sessions import instance_session_clause
-from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore, install_id
 from agent_runtime.vocabulary import Refusal, chat_session_owner_instance_id
 from agent_runtime.agents import normalize_persona_or_template_id
-from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.chat_record import ChatNotFound, agent_chat_sql, open_chat, open_chat_stores
+from agent_runtime.chats.sessions.persona_chat_history.chat_list import chat_list_row
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row, _model_config
 from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
 from agent_runtime.agents import effective_workspace_id
@@ -121,6 +121,30 @@ def read_account_chat_row(session_id: str, *, install_id: Any, client_scope: str
     return rows[0] if rows else None
 
 
+def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> dict[str, Any] | None:
+    """One chat by its id alone: its lean list row (``chat_list.chat_list_row``) plus the ``persona_id`` and
+    ``workspace_id`` it belongs to (row ``RT-PKG-ETERNIA-FINDS-A-CHATS-AGENT-FROM-ITS-CHAT-ID-ALONE``).
+
+    ``None`` when no agent's chat has that id, or when *client_scope* (the account a paired device acts as) may not
+    open it under the one owner rule: both answer alike, so a device learns nothing of another account's chats.
+    ``workspace_id`` is the holding agent's placement, a retired holder's from the archive."""
+
+    try:
+        with open_chat(session_id) as (chat, db):
+            chat.require_owner(client_scope)
+            if not chat.is_root or chat.instance_id is None:
+                return None
+            row, = _projected([(db, dict(chat.row))], _roster(), install_id(), asker=client_scope)
+    # MUTATION: skip ``require_owner`` and test_a_chat_is_found_by_its_id_alone's other-account read answers its row.
+    except ConversationOwnerError:
+        return None
+    except ChatNotFound as exc:
+        if exc.reason == "session_not_found":
+            return None
+        raise InstanceHistoryRefused(exc.reason) from exc
+    return {**chat_list_row(row), "persona_id": row["persona_id"], "workspace_id": row["workspace_id"]}
+
+
 def _account_page(install_id, *, asker, limit, persona_id=None, **page):
     """``(raw, rows)``: every store's page merged (``limit + 1`` pairs) and the first ``limit`` projected.
 
@@ -128,34 +152,34 @@ def _account_page(install_id, *, asker, limit, persona_id=None, **page):
     list's row by construction.
     """
 
-    with chat_session_db.chat_session_db_read_scope() as db:
-        if db is None:
-            if chat_session_db.chat_session_store_exists():
-                raise InstanceHistoryRefused("session_db_unavailable")
-            return [], []
-        scan = PersonaInstanceStore().scan_all()
-        if scan.unreadable:
-            raise InstanceHistoryRefused("instance_roster_unreadable")
-        instances = {instance.id: instance for instance in scan.instances}
+    with open_chat_stores() as stores:
+        # The chat head's store is every account's older chats: a page without it would read as complete.
+        if stores and stores[-1][1] is None:
+            raise InstanceHistoryRefused("session_db_unavailable")
+        instances = _roster()
         persona = None if persona_id is None else (persona_id, sorted(
-            instance.id for instance in scan.instances if instance.persona_id == persona_id))
-        # Cross-agent fan-out (chat-head plan §2.4): each per_profile head of a live instance OR a
-        # retired holder opened once, read-only, paged with the same keyset, merged by that key.
-        retired = chat_heads.RetiredHolders()
-        with chat_heads.holder_read_heads(scan.instances, retired=retired, process_db=db) as heads:
-            sources = [read.db for read in {id(r): r for r in heads.values()}.values()
-                       if read.db is not None] + [db]
-            raw = _merged_pages([(source, _history_page(source, asker=asker, persona=persona, limit=limit, **page))
-                                 for source in sources], limit)
-            visible = raw[:limit]
-            # The chat list's own read of the open clarify tickets, once per page: a chat waiting on
-            # your answer carries its question's token, else None (never the question).
-            waiting = live_chats().waiting if visible else {}
-            permissions = ChatToolPermissionStore()
-            rows = [_project_instance_history(source, item, instances, install_id, asker=asker,
-                                              retired=retired, waiting=waiting, permissions=permissions)
-                    for source, item in visible]
-    return raw, rows
+            instance.id for instance in instances.values() if instance.persona_id == persona_id))
+        # Every store paged with the same keyset, merged by that key.
+        raw = _merged_pages([(db, _history_page(db, asker=asker, persona=persona, limit=limit, **page))
+                             for _, db in stores if db is not None], limit)
+        return raw, _projected(raw[:limit], instances, install_id, asker=asker)
+
+
+def _roster():
+    scan = PersonaInstanceStore().scan_all()
+    if scan.unreadable:
+        raise InstanceHistoryRefused("instance_roster_unreadable")
+    return {instance.id: instance for instance in scan.instances}
+
+
+def _projected(pairs, instances, install_id, *, asker):
+    # The chat list's own read of the open clarify tickets, once per page: a chat waiting on
+    # your answer carries its question's token, else None (never the question).
+    waiting = live_chats().waiting if pairs else {}
+    permissions, retired = ChatToolPermissionStore(), chat_heads.RetiredHolders()
+    return [_project_instance_history(source, item, instances, install_id, asker=asker,
+                                      retired=retired, waiting=waiting, permissions=permissions)
+            for source, item in pairs]
 
 
 def _merged_pages(pages, limit):
@@ -281,9 +305,9 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, befo
     # instance is the model_config's persona_instance_id, else the owner minted
     # into the id; the persona is the model_config's persona_id, else the persona
     # of that instance in the roster (``persona`` = (id, roster instance ids)).
-    clauses = ["source=?", "hidden=0", "(model_config IS NULL OR json_valid(model_config))",
+    clauses = [agent_chat_sql("s"), "hidden=0", "(model_config IS NULL OR json_valid(model_config))",
                "COALESCE(json_extract(model_config,'$.mission_chat_root_id'),id)=id"]
-    args = [PERSONA_CHAT_SESSION_SOURCE]
+    args = []
     if archived_only:
         clauses.append(_USER_ARCHIVED_SQL)
     elif not include_archived:
@@ -329,11 +353,11 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, befo
         # compression), seeded from persona chats only so the walk stays this list's size.
         # MUTATION: drop this filter and test_a_search_finds_a_chat_on_a_page_never_loaded reddens.
         where, found = session_chain_search_where(where, "", search)
-        cte = ("WITH RECURSIVE chain(root_id, cur_id) AS (SELECT id, id FROM sessions WHERE source=? "
+        cte = ("WITH RECURSIVE chain(root_id, cur_id) AS (SELECT id, id FROM sessions WHERE " + agent_chat_sql() + " "
                "UNION ALL SELECT c.root_id, child.id FROM chain c JOIN sessions parent ON parent.id=c.cur_id "
                "JOIN sessions child ON child.parent_session_id=c.cur_id "
                "WHERE parent.end_reason='compression') ")
-        args = [PERSONA_CHAT_SESSION_SOURCE, *args, *found]
+        args = [*args, *found]
     rows = [dict(row) for row in session_db_read_all(
         db, cte + "SELECT * FROM sessions s " + where
         + " ORDER BY started_at DESC,id DESC LIMIT ?", [*args, limit + 1])]

@@ -4,7 +4,7 @@ Free functions over a session store handle: one writer transaction through the s
 (``upstream_doors.session_db_execute_write``), then upstream's ``session_retention.remove_session_files``.
 """
 from pathlib import Path
-from typing import Any, List, Optional
+from typing import Any, Optional
 
 __layer__ = "policy"
 

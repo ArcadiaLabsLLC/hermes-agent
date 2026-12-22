@@ -235,7 +235,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "looks_like_deliberate_placement": "agent_runtime.vocabulary.persona_records",
     "looks_like_persona_instance_id": "agent_runtime.vocabulary.persona_records",
     "holds_chat": "agent_runtime.vocabulary.persona_records",
-    "session_belongs_to_chat_lane": "agent_runtime.vocabulary.persona_records",
     "InstanceMode": "agent_runtime.vocabulary.persona_records",
     "is_profile_persona": "agent_runtime.vocabulary.persona_records",
     "PROFILE_PERSONA_PREFIX": "agent_runtime.vocabulary.persona_records",

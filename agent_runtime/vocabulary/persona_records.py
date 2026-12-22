@@ -57,32 +57,6 @@ def holds_chat(instance: object) -> bool:
     return str(getattr(instance, "mode", "") or "").lower() == InstanceMode.CHAT
 
 
-def session_belongs_to_chat_lane(session_id: str, *, handle: str, default_session: str | None) -> bool:
-    """True when ``session_id`` is the target instance's chat lane.
-
-    Tight by design (this is 'review OUR thread', not a transcript browser): the
-    target instance's current default pointer, or a session minted for exactly
-    that instance — ``persona_chat_<handle>_<12 hex>`` (see
-    ``persona_chat_session_id_for``). The trailing segment MUST be a bare 12-hex
-    suffix so a sibling's session (``persona_chat_<handle>_agent_2_<hex>``) is not
-    swallowed by the primary's prefix: ``personainst_qa`` must not match
-    ``personainst_qa_agent_2``'s session. Anything else — another teammate's or
-    sibling's chat, a task/worker session — is foreign and refused. A word of the
-    chat id's shape, read by the console's operator chat and by agent chat alike.
-    """
-    from agent_runtime.vocabulary.serde import is_hex
-
-    if default_session and session_id == default_session:
-        return True
-    if not handle:
-        return False
-    prefix = f"persona_chat_{handle}_"
-    if not session_id.startswith(prefix):
-        return False
-    tail = session_id[len(prefix):]
-    return is_hex(tail.lower(), 12)
-
-
 #: THE deliberate-placement discriminator, mirrored byte-for-byte from the
 #: launcher's ``_deliberatePlacementSuffix``
 #: (``mission_agent_identity.dart:121``). Both repos must answer the same

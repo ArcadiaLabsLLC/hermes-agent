@@ -175,7 +175,7 @@ def _index_answer(rid, params, context):
     chat_admits = _chat_admits(params)
     reader = artifact_reader(params, context)
     scope = build_media_scope(agent_files=True, reader=reader, context_frames=_context_frames(reader),
-                              chat_admits=chat_admits, roster=_roster())
+                              chat_admits=chat_admits)
     may_write = _caller_may_write_context_files(context)
     result: dict[str, Any] = {
         "contract": MEDIA_CONTRACT,
@@ -318,13 +318,6 @@ def _runtime_media_get(
     return _get_answer(rid, params, reader, context)
 
 
-def _roster():
-    """The agent roster whose per-profile chat heads a media scope reads."""
-    from agent_runtime.agents import PersonaInstanceStore
-
-    return PersonaInstanceStore().scan_all().instances
-
-
 def _get_answer(rid, params, reader, context):
     from agent_runtime.chat_media import MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact
     from agent_runtime.devices import read_artifact_bytes, resolve_media_handle
@@ -341,7 +334,7 @@ def _get_answer(rid, params, reader, context):
 
     chat_admits = _chat_admits(params)
     resolved = resolve_media_handle(raw, reader=reader, context_frames=_context_frames(reader),
-                                    resource_id=params.get("resource_id"), chat_admits=chat_admits, roster=_roster())
+                                    resource_id=params.get("resource_id"), chat_admits=chat_admits)
     if isinstance(resolved, MediaRefusal):
         return media_refused(rid, "runtime.media.get", resolved)
     if isinstance(resolved, RemoteMediaArtifact):

@@ -7,14 +7,14 @@ import json
 from typing import Any
 
 from agent_runtime.agents import ExactInstances, PersonaInstanceStore, install_id
-from agent_runtime.chats.sessions import chat_heads, chat_session_db
+from agent_runtime.chats.sessions import chat_heads
+from agent_runtime.chats.sessions.chat_record import agent_chat_sql, chat_holder, open_chat_stores
 from agent_runtime.chats.sessions.conversation_owner import owner_admits, session_client_scope
 from agent_runtime.chats.sessions.episode_marks import mark_lens_episodes
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.upstream_doors import session_db_read_all
 from agent_runtime.vocabulary import Refusal
-from agent_runtime.chats.sessions.persona_chat_session import recorded_chat_holder
 
 __layer__ = "lanes"
 
@@ -42,36 +42,25 @@ class Root:
 
 
 # One join per distinct head. A goal without a listed, stamped root is not a navigation target.
-_SQL = """
-SELECT s.id, s.model_config, s.archived, s.auto_archived, m.value
+_SQL = f"""
+SELECT s.id, s.source, s.parent_session_id, s.chat_id, s.model_config, s.archived, s.auto_archived, m.value
 FROM state_meta m JOIN sessions s ON s.id=substr(m.key,6)
-WHERE m.key GLOB 'goal:*' AND s.source=? AND s.hidden=0
+WHERE m.key GLOB 'goal:*' AND {agent_chat_sql('s', continuations=True)} AND s.hidden=0
 """
 
 
 def _mission_rows(db, session):
-    if db is None:
-        return
-    query, args = _SQL, [PERSONA_CHAT_SESSION_SOURCE]
+    query, args = _SQL, []
     if session is not None:
         query += " AND m.key=?"
         args.append("goal:" + session)
     rows = [dict(row) for row in session_db_read_all(db, query, args)]
-    mark_lens_episodes(db, rows)  # an old owner-less Lens Episode reads operator-only
+    mark_lens_episodes(db, rows)  # settles whose a continuation is; an old owner-less Lens Episode reads operator-only
     yield from rows
 
 
-def _require_head(db, path):
-    if db is None:
-        try:
-            path.stat()
-        except FileNotFoundError:
-            return
-        raise MissionRefused()
-
-
 class _Roster:
-    """One exact roster and one membership index for the complete set of chat heads."""
+    """One exact roster and one membership index for every chat store."""
 
     def __init__(self):
         scan = PersonaInstanceStore().scan_all()
@@ -92,19 +81,22 @@ class _Roster:
             raise MissionRefused()
         return agent
 
-    def mission(self, row, owner, workspace, local, include_cleared):
+    def mission(self, row, owner, workspace, include_cleared):
         from agent_runtime.chat_turn import chat_goal
 
         sid = row["id"]
         raw = row["model_config"]
-        config = json.loads(raw) if isinstance(raw, str) else raw
-        if config and config.get("mission_chat_root_id", sid) != sid:
+        config = (json.loads(raw) if isinstance(raw, str) else raw) or {}
+        if row["source"] != PERSONA_CHAT_SESSION_SOURCE:
+            if chat_holder(row) is None:
+                return None
+        elif config.get("mission_chat_root_id", sid) != sid:
             return None
         goal = chat_goal.decode_goal(row["value"])
         if goal.status == "cleared" and not include_cleared:
             return None
-        holder = (config or {}).get("persona_instance_id")
-        if not holder or recorded_chat_holder(sid, config) != holder or not local(holder):
+        holder = config.get("persona_instance_id")
+        if not holder or chat_holder(row) != holder:
             raise MissionRefused()
         retired = holder not in self.exact.records
         seat = self.retired.row(holder) if retired else self.live(holder)
@@ -131,35 +123,22 @@ def roots(scope, *, workspace=None, session=None, include_cleared=False):
     """Return only readable roots. A refused, ambiguous or damaged source cannot certify absence."""
     roster = _Roster()
     found = {}
-    with chat_session_db.chat_session_db_read_scope() as process:
-        _require_head(process, chat_session_db.chat_session_db_path())
-        with chat_heads.holder_read_heads(roster.instances, retired=roster.retired, process_db=process) as heads:
-            for db in _readable_heads(process, heads):
-                _collect_roots(found, db, process, heads, roster, scope, workspace, session, include_cleared)
+    with open_chat_stores() as stores:
+        for _, db in stores:
+            if db is None:
+                raise MissionRefused()
+            _collect_roots(found, db, roster, scope, workspace, session, include_cleared)
     return found
 
 
-def _readable_heads(process, heads):
-    """The process head and each distinct holder head, refusing when any of them cannot be read."""
-    unique = {id(head): head for head in heads.values()}
-    for head in unique.values():
-        if head.scope.refusal:
-            raise MissionRefused()
-        _require_head(head.db, head.scope.db_path)
-    return [process, *(head.db for head in unique.values())]
-
-
-def _collect_roots(found, db, process, heads, roster, scope, workspace, session, include_cleared):
-    """Add *db*'s admitted roots to *found*; a root seen in two heads is refused."""
-
-    def local(holder):
-        return (heads[holder].db if holder in heads else process) is db
+def _collect_roots(found, db, roster, scope, workspace, session, include_cleared):
+    """Add *db*'s admitted roots to *found*; a root seen in two stores is refused."""
 
     for row in _mission_rows(db, session):
         owner = session_client_scope(row)
         if not owner_admits(owner, scope):
             continue
-        root = roster.mission(row, owner, workspace, local, include_cleared)
+        root = roster.mission(row, owner, workspace, include_cleared)
         if root is None:
             continue
         if root.session in found:

@@ -53,12 +53,9 @@ The one behaviour with no precedent
 
 **A transcript read inside the serve process is new.** Every transcript read
 before S2b ran in a CLI or child process. ``persona_chat_session_messages``
-resolves its store through ``resolve_chat_session_scope``, whose ambient rung is
-refused unless ``HERMES_ALLOW_AMBIENT_CHAT_READS`` is set and whose head
-mismatch answers ``chat_scope_mismatch``. This module surfaces both as its own
-typed refusal (``thread_unreadable``, carrying the reader's own word in
-``data``) and **never sets that env var**: a read that silently widened its own
-scope would be a peer door quietly granted more than the local tool has. If the
+finds the chat's store by its id (``chat_record.open_chat``) and refuses a chat no
+store holds. This module surfaces that as its own typed refusal
+(``thread_unreadable``, carrying the reader's own word in ``data``). If the
 serve's head resolution turns out not to answer for persona-chat sessions, the
 fallback is spelled in the plan's §5 — run the read through the worker lane as
 the argv ``harness persona chat history`` — and is not invented here.
@@ -261,13 +258,11 @@ def read_chat_lane_tail(
     peer: bool = False,
     peer_install_id: str | None = None,
     resolve_target: Callable[..., tuple[Any, str | None]],
-    session_in_lane: Callable[..., bool],
 ) -> dict[str, Any]:
     """The bounded tail of ONE chat lane, as a dict. ONE implementation, two doors.
 
-    The caller hands in the chat lane's two rules, running-work's: ``resolve_target`` (its
-    ``resolve_chat_lane_target``) and ``session_in_lane`` (its ``session_belongs_to_chat_lane``), so this
-    module reads no running-work code (lane w1220k-hmdevices).
+    The caller hands in running-work's ``resolve_target`` (``resolve_chat_lane_target``), so this module reads no
+    running-work code (lane w1220k-hmdevices).
 
     ``peer.thread.read`` refuses machine-local and unclassifiable targets.
 
@@ -284,10 +279,7 @@ def read_chat_lane_tail(
     (``thread_unreadable`` at the peer door, carrying the reader's own word).
     """
 
-    from agent_runtime.chats import (
-        MAX_PERSONA_CHAT_MESSAGE_TAIL,
-        persona_chat_session_messages,
-    )
+    from agent_runtime.chats import chat_in_lane, persona_chat_session_messages
     target, refusal = resolve_target(
         persona_id, requested_by_session=requested_by_session, verb="agent_chat_open"
     )
@@ -310,16 +302,9 @@ def read_chat_lane_tail(
             "error_kind": "unsupported_persona",
         }
 
-    try:
-        bounded = max(1, min(int(limit or 20), MAX_PERSONA_CHAT_MESSAGE_TAIL))
-    except (TypeError, ValueError):
-        bounded = 20
-
     requested_session = (str(session_id).strip() or None) if session_id else None
     if requested_session is not None:
-        if not session_in_lane(
-            requested_session, handle=handle, default_session=default_session
-        ):
+        if not chat_in_lane(requested_session, handle=handle, default_session=default_session):
             return {
                 "ok": False,
                 "error": (
@@ -354,12 +339,12 @@ def read_chat_lane_tail(
         try:
             with existing_chat_session(session_id=target_session) as chat:
                 require_peer_owner(chat.row, peer_install_id)
-                data = persona_chat_session_messages(session_id=target_session, limit=bounded, session_db=chat.db)
+                data = persona_chat_session_messages(session_id=target_session, limit=limit or 20, session_db=chat.db)
                 require_peer_owner(session_record_row(chat.db, target_session), peer_install_id)
         except Exception:
             return {"ok": False, "error_kind": "foreign_session", "error": "Thread unavailable."}
     else:
-        data = (read or persona_chat_session_messages)(session_id=target_session, limit=bounded, before=before or None)
+        data = (read or persona_chat_session_messages)(session_id=target_session, limit=limit or 20, before=before or None)
     if data.get("ok") is False:
         # Propagated, never flattened into the success envelope: ``count: 0``
         # over an UNREAD transcript is the single most misleading answer

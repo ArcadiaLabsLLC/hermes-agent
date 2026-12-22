@@ -65,8 +65,8 @@ def chats(tmp_path, monkeypatch):
 
 
 def test_a_chat_is_found_by_its_id_alone(chats, monkeypatch):
-    """KILLING MUTATIONS (each seen red): ``read_persona_chat`` dropping its ``owner_admits`` arm -> account B
-    reads A's chat; not pinning the asked chat (``also_pinned`` empty) -> the old chat is not found."""
+    """KILLING MUTATIONS (each seen red): ``read_persona_chat`` dropping its ``openable`` arm -> account B
+    reads A's chat."""
 
     target, old = chats
     own = _get(monkeypatch, target["session_id"], ACCOUNT_A)

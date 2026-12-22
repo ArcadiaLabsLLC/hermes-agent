@@ -44,7 +44,6 @@ from agent_runtime.chats import (
     PERSONA_CHAT_SESSION_SOURCE,
     persona_chat_session_messages,
 )
-from agent_runtime.chats import CHAT_SCOPE_MISMATCH, CHAT_SCOPE_UNRESOLVED
 
 SESSION_ID = "persona_chat_personainst_qa_agent_deadbeef"
 
@@ -61,7 +60,6 @@ def runtime_root(tmp_path, monkeypatch):
         path.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(store_root))
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
-    monkeypatch.delenv("HERMES_ALLOW_AMBIENT_CHAT_READS", raising=False)
     monkeypatch.setenv("HERMES_HOME", str(head_home))
     return {
         "root": root,
@@ -382,61 +380,6 @@ def test_the_incident_is_unrepresentable_an_ambient_read_finds_the_recorded_stor
     )
 
 
-def test_an_ambient_chat_read_refuses_with_a_typed_reason(
-    monkeypatch, runtime_root
-):
-    """Reaching ambient on a chat read means "I do not know where to look" —
-    the envelope must say so, not render as "no messages"."""
-
-    _ambient_lane(monkeypatch, runtime_root)
-    scope = resolve_chat_session_scope(session_id="persona_chat_nobody")
-    assert scope.source is ChatHeadSource.AMBIENT_HOME  # probe, not assumption
-
-    data = persona_chat_session_messages(session_id="persona_chat_nobody", limit=40)
-
-    assert data["ok"] is False
-    assert data["error_kind"] == CHAT_SCOPE_UNRESOLVED
-    assert data["chat_scope"]["source"] == "ambient_home"
-    assert "count" not in data and "messages" not in data
-    # The remedy is named in the refusal, not left to archaeology.
-    assert "HERMES_HEAD_HOME" in data["error"]
-
-
-def test_the_ambient_refusal_has_an_explicit_opt_out_for_single_root_setups(
-    monkeypatch, runtime_root
-):
-    _mint_transcript(runtime_root, home_key="other_home")
-    _ambient_lane(monkeypatch, runtime_root)
-    monkeypatch.setenv("HERMES_ALLOW_AMBIENT_CHAT_READS", "1")
-
-    data = persona_chat_session_messages(session_id=SESSION_ID, limit=40)
-
-    assert data["ok"] is True
-    assert data["total_count"] >= 2
-    assert data["chat_scope"]["source"] == "ambient_home"
-
-
-def test_a_scope_mismatch_refuses_the_read_instead_of_picking_a_side(
-    monkeypatch, runtime_root
-):
-    """A read that would serve data from the wrong store is the silent-empty
-    class again with extra steps; two disagreeing authorities refuse, naming
-    both heads."""
-
-    _bind(monkeypatch, runtime_root)
-    _mint_transcript(runtime_root)
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(runtime_root["other_home"]))
-
-    data = persona_chat_session_messages(session_id=SESSION_ID, limit=40)
-
-    assert data["ok"] is False
-    assert data["error_kind"] == CHAT_SCOPE_MISMATCH
-    mismatch = data["chat_scope"]["mismatch"]
-    assert mismatch["recorded_head"] == str(runtime_root["head_home"])
-    assert mismatch["resolved_head"] == str(runtime_root["other_home"])
-    assert "count" not in data and "messages" not in data
-
-
 def test_a_caller_supplied_session_db_is_never_second_guessed(
     monkeypatch, runtime_root
 ):
@@ -475,7 +418,7 @@ def test_a_healthy_explicit_read_now_states_its_frame_of_reference(
     data = persona_chat_session_messages(session_id=SESSION_ID, limit=40)
 
     assert data["ok"] is True
-    assert data["chat_scope"]["source"] == "env_head_home"
+    assert data["chat_scope"]["source"] == "instance_recorded"
     assert data["chat_scope"]["authoritative"] is True
 
 

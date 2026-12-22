@@ -55,13 +55,12 @@ def build_media_scope(
     context_frames: Sequence[Any] = (),
     chat_admits: Callable[[str], bool] | None = None,
     track_withheld: bool = True,
-    roster: Iterable[Any] = (),
 ) -> MediaScope:
     """Derive, right now, the set of artifacts a chat-reading caller may fetch.
 
     The local half is the media the saved chats declare, read from the session store
-    (``chat_media_messages``: the newest ``max_messages`` declaring messages, newest first, in the process
-    head and the per-profile head of each agent in ``roster``, the caller's agent roster).
+    (``chat_media_messages``: the newest ``max_messages`` declaring messages, newest first, in every
+    chat store).
     Never raises: a store that cannot be read yields an EMPTY scope, and an empty scope refuses
     every handle.
 
@@ -102,7 +101,7 @@ def build_media_scope(
     )
     completions_scanned = len(list(remote_source)) if isinstance(remote_source, list) else 0
 
-    messages, truncated = _declaring_messages(max_messages, roster)
+    messages, truncated = _declaring_messages(max_messages)
     truncated = truncated or remote_truncated
     artifacts: dict[str, MediaArtifact] = {}
     by_reference: dict[str, str] = {}
@@ -225,7 +224,7 @@ def read_artifact_bytes(artifact: MediaArtifact) -> bytes | MediaRefusal:
 
 def resolve_media_handle(
     raw: Any, *, for_peer: bool = False, reader=None, resource_id: Any = None, context_frames: Sequence[Any] = (),
-    chat_admits: Callable[[str], bool] | None = None, remote_completions: Iterable[Any] = (), roster: Iterable[Any] = (),
+    chat_admits: Callable[[str], bool] | None = None, remote_completions: Iterable[Any] = (),
 ) -> MediaArtifact | RemoteMediaArtifact | MediaRefusal:
     """A caller's handle argument to an artifact of this install's scope, or a refusal.
 
@@ -243,33 +242,32 @@ def resolve_media_handle(
         return MediaRefusal(REASON_HANDLE_INVALID)
     if for_peer and chat_admits is None:
         return MediaRefusal(REASON_UNKNOWN_HANDLE)
-    scope = (build_media_scope(remote_completions=(), chat_admits=chat_admits, track_withheld=False, roster=roster)
+    scope = (build_media_scope(remote_completions=(), chat_admits=chat_admits, track_withheld=False)
              if for_peer else
              build_media_scope(agent_files=True, reader=reader, context_frames=context_frames, chat_admits=chat_admits,
-                               remote_completions=remote_completions, roster=roster))
+                               remote_completions=remote_completions))
     return resolve_handle(raw, scope, resource_id=resource_id)
 
 
-def read_peer_media(raw: Any, *, chat_admits: Callable[[str], bool],
-                    roster: Iterable[Any] = ()) -> tuple[MediaArtifact, bytes] | MediaRefusal:
+def read_peer_media(raw: Any, *, chat_admits: Callable[[str], bool]) -> tuple[MediaArtifact, bytes] | MediaRefusal:
     """The artifact and verified bytes a paired install named by handle, from the local rows only."""
 
-    resolved = resolve_media_handle(raw, for_peer=True, chat_admits=chat_admits, roster=roster)
+    resolved = resolve_media_handle(raw, for_peer=True, chat_admits=chat_admits)
     if isinstance(resolved, MediaRefusal):
         return resolved
     data = read_artifact_bytes(resolved)
     if isinstance(data, MediaRefusal):
         return data
     # Recheck the declaring chat after I/O and before releasing bytes.
-    checked = resolve_media_handle(raw, for_peer=True, chat_admits=chat_admits, roster=roster)
+    checked = resolve_media_handle(raw, for_peer=True, chat_admits=chat_admits)
     return checked if isinstance(checked, MediaRefusal) else (resolved, data)
 
 
-def _declaring_messages(limit: int, roster: Iterable[Any]) -> tuple[list[tuple[str, str]], bool]:
+def _declaring_messages(limit: int) -> tuple[list[tuple[str, str]], bool]:
     try:
         from agent_runtime.chats import chat_media_messages
 
-        return chat_media_messages(limit=limit, instances=roster)
+        return chat_media_messages(limit=limit)
     except Exception:  # pragma: no cover - defensive; a scope must never raise
         return [], False
 

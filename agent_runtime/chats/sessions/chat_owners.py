@@ -1,13 +1,13 @@
-"""Which of a set of chats an account may read, by each chat's recorded owner (one session-store read)."""
+"""Which of a set of chats an account may read, by each chat's recorded owner."""
 
 from __future__ import annotations
 
-from agent_runtime.chats.sessions.episode_marks import owner_row
-
 from collections.abc import Iterable
+from contextlib import nullcontext
 from typing import Any
 
-from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, owner_admits, session_client_scope
+from agent_runtime.chats.sessions.chat_record import chat_in, open_chat_stores
+from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
 
 __layer__ = "stores"
 
@@ -17,31 +17,25 @@ __all__ = ["readable_chat_ids"]
 def readable_chat_ids(session_ids: Iterable[str | None], *, client_scope: str | None,
                       session_db: Any | None = None) -> frozenset[str]:
     """The chats among *session_ids* that *client_scope* may read under the one owner rule
-    (``conversation_owner.owner_admits``): every one for an unscoped caller; for a scoped one its
+    (``chat_record.ChatRecord.require_owner``): every one for an unscoped caller; for a scoped one its
     account's and the untagged ones. A chat whose stored row is missing or whose owner does not read
-    is left out, so a scoped caller never learns an id it could not open. *session_db* answers
-    ``get_session``; absent, the chat store is opened READ for the call."""
+    is left out, so a scoped caller never learns an id it could not open. *session_db* is the store
+    that holds them; absent, every chat store is read."""
 
     wanted = frozenset(session_id for session_id in session_ids if session_id)
-    if client_scope is None or not wanted:
+    if client_scope is None:
         return wanted
-    if session_db is not None:
-        return _readable(session_db, wanted, client_scope)
-    from agent_runtime.chats.sessions.chat_session_db import chat_session_db_read_scope
-
-    with chat_session_db_read_scope() as opened:
-        return _readable(opened, wanted, client_scope) if opened is not None else frozenset()
+    with (open_chat_stores() if session_db is None else nullcontext([(None, session_db)])) as stores:
+        return frozenset(session_id for session_id in wanted if any(
+            _readable(db, session_id, client_scope) for _, db in stores if db is not None))
 
 
-def _readable(session_db: Any, wanted: frozenset[str], client_scope: str) -> frozenset[str]:
-    readable = set()
-    for session_id in wanted:
-        row = owner_row(session_db, session_id)
-        try:
-            owner = session_client_scope(row) if row else None
-        except ConversationOwnerError:
-            continue
-        # MUTATION: drop the owner_admits arm and test_the_agent_list_says_role_profile_and_loaded_chat reddens.
-        if row and owner_admits(owner, client_scope):
-            readable.add(session_id)
-    return frozenset(readable)
+def _readable(db: Any, session_id: str, client_scope: str) -> bool:
+    try:
+        if (chat := chat_in(db, session_id)) is None:
+            return False
+        # MUTATION: skip this call and test_the_agent_list_says_role_profile_and_loaded_chat reddens.
+        chat.require_owner(client_scope)
+        return True
+    except ConversationOwnerError:
+        return False

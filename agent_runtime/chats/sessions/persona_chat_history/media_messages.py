@@ -1,4 +1,4 @@
-"""The saved chats' messages that declare media, newest first, read from every chat head: the media scope's source.
+"""The saved chats' messages that declare media, newest first, read from every chat store: the media scope's source.
 
 A user row is read as the history shows it (:func:`strip_operator_envelopes` turns its stored image notes
 into ``MEDIA:`` lines); an agent row as stored. Never raises: a head that cannot be read adds nothing.
@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.chat_media import DECLARATION_ADMITS
-from agent_runtime.chats.sessions import chat_heads, chat_session_db
+from agent_runtime.chats.sessions.chat_record import agent_chat_sql, chat_in, open_chat_stores
 from agent_runtime.chats.sessions.persona_chat_history.operator_envelopes import strip_operator_envelopes
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.upstream_doors import session_db_read_all
@@ -20,29 +20,35 @@ __all__ = ["chat_media_messages"]
 _MARKS = (*DECLARATION_ADMITS, "[Image attached")
 _SQL = (
     "SELECT m.timestamp, m.id, m.session_id, m.role, m.content FROM messages m JOIN sessions s ON s.id = m.session_id "
-    "WHERE s.source = ? AND m.role IN ('user', 'assistant') AND ("
+    f"WHERE {agent_chat_sql('s', continuations=True)} AND m.role IN ('user', 'assistant') AND ("
     + " OR ".join("instr(m.content, ?) > 0" for _ in _MARKS)
     + ") ORDER BY m.timestamp DESC, m.id DESC LIMIT ?"
 )
 
 
-def chat_media_messages(*, limit: int, instances: Any) -> tuple[list[tuple[str, str]], bool]:
-    """``([(session_id, text), ...], truncated)``: at most ``limit`` declaring messages, newest first.
-
-    ``instances`` is the agent roster, whose per-profile heads are read beside the process head."""
+def chat_media_messages(*, limit: int) -> tuple[list[tuple[str, str]], bool]:
+    """``([(session_id, text), ...], truncated)``: at most ``limit`` declaring messages, newest first."""
 
     rows: list[Any] = []
+    truncated = False
     try:
-        with chat_session_db.chat_session_db_read_scope() as process:
-            with chat_heads.holder_read_heads(instances, retired=chat_heads.RetiredHolders(),
-                                              process_db=process) as heads:
-                sources = {id(read.db): read.db for read in heads.values() if read.db is not None}
-                for db in ([process] if process is not None else []) + list(sources.values()):
-                    rows.extend(session_db_read_all(db, _SQL, [PERSONA_CHAT_SESSION_SOURCE, *_MARKS, limit + 1]))
+        with open_chat_stores() as stores:
+            for _, db in stores:
+                if db is not None:
+                    page = session_db_read_all(db, _SQL, [*_MARKS, limit + 1])
+                    agents = {sid for sid in {row[2] for row in page} if _an_agents(db, sid)}
+                    rows.extend(row for row in page if row[2] in agents)
+                    truncated = truncated or len(page) > limit
     except Exception:
         return [], False
     rows.sort(key=lambda row: (row[0], row[1]), reverse=True)
-    return [(str(row[2]), _text(row[3], row[4])) for row in rows[:limit]], len(rows) > limit
+    return [(str(row[2]), _text(row[3], row[4])) for row in rows[:limit]], truncated or len(rows) > limit
+
+
+def _an_agents(db: Any, session_id: str) -> bool:
+    """Whether the session is an agent's chat or a later part of one, by the chat it continues."""
+    chat = chat_in(db, session_id)
+    return chat is not None and (chat.instance_id is not None or chat.row.get("source") == PERSONA_CHAT_SESSION_SOURCE)
 
 
 def _text(role: str, content: Any) -> str:
