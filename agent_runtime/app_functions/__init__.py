@@ -37,7 +37,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "launcher_app_function_answers": "agent_runtime.app_functions.launcher_app_function_answers",
     "launcher_app_functions": "agent_runtime.app_functions.launcher_app_functions",
     "launcher_invocation": "agent_runtime.app_functions.invocation",
-    "launcher_link_of": "agent_runtime.app_functions.launcher_app_functions",
     "LauncherLink": "agent_runtime.app_functions.launcher_app_functions",
     "METHOD_PREFIX": "agent_runtime.app_functions.launcher_app_functions",
     "mutating_app_function_tools": "agent_runtime.app_functions.launcher_app_functions",

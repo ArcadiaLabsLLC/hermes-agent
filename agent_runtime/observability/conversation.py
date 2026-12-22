@@ -12,8 +12,7 @@ CONVERSATION_REQUEST_ASSEMBLED_STEP = "conversation_request_assembled"
 #: h-chatperf (2026-10-03): the instants that split the turn's
 #: ``provider_request_started -> provider_first_byte`` span, which on cold turn
 #: ``1e4c06ba`` was 12.4 s with only ``request_assembled`` inside it. Each step
-#: is ``conversation_<mark>`` and the mission-chat handler converts it into the
-#: phase mark of that name (``mission_chat_phase_hooks._trace_marker_steps``).
+#: is ``conversation_<mark>``.
 #:
 #: * ``conversation_started`` -- ``run_conversation`` entered; the gap before it
 #:   is the runner's own hand-off.
@@ -103,15 +102,11 @@ def _emit_request_assembled_marker(agent: Any, **extra: Any) -> None:
     Not an :func:`_emit_conversation_timing` span — it names an INSTANT, not a
     duration, so it carries no ``duration_ms``/``timing_key`` (which also keeps
     it out of the profile-timing dict, whose collector only reads ``*_ms``
-    keys). The mission-chat handler converts it into the ``request_assembled``
-    phase mark (``agent_runtime/chat_turn/engine/mission_chat_phases.py:mark_from_trace_payload``)
-    that splits the turn record's "provider" span into hermes assembly vs
-    genuine client-init + network + provider wait.
+    keys).
 
     Fired once per PHYSICAL dispatch attempt, right after the transport
-    preflight (so a codex token refresh lands on the hermes side of the split)
-    and right before the provider call. On a retry ladder the consumer's
-    first-mark-wins keeps the first attempt's instant.
+    preflight (so a codex token refresh lands on the hermes side)
+    and right before the provider call.
     """
 
     callback = agent_receipt_callback(agent)
@@ -190,9 +185,6 @@ def time_provider_dispatch(
         return next_call()
     meta = {"api_call_count": api_call_count, "api_mode": api_mode, "provider": provider, "model": model}
     streaming = _dispatch_streams(agent)
-    from agent_runtime.observability.transport_dispatch_evidence import open_attempt
-
-    open_attempt(agent)  # RT-PROVIDER-REQUEST-START: one physical attempt's transport facts
     _emit_request_assembled_marker(agent, **meta)
     started = time.perf_counter()
     status = "failed"

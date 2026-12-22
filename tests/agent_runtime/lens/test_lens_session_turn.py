@@ -106,16 +106,12 @@ def test_only_lens_lends_a_lens_turn(persona_turns, monkeypatch, tmp_path):  # n
     assert receipt["outcome"] == "failed" and len(model.requests) == asked
 
 
-@pytest.mark.parametrize("switch, runs_on", [(None, "forge_episode_turn"), ("1", "_forge")])
-def test_an_episodes_turn_goes_by_the_switch(monkeypatch, switch, runs_on):
+def test_an_episodes_turn_runs_on_the_session_owner(monkeypatch):
     import threading
 
     from agent_runtime.lens import trigger
     from agent_runtime.serve_process.background_workers import _start_lens_workers
 
-    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS", raising=False)
-    if switch:
-        monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", switch)
     ran, stopped = [], threading.Event()
     stopped.set()
     monkeypatch.setattr("agent_runtime.lens.start_lens_poller", lambda **_: None)
@@ -127,4 +123,4 @@ def test_an_episodes_turn_goes_by_the_switch(monkeypatch, switch, runs_on):
         if ran:
             break
         threading.Event().wait(0.1)
-    assert ran == [runs_on]
+    assert ran == ["_forge"]

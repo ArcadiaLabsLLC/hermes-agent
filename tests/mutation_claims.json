@@ -1591,66 +1591,6 @@
       ]
     },
     {
-      "id": "dcw-h4-concurrent-tool-elements-pair-by-arrival-again",
-      "path": "agent_runtime/chat_turn/engine/chat_frame_tools.py",
-      "symbol": "ChatFrameToolElements._match_started_tool",
-      "operator": "drop-the-identity-match",
-      "find": "        for field, value in identities:\n            if not value:\n                continue\n            for index, candidate in enumerate(pending):\n                if candidate.get(field) == value:\n                    return pending.pop(index)\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_chat_element_pairing.py::test_a_finish_out_of_start_order_still_finds_its_own_element"
-      ]
-    },
-    {
-      "id": "dcw-h4-an-identity-free-finish-settles-the-newest-start",
-      "path": "agent_runtime/chat_turn/engine/chat_frame_tools.py",
-      "symbol": "ChatFrameToolElements._match_started_tool",
-      "operator": "restore-the-lifo-fallback",
-      "find": "        return pending.pop(0)\n",
-      "replace": "        return pending.pop()\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_chat_element_pairing.py::test_identity_free_calls_pair_in_arrival_order"
-      ]
-    },
-    {
-      "id": "dcw-h4-a-matched-start-stays-pending-and-can-be-settled-twice",
-      "path": "agent_runtime/chat_turn/engine/chat_frame_tools.py",
-      "symbol": "ChatFrameToolElements._match_started_tool",
-      "operator": "read-the-match-without-removing-it",
-      "find": "                if candidate.get(field) == value:\n                    return pending.pop(index)\n",
-      "replace": "                if candidate.get(field) == value:\n                    return pending[index]\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_chat_element_pairing.py::test_a_matched_element_leaves_the_pending_set[tool_input]"
-      ]
-    },
-    {
-      "id": "dcw-h4-a-terminal-finish-has-no-identity-to-match-on",
-      "path": "agent_runtime/chat_turn/engine/chat_frame_tools.py",
-      "symbol": "ChatFrameToolElements._match_started_tool",
-      "operator": "drop-the-command-identity",
-      "find": "            (\"command\", finished_command),\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_chat_element_pairing.py::test_a_terminal_call_is_matched_on_its_command"
-      ]
-    },
-    {
       "id": "realm-revert-never-mints-an-office-tombstone",
       "path": "agent_runtime/realm_revert/realm_revert_writes.py",
       "symbol": "_apply_office_actor",
@@ -2313,52 +2253,6 @@
       ]
     },
     {
-      "id": "ctp4-plan-drops-the-session-db-measurement",
-      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py",
-      "symbol": "_run_turn_plan",
-      "operator": "drop-plan-field",
-      "find": "        session_db_open_ms=session_db_open_ms,\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_mission_chat_turn_phases.py::test_the_handlers_session_db_open_reaches_the_durable_record"
-      ]
-    },
-    {
-      "id": "ctp4-unmeasured-session-db-open-becomes-a-zero",
-      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py",
-      "symbol": "_RunPhases._fold_profile_timing",
-      "operator": "fabricate-zero-for-absent",
-      "find": "        if isinstance(_session_db_open_ms, int) and not isinstance(\n            _session_db_open_ms, bool\n        ):\n            _profile_timing[\"session_db_open_ms\"] = _session_db_open_ms",
-      "replace": "        _profile_timing[\"session_db_open_ms\"] = int(_session_db_open_ms or 0)",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_mission_chat_turn_phases.py::test_a_plan_that_measured_nothing_leaves_session_db_open_ms_ABSENT"
-      ]
-    },
-    {
-      "id": "ctp4-the-session-db-open-is-never-timed",
-      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_root.py",
-      "symbol": "open_turn_session_db",
-      "operator": "drop-measurement",
-      "find": "    _session_db_open_ms = max(\n        0, int((time.monotonic() - _session_db_open_started) * 1000)\n    )\n    return session_db, _session_db_open_ms\n",
-      "replace": "    return session_db, None\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_mission_chat_turn_phases.py::test_the_handlers_session_db_open_reaches_the_durable_record",
-        "tests/hermes_cli/test_mission_chat_turn_phases.py::test_a_runner_that_reported_no_timing_leaves_only_what_the_HANDLER_measured"
-      ]
-    },
-    {
       "id": "iws-straddle-the-realm-heal-fires-on-a-refused-reconcile",
       "path": "agent_runtime/workspace_admin/scope_activation.py",
       "symbol": "activate_realm",
@@ -2431,21 +2325,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_scope_straddle_invariant.py::test_an_ordinary_switch_inside_one_realm_leaves_the_realm_pointer_alone"
-      ]
-    },
-    {
-      "id": "p4-reply-media-mint-loses-its-peer-gate",
-      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_reply_stamps.py",
-      "symbol": "_stamp_reply_media",
-      "operator": "drop-origin-gate",
-      "find": "        if not requested_by.startswith(PEER_REQUESTED_BY_PREFIX):\n            return data\n",
-      "replace": "        if False:\n            return data\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_cross_install_media.py::test_a_peer_executed_reply_carries_the_map_and_a_local_one_carries_nothing"
       ]
     },
     {
@@ -2707,9 +2586,9 @@
       "id": "longrun-drain-terminates-over-a-live-generation",
       "path": "agent_runtime/serve_process/drain.py",
       "symbol": "DrainLane._drain_monitor/terminal",
-      "operator": "hold-only-for-chat-turns",
-      "find": "                    \"terminal\": not (chat_turn_ids or long_run_ids),",
-      "replace": "                    \"terminal\": not chat_turn_ids,",
+      "operator": "hold-for-nothing",
+      "find": "                    \"terminal\": not long_run_ids,",
+      "replace": "                    \"terminal\": True,",
       "test": [
         "{python}",
         "-m",
@@ -3653,21 +3532,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_local_llama_adapter.py::test_the_read_projection_pins_the_window_and_routes_aux_without_credentials"
-      ]
-    },
-    {
-      "id": "llama-h-actor-signature-tracks-params",
-      "path": "agent_runtime/chats/sessions/persona_chat_identity.py",
-      "symbol": "resolved_runtime_revision",
-      "operator": "weaken-actor",
-      "find": "identity_revision(runtime, _RESOLVED_RUNTIME_FIELDS)",
-      "replace": "identity_revision(runtime, _RESOLVED_RUNTIME_FIELDS[:-1])",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_generation_parameters_ride_the_factory_and_bust_the_resident_actor"
       ]
     },
     {
@@ -5099,21 +4963,6 @@
       ]
     },
     {
-      "id": "lens-owner-17-borrow-chat-owner",
-      "path": "agent_runtime/lens/trigger.py",
-      "symbol": "_open_episode_chat",
-      "operator": "borrow-chat-owner",
-      "find": "owner = LensStore().owner_of(episode.monitor_id)",
-      "replace": "owner = LensStore().owner_of(episode.monitor_id) or \"b\" * 64",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/lens/test_lens_episode_chat_owner.py::test_episode_never_borrows_the_personas_current_chat_owner"
-      ]
-    },
-    {
       "id": "lens-owner-18a-disclose-global-revision",
       "path": "agent_runtime/lens/revision.py",
       "symbol": "read_visible_revision",
@@ -5951,36 +5800,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_identity_facts.py::test_effective_character_follows_then_overrides_then_clears"
-      ]
-    },
-    {
-      "id": "rev22-write-ahead-claims-a-model-call",
-      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/stream.py",
-      "symbol": "_StreamPhases._write_ahead",
-      "operator": "false-provider-submitted",
-      "find": "                # No ``provider_submitted``: its one writer is the provider boundary (``turn_may_have_run``).\n",
-      "replace": "                \"provider_submitted\": True,\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_turn_that_may_have_run.py::test_a_turn_killed_before_its_model_call_says_so_and_may_run_once"
-      ]
-    },
-    {
-      "id": "rev22-tool-start-not-journaled",
-      "path": "agent_runtime/chat_turn/engine/chat_frame_emitter.py",
-      "symbol": "ChatProtocolV2Emitter.progress",
-      "operator": "skip-tool-start-persist",
-      "find": "        handler(self, payload)\n        self._notify_update()\n",
-      "replace": "        handler(self, payload)\n        if event_type != \"run.tool.started\":\n            self._notify_update()\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_turn_that_may_have_run.py::test_a_turn_killed_mid_tool_keeps_its_facts_and_its_id_never_runs_again"
       ]
     },
     {

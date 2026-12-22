@@ -4,13 +4,11 @@ from __future__ import annotations
 
 from typing import Any, Callable
 import logging
-import re
 
 from hermes_time import now
 
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, EventPayloadTooLarge
-from agent_runtime.observability import REASONING_USAGE_STEP
 from agent_runtime.agents.identity.progress_payload import safe_progress_payload
 
 __layer__ = "lanes"
@@ -28,12 +26,6 @@ _CHAT_PROGRESS_SIGNAL_KEYS = (
     "tool_name", "tool", "command_label", "reasoning_summary",
     "changed_files", "patch_summary", "code_summary", "file_summary",
 )
-# A phase-timing marker's status is a bare state token ("reached"), never
-# prose. Anything else is dropped rather than truncated — see
-# ChatProgressSink._forward_phase_timing_marker.
-_MARKER_STATUS_RE = re.compile(r"[a-z_]{1,32}")
-
-
 class ChatProgressSink:
     """Record redaction-safe tool/progress trace events for a conversational
     (non-task) persona chat turn.
@@ -58,8 +50,6 @@ class ChatProgressSink:
         run_id: str | None = None,
         turn_id: str | None = None,
         event_log: EventLog | None = None,
-        before_first_trace: Callable[[dict[str, Any]], None] | None = None,
-        on_trace: Callable[[dict[str, Any]], None] | None = None,
     ):
         self.session_id = session_id
         self.persona_id = persona_id
@@ -69,10 +59,7 @@ class ChatProgressSink:
         # the whole turn instead of clients matching rows by content.
         self.turn_id = turn_id
         self.event_log = event_log or EventLog()
-        self.before_first_trace = before_first_trace
-        self.on_trace = on_trace
-        self._did_emit_first_trace = False
-        #: EventLog appends that failed after the live frame was forwarded.
+        #: EventLog appends that failed.
         self.lost_appends = 0
         # Per-turn ordinal for reasoning summaries (see `_stamp_reasoning_id`).
         self._reasoning_count = 0
@@ -87,24 +74,7 @@ class ChatProgressSink:
             safe_payload = safe_progress_payload(event_type, payload)
             self._stamp_reasoning_id(safe_payload)
             if not self.session_id:
-                if self.on_trace is not None:
-                    self.on_trace(safe_payload)
                 return
-            # before_first_trace is the operator-channel "agent started tool
-            # work" hook (the mission-chat handler persists an acknowledgment
-            # row from it). Latch it on the first REAL tool start only: a
-            # reasoning-summary run.progress event also reaches this sink (it
-            # belongs in the Trace lane), and latching on it persisted a
-            # canned "I'll check that now…" row on every tool-less chat turn —
-            # a phantom transcript row with no client_message_id that popped
-            # in above the streamed reply at snapshot reconcile and made the
-            # console order jump.
-            if not self._did_emit_first_trace and event_type == "run.tool.started":
-                self._did_emit_first_trace = True
-                if self.before_first_trace is not None:
-                    self.before_first_trace(safe_payload)
-            if self.on_trace is not None:
-                self.on_trace(safe_payload)
             try:
                 append_bounded_event(
                     self.event_log,
@@ -120,9 +90,7 @@ class ChatProgressSink:
                     ),
                 )
             except Exception as exc:
-                # The live frame already went out (``on_trace`` above); a row
-                # that streamed and never persisted is counted and receipted,
-                # never silent.
+                # A row that never persisted is counted and receipted, never silent.
                 self.lost_appends += 1
                 _logger.warning(
                     "chat_trace_append_lost turn_id=%s event=%s reasoning_id=%s error=%s lost=%d",
@@ -133,19 +101,14 @@ class ChatProgressSink:
             return
 
     def _progress_consumed(self, payload: dict[str, Any]) -> bool:
-        """True when a ``run.progress`` payload ends here: forwarded by a bypass, or dropped.
+        """True for a ``run.progress`` payload that is no trace row: a phase-timing marker, a compaction edge, a
+        provider retry wait (the gateway's own events tell those live), or one that says nothing."""
 
-        The consumers run in table order and the first that takes the payload
-        stops the walk; a payload none of them takes is an ordinary trace row.
-        """
+        from agent_runtime.observability import CONVERSATION_MARKER_STEPS, compaction_state
+        from agent_runtime.providers import PROVIDER_RETRY_WAIT_PHASE
 
-        consumers: tuple[Callable[[dict[str, Any]], bool], ...] = (
-            self._forward_phase_timing_marker,
-            self._forward_compaction_state,
-            self._forward_provider_retry_wait,
-            lambda raw: not _chat_progress_has_signal(raw),  # nothing worth a trace row: drop
-        )
-        return any(consume(payload) for consume in consumers)
+        return ((payload.get("phase") == "timing" and payload.get("step") in CONVERSATION_MARKER_STEPS) or compaction_state(payload) is not None
+                or payload.get("phase") == PROVIDER_RETRY_WAIT_PHASE or not _chat_progress_has_signal(payload))
 
     def _stamp_reasoning_id(self, safe_payload: dict[str, Any]) -> None:
         """Mint the stable id one reasoning summary carries live AND stored.
@@ -169,131 +132,6 @@ class ChatProgressSink:
         self._reasoning_count += 1
         safe_payload["reasoning_index"] = self._reasoning_count
         safe_payload["reasoning_id"] = reasoning_row_id(self.turn_id, self._reasoning_count)
-
-    def _forward_phase_timing_marker(self, payload: dict[str, Any]) -> bool:
-        """Pass a turn's phase-timing marker through to the trace OBSERVER only.
-
-        Returns True when the payload was a marker and this sink has finished
-        with it (the caller must then stop), False for every ordinary payload.
-
-        **Why this bypass exists.** The mission-chat handler's phase marks
-        (``agent_runtime/chat_turn/engine/mission_chat_phases.py``) include one — the
-        conversation loop's ``request_assembled`` dispatch instant — that the
-        loop cannot take itself: it lives a layer below the harness and has no
-        access to the turn's ``TurnPhaseMarks``. It announces the instant on the
-        progress callback instead, and on this lane that callback IS this sink.
-        A timing marker names an instant; it carries no ``tool_name``, no
-        ``command_label``, no summary of work, so ``_chat_progress_has_signal``
-        below correctly judged it Trace-lane noise and dropped it — which also
-        dropped the mark. Live proof: every mission-chat turn record written
-        through 2026-08-23 lacks ``request_assembled`` while the marker fired on
-        every turn.
-
-        **What it deliberately does NOT do.** The marker is an instrument, not
-        an event: it is not appended to the :class:`EventLog`, does not latch
-        ``before_first_trace``. The
-        Trace-lane rule stated at :data:`_CHAT_PROGRESS_SIGNAL_KEYS` therefore
-        stays exactly true — no operator-visible row is added by this path.
-
-        **Redaction.** Nothing from the payload is forwarded verbatim except a
-        ``step`` that has just been matched against the closed set of marker
-        steps, and a ``status`` that must be a short bare token. There are no
-        free-text fields on the forwarded shape at all (the producer's fixed
-        ``summary`` is dropped rather than carried), so this bypass cannot
-        become a hole in the redaction boundary the rest of ``emit`` enforces.
-        """
-
-        from agent_runtime.chat_turn import PHASE_TIMING_PHASE, phase_timing_marker_step
-
-        step = phase_timing_marker_step(payload)
-        if step is None:
-            return False
-        if self.on_trace is None:
-            return True
-        marker: dict[str, Any] = {
-            "type": "run.progress",
-            "phase": PHASE_TIMING_PHASE,
-            "step": step,
-        }
-        status = payload.get("status")
-        if isinstance(status, str) and _MARKER_STATUS_RE.fullmatch(status):
-            marker["status"] = status
-        self.on_trace(marker)
-        return True
-
-    def _forward_compaction_state(self, payload: dict[str, Any]) -> bool:
-        """Pass a compaction lifecycle edge to the live stream only (True when it was one).
-
-        Like the timing marker above: no EventLog row, no first-trace latch, and only
-        the closed-set ``step`` crosses, so the redaction boundary holds.
-        """
-
-        from agent_runtime.observability import COMPACTION_PHASE, compaction_state
-
-        state = compaction_state(payload)
-        if state is None:
-            return False
-        if self.on_trace is not None:
-            self.on_trace({"type": "run.progress", "phase": COMPACTION_PHASE, "step": state})
-        return True
-
-    def _forward_provider_retry_wait(self, payload: dict[str, Any]) -> bool:
-        """Pass a provider retry wait to the live stream only (True when it was one).
-
-        Like the compaction edge above: no EventLog row, no first-trace latch, and only the
-        closed set ``provider_retry_wait.safe_provider_retry_wait`` admits crosses.
-        """
-
-        from agent_runtime.providers import PROVIDER_RETRY_WAIT_PHASE, safe_provider_retry_wait
-
-        if not isinstance(payload, dict) or payload.get("phase") != PROVIDER_RETRY_WAIT_PHASE:
-            return False
-        safe = safe_provider_retry_wait(payload)
-        if safe is not None and self.on_trace is not None:
-            self.on_trace(safe)
-        return True
-
-    def record_reasoning_usage(self, fields: dict[str, Any] | None) -> None:
-        """Store the turn's ``reasoning_tokens`` / ``reasoning_ms`` as ONE event, at turn end.
-
-        The Thinking rows are appended while the model streams; the counts exist
-        only once the provider's usage block arrives, so they cannot ride those
-        rows without delaying them. This is the one update instead: a
-        ``run.progress`` event with step ``reasoning_usage`` that the trace
-        projection folds onto the turn's Thinking rows
-        (``persona_chat_history.trace``). Appended straight to the log: it is no
-        live frame (the ``turn.end`` frame carries the counts) and no trace
-        payload of the handler's. Nothing is written when the provider reported
-        no count (``fields`` empty). Best-effort, like every sink write.
-        """
-
-        try:
-            if not fields or not self.session_id:
-                return
-            safe = safe_progress_payload(
-                "run.progress",
-                {
-                    "type": "run.progress", "phase": "thinking_process", "step": REASONING_USAGE_STEP,
-                    "status": "completed", "summary": "Agent thinking process usage", **fields,
-                },
-            )
-            if safe.get("reasoning_tokens") is None:
-                return
-            append_bounded_event(
-                self.event_log,
-                Event(
-                    ts=now(),
-                    type="run.progress",
-                    task_id=None,
-                    run_id=self.run_id,
-                    persona_id=self.persona_id,
-                    payload=safe,
-                    session_id=self.session_id,
-                    turn_id=self.turn_id,
-                ),
-            )
-        except Exception:
-            return
 
     def callback(self) -> Callable[[dict[str, Any]], None]:
         """Adapter matching the runner's ``progress_callback`` contract."""

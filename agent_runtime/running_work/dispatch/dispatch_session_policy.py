@@ -34,7 +34,7 @@ policy expressed as scattered ``if not args.new_session`` booleans is exactly
 the fragile-boolean shape this codebase keeps having to retire. Everything here
 is pure: no config read at import, no store access, no I/O.
 
-Precedence (highest first) — mirrors ``resolve_mission_chat_max_seconds``:
+Precedence (highest first):
 explicit caller intent always beats the configured default.
 
 0. ``clarify_session_id``    → continue the thread a clarify question was asked in
@@ -120,7 +120,7 @@ class DispatchSessionDecision:
     ``mint`` is the *intent* (start a fresh thread). Whether a session was
     actually minted is a separate fact — a sticky send against a target that
     has never chatted also mints one — so the envelope reports ``fresh``
-    separately from ``reason`` (see :func:`session_established_payload`)."""
+    separately from ``reason``."""
 
     mint: bool
     reason: str
@@ -225,30 +225,6 @@ def superseded_session_id(predecessor, *, established) -> str | None:
     if not predecessor_id or predecessor_id == str(established or "").strip():
         return None
     return predecessor_id
-
-
-def session_established_payload(
-    decision: DispatchSessionDecision,
-    *,
-    fresh: bool,
-    predecessor_session_id: str | None = None,
-) -> dict:
-    """The typed lineage block both envelopes carry.
-
-    ``fresh`` is the OUTCOME (a session was minted this turn), ``reason`` is the
-    DECISION — they can disagree honestly: a sticky send to a teammate who has
-    never chatted mints a session with reason ``sticky_default``.
-    ``predecessor_session_id`` is only meaningful for a fresh mint (the thread
-    this dispatch superseded); a continuation has no predecessor because it IS
-    the predecessor."""
-
-    return {
-        "fresh": bool(fresh),
-        "reason": decision.reason,
-        "predecessor_session_id": (
-            str(predecessor_session_id) if (fresh and predecessor_session_id) else None
-        ),
-    }
 
 
 def derive_dispatch_title(message, *, limit: int = DISPATCH_TITLE_MAX_CHARS) -> str | None:

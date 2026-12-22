@@ -10,7 +10,6 @@ nothing in its package.
 
 from __future__ import annotations
 
-from enum import Enum
 from typing import Any
 
 from agent_runtime.vocabulary import HEX_DIGITS, safe_assignment_text, safe_assignment_token
@@ -74,18 +73,6 @@ def turn_facts(record: Any) -> dict[str, Any]:
     if tools:
         facts[TURN_FACT_LAST_TOOL] = {key: tools[-1].get(key) for key in _LAST_TOOL_FIELDS}
     return facts
-
-
-class MissionChatTurnPersistOutcome(str, Enum):
-    """Typed result of a turn-record persist. No write is ever lost silently:
-    every skipped or rejected persist names its reason."""
-
-    PERSISTED = "persisted"
-    SKIPPED_NO_KEYS = "skipped_no_keys"
-    SKIPPED_EMPTY_LEGACY = "skipped_empty_legacy"
-    REJECTED_INVALID_STATE = "rejected_invalid_state"
-    REJECTED_STALE_TRANSITION = "rejected_stale_transition"
-    SKIPPED_LOCK_TIMEOUT = "skipped_lock_timeout"
 
 
 def _record_state(record: Any) -> str | None:

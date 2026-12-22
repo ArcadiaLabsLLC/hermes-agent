@@ -113,11 +113,11 @@ is in the key. :func:`invalidate_chat_lane_bundles` is the explicit escape hatch
 Scope
 -----
 The MISSION-CHAT TURN PATH only: ``mission_chat_turn_context``'s resolver
-defaults and ``persona_runtime.GPTPersonaRuntime.mission_chat_reply``. The
+defaults and ``persona_runtime.profile_persona_request``. The
 authorities themselves (``_enabled_toolsets_for_chat``,
 ``chat_lane_capability_drops``, ``permission_state_for_chat``, …) are called by
 this module and are otherwise untouched, so the operator preview lane
-(``apply_chat_lane_tool_scope``), the snapshot builder and ``persona_prewarm``
+(``apply_chat_lane_tool_scope``) and the snapshot builder
 keep resolving live. That boundary is deliberate: those callers are routinely
 driven with a monkeypatched resolver rather than a changed config, which a
 config-keyed memo cannot see.
@@ -134,8 +134,6 @@ from typing import Any
 
 from agent_runtime.runtime_config import chat_lane_defer_tools
 from agent_runtime.chat_tools.chat_lane_scope import (  # re-exported: the scope family lived here
-    _CHAT_CAPABILITY_TOOLSETS,
-    _augment_chat_capabilities,
     _blocked_tool_names_for_chat,
     _enabled_toolsets_for_chat,
     apply_chat_lane_tool_scope,
@@ -193,17 +191,6 @@ _memo_lock = threading.Lock()
 _build_state = threading.local()
 
 
-def bundle_builds_this_thread() -> int:
-    """Bundles this THREAD has BUILT (as opposed to reused) since process start.
-
-    The receipt for "one visibility resolve per turn": a warm steady-state turn
-    of an unchanged chat should move this by ``0``, and a turn that moves it by
-    more than ``1`` is re-resolving something the bundle was supposed to hold.
-    """
-
-    return int(getattr(_build_state, "builds", 0))
-
-
 def _note_bundle_build() -> None:
     _build_state.builds = int(getattr(_build_state, "builds", 0)) + 1
 
@@ -213,36 +200,6 @@ def _note_bundle_build() -> None:
 #: window is one turn, so this is several turns of headroom. Bounded because the
 #: list is cumulative for the life of a pooled serve thread.
 _MAX_REMEMBERED_MOVES = 64
-
-
-def key_material_moves_this_thread() -> int:
-    """CP-7's CURSOR: component names this thread has recorded as moved.
-
-    Cumulative and never reset, exactly like :func:`bundle_builds_this_thread`
-    and for the identical reason — ``harness serve`` runs concurrent turns on
-    pooled threads, and a counter this module reset would let two overlapping
-    observers destroy each other's measurement. A caller samples this at its own
-    anchor and reads the tail with :func:`key_material_moves_since`.
-    """
-
-    return int(getattr(_build_state, "moves", 0))
-
-
-def key_material_moves_since(cursor: int) -> tuple[str, ...]:
-    """The component names recorded since ``cursor``, oldest first.
-
-    Deduplicated: a turn that rebuilt twice on the same moved component names it
-    once, because the receipt is a set of flags and not a tally. Truncated
-    honestly when the window is older than :data:`_MAX_REMEMBERED_MOVES` — the
-    names still known are returned rather than a lie about how many there were.
-    """
-
-    total = key_material_moves_this_thread()
-    remembered: list[str] = list(getattr(_build_state, "move_names", ()))
-    taken = max(0, min(total - int(cursor), len(remembered)))
-    if taken <= 0:
-        return ()
-    return tuple(dict.fromkeys(remembered[len(remembered) - taken :]))
 
 
 def _note_key_material_moves(previous: Any, current: Any) -> None:
@@ -637,13 +594,10 @@ __all__ = [
     "BUNDLE_CONTRACT_REVISION",
     "ChatLaneBundle",
     "apply_chat_lane_tool_scope",
-    "bundle_builds_this_thread",
     "chat_lane_bundle",
     "chat_lane_bundle_key_material",
     "chat_lane_capability_drops",
     "invalidate_chat_lane_bundles",
-    "key_material_moves_since",
-    "key_material_moves_this_thread",
     "mission_chat_admission_line",
     "mission_chat_operating_skills",
 ]

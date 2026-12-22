@@ -42,7 +42,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "local_llama_catalog_visibility": "agent_runtime.local_llm.provider:catalog_visibility",
     "local_llama_construction_kwargs": "agent_runtime.local_llm.provider:construction_kwargs",
     "LOCAL_LLAMA_METHOD_PARAMS": "agent_runtime.local_llm.rpc:METHOD_PARAMS",
-    "local_llama_prewarm_scope": "agent_runtime.local_llm.provider:prewarm_scope",
     "local_llama_provider_profile": "agent_runtime.local_llm.provider:provider_profile",
     "local_llama_turn_config": "agent_runtime.local_llm.provider:project_config",
     "local_llama_turn_scope": "agent_runtime.local_llm.provider:turn_scope",

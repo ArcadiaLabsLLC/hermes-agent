@@ -28,7 +28,6 @@ __layer__ = "stores"
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "cancel_turn_requests": "agent_runtime.running_work.dispatch.agent_chat_dispatch.local",
-    "dispatch_id_of_turn_request": "agent_runtime.running_work.dispatch.agent_chat_dispatch.local",
     "in_flight_requests": "agent_runtime.running_work.dispatch.agent_chat_dispatch.local",
     "SendRefused": "agent_runtime.running_work.dispatch.owner_route",
     "install_owner_route": "agent_runtime.running_work.dispatch.owner_route",
@@ -57,7 +56,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "coerce_optional_flag": "agent_runtime.running_work.dispatch.dispatch_session_policy",
     "DEFAULT_MAX_RELAY_DEPTH": "agent_runtime.running_work.dispatch.relay_policy",
     "delivery_reader_parts": "agent_runtime.running_work.dispatch.relay_policy",
-    "DELIVERY_REQUESTED_BY": "agent_runtime.running_work.dispatch.relay_policy",
     "derive_dispatch_title": "agent_runtime.running_work.dispatch.dispatch_session_policy",
     "dispatch_turn_request_id": "agent_runtime.running_work.dispatch.agent_chat_dispatch.local",
     "DispatchLane": "agent_runtime.running_work.running.lanes_dispatch",
@@ -128,7 +126,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "running_work_store_paths": "agent_runtime.running_work.running.ownership",
     "SCOPE_KEYS": "agent_runtime.running_work.running.scoped",
     "sender_persona": "agent_runtime.running_work.dispatch.delivery_turn",
-    "session_established_payload": "agent_runtime.running_work.dispatch.dispatch_session_policy",
     "SOURCE_OK": "agent_runtime.running_work.running.vocabulary",
     "SOURCE_UNAVAILABLE": "agent_runtime.running_work.running.vocabulary",
     "split_work_id": "agent_runtime.running_work.running.surface",

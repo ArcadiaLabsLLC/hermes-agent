@@ -28,10 +28,7 @@ def ensure_tool_registry_populated():
     which ``hermes_cli.main`` imports while assembling the top-level argument
     parser. So EVERY ``hermes`` invocation paid a full builtin-tool import plus a
     full plugin discovery walk before it had even parsed its own argv: `hermes
-    --version`, the launcher's health-probe child, and the serve child — which
-    then pays the same tool warmup AGAIN, deliberately, on a background thread
-    after ``ready`` (``serve.py``'s ``_prewarm_provider_runtime``), which is where
-    the cost is supposed to live.
+    --version`, the launcher's health-probe child, and the serve child.
 
     Measured with BW-0's own instrument, warm, matched A/B on this checkout —
     three samples per side, this line eager vs deferred, medians:

@@ -21,12 +21,6 @@ class AgentRunRequest:
     profile: str | None
     provider: str | None = None
     model: str | None = None
-    api_mode: str | None = None
-    # Optional per-run reasoning-effort override (one of
-    # hermes_constants.VALID_REASONING_EFFORTS or "none"). None = inherit the
-    # global config default at the transport. Threaded into the agent's
-    # reasoning_config so a per-agent-instance choice actually takes effect.
-    reasoning_effort: str | None = None
     enabled_toolsets: list[str] | None = None
     disabled_toolsets: list[str] | None = None
     blocked_tool_names: list[str] | None = None
@@ -50,19 +44,6 @@ class AgentRunRequest:
     # Stable persona-chat root used by terminal/file tool ephemeral state.
     # It is intentionally separate from task_id and native compression tip.
     tool_execution_scope_id: str | None = None
-    conversation_history: list[dict[str, Any]] | None = None
-    reuse_current_user_message: bool = False
-    #: Pasted images (``agent_runtime.chat_turn.engine.operator_images``): the provider sees them as image
-    #: parts of this turn's user message; the transcript keeps ``MEDIA:`` lines.
-    user_image_paths: tuple[str, ...] = ()
-    # Typed presentation marker stamped on the NATIVE user row this turn
-    # persists (the row's ``finish_reason`` column; see
-    # ``hermes_state._rows_to_conversation`` and ``agent_runtime.running_work.dispatch.relay_policy``).
-    # Its only producer today is relay sender attribution: an
-    # ``agent_chat_send`` hop resolves WHO is speaking at the CLI chokepoint,
-    # and the target's transcript must show the SENDING agent rather than the
-    # operator. ``None`` on operator/CLI sends leaves those rows byte-identical.
-    persona_chat_user_finish_reason: str | None = None
     client_message_id: str | None = None
     turn_id: str | None = None
     persona_instance_id: str | None = None
@@ -72,19 +53,6 @@ class AgentRunRequest:
     #: own send. Names the lead whose approval policy governs the turn
     #: (``session_controls.turn_approval_policy``); never a mode, only a chat this install resolves.
     requested_by_session: str | None = None
-    persona_chat_runtime_registry: Any | None = None
-    persona_chat_runtime_signature: str | None = None
-    #: The per-component digest map the signature above was folded from
-    #: (``mission_chat_actor_reuse_key.mission_chat_runtime_signature_digests``).
-    #: Optional and receipt-only: reuse is decided by the composite signature,
-    #: and this exists so a refused reuse can NAME the component that moved.
-    persona_chat_runtime_signature_components: dict[str, str] | None = None
-    persona_chat_native_revision: str | None = None
-    # Explicit one-turn proof/debug seam. Normal persona-chat turns leave these
-    # unset and inherit the model/profile compressor configuration.
-    compression_threshold_tokens_override: int | None = None
-    compression_protect_first_n_override: int | None = None
-    compression_protect_last_n_override: int | None = None
     platform: str = "agent_runtime"
     skill_surface: str | None = None
     skill_root_node_mode: bool = False
@@ -93,18 +61,12 @@ class AgentRunRequest:
     skip_memory: bool = True
     max_iterations: int = 90
     max_wall_seconds: float | None = None
-    # QA-only seams (``agent_runtime.chat_turn.engine.qa_turn_overrides``, admitted by the caller): the checkpoint's
-    # early opening and a wait before the first provider call. ``None`` on every real turn.
-    qa_checkpoint_after_seconds: float | None = None
-    qa_silence_seconds: float | None = None
     max_api_calls: int | None = None
     max_total_tokens: int | None = None
     system_message: str | None = None
     user_message: str = ""
     task_id: str | None = None
     progress_callback: Callable[[dict[str, Any]], None] | None = None
-    stream_callback: Callable[[str | None], None] | None = None
-    agent_ready_callback: Callable[[Any], Callable[[], None] | None] | None = None
     # Interactive clarify bridge, upstream's batched contract
     # (``tools.clarify_tool``): ``callback(questions) -> {"answers", "outcome",
     # "notice"?}`` over the normalized question list. On the
@@ -121,29 +83,6 @@ class AgentRunRequest:
     # the persona profile context and before agent construction, so the decision
     # (policy) and the side effect (spawn) stay separable and separately tested.
     mcp_admission: Any | None = None
-    # Build this run's agent, register it in the resident-chat registry, and
-    # STOP — no conversation, no provider call, no `agent_ready` notification.
-    # Set only by `agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm`, which pays §2.3's
-    # 3.0-3.6 s construction on a background worker so the operator's first
-    # message of a chat finds an already-registered resident entry. The whole
-    # point is that it rides the SAME `_execute_agent_run` body — same
-    # `WORKDIR_LOCK`, same `persona_profile_context`, same workdir/tool/
-    # terminal/skill scopes, same MCP admission and teardown, same `acquire()`
-    # with the same signature and revision — because a construction performed
-    # under different scopes is a different agent, and an actor built under a
-    # signature the next turn does not reproduce is discarded on arrival.
-    # Reached through `ProfileAgentRunner.prewarm`, never through `run`.
-    prewarm_only: bool = False
-    # h-turn-wait: asked by a ``prewarm_only`` run at each phase boundary and while
-    # it waits on MCP admission -- all INSIDE ``WORKDIR_LOCK``. A truthy answer (the
-    # reason) raises ``PrewarmYielded`` and the unwind hands the lock to the turn
-    # (live 2026-10-06 20:23:58: a turn on another root waited 18.5 s behind a
-    # prewarm parked in a 20 s MCP admission). Ignored on a real run.
-    prewarm_yield: Callable[[], Any] | None = None
-    # A ``prewarm_only`` run's extra first-turn warm-up steps (``(name, step(agent))``), handed in by
-    # the composer through ``MissionChatTurnResolvers.first_turn_warm_steps``: they fill a higher
-    # feature's memo (the skill catalog) the engine may not import. Ignored on a real run.
-    first_turn_warm_steps: tuple[tuple[str, Callable[[Any], None]], ...] = ()
     # Lane/role identity for the terminal safety envelope
     # (agent_runtime.chat_tools.terminal_envelope.TerminalEnvelopeScope). Set ONLY by
     # lanes the envelope grant policy governs — mission-chat today. Left None

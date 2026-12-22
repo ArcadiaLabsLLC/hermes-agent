@@ -9,10 +9,8 @@ from typing import TYPE_CHECKING
 
 from contextlib import ExitStack, contextmanager
 
-from agent_runtime.chat_turn.engine.operator_turn_runtime import _local_engine_prewarm_scope
-from agent_runtime.chat_turn.engine.turn_lock_wait import log_root_lock_wait
 from agent_runtime.agents import persona_profile_context
-from agent_runtime.chat_turn.engine.profile_runner.workdir import _agent_workdir, _posix_process_home, _workspace_turnstile, last_root_lock_wait, root_run_lock
+from agent_runtime.chat_turn.engine.profile_runner.workdir import _agent_workdir, _posix_process_home, _workspace_turnstile, root_run_lock
 
 if TYPE_CHECKING:
     from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
@@ -23,9 +21,8 @@ __all__ = ["scopes"]
 
 
 @contextmanager
-def scopes(turn: OperatorTurn, stage: str = "run"):
-    """The whole-run scope stack; yields the run's MCP ``ExitStack``. ``stage`` names the step for
-    the ``turn_root_lock_wait`` receipt."""
+def scopes(turn: OperatorTurn):
+    """The whole-run scope stack; yields the run's MCP ``ExitStack``."""
 
     request = turn.request
     from agent_runtime.chats import (
@@ -47,11 +44,9 @@ def scopes(turn: OperatorTurn, stage: str = "run"):
         # context-locally (the profile binding; the cwd in a terminal scope); the one
         # process write left is POSIX ``HOME``, serialized by its own lock.
         _workspace_turnstile(),
-        root_run_lock(request.root_chat_session_id or request.tool_execution_scope_id,
-                      holder="prewarm" if request.prewarm_only else "turn"),
+        root_run_lock(request.root_chat_session_id or request.tool_execution_scope_id),
         _posix_process_home(turn.binding),
         persona_profile_context(turn.binding, runtime_root=request.runtime_root),
-        _local_engine_prewarm_scope(request),
         _agent_workdir(request.workdir),
         tool_execution_scope(request.tool_execution_scope_id),
         # Same identity, second consumer: the container scope above keys
@@ -60,7 +55,7 @@ def scopes(turn: OperatorTurn, stage: str = "run"):
         # delegations from this run carry a session_key the completion
         # drain can resolve to a chat root (see chat_root_session_key_scope).
         chat_root_session_key_scope(request.tool_execution_scope_id),
-        session_approval_scope(None if request.prewarm_only else request.root_chat_session_id,
+        session_approval_scope(request.root_chat_session_id,
                                requested_by_session=request.requested_by_session,
                                turn_key=request.client_message_id, person_answers=person_must_answer()),
         # Bound for the whole run so the terminal tool can resolve which
@@ -85,6 +80,5 @@ def scopes(turn: OperatorTurn, stage: str = "run"):
         # rather than a try/finally keeps the (large) run body unindented.
         ExitStack() as mcp_scope,
     ):
-        log_root_lock_wait(request, last_root_lock_wait(), stage=stage)
         yield mcp_scope
 

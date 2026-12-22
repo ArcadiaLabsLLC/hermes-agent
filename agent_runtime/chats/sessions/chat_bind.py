@@ -22,7 +22,6 @@ from typing import TYPE_CHECKING, Any
 from hermes_time import now
 
 from agent_runtime.agents import AgentNotPlacedError, timed_span
-from agent_runtime.chats.sessions.auxiliary_chat import is_auxiliary_chat
 from agent_runtime.chats.sessions.chat_heads import first_bind_chat_head
 from agent_runtime.chats.sessions.chat_session_scope import resolve_process_chat_scope
 from agent_runtime.chats.sessions.persona_chat_durability import ensure_durable_persona_chat_root
@@ -116,9 +115,6 @@ def bind_chat(
         session_id=normalized_session,
         persona_instance_id=persona_instance_id,
     )
-    if is_auxiliary_chat(instance_id, normalized_session):
-        # An auxiliary chat never makes or repoints an instance.
-        return store.get(instance_id)
     # MUTATION: name a held seat here and test_a_new_chat_on_a_held_seat_keeps_the_seats_name_and_titles_the_chat
     # reddens; drop the name on a mint and test_the_first_chat_names_the_seat_it_makes reddens.
     try:

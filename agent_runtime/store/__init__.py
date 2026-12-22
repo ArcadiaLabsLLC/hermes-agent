@@ -155,7 +155,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "locks": "agent_runtime.store.locks",
     "normalize_correlation_id": "agent_runtime.store.correlation_ids",
     "office_lock": "agent_runtime.store.locks",
-    "on_disk_tier_dirty": "agent_runtime.store.parse_cache",
     "operator_event_summary": "agent_runtime.store.event_summary",
     "OPERATOR_SUMMARY_EVENT_TYPES": "agent_runtime.store.event_summary",
     "park_conflict_sidecar": "agent_runtime.store.conflicts",

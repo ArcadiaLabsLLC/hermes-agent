@@ -12,7 +12,7 @@ import time
 from typing import Any
 
 import agent_runtime.chat_turn.engine.turn_budget as turn_budget
-from agent_runtime.chat_turn.engine.operator_turn_runtime import _cleanup_agent_ready, _qa_silence, _run_conversation_with_usage_ledger
+from agent_runtime.chat_turn.engine.operator_turn_runtime import _run_conversation_with_usage_ledger
 from agent_runtime.chat_turn.engine.run_budget import RunBudgetEnforcement, RunBudgetKind, RunBudgetTripReason
 from agent_runtime.chat_turn.engine.profile_runner.errors import RunBudgetExceeded
 from agent_runtime.chat_turn.engine.profile_runner.model_input_observability import _attach_model_input_observability
@@ -28,55 +28,26 @@ __all__ = ["conversation_kwargs", "converse_unbounded", "converse_under_wall", "
 
 def conversation_kwargs(turn: OperatorTurn) -> dict[str, Any]:
     request = turn.request
-    conversation_kwargs: dict[str, Any] = {
-        "user_message": request.user_message,
-        "system_message": request.system_message,
-        "task_id": request.task_id,
-    }
-    if request.conversation_history is not None:
-        conversation_kwargs["conversation_history"] = request.conversation_history
-    if request.reuse_current_user_message:
-        conversation_kwargs["reuse_current_user_message"] = True
-    if request.user_image_paths and isinstance(request.user_message, str):
-        from agent_runtime.chat_turn.engine.operator_images import native_user_message
-
-        conversation_kwargs["user_message"], conversation_kwargs["persist_user_message"] = native_user_message(
-            request.user_message, request.user_image_paths)
-    if request.stream_callback is not None:
-        stream_callback, echo = request.stream_callback, turn.reply_echo
-
-        def hear(delta: str | None) -> None:
-            # The turn's reply echo hears each delta before the caller does (``thinking_echo``).
-            echo.said(delta)
-            stream_callback(delta)
-
-        conversation_kwargs["stream_callback"] = hear
-    return conversation_kwargs
+    return {"user_message": request.user_message, "system_message": request.system_message, "task_id": request.task_id}
 
 
-def converse_unbounded(turn: OperatorTurn, agent_ready_cleanup: Any) -> tuple[Any, Any, dict[str, Any]]:
+def converse_unbounded(turn: OperatorTurn) -> tuple[Any, Any, dict[str, Any]]:
     request, agent, timing = turn.request, turn.agent, turn.timing
-    try:
-        _qa_silence(request, None)
-        conversation_started = time.perf_counter()
-        raw_result = _run_conversation_with_usage_ledger(agent, conversation_kwargs(turn))
-        _attach_model_input_observability(raw_result, agent=agent, request=request)
-        timing["conversation_call_ms"] = _emit_request_timing(request, "conversation_call", conversation_started)
-        timing["run_budget"] = turn.ledger.accounting()
-        return raw_result, agent, timing
-    finally:
-        _cleanup_agent_ready(agent_ready_cleanup, request)
+    conversation_started = time.perf_counter()
+    raw_result = _run_conversation_with_usage_ledger(agent, conversation_kwargs(turn))
+    _attach_model_input_observability(raw_result, agent=agent, request=request)
+    timing["conversation_call_ms"] = _emit_request_timing(request, "conversation_call", conversation_started)
+    timing["run_budget"] = turn.ledger.accounting()
+    return raw_result, agent, timing
 
 
-def converse_under_wall(turn: OperatorTurn, max_wall_seconds: float, agent_ready_cleanup: Any
-) -> tuple[Any, Any, dict[str, Any]]:
+def converse_under_wall(turn: OperatorTurn, max_wall_seconds: float) -> tuple[Any, Any, dict[str, Any]]:
     request, agent, timing = turn.request, turn.agent, turn.timing
     wall_checkpoint = turn.wall_checkpoint
     expired = Event()
     wall_checkpoint.bind(agent)
     timers = start_wall_timers(turn, max_wall_seconds, expired)
     try:
-        _qa_silence(request, expired)
         conversation_started = time.perf_counter()
         raw_result = _run_conversation_with_usage_ledger(agent, conversation_kwargs(turn))
         _attach_model_input_observability(raw_result, agent=agent, request=request)
@@ -90,7 +61,6 @@ def converse_under_wall(turn: OperatorTurn, max_wall_seconds: float, agent_ready
         turn._wall_closed = True  # a re-armed wall (``wall_timer_fired``) arms nothing after this
         for timer in list(timers):
             timer.cancel()
-        _cleanup_agent_ready(agent_ready_cleanup, request)
     if expired.is_set():
         raise wall_exceeded(turn, max_wall_seconds)
     # The checkpoint fired and the turn still landed a reply: hand the

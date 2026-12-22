@@ -31,8 +31,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "operator_session_controls": "agent_runtime.chat_verbs.operator_session_controls",
     "operator_session_models": "agent_runtime.chat_verbs.operator_session_models",
     "respond_operator_approval": "agent_runtime.chat_verbs.operator_session_controls",
-    "select_member_model": "agent_runtime.chat_verbs.operator_session_models",
-    "select_model_and_rewarm": "agent_runtime.chat_verbs.operator_session_models",
     "select_operator_model": "agent_runtime.chat_verbs.operator_session_models",
     "set_operator_control": "agent_runtime.chat_verbs.operator_session_controls",
 }

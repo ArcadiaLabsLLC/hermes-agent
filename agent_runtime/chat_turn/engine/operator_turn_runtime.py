@@ -11,64 +11,30 @@ operator chat's own turn host was folded into the engine (row
 
 from __future__ import annotations
 
-import contextvars
-import functools
 from pathlib import Path
-from types import SimpleNamespace
-from threading import Event, RLock
+from threading import RLock
 import time
-from typing import Any, Callable
+from typing import Any
 
 from hermes_cli.runtime_provider import resolve_runtime_provider
 
-import agent_runtime.chat_turn.engine.idle_turn_keeper as idle_turn_keeper
 from agent_runtime.agents import blocked_tool_names_with_registry_hygiene
-from agent_runtime.chat_turn.engine.prewarmed_system_prompt import RAN_ON_RUN_END, run_deferred_turn_persist
-from agent_runtime.vocabulary import positive_float, register_process_state
+from agent_runtime.vocabulary import register_process_state
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
 
 __layer__ = "lanes"
 
 __all__ = [
     "RUNTIME_RESOLVE_CACHE_TTL_SECONDS",
-    "_FIRST_TURN_STORE_STEPS",
     "_RUNTIME_RESOLVE_MEMO",
     "_RUNTIME_RESOLVE_STAMPED_FILES",
     "_blocked_tool_names_for_run",
-    "_cleanup_agent_ready",
-    "_emit_agent_ready_callback_warning",
     "_enabled_toolsets_for_run",
-    "_local_engine_construction_kwargs",
-    "_local_engine_prewarm_scope",
-    "_notify_agent_ready",
-    "_qa_silence",
     "_resolve_request_runtime",
     "_run_conversation_with_usage_ledger",
     "_run_transport",
     "_runtime_resolve_cache_key",
 ]
-
-def _warm_run_provenance(agent) -> None:
-    """Resolve the process's ``ran_by`` stamp the turn's write-ahead records (RT-TURN0-REQUEST-SENT-IDLE-RED).
-
-    ``mission_chat_turns.journal._turn_stamps`` stamps every turn record with
-    ``run_provenance.ran_by()``, cached once per process; cold, it is the build stamp's
-    ``git rev-parse`` + ``status`` + the ``ls-tree`` code-tree digest (~400 ms of CPU on the
-    ``build-stamp-code-tree`` thread), and turn 0's ``write_ahead -> agent_ready`` paid it:
-    the idle-box guard read turn 0 at 600-726 ms against warm turns of 177-217.
-    """
-
-    from agent_runtime.build_identity import ran_by
-
-    ran_by()
-
-
-#: Warm-up steps that read a store; ``first_turn_warmup`` is policy and may not import one. The
-#: skill-catalog step is prompt-observability's and comes in on the request
-#: (``AgentRunRequest.first_turn_warm_steps``), handed down by the composer.
-_FIRST_TURN_STORE_STEPS = (("run_provenance", _warm_run_provenance),)
-
-
 
 # ── which tools and toolsets a run may use ──────────────────────────────────
 
@@ -163,10 +129,8 @@ class _RuntimeResolveMemo:
         with self._lock:
             return self._entries.get(key)
 
-    def store(self, key: tuple, at: float, resolved: dict[str, Any], *, replace_only: bool = False) -> None:
+    def store(self, key: tuple, at: float, resolved: dict[str, Any]) -> None:
         with self._lock:
-            if replace_only and key not in self._entries:
-                return
             # Bounded: one entry per live (profile, provider, model, config) tuple,
             # and the set of those is small. Evict the oldest wholesale rather than
             # keep an LRU — a cold re-resolve costs one turn 0.3 s, a leak costs the
@@ -228,7 +192,7 @@ def _run_transport(request: AgentRunRequest, runtime: dict) -> dict:
                                        runtime.get("model") or request.model, base_url)
     if api_mode is not None:
         return {"api_mode": api_mode, "base_url": url or base_url}
-    return {"api_mode": request.api_mode or runtime.get("api_mode"), "base_url": base_url}
+    return {"api_mode": runtime.get("api_mode"), "base_url": base_url}
 
 
 
@@ -239,23 +203,6 @@ def _local_engine_shipped() -> bool:
 
     return runs_here("agent_runtime.local_llm.manager")
 
-
-def _local_engine_prewarm_scope(*args: Any, **kwargs: Any):
-    import contextlib
-
-    if not _local_engine_shipped():
-        return contextlib.nullcontext()
-    from agent_runtime.local_llm import local_llama_prewarm_scope as prewarm_scope
-
-    return prewarm_scope(*args, **kwargs)
-
-
-def _local_engine_construction_kwargs():
-    if not _local_engine_shipped():
-        return lambda *_args, **_kwargs: {}
-    from agent_runtime.local_llm import local_llama_construction_kwargs as construction_kwargs
-
-    return construction_kwargs
 
 def _resolve_request_runtime(
     request: AgentRunRequest, timing: dict[str, Any] | None = None
@@ -275,23 +222,10 @@ def _resolve_request_runtime(
             timing["runtime_resolve_cached"] = 1
         return dict(cached[1])
     resolved = _resolved_fields(resolve_runtime_provider(requested=request.provider, target_model=request.model))
-    # h-idle-turn: between turns the idle keeper re-resolves this entry before it lapses, in this
-    # turn's context (the profile binding), so the next turn after a pause reads it warm.
-    idle_turn_keeper.register_refresh(
-        f"runtime_resolve:{key[0]}|{key[1]}|{key[2]}",
-        functools.partial(contextvars.copy_context().run, _idle_refresh_runtime_resolve,
-                          str(request.provider or ""), str(request.model or "")),
-    )
-    _store_resolved(key, now, resolved)
+    _RUNTIME_RESOLVE_MEMO.store(key, now, resolved)
     if timing is not None:
         timing["runtime_resolve_cached"] = 0
     return resolved
-
-
-def _store_resolved(key: tuple, at: float, resolved: dict[str, Any], *, replace_only: bool = False) -> None:
-    """The memo's one write path (a turn's resolve; the idle keeper's, ``replace_only``)."""
-
-    _RUNTIME_RESOLVE_MEMO.store(key, at, resolved, replace_only=replace_only)
 
 
 def _resolved_fields(runtime: dict[str, Any]) -> dict[str, Any]:
@@ -300,42 +234,6 @@ def _resolved_fields(runtime: dict[str, Any]) -> dict[str, Any]:
         for key_name, value in runtime.items()
         if key_name in {"provider", "model", "api_mode", "base_url", "api_key"} and value
     }
-
-
-def _idle_refresh_runtime_resolve(provider: str, model: str) -> bool:
-    """h-idle-turn: re-resolve one warm memo entry that would lapse before the keeper's next tick."""
-
-    request = SimpleNamespace(provider=provider, model=model)
-    key = _runtime_resolve_cache_key(request)  # type: ignore[arg-type]
-    cached = _RUNTIME_RESOLVE_MEMO.get(key)
-    lapse_after = max(0.0, RUNTIME_RESOLVE_CACHE_TTL_SECONDS - idle_turn_keeper.KEEPER_INTERVAL_SECONDS)
-    if cached is None or time.monotonic() - cached[0] < lapse_after:
-        return False  # gone (a config edit moved the key) or still fresh
-    started = time.monotonic()
-    _store_resolved(key, started, _resolved_fields(resolve_runtime_provider(requested=provider, target_model=model)),
-                    replace_only=True)
-    return True
-
-
-def _notify_agent_ready(request: AgentRunRequest, agent: Any) -> Callable[[], None] | None:
-    callback = request.agent_ready_callback
-    if callback is None:
-        return None
-    try:
-        return callback(agent)
-    except Exception as exc:
-        _emit_agent_ready_callback_warning(request, exc, phase="start")
-        return None
-
-
-def _qa_silence(request: AgentRunRequest, expired: Event | None) -> None:
-    """A QA turn's forced model silence (``agent_runtime.chat_turn.engine.qa_turn_overrides``): wait before the first
-    provider call. Cut short by the hard wall (``expired``); a no-op on every real turn."""
-
-    seconds = positive_float(request.qa_silence_seconds)
-    if seconds is None:
-        return
-    (expired or Event()).wait(seconds)
 
 
 def _run_conversation_with_usage_ledger(agent: Any, conversation_kwargs: dict[str, Any]) -> Any:
@@ -360,11 +258,7 @@ def _run_conversation_with_usage_ledger(agent: Any, conversation_kwargs: dict[st
     with bind_usage_ledger(lambda: call_billed_lane(agent)) as usage_ledger, bind_persona_turn_agent(agent), stream_observers_armed(),             scoped_turn_defer(turn_defer_tools(agent)), bind_turn_reasoning(agent) as reasoning,             bind_turn_outcome() as outcome:
         # A turn cut off by its wall gives no result, and it is the dearest one: what it spent waits on the agent.
         agent._turn_spent_and_left = usage_ledger, outcome
-        try:
-            raw_result = agent.run_conversation(**conversation_kwargs)
-        finally:
-            # h-turn1-conn: a held first-turn persist whose request never went out runs now.
-            run_deferred_turn_persist(agent, RAN_ON_RUN_END)
+        raw_result = agent.run_conversation(**conversation_kwargs)
     if isinstance(raw_result, dict):
         raw_result["usage_ledger"] = list(usage_ledger)
         raw_result["turn_outcome"] = outcome.block()
@@ -377,29 +271,3 @@ def _run_conversation_with_usage_ledger(agent: Any, conversation_kwargs: dict[st
         raw_result["reasoning_window"] = window
     return raw_result
 
-
-def _cleanup_agent_ready(cleanup: Callable[[], None] | None, request: AgentRunRequest) -> None:
-    if cleanup is None:
-        return
-    try:
-        cleanup()
-    except Exception as exc:
-        _emit_agent_ready_callback_warning(request, exc, phase="cleanup")
-
-
-def _emit_agent_ready_callback_warning(request: AgentRunRequest, exc: Exception, *, phase: str) -> None:
-    if request.progress_callback is None:
-        return
-    try:
-        request.progress_callback(
-            {
-                "type": "run.progress",
-                "phase": "agent_ready_callback",
-                "severity": "warning",
-                "step": phase,
-                "status": "failed",
-                "summary": f"Agent ready callback {phase} failed: {type(exc).__name__}",
-            }
-        )
-    except Exception:
-        return

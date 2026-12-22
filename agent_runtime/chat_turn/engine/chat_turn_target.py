@@ -1,13 +1,9 @@
 """Which persona and instance a mission-chat turn runs as, and whether its relay chain lets it run.
 
-ONE target resolver for a turn, asked by two callers:
-
-- the turn's front door (``chat_turn_message._cmd_mission_chat_message``), which runs the three steps
-  below in its own order, with its session handling between them;
-- ``agent_chat_send``'s admission (``agent_runtime/running_work/dispatch/agent_chat/addressing.py``), and a
-  paired computer's request, through :func:`run_turn_target` and :func:`admit_turn_target`, which runs
-  the same three steps synchronously in the sender's turn, so a send the turn would refuse is refused
-  there, with ``ok: false``, and is never queued.
+ONE target resolver, asked by ``agent_chat_send``'s admission
+(``agent_runtime/running_work/dispatch/agent_chat/addressing.py``) and a paired computer's request, through
+:func:`run_turn_target` and :func:`admit_turn_target`, in the sender's turn: a send the turn would refuse is refused
+there, with ``ok: false``, and is never queued.
 
 Row ``RT-FU-A-SEND-TO-AN-UNPLACED-AGENT-GOES-BACK-TO-THE-SENDER-AND-A-REFUSED-SEND-SAYS-OK`` (seen live
 2026-11-21, dispatch-c58c34703868): Base's ``agent_chat_send(@personainst_base, wait=false)`` answered

@@ -129,25 +129,6 @@ def _running_or_waiting(install_id, shown, live, **page):
     return _account_page(install_id, limit=_LIVE_ROWS_MAX, session_ids=left, live=live, **page)[1] if left else []
 
 
-def read_account_chat_row(session_id: str, *, install_id: Any, client_scope: str | None) -> dict | None:
-    """One chat's row exactly as the asker's ``runtime.operator.conversation.list`` shows it, else ``None``.
-
-    ``open_chat`` with ``new_session`` carries it as ``chat_row``, so Eternia inserts the one row shape its account chat list
-    keeps (row RT-PKG-THE-ACCOUNT-CHAT-LIST-SAYS-WHICH-CHATS-WAIT-ON-YOUR-ANSWER-AND-A-NEW-CHAT-ANSWERS-
-    WITH-ITS-ROW). ``None`` where that list would answer nothing for the chat: no ``install_id`` or
-    ``client_scope`` (the list refuses), another account's chat, or a store the list cannot read.
-    """
-
-    if not install_id or client_scope is None or not session_id:
-        return None
-    try:
-        _raw, rows = _account_page(install_id, asker=client_scope, owner=client_scope, limit=1,
-                                   session_ids=[session_id], include_archived=True)
-    except InstanceHistoryRefused:
-        return None
-    return rows[0] if rows else None
-
-
 def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> dict[str, Any] | None:
     """One chat by its id alone: its lean list row (``chat_list.chat_list_row``) plus the ``persona_id`` and
     ``workspace_id`` it belongs to (row ``RT-PKG-ETERNIA-FINDS-A-CHATS-AGENT-FROM-ITS-CHAT-ID-ALONE``).

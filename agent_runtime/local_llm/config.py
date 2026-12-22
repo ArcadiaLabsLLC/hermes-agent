@@ -72,8 +72,7 @@ def supported_values():
 
 class LocalLlamaError(Exception):
     """A typed local-llama refusal. A chat turn it stops is refused ``provider_unavailable`` naming this
-    provider and the typed ``reason`` as ``failure_reason`` (``turn_failure_classification.classify_turn_failure``
-    reads ``provider`` / ``failure_reason``), so Eternia says "turn llama on and load the model", never
+    provider and the typed ``reason`` as ``failure_reason``, so Eternia says "turn llama on and load the model", never
     "no provider is configured" (RT-LLAMA-OFF-REFUSAL-NAMES-LLAMA)."""
 
     provider = PROVIDER_ID

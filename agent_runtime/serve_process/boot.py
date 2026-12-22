@@ -1,5 +1,5 @@
 """Boot-time helpers the loop and ``_cmd_serve`` call once: logging repoint, the boot
-fault seam, the prewarms, the skill install and the
+fault seam, the skill install and the
 import-tax annotation.
 """
 
@@ -14,8 +14,6 @@ __all__ = [
     "BOOT_FAULT_ENV_VAR",
     "_annotate_import_tax",
     "_maybe_inject_boot_fault",
-    "_prewarm_persona_chat_actors",
-    "_prewarm_provider_runtime",
     "_repoint_logging_root_stderr",
     "install_harness_skills_at_boot",
 ]
@@ -113,105 +111,6 @@ def _maybe_inject_boot_fault() -> None:
     if mode == "hard":
         os._exit(9)
     raise RuntimeError(f"{BOOT_FAULT_ENV_VAR}={mode!r}: injected boot fault")
-
-
-def _prewarm_provider_runtime() -> None:
-    """Best-effort warmup of the per-process one-time costs a chat turn pays.
-
-    Runs on a daemon thread right after the ready frame. Each step is
-    independent and failure-isolated: a missing provider dependency surfaces on
-    the first real turn with its normal typed error, exactly as it would without
-    prewarm. TLS trust is upstream's one authority,
-    ``agent.ssl_verify.install_truststore()`` (idempotent, never raises; logs a
-    warning and returns ``False`` when truststore is unavailable) — there is no
-    CA-bundle preflight left to run.
-    """
-    try:
-        from agent_runtime.upstream_doors import load_openai_cls
-
-        load_openai_cls()
-    except Exception:
-        pass
-    try:
-        from agent.ssl_verify import install_truststore
-
-        install_truststore()
-    except Exception:
-        pass
-    try:
-        from agent_runtime.chat_tools import admit_for_toolsets
-
-        home_toolsets = _home_agent_toolsets()
-        # Admitted before ``tools.schemas``' import discovers, so the one sweep
-        # loads Home's agent's plugins rather than a second sweep adding them.
-        admit_for_toolsets(home_toolsets)
-        from tools.schemas import get_tool_definitions
-
-        # Warms the shared parts (tool module imports, registry build, config
-        # parse) through Home's agent's own toolsets: the serve loads only the
-        # plugins its readied agents use, and an every-toolset list here loaded
-        # all of them (1,568 ms, 64 found; row
-        # RT-FU-THE-ENGINE-LOADS-EVERY-PLUGIN-AT-BOOT-FOR-ITS-FIRST-TURN-WARM-UP).
-        # MUTATION: warm with every toolset again and test_plugin_uses'
-        # "the serve's warm-up loads only Home's agent's plugins" reddens.
-        get_tool_definitions(enabled_toolsets=home_toolsets, quiet_mode=True)
-    except Exception:
-        pass
-    try:
-        # h-prewarm-order: the 5.3 s the boot actor prewarm spent before its
-        # pre-connect was process-once work (scratch prune, SDK resource import);
-        # paid here, before the actor pass, it holds no chat's prewarm behind it.
-        from agent_runtime.chat_turn import warm_process_once_costs
-
-        warm_process_once_costs()
-    except Exception:
-        pass
-
-
-def _home_agent_toolsets() -> list[str]:
-    """The toolsets Home's agent declares (``readiness_demand``'s one ordering); none without one."""
-
-    from agent_runtime.agents import is_runtime_persona
-    from agent_runtime.agents import effective_toolsets
-    from agent_runtime.agents import home_agent_persona_id
-    from agent_runtime.agents import AgentStore
-
-    agents = [agent for agent in AgentStore().list_all() if is_runtime_persona(agent)]
-    home = home_agent_persona_id(agents)
-    return [name for agent in agents if str(getattr(agent, "id", "") or "") == home
-            for name in effective_toolsets(agent)]
-
-
-def _prewarm_persona_chat_actors() -> None:
-    """Best-effort background construction of the resident chat actors.
-
-    THIRD on the one prewarm thread, behind the read-model build and the
-    provider warmup, and the ordering is load-bearing in both directions: the
-    launcher's canvas is waiting on the build, and an agent construction that
-    runs after ``_load_openai_cls``/``install_truststore`` does not pay the SDK
-    import itself (which is the single largest item in a cold construct).
-
-    Inert unless the root config turns hot sessions on — with no resident
-    registry there is nowhere to put a pre-built actor, and that is the ONLY
-    gate (a ``prewarm_on_boot`` knob was written and withdrawn: every
-    ``PersonaChatConfig`` field rides the read-model wire, so a new key is a
-    cross-stack golden change — see the note on that class). The pass QUEUES;
-    the constructions run on
-    ``persona_chat_actor_prewarm``'s own single daemon worker, which stands down
-    for any real turn in flight, so a chat sent during the boot window is never
-    behind a warm.
-    """
-
-    try:
-        from agent_runtime.chat_turn import prewarm_chat_actors_on_boot
-
-        prewarm_chat_actors_on_boot()
-    except Exception:
-        import logging as _logging
-
-        _logging.getLogger(__name__).debug(
-            "serve chat-actor prewarm did not complete", exc_info=True
-        )
 
 
 def install_harness_skills_at_boot() -> str:

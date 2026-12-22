@@ -8,9 +8,7 @@
    "door": "agent_runtime/vocabulary/__init__.py",
    "calls": [],
    "commands": [],
-   "pushes": [
-    "runtime.chat.message"
-   ]
+   "pushes": []
   },
   "install-roots": {
    "package": "agent_runtime",
@@ -197,7 +195,6 @@
     "harness persona-instance detail"
    ],
    "pushes": [
-    "runtime.chat.message",
     "runtime.persona.instance.changed",
     "runtime.persona.instance.create",
     "runtime.persona.prewarm"
@@ -215,8 +212,6 @@
    "pushes": [
     "runtime.chat.queue_skill",
     "runtime.conversation.send",
-    "runtime.home.next_chat.ensure",
-    "runtime.home.next_chat.get",
     "runtime.persona.chat.archive",
     "runtime.persona.chat.history",
     "runtime.persona.chat.list",
@@ -241,8 +236,7 @@
    ],
    "pushes": [
     "runtime.chat.message",
-    "runtime.persona.instance.open_chat",
-    "runtime.persona.prewarm"
+    "runtime.persona.instance.open_chat"
    ]
   },
   "app-functions": {
@@ -862,11 +856,6 @@
     "runtime.operator.conversation.subagents.stop",
     "runtime.operator.conversation.subagents.tail",
     "runtime.operator.conversation.subagents.tree",
-    "runtime.operator.conversation.suggestions.dismiss",
-    "runtime.operator.conversation.suggestions.read",
-    "runtime.operator.conversation.suggestions.request",
-    "runtime.operator.conversation.suggestions.subscribe",
-    "runtime.operator.conversation.suggestions.unsubscribe",
     "runtime.operator.conversation.turn.changes",
     "runtime.operator.conversation.undo.apply",
     "runtime.operator.conversation.undo.preview",
@@ -1068,9 +1057,7 @@
    "module": "agent_runtime.observability",
    "door": "agent_runtime/observability/__init__.py",
    "calls": [],
-   "commands": [
-    "harness observe turn-timing"
-   ],
+   "commands": [],
    "pushes": []
   },
   "console": {

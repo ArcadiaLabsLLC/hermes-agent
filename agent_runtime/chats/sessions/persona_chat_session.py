@@ -13,27 +13,18 @@ import hashlib
 import json
 import logging
 
-from agent_runtime.vocabulary import emit_json
 from agent_runtime.agents import PersonaInstanceStore, effective_model_payload
 from agent_runtime.vocabulary import safe_assignment_text
-from agent_runtime.chats.sessions.persona_chat_continuity import native_history_revision
 from agent_runtime.chats.sessions.chat_record import chat_holder
 from agent_runtime.chats.sessions.chat_model_override import safe_chat_model_override_value
 from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
-from agent_runtime.chats.sessions.session_store_reads import persona_chat_native_tip
 
 __layer__ = "stores"
 __all__ = [
     "MODEL_SELECTION_RECEIPT",
-    "TURN_EFFORT_RECEIPT",
-    "TURN_MODEL_RECEIPT",
     "chat_model_override_from_config",
     "persona_chat_native_history",
-    "persona_chat_native_read",
-    "persona_chat_native_revision",
     "persona_chat_session_owner",
-    "_resolve_chat_model_override",
-    "resolve_turn_model_selection",
     "chat_session_model_config",
     "chat_model_source",
     "log_model_selection",
@@ -44,11 +35,6 @@ __all__ = [
 # Session creation and durability belong to ``persona_chat_durability``.
 
 _logger = logging.getLogger(__name__)
-
-#: One INFO line per admitted chat turn: the model it runs and the cascade tier
-#: that chose it (``override`` = this chat's session override, ``instance`` =
-#: the agent's instance override, ``profile`` = the persona/profile default).
-TURN_MODEL_RECEIPT = "chat_turn_model root=%s provider=%s model=%s source=%s"
 
 #: One INFO line per model write verb, applied or refused: which verb, which
 #: target, the scope asked for, the choice, and the store the choice landed in.
@@ -193,20 +179,6 @@ def stored_reasoning_effort(value) -> str | None:
         return None
 
 
-def _resolve_chat_model_override(
-    *,
-    session_db,
-    session_id: str | None,
-    requested_override: dict[str, object] | None,
-) -> dict[str, object] | None:
-    model_config = persist_chat_model_override(
-        session_db=session_db,
-        session_id=session_id,
-        override=requested_override,
-    )
-    return chat_model_override_from_config(model_config)
-
-
 def chat_model_source(selection: dict[str, object]) -> str:
     """The cascade tier that chose ``effective_model``: override | instance | profile."""
 
@@ -215,36 +187,6 @@ def chat_model_source(selection: dict[str, object]) -> str:
     if selection.get("instance_provider") or selection.get("instance_model"):
         return "instance"
     return "profile"
-
-
-def resolve_turn_model_selection(
-    *,
-    session_db,
-    session_id: str | None,
-    requested_override: dict[str, object] | None,
-    persona,
-    config,
-    instance,
-    turn_override: dict[str, object] | None = None,
-) -> dict[str, object]:
-    """The model ONE chat turn runs: apply the turn's own override request, read
-    the session's stored one, fold the cascade (:func:`_fold_turn_model`), and receipt the result.
-
-    ``turn_override`` (RT-CHAT-TURN-MODEL-AND-REDO, ``_requested_turn_model``) is folded over the
-    stored override for this turn only: nothing is written, so the next turn runs on the chat's own."""
-
-    override = _resolve_chat_model_override(
-        session_db=session_db, session_id=session_id, requested_override=requested_override,
-    )
-    if turn_override:
-        override = {**(override or {}), **turn_override}
-    selection = _fold_turn_model(session_db=session_db, session_id=session_id, override=override,
-                                 persona=persona, config=config, instance=instance)
-    _logger.info(
-        TURN_MODEL_RECEIPT, session_id or "-", selection.get("effective_provider") or "-",
-        selection.get("effective_model") or "-", selection["model_source"],
-    )
-    return selection
 
 
 def next_turn_model_selection(
@@ -382,14 +324,6 @@ def _predecessor_override(session_db, session_id: str | None) -> dict[str, objec
     return None
 
 
-#: One INFO line per run that holds an agent: the effort its next request
-#: carries, read off the agent itself (so a reused or prewarmed actor whose
-#: config disagrees with ``requested`` shows the disagreement).
-TURN_EFFORT_RECEIPT = (
-    "chat_turn_effort root=%s turn=%s model=%s requested=%s effort=%s source=%s actor=%s"
-)
-
-
 def log_model_selection(*, verb: str, target: str | None, scope: str, chosen: str | None,
                         outcome: str, saved: str | None) -> None:
     _logger.info(MODEL_SELECTION_RECEIPT, verb, target or "-", scope, chosen or "-",
@@ -399,34 +333,4 @@ def log_model_selection(*, verb: str, target: str | None, scope: str, chosen: st
 def persona_chat_native_history(session_db, active_session_id: str) -> list[dict]:
     return conversation_messages(session_db, active_session_id, ConversationRequest(
         include_lineage=True, repair_alternation=True))
-
-
-def persona_chat_native_read(session_db, root_session_id: str):
-    """``(stamp, tip, history)``: the lineage stamp, THEN the read it vouches for.
-
-    The order is the guarantee. A write landing between the two bumps a revision
-    the stamp does not carry, so the stamp can only ever be OLDER than the history
-    it is stored with, never newer — a later equal stamp proves the history is still
-    what a fresh read returns. ``stamp`` is ``None`` when the store carries none
-    (lineage-stamp plan S3).
-    """
-    from agent_runtime.chats.sessions.session_lineage_stamp import lineage_stamp
-
-    try:
-        stamp = lineage_stamp(session_db, root_session_id)
-    except Exception:  # a stamp is an optimisation; the read stays the authority
-        _logger.debug("lineage stamp unavailable for %s", root_session_id, exc_info=True)
-        stamp = None
-    tip = persona_chat_native_tip(session_db, root_session_id)
-    return stamp, tip, persona_chat_native_history(session_db, tip)
-
-
-def persona_chat_native_revision(session_db, root_session_id: str) -> str:
-    try:
-        return native_history_revision(session_db, root_session_id)
-    except Exception:
-        history = persona_chat_native_history(
-            session_db, persona_chat_native_tip(session_db, root_session_id)
-        )
-        return f"{root_session_id}:{hashlib.sha256(emit_json(history).encode('utf-8')).hexdigest()[:16]}"
 

@@ -10,8 +10,6 @@ from typing import Any
 from agent_runtime.serve_process import (
     DEFAULT_POOL_SIZE,
     ServeHarness,
-    _prewarm_persona_chat_actors,
-    _prewarm_provider_runtime,
     install_harness_skills_at_boot,
     serve_loop,
 )
@@ -196,18 +194,8 @@ def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
             or DEFAULT_POOL_SIZE,
             harness=harness,
             boot_timeline=timeline,
-            # The production wiring for the warmups, first on one thread. Injected
-            # here rather than hardcoded in the loop (EG-3.2): it is policy, and a
-            # loop unit test must not import the OpenAI SDK to observe a ready
-            # frame.
-            provider_prewarm=_prewarm_provider_runtime,
-            # Second on that one thread. Injected here for the same
-            # reason the provider warmup is: it is policy, and a loop unit test
-            # must not construct a persona agent to observe a ready frame.
-            actor_prewarm=_prewarm_persona_chat_actors,
-            # Third and last on that thread (tool-visibility split, slice 2):
-            # the boot's ``toolset_census`` log receipt. Injected for the same
-            # reason — a loop unit test must not run plugin discovery.
+            # The boot's ``toolset_census`` log receipt. Injected here: a loop unit test must not run plugin
+            # discovery.
             toolset_census=log_serve_toolset_census,
             root_anchor=lambda: publish_store_root_anchor(chat_scope=_process_chat_scope()),
             # The installed-skill join. ON here and nowhere else, the same

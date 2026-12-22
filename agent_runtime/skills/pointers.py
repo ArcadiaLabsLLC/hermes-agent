@@ -23,7 +23,6 @@ from typing import TYPE_CHECKING
 from agent_runtime.skills.content_hash import skill_package_content_hash
 from agent_runtime.skills.policy import skill_runtime_compatibility
 from agent_runtime.skills.resolution import SkillResolution, pointer_lookup_scope, resolve_skill_unscoped
-from agent_runtime.skills.root_freshness import TurnRootRegistries
 from agent_runtime.vocabulary import NotFound, SkillPointer, SkillPointerError, parse_skill_pointer, register_process_state
 
 if TYPE_CHECKING:
@@ -194,8 +193,6 @@ def required_preload_skill_ids(
             resolution.candidate,
             surface=surface,
             root_node_mode=root_node_mode,
-            preparation_epoch=(_root_registries.preparation_epoch
-                               if isinstance(_root_registries, TurnRootRegistries) else None),
         )
         if (
             resolution.status == "resolved"

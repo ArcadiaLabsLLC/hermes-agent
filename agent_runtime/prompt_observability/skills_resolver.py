@@ -7,16 +7,13 @@ behind one TTL memo.
 from __future__ import annotations
 
 import contextvars
-import functools
 import threading
 import time
 from typing import Any, Iterable
 
-from agent_runtime.chat_turn import idle_turn_keeper
 from agent_runtime.vocabulary import register_process_state
 from agent_runtime.upstream_doors import skills_walker
 from agent_runtime.vocabulary import safe_assignment_token
-from agent_runtime.skills import TurnRootRegistries, queue_after_request_sent
 from .context_budget import _profile_snapshot_skill_names
 from .spans import _SPAN_CATALOG_WALK, _SPAN_SHARED_CATALOG, _accumulate_span, _note_catalog_walk
 
@@ -26,7 +23,6 @@ __all__ = [
     "_accessible_skills_context",
     "_installed_skill_catalog",
     "_skill_candidate_content_hash",
-    "warm_skill_catalog",
 ]
 
 
@@ -51,8 +47,6 @@ class _SkillObservabilityResolver:
         self._shared_catalog: dict[str, dict[str, Any]] | None = None
         self._realm_rows: list[dict[str, Any]] | None = None
         self._root_registries = root_registries if root_registries is not None else {}
-        self.preparation_epoch = (root_registries.preparation_epoch
-                                  if isinstance(root_registries, TurnRootRegistries) else None)
 
     def skill_context(
         self, key: tuple[Any, ...]
@@ -73,9 +67,6 @@ class _SkillObservabilityResolver:
         root.  ``build_shared_catalog`` walks + content-hashes every shared skill;
         without this memo it re-ran once per projected persona (measured 12× per
         build, 2026-07-23).  Read-only for callers — the same dict is shared."""
-        if self._shared_catalog is None and isinstance(self._root_registries, TurnRootRegistries):
-            # h-warm-phases: a turn reads the process memo and rebuilds it after its request_sent.
-            self._shared_catalog = _turn_shared_catalog()
         if self._shared_catalog is None:
             catalog: list[dict[str, Any]] = []
             # Stage 6 item 2: the content-hash walk, billed where it runs. On a
@@ -228,7 +219,6 @@ def _accessible_skills_context(
         selected = resolution.candidate
         compatibility = skill_runtime_compatibility(
             selected, surface="mission_chat", root_node_mode=False,
-            preparation_epoch=(getattr(skill_resolver, "preparation_epoch", None)),
         )
         assignment_policy = (
             "instance_override"
@@ -291,68 +281,7 @@ def _accessible_skills_context(
 # its write-ahead span: 2026-10-06 turns 1, 2 and 4 of one Neko chat paid
 # 522 / 336 / 76 ms of ``observability_catalog_walk_ms`` before their request
 # left, the one inside the TTL paid 0.
-#
-# h-idle-turn: a refresh started at a read INSIDE a turn's anchor -> request_sent window ran beside
-# that turn (the first turn after an idle pause: the walk held the GIL through turn_context_built).
-# Such a read queues the refresh to the turn's request_sent instead, and between turns the idle
-# keeper (``agent_runtime.chat_turn.engine.idle_turn_keeper``) re-walks the memo before it lapses.
 _SKILL_CATALOG_TTL_SECONDS = 15.0
-
-
-class _SharedCatalogMemo:
-    """h-warm-phases: the turn lane's shared-catalog rows, keyed by shared skills root.
-
-    A turn built them inline (a listing, a frontmatter parse and a stat per file of every shared
-    skill: 40-80 ms a turn on the operator's 186-directory root) for its observability row -- a
-    record, not part of the request. A turn now reads this memo and rebuilds it after its
-    ``request_sent`` (``agent_runtime.skills.root_freshness``); only a cold root builds inline.
-
-    Keyed by root, not by profile, on purpose: ``get_shared_skills_dir`` resolves the one
-    ``<root>/shared/skills`` every profile under a Hermes root shares, so the profiles of one root
-    read one entry and another root (or a ``HERMES_SHARED_SKILLS`` override) gets its own. It
-    outlives the turn (the next turn reads it), so no turn object can own it; the reset below is
-    its declared end.
-    """
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._rows: dict[str, dict[str, dict[str, Any]]] = {}
-
-    def rows_for(self, root: str) -> dict[str, dict[str, Any]] | None:
-        with self._lock:
-            return self._rows.get(root)
-
-    def rebuild(self, root: str) -> dict[str, dict[str, Any]]:
-        rows = _SkillObservabilityResolver().shared_catalog()
-        with self._lock:
-            self._rows[root] = rows
-        return rows
-
-    def clear(self) -> None:
-        with self._lock:
-            self._rows.clear()
-
-
-_SHARED_CATALOGS = _SharedCatalogMemo()
-
-
-def _turn_shared_catalog() -> dict[str, dict[str, Any]] | None:
-    """The memo's rows for this home's shared root (refresh queued), else a build; None to build as before."""
-
-    try:
-        from agent_runtime.install_roots import get_shared_skills_dir
-
-        root = get_shared_skills_dir()
-    except Exception:
-        return None
-    if root is None:
-        return None
-    key = str(root)
-    rows = _SHARED_CATALOGS.rows_for(key)
-    if rows is None:
-        return _SHARED_CATALOGS.rebuild(key)
-    queue_after_request_sent(f"shared_catalog:{key}", functools.partial(_SHARED_CATALOGS.rebuild, key))
-    return rows
 
 
 #: The installed-skill catalog under the process home (``_walk_skill_catalog``), and its one
@@ -363,10 +292,9 @@ _catalog_refresh_lock = threading.Lock()
 
 def _reset_skill_catalog_memo() -> None:
     _skill_catalog_memo.update(rows=None, at=0.0)
-    _SHARED_CATALOGS.clear()
 
 
-register_process_state(__name__, _reset_skill_catalog_memo, holds=("_skill_catalog_memo", "_SHARED_CATALOGS"))
+register_process_state(__name__, _reset_skill_catalog_memo, holds=("_skill_catalog_memo",))
 
 
 def _resolve_skill_walker():
@@ -434,19 +362,6 @@ def _replace_catalog_rows(walker, stale_rows: list) -> bool:
     return False
 
 
-def _idle_refresh_skill_catalog() -> bool:
-    """h-idle-turn: the idle keeper's refresh -- rebuild a warm memo that would lapse before its next tick."""
-
-    walker = _resolve_skill_walker()
-    rows = _skill_catalog_memo["rows"]
-    if rows is None or _skill_catalog_memo["walker"] is not walker:
-        return False  # cold: the next reader walks, as before
-    lapse_after = max(0.0, _SKILL_CATALOG_TTL_SECONDS - idle_turn_keeper.KEEPER_INTERVAL_SECONDS)
-    if time.monotonic() - _skill_catalog_memo["at"] < lapse_after:
-        return False
-    return _replace_catalog_rows(walker, rows)
-
-
 def _schedule_skill_catalog_refresh(walker, stale_rows: list) -> None:
     """Start the one background refresh, unless one is already running.
 
@@ -482,15 +397,9 @@ def _installed_skill_catalog() -> list:
     now = time.monotonic()
     rows = _skill_catalog_memo["rows"]
     if rows is not None and _skill_catalog_memo["walker"] is walker:
-        idle_turn_keeper.register_refresh(
-            "skill_catalog", functools.partial(contextvars.copy_context().run, _idle_refresh_skill_catalog))
         if now - _skill_catalog_memo["at"] >= _SKILL_CATALOG_TTL_SECONDS:
-            if idle_turn_keeper.turn_window_open():
-                # h-idle-turn: a walk started here ran beside the turn (it held the GIL through
-                # ``turn_context_built``); the turn's ``request_sent`` starts it instead.
-                queue_after_request_sent("skill_catalog", functools.partial(_replace_catalog_rows, walker, rows))
-            else:
-                _schedule_skill_catalog_refresh(walker, rows)
+            # MUTATION: answer without the refresh and a skill installed later never shows.
+            _schedule_skill_catalog_refresh(walker, rows)
         return rows
     # A COLD miss. Timed here rather than at the call sites because there are
     # three of them and only one of them is in this module's turn-lane builder
@@ -502,16 +411,6 @@ def _installed_skill_catalog() -> list:
     _skill_catalog_memo["at"] = now
     _skill_catalog_memo["walker"] = walker
     return rows
-
-
-def warm_skill_catalog(_agent: Any = None) -> None:
-    """Fill the process-wide skill-catalog memo the turn's observability row reads (h-send-window).
-
-    A first-turn warm-up step (``(name, step(agent))``): the harness composer hands it to
-    chat-turn's prewarm, which may not import this feature.
-    """
-
-    _installed_skill_catalog()
 
 
 def _skill_candidate_content_hash(candidate: Any | None) -> str | None:

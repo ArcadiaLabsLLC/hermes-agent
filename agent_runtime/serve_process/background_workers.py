@@ -55,11 +55,6 @@ class BackgroundWorkers:
     """The worker half of :class:`~agent_runtime.serve_process.session.ServeSession`."""
 
     def _start_background_workers(self) -> None:
-        from agent_runtime.chat_turn import install_persona_prewarm, request_persona_prewarm
-
-        # A send's prewarm (an agent's first message readies it) is the warmup's, wired here, not imported by
-        # the engine.
-        install_persona_prewarm(request_persona_prewarm)
         self.liveness_stop = threading.Event()
         start_serve_thread(self._liveness_pump, name="harness-serve-liveness")
         if self._another_serve_owns_this_root():
@@ -92,7 +87,7 @@ class BackgroundWorkers:
         def _owed_pass() -> Any:
             from agent_runtime.serve_process.owed_pass import start_owed_pass
 
-            return start_owed_pass(stop_event=stop, home=home)
+            return start_owed_pass(stop_event=stop, home=home, head_home=self.serve_head_home)
 
         start_or_warn(_work_engine, "work engine did not start; a claim is refused door_unbound until the next serve")
         self.owed_pass_thread = start_or_warn(

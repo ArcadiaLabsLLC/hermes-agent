@@ -20,9 +20,6 @@ stamp taken before the gap can ever equal one taken after it.
 """
 from __future__ import annotations
 
-import secrets
-import sqlite3
-from typing import Any, NamedTuple, Optional
 
 __layer__ = "stores"
 
@@ -78,74 +75,3 @@ _SCHEMA = (
     + _BUMP.format(sid="old.session_id") + " END",
 )
 
-
-class LineageStamp(NamedTuple):
-    """Equal stamps mean no ``messages`` row of the lineage changed between them."""
-
-    epoch: str
-    tip: str
-    sessions: tuple[str, ...]
-    revisions: tuple[int, ...]
-
-
-def _installed_epoch(conn) -> Optional[str]:
-    names = {row[0] for row in conn.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name IN (?, ?, ?)", TRIGGER_NAMES)}
-    if names != set(TRIGGER_NAMES):
-        return None
-    try:
-        row = conn.execute(f"SELECT epoch FROM {EPOCH_TABLE} WHERE singleton = 0").fetchone()
-    except sqlite3.OperationalError:  # no such table: not installed
-        return None
-    return row[0] if row else None
-
-
-def ensure_installed(db: Any) -> Optional[str]:
-    """Install the table and triggers if any part is missing; return the epoch (``None``: read-only store)."""
-    from agent_runtime.upstream_doors import session_store, session_store_holder
-
-    holder = session_store_holder(db)
-    with holder._read_ctx() as conn:
-        epoch = _installed_epoch(conn)
-    if epoch is not None or getattr(session_store(db), "read_only", False):
-        return epoch
-
-    def _do(conn):
-        current = _installed_epoch(conn)
-        if current is not None:
-            return current
-        for statement in _SCHEMA:
-            conn.execute(statement)
-        fresh = secrets.token_hex(8)
-        conn.execute(f"INSERT OR REPLACE INTO {EPOCH_TABLE}(singleton, epoch) VALUES (0, ?)", (fresh,))
-        return fresh
-
-    return holder._execute_write(_do)
-
-
-def lineage_stamp(db: Any, root_session_id: str) -> Optional[LineageStamp]:
-    """The chat's native tip and the revision of every session of its compression lineage.
-
-    ``None`` when the store cannot carry a stamp (read-only and not installed, or no
-    session store behind ``db``): the caller then reads as it always did.
-    """
-    from agent_runtime.upstream_doors import is_session_store, session_store, session_store_holder
-
-    if not is_session_store(db):
-        return None
-    epoch = ensure_installed(db)
-    if epoch is None:
-        return None
-    # Resolve the lineage FIRST and read revisions after it: a write that lands in
-    # between bumps a revision this stamp then carries, never one it misses.
-    lineage = session_store(db).lineage
-    tip = str(lineage.resolve_resume_target(root_session_id))
-    sessions = tuple(str(sid) for sid in lineage.resume_lineage_ids(tip))
-    placeholders = ", ".join("?" for _ in sessions)
-    with session_store_holder(db)._read_ctx() as conn:
-        if _installed_epoch(conn) != epoch:
-            return None
-        found = dict(conn.execute(
-            f"SELECT session_id, revision FROM {REVISION_TABLE} WHERE session_id IN ({placeholders})",
-            sessions).fetchall())
-    return LineageStamp(epoch, tip, sessions, tuple(int(found.get(s, 0)) for s in sessions))

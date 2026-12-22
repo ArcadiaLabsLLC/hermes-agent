@@ -20,7 +20,6 @@ roots_commands = lazy_module("hermes_cli.harness_parts.roots_commands")
 runtime_commands = lazy_module("hermes_cli.harness_parts.runtime_commands")
 usage_commands = lazy_module("hermes_cli.harness_parts.usage.commands")
 verify_commands = lazy_module("hermes_cli.harness_parts.verify_commands")
-observe_commands = lazy_module("hermes_cli.harness_parts.observe_commands")
 work_commands = lazy_module("hermes_cli.harness_parts.work_commands")
 serve_verbs = lazy_module("hermes_cli.harness_parts.serve_verbs")
 
@@ -32,7 +31,6 @@ __all__ = [
     "add_health",
     "add_init",
     "add_install_harness_skills",
-    "add_observe",
     "add_providers",
     "add_roots",
     "add_serve",
@@ -367,29 +365,6 @@ def add_config(subs) -> None:
     config_show = config_subs.add_parser("show", help="Show effective Harness runtime config")
     config_show.add_argument("--json", action="store_true")
     config_show.set_defaults(func=runtime_commands._cmd_config)
-
-
-def add_observe(subs) -> None:
-    """``hermes harness observe``."""
-    observe = subs.add_parser("observe", help="Turn timing evidence")
-    observe_subs = observe.add_subparsers(dest="observe_command")
-    timing = observe_subs.add_parser(
-        "turn-timing",
-        help="Each chat turn's spans (turn record, serve receipts, Launcher diag line) against a baseline; names spans over 1.5x",
-    )
-    timing.add_argument("--since", default="1h", help="Window back from now: 90s, 30m, 2h, 1d (default 1h)")
-    timing.add_argument("--log", default=None, help="agent.log to read (default: the live serve's <home>/logs/agent.log)")
-    timing.add_argument("--launcher-log", default=None, help="Launcher diag log (default: newest <temp>/eternia_launcher_diag*.log)")
-    timing.add_argument("--baseline", default=None, help="Baseline JSON (default tests/fixtures/turn_timing_baseline.json)")
-    timing.add_argument("--qa-namespace-root", default=None, help="A QA lane namespace's folder (<QA folder>/hermes-namespaces/stagec-*) to read instead of this process's: its profiles/base/logs/agent.log and its agent-runtime store, read only; no namespace is resolved, so it works from outside the launcher")
-    timing.add_argument("--json", action="store_true")
-    timing.add_argument("--check", action="store_true",
-                        help="Judge the last N turns' receipts against agent_runtime/observability/turn_latency_budgets.json; exit 1 on any FAIL")
-    timing.add_argument("--last", type=int, default=10, help="--check: how many of the newest turns to judge (default 10)")
-    timing.add_argument("--from", dest="from_time", default=None, help="--check: only turns anchored at/after this local time (YYYY-MM-DD HH:MM[:SS])")
-    timing.add_argument("--to", dest="to_time", default=None, help="--check: only turns anchored at/before this local time")
-    timing.add_argument("--budgets", default=None, help="--check: budget JSON (default agent_runtime/observability/turn_latency_budgets.json)")
-    timing.set_defaults(func=observe_commands._cmd_observe_turn_timing)
 
 
 def add_contracts(subs) -> None:
