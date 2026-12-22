@@ -303,6 +303,7 @@
     "runtime.local_llama.installations.activate",
     "runtime.local_llama.installations.detect",
     "runtime.local_llama.installations.validate",
+    "runtime.local_llama.lend",
     "runtime.local_llama.load",
     "runtime.local_llama.logs.get",
     "runtime.local_llama.operations.cancel",
@@ -488,7 +489,9 @@
    "package": "agent_runtime",
    "module": "agent_runtime.realm_membership",
    "door": "agent_runtime/realm_membership/__init__.py",
-   "calls": [],
+   "calls": [
+    "runtime.realm.rights.set"
+   ],
    "commands": [],
    "pushes": []
   },
