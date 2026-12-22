@@ -114,14 +114,26 @@ def test_a_goal_round_is_yours_only_in_a_chat_no_outsider_wrote_in(persona_turns
     authority.identity = _owner()
     authority.turn("carry on", session_id=chat)
     assert round_is_held(chat)
+    # Taking their words back takes nothing back of who wrote here.
+    rows = authority.run(_resumed(authority, chat))["messages"]
+    asked = next(row["row_id"] for row in rows if row["role"] == "user" and "a request" in str(row))
+    authority.run(_mutate(authority, chat, "rewind", target_message_id=asked))
+    assert "a request" not in str(authority.run(_resumed(authority, chat))["messages"])
+    assert round_is_held(chat)
 
 
-async def _mutate(authority, session_id, operation):
+async def _resumed(authority, session_id):
+    rpc, _viewer = await authority.client()
+    return await rpc("session.resume", session_id=session_id)
+
+
+async def _mutate(authority, session_id, operation, **payload):
     """The chat changed as its person changes it: the answer of ``session.mutate``."""
     rpc, _viewer = await authority.client()
     now = await rpc("session.resume", session_id=session_id)
     return await rpc("session.mutate", session_id=session_id, request_id=uuid.uuid4().hex, operation=operation,
-                     payload={}, expected_revision=now["revision"], expected_generation=now["execution_generation"])
+                     payload=payload, expected_revision=now["revision"],
+                     expected_generation=now["execution_generation"])
 
 
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 1\ncompression:\n  in_place: false\n"
