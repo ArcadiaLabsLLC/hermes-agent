@@ -24,7 +24,8 @@ import logging
 import os
 import socket
 import uuid
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable
@@ -37,6 +38,7 @@ __all__ = [
     "FallbackPolicy",
     "RelayKind",
     "RelayOutcome",
+    "lent_turn_token",
     "relay_argv",
 ]
 
@@ -221,3 +223,37 @@ def _read_to_end(
                 return refused(str(error))
             return RelayOutcome(RelayKind.SERVED, code=int(frame.get("code") or 0), lines=tuple(lines),
                                 request_id=rid, pid=pid, boot_id=boot_id)
+
+
+@contextmanager
+def lent_turn_token(origin: str) -> Iterator[str]:
+    """The token this root's live serve lends a turn that runs in THIS process (the session owner's), for the turn:
+    it is good while the connection stays open, so the turn's end, or this process's, ends it. ``""`` when no serve
+    lends one: the turn runs, and its shell's ``harness`` changes are refused. ``origin``: the RPC's word."""
+
+    from agent_runtime.install_roots import roots
+    from agent_runtime.serve.registry.serve_auth import read_token
+    from agent_runtime.serve.socket.serve_socket.client import ServeSocketClient
+    from agent_runtime.serve.socket.serve_socket.target import resolve_socket_target
+
+    connection, lent = None, ""
+    try:
+        store_root = roots.store_root()
+        target, auth = resolve_socket_target(store_root), read_token(store_root)
+        if target is not None and auth:
+            connection = ServeSocketClient(target.host, target.port, timeout_seconds=3.0)
+            connection.connect()
+            connection.hello(token=auth, client="session-owner-turn")
+            connection.send({"jsonrpc": "2.0", "id": "turn-token", "method": "runtime.gateway.turn_token",
+                             "params": {"origin": origin}})
+            while (frame := connection.read_frame()) is not None:
+                if frame.get("id") == "turn-token":
+                    lent = str((frame.get("result") or {}).get("token") or "")
+                    break
+    except Exception:  # health: allow BLE001 -- no token is the closed answer: the turn's shell is refused
+        logger.warning("no serve lent this turn a token; its harness changes are refused", exc_info=True)
+    try:
+        yield lent
+    finally:
+        if connection is not None:
+            connection.close()

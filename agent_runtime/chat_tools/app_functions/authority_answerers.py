@@ -66,8 +66,10 @@ class _AuthorityLink(LauncherLink):
 class AuthorityAnswerers:
     """Per plugin registration: session id -> its declared answerer."""
 
-    def __init__(self, ctx) -> None:
-        self._ctx, self._lock, self._answerers = ctx, threading.Lock(), {}
+    def __init__(self, ctx, lent_turn_token) -> None:
+        #: ``serve.lent_turn_token``, for the policy door: it sits below the serve and cannot import it.
+        self._ctx, self.lent_turn_token = ctx, lent_turn_token
+        self._lock, self._answerers = threading.Lock(), {}
 
     def declare(self, params, *, session_id=None, **_):
         """RPC: the calling connection answers this session's app functions from now on; its token."""

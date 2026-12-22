@@ -258,7 +258,7 @@ def test_a_persona_turn_past_its_budget_or_wall_fails_and_a_lent_run_keeps_its_f
         return path
 
     AgentStore().save(dataclasses.replace(persona, max_api_calls=1))  # the post-run budget: one API call
-    model.script = [{"tool": "read_file", "args": {"path": str(records)}}, {"text": "read it"}]
+    model.script = [{"tool": "read_file", "args": {"path": str(tmp_path / "none.txt")}}, {"text": "read it"}]
     assert authority.turn().outcome == "failed"
     AgentStore().save(persona)
     walled = lend("work:row:1", max_wall_seconds=2)

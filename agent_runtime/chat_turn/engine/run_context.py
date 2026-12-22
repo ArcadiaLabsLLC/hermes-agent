@@ -25,6 +25,10 @@ from collections.abc import Iterator, MutableMapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from agent_runtime.vocabulary import RpcCaller
 
 __layer__ = "models"
 
@@ -34,6 +38,7 @@ __all__ = [
     "apply_run_context_child_env",
     "bound_turn_authority",
     "turn_authority_scope",
+    "turn_requester",
     "bound_runtime_root",
     "run_runtime_root_scope",
     "runtime_root_signal",
@@ -47,6 +52,7 @@ AUTH_HOME_ENV = "HERMES_AUTH_HOME"
 TURN_AUTHORITY_ENV = "HERMES_SESSION_TURN_AUTHORITY"
 
 _TURN_AUTHORITY: ContextVar[str] = ContextVar("hermes_turn_authority", default="")
+_TURN_REQUESTER: ContextVar[RpcCaller | None] = ContextVar("hermes_turn_requester", default=None)
 
 _RUN_RUNTIME_ROOT: ContextVar[str] = ContextVar("hermes_run_runtime_root", default="")
 
@@ -92,15 +98,22 @@ def run_runtime_root_scope(root: Path | str | None) -> Iterator[None]:
 
 
 @contextmanager
-def turn_authority_scope(token: str) -> Iterator[None]:
-    """Bind the turn's opaque authority token for its tool threads (``contextvars`` copy onto them); the serve
-    holds what it maps to. Never written to ``os.environ`` or a file."""
+def turn_authority_scope(requester: RpcCaller, token: str) -> Iterator[None]:
+    """Bind who started the turn, and the opaque token a serve holds for them (``""``: none), for its tool threads
+    (``contextvars`` copy onto them). Never written to ``os.environ`` or a file."""
 
-    reset = _TURN_AUTHORITY.set(token or "")
+    bound, reset = _TURN_REQUESTER.set(requester), _TURN_AUTHORITY.set(token or "")
     try:
         yield
     finally:
         _TURN_AUTHORITY.reset(reset)
+        _TURN_REQUESTER.reset(bound)
+
+
+def turn_requester() -> RpcCaller | None:
+    """Who started the turn on this thread; ``None`` outside one."""
+
+    return _TURN_REQUESTER.get()
 
 
 def bound_turn_authority() -> str:

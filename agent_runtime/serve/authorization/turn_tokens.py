@@ -28,7 +28,7 @@ from agent_runtime.vocabulary import RpcCaller
 
 __layer__ = "lanes"
 
-__all__ = ["TurnRequesters", "bound_cli_requester", "cli_requester_scope", "turn_requester"]
+__all__ = ["TurnRequesters", "bound_cli_requester", "cli_requester_scope"]
 
 
 class TurnRequesters:
@@ -39,7 +39,23 @@ class TurnRequesters:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._by_token: dict[str, RpcCaller] = {}
+        self._by_token: dict[str, tuple[RpcCaller, str]] = {}  # and its holder: a connection, or the token itself
+
+    def lend(self, requester: RpcCaller, holder: str = "") -> str:
+        """A token for *requester*, held until :meth:`drop` of *holder* (the session owner's connection for a turn
+        that runs in its process: it closes with the turn, or with the process)."""
+
+        token = secrets.token_urlsafe(32)
+        with self._lock:
+            self._by_token[token] = (requester, holder or token)
+        return token
+
+    def drop(self, holder: str) -> None:
+        """Forget every token *holder* held."""
+
+        # MUTATION: keep the token past the turn and test_a_token_from_an_ended_turn_is_refused sees it relay.
+        with self._lock:
+            self._by_token = {token: held for token, held in self._by_token.items() if held[1] != holder}
 
     @contextmanager
     def scope(self, requester: RpcCaller) -> Iterator[str]:
@@ -48,20 +64,12 @@ class TurnRequesters:
 
         from agent_runtime.chat_turn import turn_authority_scope
 
-        token = secrets.token_urlsafe(32)
-        with self._lock:
-            self._by_token[token] = requester
+        token = self.lend(requester)
         try:
-            with turn_authority_scope(token):
-                bound = _TURN_REQUESTER.set(requester)
-                try:
-                    yield token
-                finally:
-                    _TURN_REQUESTER.reset(bound)
+            with turn_authority_scope(requester, token):
+                yield token
         finally:
-            # MUTATION: keep the token past the turn and test_a_token_from_an_ended_turn_is_refused sees it relay.
-            with self._lock:
-                self._by_token.pop(token, None)
+            self.drop(token)
 
     def requester_for_token(self, token: object) -> RpcCaller | None:
         """This serve's live turn requester for *token*; ``None`` for a token none of its running turns holds."""
@@ -69,21 +77,12 @@ class TurnRequesters:
         if not isinstance(token, str) or not token:
             return None
         with self._lock:
-            return self._by_token.get(token)
+            held = self._by_token.get(token)
+        return held[0] if held else None
 
-
-#: The requester of the serve-run turn on this thread, bound by :meth:`TurnRequesters.scope` (``contextvars``
-#: copy onto the turn's tool threads, as the token does).
-_TURN_REQUESTER: ContextVar[RpcCaller | None] = ContextVar("hermes_turn_requester", default=None)
 
 #: The requester a relayed ``harness`` verb runs as, bound by the argv lane for one request.
 _CLI_REQUESTER: ContextVar[RpcCaller | None] = ContextVar("hermes_cli_requester", default=None)
-
-
-def turn_requester() -> RpcCaller | None:
-    """Who started the serve-run turn on this thread; ``None`` outside one."""
-
-    return _TURN_REQUESTER.get()
 
 
 @contextmanager

@@ -11,10 +11,13 @@ upstream's own approval guard instead of running at once:
 - a read that names ``serve_auth_token``, the runtime store or the install's credential files (``auth.json``,
   ``.env``), from the shell or the file reader.
 
+A Lens monitor's turn is held the same way, except that agent changes are left to Lens's act gate while it is armed.
+
 :func:`remote_turn_approval` answers the eternia-harness plugin's ``pre_tool_call`` hook with upstream's ``approve``
 directive, so ``approval.gate.request_tool_approval`` asks you (CLI prompt, gateway card), fails closed with nobody
 to ask, and refuses on a deny. Nothing here decides: it only flags. Turns you started, from this machine or any of
-your paired devices, and every turn outside a serve, are untouched.
+your paired devices, are untouched; on the session authority a turn whose author is not proven to be you is held
+(``agent_runtime.chat_turn.authority_turn``).
 
 **Limits, plainly.** This matches words, so an encoded or scripted command (``base64 -d | sh``, a Python one-liner
 that builds the path, a variable that holds it) can still get past it, as can upstream's own bypasses (yolo,
@@ -29,6 +32,8 @@ import re
 import shlex
 from pathlib import Path
 from typing import Any
+
+from agent_runtime.vocabulary import CALLER_UNKNOWN, LENS_CALLER
 
 __layer__ = "lanes"
 
@@ -66,12 +71,15 @@ def remote_turn_approval(tool_name: Any, args: Any) -> dict | None:
     requester = _remote_requester()
     if requester is None:
         return None
-    who = "a turn a channel started" if requester.device_kind else f"a turn a {requester.kind} started"
+    who = ("a turn a channel started" if requester.device_kind else "a turn someone else started"
+           if requester.kind == CALLER_UNKNOWN else f"a turn a {requester.kind} started")
     if tool_name == "terminal":
         command = args.get("command")
         if not isinstance(command, str) or not command.strip():
             return None
-        if _manages_agents(command):
+        # MUTATION: drop the act-gate test (leave every Lens turn's agent changes to Lens) and
+        # test_a_lens_turn_is_held_unless_its_act_gate_judges_the_change sees an unarmed one run.
+        if _manages_agents(command) and not (requester == LENS_CALLER and _lens_judges()):
             return _approve(_AGENT_RULE, f"{who} wants to change your agents: {command.strip()[:200]}")
         if _names_a_secret(command):
             return _approve(_SECRET_RULE, f"{who} wants to read the serve's secrets: {command.strip()[:200]}")
@@ -82,12 +90,24 @@ def remote_turn_approval(tool_name: Any, args: Any) -> dict | None:
     return None
 
 
+def _lens_judges() -> bool:
+    """Lens's act gate judged this call already (the plugin asks it first): the monitor's rules or its owner let it
+    through. A second question here, with nobody attending, would only refuse what they allowed."""
+    from agent_runtime.lens import act_gate_armed
+
+    try:
+        return act_gate_armed()
+    except Exception:
+        return False
+
+
 def _approve(rule_key: str, message: str) -> dict:
     return {"action": "approve", "message": message, "rule_key": rule_key}
 
 
 def _remote_requester() -> Any:
-    from agent_runtime.serve import is_signed_in_user, turn_requester
+    from agent_runtime.chat_turn import turn_requester
+    from agent_runtime.serve import is_signed_in_user
 
     requester = turn_requester()
     # MUTATION: answer the requester for the signed-in user too (``is_machine_owner`` in place of

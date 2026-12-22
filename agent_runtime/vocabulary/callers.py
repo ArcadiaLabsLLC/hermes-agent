@@ -29,6 +29,9 @@ __all__ = [
     "DEVICE_KINDS",
     "DEVICE_KIND_CHANNEL",
     "DEVICE_KIND_DEVICE",
+    "DEVICE_SUBJECT_PROVIDER",
+    "LENS_CALLER",
+    "LENS_SUBJECT_PROVIDER",
     "LOCAL_CONSOLE",
     "PEER_REQUESTED_BY_PREFIX",
     "ROUTE_MACHINE_KIND",
@@ -136,6 +139,11 @@ COMPUTER_GRANTS: tuple[str, ...] = (COMPUTER_GRANT_ACCOUNT,)
 DEVICE_KIND_DEVICE = "device"
 DEVICE_KIND_CHANNEL = "channel"
 DEVICE_KINDS: tuple[str, ...] = (DEVICE_KIND_DEVICE, DEVICE_KIND_CHANNEL)
+#: The provider word of the subject a paired device's turns are submitted under on the session authority
+#: (``auth:v1:[provider, namespace, account]``). Only this machine's own processes can mint one.
+DEVICE_SUBJECT_PROVIDER = "eternia-device"
+#: The same, for a Lens monitor's turns.
+LENS_SUBJECT_PROVIDER = "eternia-lens"
 
 
 #: The transport name the gateway listener tags its connections with. Named here
@@ -318,6 +326,9 @@ ROUTE_NAMESPACE_UNPROVEN = f"{ROUTE_NAMESPACE_KIND}:unproven"
 LOCAL_CONSOLE = RpcCaller(kind=CALLER_LOCAL_CONSOLE, transport="socket")
 STDIO_OWNER = RpcCaller(kind=CALLER_STDIO_OWNER, transport="stdio")
 UNKNOWN_CALLER = RpcCaller(kind=CALLER_UNKNOWN, transport="unknown")
+#: A Lens monitor's turn: nobody's standing (every call is refused it, like any unplaced caller), named so the
+#: ``public_access`` hold can leave agent changes to Lens's own act gate while that gate judges the turn.
+LENS_CALLER = RpcCaller(kind=CALLER_UNKNOWN, transport="lens")
 
 #: The operator at the install's own shell (Stage A4's mirror). ``transport``
 #: says ``cli`` because there is no wire: the argv reached this process from a

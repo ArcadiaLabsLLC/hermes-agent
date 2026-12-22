@@ -117,3 +117,34 @@ def test_the_operators_own_turn_is_not_held(ask_you):
     with TurnRequesters().scope(_PEER):  # and a remote turn's ordinary command is not held either
         assert plugins_mod.resolve_pre_tool_block("terminal", {"command": "hermes harness persona list"}) is None
     assert asked == []
+
+
+def test_a_lens_turn_is_held_unless_its_act_gate_judges_the_change(ask_you, monkeypatch):
+    # Lens's act gate lets the call the owner approved through, once; the secret read beside it is still held.
+    # Mutations: drop ``_lens_judges()`` from the agent rule -> the unarmed turn is not asked; hold it whatever the gate
+    # says -> the approved change is asked; take ``terminal`` out of READ_ONLY_BLOCKS -> the gate never sees it.
+    from types import SimpleNamespace
+
+    from agent_runtime.chat_turn import turn_authority_scope
+    from agent_runtime.lens import act
+    from agent_runtime.vocabulary import LENS_CALLER
+
+    asked, _ = ask_you
+    change, *secrets = _flagged_calls()
+    with turn_authority_scope(LENS_CALLER, ""):
+        for tool, args in (change, *secrets):
+            assert plugins_mod.resolve_pre_tool_block(tool, args) is None
+        assert len(asked) == 3
+        asked.clear()
+        monkeypatch.setattr("agent_runtime.vocabulary.current_persona_turn_agent",
+                            lambda: SimpleNamespace(_persona_chat_client_message_id="lens-1"))
+        recorded = []
+        monkeypatch.setattr(act, "record_action", lambda _store, **row: recorded.append(row) or {"action_id": "a"})
+        turn = act.ActTurn(episode_id="e", monitor_id="m", turn_id="lens-1", actions=frozenset(), guidance="",
+                           episode={}, preadmitted=(change[0], act.arguments_digest(change[1])))
+        with act.armed_act_turn(turn):
+            assert plugins_mod.resolve_pre_tool_block(*change) is None
+            assert asked == [] and recorded[0]["why"] == act.WHY_OWNER_APPROVED
+            assert "proposal" in plugins_mod.resolve_pre_tool_block(*change)  # the gate still judges the next one
+            assert plugins_mod.resolve_pre_tool_block(*secrets[1]) is None
+        assert len(asked) == 1 and "read the serve's secrets" in asked[0]

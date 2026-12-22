@@ -121,3 +121,25 @@ def test_an_agents_shell_hands_the_verb_to_the_serve_with_its_token(operator_she
     operator_shell.setattr("agent_runtime.serve.socket.serve_socket.cli_route.relay_argv",
                            lambda argv, **kw: RelayOutcome(RelayKind.UNREACHED, "no_auth_token"))
     assert not cli_authority("runtime.agent.retire").ok
+
+
+def test_only_this_machines_own_console_is_lent_a_turn_token():
+    """A device, a channel, a peer or an unplaced caller is refused, a caller with no connection too, and a device's
+    login never reads as the owner's. Mutation: take the method out of ``LOCAL_CONSOLE_METHODS``."""
+
+    from agent_runtime.serve import RpcContext, authorize, handle_request, method_tier
+    from agent_runtime.vocabulary import (CALLER_COMPUTER, CALLER_DEVICE, DEVICE_SUBJECT_PROVIDER, UNKNOWN_CALLER)
+    from gateway.owner_identity import host_owner_subject, principal_subject
+
+    name = "runtime.gateway.turn_token"
+    phone, bot = (RpcCaller(kind=CALLER_DEVICE, transport="gateway", device_id="x", device_tier="console",
+                            device_kind=kind) for kind in ("device", "channel"))
+    computer = RpcCaller(kind=CALLER_COMPUTER, transport="reverse", computer_id="desk", computer_grant="account")
+    for caller in (phone, bot, computer, _PEER, UNKNOWN_CALLER):
+        assert not authorize(method_tier(name), caller, method=name).ok, caller
+    request, serve = {"jsonrpc": "2.0", "id": 1, "method": name, "params": {"origin": "local"}}, TurnRequesters()
+    assert "error" in handle_request(request, RpcContext(caller=LOCAL_CONSOLE))
+    reply = handle_request(request, RpcContext(caller=LOCAL_CONSOLE, lend_turn_token=serve.lend))
+    assert serve.requester_for_token(reply["result"]["token"]) == LOCAL_CONSOLE
+    login = {"user_id": "account", "provider": DEVICE_SUBJECT_PROVIDER}
+    assert principal_subject(login) != host_owner_subject()

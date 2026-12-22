@@ -235,6 +235,12 @@ def _current() -> ActTurn | None:
         return _ARMED.get(key) if key else None
 
 
+def act_gate_armed() -> bool:
+    """Whether this thread's turn is an ``act`` turn whose mutating calls :func:`gate_tool_call` judges."""
+
+    return _current() is not None
+
+
 def _mutating() -> frozenset[str]:
     from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
     from agent_runtime.chat_tools import extra_blocked_tools_for_permission_mode

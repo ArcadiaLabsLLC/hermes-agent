@@ -1,4 +1,4 @@
-"""``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` / ``.devices.list`` / ``.attach`` — the gateway verbs' own calls.
+"""``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` / ``.devices.list`` / ``.attach`` / ``.turn_token`` — the gateway verbs' own calls.
 
 RT-PETS-PAIRING-GATEWAY-ID-AND-UNPAIR-HAVE-THEIR-OWN-CALLS-ON-THE-RUNNING-HERMES. Eternia handed the running serve
 a command line for each of these; each is now a typed method. Thin wiring: each checks its params, calls ONE verb
@@ -11,12 +11,14 @@ on the ``devices`` door, the same body the harness CLI prints, and shapes the an
 * ``runtime.gateway.peers.revoke`` — ``harness gateway peers revoke`` (``gateway_peers_revoke``);
 * ``runtime.gateway.devices.list`` — ``harness gateway devices list`` (``gateway_devices_list``);
 * ``runtime.gateway.attach`` — the sessions-only session owner of this root and one host ticket to dial it
-  (``serve.attach_session_owner``); no command twin.
+  (``serve.attach_session_owner``); no command twin;
+* ``runtime.gateway.turn_token`` — the token that session owner puts in a turn's shell
+  (``serve.TurnRequesters.lend``); no command twin.
 
 A success answers the verb's own Stage-42 envelope, byte for byte the object ``--json`` prints. A refusal is
 the verb's ``GatewayVerbRefused``: its ``code`` (the family) and ``reason`` (the store's word) ride ``error.data``. JSON-RPC code: ``invalid_payload`` -32602, ``not_found`` 4001, else 4090.
 
-**Security (review w1118a.77).** All five are in ``LOCAL_CONSOLE_METHODS``: the peer directory and pairing
+**Security (review w1118a.77).** All are in ``LOCAL_CONSOLE_METHODS``: the peer directory and pairing
 are the desktop operator's own network map (the paired-device list too), and ``gateway id``'s answer carries the store root path
 (``attach_root_observability``). A tier alone would let a paired console-tier device pair or unpair. The
 pairing code in ``introduce``'s answer and in ``join``'s ``payload`` param is the verb's one appearance of it:
@@ -31,7 +33,16 @@ from __future__ import annotations
 import json
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import ERR_CONFLICT, TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import (
+    CALLER_DEVICE,
+    DEVICE_KIND_DEVICE,
+    ERR_CONFLICT,
+    LOCAL_CONSOLE,
+    TIER_CONSOLE,
+    TIER_READ,
+    TRANSPORT_GATEWAY,
+    RpcCaller,
+)
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.serve import read_text
 from agent_runtime.serve import ParamRefused
@@ -53,6 +64,7 @@ __all__ = [
     "_runtime_gateway_introduce",
     "_runtime_gateway_peers_join",
     "_runtime_gateway_peers_revoke",
+    "_runtime_gateway_turn_token",
 ]
 
 #: A join payload is a JSON object of a few hundred bytes (``GRANT_PAYLOAD_MAX_BYTES`` bounds the grant that
@@ -181,3 +193,29 @@ def _runtime_gateway_attach(rid: Any, params: dict, context: RpcContext | None =
             return err(rid, ERR_CONFLICT, str(exc), {"state": exc.state, "reason": exc.reason, "detail": exc.detail})
 
     return defer_or_inline(rid, "runtime.gateway.attach", context, attach)
+
+
+#: Who a lent token stands for, by the turn's origin word. Nobody else's turn is lent one: its shell is refused.
+_LENT_FOR = {
+    "local": LOCAL_CONSOLE,
+    "paired_device": RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_tier=TIER_CONSOLE,
+                               device_kind=DEVICE_KIND_DEVICE),
+}
+
+
+@method("runtime.gateway.turn_token", tier=TIER_CONSOLE)
+def _runtime_gateway_turn_token(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """The session owner's own call (``serve.lent_turn_token``), never Eternia's: a ``token`` for a turn running in
+    its process, whose ``harness`` commands then relay here as whoever started it. Params: ``origin`` (required),
+    ``local`` for the machine owner's turn or ``paired_device`` for one of their devices'. It dies with this
+    connection, so a caller without one is refused. No ``harness`` command reaches this call, so a turn's shell cannot
+    ask for one that way; a shell that reads ``serve_auth_token`` and speaks the socket protocol by hand is the
+    machine owner to this serve already (``serve.authorization.turn_tokens``), and gains nothing here. The token is a
+    credential: the dispatcher logs no result."""
+
+    requester = _LENT_FOR.get(_texts(params, "origin", required=("origin",))["origin"])
+    if requester is None:
+        raise _refuse("origin", "origin must be local or paired_device")
+    if context is None or context.lend_turn_token is None:
+        return err(rid, ERR_CONFLICT, "a turn token lives as long as its connection, and this caller has none", {})
+    return ok(rid, {"token": context.lend_turn_token(requester)})

@@ -173,6 +173,8 @@ class RequestDispatch:
                 speech=self._speech_service, discussions=partial(getattr, self, "discussion_owner", None),
                 reverse_lanes=partial(getattr, self, "reverse_lanes", None),
                 disconnect=getattr(connection, "close", None),
+                lend_turn_token=None if connection is None else partial(
+                    self.turn_requesters.lend, holder=self._owner_of(connection)),
                 gateway_listener=getattr(self, "gateway_listener", None),
                 close_remote_callers=partial(drop_session_remote_callers, self, remote=remote_connection),
             ),

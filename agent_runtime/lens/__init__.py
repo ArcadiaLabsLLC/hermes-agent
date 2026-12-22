@@ -126,6 +126,7 @@ __layer__ = "models"
 # the door. A name equal to its module's last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "finish_tool_call": "agent_runtime.lens.act",
+    "act_gate_armed": "agent_runtime.lens.act",
     "gate_tool_call": "agent_runtime.lens.act",
     "action_page": "agent_runtime.lens.store_actions",
     "active_workspace_id": "agent_runtime.lens.store_scope",

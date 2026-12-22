@@ -16,12 +16,15 @@ import contextlib
 import functools
 import hashlib
 import json
+import logging
 import os
 from contextlib import contextmanager
 from pathlib import Path
 
 __layer__ = "lanes"
 __all__ = ["authority_turn"]
+
+logger = logging.getLogger(__name__)
 
 #: A submission named for a lent run (Work row, schedule, run): its sender wrote a run record first.
 _LENT_RUN_PREFIXES = ("work:", "sched:", "run:")
@@ -40,7 +43,7 @@ def authority_turn(turn_runner):
     try:
         submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
         run, record = _run_record(submission_id, ProfileRunnerError)
-        with (_app_functions(turn_runner), _lends(turn_runner) as lent,
+        with (_author_scopes(turn_runner), _lends(turn_runner) as lent,
               _policy(turn_runner, run, record, lent, seen)):
             yield
     except LendUnread as exc:
@@ -116,18 +119,31 @@ def _policy(turn_runner, run, record, lent, seen):
                 record.unlink(missing_ok=True)  # read once: the run it lent is over
 
 
-def _app_functions(turn_runner):
-    """Eternia's app functions for this turn: the link to the connection that declared it answers them in this chat,
-    held by the eternia-harness plugin's registration (``AuthorityAnswerers``, reached through its RPC handler);
-    no link, so no app function offered, when nobody declared."""
+@contextmanager
+def _author_scopes(turn_runner):
+    """What the turn may do as whoever started it (:func:`_turn_requester`): its tools read the requester
+    (``public_access`` holds a turn that is not yours), its shell carries the serve's token for them, and Eternia's
+    app functions reach the connection that declared it answers them in this chat, by the turn's origin. The
+    eternia-harness plugin's registration (``AuthorityAnswerers``, reached through its RPC handler) holds the last
+    two; with the plugin off a persona turn is refused by the harness guard and a plain one has neither."""
     from hermes_cli.plugin_rpc import plugin_rpc_handler
 
-    declare = plugin_rpc_handler("plugin.eternia-harness.app_functions.declare")
-    answerers = getattr(declare, "__self__", None)
-    if answerers is None:  # the plugin is off: a persona turn is refused by the harness guard, a plain one has none
-        return contextlib.nullcontext()
+    from agent_runtime.chat_turn.engine.run_context import turn_authority_scope
+    from agent_runtime.vocabulary import CALLER_UNKNOWN, LOCAL_CONSOLE
+
     owner = turn_runner._approval_owner
-    return answerers.turn_link(owner[1] if owner else turn_runner._ctx.session_id, _turn_origin(owner))
+    requester = _turn_requester(owner)
+    answerers = getattr(plugin_rpc_handler("plugin.eternia-harness.app_functions.declare"), "__self__", None)
+    if answerers is None:
+        with turn_authority_scope(requester, ""):
+            yield
+        return
+    # The Launcher's reach: anyone but the machine owner gets the narrower one.
+    origin = "local" if requester is LOCAL_CONSOLE else "paired_device"
+    lent = contextlib.nullcontext("") if requester.kind == CALLER_UNKNOWN else answerers.lent_turn_token(origin)
+    with lent as token, turn_authority_scope(requester, token), \
+            answerers.turn_link(owner[1] if owner else turn_runner._ctx.session_id, origin):
+        yield
 
 
 def _lends(turn_runner):
@@ -142,20 +158,51 @@ def _lends(turn_runner):
     return lends.turn(owner[1] if owner else turn_runner._ctx.session_id, [str(i) for i in ids if i])
 
 
-def _turn_origin(owner) -> str:
-    """Who started the turn, for the Launcher's reach: ``local`` only for an admission the host owner authored
-    (upstream counts a dashboard sign-in as the owner: ``gateway.owner_identity``); any other author (a paired
-    device, a peer, an automation) or an unreadable one is ``paired_device``, the narrower reach."""
+def _turn_requester(owner):
+    """Who started the turn, off its admission's principal; ``UNKNOWN_CALLER``, which is held like any outsider, for
+    one that is neither you nor your device, or that cannot be read. A turn the gateway queued itself (a goal round,
+    a finished process or sub-agent) names nobody, and no record says which message set it off: it is yours only when
+    every message this chat was sent before it is."""
+    from agent_runtime.vocabulary import CALLER_UNKNOWN, LOCAL_CONSOLE, UNKNOWN_CALLER
+
     try:
-        from gateway.owner_identity import host_owner_subject
         from gateway.session_persistence import authority_persistence
 
         authority, session_id, _generation = owner
-        admission = authority.sessions[session_id].event_stream.execution["admission_id"]
-        principal = authority_persistence(authority).admissions.get(admission_id=admission).principal_id
-        return "local" if principal == host_owner_subject() else "paired_device"
+        admissions = authority_persistence(authority).admissions
+        row = admissions.get(admission_id=authority.sessions[session_id].event_stream.execution["admission_id"])
+        if not row.principal_id.startswith("automation:"):
+            return _principal_caller(row.principal_id)
+        senders = [_principal_caller(sent.principal_id)
+                   for sent in admissions.list(session_id=session_id, pending_only=False)
+                   if sent.seq < row.seq and not sent.principal_id.startswith("automation:")]
+        if not senders or any(sender.kind == CALLER_UNKNOWN for sender in senders):
+            return UNKNOWN_CALLER
+        return next((sender for sender in senders if sender is not LOCAL_CONSOLE), LOCAL_CONSOLE)
     except Exception:
-        return "paired_device"
+        logger.warning("who started this turn cannot be read; it is held as an outsider's", exc_info=True)
+        return UNKNOWN_CALLER
+
+
+def _principal_caller(principal):
+    """The caller an admission's principal proves. Upstream counts a dashboard sign-in as the host owner
+    (``gateway.owner_identity``)."""
+    from gateway.owner_identity import host_owner_subject
+    from gateway.session_identity import parse_authenticated_subject
+
+    from agent_runtime.vocabulary import (CALLER_DEVICE, DEVICE_KIND_DEVICE, DEVICE_SUBJECT_PROVIDER, LENS_CALLER,
+                                          LENS_SUBJECT_PROVIDER, LOCAL_CONSOLE, TIER_CONSOLE, TRANSPORT_GATEWAY,
+                                          UNKNOWN_CALLER, RpcCaller)
+
+    if principal == host_owner_subject():
+        return LOCAL_CONSOLE
+    provider = (parse_authenticated_subject(principal) or ("",))[0]
+    if provider == LENS_SUBJECT_PROVIDER:
+        return LENS_CALLER
+    if provider == DEVICE_SUBJECT_PROVIDER:
+        return RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_tier=TIER_CONSOLE,
+                         device_kind=DEVICE_KIND_DEVICE)
+    return UNKNOWN_CALLER
 
 
 def _refuse_without_the_harness_guard(refusal) -> None:

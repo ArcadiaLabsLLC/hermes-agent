@@ -88,6 +88,10 @@ class SubscriptionLanes:
         """
 
         key = self._owner_of(connection)
+        if connection is not None:
+            # MUTATION: skip this and test_your_turns_shell_carries_a_token_the_serve_answers_until_the_turn_ends
+            # sees an ended turn's token answered.
+            self.turn_requesters.drop(key)
         listener = getattr(self, "gateway_listener", None)
         if listener:
             listener.release(None if connection is None else key)

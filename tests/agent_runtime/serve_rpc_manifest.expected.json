@@ -164,6 +164,7 @@
     "runtime.gateway.reverse.reoffer",
     "runtime.gateway.reverse.revoke",
     "runtime.gateway.reverse.withdraw",
+    "runtime.gateway.turn_token",
     "runtime.harness.skills.sync",
     "runtime.health",
     "runtime.home.next_chat.ensure",
@@ -970,6 +971,9 @@
     ],
     "runtime.gateway.peers.revoke": [
       "peer_install_id"
+    ],
+    "runtime.gateway.turn_token": [
+      "origin"
     ],
     "runtime.health": [],
     "runtime.home.next_chat.ensure": [
@@ -2018,6 +2022,7 @@
     "runtime.gateway.reverse.reoffer": "console",
     "runtime.gateway.reverse.revoke": "console",
     "runtime.gateway.reverse.withdraw": "read",
+    "runtime.gateway.turn_token": "console",
     "runtime.harness.skills.sync": "console",
     "runtime.health": "read",
     "runtime.home.next_chat.ensure": "console",

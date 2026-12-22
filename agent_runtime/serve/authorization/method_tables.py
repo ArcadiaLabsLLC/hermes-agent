@@ -191,6 +191,8 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # A tier alone would let a paired console-tier device pair or unpair this install.
         # ``attach`` starts this root's session owner and mints a host ticket for it: the machine owner's alone.
         "runtime.gateway.attach",
+        # Mints the token a turn's shell acts with: only this machine's own session owner asks for one.
+        "runtime.gateway.turn_token",
         "runtime.gateway.devices.list",
         "runtime.gateway.id",
         "runtime.gateway.introduce",

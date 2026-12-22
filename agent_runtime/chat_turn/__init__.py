@@ -365,6 +365,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "run_override_refusal": "agent_runtime.chat_turn.engine.mission_chat_workdir",
     "run_runtime_root_scope": "agent_runtime.chat_turn.engine.run_context",
     "turn_authority_scope": "agent_runtime.chat_turn.engine.run_context",
+    "turn_requester": "agent_runtime.chat_turn.engine.run_context",
     "bound_turn_authority": "agent_runtime.chat_turn.engine.run_context",
     "TURN_AUTHORITY_ENV": "agent_runtime.chat_turn.engine.run_context",
     "RUN_WORKDIR_ARG": "agent_runtime.chat_turn.engine.mission_chat_workdir",

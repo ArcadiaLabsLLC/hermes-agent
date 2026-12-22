@@ -42,6 +42,7 @@ DOOR: dict[str, str] = {
     "readable_chats_rpc": "agent_runtime.chats",
     "archived_chats_rpc": "agent_runtime.chats",
     "stamp_chat_owner": "agent_runtime.chats",
+    "lent_turn_token": "agent_runtime.serve",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools",
     "classify_terminal_block": "agent_runtime.chat_tools",
     "windows_timeout_result": "agent_runtime.chat_tools",

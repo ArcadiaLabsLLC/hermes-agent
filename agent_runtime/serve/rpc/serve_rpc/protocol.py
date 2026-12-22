@@ -549,6 +549,8 @@ class RpcContext:
     #: when called: ``runtime.gateway.reverse.*``'s door. ``None`` with no serve behind it.
     reverse_lanes: Callable[[], Any] | None = None
     disconnect: Callable[[str], None] | None = None
+    #: ``TurnRequesters.lend``: a turn token that lives as long as this connection. ``None`` with no connection.
+    lend_turn_token: Callable[[RpcCaller], str] | None = None
     gateway_listener: Any = None  # The owning desktop session only.
     #: Close every open device, peer and channel connection on this serve's listeners, with a reason; the
     #: count closed (``gateway_access.drop_remote_callers``). ``runtime.gateway.access.set``'s door, called
