@@ -17,7 +17,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **dispatch-delivery** (Delivering finished work): Delivers finished work back into the chat that is waiting for it.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,542; not sorted yet 9 / 1,559.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 170 / 33,542; not sorted yet 9 / 1,584.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -61,7 +61,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/__init__.py` |  | turn-engine | 178 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/agent_commit_attribution.py` | Name the agent and turn on every commit a persona turn makes (RT-AGENT-COMMIT- ATTRIBUTION). | turn-engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/authority_client.py` | The fork's one client of upstream's session authority for a sender that is not a person (Work, schedules, Lens): submit, receipt, resolve an unknown turn; in-process or upstream's own client. | engine | 285 | not sorted yet |  |  |  |  |
-| `agent_runtime/chat_turn/engine/authority_policy.py` | The fork's turn policy around a persona's turn on upstream's session authority, entered by the one seam in ``TurnRunner.run_sync``; refuses whatever it cannot govern. | engine | 561 | not sorted yet |  |  |  |  |
+| `agent_runtime/chat_turn/engine/authority_policy.py` | The fork's turn policy around a persona's turn on upstream's session authority, entered by the one seam in ``TurnRunner.run_sync``; refuses whatever it cannot govern. | engine | 586 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/authority_text.py` | A chat message on the session authority is words for the model, never a gateway command. | engine | 61 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/authority_turn_facts.py` | The one facts line a turn on the session authority leaves (run budget, checkpoint, sender, notices), sent live as ``turn.facts`` and read back by the ``turn_facts`` RPC. | engine | 139 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/background_completion.py` | Background-process completion policy the eternia-harness plugin applies at spawn. | turn-engine | 30 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
