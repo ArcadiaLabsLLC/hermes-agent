@@ -95,7 +95,8 @@ class AuthorityExecution:
 
         info = self._ask(member, lambda rpc, _next: rpc(
             "session.resume", session_id=member["session_id"], omit_messages=True))["info"]
-        return authority_model_facts(PersonaInstanceStore().get(target["persona_instance_id"]), member["session_id"], info)
+        agent = PersonaInstanceStore().get(target["persona_instance_id"])
+        return authority_model_facts(agent, member["session_id"], info)
 
     def select_member_model(self, member, request, key, claim) -> None:
         from hermes_cli.gateway_client import GatewayRPCError
@@ -107,7 +108,8 @@ class AuthorityExecution:
         if "reasoning_effort" in request:
             operation, payload = "reasoning", {"effort": request["reasoning_effort"].strip().lower() or None}
         else:
-            provider, model = offered_model(PersonaInstanceStore().get(request["persona_instance_id"]), request["model_id"])
+            agent = PersonaInstanceStore().get(request["persona_instance_id"])
+            provider, model = offered_model(agent, request["model_id"])
             operation, payload = "model", {"provider": provider, "model": model}
         claim()
 
@@ -313,7 +315,8 @@ class AuthorityExecution:
         member = next(m for m in self.runs.members(row["run_id"]) if m["member_id"] == row["member_id"])
 
         async def verb(rpc, _next):
-            await rpc("session.resume", session_id=member["session_id"], omit_messages=True)  # only a subscriber answers
+            # Only a subscriber may answer.
+            await rpc("session.resume", session_id=member["session_id"], omit_messages=True)
             return await rpc(method, session_id=member["session_id"], prompt_id=prompt["prompt_id"],
                              execution_generation=prompt["execution_generation"], **answer)
 
