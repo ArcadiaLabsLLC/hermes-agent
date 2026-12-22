@@ -78,7 +78,8 @@ def _policy(turn_runner, run, record, lent, seen):
     store = authority_persistence(active_authority(turn_runner._runner))
     chat = chat_in(store, ctx.session_id)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
-    found = _policy_from_persona(ctx, run, chat.instance_id if chat is not None else None)
+    found = _policy_from_persona(ctx, run, chat.instance_id if chat is not None else None,
+                                 _turn_account(store, ctx.session_id, run))
     if found is None:
         from agent_runtime.install_roots import launcher_spawned
 
@@ -91,7 +92,7 @@ def _policy(turn_runner, run, record, lent, seen):
         seen["plain"] = True
         yield
         return
-    runner, request = found
+    runner, request, invocation = found
     _validate_workdir(request.workdir)
     binding = _binding_for_profile(request.profile)
     if binding.readiness != "ready":
@@ -100,6 +101,7 @@ def _policy(turn_runner, run, record, lent, seen):
     typed, composed = ctx.message, request.user_message
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
     with _counted_agent_run(), operator_turn_scopes.scopes(turn, "converse") as scope:
+        scope.enter_context(invocation)
         _refuse_without_the_harness_guard(ProfileRunnerError)
         turn.tail += lent_text(*lent, ctx.session_id)
         turn.mcp_scope = scope
@@ -115,7 +117,6 @@ def _policy(turn_runner, run, record, lent, seen):
         ctx.disabled_toolsets = sorted({*(ctx.disabled_toolsets or ()), *(request.disabled_toolsets or ())}) or None
         scope.enter_context(bound_tool_block(blocked, session_ids=(ctx.session_id, request.session_id)))
         scope.enter_context(_lens_limits(run, record, request, ProfileRunnerError))
-        request.turn_account = _turn_account(store, ctx.session_id, run)
         turn.live = scope.enter_context(live_turns.live_turn(
             turn_id=request.turn_id or "", session_id=ctx.session_id or "",
             persona_instance_id=request.persona_instance_id or "", agent=None, request=request))
@@ -519,9 +520,21 @@ def _run_record(submission_id, refusal):
     return json.loads(path.read_text(encoding="utf-8")), path
 
 
-def _policy_from_persona(ctx, run, instance_id):
-    """``(runner, request)`` for the persona whose profile this turn runs in, composed by its chat lane, with what
-    a lent run lent it; None when no persona owns the profile."""
+def _shown_origin(ctx, account):
+    """Where what the turn makes in Eternia belongs: under the reply to this message, for the account its tools act
+    for; None without one. The message is named by its submission id, which its viewers know it by."""
+    from agent_runtime.agents import install_id
+    from agent_runtime.chat_turn.engine.mission_chat_turns.records import operator_origin
+    from agent_runtime.vocabulary import safe_assignment_token
+
+    sent = str((ctx.persist_user_display_metadata or {}).get("submission_id") or "")
+    # MUTATION: answer None and test_what_an_app_function_is_told's widget has no place under its reply.
+    return operator_origin(install_id(), account[0], ctx.session_id, safe_assignment_token(sent), sent) if account else None
+
+
+def _policy_from_persona(ctx, run, instance_id, account):
+    """``(runner, request, invocation)`` for the persona whose profile this turn runs in, composed by its chat lane,
+    with what a lent run lent it; None when no persona owns the profile."""
     from hermes_constants import get_hermes_home, get_process_hermes_home
 
     from agent_runtime.agents import profile_persona_request
@@ -535,13 +548,14 @@ def _policy_from_persona(ctx, run, instance_id):
     found = profile_persona_request(
         get_hermes_home(), ctx.message, default_provider=model.get("provider"), default_model=model.get("default"),
         session_id=sid, root_chat_session_id=sid, client_message_id=str(ctx.inbound_message_id or ""),
-        turn_id=str(ctx.inbound_message_id or ""), persona_instance_id=instance_id, max_wall_seconds=run.get("max_wall_seconds"),
-        preloaded_skill_prompt=run.get("skill_prompt"))
+        turn_id=str(ctx.inbound_message_id or ""), persona_instance_id=instance_id, turn_account=account,
+        operator_origin=_shown_origin(ctx, account),
+        max_wall_seconds=run.get("max_wall_seconds"), preloaded_skill_prompt=run.get("skill_prompt"))
     if found is None:
         return None
-    runner, request = found
+    runner, request, invocation = found
     if run.get("workdir"):
         request.workdir = Path(run["workdir"])
     if not run.get("unattended"):
         request.clarify_callback = None  # the authority's own clarify round trip
-    return runner, request
+    return runner, request, invocation

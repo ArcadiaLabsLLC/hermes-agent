@@ -95,3 +95,39 @@ def test_what_looks_the_running_turn_up_finds_it(persona_turns, monkeypatch, tmp
     assert (seen["works"], seen["proposes"]) == (agent, agent) and seen["tools"]
     log = subprocess.run(["git", "-C", str(repo), "log", "-1", "--format=%B"], capture_output=True, text=True).stdout
     assert agent in log, (log, model.tool_results()[-1])
+
+
+def test_what_an_app_function_is_told_of_its_turn(persona_turns):  # noqa: F811
+    """A widget lands under the reply that made it: by the install, the account, the chat and the message."""
+    import asyncio
+
+    from agent_runtime.agents import install_id
+    from agent_runtime.install_roots import ensure_install_identity, roots
+    from agent_runtime.vocabulary import safe_assignment_token
+    from tests.agent_runtime.persona_instance_mint import mint_instance
+    from tests.agent_runtime.test_authority_turn_policy import _Eternia
+
+    authority, model, persona = persona_turns
+    agent, calls = mint_instance(persona).id, []
+    ensure_install_identity(roots.store_root())
+    page = {"name": "eternia_open_page", "method": "launcher.page.open", "description": "Open a page.",
+            "parameters": {"type": "object", "properties": {}}, "reach": "pairedDevice", "always_loaded": True}
+
+    async def declare(session_id):
+        eternia = _Eternia({"launcher.app_functions.list": lambda _params: {"tools": [page]},
+                            "launcher.page.open": lambda params: calls.append(params["_meta"]) or {}}, None)
+        eternia.rpc, eternia.loop = (await authority.client(eternia))[0], asyncio.get_running_loop()
+        await eternia.rpc("session.resume", session_id=session_id)
+        eternia.token = (await eternia.rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id))["token"]
+
+    for starter, origin, told in ((_owner(), "local", True), (_phone(ACCOUNT), "paired_device", True),
+                                  (_PEER, "paired_device", False)):
+        authority.identity = _owner()
+        session_id = authority.run(_made(authority, agent, ACCOUNT))
+        authority.identity = starter
+        model.script = [{"tool": "eternia_open_page", "args": {}}, {"text": "opened"}]
+        authority.turn(session_id=session_id, before=declare, submission_id="msg 1")
+        assert calls.pop() == {"origin": origin, **({"invocation": {
+            "channel": "operator", "install_id": install_id(), "client_scope": ACCOUNT, "session_id": session_id,
+            "turn_id": safe_assignment_token("msg 1"), "turn_request_id": "msg 1", "persona_instance_id": agent,
+            "profile": "neko"}} if told else {})}, model.tool_results()[-1]
