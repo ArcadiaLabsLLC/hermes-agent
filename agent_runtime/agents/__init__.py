@@ -52,7 +52,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "recorded_readied": "agent_runtime.agents.readiness_demand",
     "ExactInstances": "agent_runtime.agents.identity.targets",
     "install_id": "agent_runtime.agents.identity.targets",
-    "resolve_agent_targets": "agent_runtime.agents.identity.targets",
+    "resolve_agent_targets": "agent_runtime.agents.identity.target_replies",
     "action_target_refusal": "agent_runtime.agents.identity.actions",
     "authorize_action_ids": "agent_runtime.agents.identity.actions",
     "agent_action_facts": "agent_runtime.agents.identity.actions",

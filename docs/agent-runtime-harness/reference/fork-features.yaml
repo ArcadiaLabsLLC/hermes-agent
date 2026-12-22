@@ -593,6 +593,7 @@ features:
           - agent_runtime/agents/identity/edits/profile.py
           - agent_runtime/agents/identity/edits/settings.py
           - agent_runtime/agents/identity/impact.py
+          - agent_runtime/agents/identity/target_replies.py
           - agent_runtime/agents/identity/persona_assignments/detail.py
           - agent_runtime/agents/identity/persona_assignments/independent.py
           - agent_runtime/agents/identity/persona_templates/listing.py

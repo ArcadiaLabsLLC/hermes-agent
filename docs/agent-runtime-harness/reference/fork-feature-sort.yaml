@@ -2755,6 +2755,7 @@ sorts:
       - agent_runtime/agents/identity/edits/settings.py
       - agent_runtime/agents/identity/impact.py
       - agent_runtime/agents/identity/targets.py
+      - agent_runtime/agents/identity/target_replies.py
       - agent_runtime/rpc_methods/identity.py
     kind: good
     why: "Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade."

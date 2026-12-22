@@ -6428,10 +6428,10 @@
     },
     {
       "id": "acctreads-exact-target-unfenced",
-      "path": "agent_runtime/agents/identity/targets.py",
+      "path": "agent_runtime/agents/identity/target_replies.py",
       "symbol": "_Batch.resolve",
       "operator": "resolve-unreadable",
-      "find": "            if answer is not Access.ALLOWED:\n                raise TargetRefused(_Status.MISSING, \"instance_not_found\")\n",
+      "find": "            if answer is not Access.ALLOWED:\n                raise TargetRefused(TargetStatus.MISSING, \"instance_not_found\")\n",
       "replace": "",
       "test": [
         "{python}",
