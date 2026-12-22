@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.serve_process.gateway_verbs import (
-    ATTACHES, DEVICE_VERBS, DROPPED, HELPERS, LISTS, MUTATIONS, STAMPS, WRITES, DeviceVerb)
+    PLUGIN, ATTACHES, DEVICE_VERBS, DROPPED, HELPERS, LISTS, MUTATIONS, STAMPS, WRITES, DeviceVerb)
 from agent_runtime.serve_process.gateway_view import device_event, device_refusal, device_result
 
 __layer__ = "lanes"
@@ -130,21 +130,47 @@ class DeviceGate:
         """The profile's home and its agents in a workspace this account may read; a profile with none is not named."""
 
         from agent_runtime.agents import profile_seats
-        from agent_runtime.devices import on_own_account
-        from agent_runtime.workspace_access import Access, AccessCheck, AccessReader
         from hermes_cli.profiles import get_profile_dir
 
         try:
             home = Path(get_profile_dir(profile)) if isinstance(profile, str) and profile else None
         except ValueError:
             home = None
-        check = AccessCheck(AccessReader(self.scope, False, on_own_account(self._caller, self.scope)))
         # MUTATION: keep every seat and test_another_accounts_chat_and_agent_are_refused opens a workspace not its own.
-        seats = [] if home is None else [seat for seat in profile_seats(home)
-                                         if check.instance(seat) is Access.ALLOWED]
+        seats = [] if home is None else [seat for seat in profile_seats(home) if self._may_read(seat)]
         if not seats:
             raise _Refused("profile_not_available")
         return home, seats
+
+    def _may_read(self, seat: Any) -> bool:
+        from agent_runtime.devices import on_own_account
+        from agent_runtime.workspace_access import Access, AccessCheck, AccessReader
+
+        check = AccessCheck(AccessReader(self.scope, False, on_own_account(self._caller, self.scope)))
+        return check.instance(seat) is Access.ALLOWED
+
+    def _who_sent(self, line: Any) -> Any:
+        """A facts line with the agent that sent the message named only when this account may read that agent
+        (``agent:<instance id>``); of another it learns that an agent wrote."""
+
+        from agent_runtime.agents import PersonaInstanceStore, instance_for_id
+
+        origin = line.get("origin") if isinstance(line, Mapping) else None
+        if not isinstance(origin, Mapping) or origin.get("kind") not in ("agent", "delivery"):
+            return line
+        named = str((origin.get("sender") or {}).get("id") or "").removeprefix("agent:")
+        found = instance_for_id(named, PersonaInstanceStore().list_all()) if named else None
+        # MUTATION: answer the line and test_a_device_is_told_of_no_agent's phone reads the other account's agent.
+        if found is not None and self._may_read(found[1]):
+            return line
+        return {**line, "origin": {key: value for key, value in origin.items() if key != "sender"}}
+
+    def _told(self, event: dict[str, Any]) -> dict[str, Any]:
+        facts = event.get("type") == PLUGIN + "turn.facts"
+        return {**event, "payload": self._who_sent(event.get("payload"))} if facts else event
+
+    def _facts(self, _home: Path, _chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
+        return {**result, "facts": [self._who_sent(line) for line in _rows(result.get("facts"))]}
 
     def _chat(self, verb: str, spec: DeviceVerb, params: dict[str, Any], home: Path) -> str | None:
         if not spec.chat and "session_id" not in params:
@@ -288,7 +314,7 @@ class DeviceGate:
             chat = params.get("session_id") if isinstance(params, Mapping) else None
             # MUTATION: skip the open set and an event of a chat this link never opened is told.
             shown = device_event(params) if chat in self._open else None
-            return None if shown is None else {"jsonrpc": "2.0", "method": "event", "params": shown}
+            return None if shown is None else {"jsonrpc": "2.0", "method": "event", "params": self._told(shown)}
         if "method" in frame:
             return None  # the owner asks this computer (a password, a connection), never a device
         rid = frame.get("id")
@@ -305,7 +331,10 @@ class DeviceGate:
 
     def _answer(self, verb: str, home: Path, chat: str | None, result: Any) -> dict[str, Any]:
         result, settle = result if isinstance(result, Mapping) else {}, _SETTLES.get(verb)
-        return device_result(verb, result if settle is None else settle(self, home, chat, result))
+        shown = device_result(verb, result if settle is None else settle(self, home, chat, result))
+        if isinstance(shown.get("events"), list):  # the chat's replayed ones
+            shown["events"] = [self._told(event) for event in shown["events"]]
+        return shown
 
     def _created(self, _home: Path, _chat: str | None, result: Mapping[str, Any]) -> Mapping[str, Any]:
         self._made.add(str(result.get("session_id")))
@@ -387,7 +416,8 @@ _FIRST = {"session.resume": DeviceGate._hear, "prompt.submit": DeviceGate._follo
 #: What a verb's reply settles in the gate before it is shown.
 _SETTLES = {"session.create": DeviceGate._created, "session.resume": DeviceGate._resumed,
             "session.detach": DeviceGate._detached, "session.list": DeviceGate._listed,
-            "subagent.list": DeviceGate._helped, **dict.fromkeys(ATTACHES, DeviceGate._attached)}
+            "subagent.list": DeviceGate._helped, PLUGIN + "turn_facts": DeviceGate._facts,
+            **dict.fromkeys(ATTACHES, DeviceGate._attached)}
 
 
 def _rows(rows: Any) -> list[Mapping[str, Any]]:

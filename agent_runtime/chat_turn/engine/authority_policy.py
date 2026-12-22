@@ -270,6 +270,7 @@ def _turn_requester(owner):
     one that is neither you nor your device, or that cannot be read. A turn the gateway queued itself (a goal round,
     a finished process or sub-agent) names nobody, and no record says which message set it off: it is yours only when
     every message sent before it, to this chat or one it was branched from, is."""
+    from agent_runtime.chat_turn.engine.admission_sender import principal_caller
     from agent_runtime.vocabulary import CALLER_UNKNOWN, LOCAL_CONSOLE, UNKNOWN_CALLER
 
     try:
@@ -279,8 +280,8 @@ def _turn_requester(owner):
         admissions = authority_persistence(authority).admissions
         row = admissions.get(admission_id=authority.sessions[session_id].event_stream.execution["admission_id"])
         if not row.principal_id.startswith("automation:"):
-            return _principal_caller(row.principal_id)
-        senders = [_principal_caller(sent.principal_id) for sent in _sent_before(authority, session_id, row.seq)]
+            return principal_caller(row.principal_id)
+        senders = [principal_caller(sent.principal_id) for sent in _sent_before(authority, session_id, row.seq)]
         if any(sender.kind == CALLER_UNKNOWN for sender in senders):
             return UNKNOWN_CALLER
         return next((sender for sender in senders if sender is not LOCAL_CONSOLE), LOCAL_CONSOLE)
@@ -323,27 +324,6 @@ def _older_words(store, session_id):
         "SELECT 1 FROM messages WHERE session_id=? AND role='user' AND id<=("
         "SELECT MIN(transcript_mark) FROM session_admissions WHERE target_session_id=?) LIMIT 1"),
         (session_id, session_id)))
-
-
-def _principal_caller(principal):
-    """The caller an admission's principal proves. Upstream counts a dashboard sign-in as the host owner
-    (``gateway.owner_identity``)."""
-    from gateway.owner_identity import host_owner_subject
-    from gateway.session_identity import parse_authenticated_subject
-
-    from agent_runtime.vocabulary import (CALLER_DEVICE, DEVICE_KIND_DEVICE, DEVICE_SUBJECT_PROVIDER, LENS_CALLER,
-                                          LENS_SUBJECT_PROVIDER, LOCAL_CONSOLE, TIER_CONSOLE, TRANSPORT_GATEWAY,
-                                          UNKNOWN_CALLER, RpcCaller)
-
-    if principal == host_owner_subject():
-        return LOCAL_CONSOLE
-    provider, _issuer, user = parse_authenticated_subject(principal) or ("", "", "")
-    if provider == LENS_SUBJECT_PROVIDER:
-        return LENS_CALLER
-    if provider == DEVICE_SUBJECT_PROVIDER:
-        return RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_tier=TIER_CONSOLE,
-                         device_kind=DEVICE_KIND_DEVICE, client_scope=user)
-    return UNKNOWN_CALLER
 
 
 def _refuse_without_the_harness_guard(refusal) -> None:

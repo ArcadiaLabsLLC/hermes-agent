@@ -437,3 +437,24 @@ def test_only_a_paired_device_has_a_chat_link():
                   {"transport": "socket", "authenticated": True}):
         assert not GatewayRelays.serves(SimpleNamespace(**other)), other
     assert not GatewayRelays.serves(None)
+
+
+@pytest.mark.timeout(180)  # a real gateway start
+def test_a_device_is_told_of_no_agent_it_may_not_read(persona_turns, seat, monkeypatch):  # noqa: F811
+    """In a turn's facts as they come, in a reload's and in a replay: which agent wrote is named to an account that may
+    read that agent; to another, that an agent wrote."""
+    authority, _model, _persona = persona_turns
+    phone, facts = _Link(authority, MINE), PLUGIN + "turn.facts"
+    chat = phone.chat(seat)
+    lines = [{"v": 1, "submission_id": f"dispatch:{n}", "origin": {"kind": "agent", "ref": str(n), "sender": {
+        "id": f"agent:{agent}", "name": agent}}} for n, agent in enumerate((seat, "personainst_of_another"))]
+    seen = [lines[0], {**lines[1], "origin": {"kind": "agent", "ref": "1"}}]
+
+    events = [{"type": facts, "session_id": chat, "payload": line} for line in lines]
+    assert [phone.gate.tell({"method": "event", "params": event})["params"]["payload"] for event in events] == seen
+    for verb, result, key in ((PLUGIN + "turn_facts", {"facts": lines}, "facts"),
+                              ("session.resume", {"session_id": chat, "events": events}, "events")):
+        asked, _refused = phone.gate.ask({"jsonrpc": "2.0", "id": verb, "method": verb,
+                                          "params": {"profile": "neko", "session_id": chat}})
+        shown = phone.gate.tell({"jsonrpc": "2.0", "id": asked["id"], "result": result})["result"][key]
+        assert [row.get("payload", row) for row in shown] == seen, verb

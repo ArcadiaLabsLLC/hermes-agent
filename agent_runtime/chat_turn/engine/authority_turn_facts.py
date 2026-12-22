@@ -6,16 +6,18 @@ session's own replayable stream, before the gateway publishes ``message.complete
 A line joins its history row on ``display_metadata.submission_id``. A turn that merged several of the
 person's queued messages lists them all in ``submission_ids``. A line holds:
 
-- ``origin``: who sent the turn (``kind`` from the submission id's prefix, ``ref`` after it, and ``sender``,
-  the admission's author). A relayed agent request is ``agent``; a delivered agent result is ``delivery``,
-  its ``ref`` the dispatch id.
+- ``origin``: who sent the turn: ``kind``, ``ref`` and ``sender``. The kind is the submission id's prefix (``ref``
+  what follows it) as far as the admission's proven principal may send one: a person's own computer or phone is
+  ``user`` whatever it named the message, and anyone else's plain message is ``other``. A relayed agent request is
+  ``agent``; a delivered agent result is ``delivery``, its ``ref`` the dispatch id. ``sender`` is the admission's
+  author, and for an ``other`` the id its principal proves.
 - ``run_budget``: the run's budget accounting (:func:`.run_budget.safe_accounting_block`), its trip
   included; None when the turn ran under no budget.
 - ``checkpoint``: the wall checkpoint's summary when it engaged, else None.
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
 
 It is a fact log, not state: nothing reads it to decide what runs. The ``turn_facts`` RPC reads it back for a
-reload; the plugin's ``on_session_delete`` removes it with its chat (an archived chat keeps it).
+reload, and answers a waiting or running message with its ids and its origin alone, off its admission; the plugin's ``on_session_delete`` removes it with its chat (an archived chat keeps it).
 """
 
 from __future__ import annotations
@@ -36,6 +38,8 @@ _SESSION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,199}")
 #: The sender kind a submission id's prefix names; any other id is the person's own message.
 _ORIGINS = {"work": "work", "sched": "schedule", "run": "run", "dispatch": "agent", "delivery": "delivery",
             "msg": "messaging", "lens": "lens", "discussion": "discussion"}
+#: What a sender that is neither this computer nor its Lens may be: never a row, a schedule or the person.
+_OUTSIDERS = frozenset({"agent", "delivery", "messaging", "discussion"})
 _FACTS_EVENT = "turn.facts"
 #: The agent attribute the turn's steered notices wait on, the latest per code: the one
 #: ``agent_runtime.chats.steer_runtime_notice`` writes.
@@ -70,7 +74,7 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
     checkpoint = getattr(turn, "wall_checkpoint", None)
     accounting = turn.ledger.accounting() if turn is not None else {"budgets": []}
     line = {
-        "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": _origin(ids[0]),
+        "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": _settled_origin(ctx, ids[0]),
         "run_budget": safe_accounting_block(accounting) if accounting["budgets"] else None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
         "notices": [*_take_notices(getattr(turn, "agent", None)), *([notice] if notice else [])],
@@ -89,34 +93,87 @@ def _take_notices(agent: Any) -> list[dict[str, str]]:
     return list(kept.values())
 
 
-def _origin(submission_id: str) -> dict[str, Any]:
+def _settled_origin(ctx: Any, submission_id: str) -> dict[str, Any]:
+    """The running turn's origin, off its admission (``ctx.inbound_message_id``)."""
     from gateway.session_ingress import admission_author
 
+    row = _with_admissions(lambda held: held.get(admission_id=str(ctx.inbound_message_id or "")))
+    return _origin(submission_id, row.principal_id if row is not None else "", admission_author.get())
+
+
+def _origin(submission_id: str, principal: str, author: Any) -> dict[str, Any]:
+    from agent_runtime.chat_turn.engine.admission_sender import principal_caller
+    from agent_runtime.vocabulary import CALLER_UNKNOWN, LENS_CALLER, LOCAL_CONSOLE
+    from gateway.session_identity import parse_authenticated_subject
+
     prefix, _, ref = submission_id.partition(":")
-    kind = _ORIGINS.get(prefix) if ref else None
-    origin: dict[str, Any] = {"kind": kind or "user", "ref": ref if kind else submission_id}
-    author = admission_author.get()
-    if isinstance(author, dict) and (author.get("id") or author.get("name")):
-        origin["sender"] = {"id": author.get("id"), "name": author.get("name")}
+    named, caller = _ORIGINS.get(prefix) if ref else None, principal_caller(principal)
+    # MUTATION: trust every sender's prefix and test_a_waiting_message_says_who_sent_it's outsider is a Work row.
+    if caller.kind == CALLER_UNKNOWN:
+        kind = named if named in _OUTSIDERS else "other"
+    elif caller in (LOCAL_CONSOLE, LENS_CALLER) or named == "discussion":
+        kind = named or "user"
+    else:  # a paired device: a person's message, whatever it is called
+        kind = "user"
+    origin: dict[str, Any] = {"kind": kind, "ref": ref if kind == named else submission_id}
+    sender = {key: author.get(key) for key in ("id", "name")} if isinstance(author, dict) else {}
+    if kind == "other":
+        sender = {"id": (parse_authenticated_subject(principal) or ("", "", None))[2], "name": sender.get("name")}
+    if any(sender.values()):
+        origin["sender"] = sender
     return origin
 
 
-def read_turn_facts(session_id: str, submission_ids: Any = None) -> list[dict[str, Any]]:
-    """The chat's lines in the order written; only those naming one of ``submission_ids`` when given."""
+def _with_admissions(read: Any) -> Any:
+    """``read(the profile's admissions)``, or None when they do not read: an origin decides nothing."""
+    from hermes_constants import get_hermes_home
+    from persistence_assembly import open_persistence_reader
 
-    path = _facts_path(str(session_id or ""))
-    if path is None or not path.is_file():
+    try:
+        with open_persistence_reader(get_hermes_home()) as db:
+            return read(db.admissions)
+    except Exception:
+        logger.warning("the chat's waiting messages cannot be read", exc_info=True)
+        return None
+
+
+def _unfinished(session_id: str) -> list[dict[str, Any]]:
+    """A line for each message that waits or runs in the chat: who sent it, and nothing not known yet. A message is
+    admitted before any viewer hears of it, so none is asked about too early."""
+
+    lines = []
+    for row in _with_admissions(lambda held: held.list(session_id=session_id)) or ():
+        if row.principal_id.startswith("automation:"):
+            continue  # upstream's own rounds say so in ``pending``
+        author = next((held["turn_author"] for held in row.payload.values()
+                       if isinstance(held, dict) and held.get("turn_author")), None)
+        lines.append({"v": 1, "session_id": session_id, "submission_id": row.request_id,
+                      "submission_ids": [row.request_id], "origin": _origin(row.request_id, row.principal_id, author)})
+    return lines
+
+
+def read_turn_facts(session_id: str, submission_ids: Any = None) -> list[dict[str, Any]]:
+    """The chat's lines in the order written, then one for each message that waits or runs (:func:`_unfinished`);
+    only those naming one of ``submission_ids`` when given."""
+
+    session_id = str(session_id or "")
+    path = _facts_path(session_id)
+    if path is None:
         return []
     wanted = {str(i) for i in submission_ids} if isinstance(submission_ids, (list, tuple)) else None
-    lines = []
-    for raw in path.read_text(encoding="utf-8").splitlines():
+    lines, told = [], set()
+    for raw in path.read_text(encoding="utf-8").splitlines() if path.is_file() else ():
         try:
             line = json.loads(raw)
         except ValueError:
             continue  # a line cut by a crash mid-write
-        if isinstance(line, dict) and (wanted is None or wanted & set(line.get("submission_ids") or ())):
+        if not isinstance(line, dict):
+            continue
+        told.update(line.get("submission_ids") or ())
+        if wanted is None or wanted & set(line.get("submission_ids") or ()):
             lines.append(line)
-    return lines
+    return lines + [line for line in _unfinished(session_id) if line["submission_id"] not in told
+                    and (wanted is None or line["submission_id"] in wanted)]
 
 
 def forget_turn_facts(session_id: str = "", deleted_ids: Any = None, reason: str = "", **_hook: Any) -> None:

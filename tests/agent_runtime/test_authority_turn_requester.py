@@ -56,7 +56,7 @@ def _held(model):
 @_ASKING
 def test_only_an_outsiders_turn_waits_for_your_approval(persona_turns):  # noqa: F811
     """An author that cannot be read counts as an outsider. Mutations: answer LOCAL_CONSOLE for any principal in
-    ``_principal_caller``; answer it from the ``except`` of ``_turn_requester``; drop the eternia-device arm."""
+    ``principal_caller``; answer it from the ``except`` of ``_turn_requester``; drop the eternia-device arm."""
     from agent_runtime.chat_turn.engine.authority_policy import _turn_requester
 
     authority, model, _persona = persona_turns
