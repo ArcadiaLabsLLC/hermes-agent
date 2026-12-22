@@ -5,10 +5,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from agent_runtime.agents.characters.character_assignment_service import (
+from agent_runtime.agents.look.character_assignment_service import (
     restore_character_assignment, write_character_assignment,
 )
-from agent_runtime.agents.characters.agent_portrait import write_agent_appearance
+from agent_runtime.agents.look.agent_portrait import write_agent_appearance
 from agent_runtime.agents.create.agent_copy_delete import delete_agent_copy
 from agent_runtime.agents.create.agent_duplicate import AGENT_NAME_LOCK, duplicate_agent, name_is_taken
 from agent_runtime.agents.catalog import SHIPPED_AGENTS

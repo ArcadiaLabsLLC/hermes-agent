@@ -101,6 +101,7 @@ order:
   - local-inference
   - providers
   - subagents
+  - characters
   - agents
   - chats
   - devices
@@ -412,10 +413,27 @@ features:
     paths:
       - agent_runtime/subagents/
 
+  - id: characters
+    name: Character sheets and pets
+    does: Draws a character sheet and its sprites step by step, and shows and installs pets.
+    layer: L2
+    home: agent_runtime/characters/
+    door: agent_runtime/characters/__init__.py
+    truth: hermes
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    calls:
+      - runtime.characters.*
+      - runtime.pets.*
+    commands:
+      - harness pets *
+      - harness characters *
+    paths:
+      - agent_runtime/characters/
+
   - id: agents
     name: Agents
     does: >-
-      Knows who each agent is: its template, instances, roster, seats, profile, readiness, the shipped catalog.
+      Knows who each agent is: its template, instances, roster, seats, profile, look, readiness, the shipped catalog.
     layer: L2
     home: agent_runtime/agents/
     door: agent_runtime/agents/__init__.py
@@ -445,6 +463,7 @@ features:
         calls:
           - runtime.persona.*
           - runtime.admission.*
+          - runtime.character.*
         commands:
           - harness persona *
           - harness persona-instance *
@@ -481,7 +500,7 @@ features:
           - agent_runtime/agents/identity/seat_follow.py
           - agent_runtime/agents/identity/roster_reach.py
           - agent_runtime/agents/files/
-          - agent_runtime/agents/characters/character_assignment.py
+          - agent_runtime/agents/look/
       - id: agents.profiles
         name: Agent profiles
         does: >-
@@ -494,22 +513,6 @@ features:
           - harness agent set-profile
         paths:
           - agent_runtime/agents/profiles/
-      # Final feature characters (L2): home agent_runtime/characters/, door agent_runtime/characters/__init__.py
-      # with its door classes; slot: above chat-tools (TARGET_MAP). Its files have not moved yet.
-      - id: agents.characters
-        name: An agent's picture
-        does: >-
-          Draws an agent's picture: its character sheet, portrait, pet sprites.
-        calls:
-          - runtime.character.*
-          - runtime.characters.*
-          - runtime.pets.*
-        commands:
-          - harness pets *
-          - harness characters *
-        paths:
-          - agent_runtime/agents/characters/
-          - agent_runtime/agents/profiles/profile_avatar.py
       # Final feature chat-lists (L2): home agent_runtime/chat_lists/, door agent_runtime/chat_lists/__init__.py
       # with its door classes; slot: chat-actions' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.
       - id: agents.chat-lists

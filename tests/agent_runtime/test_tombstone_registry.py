@@ -199,10 +199,10 @@ HARNESS_NAMESPACE = (
     "hermes_cli.harness_parts.work_commands",
     # The verb families lane H2 moved out of harness.py (2026-09-24).
     "hermes_cli.harness_parts.agent_commands",
-    "agent_runtime.agents.characters.verbs.auto",
-    "agent_runtime.agents.characters.verbs.commands",
-    "agent_runtime.agents.characters.verbs.payloads",
-    "agent_runtime.agents.characters.verbs.steps",
+    "agent_runtime.characters.verbs.auto",
+    "agent_runtime.characters.verbs.commands",
+    "agent_runtime.characters.verbs.payloads",
+    "agent_runtime.characters.verbs.steps",
     "hermes_cli.harness_parts.gateway_identity_commands",
     "hermes_cli.harness_parts.init_commands",
     "hermes_cli.harness_parts.parser",
@@ -212,7 +212,7 @@ HARNESS_NAMESPACE = (
     "hermes_cli.harness_parts.parser.persona",
     "hermes_cli.harness_parts.parser.scope",
     "hermes_cli.harness_parts.parser.surfaces",
-    "agent_runtime.agents.characters.pets",
+    "agent_runtime.characters.pets",
     "hermes_cli.harness_parts.prompt_context_commands",
     "agent_runtime.providers.visibility",
     "agent_runtime.providers.credential_health",
@@ -3817,7 +3817,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "spec.DirectionScheme.is_mirrored",
-        scope=("agent_runtime.agents.characters.charsheet",),
+        scope=("agent_runtime.characters.charsheet",),
     ),
     *rows(
         "s-h5-deadcode",
@@ -3917,7 +3917,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "tests/_downstream/_seams.py (TEST SEAM), where the pipeline suites "
         "assert colours against it (lane h5-deadcode)",
         "palette_colors",
-        scope=("agent_runtime.agents.characters.charsheet.palette",),
+        scope=("agent_runtime.characters.charsheet.palette",),
     ),
     *rows(
         "s-r-deadcode",
@@ -4405,7 +4405,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "RT-PKG-THE-FOLDERED-MODULES-THE-PAUSED-ROWS-LAND-IN-DROP-THEIR-DEAD-CODE: no production caller reached it",
         "stamp_recorded_home",
-        scope=("agent_runtime.agents.characters.charsheet.draft.layout", "agent_runtime.agents.characters.charsheet.draft", "agent_runtime.agents",),
+        scope=("agent_runtime.characters.charsheet.draft.layout", "agent_runtime.characters.charsheet.draft", "agent_runtime.agents",),
     ),
     *rows(
         "s-w1218ym-hmrows",

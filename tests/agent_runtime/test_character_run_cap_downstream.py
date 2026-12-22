@@ -10,8 +10,8 @@ import threading
 
 import pytest
 
-from agent_runtime.agents import CharactersBusy
-from agent_runtime.agents.characters.charsheet import draft_lock
+from agent_runtime.characters import CharactersBusy
+from agent_runtime.characters.charsheet import draft_lock
 
 
 def _hold(started: threading.Event, release: threading.Event) -> threading.Thread:
@@ -55,7 +55,7 @@ def test_every_draft_generation_takes_a_slot(monkeypatch, tmp_path):
     KILLING MUTATION: drop ``character_run_slot()`` from ``CharacterDraft.generation_lock`` -> admitted, red."""
     from types import SimpleNamespace
 
-    from agent_runtime.agents import CharacterDraft
+    from agent_runtime.characters import CharacterDraft
 
     monkeypatch.setattr(draft_lock, "_RUNS", {})
     monkeypatch.setattr(draft_lock, "CHARACTER_RUNS_CAP", 0)

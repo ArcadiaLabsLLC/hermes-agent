@@ -1,26 +1,6 @@
 {
  "functions": [
   {
-   "depth": 1,
-   "lines": 104,
-   "unit": "agent_runtime/agents/characters/charsheet/draft/rows.py|RowStage.add_state"
-  },
-  {
-   "depth": 1,
-   "lines": 101,
-   "unit": "agent_runtime/agents/characters/charsheet/draft/thumbs.py|Thumbs._finish_thumb"
-  },
-  {
-   "depth": 1,
-   "lines": 140,
-   "unit": "agent_runtime/agents/characters/charsheet/draft/thumbs.py|Thumbs.row_thumb"
-  },
-  {
-   "depth": 0,
-   "lines": 117,
-   "unit": "agent_runtime/agents/characters/charsheet/pipeline/handedness.py|detect_mirrored_art"
-  },
-  {
    "depth": 0,
    "lines": 112,
    "unit": "agent_runtime/agents/create/agent_create/perform.py|perform_agent_create"
@@ -44,6 +24,26 @@
    "depth": 2,
    "lines": 127,
    "unit": "agent_runtime/agents/profiles/persona_profiles.py|declared_lane_toolsets"
+  },
+  {
+   "depth": 1,
+   "lines": 104,
+   "unit": "agent_runtime/characters/charsheet/draft/rows.py|RowStage.add_state"
+  },
+  {
+   "depth": 1,
+   "lines": 101,
+   "unit": "agent_runtime/characters/charsheet/draft/thumbs.py|Thumbs._finish_thumb"
+  },
+  {
+   "depth": 1,
+   "lines": 140,
+   "unit": "agent_runtime/characters/charsheet/draft/thumbs.py|Thumbs.row_thumb"
+  },
+  {
+   "depth": 0,
+   "lines": 117,
+   "unit": "agent_runtime/characters/charsheet/pipeline/handedness.py|detect_mirrored_art"
   },
   {
    "depth": 1,

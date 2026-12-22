@@ -19,15 +19,15 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.agents import palette as palette_mod, pipeline
+from agent_runtime.characters import palette as palette_mod, pipeline
 from tests._downstream._seams import palette_colors
-from agent_runtime.agents import palette_table
-from agent_runtime.agents import FakeDraftsman, slots_for
-from agent_runtime.agents import draw_glyph as _draw_glyph
-from agent_runtime.agents import square_image as _square_image
-from agent_runtime.agents import strip_image as _strip_image
-from agent_runtime.agents.characters.charsheet import prompts
-from agent_runtime.agents import CHAR8, EIGHT_WAY, FOUR_WAY, DirectionScheme, SheetSpec, StateSpec
+from agent_runtime.characters import palette_table
+from agent_runtime.characters import FakeDraftsman, slots_for
+from agent_runtime.characters import draw_glyph as _draw_glyph
+from agent_runtime.characters import square_image as _square_image
+from agent_runtime.characters import strip_image as _strip_image
+from agent_runtime.characters.charsheet import prompts
+from agent_runtime.characters import CHAR8, EIGHT_WAY, FOUR_WAY, DirectionScheme, SheetSpec, StateSpec
 
 pytest.importorskip("PIL")
 
@@ -53,7 +53,7 @@ def _hermes_home(tmp_path, monkeypatch):
 
 # ────────────────────────── the fake draftsman ──────────────────────────
 #
-# The drawing moved to `agent_runtime/agents/characters/charsheet/fake_draftsman.py` (RL-26), where a
+# The drawing moved to `agent_runtime/characters/charsheet/fake_draftsman.py` (RL-26), where a
 # SPAWNED runtime can import it too; this module keeps its own GEOMETRY, because
 # the collapse and registration guards below are measured against a 768x256
 # strip, and its own two BAD rolls, which are what the retry path is made of.

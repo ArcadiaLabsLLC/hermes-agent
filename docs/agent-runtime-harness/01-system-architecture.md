@@ -921,12 +921,12 @@ the HUD and skill preload trail the current user turn
 eight-step order, which put memory before history and history inside the
 prompt.
 
-Visual identity is a separate live lane: `agent_runtime/agents/characters/charsheet/` generates
+Visual identity is a separate live lane: `agent_runtime/characters/charsheet/` generates
 directional character sheets behind `hermes harness` verbs
-(`agent_runtime/agents/characters/verbs/`), and a placement carries its sprite as
+(`agent_runtime/characters/verbs/`), and a placement carries its sprite as
 `OfficeItem.pet_slug` (`models.py:174`). Since 2026-08-31 the interactive
 per-verb lane has a one-shot sibling: `harness characters auto`
-(`agent_runtime/agents/characters/verbs/auto.py::_cmd_characters_auto`, shipped `2321a2a9c3`,
+(`agent_runtime/characters/verbs/auto.py::_cmd_characters_auto`, shipped `2321a2a9c3`,
 plan stamped a ledger at `8e0617a458`) drives turnaround → approve → generate →
 compose → install in ONE process, printing a receipt line per stage. It is for
 an operator's explicit "drive it all the way" ask and nothing else, because it
@@ -939,12 +939,12 @@ line.
 
 **One provider door, and a declared way to close it (RL-26, 2026-09-06).** Every
 generation in the charsheet package funnels through
-`agent_runtime/agents/characters/charsheet/pipeline.py::_generate_image` — nothing else there talks to a
+`agent_runtime/characters/charsheet/pipeline.py::_generate_image` — nothing else there talks to a
 provider — and which door a call takes is resolved at CALL time by
-`agent_runtime/agents/characters/charsheet/pipeline.py::_draftsman`. Unset, that is the real door and the
+`agent_runtime/characters/charsheet/pipeline.py::_draftsman`. Unset, that is the real door and the
 behaviour is what it has always been. Set to exactly `fake`, the environment
 variable `HERMES_CHARSHEET_DRAFTSMAN` binds it instead to the deterministic
-Pillow draftsman in `agent_runtime/agents/characters/charsheet/fake_draftsman.py` (`FakeDraftsman`), which
+Pillow draftsman in `agent_runtime/characters/charsheet/fake_draftsman.py` (`FakeDraftsman`), which
 reads the built prompt for what to draw and answers the same bytes for the same
 request. Any other value is IGNORED — the real door stands — with one stderr
 line per distinct value per process; there is no CLI flag and no config key, on
@@ -958,7 +958,7 @@ spending money, and the long-run acceptance proof stopped at its own fixture
 gate (`EterniaLauncher/docs/archive/mission_control/local-runtime-ownership-and-retry-safety.md`
 §8.10b). It is also VISIBLE rather than silent: while it is armed, every
 `characters` verb's `--json` result carries `"draftsman": "fake"`
-(`agent_runtime/agents/characters/verbs/payloads.py::_characters_draftsman`, applied in `_characters_emit`
+(`agent_runtime/characters/verbs/payloads.py::_characters_draftsman`, applied in `_characters_emit`
 and `_characters_error`). The key is absent — never `"real"` — on the provider
 door, so an existing reader sees byte-identical output on the path it has always
 taken, a sandbox that forgot to arm the seam reads as a paid run rather than a
@@ -1125,7 +1125,7 @@ these files under `archive/2026-08-22-pre-consolidation/`:
   and [neko_SOUL_draft.md](archive/2026-08-22-pre-consolidation/neko_SOUL_draft.md)
   — persona identity ownership; the SOUL text remains a live reference copy.
 - [CHARACTER_SHEET_8WAY_PLAN_2026-08-17.md](archive/2026-08-22-pre-consolidation/CHARACTER_SHEET_8WAY_PLAN_2026-08-17.md)
-  — built and merged; `agent_runtime/agents/characters/charsheet/` is live, and the sheet contract itself
+  — built and merged; `agent_runtime/characters/charsheet/` is live, and the sheet contract itself
   is owned by the Launcher spec.
 - [SKILL_INBOX_PROMOTION_DESIGN_2026-07-24.md](archive/2026-08-22-pre-consolidation/SKILL_INBOX_PROMOTION_DESIGN_2026-07-24.md)
   — implemented as `agent_runtime/skills/promotion.py`, retired by

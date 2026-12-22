@@ -1,7 +1,7 @@
 """One review and execution policy for profile changes, including definition file handles."""
 from __future__ import annotations
 
-from agent_runtime.agents.characters.character_assignment import CharacterAssignmentChange
+from agent_runtime.agents.look.character_assignment import CharacterAssignmentChange
 from agent_runtime.agents.create.agent_duplicate import name_is_taken
 from agent_runtime.agents.create.agent_create.request import AGENT_PLACE_METHOD_PARAMS
 from agent_runtime.agents.identity.edits.contracts import (

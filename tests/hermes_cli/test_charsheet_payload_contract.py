@@ -89,7 +89,7 @@ def test_a_planted_key_in_the_producer_shows_up_in_the_dump():
     reader keeps a stale DEFAULT and acts on it. A dump that could only see
     additions would be blind to the instance that cost more.
     """
-    from agent_runtime.agents import draft as charsheet_draft
+    from agent_runtime.characters import draft as charsheet_draft
 
     real_sprite = charsheet_draft.sprite_payload
     real_thumb = charsheet_draft.CharacterDraft.row_thumb
@@ -295,7 +295,7 @@ def test_every_payload_names_a_producer_that_exists(document):
     """The published ``producer`` is where a launcher reader goes to read the code.
 
     ``list`` named ``hermes_cli/harness.py::_characters_draft_summary`` for weeks
-    after the verbs moved into ``agent_runtime/agents/characters/charsheet/draft/`` (build-1011-C3).
+    after the verbs moved into ``agent_runtime/characters/charsheet/draft/`` (build-1011-C3).
     """
     missing = [
         miss

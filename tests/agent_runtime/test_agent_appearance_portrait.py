@@ -7,9 +7,9 @@ import pytest
 from PIL import Image
 
 from agent_runtime.agents import read_agent_portrait
-from agent_runtime.agents.characters.agent_portrait import write_agent_appearance
+from agent_runtime.agents.look.agent_portrait import write_agent_appearance
 from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentRefused, CharacterAssignmentReplication, resolve_character_assignment
-from agent_runtime.agents.characters.character_assignment_service import write_character_assignment
+from agent_runtime.agents.look.character_assignment_service import write_character_assignment
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore

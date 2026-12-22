@@ -17,8 +17,8 @@ import pytest
 
 pytest.importorskip("PIL")
 
-from agent_runtime.agents import pipeline
-from agent_runtime.agents import FakeDraftsman, square_image
+from agent_runtime.characters import pipeline
+from agent_runtime.characters import FakeDraftsman, square_image
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve import handle_request
 from agent_runtime.serve import DEFERRED, ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext

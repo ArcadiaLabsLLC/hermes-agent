@@ -150,7 +150,7 @@ def duplicate_census(files, py_files):
     """``(dups, collisions)`` over the census files and the fork production trees of one run."""
     groups = collections.defaultdict(list)
     same_name = collections.defaultdict(set)
-    scan = sorted(set(files) | {g for g in py_files if not is_test(g) and (g.startswith("agent_runtime/") or g.startswith("hermes_cli/") or g.startswith("tools/") or g.startswith("agent_runtime/agents/characters/charsheet/"))})
+    scan = sorted(set(files) | {g for g in py_files if not is_test(g) and (g.startswith("agent_runtime/") or g.startswith("hermes_cli/") or g.startswith("tools/") or g.startswith("agent_runtime/characters/charsheet/"))})
     for f in scan:
         if not f.endswith(".py"):
             continue
