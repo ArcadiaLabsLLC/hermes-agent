@@ -165,7 +165,7 @@ def test_a_pin_the_loop_placeholders_answer_is_a_seam_proven_at_run_time(tmp_pat
         index[name] = tmp_path / f"{name}.py"
         index[name].write_text(source, encoding="utf-8")
     pinned = {"terminal_backends.lifecycle", "browser.session_lifecycle", "tools.skills_hub"}
-    manifest = SimpleNamespace(switched_off_modules=tuple(sorted(pinned)))
+    manifest = SimpleNamespace(omitted_distributions=(), switched_off_modules=tuple(sorted(pinned)))
     walk = SimpleNamespace(pinned=pinned, kept=set(sources))
     assert placeholder_seams(manifest, walk, index) == {
         "browser.session_lifecycle": ["cleanup_browser"],
@@ -176,11 +176,11 @@ def test_a_pin_the_loop_placeholders_answer_is_a_seam_proven_at_run_time(tmp_pat
     # the local TTS engines' model-cache mapping at module level (an empty, read-only mapping stands in).
     index["loop_b"].write_text("from speech.synthesis.local import _LOCAL_TTS_MODEL_CACHES, _generate_piper_tts\n",
                                encoding="utf-8")
-    manifest = SimpleNamespace(switched_off_modules=("speech.synthesis.local",))
+    manifest = SimpleNamespace(omitted_distributions=(), switched_off_modules=("speech.synthesis.local",))
     walk = SimpleNamespace(pinned={"speech.synthesis.local"}, kept={"loop_b"})
     assert placeholder_seams(manifest, walk, index) == {
         "speech.synthesis.local": ["_LOCAL_TTS_MODEL_CACHES", "_generate_piper_tts"]}
-    manifest = SimpleNamespace(switched_off_modules=tuple(sorted(pinned)))
+    manifest = SimpleNamespace(omitted_distributions=(), switched_off_modules=tuple(sorted(pinned)))
     walk = SimpleNamespace(pinned=pinned, kept=set(sources))
 
     # Negative controls: a name the placeholder table lacks, and a bare module import, stay pinned.

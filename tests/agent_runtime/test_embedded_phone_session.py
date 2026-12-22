@@ -372,6 +372,8 @@ from pathlib import Path
 
 app, test_file, wheel, checkout = Path(sys.argv[1]), sys.argv[2], sys.argv[3], Path(sys.argv[4]).resolve()
 OFF = tuple(json.loads(sys.argv[5]))
+OMITTED = frozenset(json.loads(sys.argv[6]))
+FORCED = frozenset(json.loads(sys.argv[7]))  # switched off, yet the profile ships it by name
 root = Path.cwd().resolve()
 if sys.platform == "win32":
     # CPython's platform module asks WMI for the Windows version and, when WMI times out on a busy
@@ -387,15 +389,15 @@ if sys.platform == "win32":
 if wheel == "phone":
     sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() != checkout]
 
-class _NoPsutil:
-    # The phone wheel ships no psutil; the test venv has one. Every finder answers "not found" for it,
+class _NoOmitted:
+    # The phone wheel ships no psutil, pydantic, ...; the test venv has them. Every finder answers "not found",
     # as on a device: an import raises ModuleNotFoundError and find_spec reads None, so the entry
     # installs its stand-in (RT-PHONE-E2E-TURN-RUNS-WITH-THE-HOSTS-PSUTIL).
     def __init__(self, inner):
         self.inner = inner
 
     def find_spec(self, name, path=None, target=None):
-        if name == "psutil" or name.startswith("psutil."):
+        if name.partition(".")[0] in OMITTED:
             return None
         return self.inner.find_spec(name, path, target)
 
@@ -403,13 +405,13 @@ class _NoPsutil:
         return getattr(self.inner, name)
 
 if wheel == "phone":
-    if "psutil" in sys.modules:
-        raise SystemExit("control failed: psutil was imported before the phone child could hide it")
-    sys.meta_path[:] = [_NoPsutil(f) for f in sys.meta_path]
+    if "psutil" not in OMITTED or (loaded := OMITTED & set(sys.modules)):
+        raise SystemExit(f"control failed: the phone child could not hide {loaded or 'psutil'}")
+    sys.meta_path[:] = [_NoOmitted(f) for f in sys.meta_path]
 attempts = []
 
 def _off(name):
-    return any(name == m or name.startswith(m + ".") for m in OFF)
+    return name not in FORCED and any(name == m or name.startswith(m + ".") for m in OFF)
 
 def _importer(frame):
     probe = False
@@ -518,7 +520,7 @@ def _stage_phone_wheel_uncached(dest: Path) -> tuple[str, ...]:
 
     manifest = load_profile("bundled-phone")
     walk, index = profile_walk(manifest, parents=True)
-    kept = _with_parents(set(walk.kept), index)
+    kept = _with_parents(set(walk.kept) | set(manifest.packaging_forced_modules), index)
     loaded = forced_modules(walk, index)
     sibling = forced_tree_plan(manifest, _with_parents(kept | loaded, index), loaded)
     plan = Plan(profile=manifest.profile, target="android_arm64", python_version="3.14",
@@ -603,12 +605,15 @@ def test_sign_in_and_one_chat_turn_leave_no_secret_on_disk_and_protect_the_histo
     from agent_runtime.install_roots import load_profile
 
     app = tmp_path / "app"
+    profile = load_profile("bundled-phone")
+    omitted = [top for row in profile.omitted_distributions for top in row["imports"]]
     if wheel == "phone":
         cwd = tmp_path / "wheel"
         off = _stage_phone_wheel(cwd)
     else:
-        cwd, off = REPO_ROOT, tuple(load_profile("bundled-phone").switched_off_modules)
-    proc = subprocess.run([sys.executable, "-c", _CHILD, str(app), __file__, wheel, str(REPO_ROOT), json.dumps(off)],
+        cwd, off = REPO_ROOT, tuple(profile.switched_off_modules)
+    proc = subprocess.run([sys.executable, "-c", _CHILD, str(app), __file__, wheel, str(REPO_ROOT), json.dumps(off),
+                           json.dumps(omitted), json.dumps(sorted(profile.packaging_forced_modules))],
                           cwd=cwd, env=_device_env(), capture_output=True, text=True, encoding="utf-8",
                           errors="replace", timeout=200, check=False)
     lines = [line for line in proc.stdout.splitlines() if line.startswith("RESULT ")]

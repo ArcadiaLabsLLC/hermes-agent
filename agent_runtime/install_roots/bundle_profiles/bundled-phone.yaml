@@ -225,6 +225,7 @@ packaging:
   forced_modules:
     hermes_cli.local_runtime.recovery: "a chat whose model is a bare custom endpoint (no custom_providers entry) asks hermes_cli/runtime_provider_custom.py::_endpoint_identity, which asks hermes_cli/local_runtime/endpoint.py::_state_endpoint, which imports this; on a phone it finds no local-runtime state file under the profile's home and answers None (psutil answers through agent_runtime.phone.psutil_stand_in, which reports no process); seen refusing every turn on the emulator (RT-PHONE-A-PHONE-CALL-REACHES-ONLY-MODULES-ITS-BUNDLE-SHIPS)"
     hermes_cli.model_assignment: "a profile the phone creates in-process (the profile.create RPC and profile import reach hermes_cli.profile_provision, which ships forced) assigns its model through this, lazily (hermes_cli/profile_provision.py); upstream v0.23.6 moved the create there, and only the switched-off receipt read needs pydantic"
+    tui_gateway.connection_capabilities: "answers client.capabilities, the first call of every chat turn's in-process gateway; it reads the generated contract catalog, and only the desktop's device declaration, which a phone never sends, needs pydantic"
   # First-party modules ship without their `#` comments, every line kept where it was (tracebacks
   # still point at the source tree's lines; docstrings stay): about 3.3 MiB of the compressed
   # download (RT-PHONE-ENGINE-BUNDLE-FITS-THE-DOWNLOAD-LIMIT; scripts/bundles/strip_comments.py).
@@ -720,8 +721,9 @@ packaging:
     - plugins.web.ddgs
     # Upstream v1.0.7 desktop surfaces a phone runs none of, each imported lazily or under a guard by
     # the code the phone keeps: the web dashboard's plugin remount (fastapi), the TUI connection
-    # capability check (pydantic), the cloud agents' pool claim over HTTP (pydantic, the web server's
-    # profile list) and the kanban board store's boards half (kanban is off above). Shipped instead,
+    # capability check (its device half needs pydantic; it ships, see forced_modules), the cloud agents' pool
+    # claim over HTTP (pydantic, the web server's profile list) and the kanban board store's boards half
+    # (kanban is off above). Shipped instead,
     # upstream's own modules a kept module imports at module level and that start nothing:
     # terminal_backends.hosted_scope / local_env_policy (file tools, code env), hermes_cli.update_cmd_stash
     # (update_cmd_commit) and hermes_cli.plugin_catalog (the plugin update commands).

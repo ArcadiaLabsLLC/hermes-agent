@@ -72,6 +72,9 @@ HOSTED_SCOPE = "terminal_backends.hosted_scope"
 VERCEL_SANDBOX = "terminal_backends.vercel_sandbox"
 LOCAL_TTS = "speech.synthesis.local"
 LOCAL_RUNTIME_CAPABILITIES = "hermes_cli.local_runtime.capabilities"
+LOCAL_RUNTIME_GROWTH = "hermes_cli.local_runtime.growth"
+CRON_PREFLIGHT = "cron.scheduler_preflight"
+SERVICE_MANAGER = "hermes_cli.service_manager"
 GIT_COMMAND = "agent_runtime.vocabulary.git_cmd"
 VAULT_BACKENDS = "agent.vault_backends"
 VAULT_BACKENDS_BASE = "agent.vault_backends.base"
@@ -219,7 +222,14 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
                 **_loud(LOCAL_TTS, "_generate_kittentts", "_generate_neutts", "_generate_piper_tts",
                         "_load_kittentts_model_for_config", "_load_piper_voice_for_config")},
     LOCAL_RUNTIME_CAPABILITIES: {"is_managed_provider": _not_managed,
+                                 "managed_reasoning_efforts": _no_callback,
+                                 "managed_reasoning_effort_overrides": _no_callback,
                                  **_loud(LOCAL_RUNTIME_CAPABILITIES, "managed_model_supports_vision")},
+    LOCAL_RUNTIME_GROWTH: {"is_managed_endpoint": _not_managed},  # the prompt-cache clock asks after a call
+    # A home's provider check at boot asks cron's default route (cron is off: none), and creating a profile asks which
+    # supervisor would run its gateway (a phone app has none).
+    CRON_PREFLIGHT: {"cron_default_provider": lambda _cfg: ""},
+    SERVICE_MANAGER: {"detect_service_manager": lambda: "none", **_loud(SERVICE_MANAGER, "get_service_manager")},
     GIT_COMMAND: _loud(GIT_COMMAND, "ORIGIN_PUSH_URL", "UNTRACKED_PATHS_Z", "VERIFY_HEAD", "run_git"),
     # The secrets vault (owner decision D3, 2026-09-30: the phone drops the local store and the
     # password managers; the host's secure store is its vault). Every turn wires the managers'
@@ -256,7 +266,7 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
     # ``device`` (or ``device="agent"``) runs as before and never reaches them.
     TERMINAL_TOOL: _loud(TERMINAL_TOOL, "_qualify_task_key", "_resolve_container_alias", "_shell_state_chain",
                          "clear_session_cwd", "get_session_cwd", "record_session_cwd", "register_task_env_overrides",
-                         "resolve_task_overrides", "tool_session_cwd"),
+                         "resolve_task_overrides", "tool_session_cwd") | {"_get_approval_callback": _no_callback},
     # The connection manager (``tools.connectors.mcp_ops``) binds an MCP sign-in and the dashboard routers' config
     # scope at module level; a phone runs no MCP client (``mcp.client: false``) and serves no dashboard, and the
     # routers' module needs fastapi, so without a stand-in the connections tool does not load there.
@@ -269,6 +279,8 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
 #: package's spec does not run its ``__init__`` (``hermes_cli.local_runtime``'s imports the whole runtime).
 _PRESENCE: dict[str, str] = {
     LOCAL_RUNTIME_CAPABILITIES: "hermes_cli.local_runtime",
+    LOCAL_RUNTIME_GROWTH: "hermes_cli.local_runtime",
+    CRON_PREFLIGHT: "cron",
     VAULT_BACKENDS_BASE: VAULT_BACKENDS,
     VAULT_UNLOCK: VAULT_BACKENDS,
     LSP_DEFERRED: LSP,
@@ -281,7 +293,8 @@ _PRESENCE: dict[str, str] = {
 #: ``start()`` mounts the forced tree: upstream v0.22.4's ``hermes_state_common`` reaches
 #: ``agent.turn_context`` (and its ``agent.lsp.deferred`` import) at module import.
 # Course registration also binds the git door before the first request.
-EARLY = (LSP, LSP_DEFERRED, GIT_COMMAND)
+# The default workspace's first agent creates a profile before the serve starts.
+EARLY = (LSP, LSP_DEFERRED, GIT_COMMAND, SERVICE_MANAGER)
 
 
 def ensure_lifecycle_placeholders(modules: tuple[str, ...] | None = None) -> tuple[str, ...]:

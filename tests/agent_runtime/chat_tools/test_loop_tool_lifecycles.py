@@ -153,9 +153,8 @@ def test_the_loop_runs_a_turn_without_sdks_or_desktop_tool_lifecycles(tmp_path):
     assert json.loads(tool["tool_results"][0])["todos"] == []  # the safe tool really ran
     assert report["placed"] == ["terminal_backends.environment",  # the package's base: v0.23.6 binds it in __init__
                                 "terminal_backends.lifecycle", "browser.session_lifecycle", "agent.subagents.spawn",
-                                "tools.computer_use.tool", "browser.session_cloud",
-                                "terminal_backends.local",
-                                "terminal_backends.hosted_scope",  # blocked here; file_tools is not
+                                "tools.computer_use.tool", "browser.session_cloud", "browser.supervisor",
+                                "terminal_backends.local", "terminal_backends.vercel_sandbox",
                                 # v1.0.7: every tool call's dispatch binds the user-device bridge's names
                                 "tools.terminal_tool", "terminal_backends.process_registry"]
     assert report["loaded"] == []
@@ -241,10 +240,12 @@ def test_upstream_importers_of_a_switched_off_module_load_on_its_stand_in_unedit
     out = _run_importers_child("seam", tmp_path)
     # v0.23.6 folds the terminal lifecycle and the hosted scope into ``terminal_backends`` beside the
     # environments, so switching that package off places their stand-ins too.
-    assert out["placed"] == ["hermes_cli.local_runtime.capabilities", "speech.synthesis.local",
+    assert out["placed"] == ["hermes_cli.local_runtime.capabilities", "hermes_cli.local_runtime.growth",
+                             "speech.synthesis.local",
                              "terminal_backends.environment", "terminal_backends.hosted_scope",
                              "terminal_backends.lifecycle",
-                             "terminal_backends.local", "terminal_backends.process_registry"]
+                             "terminal_backends.local", "terminal_backends.process_registry",
+                             "terminal_backends.vercel_sandbox"]
     assert out["managed_probe"] is None
     assert out["model_caches"] == {}
     assert out["acp"] == out["app_server"] == "refused"
