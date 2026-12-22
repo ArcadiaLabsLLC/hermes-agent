@@ -334,6 +334,7 @@ class LiveRun:
     root_session_id: str
     client_message_id: str
     repeats: bool = False
+    by_goal: bool = False  # its own turn is over: the chat's goal carries it on
 
     @property
     def run_id(self) -> str:
@@ -351,12 +352,12 @@ def live_runs() -> list[LiveRun]:
     from agent_runtime.chat_turn import lent_runs
 
     found: dict[str, LiveRun] = {}
-    held = [(entry.args.get(send_queue.ORIGIN_ARG) or {}, entry.root_session_id, entry.client_message_id)
+    held = [(entry.args.get(send_queue.ORIGIN_ARG) or {}, entry.root_session_id, entry.client_message_id, False)
             for entry in send_queue.entries_from(WORKSPACE_ORIGIN_KEY)]
-    held += [(run.origin, run.root_session_id, run.submission_id) for run in lent_runs(WORKSPACE_ORIGIN_KEY)]
-    for origin, root, message_id in held:
+    held += [(run.origin, run.root_session_id, run.submission_id, run.by_goal) for run in lent_runs(WORKSPACE_ORIGIN_KEY)]
+    for origin, root, message_id, by_goal in held:
         request = str(origin.get("work") or "")
         if request:
             found.setdefault(request, LiveRun(str(origin[WORKSPACE_ORIGIN_KEY]), request, _rows(origin.get("rows")),
-                                              root, message_id, bool(origin.get(REPEATS_ORIGIN_KEY))))
+                                              root, message_id, bool(origin.get(REPEATS_ORIGIN_KEY)), by_goal))
     return list(found.values())

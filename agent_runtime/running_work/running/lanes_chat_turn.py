@@ -21,6 +21,7 @@ from agent_runtime.running_work.running.chat_turn_facts import (
 from agent_runtime.running_work.running.ended import (
     ENDED_TURN_STATES,
     MAX_ENDED_ROWS_PER_LANE,
+    OUTCOME_BY_DELEGATION_STATE,
     OUTCOME_BY_TURN_STATE,
     ended_since,
     mark_ended,
@@ -138,7 +139,7 @@ class ChatTurnLane(LanePass):
         running has its row already."""
 
         from agent_runtime.running_work.running.owner_calls import live_on_the_owner
-        from agent_runtime.running_work.running.owner_running import owner_turns
+        from agent_runtime.running_work.running.owner_running import ended_owner_turns, owner_turns
 
         turns, answered = owner_turns()
         told = {row["owner"]["session_id"] for row in self.rows if not row.get("finished_at")}
@@ -146,6 +147,17 @@ class ChatTurnLane(LanePass):
         live = live_on_the_owner(turns)
         for turn in turns:
             self.owner_row(turn, *live.get(turn.admission_id, ()))
+        # MUTATION: skip these and test_a_running_work_row's stopped run is gone from the list instead of stopped.
+        for turn, outcome, finished in ended_owner_turns(since=ended_since(self.now), limit=MAX_ENDED_ROWS_PER_LANE):
+            self.consider()
+            self.rows.append(mark_ended(work_row(
+                kind=KIND_CHAT_TURN, stable_id=turn.turn_id,
+                label=self.named(turn.instance_id) or turn.instance_id or turn.chat.profile, status=STATUS_UNKNOWN,
+                source_lane=LANE_DURABLE, persona_id=turn.persona_id, persona_instance_id=turn.instance_id,
+                session_id=turn.session_id, started_at=_iso(turn.started), progress=_progress(available=False),
+                extra={"title": bounded_operator_text(turn.title, limit=160), "current_tool": None, "steerable": False,
+                       "asked_by": None, "cwd": None, **self.context.workspace(turn.instance_id)}),
+                outcome=OUTCOME_BY_DELEGATION_STATE.get(outcome, OUTCOME_FAILED), finished=finished, started=turn.started))
         return answered
 
     def owner_row(self, turn: Any, live: Any = None, promotable: frozenset[str] = frozenset()) -> None:

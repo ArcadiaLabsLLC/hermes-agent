@@ -6,17 +6,18 @@ a separate id space; the messages here say "task" so a refusal is never read as 
 things (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS).
 """
 from agent_runtime.vocabulary import TIER_CONSOLE
+from agent_runtime.running_work import rows_seen_by
 from agent_runtime.work import WORK_METHODS, Reason, WorkRefused, conversation_targets, work_request
 from agent_runtime.serve import defer_or_refuse, err, ok
 
 __layer__ = "lanes"
 
 
-def _work_reply(rid, operation, params, authority, executor=None):
+def _work_reply(rid, operation, params, authority, executor=None, sees=None):
     try:
         if operation == "targets":
             return ok(rid, conversation_targets(params, authority))
-        return ok(rid, work_request(operation, params, authority, executor=executor))
+        return ok(rid, work_request(operation, params, authority, executor=executor, sees=sees))
     except WorkRefused:
         raise
     except (KeyError, TypeError, ValueError):
@@ -27,7 +28,8 @@ def _work_method(operation, name):
     def handle(rid, params, context):
         return defer_or_refuse(rid, name, context,
                                lambda: _work_reply(rid, operation, params, context.authority,
-                                                   executor=context.work_executor() if context.work_executor else None))
+                                                   executor=context.work_executor() if context.work_executor else None,
+                                                   sees=rows_seen_by(context.principal)))
     return handle
 
 

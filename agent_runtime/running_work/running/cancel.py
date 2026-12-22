@@ -55,7 +55,7 @@ def cancel_work(work_id: str, *, reason: str = "operator_cancel") -> dict[str, A
     if is_ended(row):
         # Listed for a while after it ended (RT-FU-RUNNING-WORK-KEEPS-ENDED-AGENT-WORK-FOR-A-WHILE):
         # nothing is left to stop, and no seam is asked to stop it.
-        return {"status": "error", "code": "already_ended", "work_id": work_id, "kind": kind,
+        return ended_on_the_owner(work_id) or {"status": "error", "code": "already_ended", "work_id": work_id, "kind": kind,
                 "outcome": row.get("outcome")}
 
     canceller = _CANCELLERS.get(kind)
