@@ -19,15 +19,15 @@ __layer__ = "models"
 __all__ = ["ATTACHES", "DEVICE_VERBS", "DROPPED", "HELPERS", "MUTATIONS", "PLUGIN", "STAMPS", "WRITES", "DeviceVerb"]
 
 PLUGIN = "plugin.eternia-harness."
-#: The operations of ``session.mutate`` a device has today; folder, import, branch, rewind and the rest it has not.
-MUTATIONS = frozenset({"rename", "archive", "delete", "model", "reasoning"})
+#: The operations of ``session.mutate`` a device has today; folder, import, branch and the rest it has not.
+MUTATIONS = frozenset({"rename", "archive", "delete", "model", "reasoning", "rewind"})
 
 
 @dataclass(frozen=True, slots=True)
 class DeviceVerb:
     tier: str
     params: frozenset[str]
-    #: Whether it names one chat (``session_id``); every verb names an agent's ``profile``.
+    #: Whether it must name one chat (``session_id``); every verb names an agent's ``profile``.
     chat: bool = True
 
 
@@ -35,7 +35,7 @@ def _verb(tier: str, *params: str, chat: bool = True) -> DeviceVerb:
     return DeviceVerb(tier, frozenset({"profile", *params, *(("session_id",) if chat else ())}), chat)
 
 
-ATTACHES = frozenset({"image.attach_bytes", "media.attach_bytes"})
+ATTACHES = frozenset({"file.attach", "image.attach_bytes", "media.attach_bytes"})
 WRITES = frozenset({"prompt.submit", "prompt.replace_queued", "session.steer"})
 STAMPS = PLUGIN + "chat_owner.stamp"
 #: They name one delegated helper of the chat (``chats.account_reaches_helper``).
@@ -48,6 +48,8 @@ DEVICE_VERBS: Mapping[str, DeviceVerb] = MappingProxyType({
     PLUGIN + "chat_owner.readable": _verb(TIER_READ, "client_scope", "session_ids", chat=False),
     PLUGIN + "chat_owner.archived": _verb(TIER_READ, "client_scope", "cursor", "limit", chat=False),
     "session.info": _verb(TIER_READ),
+    # The chat is optional: a new one's model is picked before it exists.
+    "model.options": _verb(TIER_READ, "explicit_only", "refresh", "session_id", chat=False),
     "session.resume": _verb(TIER_READ, "omit_messages"),
     "session.events.since": _verb(TIER_READ, "last_seen", "last_sequence", "replay_epoch"),
     "session.detach": _verb(TIER_READ, "subscription_id"),
@@ -75,6 +77,8 @@ DEVICE_VERBS: Mapping[str, DeviceVerb] = MappingProxyType({
     "session.steer": _verb(TIER_CONSOLE, "attachments", "execution_generation", "text"),
     "approval.respond": _verb(TIER_CONSOLE, "choice", "execution_generation", "prompt_id"),
     "clarify.respond": _verb(TIER_CONSOLE, "answer", "execution_generation", "prompt_id"),
+    # Its bytes: no path of this computer, and no receipt of an upload to it.
+    "file.attach": _verb(TIER_CONSOLE, "data_url", "name"),
     "image.attach_bytes": _verb(TIER_CONSOLE, "content_base64", "data", "ext", "filename"),
     "media.attach_bytes": _verb(TIER_CONSOLE, "content_base64", "data", "ext", "filename"),
     # course_credential is a secret: no value of any frame reaches a log or a record here.

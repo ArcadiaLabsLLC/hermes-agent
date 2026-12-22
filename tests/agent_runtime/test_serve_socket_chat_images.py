@@ -158,6 +158,13 @@ def test_ordinary_budget_credits_only_the_declared_attachment_data():
         params["message"] = near_limit_text
         with pytest.raises(_LineTooLong):
             read(request, sock)
+        # A paired device's upload to its chat: the file is credited up to a picture's size, and nothing beside it.
+        upload = {"gw": {"method": "file.attach", "params": {"name": "a.pdf", "data_url": "a" * (3 * MAX_LINE_BYTES)}}}
+        assert parse_request_line(read(upload, sock)) == upload
+        for frame in ({"method": "prompt.submit", "params": upload["gw"]["params"]},
+                      {"method": "file.attach", "params": {"data_url": "a" * (9 * MAX_LINE_BYTES)}}):
+            with pytest.raises(_LineTooLong):
+                read({"gw": frame}, sock)
 
 
 @pytest.mark.parametrize("stop_during_read", [False, True])

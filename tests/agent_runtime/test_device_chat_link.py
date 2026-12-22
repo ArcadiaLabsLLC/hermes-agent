@@ -21,6 +21,7 @@ from tests.waiting import wait_until
 
 PLUGIN = "plugin.eternia-harness."
 MINE, OTHER = "d" * 64, "e" * 64
+_TEXT = "data:text/plain;base64,dGhlIGZpbGUncyBvd24gd29yZHM="
 _PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 
 
@@ -116,6 +117,48 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
     assert not [told for event in phone.transport.events if (told := tablet.gate.tell(event))]
 
 
+@pytest.mark.timeout(180)  # a real gateway start and three turns
+def test_a_device_sends_a_file_picks_a_model_and_takes_a_message_back(persona_turns, seat, tmp_path):  # noqa: F811
+    authority, model, _persona = persona_turns
+    phone = _Link(authority, MINE)
+    chat = phone.chat(seat)
+
+    def asked():
+        return json.dumps(model.requests[-1]["messages"])
+
+    def take_back(row):
+        now = phone.ask("session.resume", session_id=chat)
+        return phone.ask("session.mutate", session_id=chat, operation="rewind", request_id=uuid.uuid4().hex,
+                         payload={"target_message_id": row}, expected_revision=now["revision"],
+                         expected_generation=now["execution_generation"])
+
+    for bad in ({"path": "/etc/hostname"}, {"name": "../a.txt"}, {"name": "b\\a.txt"}, {"staged_upload": {}},
+                {"data_url": None}):
+        attach = {"name": "a.txt", "data_url": _TEXT, **bad}
+        assert phone.ask("file.attach", session_id=chat, **attach) == "invalid_params", bad
+    sent = phone.ask("file.attach", session_id=chat, name="my notes.txt", data_url=_TEXT)
+    events = phone.turn(chat, text=f"read {sent['ref_text']} now")
+    assert "the file's own words" in asked()
+    opened = phone.ask("session.resume", session_id=chat)
+    assert not [part for part in (str(tmp_path), "own words") if part in json.dumps([sent, events, opened])]
+
+    options = phone.ask("model.options", session_id=chat)
+    assert options["model"] and [row["models"] for row in options["providers"] if row["is_current"]]
+    assert options["providers"] and model.base_url not in json.dumps(options)
+    assert phone.ask("model.options")["providers"]  # a new chat's, before there is one
+
+    phone.turn(chat, text="forget this")
+    last = [row for row in phone.ask("session.resume", session_id=chat)["messages"] if row["role"] == "user"][-1]
+    model.script = [{"text": "slow", "sleep": 5}]
+    phone.ask("prompt.submit", session_id=chat, text="and this", submission_id="s9")
+    assert take_back(last["row_id"]) == "session_busy"
+    wait_until(lambda: not phone.ask("session.resume", session_id=chat)["running"], what="the turn's end", timeout=30)
+    taken = take_back(last["row_id"])
+    assert taken["revision"] and "forget this" not in json.dumps(taken)
+    phone.turn(chat, text="go on")
+    assert "forget this" not in asked() and "my notes.txt" in asked()
+
+
 @pytest.mark.timeout(120)
 def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkeypatch):  # noqa: F811
     from hermes_cli.profiles import create_profile
@@ -129,6 +172,8 @@ def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkey
                          ("prompt.submit", {"text": "x", "submission_id": "s"}), (PLUGIN + "turn_facts", {}),
                          ("session.interrupt", {"execution_generation": 0}),
                          ("session.mutate", {"operation": "delete", "payload": {}, "expected_revision": 0}),
+                         ("session.mutate", {"operation": "rewind", "payload": {"target_message_id": 1}}),
+                         ("file.attach", {"name": "a.txt", "data_url": _TEXT}), ("model.options", {}),
                          (PLUGIN + "chat_owner.stamp", {"persona_instance_id": seat})):
         assert tablet.ask(verb, session_id=chat, **params) == "conversation_owner_changed", verb
     readable = PLUGIN + "chat_owner.readable"
@@ -184,7 +229,7 @@ def test_every_verb_outside_the_table_is_refused(persona_turns, seat):  # noqa: 
         assert verb in DEVICE_VERBS or phone.ask(verb, session_id=chat) == "method_not_allowed", verb
     for key in ("cwd", "title", "yolo", "accept_hooks", "api_key", "base_url", "toolsets", "client_env"):
         assert phone.ask("session.create", **{key: "x"}) == "invalid_params", key
-    for operation in ("branch", "import", "rewind", "workspace", "edit_policy"):
+    for operation in ("branch", "import", "workspace", "edit_policy"):
         assert phone.ask("session.mutate", session_id=chat, operation=operation, payload={}) == "method_not_allowed"
     assert phone.gate.ask({"jsonrpc": "2.0", "id": 1, "result": {"password": "x"}}) == (None, None)  # answers nothing
 

@@ -10,6 +10,7 @@ it over an in-process connection.
 from __future__ import annotations
 
 import json
+import re
 import threading
 from collections.abc import Mapping
 from pathlib import Path
@@ -50,6 +51,8 @@ class DeviceGate:
         self._made: set[str] = set()
         #: What this link uploaded: the file's name -> the owner's staging path, which the device never learns.
         self._staged: dict[str, str] = {}
+        #: The same for a file, which a message names in its words: the device's ``@file:`` reference -> the owner's.
+        self._refs: dict[str, str] = {}
 
     @property
     def subject(self) -> str:
@@ -122,7 +125,7 @@ class DeviceGate:
         return home, seats
 
     def _chat(self, verb: str, spec: DeviceVerb, params: dict[str, Any], home: Path) -> str | None:
-        if not spec.chat:
+        if not spec.chat and "session_id" not in params:
             return None
         chat = params.get("session_id")
         if not isinstance(chat, str) or not chat:
@@ -164,12 +167,22 @@ class DeviceGate:
                 raise _Refused("profile_not_available")
         elif verb == "session.mutate" and params.get("operation") not in MUTATIONS:
             raise _Refused("method_not_allowed")
+        elif verb == "file.attach":
+            name = params.get("name")
+            if not isinstance(name, str) or not name.strip() or re.search(r"[\\/]", name):
+                raise _Refused("invalid_params", field="name")
+            if not isinstance(params.get("data_url"), str):
+                raise _Refused("invalid_params", field="data_url")
         elif verb in WRITES:
             override = params.get("model_override")
             if override is not None and (not isinstance(override, Mapping) or set(override) - {"model", "provider"}):
                 raise _Refused("invalid_params", field="model_override")
             if isinstance(params.get("attachments"), list):
                 params["attachments"] = [self._uploaded(item) for item in params["attachments"]]
+            if self._refs and isinstance(params.get("text"), str):
+                known = "|".join(map(re.escape, sorted(self._refs, key=len, reverse=True)))
+                # MUTATION: send the words as they came and the file's text never reaches the model.
+                params["text"] = re.sub(known, lambda ref: self._refs[ref[0]], params["text"])
         return params
 
     def _uploaded(self, item: Any) -> dict[str, Any]:
@@ -237,7 +250,11 @@ class DeviceGate:
         path = str(result.get("path") or "")
         name = Path(path).name
         self._staged[name] = path
-        return {**result, "path": name}
+        shown = {**result, "path": name}
+        if ref := str(result.get("ref_text") or ""):
+            shown["ref_text"] = ref.replace(str(result.get("ref_path")), name)
+            self._refs[shown["ref_text"]] = ref
+        return shown
 
     # -- the pairing --------------------------------------------------------
 

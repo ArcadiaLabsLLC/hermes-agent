@@ -61,10 +61,10 @@ def _attachment_credit(message) -> int:
 def _uploaded(frame) -> int:
     """The one file a chat link's upload carries (``serve_process.gateway_relay``)."""
 
-    bound = {"image.attach_bytes": _IMAGE_BYTES, "media.attach_bytes": _FILE_BYTES}.get(
+    bound = {"file.attach": _IMAGE_BYTES, "image.attach_bytes": _IMAGE_BYTES, "media.attach_bytes": _FILE_BYTES}.get(
         frame.get("method") if isinstance(frame, dict) and isinstance(frame.get("method"), str) else None, 0)
     params = frame.get("params") if bound else None
-    return min(bound, sum(_data_lengths([params], 1, "content_base64")) or sum(_data_lengths([params], 1, "data")))
+    return min(bound, max(sum(_data_lengths([params], 1, key)) for key in ("content_base64", "data", "data_url")))
 
 
 class AuthenticatedRequestReader(_LineReader):

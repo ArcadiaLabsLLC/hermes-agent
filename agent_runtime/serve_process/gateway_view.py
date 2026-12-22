@@ -55,11 +55,17 @@ _REPLY = frozenset({
     "admission_id", "archived", "attached", "authority_epoch", "branched_session_id", "bytes", "count", "deleted",
     "detached", "events", "execution_generation", "execution_state", "facts", "gap", "held", "info", "input_id",
     "last_sequence", "lent", "message_count", "messages", "messages_omitted", "mime", "model", "name", "next_cursor",
-    "operation", "outcome", "pending", "prompts", "queue_held", "reasoning", "replay_epoch", "replayed", "resumed",
+    "operation", "outcome", "pending", "prompts", "provider", "providers", "queue_held", "reasoning", "ref_text",
+    "replay_epoch", "replayed", "resumed",
     "revision", "running", "scope", "sequence", "session_id", "session_ids", "sessions", "snapshot_required", "status",
     "stored_session_id", "subscription_id", "target_session_id", "title", "todo_state", "voice_stopped",
     "available", "found", "reset", "rows", "subagent_id", "subagents", "text", "truncated",
     "client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id"})
+#: Of a model provider: never its endpoint, the name of its key, or the accounts signed in to it.
+_PROVIDER = frozenset({
+    "aliases", "capabilities", "featured_models", "free_tier", "free_tier_pending", "free_tier_row", "is_current",
+    "is_user_defined", "limit", "models", "name", "pricing", "pricing_pending", "slug", "total_models",
+    "unavailable_models", "usage_basis", "usage_basis_name", "usage_free_models", "usage_multipliers"})
 _REFUSED = frozenset({"execution_generation", "field", "fields", "reason", "retryable", "revision"})
 #: Never in an event, whatever carries it.
 _NEVER = frozenset({"api_content", "attachments", "attachments_v1", "cwd", "display_messages", "open_requests", "path",
@@ -94,7 +100,7 @@ def device_result(verb: str, result: Any) -> dict[str, Any]:
     if isinstance(shown.get("info"), Mapping):
         shown["info"] = _only(shown["info"], _INFO)
     for key, one in (("messages", _message), ("rows", _message), ("prompts", _prompt), ("events", device_event),
-                     ("subagents", _helper)):
+                     ("subagents", _helper), ("providers", _provider)):
         if isinstance(shown.get(key), list):
             # The replay's sequence stays the owner's: a client accepts a gap in ``seq``.
             shown[key] = [row for row in map(one, shown[key]) if row is not None]
@@ -149,6 +155,13 @@ def _prompt(row: Any) -> dict[str, Any] | None:
 
 def _helper(row: Any) -> dict[str, Any] | None:
     return _masked(_only(row, _HELPER)) if isinstance(row, Mapping) else None
+
+
+def _provider(row: Any) -> dict[str, Any] | None:
+    # MUTATION: show the row as it came
+    # and test_a_device_sends_a_file_picks_a_model_and_takes_a_message_back sees its endpoint.
+    usable = isinstance(row, Mapping) and row.get("authenticated") is not False
+    return _only(row, _PROVIDER) if usable else None
 
 
 def _tool(payload: Mapping[str, Any]) -> dict[str, Any]:
