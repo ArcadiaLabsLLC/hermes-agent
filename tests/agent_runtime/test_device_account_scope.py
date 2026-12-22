@@ -3,10 +3,15 @@
 Row ``RT-PKG-EVERY-CALL-THAT-NAMES-AN-ACCOUNT-IS-CHECKED-AGAINST-THE-ACCOUNT-THE-CALLER-PAIRED-WITH``: the
 rule is ``conversation_owner.checked_client_scope``; the serve dispatcher reads a device's bound scope off
 the device store (``serve_rpc.caller_scope.caller_client_scope``) and hands the checked scope down in
-``params``. A same-install caller acts as the scope it names, unchanged.
+``params``. A same-install caller acts as the scope it names, unchanged. Over its chat link to the session owner a
+device is held to the same account by ``DeviceGate`` (``test_device_chat_link``).
 """
 
 from __future__ import annotations
+
+import json
+from contextlib import closing
+from types import SimpleNamespace
 
 import pytest
 
@@ -14,18 +19,19 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.serve import ERR_CONFLICT, RpcContext
 from agent_runtime.serve import _METHODS, ensure_lazy_families
+from agent_runtime.upstream_doors import session_record_row
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
-from tests._downstream.state_db_scope import session_ids
-from tests.agent_runtime.test_chat_verbs_rpc import OTHER_SCOPE, OWNER_SCOPE, _scoped_chat, chat_db  # noqa: F401
+from tests.agent_runtime.chat_seed import chat_store, fixture, stored_chat
 from tests.agent_runtime.test_serve_gateway_lane import gateway_on  # noqa: F401
 
+OWNER_SCOPE, OTHER_SCOPE = "a" * 64, "b" * 64
+RULE_SET = "runtime.persona.chat.rule.set"
 CHAT_VERBS = (
-    "runtime.chat.message",
-    "runtime.chat.steer",
-    "runtime.persona.instance.open_chat",
-    "runtime.chat.clarify.dismiss",
-    "runtime.chat.turn.resolve",
-    "runtime.persona.chat.delete",
+    "runtime.persona.chat.get",
+    RULE_SET,
+    "runtime.chat.goal.set",
+    "runtime.operator.conversation.skills",
+    "runtime.media.get",
     "runtime.lens.seal",
 )
 
@@ -39,9 +45,22 @@ def _call(method: str, params: dict, context: RpcContext) -> dict:
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, context)
 
 
-def _delete(instance, context: RpcContext, **params) -> dict:
-    return _call("runtime.persona.chat.delete",
-                 {"session_id": instance.default_chat_session_id, "persona_instance_id": instance.id, **params}, context)
+def _change(chat: str, context: RpcContext, **params) -> dict:
+    return _call(RULE_SET, {"session_id": chat, "text": "Cite sources.", "expected_revision": 0, **params}, context)
+
+
+@pytest.fixture
+def chats(tmp_path, monkeypatch):
+    """``{account: its chat}``, and what each chat's standing rule says."""
+    fixture(tmp_path / "home", monkeypatch, "Amelia")
+    with closing(chat_store()) as db:
+        ids = {scope: stored_chat(db, f"persona_chat_personainst_builder_{scope[:12]}", "builder", client_scope=scope)
+               for scope in (OWNER_SCOPE, OTHER_SCOPE)}
+
+        def rule(chat):
+            return (json.loads(session_record_row(db, chat)["model_config"]).get("standing_rule") or {}).get("text")
+
+        yield SimpleNamespace(own=ids[OWNER_SCOPE], others=ids[OTHER_SCOPE], rule=rule)
 
 
 @pytest.mark.parametrize("method", CHAT_VERBS)
@@ -55,34 +74,30 @@ def test_a_device_naming_another_account_is_refused_before_the_verb_runs(monkeyp
     assert reached == []
 
 
-def test_a_device_naming_no_account_acts_as_its_bound_one(chat_db, monkeypatch):
-    """Kill-mutation: drop the dispatcher's ``_authenticated_request`` step -> the device deletes another
+def test_a_device_naming_no_account_acts_as_its_bound_one(chats, monkeypatch):
+    """Kill-mutation: drop the dispatcher's ``_authenticated_request`` step -> the device changes another
     account's chat as the unscoped operator, red."""
-    others = _scoped_chat(chat_db, OTHER_SCOPE)
-    error = _delete(others, _device(monkeypatch, OWNER_SCOPE))["error"]
-    assert error["data"]["reason"] == "conversation_owner_changed"
-    assert others.default_chat_session_id in session_ids(chat_db)
-    own = _scoped_chat(chat_db, OWNER_SCOPE)
-    assert _delete(own, _device(monkeypatch, OWNER_SCOPE))["result"]["deleted_session"] is True
+    device = _device(monkeypatch, OWNER_SCOPE)
+    assert _change(chats.others, device)["error"]["data"]["reason"] == "conversation_owner_changed"
+    assert chats.rule(chats.others) is None
+    assert "result" in _change(chats.own, device)
 
 
 @pytest.mark.parametrize("named", [{}, {"client_scope": OTHER_SCOPE}])
-def test_a_device_whose_pairing_bound_no_account_is_refused_every_call(chat_db, monkeypatch, named):
+def test_a_device_whose_pairing_bound_no_account_is_refused_every_call(chats, monkeypatch, named):
     """Owner 2026-12-12: "refused, safe security practice". Kill-mutation: return ``requested`` when
-    ``bound_scope is None`` in ``checked_client_scope`` -> the device deletes as the operator, red."""
-    others = _scoped_chat(chat_db, OTHER_SCOPE)
-    error = _delete(others, _device(monkeypatch, None), **named)["error"]
+    ``bound_scope is None`` in ``checked_client_scope`` -> the device writes as the operator, red."""
+    error = _change(chats.others, _device(monkeypatch, None), **named)["error"]
     assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "device_account_unbound"
-    assert others.default_chat_session_id in session_ids(chat_db)
+    assert chats.rule(chats.others) is None
 
 
-def test_a_same_install_caller_acts_as_the_account_it_names(chat_db):
+def test_a_same_install_caller_acts_as_the_account_it_names(chats):
     """Kill-mutation: hold every caller to the device rule (the dispatcher's ``CALLER_DEVICE`` test and
     ``caller_client_scope``'s non-device arm both dropped) -> refused ``device_account_unbound``, red."""
     console = RpcContext(caller=RpcCaller(kind=CALLER_LOCAL_CONSOLE, connection_key="c", transport="socket"))
-    others = _scoped_chat(chat_db, OTHER_SCOPE)
-    assert _delete(others, console, client_scope=OTHER_SCOPE)["result"]["deleted_session"] is True
-
+    assert _change(chats.others, console, client_scope=OWNER_SCOPE)["error"]["data"]["reason"] == "conversation_owner_changed"
+    assert "result" in _change(chats.others, console, client_scope=OTHER_SCOPE)
 
 
 def test_a_device_whose_pairing_bound_no_account_is_told_so_at_hello(gateway_on):

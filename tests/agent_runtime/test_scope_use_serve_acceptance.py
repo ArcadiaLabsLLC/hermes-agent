@@ -132,16 +132,13 @@ def test_a_paired_device_is_refused_and_the_pointer_does_not_move(
 
 def test_a_console_device_keeps_the_console_verbs_it_already_had(gateway_on, scope):
     """The refusal is scoped to the two names and did not narrow the paired
-    surface. Proven with the verb R11's sentence is actually about — a chat
-    turn — reaching its own guards rather than the authorization gate."""
+    surface: another console verb reaches its own guards rather than the
+    authorization gate."""
 
     credential = pair_device(name="phone-console")
 
     with running_serve() as handle:
         with device_client(handle, credential) as (connection, _):
-            reply = _rpc(connection, "runtime.chat.message", {})
+            reply = _rpc(connection, "runtime.persona.chat.rule.set", {})
 
-    # Whatever this answers, it must not be the SCOPE refusal: the gate let it
-    # through and a param/spawn guard judged it.
-    data = reply.get("error", {}).get("data", {})
-    assert data.get("reason") != REASON_SCOPE_DENIED
+    assert reply["error"]["data"]["reason"] == "invalid_params"

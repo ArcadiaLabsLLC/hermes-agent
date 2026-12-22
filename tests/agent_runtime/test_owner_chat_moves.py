@@ -3,6 +3,7 @@ does, and no agent goes on naming a deleted one. A real sessions-only gateway; t
 
 from __future__ import annotations
 
+import dataclasses
 import uuid
 
 import pytest
@@ -61,11 +62,15 @@ def test_a_chat_changed_on_the_session_owner_is_told_to_its_accounts_windows(per
         assert authority.turn("once more", session_id=sid).outcome == "completed"
         mine.wait_for(11)
         assert looked == [sid, sid]
-        store.patch_fields(chat["persona_instance_id"], default_chat_session_id=sid)
+        # MUTATION: clear only the agent the chat's id names and the other one goes on naming a chat that is gone.
+        named = [chat["persona_instance_id"], "personainst_drifted"]
+        store.write(dataclasses.replace(store.get(named[0]), id=named[1]))
+        for agent in named:
+            store.patch_fields(agent, default_chat_session_id=sid)
         authority.run(mutate("delete", {}))
         assert mine.wait_for(12)[-1] == (sid, "deleted")
         assert mine.moves()[2:5] == [(sid, "renamed"), (sid, "archived"), (sid, "unarchived")]
-        assert store.get(chat["persona_instance_id"]).default_chat_session_id is None
+        assert [store.get(agent).default_chat_session_id for agent in named] == [None, None]
         assert stranger.moves() == stranger.moves(created=True) == []
     finally:
         release_all("mine")

@@ -11,8 +11,7 @@ Gates and their killing mutations (each red recorded in the commit):
 * only a request whose LAST message is the nudge counts (a later turn's history holds it too) —
   killed by matching the nudge in any message (the history request records a row);
 * Anthropic's split usage merges input and output — killed by letting a 0 overwrite in ``_merge_usage``;
-* the turn record's totals take in the rows past ``api_calls`` — killed by dropping the
-  ``_fold_uncounted_calls`` call from ``turn_usage_block``.
+* the turn's totals take in every row — killed by summing the first call alone in ``usage_of_calls``.
 """
 
 from __future__ import annotations
@@ -94,16 +93,12 @@ def test_usage_reads_the_responses_and_anthropic_shapes():
     assert usage_from_body(b"") is None and usage_from_body(b'{"choices": []}') is None
 
 
-def test_the_turn_record_totals_take_in_the_calls_past_api_calls():
-    from agent_runtime.chat_turn import turn_usage_block
+def test_the_turn_totals_take_in_every_call_the_ledger_saw():
+    from agent_runtime.chat_turn.record.turn_usage import usage_of_calls
 
     row = {"call_index": 1, "prompt_tokens": 2_000, "input_tokens": 2_000, "output_tokens": 10,
            "cache_read_tokens": 0, "cache_write_tokens": 0, "reasoning_tokens": 0}
-    result = SimpleNamespace(provider="custom", model="m", api_calls=1, input_tokens=2_000, output_tokens=10,
-                             cache_read_tokens=0, cache_write_tokens=0, reasoning_tokens=0, total_tokens=2_010,
-                             usage_ledger=[row, {**row, "call_index": 2}, {**row, "call_index": 3}])
-    block = turn_usage_block(result)
-    assert (block["api_calls"], block["input_tokens"], block["output_tokens"], block["total_tokens"]) == (
-        3, 6_000, 30, 6_030)
-    result.usage_ledger = [row]
-    assert turn_usage_block(result)["api_calls"] == 1 and turn_usage_block(result)["total_tokens"] == 2_010
+    for calls in (1, 3):
+        usage = usage_of_calls([{**row, "call_index": n + 1} for n in range(calls)], provider="custom", model="m")
+        assert (usage["api_calls"], usage["input_tokens"], usage["output_tokens"], usage["total_tokens"]) == (
+            calls, calls * 2_000, calls * 10, calls * 2_010)

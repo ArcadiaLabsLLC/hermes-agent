@@ -14,7 +14,6 @@ from types import SimpleNamespace
 from agent_runtime.workspaces import DEFAULT_AGENTS_HAS_OWN_CONTENT, _default_file_receipts
 from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.prompt_observability.mission_chat import mission_chat_prompt_observability
-from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import context as turn_run
 
 PERSONA = SimpleNamespace(id="dev", hermes_profile="dev", display_name="Dev", role="dev")
 
@@ -61,6 +60,8 @@ def test_a_row_built_off_a_turn_says_none():
 
 def test_the_turn_hands_its_workspace_receipt_to_the_row(tmp_path, monkeypatch):
     """The join: the turn's built row carries the receipt its turn context composed."""
+
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import context as turn_run
 
     receipt = _assigned_receipt(tmp_path)
     monkeypatch.setattr(turn_run, "_turn_skill_resolver", lambda _registries, _make: None)

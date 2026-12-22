@@ -16,7 +16,6 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn import mission_chat_phase_hooks
 from agent_runtime.skills import resolution as sr
 from agent_runtime.skills import root_registry
 from agent_runtime.skills import scan
@@ -49,6 +48,7 @@ def test_a_turn_reads_the_cached_root_and_rewalks_it_after_request_sent(root):
     assert root_registry.skill_root_walks_this_thread() == 0
     assert fresh.pending_refreshes_for_tests() == [f"root:{scan.resolved_path(root)}"]
 
+    from agent_runtime.chat_turn import mission_chat_phase_hooks
     from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run  # noqa: F401 — the turn that makes the map wires it
 
     assert fresh.revalidate_served_roots in mission_chat_phase_hooks._HOOKS.request_sent_listeners
@@ -56,6 +56,8 @@ def test_a_turn_reads_the_cached_root_and_rewalks_it_after_request_sent(root):
     assert thread is not None and thread.name == fresh.REVALIDATE_THREAD_NAME
     thread.join(10)
     assert fresh.pending_refreshes_for_tests() == []
+
+
 def test_a_skill_added_since_the_last_walk_still_resolves_on_the_turn(root):
     _skill(root, "beta")
 
