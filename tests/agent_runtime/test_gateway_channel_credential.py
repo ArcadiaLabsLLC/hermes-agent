@@ -124,21 +124,21 @@ def test_the_connection_stamp_becomes_a_channel_caller():
 # ── the gate ─────────────────────────────────────────────────────────────────
 
 
+def _say(caller: RpcCaller, **named) -> dict:
+    return _call("runtime.channel.message", {"turn_request_id": "t-1", "channel_key": "telegram:42", "text": "hi", **named},
+                 caller)
+
+
 def test_a_chat_verb_for_an_unbound_instance_is_refused_channel_instance_not_bound(switch_on):
     """Killing mutation: drop the bound-instance check (``channel_target_refusal`` returns
     ``None``) → this call is admitted to the handler and the assertion reds."""
 
-    reply = _call("runtime.chat.message",
-                  {"turn_request_id": "t-1", "persona_id": "qa", "persona_instance_id": OTHER, "message": "hi"},
-                  _channel())
+    reply = _say(_channel(), persona_instance_id=OTHER)
     assert reply["error"]["data"]["reason"] == "channel_instance_not_bound", reply
 
 
 def test_a_session_owned_by_an_unbound_instance_is_refused_even_naming_a_bound_one(switch_on):
-    reply = _call("runtime.chat.steer",
-                  {"turn_request_id": "t-2", "persona_instance_id": BOUND,
-                   "session_id": f"persona_chat_{OTHER}_0123456789ab", "message": "hi"},
-                  _channel())
+    reply = _say(_channel(), persona_instance_id=BOUND, session_id=f"persona_chat_{OTHER}_0123456789ab")
     assert reply["error"]["data"]["reason"] == "channel_instance_not_bound", reply
 
 
@@ -151,10 +151,7 @@ def test_a_chat_verb_naming_no_instance_is_refused(switch_on):
 def test_a_chat_verb_for_the_bound_instance_is_admitted(switch_on):
     """Admitted past the gate: the refusal, if any, is the HANDLER's (no worker lane here)."""
 
-    reply = _call("runtime.chat.message",
-                  {"turn_request_id": "t-4", "persona_id": "qa", "persona_instance_id": BOUND,
-                   "session_id": f"persona_chat_{BOUND}_0123456789ab", "message": "hi"},
-                  _channel())
+    reply = _say(_channel(), persona_instance_id=BOUND, session_id=f"persona_chat_{BOUND}_0123456789ab")
     assert reply["error"]["data"]["reason"] not in {"channel_instance_not_bound", "scope_denied"}, reply
 
 
@@ -170,7 +167,5 @@ def test_every_non_chat_verb_is_refused_for_the_kind(switch_on, method):
 def test_a_plain_console_device_is_untouched_by_the_channel_rules(switch_on):
     device = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev_phone",
                        device_tier=TIER_CONSOLE, device_kind=DEVICE_KIND_DEVICE)
-    reply = _call("runtime.chat.message",
-                  {"turn_request_id": "t-5", "persona_id": "qa", "persona_instance_id": OTHER, "message": "hi"},
-                  device)
+    reply = _call("runtime.chat.goal.status", {"session_id": f"persona_chat_{OTHER}_0123456789ab"}, device)
     assert reply["error"]["data"]["reason"] not in {"channel_instance_not_bound", "scope_denied"}, reply

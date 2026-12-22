@@ -165,8 +165,8 @@ def test_a_connected_channel_is_stopped_at_its_next_call_once_the_switch_goes_of
                        device_tier=TIER_CONSOLE, device_kind=DEVICE_KIND_CHANNEL, bound_instances=(BOUND,))
     _record(switch, None)
     reply = serve_rpc.handle_request(
-        {"jsonrpc": "2.0", "id": "s-1", "method": "runtime.chat.message",
-         "params": {"turn_request_id": "t", "persona_id": "qa", "persona_instance_id": BOUND, "message": "hi"}},
+        {"jsonrpc": "2.0", "id": "s-1", "method": "runtime.channel.message",
+         "params": {"turn_request_id": "t", "channel_key": "telegram:42", "persona_instance_id": BOUND, "text": "hi"}},
         context=serve_rpc.RpcContext(caller=caller))
     assert reply["error"]["data"]["reason"] == "external_access_off", reply
 

@@ -74,7 +74,7 @@ def test_access_off_refuses_a_device_a_read_verb_and_a_console_verb(access_off):
 
 
 def test_access_off_refuses_every_registered_verb_but_the_lines_own(access_off):
-    """A verb registered tomorrow is refused too. Mutation: add ``runtime.chat.message`` to ``ACCESS_OFF_ANSWERS`` -> red."""
+    """A verb registered tomorrow is refused too. Mutation: add ``runtime.channel.message`` to ``ACCESS_OFF_ANSWERS`` -> red."""
     from agent_runtime.serve import authorize_call
 
     line = {"runtime.gateway.reverse.offer", "runtime.gateway.reverse.withdraw", "runtime.gateway.reverse.held",
@@ -113,7 +113,7 @@ def test_access_off_leaves_the_console_and_a_computer_answered(access_off):
 
 def test_access_off_refuses_a_channel_credential_its_chat_verb(access_off):
     """Mutation: exempt channels in ``_access_arm`` -> the bot's chat turn reaches the channel arm, red."""
-    reply = _call("runtime.chat.message", {"persona_instance_id": "inst-1", "message": "hi"}, caller=CHANNEL)
+    reply = _call("runtime.channel.message", {"channel_key": "telegram:42", "text": "hi"}, caller=CHANNEL)
     assert _reason(reply) == REASON_ACCESS_OFF, reply
 
 
