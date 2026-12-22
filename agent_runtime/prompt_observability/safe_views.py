@@ -6,6 +6,7 @@ boundary, and nothing here reads a store.
 
 from __future__ import annotations
 
+from agent_runtime.chat_media import shown_message
 from agent_runtime.upstream_doors import transcript_rows
 from persistence.conversation.messages import TranscriptRead
 
@@ -442,7 +443,7 @@ def _chat_history_context(*, session_db: Any | None, session_id: str | None) -> 
         if not isinstance(item, dict):
             continue
         role = safe_assignment_token(item.get("role")) or "message"
-        content = safe_assignment_text(item.get("content"), limit=SAFE_PREVIEW_LIMIT)
+        content = safe_assignment_text(shown_message(item).get("content"), limit=SAFE_PREVIEW_LIMIT)
         if not content:
             continue
         rows.append(

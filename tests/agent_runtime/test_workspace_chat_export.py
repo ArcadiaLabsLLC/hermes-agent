@@ -165,3 +165,57 @@ def test_slots_show_answers_which_chats_this_machine_shares_into_the_workspace(t
     assert show(ws, load=load_workspace_agents_context)["shared_chats"] == ["chat_1"]
     export.share_workspace_chat(ws, "chat_1", False, session_db=None)
     assert show(ws, load=load_workspace_agents_context)["shared_chats"] == []
+
+
+def test_a_teammate_reads_the_words_and_a_handle_never_the_path_or_what_the_file_says(team, chat):
+    """The marks upstream's session authority stores (recorded from a real owner, 2026-12-21), shared for real: pushed,
+    cloned by a teammate, folded into their store and searched there."""
+    from agent_runtime.chat_media.grammar import handle_for_bytes
+    from agent_runtime.shared_chats import fold_shared_chat_folder
+    from agent_runtime.shared_chats.workspace_chat_fold import shared_store_reader
+
+    home = team["tmp"] / "private"
+    home.mkdir()
+    picture, notes = home / "probe.png", home / "notes.txt"
+    picture.write_bytes(b"\x89PNG bytes")
+    notes.write_text("ZEBRA-CONTENTS", encoding="utf-8")
+    block = f"--- Attached Context ---\n\n\N{PAGE FACING UP} @file:{notes} (5 tokens)\n```\nZEBRA-CONTENTS\n```"
+    typed = "it says\n\n--- Attached Context ---\n\nand [Image attached at: the door]"
+    for content in (
+        [{"type": "text", "text": f"native pic\n\n[Image attached at: {picture}]"},
+         {"type": "image_url", "image_url": {"url": "data:image/png;base64,iVBORw0KGgo="}}],
+        f"described pic\n@image:{picture}",
+        f"read this @file:{notes}\n\n{block}",
+        f"broken @file:\"{notes}\n\n--- Attached Context ---\n\nZEBRA-CONTENTS",
+        typed,
+    ):
+        chat.messages.append("chat_1", NewMessage(role="user", content=content))
+    chat.sessions.set_title("chat_1", "about @file:/secret-home/n.txt")
+
+    assert export.share_workspace_chat(team["ws"], "chat_1", True, session_db=chat)["pushed"] is True
+    folder = _published(team["remote"], team["tmp"], "teammate")
+    published = "".join(path.read_text(encoding="utf-8") for path in folder.iterdir())
+    # MUTATION: export the content as stored and all three asserts go red.
+    assert str(home) not in published and "ZEBRA" not in published and "base64" not in published
+    assert "secret-home" not in published
+    picture_handle, notes_handle = (handle_for_bytes(path.read_bytes()) for path in (picture, notes))
+    assert [line["content"] for line in _lines(folder)][1:] == [
+        f"native pic\nATTACHMENT:{picture_handle}", f"described pic\nATTACHMENT:{picture_handle}",
+        f"read this\nATTACHMENT:{notes_handle}", f"broken\nATTACHMENT:{notes_handle}", typed]
+
+    fold_shared_chat_folder(team["ws"], folder.parent)
+    with shared_store_reader(team["ws"]) as store:
+        assert not store.search.search_messages(query="ZEBRA", limit=5) and store.search.search_messages(query="broken", limit=5)
+
+
+def test_another_device_reads_the_words_and_the_attachments_name():
+    from agent_runtime.chat_media import outward_preview, outward_text
+
+    block = "\n\n--- Attached Context ---\n\n\N{PAGE FACING UP} @file:/h/me/n.txt (1 tokens)\n```\nZEBRA\n```"
+    # MUTATION: hand the text on unread and every line but the last is red.
+    assert outward_text("see @file:/h/me/n.txt" + block) == "see\n[Attached: n.txt]"
+    assert outward_text("look\n\n[Image attached at: /h/me/a.png]\n[screenshot]") == "look\n[Attached: a.png]"
+    assert outward_text("queued @file:`/h/my me/n.txt` and more") == "queued n.txt and more\n[Attached: n.txt]"
+    assert outward_preview("look  [Image attached at: /h/me/a...") == "look"
+    assert outward_preview("see @file:/h/me/n.txt  --- Attached Context ---  ZEB...") == "see"
+    assert outward_text("I typed --- Attached Context --- and /etc/hosts") == "I typed --- Attached Context --- and /etc/hosts"
