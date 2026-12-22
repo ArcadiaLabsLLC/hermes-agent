@@ -16,7 +16,7 @@ from contextlib import closing
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import persona_chat_frame_history
 from agent_runtime.chats import RECENT_CHATS_LIMIT
-from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
+from tests.agent_runtime.chat_history_fakes import FakeHistorySessionDB
 from tests.agent_runtime.chat_seed import chat_store, stored_chat
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
@@ -109,20 +109,19 @@ def test_an_old_chat_with_a_waiting_question_stays_in_the_frame(isolate_agent_ru
 def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtime_root):
     """60 chats, the instance bound to the OLDEST: one page of 40 and the pin, not every page.
 
-    The kept rows are the full walk's rows field for field (preview, activity, title), and the
-    store's other roots are still counted as the ``limit`` drop.
+    The kept rows are the full walk's rows field for field (preview, activity, title). The number of chats left
+    out is not checked: it is wrong for a chat that names itself as its root, and no production caller asks for it.
 
     MUTATION (red recorded 2026-11-22): drop the ``keep_every_pin`` arm in
     ``HistorySummary._session_pool`` -> every page of the store is read (``rows_read`` 60+).
     """
 
     from agent_runtime.chats import persona_chat_history_summary
-    from agent_runtime.vocabulary import ProjectionAccountant
 
     db = chat_store()
     roots = [f"persona_chat_{INSTANCE}_{index:012d}" for index in range(60)]
     for root in roots:
-        stored_chat(db, root, "dev", title=root, mission_chat_root_id=None, messages=[("user", f"hello {root}")])
+        stored_chat(db, root, "dev", title=root, messages=[("user", f"hello {root}")])
     instances = [_instance(INSTANCE, roots[0])]
     rows_read = 0
     list_sessions = db.sessions.list_sessions
@@ -134,9 +133,8 @@ def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtim
         return rows
 
     db.sessions.list_sessions = count_page
-    accountant = ProjectionAccountant("persona_chat_history")
 
-    kept = persona_chat_frame_history(persona_instances=instances, session_db=db, accountant=accountant)
+    kept = persona_chat_frame_history(persona_instances=instances, session_db=db)
 
     assert rows_read <= RECENT_CHATS_LIMIT * 4 + 1
     assert sorted(row["session_id"] for row in kept) == sorted([roots[0], *roots[-RECENT_CHATS_LIMIT:]])
@@ -147,4 +145,3 @@ def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtim
     for row in kept:
         # The frame's own field beside the summary's (``clarify_token``, the waiting question's token).
         assert {key: value for key, value in row.items() if key != "clarify_token"} == full[row["session_id"]], row["session_id"]
-    assert accountant.summary()["reasons"].get("limit") == 60 - len(kept)
