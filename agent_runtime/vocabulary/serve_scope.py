@@ -30,7 +30,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from contextvars import ContextVar
 from typing import Any, TypeVar
 
@@ -46,9 +46,11 @@ logger = logging.getLogger(__name__)
 class ServeScope:
     """One serve's owner objects, made on first use and closed once, in reverse creation order."""
 
-    __slots__ = ("_closed", "_lock", "_owners", "name")
+    __slots__ = ("_closed", "_lock", "_owners", "around", "name")
 
-    def __init__(self, name: str = "") -> None:
+    def __init__(self, name: str = "", around: Callable[[], AbstractContextManager[Any]] = nullcontext) -> None:
+        #: Entered with the scope, everywhere it is bound (a phone's serve: whose secrets it reads).
+        self.around = around
         #: Who built it (a serve's boot id, ``"cli"``), for logs only.
         self.name = name
         self._lock = threading.Lock()
@@ -109,7 +111,8 @@ def serve_scope_bound(scope: ServeScope | None) -> Iterator[ServeScope | None]:
 
     token = _CURRENT.set(scope)
     try:
-        yield scope
+        with nullcontext() if scope is None else scope.around():
+            yield scope
     finally:
         _CURRENT.reset(token)
 

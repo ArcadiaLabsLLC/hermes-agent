@@ -172,7 +172,7 @@ class ServeSession(
         self.connection_holds: dict[str, ExitStack] = {}
         #: This serve's scope (``vocabulary.serve_scope``): its features' owner objects, made on first use, bound
         #: around this serve's run, each frame it answers and each piece of pool work, and closed when it stops.
-        self.scope = ServeScope("serve")
+        self.scope = ServeScope("serve", around=self.shell.around)
         self.dispatch = dispatch if dispatch is not None else self.argv_lane.dispatch
         self.liveness_pump_interval_seconds = liveness_pump_interval_seconds
         self.boot_timeline = boot_timeline
