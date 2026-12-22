@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextlib import ExitStack
+import logging
 from pathlib import Path
 from typing import Any, Callable
 
@@ -28,6 +29,8 @@ from agent_runtime.chat_turn import with_interruption_note
 from agent_runtime.chat_tools import turn_permission_scope
 
 __layer__ = "lanes"
+
+logger = logging.getLogger(__name__)
 
 
 def _instance_workspace_id(persona_instance_id: str | None) -> str | None:
@@ -262,6 +265,23 @@ def profile_agent(home: Path, instance_id: object, *, retired: bool = False) -> 
         return None
     own = agent_home(found[1].persona_id)
     return (found[1].persona_id, found[0]) if own is not None and own.resolve() == home.resolve() else None
+
+
+def let_go_of_chat(session_id: str) -> list[str]:
+    """No agent names the deleted chat as its current one any more; the ids of those that did. Never raises: the chat
+    is gone already."""
+
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents.identity.persona_assignments.vocabulary import CHAT_BINDING_CLEARED_REASON_DELETED
+
+    try:
+        store = PersonaInstanceStore()
+        # MUTATION: answer [] and test_a_chat_changed_on_the_session_owner's agent names a chat that is gone.
+        return [instance.id for instance in store.list_all() if store.clear_chat_session_binding(
+            instance, session_id=session_id, reason=CHAT_BINDING_CLEARED_REASON_DELETED) is not None]
+    except Exception:
+        logger.warning("an agent may still name the deleted chat %s", session_id, exc_info=True)
+        return []
 
 
 def profile_seats(home: Path) -> list[Any]:

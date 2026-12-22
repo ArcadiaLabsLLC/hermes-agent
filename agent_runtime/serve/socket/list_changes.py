@@ -177,6 +177,9 @@ _FOLLOWED_FOR = (LIST_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROV
 
 _FOLLOW_LOCK = threading.Lock()
 _follower: threading.Thread | None = None
+#: ``root -> (agent, account)`` of the chats whose turns the follower told, its thread's alone: finding a chat of the
+#: session owner opens store after store (0.1-0.4 s among 15 agents). A move of the chat forgets it.
+_holders: dict[str, tuple[str, str | None]] = {}
 
 
 def follow_chat_moves() -> None:
@@ -198,10 +201,12 @@ def follow_chat_moves() -> None:
 def _follow(offset: int) -> None:
     global _follower
     from agent_runtime.build_identity import BuildWatch
+    from agent_runtime.chats import CHAT_MOVED_EVENT
     from agent_runtime.store import EventLog, event_rotation
 
     stop = threading.Event()
     previous, activity = {}, OwnerActivity()
+    _holders.clear()
     build = BuildWatch.of_running_build()
     while True:
         # MUTATION: drop this publish and test_the_list_push_tells_a_moved_build_once reddens.
@@ -214,6 +219,10 @@ def _follow(offset: int) -> None:
                     publish_list_change(ListKind.FLOW, event.payload)
                 if (move := _chat_move(event)) is not None:
                     publish_chat_change(*move)
+                    _holders.pop(move[1], None)
+                elif event is not None and event.type == CHAT_MOVED_EVENT:
+                    # MUTATION: keep it and test_a_chat_changed_on_the_session_owner's moved chat names the agent it left.
+                    _holders.pop(event.payload["session_id"], None)
                 activity.hear(event)
             activity.settle()
         except Exception:  # health: allow BLE001 -- a bad line or a moved log must not end the push
@@ -250,8 +259,11 @@ def _chat_activity(session_id: str, change: Any, _persona_instance_id: str | Non
     if not session_id or not LIST_SUBSCRIPTIONS.has_subscribers():
         return
     # MUTATION: publish with no owner here and test_the_chat_list_says_running_and_waiting's other account hears it.
-    if (chat := listed_chat_owner(session_id)) is None:
+    here = threading.current_thread() is _follower
+    if (chat := (_holders.get(session_id) if here else None) or listed_chat_owner(session_id)) is None:
         return
+    if here:
+        _holders[session_id] = chat
     publish_chat_change(chat[0], session_id, str(change), chat[1])  # the chat's recorded holder, as the list names it
 
 

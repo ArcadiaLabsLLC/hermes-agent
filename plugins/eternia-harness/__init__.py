@@ -673,6 +673,9 @@ def _register_chat_owner_rpcs(ctx) -> None:
         ("adopt", adopt_legacy_chats_rpc), ("waited", waited_messages_rpc), ("waited_shown", waited_shown_rpc),
     ):
         ctx.register_rpc(f"chat_owner.{verb}", handler)
+    from agent_runtime.plugin_doors.harness import let_go_of_chat, tell_chat_moves
+
+    tell_chat_moves(let_go_of_chat)  # a chat renamed, archived or deleted here is told to every window
     import sys
 
     if "gateway.run_turn_hygiene" in sys.modules:  # only the session owner has connections

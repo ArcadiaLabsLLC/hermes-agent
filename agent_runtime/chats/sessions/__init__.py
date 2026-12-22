@@ -93,6 +93,7 @@ Who may read a chat:
 - ``switch_backup.py``: the backup of the namespace's chats made once before the first of those moves.
 - ``chat_record.py``: finds a saved chat by its id in whichever store holds it, and says which agent and account it
   belongs to: the one reader of every kept chat verb.
+- ``owner_chat_moves.py``: tells a chat renamed, archived or deleted on the session owner, as the serve's verbs do.
 - ``settled_input_text.py``: masks the secrets in a message the session owner keeps, once its turn is over.
 - ``owner_events.py``: tells the event log, from inside the session owner, when a chat's turn starts and ends and when
   its question or approval opens and settles.
