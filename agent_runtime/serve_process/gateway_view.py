@@ -196,7 +196,7 @@ def _provider(row: Any) -> dict[str, Any] | None:
 
 def _tool(payload: Mapping[str, Any]) -> dict[str, Any]:
     shown = _only(payload, _TOOL)
-    if payload.get("error"):
+    if payload.get("error") and not _changes_files(payload.get("name")):
         shown["error"] = operator_line(str(payload["error"]), limit=OPERATOR_TARGET_MAX)
     if "args" in payload or "args_text" in payload:
         shown["args"] = _arguments(payload.get("args") or payload.get("args_text"))
@@ -323,9 +323,19 @@ def _decoded(raw: Any) -> Any:
     return raw
 
 
+def _changes_files(name: Any) -> bool:
+    from agent_runtime.chat_turn import FILE_TOOL_OPS
+
+    return str(name) in FILE_TOOL_OPS
+
+
 def _output(name: Any, raw: Any) -> str:
     from agent_runtime.chat_turn import safe_operator_output, safe_operator_result
 
+    if _changes_files(name):
+        # As this serve shows it: the changed files (:func:`_call_end`), never the diff or the paths on this computer.
+        # MUTATION: show it and test_a_device_is_shown_how_a_call_ended_and_opens_its_diff reads where the file lies.
+        return ""
     value = _decoded(raw)
     return safe_operator_output(name if isinstance(name, str) else None, value) or safe_operator_result(value) or ""
 
