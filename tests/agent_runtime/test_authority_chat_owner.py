@@ -76,6 +76,53 @@ def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_tur
         assert [chat_in(db, chat).unstamped for chat in (mine, unowned, terminal, unstamped)] == [False, False, False, True]
 
 
+@pytest.mark.timeout(180)  # a real gateway start and two turns
+def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(persona_turns, seat):  # noqa: F811
+    """This computer's Eternia, signed in as one account, on a chat of another; one that names none is the operator."""
+    authority, _model, _persona = persona_turns
+    acts = "plugin.eternia-harness.chat_owner.acting"
+
+    async def made():
+        rpc, _ = await authority.client()
+        chats = [(await rpc("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"] for _ in range(3)]
+        for chat, account in zip(chats, (MINE, OTHER)):
+            await rpc(STAMP, session_id=chat, persona_instance_id=seat, client_scope=account)
+        return chats
+
+    theirs, own, just_made = authority.run(made())
+    authority.turn("hello", session_id=theirs)
+
+    async def after():
+        rpc, _ = await authority.client()
+
+        def change(operation, **payload):
+            return "session.mutate", {"operation": operation, "payload": payload, "request_id": uuid.uuid4().hex,
+                                      "expected_revision": 0, "expected_generation": 0}
+
+        await rpc(acts, refused=True)  # the account left out is an error, not "signed out"
+        assert await rpc(acts, client_scope=OTHER) == {"client_scope": OTHER}
+        for verb, params in (
+                ("session.resume", {}), ("prompt.submit", {"text": "x", "submission_id": "s1"}),
+                change("rename", title="x"), change("archive", archived=True), change("delete"),
+                change("rewind", target_message_id=1),
+                ("approval.respond", {"prompt_id": "p", "choice": "deny", "execution_generation": 1}),
+                ("clarify.respond", {"prompt_id": "p", "answer": "x", "execution_generation": 1})):
+            error = await rpc(verb, refused=True, session_id=theirs, **params)
+            assert error["data"]["reason"] == "conversation_owner_changed", verb
+        missing = await rpc("session.resume", refused=True, session_id="gone")
+        assert missing["data"]["reason"] != "conversation_owner_changed"  # the owner's own answer
+        for chat in (own, just_made):
+            await rpc("session.resume", session_id=chat)
+        await rpc(STAMP, session_id=just_made, persona_instance_id=seat, client_scope=OTHER)
+        for account in ({"client_scope": None}, None):
+            operator, _ = await authority.client()
+            if account is not None:
+                await operator(acts, **account)
+            await operator("session.resume", session_id=theirs)
+
+    authority.run(after())
+
+
 @pytest.mark.timeout(180)
 @pytest.mark.parametrize("persona_turns", ["compression:\n  in_place: false\n"], indirect=True)
 def test_a_continuation_stays_its_accounts(persona_turns, seat):  # noqa: F811
