@@ -77,14 +77,14 @@ def _tell(event_type: str, session_id: str, turn_id: str | None, **facts: Any) -
         from hermes_time import now
         from persistence_assembly import open_persistence_reader
 
-        from agent_runtime.chats.sessions.chat_record import _config, chat_in
+        from agent_runtime.chats.sessions.chat_record import row_metadata, chat_in
         from agent_runtime.store import EventLog
         from agent_runtime.vocabulary import Event
 
         with open_persistence_reader(get_hermes_home()) as db:
             chat = chat_in(db, session_id)
         if chat is not None:
-            root, agent, persona = chat.root["id"], chat.instance_id or "", _config(chat.root).get("persona_id")
+            root, agent, persona = chat.root["id"], chat.instance_id or "", row_metadata(chat.root).get("persona_id")
         payload = {"persona_instance_id": agent, "root_chat_session_id": root, **facts, FROM_OWNER: True}
         if turn_id is not None:
             payload.update(turn_id=str(turn_id), active_session_id=session_id)

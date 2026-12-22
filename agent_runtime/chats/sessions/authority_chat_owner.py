@@ -12,11 +12,11 @@ its own.
 
 from __future__ import annotations
 
-import json
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.chats.sessions.chat_record import row_metadata
 from agent_runtime.chats.sessions.conversation_owner import (
     UNSTAMPED, ConversationOwnerError, client_scope as account_digest, owner_admits, require_session_owner,
     session_client_scope)
@@ -60,7 +60,7 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
         held = {key: config.get(key) for key in STAMP_KEYS}
         if held == stamp:
             return {"session_id": session_id, **stamp}
-        settled = _metadata(row)
+        settled = row_metadata(row)
         branch = bool(config.get("_branched_from")) and {key: settled.get(key) for key in STAMP_KEYS} == stamp
         # Using an untagged chat never tags it (``require_session_owner``): only a new one is stamped.
         # MUTATION: drop this and test_authority_chat_owner's used chat is taken by whoever stamps it.
@@ -128,7 +128,7 @@ def readable_profile_chats(home: Path, session_ids: Iterable[str], *, client_sco
 def _account_chat_listed(row: dict[str, Any] | None, scope: str | None) -> bool:
     if row is None:
         return False
-    source, config = row.get("source"), _metadata(row)
+    source, config = row.get("source"), row_metadata(row)
     # MUTATION: answer True for any source and test_a_new_chat_is_stamped_once's terminal chat is listed.
     if source != PERSONA_CHAT_SESSION_SOURCE and (source in _HELPER_SOURCES or not config.get("persona_instance_id")):
         return False
@@ -138,17 +138,6 @@ def _account_chat_listed(row: dict[str, Any] | None, scope: str | None) -> bool:
         return owner is None if scope is None else owner_admits(owner, scope)
     except ConversationOwnerError:
         return False
-
-
-def _metadata(row: dict[str, Any]) -> dict[str, Any]:
-    """The row's metadata with what the owner check settled into it; empty when it does not read."""
-
-    config = row.get("model_config") or {}
-    try:
-        config = json.loads(config) if isinstance(config, str) else config
-    except ValueError:
-        return {}
-    return config if isinstance(config, dict) else {}
 
 
 def account_reaches_helper(home: Path, helper: str, *, client_scope: str | None) -> bool:
@@ -177,7 +166,7 @@ def _parent_chat(db: Any, session_id: str) -> dict[str, Any] | None:
     ``session_id`` is no helper's or a parent is gone."""
 
     row, seen = owner_row(db, session_id), {session_id}
-    while row is not None and (parent := _metadata(row).get("_delegate_from")):
+    while row is not None and (parent := row_metadata(row).get("_delegate_from")):
         if parent in seen:
             return None
         seen.add(parent)

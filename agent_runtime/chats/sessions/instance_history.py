@@ -134,7 +134,7 @@ def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> di
             chat.require_owner(client_scope)
             if not chat.is_root or chat.instance_id is None:
                 return None
-            row, = _projected([(db, dict(chat.row))], _roster(), None, asker=client_scope)
+            row, = _projected([(db, dict(chat.row))], _live_instances(), None, asker=client_scope)
     # MUTATION: skip ``require_owner`` and test_a_chat_is_found_by_its_id_alone's other-account read answers its row.
     except ConversationOwnerError:
         return None
@@ -156,7 +156,7 @@ def _account_page(install_id, *, asker, limit, persona_id=None, **page):
         # The chat head's store is every account's older chats: a page without it would read as complete.
         if stores and stores[-1][1] is None:
             raise InstanceHistoryRefused("session_db_unavailable")
-        instances = _roster()
+        instances = _live_instances()
         persona = None if persona_id is None else (persona_id, sorted(
             instance.id for instance in instances.values() if instance.persona_id == persona_id))
         # Every store paged with the same keyset, merged by that key.
@@ -165,7 +165,7 @@ def _account_page(install_id, *, asker, limit, persona_id=None, **page):
         return raw, _projected(raw[:limit], instances, install_id, asker=asker)
 
 
-def _roster():
+def _live_instances():
     scan = PersonaInstanceStore().scan_all()
     if scan.unreadable:
         raise InstanceHistoryRefused("instance_roster_unreadable")

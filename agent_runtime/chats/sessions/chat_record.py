@@ -38,6 +38,7 @@ __all__ = [
     "open_chat_stores",
     "open_chat_writer",
     "recorded_chat_holder",
+    "row_metadata",
 ]
 
 
@@ -71,7 +72,9 @@ class ChatRecord:
         return recorded_client_scope(self.root)
 
 
-def _config(row: Mapping[str, Any]) -> dict[str, Any]:
+def row_metadata(row: Mapping[str, Any]) -> dict[str, Any]:
+    """The row's metadata, with what the owner check settled into it; empty when it does not read."""
+
     raw = row.get("model_config") or {}
     try:
         config = json.loads(raw) if isinstance(raw, str) else raw
@@ -83,7 +86,7 @@ def _config(row: Mapping[str, Any]) -> dict[str, Any]:
 def chat_holder(row: Mapping[str, Any]) -> str | None:
     """The instance id of the agent whose chat this row is, ``None`` for a row that is no agent's chat."""
 
-    session_id, config = str(row.get("id") or ""), _config(row)
+    session_id, config = str(row.get("id") or ""), row_metadata(row)
     if safe_assignment_token(row.get("source")) == PERSONA_CHAT_SESSION_SOURCE:
         holder = recorded_chat_holder(session_id, config)
     else:
@@ -125,7 +128,7 @@ def agent_chat_sql(alias: str = "sessions", *, continuations: bool = False) -> s
             f"AND COALESCE({alias}.end_reason,'')<>'{END_REASON_ADOPTED}')")
 
 
-def _chat_scopes() -> list[ChatSessionScope]:
+def _profile_store_scopes() -> list[ChatSessionScope]:
     """Every profile's chat store that exists, the chat head's last."""
 
     from hermes_cli.profiles import get_profile_dir, list_profile_names
@@ -142,7 +145,7 @@ def open_chat_stores() -> Iterator[list[tuple[ChatSessionScope, Any | None]]]:
 
     with ExitStack() as readers:
         yield [(scope, readers.enter_context(chat_session_db.chat_session_db_read_scope(scope)))
-               for scope in _chat_scopes()]
+               for scope in _profile_store_scopes()]
 
 
 def chat_in(db: Any, session_id: str, scope: ChatSessionScope | None = None) -> ChatRecord | None:
@@ -162,7 +165,7 @@ def open_chat(session_id: str) -> Iterator[tuple[ChatRecord, Any]]:
     Checks no account: the caller asks :meth:`ChatRecord.require_owner`."""
 
     unread = False
-    for scope in _chat_scopes():
+    for scope in _profile_store_scopes():
         with chat_session_db.chat_session_db_read_scope(scope) as db:
             unread = unread or db is None
             if db is not None and (chat := chat_in(db, session_id, scope)) is not None:
