@@ -16,7 +16,8 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.chats.sessions.chat_record import row_metadata
+from agent_runtime.chats.sessions.chat_list_moves import announce_chat_list_move, recorded_chat
+from agent_runtime.chats.sessions.chat_record import chat_in, row_metadata
 from agent_runtime.chats.sessions.conversation_owner import (
     UNSTAMPED, ConversationOwnerError, client_scope as account_digest, owner_admits, require_session_owner,
     session_client_scope)
@@ -76,6 +77,11 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
             raise ConversationOwnerError("conversation_owner_changed")
         db.sessions.patch_model_config(session_id, {key: value for key, value in {**stamp, **origin}.items() if value})
         _title_chat(db, row, params.get("title"))
+        chat = recorded_chat(chat_in(db, session_id))
+    if chat is not None:
+        # MUTATION: tell nobody and another window lists a new chat only when somebody writes in it.
+        announce_chat_list_move(session_id=str(session_id), persona_instance_id=instance_id, persona_id=persona_id,
+                                change_kind="created", client_scope=chat[2])
     return {"session_id": session_id, **stamp}
 
 

@@ -48,6 +48,10 @@ CONTROLS = {
         "tests/agent_runtime/test_unattended_approvals_on_the_owner.py"
         "::test_pushes_and_merges_are_an_answer_of_their_own"
     ),
+    "agent_runtime/chats/sessions/owner_chat_moves.py::session_mutations.write_mutation": (
+        "tests/agent_runtime/test_owner_chat_moves.py"
+        "::test_a_chat_changed_on_the_session_owner_is_told_to_its_accounts_windows"
+    ),
     "agent_runtime/chats/sessions/settled_input_text.py::session_ingress_media.release_admission_media": (
         "tests/agent_runtime/test_settled_input_text.py"
         "::test_a_typed_key_does_not_outlive_its_turn"

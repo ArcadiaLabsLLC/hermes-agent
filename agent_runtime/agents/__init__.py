@@ -288,6 +288,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_shipped_profile_path": "agent_runtime.agents.create.bundled_agents.realm",
     "lent_to": "agent_runtime.agents.subagents.skill_lends",
     "LIVE_OPERATIONS": "agent_runtime.agents.subagents.model",
+    "let_go_of_chat": "agent_runtime.agents.identity.persona_runtime",
     "load_chat_moves": "agent_runtime.agents.identity.persona_assignments.chat_moves",
     "LOCK_FILENAME": "agent_runtime.agents.characters.charsheet.draft_lock",
     "MANIFEST_FILENAME": "agent_runtime.agents.characters.charsheet.draft.layout",

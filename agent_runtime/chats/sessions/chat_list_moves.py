@@ -27,7 +27,7 @@ from typing import Any
 __layer__ = "stores"
 
 __all__ = ["CHAT_LIST_MOVES", "announce_chat_deleted", "announce_chat_list_move", "announce_saved_chat_move",
-           "announce_stored_chat_renamed", "listed_chat_owner", "stored_chat_delete_notice"]
+           "announce_stored_chat_renamed", "listed_chat_owner", "recorded_chat", "stored_chat_delete_notice"]
 
 #: ``persona_chat.metadata_updated``'s ``change_kind`` -> the ``change`` word the chats list push says.
 #: ``created`` is the mint; ``auto_title_updated`` is the turn's automatic title (``chat_turn_commit.settle``); the
@@ -98,20 +98,42 @@ def _listed_chat(session_db: Any, session_id: str) -> tuple[str, str | None, str
     return instance_id, persona_id if isinstance(persona_id, str) else None, owner
 
 
+def recorded_chat(chat: Any) -> tuple[str, str | None, str | None] | None:
+    """:func:`_listed_chat` of an opened chat (``chat_record.ChatRecord``), whichever engine made it."""
+
+    from agent_runtime.chats.sessions.chat_record import row_metadata
+    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, session_client_scope
+
+    if chat is None or not chat.instance_id:
+        return None
+    try:
+        owner = session_client_scope(chat.root)
+    except ConversationOwnerError:
+        return None
+    return chat.instance_id, row_metadata(chat.root).get("persona_id"), owner
+
+
 def listed_chat_owner(session_id: str) -> tuple[str, str | None] | None:
     """``(persona_instance_id, owner)`` of a saved session that is a listed agent chat whose owner reads
     (``None`` for an untagged chat), read off the store the chat lives in (its agent's own profile store for a
     placed agent, the conversation scope its writers and the chat list open), opened READ; else ``None`` (not a
-    listed chat, an owner that does not read, or no store)."""
+    listed chat, an owner that does not read, or no store). A chat made on the session owner names no agent in its
+    id, so every profile's store is asked for it."""
 
     from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
+    from agent_runtime.chats.sessions.chat_record import ChatNotFound, open_chat
     from agent_runtime.chats.sessions.chat_session_db import chat_session_db_read_scope
 
     scope = resolve_conversation_chat_scope(session_id=session_id)
     with chat_session_db_read_scope(scope) as opened:
-        if opened is None:
+        chat = None if opened is None else _listed_chat(opened, session_id)
+    if chat is None:
+        try:
+            # MUTATION: look only where the id says and no turn of a chat made on the session owner is ever told.
+            with open_chat(session_id) as (record, _):
+                chat = recorded_chat(record)
+        except ChatNotFound:
             return None
-        chat = _listed_chat(opened, session_id)
     return None if chat is None else (chat[0], chat[2])
 
 
