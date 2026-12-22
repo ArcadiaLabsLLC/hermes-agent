@@ -75,7 +75,7 @@ Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 1
 - Waits on: agents, chat-tools, chat-turn, chats, install-roots, running-work, runtime-config, skills, store, upstream-doors, vocabulary.
 - Waited on by: chat-undo, chat-verbs, harness-cli, rpc-methods, serve, serve-process, work.
 - Uses (links): chats (74), chat-turn (21), vocabulary (15), install-roots (10), agents (5), chat-tools (4), running-work (3), skills (3), runtime-config (2), store (2), upstream-doors (1).
-- Used by (links): rpc-methods (15), chat-verbs (5), harness-cli (4), serve (2), chat-undo (1), serve-process (1), work (1).
+- Used by (links): rpc-methods (15), chat-verbs (5), harness-cli (4), chat-undo (2), serve (2), serve-process (1), work (1).
 
 ### Upward edges it owns
 
