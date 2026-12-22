@@ -3,14 +3,14 @@
 The JSON-RPC codes this service answers in (re-spelled from ``serve_rpc``,
 fenced by test), the ``data.phase`` words, the persona reasons, the
 reservation-fault stamps, the three exceptions, the outcome shapes and
-their one constructor, and the skills-refusal renderer. A vocabulary +
+and their one constructor. A vocabulary +
 errors module, exempt from the 100-line floor by kind.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Any
 
 from agent_runtime.vocabulary import Refusal
 
@@ -142,18 +142,6 @@ ERR_CONFLICT = 4090
 # third false claim in a payload this lane is here to make honest.
 PHASE_INSTANCE = "instance"
 PHASE_PLACEMENT = "placement"
-#: The THIRD phase, added by plan S4. It is the one phase whose refusals leave
-#: durable state behind ON PURPOSE (D4): the agent is placed, messageable and
-#: correct, and only its skill assignment is missing. Every arm below therefore
-#: stamps ``rolled_back: false`` — not as a hedge, but as the literal truth,
-#: with ``next_expected`` naming the same-key retry that resumes it.
-PHASE_SKILLS = "skills"
-#: The three ``data.phase`` words as one closed vocabulary, beside
-#: :func:`refused`, their one writer. NOT an Enum: ``instance`` / ``placement``
-#: / ``skills`` are generic words, and the fence is the launcher's decoder
-#: (``MissionAgentCreateFault.phase``), not a fork type (layout sheet §2).
-PHASES: Final[tuple[str, ...]] = (PHASE_INSTANCE, PHASE_PLACEMENT, PHASE_SKILLS)
-
 # ── ``data.rolled_back`` for the reservation faults, one code at a time ───────
 #
 # :class:`AgentCreateReservationError` is raised by ``reserve_agent_create``
@@ -223,61 +211,4 @@ class AgentCreateOutcome:
 def refused(code: int, message: Any, data: dict[str, Any]) -> AgentCreateOutcome:
     return AgentCreateOutcome(
         refusal=AgentCreateRefusal(code=code, message=str(message), data=data)
-    )
-
-
-# ── the skills phase (plan S4 / D5) ──────────────────────────────────────────
-
-
-class AgentCreateSkillsRefused(Exception):
-    """A skills-phase refusal, raised where it is decided and rendered once.
-
-    Carries only the arm-specific block; the fields every skills refusal shares
-    — ``phase``, ``rolled_back``, ``persona_instance_id``, ``next_expected`` —
-    are stamped at the ONE rendering site in :func:`perform_agent_create`, so a
-    new arm cannot ship without them.
-    """
-
-    def __init__(self, code: int, message: str, data: dict[str, Any]):
-        super().__init__(message)
-        self.code = code
-        self.data = dict(data)
-
-
-#: What every skills refusal tells the operator to do. It names the SAME key on
-#: purpose: the reservation is at ``placed``, so a same-key retry re-enters at
-#: the skills phase alone and neither re-mints the roster row nor re-writes the
-#: actor. A NEW key would mint a SECOND agent beside the one already standing.
-_SKILLS_RETRY_SENTENCE = (
-    "the agent is placed and was kept; fix the named skill and retry with the "
-    "SAME idempotency_key to resume the skills phase alone"
-)
-
-
-def _skills_refusal(
-    exc: AgentCreateSkillsRefused, *, instance_id: str
-) -> AgentCreateOutcome:
-    """The ONE rendering site for a skills-phase refusal.
-
-    ``persona_instance_id`` is carried because an operator whose skill id was
-    wrong needs the id of the agent that IS standing — to message it, to retire
-    it, or to name it in the retry. **Cross-repo note for S7:** the launcher
-    reads that key off any refusal with ``rolled_back != true`` and publishes it
-    as ``orphanInstanceId`` (``mission_agent_create_rpc.dart``). A skills-phase
-    instance is NOT an orphan — it is a correctly placed agent — so S7 must
-    branch on ``phase == "skills"`` there. No live gesture reaches this today
-    (the launcher sends no ``skills``), which is why the useful field wins over
-    a decoder that is being changed in the same plan.
-    """
-
-    return refused(
-        exc.code,
-        exc,
-        {
-            **exc.data,
-            "phase": PHASE_SKILLS,
-            "rolled_back": False,
-            "persona_instance_id": instance_id,
-            "next_expected": _SKILLS_RETRY_SENTENCE,
-        },
     )

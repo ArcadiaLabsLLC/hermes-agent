@@ -16,11 +16,6 @@
    "unit": "agent_runtime/agent_views/summary.py|persona_instance_summary"
   },
   {
-   "depth": 0,
-   "lines": 112,
-   "unit": "agent_runtime/agents/create/agent_create/perform.py|perform_agent_create"
-  },
-  {
    "depth": 1,
    "lines": 109,
    "unit": "agent_runtime/agents/create/agent_retire.py|_already_retired_ack"
@@ -92,7 +87,7 @@
   },
   {
    "depth": 2,
-   "lines": 134,
+   "lines": 129,
    "unit": "agent_runtime/office/actor_writes.py|upsert_actor_outcome"
   },
   {

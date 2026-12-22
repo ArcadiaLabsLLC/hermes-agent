@@ -308,7 +308,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PullDecision": "agent_runtime.vocabulary.sync_merge",
     "read_json": "agent_runtime.vocabulary.serde",
     "read_json_dict": "agent_runtime.vocabulary.serde",
-    "read_versioned_receipt": "agent_runtime.vocabulary.serde",
     "Realm": "agent_runtime.vocabulary.place_records",
     "REASON_ARCHIVE_VS_EDIT": "agent_runtime.vocabulary.sync_merge",
     "REASON_ARCHIVED_LOCAL": "agent_runtime.vocabulary.sync_merge",

@@ -115,7 +115,7 @@ def _runtime_agent_create(
     Supply persona_id, display_name and either request_id with install_id or
     idempotency_key. A workspace creates one seat, chat root and map actor.
     Without a workspace the result is a template only, with no seat or chat.
-    Placement, position and skill overrides require a workspace.
+    Placement and position require a workspace.
 
     The new agent's name is its maker's: no (or a blank) ``display_name`` is
     refused -32602 ``{reason: agent_name_required, rolled_back: true}``, and a
@@ -129,25 +129,13 @@ def _runtime_agent_create(
     by ``tests/fixtures/office_layout/cases.json`` (plan D2). Present, it is
     taken verbatim, exactly as before.
 
-    ``skills`` ABSENT leaves the new instance inheriting its persona's skills; a
-    list assigns ``skill_overrides`` at the instance tier after the placement,
-    installing and hash-verifying every canonical id first (plan D5). It rides
-    the RPC params rather than a CLI-only flag precisely so a remote connector,
-    which can never run the install's CLI, gets the whole verb over ``call``.
-    Two refusals are its own — ``skill_unresolved`` (-32602, with ``data.skill``
-    and ``data.status``) and ``skill_install_diverged`` (-32000, with both
-    hashes) — and both carry ``phase: "skills"`` with ``rolled_back: false``:
-    the agent is PLACED and kept, and the same ``idempotency_key`` resumes the
-    phase.
-
     Result::
 
         {persona_instance_id, persona_id, placement_id, display_name,
          default_chat_session_id, actor_key, revision, workspace_id,
          position: [x, y], actor: {...},
-         skills: {assigned: [...], installed: [{skill, changed, installed_hash}]},
          actor_fresh: bool,
-         phases: {instance_ms, placement_ms, skills_ms, total_ms},
+         phases: {instance_ms, placement_ms, total_ms},
          idempotent_replay}
 
     On an ``idempotent_replay`` the ``actor``/``revision``/``position`` are
@@ -171,7 +159,7 @@ def _runtime_agent_create(
 
     UC-H1 — this is a TRANSLATION SHIM and nothing else
     ---------------------------------------------------
-    The sequence (reserve → mint → place → compensate/resume) lives in
+    The sequence (ask → agent → chat → desk) lives in
     ``agent_create.perform_agent_create``, which runs with no serve in the
     picture (the argv ``harness agent create`` was deleted 2026-10-02). Everything
     below is JSON-RPC envelope work: the reply dict and every ``data.reason``

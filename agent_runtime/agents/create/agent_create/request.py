@@ -1,6 +1,6 @@
 """What is being asked, and is it well-formed: ``AgentCreateRequest`` and the
 one validation walk ``normalize_agent_create`` — syntax, then the roster, then
-the position, then the skills, in that order — each step a named function.
+the position, in that order — each step a named function.
 
 The roster check is ``roster``'s, the default name ``display_name``'s and the
 placement id ``placement_id``'s; this module only reads the wire's shape and
@@ -21,14 +21,14 @@ from agent_runtime.agents.create.agent_create.placement_id import _placement_id
 __layer__ = "stores"
 
 AGENT_CREATE_METHOD_PARAMS = (
-    "persona_id", "workspace_id", "position", "skills", "idempotency_key",
+    "persona_id", "workspace_id", "position", "idempotency_key",
     "placement_id", "display_name", "realm_id", "folder", "correlation_id",
     "client_scope", "source_instance_id", "request_id", "install_id",
 )
 
 #: The seat's params: an unseated create (no ``workspace_id``) sending one is
 #: refused ``workspace_id_required`` rather than silently making no seat.
-UNSEATED_REFUSED_PARAMS = ("position", "placement_id", "skills", "realm_id", "folder")
+UNSEATED_REFUSED_PARAMS = ("position", "placement_id", "realm_id", "folder")
 
 #: ``runtime.agent.place``'s params: create's, less ``source_instance_id`` — a
 #: seat starts from its agent, never from another seat.
@@ -49,12 +49,6 @@ class AgentCreateRequest:
     #: runs INSIDE ``office_lock``, so the actor set it reads IS the set the
     #: write lands beside rather than the closest this lane could get to it.
     position: tuple[float, float] | None
-    #: ``None`` means the client sent no ``skills`` key at all, and the new
-    #: instance's ``skill_overrides`` stays ``None`` (inherit the persona's,
-    #: live). A LIST — including an empty one — is an explicit assignment, and
-    #: ``[]`` therefore means "override with nothing", which is a different
-    #: agent from one that inherits. See :func:`_skills` (D5).
-    skills: tuple[str, ...] | None
     idempotency_key: str
     placement_id: str
     display_name: str | None
@@ -67,11 +61,10 @@ class AgentCreateRequest:
     install_id: str = ""
     request_id: str | None = None
     session_id: str | None = None
-    reservation_owner: str | None = None
 
     @property
     def seated(self) -> bool:
-        """``False`` for an unseated create: no workspace, so no placement and no skills phase."""
+        """``False`` for an unseated create: no workspace, so no placement."""
 
         return bool(self.workspace_id)
 
@@ -125,62 +118,6 @@ def _position(value: Any) -> tuple[float, float] | None:
             "position_invalid", "invalid params: position must be finite"
         )
     return (x, y)
-
-
-#: The instance store's own override cap (``safe_skill_overrides`` slices to
-#: 40), re-spelled as a REFUSAL rather than inherited as a silent truncation: a
-#: create whose 41st skill vanished on the way to the store would report
-#: ``assigned`` with 41 entries and hold 40.
-MAX_SKILLS = 40
-
-
-def _skills(value: Any) -> tuple[str, ...] | None:
-    """The requested skill ids, or ``None`` when the client sent no opinion.
-
-    SHAPE only. Whether an id RESOLVES — and whether its installed copy matches
-    the repo's — is the skills PHASE's question, asked after the placement, and
-    it must be: a refusal here refuses before any write, and D4 rules that a
-    skills fault never costs an agent its placement.
-
-    Absence and ``null`` both mean inherit, for the same reason
-    :func:`_position` reads them as one: a client spelling "no opinion" as
-    ``null`` means what one omitting the key means, and the wire's meaning must
-    not depend on a serializer's omit-none setting. An empty LIST is not
-    absence — it is an explicit "no skills", recorded as ``[]``.
-
-    Every member is a stripped string; blanks are dropped and duplicates
-    collapse to their first appearance, which is the store's own
-    ``safe_skill_overrides`` behaviour re-spelled so the ack's ``assigned``
-    list is the list that was written rather than a superset of it.
-    """
-
-    if value is None:
-        return None
-    if not isinstance(value, (list, tuple)):
-        raise AgentCreateInvalid(
-            "skills_invalid", "invalid params: skills must be a list of skill ids"
-        )
-    ids: list[str] = []
-    for item in value:
-        if not isinstance(item, str):
-            # A dict/list/None member is a client that built the wrong payload,
-            # not a skill nobody has: refusing it here is honest, and letting it
-            # through as ``str(item)`` would place an agent and then refuse the
-            # skills phase on an id spelled ``{'id': 'x'}``.
-            raise AgentCreateInvalid(
-                "skills_invalid",
-                "invalid params: every skills entry must be a skill id string",
-            )
-        text = str(item).strip()
-        if not text or text in ids:
-            continue
-        ids.append(text)
-    if len(ids) > MAX_SKILLS:
-        raise AgentCreateInvalid(
-            "skills_invalid",
-            f"invalid params: skills must name {MAX_SKILLS} ids or fewer",
-        )
-    return tuple(ids)
 
 
 def _workspace_id(params: dict[str, Any], *, seat_optional: bool) -> str:
@@ -259,13 +196,13 @@ def normalize_agent_create(
 
     ``seat_optional`` is the create's (not the place's): with no ``workspace_id``
     the request makes an UNSEATED agent (``workspace_id`` and ``placement_id``
-    are ``""``), and the seat's own params — ``position``, ``placement_id``,
-    ``skills`` — are refused ``workspace_id_required``, the reason a client
+    are ``""``), and the seat's own params — ``position`` and
+    ``placement_id`` among them — are refused ``workspace_id_required``, the reason a client
     already reads for "this needs a workspace" (row
     ``RT-ONE-CREATE-VERB-MAKES-AN-AGENT-WITH-OR-WITHOUT-A-WORKSPACE``).
 
     The steps run in the order the refusals must win: persona, workspace,
-    position, skills, idempotency key, placement id, client scope, then the
+    position, idempotency key, placement id, client scope, then the
     free fields.
     """
 
@@ -276,7 +213,6 @@ def normalize_agent_create(
         raise AgentCreateInvalid("invalid_params", "Placement requires an existing persona and idempotency_key.")
     workspace_id = _workspace_id(params, seat_optional=seat_optional)
     position = _position(params.get("position"))
-    skills = _skills(params.get("skills"))
     uses_request = "request_id" in params
     if uses_request and "idempotency_key" in params:
         raise AgentCreateInvalid("invalid_params", "Provide exactly one supported retry key.")
@@ -295,7 +231,6 @@ def normalize_agent_create(
         persona_id=persona_id,
         workspace_id=workspace_id,
         position=position,
-        skills=skills,
         idempotency_key=idempotency_key,
         request_id=idempotency_key if uses_request else None,
         placement_id=placement_id,

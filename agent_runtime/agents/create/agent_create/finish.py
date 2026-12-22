@@ -1,193 +1,99 @@
-"""After the mint: the placement (the second durable write), the reply it
-shapes, the skills phase, and the ``done`` receipt and roster announce; or,
-for an unseated create, the template's answer.
+"""After the mint: the desk, the second store write, and the answer; or an unseated create's answer.
 
-``instance`` and ``placement`` are the pair the reservation joins: a placement
-fault compensates the mint away (``placement_faults.refuse_placement``).
-``skills`` is deliberately NOT in that join (D4): its refusals keep the agent,
-and the same idempotency key re-enters at the skills phase alone
-(``resume.resume_skills``).
+:func:`try_desk` asks the office every refusal before anything is made, so a desk it refuses costs nothing. A desk
+that still cannot be written afterwards leaves the agent standing, and the same press finishes it.
 """
 
 from __future__ import annotations
 
-import time
 from typing import Any
 
-from agent_runtime.agents.create.agent_create import recovery
-from agent_runtime.agents.identity.edit_contracts import AgentEditRefused
-from agent_runtime.agents.create.agent_create.outcome import refused
-from agent_runtime.agents.create.agent_create.attempt import CreateAttempt, MintedAgent, SeatedMint
-from agent_runtime.agents.create.agent_create.outcome import AgentCreateOutcome, AgentCreateSkillsRefused, _skills_refusal
-from agent_runtime.agents.create.agent_create.phases import _inherited_skills_ack, _reply, _stamp_fresh_skills, run_skills_phase
-from agent_runtime.agents.create.agent_create.placement_faults import refuse_placement
+from agent_runtime.vocabulary import StaleRevision, SyncConflict
+from agent_runtime.agents.create.agent_create.outcome import ERR_CONFLICT, ERR_HANDLER_FAILED, PHASE_PLACEMENT, AgentCreateOutcome, refused
+from agent_runtime.agents.create.agent_create.phases import _reply
+from agent_runtime.agents.create.agent_create.seat import write_seat
 
 __layer__ = "lanes"
 
-
-def answer(result: dict[str, Any]) -> AgentCreateOutcome:
-    """A reply this attempt did work for: ``idempotent_replay: False``."""
-
-    return AgentCreateOutcome(result={**result, "idempotent_replay": False})
+_DESK_NEXT = "the agent was made and has no desk yet; retry with the SAME idempotency_key to give it one"
 
 
-def finish_seated(attempt: CreateAttempt, minted: SeatedMint) -> AgentCreateOutcome:
-    """Place the instance, shape the reply, run the skills phase, mark ``done``
-    and announce the roster."""
+def try_desk(office: Any, request: Any, *, persona_id: str, updated_by: str) -> AgentCreateOutcome | None:
+    """The office's refusal of this desk, or ``None``; nothing is made and nothing is written."""
 
-    from agent_runtime.agents.identity.roster import persona_profiles
-
-    placement_started = time.monotonic()
-    # The instance holds no profile: its persona's is the seat's and the reply's.
-    profile = persona_profiles().get(minted.instance.persona_id)
-    actor = place(attempt, minted.instance, profile=profile)
-    if isinstance(actor, AgentCreateOutcome):
-        return actor
-    result = seated_result(attempt, minted, actor, profile=profile, placement_ms=attempt.elapsed_ms(placement_started))
-    refusal = skills_step(
-        attempt, result, instance_id=minted.instance.id,
-        record_request=attempt.request.skills is not None, since=time.monotonic(),
-    )
-    if refusal is not None:
-        return refusal
-    return answer(result)
-
-
-def place(attempt: CreateAttempt, instance: Any, *, profile: str | None) -> Any:
-    """The second durable write; a store fault compensates the mint away.
-
-    D2/M10: the aim if there was one, otherwise the policy, resolved by the
-    STORE inside the office lock. ``write_seat`` is the ONE seating write (the
-    argv ``--add-instance`` doors seat through it too), and it carries the
-    request's ``correlation_id`` to the placement's domain event (CI-4,
-    EG-2.3), re-normalized there so a long id degrades to "no id".
-    """
-
-    from agent_runtime.agents.create.agent_create.seat import write_seat
-
-    request = attempt.request
     try:
-        committed = recovery.observed_actor(attempt)
-        if committed is not None:
-            return committed
-        return write_seat(
-            attempt.store, request, display_name=instance.display_name,
-            persona_id=instance.persona_id, profile_id=profile,
-            updated_by=attempt.updated_by,
-            before_insert=lambda actor: recovery.journal_actor(attempt, actor),
+        write_seat(office, request, display_name=request.display_name or request.default_display_name,
+                   persona_id=persona_id, profile_id=None, updated_by=updated_by, dry_run=True)
+    except Exception as exc:
+        return _desk_refused(exc, request, made=False)
+    return None
+
+
+def place(office: Any, request: Any, instance: Any, *, profile: str | None, updated_by: str) -> Any:
+    """The instance's actor: the one that stands, or the one written now; or the refusal."""
+
+    try:
+        return standing_actor(office, request, instance) or write_seat(
+            office, request, display_name=instance.display_name, persona_id=instance.persona_id, profile_id=profile,
+            updated_by=updated_by,
         )
     except Exception as exc:
-        # A store may raise after commit. Only the locked, journaled image
-        # proves this operation wrote the actor now visible on the map.
+        # The office may raise after its write landed.
         try:
-            committed = recovery.observed_actor(attempt)
-            if committed is not None:
-                return committed
+            actor = standing_actor(office, request, instance)
         except Exception:
-            return recovery.uncertain(attempt.reservation.record, "placement")
-        return refuse_placement(
-            exc,
-            attempt.reservation,
-            instance_id=instance.id,
-            placement_id=request.placement_id,
-            workspace_id=request.workspace_id,
-        )
+            actor = None
+        return actor or _desk_refused(exc, request, made=True)
 
 
-def seated_result(
-    attempt: CreateAttempt, minted: SeatedMint, actor: Any, *, profile: str | None, placement_ms: int
-) -> dict[str, Any]:
-    """The seated reply: what this call DECIDED (identity and timings) here,
-    and what it OBSERVED (``actor``/``position``/``revision``/``actor_fresh``)
-    stamped by :func:`_reply` from the actor the store just returned, the row
-    the client adopts."""
+def standing_actor(office: Any, request: Any, instance: Any) -> Any | None:
+    if not office.actor_exists(request.workspace_id, instance.id):
+        return None
+    actor = office.get_actor(request.workspace_id, instance.id)
+    if actor.persona_instance_id != instance.id or actor.persona_id != instance.persona_id:
+        raise ValueError("Another agent stands on this desk.")
+    return actor
 
-    request, instance = attempt.request, minted.instance
-    result: dict[str, Any] = {
+
+def _desk_refused(exc: Exception, request: Any, *, made: bool) -> AgentCreateOutcome:
+    conflict = isinstance(exc, (StaleRevision, SyncConflict, ValueError))
+    return refused(ERR_CONFLICT if conflict else ERR_HANDLER_FAILED, exc, {
+        "reason": "placement_failed", "phase": PHASE_PLACEMENT, "placement_reason": type(exc).__name__,
+        "workspace_id": request.workspace_id, "rolled_back": not made,
+        **({"persona_instance_id": request.persona_instance_id, "next_expected": _DESK_NEXT} if made else {}),
+    })
+
+
+def seated_result(request: Any, instance: Any, actor: Any, *, profile: str | None, phases: dict[str, int]) -> dict[str, Any]:
+    """The seated answer: the ids this key decided, and the actor the client adopts (:func:`_reply`)."""
+
+    return _reply({
         "persona_instance_id": instance.id,
         "persona_id": instance.persona_id,
         "profile_id": profile,
         "placement_id": request.placement_id,
         "display_name": instance.display_name,
-        "default_chat_session_id": instance.default_chat_session_id,
-        **_client_scope(request),
+        "default_chat_session_id": instance.default_chat_session_id or request.session_id,
         "actor_key": actor.actor_key,
         "workspace_id": request.workspace_id,
-        "phases": {
-            "instance_ms": minted.instance_ms,
-            "placement_ms": placement_ms,
-            "total_ms": attempt.elapsed_ms(),
-        },
-    }
-    result = _reply(result, observed=actor)
-    if request.correlation_id:
-        result["correlation_id"] = request.correlation_id
-    return result
+        "phases": phases,
+        **_echoed(request),
+    }, observed=actor)
 
 
-def skills_step(
-    attempt: CreateAttempt, result: dict[str, Any], *, instance_id: str, record_request: bool, since: float,
-) -> AgentCreateOutcome | None:
-    """Phase 3 (plan S4 / D5) on ``result``, then the ``done`` receipt; the
-    refusal, or ``None`` when ``result`` is the answer.
+def unseated_result(request: Any, agent: Any, *, phases: dict[str, int]) -> dict[str, Any]:
+    """The unseated answer: the agent, a template. It names no instance, chat or desk, because none was made; the
+    agent's first New chat places one in the Default workspace (``staff.reuse_or_place``)."""
 
-    No ``skills`` sent: ``skill_overrides`` stays ``None`` (inherit the
-    persona's, live) and NOTHING is written, not even an empty list, which
-    would be a different agent (D5); the ack block is still present, so a
-    client reads one shape. Otherwise, with ``record_request``, the receipt
-    goes to ``placed`` carrying the request BEFORE the phase runs, which is
-    what makes a crash mid-install resumable at this phase alone. ``total_ms``
-    is re-stamped, or it would under-report the cost this plan made visible.
-    """
-
-    requested = attempt.request.skills
-    if requested is None:
-        skills_ack = _inherited_skills_ack()
-    else:
-        if record_request:
-            attempt.reservation.mark_placed(result, skills=list(requested))
-        try:
-            attempt.authorize_skills(resume=True)
-            skills_ack = run_skills_phase(requested, instance_id=instance_id)
-        except AgentEditRefused as exc:
-            return refused(exc.code, exc, {**exc.data, "phase": "skills", "rolled_back": False,
-                                           "persona_instance_id": instance_id})
-        except AgentCreateSkillsRefused as exc:
-            return _skills_refusal(exc, instance_id=instance_id)
-    _stamp_fresh_skills(result, skills_ack)
-    result["phases"] = {
-        **(result.get("phases") or {}),
-        "skills_ms": attempt.elapsed_ms(since),
-        "total_ms": attempt.elapsed_ms(),
-    }
-    attempt.reservation.mark_done(result, skills=list(requested) if requested is not None else None)
-    return None
-
-
-def finish_unseated(attempt: CreateAttempt, minted: MintedAgent) -> AgentCreateOutcome:
-    """The unseated create's answer: the agent, a template, and nothing seated.
-
-    No ``persona_instance_id`` or ``default_chat_session_id``: no instance was
-    made, so there is no chat yet; the agent's first New chat places one in
-    the Default workspace (``staff.reuse_or_place``). No ``placement_id``,
-    ``actor_key``, ``workspace_id``, ``position``, ``actor``, ``revision``,
-    ``actor_fresh`` or ``skills`` either: nothing was seated, and the agent
-    inherits its persona's skills. ``client_scope`` is echoed as asked.
-    """
-
-    request, agent = attempt.request, minted.agent
-    result: dict[str, Any] = {
+    return {
         "persona_id": agent.id,
         "profile_id": agent.hermes_profile,
         "display_name": agent.display_name,
-        **_client_scope(request),
-        "phases": {"agent_ms": minted.agent_ms, "total_ms": attempt.elapsed_ms()},
+        "phases": phases,
+        **_echoed(request),
     }
-    if request.correlation_id:
-        result["correlation_id"] = request.correlation_id
-    attempt.reservation.mark_done(result, skills=None)
-    return answer(result)
 
 
-def _client_scope(request: Any) -> dict[str, Any]:
-    return {"client_scope": request.client_scope} if request.client_scope is not None else {}
+def _echoed(request: Any) -> dict[str, Any]:
+    asked = {"client_scope": request.client_scope, "correlation_id": request.correlation_id or None}
+    return {name: value for name, value in asked.items() if value is not None}

@@ -12,7 +12,7 @@ and absent from the testv4 level. ``runtime.agent.place`` (the
 --add-instance``) stopped at the instance record.
 
 This module is the ONE seating write: :func:`write_seat` builds the actor payload
-and lets the store pick the free desk inside its lock. ``finish.place`` calls
+and lets the store pick the free desk inside its lock. ``finish`` calls
 it. The old argv doors no longer mint on their own
 (RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT): ``persona instance create --add-instance``
 runs ``runtime.agent.place``'s sequence. An instance
@@ -38,14 +38,14 @@ def write_seat(
     persona_id: str,
     profile_id: str | None,
     updated_by: str,
-    before_insert: Any = None,
+    dry_run: bool = False,
 ) -> Any:
     """Write ``request``'s instance's actor on ``request.workspace_id``; the stored actor.
 
     The aim when the request has one, else the layout policy, resolved by the store
     inside ``office_lock`` against the actors this write lands beside
-    (``placement_position_policy``). Store faults propagate: the caller decides
-    whether one compensates a mint (``finish.place``) or is reported.
+    (``placement_position_policy``). ``dry_run`` asks every refusal and writes nothing. Store faults
+    propagate; ``finish`` answers them.
     """
 
     payload = placement_actor_payload(
@@ -59,5 +59,5 @@ def write_seat(
         updated_by=updated_by,
         correlation_id=request.correlation_id,
         position_policy=position_policy,
-        before_insert=before_insert,
+        dry_run=dry_run,
     )

@@ -38,11 +38,8 @@ def check_place(params, subject):
         request = normalize_agent_create(params, persona=subject.persona)
     except AgentCreateInvalid as exc:
         raise AgentEditRefused(exc.reason, -32602) from exc
-    fields = {"skills"} if request.skills is not None else set()
     name = request.display_name
-    if name and name.casefold() != subject.persona.display_name.casefold():
-        fields.add("display_name")
-    return fields
+    return {"display_name"} if name and name.casefold() != subject.persona.display_name.casefold() else set()
 
 
 def require_subject(params, subject, allowed, *, kind="persona", names_persona=True):
@@ -130,7 +127,7 @@ def authorize_placement(params, *, authority, resume=False, live_only=False, ste
         raise AgentEditRefused(reason)
     if live_only:
         return
-    if params.get("skills") is None and "review" not in params:
+    if "review" not in params:
         from agent_runtime.agents.catalog import shipped_agent
         if not (params.get("display_name") and shipped_agent(params["persona_id"])):
             return

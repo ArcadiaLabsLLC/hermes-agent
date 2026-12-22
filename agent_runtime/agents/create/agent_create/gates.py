@@ -1,17 +1,17 @@
 """The refusals a create answers before it writes anything: the caller backstop,
-the request parse and its name rule, the unknown workspace, and a reservation
-that could not be opened.
+the request parse and its name rule, the unknown workspace, a receipt that
+could not be opened, and a seat or an agent another request already made.
 
 Each gate returns the refusal, or ``None`` (or its parsed value) to go on. All
-of them run before ``mark_instance_minted``, the sequence's first durable
-write, which is what their ``rolled_back`` stamps rest on.
+of them run before the sequence's first write, which is what their
+``rolled_back`` stamps rest on.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.agents.create.agent_create.outcome import _RESERVATION_ROLLED_BACK, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, AGENT_NAME_REQUIRED_MESSAGE, AGENT_NAME_REQUIRED_REASON, AgentCreateInvalid, AgentCreateOutcome, refused
+from agent_runtime.agents.create.agent_create.outcome import _RESERVATION_ROLLED_BACK, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, PHASE_INSTANCE, AGENT_NAME_REQUIRED_MESSAGE, AGENT_NAME_REQUIRED_REASON, AgentCreateInvalid, AgentCreateOutcome, refused
 from agent_runtime.agents.create.agent_create.request import AgentCreateRequest, normalize_agent_create
 
 __layer__ = "lanes"
@@ -99,6 +99,71 @@ def refuse_unknown_workspace(store: Any, request: AgentCreateRequest) -> AgentCr
             "rolled_back": True,
         },
     )
+
+
+def refuse_standing(
+    office: Any, request: AgentCreateRequest, receipt: Any, *, identity: tuple[str, str] | None
+) -> AgentCreateOutcome | None:
+    """A new request never takes a seat or an agent that stands, was retired, or was started by another request.
+
+    ``identity`` is the persona and profile a create would make. This is also what keeps a receipt of an older
+    shape, which nobody reads, from ending in a second agent.
+    """
+
+    from hermes_cli.profiles import get_profile_dir
+
+    from agent_runtime.agents.locations import agent_path
+
+    if request.seated:
+        reason = _seat_taken(office, request, receipt)
+        if reason:
+            return _taken(reason)
+    if identity is not None and (agent_path(identity[0]).exists() or get_profile_dir(identity[1]).exists()):
+        return _taken("placement_conflict")
+    return None
+
+
+_TAKEN_WORDS = {
+    "instance_retired": "This place belonged to an agent that was removed.",
+    "placement_conflict": "This agent was already made, or started, by an earlier request.",
+    "instances_unreadable": "The agents could not be read, so nothing was made.",
+}
+
+
+def _taken(reason: str) -> AgentCreateOutcome:
+    return refused(ERR_CONFLICT, _TAKEN_WORDS[reason], {"reason": reason, "phase": PHASE_INSTANCE, "rolled_back": True})
+
+
+def _seat_taken(office: Any, request: AgentCreateRequest, receipt: Any) -> str | None:
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents.identity.targets import ExactInstances
+    from agent_runtime.agents.locations import persona_instance_path
+
+    instance_id = request.persona_instance_id
+    if PersonaInstanceStore().retired_instance_archive_path(instance_id) is not None:
+        return "instance_retired"
+    exact = ExactInstances()
+    try:
+        canonical = exact.canonical(instance_id)
+    except ValueError:
+        return "instances_unreadable"
+    taken = (canonical != instance_id or instance_id in exact.records or persona_instance_path(instance_id).exists()
+             or receipt.claimed_by_another(instance_id) or not _desk_free(office, request.workspace_id, instance_id))
+    return "placement_conflict" if taken else None
+
+
+def _desk_free(office: Any, workspace_id: str, instance_id: str) -> bool:
+    from agent_runtime.store import office_lock
+    from agent_runtime.vocabulary import NotFound
+
+    with office_lock(workspace_id):
+        scan = office.scan_actors(workspace_id, include_archived=True)
+        if scan.unreadable or any(instance_id in (a.actor_key, a.persona_instance_id) for a in scan.actors):
+            return False
+        try:
+            return instance_id not in office.get_surface(workspace_id).archived_actor_keys
+        except NotFound:
+            return True
 
 
 def refuse_reservation(exc: Any) -> AgentCreateOutcome:
