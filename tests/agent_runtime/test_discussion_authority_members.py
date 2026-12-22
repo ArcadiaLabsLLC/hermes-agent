@@ -130,7 +130,7 @@ def test_a_table_asks_the_person_and_concludes(table):
     assert not readable_profile_chats(home, [chat], client_scope="b" * 64)
 
 
-def test_a_stopped_or_overdue_member_leaves_no_late_reply_and_the_table_goes_on(table):
+def test_a_stopped_or_overdue_member_leaves_no_late_reply_and_the_table_goes_on(table, tmp_path):
     table.model.script = [{"sleep": 4, "text": "too late"}]
     table.open("slow")
     wait_until(lambda: table.model.requests)
@@ -139,12 +139,14 @@ def test_a_stopped_or_overdue_member_leaves_no_late_reply_and_the_table_goes_on(
     time.sleep(4)
     assert [t["status"] for t in table.view["tasks"]] == ["cancelled"] and not table.said()
 
-    # An unanswered question ends with the turn's own limit; the next member speaks.
-    table.service.runtime.turn_timeout_seconds = 12.0
-    table.model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Anyone?", "choices": ["A", "B"]}]}},
-                          {"text": "Mimi goes on"}]
+    # An unanswered approval is a no: it ends with the turn's own limit, and the next member speaks.
+    # MUTATION: approve what still waits in ``AuthorityMemberRPC.interrupt`` and the folder is gone.
+    table.service.runtime.turn_timeout_seconds, kept = 12.0, tmp_path / "kept"
+    kept.mkdir()
+    table.model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {kept}"}}, {"text": "Mimi goes on"}]
     table.tell("send", message="go on")
     wait_until(lambda: "Mimi goes on" in table.said(), timeout=90)
+    assert kept.exists()
     failed = next(e for e in table.events if e["kind"] == "turn.failed")
     assert "time limit" in failed["payload"]["error"]
 

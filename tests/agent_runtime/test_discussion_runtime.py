@@ -515,25 +515,3 @@ def test_a_room_settles_only_its_live_approval(engine):
             execute(service, "run.respond", {**response, "result": {"choice": choice}}, actor_id=actor)
     assert answers == ["deny"]
     assert pending() is None
-
-
-def test_an_unanswered_approval_is_a_no(engine):
-    """The room stops waiting with the turn's own limit; the command never runs and the next member speaks.
-
-    MUTATION: read a stopped wait as ``once`` and the command runs."""
-    service, context = engine
-    service.runtime.turn_timeout_seconds, ran = 1.0, []
-
-    def model(turn):
-        if context.calls:
-            return context.model(turn)
-        context.calls.append(turn)
-        if turn.ask("approval", command="rm -rf kept", description="Delete", choices=["once", "deny"]) == "once":
-            ran.append(turn.message)
-        return "too late"
-
-    context.invoke = model
-    run = begin(service)
-    view = wait_until(lambda: settled(service, run))
-    assert not ran and len(context.calls) == 2
-    assert [task["status"] for task in view["tasks"]] == ["failed", "settled"]
