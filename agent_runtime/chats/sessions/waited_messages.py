@@ -43,7 +43,7 @@ def waited_messages_rpc(params: dict[str, Any], *, session_id: str | None) -> di
 
     root, said = _chat(params, session_id)
     waited, others, unreadable = [], {}, []
-    for path, item in _files(root):
+    for path, item in _waiting_files(root):
         if item is None:
             unreadable.append(_file_id(path))
         elif item["id"] in said:
@@ -65,7 +65,7 @@ def waited_shown_rpc(params: dict[str, Any], *, session_id: str | None) -> dict[
     if not isinstance(ids, list) or not all(isinstance(item, str) for item in ids):
         raise ValueError("chat_owner.waited_shown names what was shown: ids")
     root, said = _chat(params, session_id)
-    for path, item in _files(root):
+    for path, item in _waiting_files(root):
         # MUTATION: move every file and test_what_waited_is_shown_until_it_was loses the message never shown.
         if (item["id"] if item else _file_id(path)) in ids:
             _set_aside(root, path)
@@ -95,7 +95,7 @@ def _chat(params: dict[str, Any], session_id: str | None) -> tuple[str, list[str
     return root, [str(row.get("platform_message_id") or "") for row in rows if row.get("role") == "user"]
 
 
-def _files(root: str) -> Iterator[tuple[Path, dict[str, Any] | None]]:
+def _waiting_files(root: str) -> Iterator[tuple[Path, dict[str, Any] | None]]:
     """Every file waiting for the chat with its message, None for one that does not read. None at all while the old
     engine still runs them."""
 

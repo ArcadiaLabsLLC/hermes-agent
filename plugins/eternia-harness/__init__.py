@@ -598,6 +598,15 @@ def forget_turn_facts(**kwargs):
 # ``hermes_cli.harness_parts.process_env_defaults`` instead (v0216 plan §2).
 
 
+def _register_chat_owner_rpcs(ctx) -> None:
+    """Whose a chat is, and what the switch to the session owner left of it."""
+    for verb, handler in (
+        ("stamp", stamp_chat_owner_rpc), ("readable", readable_chats_rpc), ("archived", archived_chats_rpc),
+        ("adopt", adopt_legacy_chats_rpc), ("waited", waited_messages_rpc), ("waited_shown", waited_shown_rpc),
+    ):
+        ctx.register_rpc(f"chat_owner.{verb}", handler)
+
+
 def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import register_summary_tasks
 
@@ -633,12 +642,7 @@ def register(ctx) -> None:
     answerers = AuthorityAnswerers(ctx, lent_turn_token, lent_local_model)
     ctx.register_rpc("app_functions.declare", answerers.declare)
     ctx.register_rpc("app_functions.answer", answerers.answer)
-    ctx.register_rpc("chat_owner.stamp", stamp_chat_owner_rpc)
-    ctx.register_rpc("chat_owner.readable", readable_chats_rpc)
-    ctx.register_rpc("chat_owner.archived", archived_chats_rpc)
-    ctx.register_rpc("chat_owner.adopt", adopt_legacy_chats_rpc)
-    ctx.register_rpc("chat_owner.waited", waited_messages_rpc)
-    ctx.register_rpc("chat_owner.waited_shown", waited_shown_rpc)
+    _register_chat_owner_rpcs(ctx)
     # The skills, added text and course grant Eternia lends one message's turn, held here until that turn takes them.
     ctx.register_rpc("submission.lend", SubmissionLends(_loadable_skills, _course_grant, _lens_turn).lend)
     ctx.register_hook("pre_llm_call", begin_turn)
