@@ -1,6 +1,7 @@
 """The discussion execution adapter: native member turns on the room scheduler and command log."""
 from __future__ import annotations
 
+from .authority_members import AuthorityExecution
 from .native import NativeTurns
 from .session_rpc import NativeSessionRPC
 from .run_values import DiscussionError
@@ -65,6 +66,9 @@ class InstanceExecution(SessionExecution):
     def approval_question(self, row):
         return self.turns.approval_question(row)
 
+    def ensure_session(self, run, member):
+        self.context.ensure_session(run, member)
+
     def initialize(self, run, members):
         for member in members:
             if run["table_id"] is not None:
@@ -80,8 +84,10 @@ class InstanceExecution(SessionExecution):
 
 
 class Executions:
-    def __init__(self, context, attempts, *, activity_changed=None, stop_revoked=None):
-        self.instances = InstanceExecution(context, attempts, activity_changed=activity_changed, stop_revoked=stop_revoked)
+    def __init__(self, context, attempts, *, runs, authority=None, activity_changed=None, stop_revoked=None):
+        told = {"activity_changed": activity_changed, "stop_revoked": stop_revoked}
+        self.instances = (InstanceExecution(context, attempts, **told) if authority is None
+                          else AuthorityExecution(context, runs, authority, **told))
 
     def for_run(self, run):
         return self.instances

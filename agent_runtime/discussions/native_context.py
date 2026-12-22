@@ -132,6 +132,16 @@ class NativeContext:
                 "profile": binding.hermes_profile or active_profile_name(),
                 "display_name": instance.display_name}
 
+    def member_home(self, member: Mapping[str, Any]) -> Path:
+        """The profile home the member's turns run in."""
+        from agent_runtime.install_roots import resolve_persona_profile
+        with self.scope():
+            persona = self._personas().get(member["persona_id"])
+            home = resolve_persona_profile(persona).profile_home if persona is not None else None
+        if home is None:
+            raise DiscussionError("profile_unavailable", instance_id=member["instance_id"])
+        return home
+
     def room_resolver(self, owner):
         visible = {k: w for k, w in self.authorized_workspaces(owner_reader(owner)).items() if not w.archived}
 

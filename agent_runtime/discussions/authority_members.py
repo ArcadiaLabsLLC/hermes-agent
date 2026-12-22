@@ -1,0 +1,367 @@
+"""A member's turn as a chat turn of its own profile on upstream's session authority (``Executions``' other engine).
+
+The room, its log and its driver stay the discussion's; the authority holds the turn. Nothing about a turn is stored
+here: the room's task says where it stands, the admission is found again by its submission id, and a question or an
+approval waits inside the turn until ``run.answer`` / ``run.respond`` or the room's own turn limit. A serve that
+restarts takes a running turn up again; a turn lost with its owner is settled as failed, never run again.
+
+Unwired until the cut-over: ``DiscussionService(..., authority=AuthorityClient(...))`` picks this engine.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+import threading
+from concurrent.futures import Future
+from contextvars import copy_context
+from typing import Any, Mapping
+
+from .room_definition import execution_spec
+from .run_values import DiscussionError, digest
+from .session_rpc import NativeSessionRPC
+
+__layer__ = "lanes"
+
+logger = logging.getLogger(__name__)
+
+_PLUGIN = "plugin.eternia-harness."
+#: A turn's end is read from its receipt: at ``message.complete``, and this often in case that event was missed.
+_RECEIPT_EVERY_SECONDS = 1.0
+#: The room's task state as the attempt stage every discussion surface reads.
+_STAGES = {"running": "running", "stopping": "running", "indeterminate": "uncertain", "deferred": "uncertain",
+           "settled": "terminal", "failed": "terminal", "cancelled": "terminal"}
+
+
+class _Turn:
+    """One member turn this process is attached to: what it waits for, and its end."""
+
+    def __init__(self, member_id: str | None = None) -> None:
+        self.member_id = member_id
+        self.admitted: Future = Future()
+        self.admission: dict[str, Any] | None = None
+        self.prompt: dict[str, Any] | None = None
+        self.receipt: dict[str, Any] | None = None
+        self.stopped = False  # its room asked it to stop
+
+
+class AuthorityExecution:
+    """The execution adapter ``RoomState`` and ``RoomCommands`` run a member's turns through."""
+
+    def __init__(self, context, runs, client, *, activity_changed=None, stop_revoked=None) -> None:
+        self.context, self.runs, self.client = context, runs, client
+        self._activity_changed, self._stop_revoked = activity_changed, stop_revoked
+        self._lock = threading.Lock()
+        self._turns: dict[tuple[str, str, int], _Turn] = {}
+        self._closed = False
+        self.turns = self  # ``RoomCommands`` answers approvals through ``execution.turns``
+
+    # -- the member's chat
+
+    def initialize(self, run, members) -> None:
+        for member in members:
+            if run["table_id"] is not None:
+                live = self.context.resolve_member(run, member)
+                if any(live[k] != member[k] for k in ("persona_id", "profile")):
+                    raise DiscussionError("profile_binding_changed")
+            self.ensure_session(run, member)
+
+    def ensure_session(self, run, member) -> None:
+        """The member's hidden chat, stamped with its agent and the room's account; asked again, the same chat."""
+
+        async def verb(rpc, _next):
+            made = await rpc("session.create", request_id=f"discussion:{run['run_id']}:{member['member_id']}",
+                             source="gui", hidden=True, title=f"Discussion {run['run_id'][-8:]} · {member['handle']}")
+            await rpc(_PLUGIN + "chat_owner.stamp", session_id=made["session_id"],
+                      persona_instance_id=member["instance_id"], client_scope=run["owner_scope"])
+            return made["session_id"]
+
+        self.runs.set_member_session(run["run_id"], member["member_id"], self._ask(member, verb))
+
+    def _ask(self, member, verb) -> Any:
+        return self.client.converse(self.context.member_home(member), verb)
+
+    # -- the turn
+
+    def transport(self, run, member, task) -> AuthorityMemberRPC:
+        return AuthorityMemberRPC(self, run, member, task)
+
+    def _refused(self, run, member) -> dict[str, Any] | None:
+        """The receipt of a turn that may not start: the account lost the workspace, or the agent changed."""
+        from agent_runtime.workspace_access import Intent
+
+        from .native_context import owner_reader
+
+        workspace = run["workspace_id"]
+        # MUTATION: ask read intent here and test_discussion_authority_members' demoted member's room takes a turn.
+        allowed = self.context.authorized_workspaces(owner_reader(run["owner_scope"]), intent=Intent.RUN,
+                                                     workspace_id=workspace)
+        if workspace not in allowed or allowed[workspace].archived:
+            if self._stop_revoked is not None:
+                self._stop_revoked(run)
+            return {"status": "cancelled", "text": "", "error": None}
+        try:
+            live = self.context.resolve_member(run, member)
+        except DiscussionError as exc:
+            return {"status": "failed", "text": "", "error": exc.reason}
+        changed = any(live[k] != member[k] for k in ("persona_id", "profile"))
+        return {"status": "failed", "text": "", "error": "profile_binding_changed"} if changed else None
+
+    def attach(self, run, member, task, prompt: str, on_terminal=None) -> _Turn:
+        """Admit the attempt's turn, or find it, and stay on its chat until it ends."""
+        key = _key(run["run_id"], task)
+        with self._lock:
+            if self._closed:
+                raise DiscussionError("runtime_stopping")
+            if (turn := self._turns.get(key)) is not None:
+                return turn
+        if (refused := self._refused(run, member)) is not None:
+            turn = _Turn()
+            turn.receipt, turn.stopped = refused, True
+            if on_terminal is not None:
+                on_terminal(refused)
+            return turn
+        home, launcher = self.context.member_home(member), self.context.launcher.request_for(run["run_id"], key[1])
+        with self._lock:
+            if (turn := self._turns.get(key)) is not None:
+                return turn
+            for held, ended in list(self._turns.items()):  # the member's earlier turns: the room has settled them
+                if held[0] == key[0] and ended.member_id == member["member_id"] and ended.receipt is not None:
+                    del self._turns[held]
+            turn = self._turns[key] = _Turn(member["member_id"])
+        threading.Thread(target=copy_context().run, name="discussion-member", daemon=True,
+                         args=(self._follow, turn, home, run, member, key, prompt, launcher, on_terminal)).start()
+        return turn
+
+    def attached(self, run_id, task) -> _Turn | None:
+        return self._turns.get(_key(run_id, task))
+
+    def _follow(self, turn, home, run, member, key, prompt, launcher, on_terminal) -> None:
+        async def verb(rpc, next_event):
+            session = member["session_id"]
+            snapshot = await rpc("session.resume", session_id=session, omit_messages=True)
+            token = (await rpc(_PLUGIN + "app_functions.declare", session_id=session))["token"] if launcher else None
+            turn.admission = await rpc(
+                "prompt.submit", session_id=session, text=prompt, submission_id=submission_id(key),
+                turn_author={"id": f"discussion:{key[0]}", "name": execution_spec(run).name, "is_bot": True})
+            turn.admitted.set_result(turn.admission)
+            for prompt_row in snapshot["prompts"]:
+                self._waits(run, turn, prompt_row)
+            answering: set = set()
+            while (receipt := await rpc("prompt.receipt", session_id=session, include_result=True,
+                                        admission_id=turn.admission["admission_id"]))["status"] not in (
+                    "terminal", "unknown"):
+                if self._closed:
+                    raise DiscussionError("runtime_stopping")
+                while not self._closed and (event := await next_event(_RECEIPT_EVERY_SECONDS)) is not None:
+                    kind, payload = event.get("type"), event.get("payload") or {}
+                    if event.get("session_id") != session:
+                        continue
+                    if kind == "message.complete":
+                        break
+                    if kind in ("approval.request", "clarify.request"):
+                        self._waits(run, turn, payload)
+                    elif kind in ("approval.settled", "clarify.settled"):
+                        self._waits(run, turn, None)
+                    elif kind == _PLUGIN + "app_function.request" and launcher:
+                        task = asyncio.ensure_future(_answer(rpc, session, token, launcher, payload))
+                        answering.add(task)
+                        task.add_done_callback(answering.discard)
+            if receipt["status"] == "unknown":  # lost with its owner: nobody else will settle it, and it never reruns
+                await rpc("prompt.resolve_unknown", session_id=session, admission_id=receipt["admission_id"],
+                          execution_generation=receipt["execution_generation"])
+                receipt = {**receipt, "outcome": "lost"}
+            return receipt
+
+        try:
+            turn.receipt = _receipt(self.client.converse(home, verb, timeout=None))
+        except Exception as exc:
+            with self._lock:  # the connection went, not the turn: the room's next look attaches again
+                self._turns.pop(key, None)
+            if not turn.admitted.done():
+                turn.admitted.set_exception(exc)
+            elif not self._closed:
+                logger.warning("the connection to a discussion member's turn ended", exc_info=True)
+            return
+        self._waits(run, turn, None)
+        if on_terminal is not None:
+            on_terminal(turn.receipt)
+
+    def _waits(self, run, turn, prompt) -> None:
+        turn.prompt = prompt
+        if self._activity_changed is not None:
+            self._activity_changed(run["run_id"])
+
+    def close(self) -> None:
+        """The serve goes; the turns stay the authority's, and the next serve attaches to them."""
+        with self._lock:
+            self._closed = True
+
+    def open_admissions(self, member) -> list[dict[str, Any]]:
+        """What the member's chat still runs or holds. Only its room writes there, one task at a time."""
+        return self._ask(member, lambda rpc, _next: rpc(
+            "session.resume", session_id=member["session_id"], omit_messages=True))["pending"]
+
+    def cancel_open(self, member) -> None:
+        for held in self.open_admissions(member):
+            ids, method = {"session_id": member["session_id"], "admission_id": held["admission_id"]}, "prompt.cancel"
+            if held["status"] == "unknown":
+                method, ids["execution_generation"] = "prompt.resolve_unknown", held["execution_generation"]
+            self._ask(member, lambda rpc, _next, method=method, ids=ids: rpc(method, **ids))
+
+    # -- what the room reads
+
+    def attempt_rows(self, _run_id) -> None:
+        return None
+
+    def row(self, run_id, task, _attempts=None, *, record=True) -> dict[str, Any] | None:
+        """The attempt as the room reads it, from the room's own task."""
+        stage = _STAGES.get(task["status"])
+        if stage is None:
+            return None
+        key, turn = _key(run_id, task), self.attached(run_id, task)
+        prompt = turn.prompt if turn is not None and stage == "running" else None
+        native_id, question = submission_id(key), None
+        if prompt is not None and prompt["kind"] == "clarify":
+            # A second question of one turn is another question: an answer names the one it was shown.
+            stage, native_id = "waiting_input", native_id + "-" + digest({"prompt": prompt["prompt_id"]})[:12]
+            question = {"question": prompt["question"], "choices": prompt["choices"]}
+        return {"stage": stage, "native_id": native_id, "question": question, "prompt": prompt,
+                "run_id": run_id, "member_id": task["payload"]["target_member_id"], "receipt": task.get("result")}
+
+    def approval_question(self, row) -> dict[str, Any] | None:
+        prompt = row["prompt"]
+        if prompt is None:
+            return None
+        return {"request": {"id": prompt["prompt_id"], "method": "approval", "params": {
+            "command": prompt["command"], "description": prompt["description"], "choices": prompt["choices"]}}}
+
+    def unresolved(self, _row) -> bool:
+        return False  # the room's task says it all
+
+    def settle_dead(self, _run_id, tasks, reconcile) -> None:
+        for task in tasks:
+            if task["status"] in {"indeterminate", "deferred"}:
+                reconcile(task["identity"])
+
+    # -- what the person answers
+
+    def respond_approval(self, row, request_id: str, choice: str) -> None:
+        prompt = row["prompt"]
+        if prompt is None or prompt["prompt_id"] != request_id:
+            raise DiscussionError("approval_expired")
+        if choice not in prompt["choices"]:
+            raise DiscussionError("invalid_approval_response")
+        self._settle_prompt(row, "approval.respond", {"choice": choice}, "approval_expired")
+
+    def answer(self, _run, _member, row, _key, body, _callback) -> None:
+        if row["stage"] != "waiting_input" or row["native_id"] != body["native_id"]:
+            raise DiscussionError("clarification_changed")
+        self._settle_prompt(row, "clarify.respond", {"answer": body["answer"]}, "clarification_changed")
+
+    def _settle_prompt(self, row, method, answer, gone) -> None:
+        prompt = row["prompt"]
+        member = next(m for m in self.runs.members(row["run_id"]) if m["member_id"] == row["member_id"])
+        settled = self._ask(member, lambda rpc, _next: rpc(
+            method, session_id=member["session_id"], prompt_id=prompt["prompt_id"],
+            execution_generation=prompt["execution_generation"], **answer))
+        if settled["status"] != "resolved":
+            raise DiscussionError(gone)
+
+
+class AuthorityMemberRPC(NativeSessionRPC):
+    """The room driver's transport for one member task; the session checks are the native route's."""
+
+    def __init__(self, execution: AuthorityExecution, run, member, task) -> None:
+        super().__init__(execution, run, member, task)
+        self.execution, self.task = execution, task
+
+    def submit(self, *, profile, session_id, source, prompt, task, execution_generation, on_terminal, member_id,
+               attachments=None):
+        from hermes_cli.gateway_client import GatewayRPCError, GatewayUnavailableError
+
+        self._validate(profile, source, session_id)
+        if attachments:
+            raise DiscussionError("attachments_unsupported_on_route")
+        if task.task_id != self.task_id or member_id != self.member["member_id"] or task.room_id != self.run["run_id"]:
+            raise DiscussionError("attempt_identity_conflict")
+        turn = self.execution.attach(self.run, self.member, self.task, prompt, on_terminal)
+        if turn.receipt is not None:
+            return {"accepted": True}
+        try:
+            turn.admitted.result()
+        except GatewayRPCError as exc:
+            on_terminal({"status": "failed", "text": "", "error": str(exc), "message_id": self.task_id})
+        except GatewayUnavailableError as exc:
+            exc.not_admitted = True  # nothing was sent: the driver queues the task again
+            raise
+        return {"accepted": True}
+
+    def _turn(self) -> _Turn | None:
+        """The attached turn; after a restart, or a lost connection, attached again (the same submission is the same
+        turn). A stopped one is not: that could start what was never admitted."""
+        if self.task["status"] in {"running", "indeterminate", "deferred"}:
+            return self.execution.attach(self.run, self.member, self.task, self.task["payload"]["prompt"])
+        return self.execution.attached(self.run["run_id"], self.task)
+
+    def history(self, *, profile, session_id, source):
+        self._validate(profile, source, session_id)
+        turn = self._turn()
+        if turn is None or (receipt := turn.receipt) is None:
+            return []
+        if receipt["status"] == "cancelled" and not turn.stopped:  # stopped past its room, which waits for an answer
+            receipt = {"status": "failed", "text": "", "error": "Native turn interrupted"}
+        return [{"task_id": self.task_id, "execution_generation": self.generation, "role": "assistant",
+                 "status": receipt["status"], "message_id": submission_id(_key(self.run["run_id"], self.task)),
+                 "content": receipt["text"], "error": receipt["error"]}]
+
+    def info(self, *, profile, session_id, source):
+        self._validate(profile, source, session_id)
+        turn, facts = self._turn(), {"task_id": self.task_id, "execution_generation": self.generation}
+        if turn is None:
+            active = bool(self.execution.open_admissions(self.member))
+            return {**facts, "active": active, "status": "running" if active else "cancelled"}
+        return {**facts, "active": turn.receipt is None, "status": (turn.receipt or {}).get("status", "running")}
+
+    def interrupt(self, *, profile, session_id, source, expected_task_id):
+        self._validate(profile, source, session_id)
+        if expected_task_id != self.task_id:
+            raise DiscussionError("stale_stop")
+        if (turn := self.execution.attached(self.run["run_id"], self.task)) is not None:
+            turn.stopped = True
+        self.execution.cancel_open(self.member)
+        return {"interrupted": False}  # asked, not done: the room waits for the turn's own end
+
+
+def submission_id(key: tuple[str, str, int]) -> str:
+    """The one id a room task's attempt is admitted under, however often it is sent."""
+    return f"discussion:{key[0]}:" + digest({"task": key[1], "generation": key[2]})[:32]
+
+
+def _key(run_id, task) -> tuple[str, str, int]:
+    return run_id, task["identity"].task_id, int(task["execution_generation"])
+
+
+def _receipt(admission: Mapping[str, Any]) -> dict[str, Any]:
+    outcome = admission["outcome"]
+    if outcome == "completed":
+        result = admission.get("result")
+        text = result.get("final_response") if isinstance(result, dict) else None
+        return {"status": "settled", "text": text or "", "error": None}
+    if outcome in ("interrupted", "cancelled"):
+        return {"status": "cancelled", "text": "", "error": None}
+    # "lost": the word the room has always used for a turn that died with its process.
+    return {"status": "failed", "text": "", "error": "indeterminate_outcome_explicitly_abandoned" if outcome == "lost"
+            else "Native turn " + str(outcome)}
+
+
+async def _answer(rpc, session_id, token, launcher, request) -> None:
+    """One app-function call of the member's turn, answered by the Eternia connection that sent the room's message."""
+    try:
+        reply = {"result": await asyncio.to_thread(launcher, request["method"], request.get("params") or {})}
+    except Exception:
+        reply = {"error": {"code": -32000, "message": "The discussion's Launcher is unavailable."}}
+    try:
+        await rpc(_PLUGIN + "app_functions.answer", session_id=session_id, token=token,
+                  frame={"jsonrpc": "2.0", "id": request["id"], **reply})
+    except Exception:
+        logger.warning("a discussion member's app-function answer was not taken", exc_info=True)

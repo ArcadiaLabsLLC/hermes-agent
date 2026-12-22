@@ -400,6 +400,11 @@ class RunStore:
                              (run_id, row["install_id"], row["instance_id"]))
             advance_run(conn, read_run_record(conn, run_id))
 
+    def set_member_session(self, run_id: str, mid: str, session_id: str) -> None:
+        """The chat the session authority made for the member."""
+        with transaction(self.connect(), immediate=True) as conn:
+            conn.execute("UPDATE mc_discussion_members SET session_id=? WHERE run_id=? AND member_id=?", (session_id, run_id, mid))
+
     def report_error(self, run_id: str, reason: str) -> None:
         with transaction(self.connect(), immediate=True) as conn:
             run = read_run_record(conn, run_id)
