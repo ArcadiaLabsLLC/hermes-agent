@@ -60,6 +60,7 @@ Lanes:
   deferred reply on it.
 - ``queued_turns``: streams a queued chat turn on the control channel like a sent one, and starts the serve's
   work engine, scheduler and tickers.
+- ``lens_session_turn``: runs a Lens Episode's turn on the session authority: its own private chat, its limits lent.
 - ``queued_turn_origin``: records who sent a queued chat send and where its turn answers when it runs.
 - ``subscriptions``: the socket lanes' plumbing: per-connection sinks, broadcast, disconnect and socket teardown.
 - ``handshake``: the handshake and identity ops: hello, version, connections, subscribe, and the ``hello_ok``
