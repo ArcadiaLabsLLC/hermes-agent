@@ -276,7 +276,8 @@ packaging:
     - video_gen
     - eternia-harness
   switched_off_modules:
-    # The harness plugin's `hermes harness` command line.
+    # The harness plugin's desktop half: its dashboard routes and the `hermes harness` command line.
+    - plugins.eternia_harness.dashboard.plugin_api
     - hermes_cli.harness_parts.entry
     # The desktop serve's daemon shell: pid registry (psutil), sidecars, git stamp, socket lane.
     # The socket lane's loopback families only. ``agent_runtime.serve.socket.serve_socket.server`` ships: the phone
