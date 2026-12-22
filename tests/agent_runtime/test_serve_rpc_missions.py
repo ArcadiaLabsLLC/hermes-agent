@@ -18,6 +18,7 @@ from tests.agent_runtime.chat_seed import agent_with_profile, chat_store, stored
 from tests.agent_runtime.test_identity_edits import INSTANCE, PREVIEW, reason, result, target
 from tests.agent_runtime.test_instance_history import OWNER, OTHER, _write_sql, create
 from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, placed_agent, qa_persona  # noqa: F401  (fixtures)
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 METHOD = "runtime.mission.list"
 
@@ -103,6 +104,17 @@ def test_read_failure_never_returns_empty(placed_agent, monkeypatch, failure):
     response = rpc(client_scope=OWNER)
     assert "result" not in response
     assert response["error"]["data"] == {"reason": "mission_unavailable", "complete": False, "fresh": False}
+
+
+def test_a_session_owner_that_does_not_answer_is_no_empty_list(placed_agent, recorded_owner):  # noqa: F811
+    """What waits and what runs is the owner's to say: silent, the list says it does not know, and answers again after."""
+    sid = arm(placed_agent)
+    assert [item["mission_id"] for item in read()["items"]] == [sid]
+    recorded_owner.answers = False
+    # MUTATION: read on in ``_mission_collect`` and in ``_owner_tickets`` and a question that waits is not in the list.
+    assert rpc(client_scope=OWNER)["error"]["data"] == {"reason": "mission_unavailable", "complete": False, "fresh": False}
+    recorded_owner.answers = True
+    assert [item["mission_id"] for item in read()["items"]] == [sid]
 
 
 def test_live_goal_loop_and_running_work(placed_agent):
