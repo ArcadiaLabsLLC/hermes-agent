@@ -67,7 +67,6 @@ CHAT_ERROR_KIND_WIRE = {
     "QA_TURN_OVERRIDES_INVALID": "qa_turn_overrides_invalid",
     "UNKNOWN_CHAT_SESSION": "unknown_chat_session",
     "FOREIGN_CHAT_SESSION": "foreign_chat_session",
-    "CHAT_ON_SESSION_OWNER": "chat_on_session_owner",
     "CHAT_BUSY": "chat_busy",
     "CHAT_SESSION_DB_UNAVAILABLE": "chat_session_db_unavailable",
     "CHAT_SESSION_PERSIST_FAILED": "chat_session_persist_failed",

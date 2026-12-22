@@ -36,8 +36,7 @@ _SPARE_BYTES = 32 << 20
 
 
 class ChatNotAdopted(RuntimeError):
-    """An old chat was not settled; its own store stands as it was. ``reason``: ``session_owner_off`` (this install's
-    chats still run on the old engine), ``chat_move_failed``, ``chat_diverged``, ``chat_unreadable`` or
+    """An old chat was not settled; its own store stands as it was. ``reason``: ``chat_move_failed``, ``chat_diverged``, ``chat_unreadable`` or
     ``agent_unreadable`` (nobody can say whose it is: the chat's or its agent's record does not read, or its agent's is
     gone), and for the backup that comes first ``backup_busy`` (another caller is making it), ``backup_no_space``
     (``facts``: bytes ``needed`` and ``free``) or ``backup_failed``."""

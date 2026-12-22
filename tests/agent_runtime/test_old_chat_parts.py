@@ -62,7 +62,6 @@ def switched(persona_turns, seat, monkeypatch):  # noqa: F811
     authority, _model, _persona = persona_turns
     head = Path(os.environ["HERMES_HOME"])
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     authority.identity = {"provider": "local", "user_id": host_owner_subject()}
     with (open_persistence(profile_scope(home=head)) as theirs,
           open_persistence(profile_scope(home=authority.home)) as own):

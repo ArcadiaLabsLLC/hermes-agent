@@ -15,7 +15,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **operator-turn** (One agent turn on upstream's engine): Runs one agent turn on upstream's engine under Eternia's per-turn policy.
 - **turn-engine** (The send pipeline): Carries one chat send through Eternia's pipeline: accepts it once, queues, journals, frames, steers or stops it, settles it.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 91 / 13,549; not sorted yet 15 / 3,047.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 91 / 13,544; not sorted yet 15 / 3,047.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.goal.clear`: agent-chat.chat
@@ -75,7 +75,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/local_compression.py` | Compressing a chat on a saved local model outside its turn (the gateway's pass before a turn, ``/compress``), on the model borrowed from the serve. | engine | 105 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/lost_automation.py` | An automated message lost with its chat's owner ends without asking a person, wherever an owner starts. | engine | 41 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_clarify.py` | Non-blocking ``clarify`` bridge for the Mission Control operator/relay lane. | turn-engine | 145 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/mission_chat_outcome.py` | Mission-chat turn OUTCOME vocabulary — ``execution_state`` / ``error_kind``. | engine | 558 | good | move whole | The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d). |  |  |
+| `agent_runtime/chat_turn/engine/mission_chat_outcome.py` | Mission-chat turn OUTCOME vocabulary — ``execution_state`` / ``error_kind``. | engine | 553 | good | move whole | The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d). |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_persona.py` | Which persona a mission-chat target names — the runtime's own resolver. | engine | 29 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_phase_vocabulary.py` | The ``phases`` block's closed vocabulary: its keys, their bounds and the read-side sanitizer. | engine | 197 | good | move whole | The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d). |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_prompts.py` | The Mission Control chat lane's system-prompt text. | turn-context | 307 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

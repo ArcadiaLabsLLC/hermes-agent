@@ -583,15 +583,6 @@ def test_unpairing_access_off_and_a_gone_owner_each_end_a_live_link(gateway_on, 
             assert _until(connection, "gw_end") in ({"gw_end": "access_off"}, None)
 
 
-@pytest.mark.timeout(120)
-def test_a_computer_before_the_switch_has_no_chat_link(gateway_on, dialed, monkeypatch):  # noqa: F811
-    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS")
-    with running_serve() as serve, device_client(serve, _pair(MINE)) as (connection, hello):
-        assert "gateway_frames" not in hello and hello["session_owner_chats"] is False
-        _ask(connection)
-        assert "gw" not in connection.read_frame() and dialed.empty()
-
-
 def test_only_a_paired_device_has_a_chat_link():
     from types import SimpleNamespace
 

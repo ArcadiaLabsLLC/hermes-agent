@@ -55,7 +55,6 @@ def test_a_chat_that_never_said_its_root_or_its_agent_stays_on_the_lists(start_o
     head = Path(os.environ["HERMES_HOME"])
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     ensure_install_identity(roots.store_root())
     for other in ("other", "third"):
         PersonaInstanceStore().write(dataclasses.replace(PersonaInstanceStore().get(seat), id=f"{seat}_{other}"))
