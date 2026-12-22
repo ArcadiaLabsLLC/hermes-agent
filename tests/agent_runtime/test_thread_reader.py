@@ -11,6 +11,7 @@ from agent_runtime.vocabulary import render_runtime_context_envelope
 def chat():
     """``(session id, store)`` of a chat in two parts, the second carrying the first one's last message again."""
     from persistence.conversation.messages import NewMessage
+    from session_rules.turns import _MERGED_SUMMARY_DELIMITER, SUMMARY_PREFIX
     from tests._downstream.state_db_scope import open_test_store
     from tests.fixtures.storage_seed import seed_session
 
@@ -34,7 +35,8 @@ def chat():
     db.sessions.end(root, "compression")
     seed_session(db, f"{root}_2", "agent_runtime_persona_chat", parent_session_id=root)
     say(f"{root}_2", "user", "see @file:/home/me/notes.txt", platform_message_id="m-3")
-    say(f"{root}_2", "assistant", "Read. Pelicans again.")
+    say(f"{root}_2", "assistant", "Read. Pelicans again.\n\n"  # a compression put its summary into this reply's row
+        f"{_MERGED_SUMMARY_DELIMITER}\n\n{SUMMARY_PREFIX}\nthe model's own notes", compressed_summary=True)
     yield root, db
     db.close()
 
@@ -48,7 +50,8 @@ def test_a_thread_is_read_as_its_words(chat):
     assert [role for role, _ in said] == ["operator", "agent", "operator", "agent"]
     assert said[0][1] == "count the pelicans" and said[3][1] == "Read. Pelicans again."
     assert "hunter2" not in str(whole) and whole["redaction_status"] != "safe"
-    assert "own words" not in str(whole) and "/home/me" not in str(whole) and "notes.txt" in said[2][1]
+    assert "own words" not in str(whole) and "own notes" not in str(whole)
+    assert "/home/me" not in str(whole) and "notes.txt" in said[2][1]
 
     newest = read_thread(root, session_db=db, limit=3)
     older = read_thread(root, session_db=db, before=newest["next_before"])
