@@ -220,7 +220,7 @@ class DeviceGate:
 
     def _follow_here(self, params: dict[str, Any]) -> None:
         """This computer's Eternia, when it is open, answers the app tools of a chat only a device has open. Asked
-        once; without an answer the turn runs without those tools."""
+        once, and again after a refusal: its own connection to the owner may be back. Without them the turn runs."""
 
         from agent_runtime.chat_tools import FOLLOW_METHOD, ORIGIN_PAIRED_DEVICE, device_local_launcher_link
         from agent_runtime.vocabulary import ClientRequestFailed
@@ -233,6 +233,8 @@ class DeviceGate:
         try:
             link.request(FOLLOW_METHOD, {"profile": params["profile"], "session_id": chat})
         except ClientRequestFailed as failed:
+            if not failed.timed_out:
+                del self._followed[chat]
             logger.info("this computer's Eternia does not follow a device's chat: %s", failed.message)
 
     def _as_computer(self, home: Path, verb: str, params: dict[str, Any]) -> dict[str, Any]:
