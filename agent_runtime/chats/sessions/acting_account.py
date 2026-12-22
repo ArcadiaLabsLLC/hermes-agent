@@ -1,9 +1,9 @@
 """The account Eternia acts for on one connection to the session owner, which holds that connection to its own chats.
 
 This computer's Eternia connects as the machine's owner, whoever is signed in to it, and its chat calls name no account.
-So each connection says once whose it is (:data:`ACTS`), and from then on a call on another account's chat is refused by
-the one owner rule (``ChatRecord.require_owner``), as every call that named an account always was. One that never says
-it, or says none, keeps the operator's reach. A paired device's connection is held by its own gate.
+So each connection says once, for good, whose it is (:data:`ACTS`), and from then on a call on another account's chat
+is refused by the one owner rule (``ChatRecord.require_owner``), as every call that named an account always was. One
+that never says it, or says none, keeps the operator's reach. A paired device's connection is held by its own gate.
 """
 
 from __future__ import annotations
@@ -41,8 +41,12 @@ def hold_connections_to_their_account() -> None:
         params = params if isinstance(params, dict) else {}
         try:
             if request.get("method") == ACTS:
-                setattr(self, _ACCOUNT, _named_account(params))
-                return {"jsonrpc": "2.0", "id": request.get("id"), "result": {"client_scope": getattr(self, _ACCOUNT)}}
+                account = _named_account(params)
+                # MUTATION: let it change and the same test's open window goes over to the other account.
+                if getattr(self, _ACCOUNT, account) != account:
+                    raise ConversationOwnerError("account_already_named")
+                setattr(self, _ACCOUNT, account)
+                return {"jsonrpc": "2.0", "id": request.get("id"), "result": {"client_scope": account}}
             chat, account = params.get("session_id"), getattr(self, _ACCOUNT, None)
             if account is not None and isinstance(chat, str) and chat:
                 # MUTATION: skip it and test_a_connection_that_names_its_account writes in the other account's chat.
