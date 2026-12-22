@@ -164,25 +164,8 @@ def test_create_returns_both_rows_and_a_phase_envelope(qa_persona):
     assert result["default_chat_session_id"].startswith(
         "persona_chat_personainst_qa_agent_2_"
     )
-    # ``skills_ms`` joined the block in plan S4 and is ALWAYS present, whether or
-    # not the create asked for skills — one shape per method, so a client parsing
-    # `phases` does not have to branch on what was requested. The set is compared
-    # by EQUALITY rather than containment on purpose: a new phase key is a wire
-    # change and has to be a deliberate edit here, not a silent addition.
-    assert set(result["phases"]) == {
-        "instance_ms",
-        "placement_ms",
-        "skills_ms",
-        "total_ms",
-    }
-    # This create sent no ``skills``, and the ack still carries the block —
-    # with ``inherited: true``, which is what distinguishes it from the
-    # explicit ``skills: []`` that renders the same ``assigned`` (S4b/D11).
-    assert result["skills"] == {
-        "assigned": [],
-        "installed": [],
-        "inherited": True,
-    }
+    # Compared by equality on purpose: a new key is a wire change and has to be a deliberate edit here.
+    assert set(result["phases"]) == {"instance_ms", "placement_ms", "total_ms"}
 
     # BOTH rows, read back off disk rather than off the reply.
     instances = _instances()
@@ -370,7 +353,11 @@ def test_a_crash_after_the_mint_replays_into_the_placement(qa_persona):
 
     _seed_workspace()
 
+    upsert = OfficeStore.upsert_actor
+
     def _boom(self, *args, **kwargs):
+        if kwargs.get("dry_run"):
+            return upsert(self, *args, **kwargs)
         raise KeyboardInterrupt("process died between the two writes")
 
     with pytest.MonkeyPatch.context() as crashed:
@@ -411,40 +398,6 @@ def _refuse_placement(monkeypatch, exc: Exception):
     monkeypatch.setattr(OfficeStore, "upsert_actor", _refuse)
 
 
-def test_a_refused_placement_retires_the_instance_and_says_so(qa_persona, monkeypatch):
-    from agent_runtime.vocabulary import SyncConflict
-    from agent_runtime.agents import AgentStore
-    from hermes_cli.profiles import list_profiles
-
-    _seed_workspace()
-    _refuse_placement(monkeypatch, SyncConflict("unresolved realm sync sidecar"))
-
-    before_personas = {persona.id for persona in AgentStore().list_all()}
-    before_profiles = {profile.name for profile in list_profiles()}
-    reply = _call(_params(placement_id="qa_rollback_agent_2"))
-    data = reply["error"]["data"]
-
-    assert reply["error"]["code"] == serve_rpc.ERR_CONFLICT
-    assert data["reason"] == "placement_failed"
-    assert data["phase"] == "placement"
-    assert data["rolled_back"] is True
-
-    # Independent witness for the rollback: the row is GONE from the live
-    # directory and a retirement tombstone exists. `rolled_back: true` is the
-    # handler's own claim about itself and proves nothing on its own.
-    from agent_runtime.agents import PersonaInstanceStore
-
-    assert "personainst_qa_rollback_agent_2" not in _instances()
-    assert not persona_instance_path("personainst_qa_rollback_agent_2").exists()
-    assert (
-        PersonaInstanceStore().retired_instance_archive_path("personainst_qa_rollback_agent_2")
-        is not None
-    )
-    assert _actors() == {}
-    assert {persona.id for persona in AgentStore().list_all()} == before_personas
-    assert {profile.name for profile in list_profiles()} == before_profiles
-
-
 def test_explicit_profile_creation_gets_its_own_identity_over_rpc(qa_persona):
     # Seated: an unseated create makes a template with no instance or chat
     # (test_serve_rpc_agent_create_unseated), and this reads the new agent's chat.
@@ -468,67 +421,6 @@ def test_explicit_profile_creation_gets_its_own_identity_over_rpc(qa_persona):
     assert [first[key] for key in keys] == [retry[key] for key in keys]
     assert all(first[key] != second[key] for key in keys)
     assert first["persona_id"] != qa_persona.id
-
-
-def test_a_rolled_back_key_refuses_its_own_replay(qa_persona):
-    """D-A3: the retirement tombstone BURNS the placement id, so this key can
-    never complete. Answering the recorded refusal is the only honest option —
-    a resume would have to invent an id the client never predicted."""
-
-    from agent_runtime.vocabulary import SyncConflict
-
-    _seed_workspace()
-    with pytest.MonkeyPatch.context() as refused:
-        _refuse_placement(refused, SyncConflict("unresolved realm sync sidecar"))
-        _call(_params(placement_id="qa_burned_agent_2"))
-
-    reply = _call(_params(placement_id="qa_burned_agent_2"), rid="c2")
-    data = reply["error"]["data"]
-    assert data["reason"] == "placement_failed"
-    assert data["idempotent_replay"] is True
-    # And it really did not re-attempt: no roster row, no placement.
-    assert "personainst_qa_burned_agent_2" not in _instances()
-    assert _actors() == {}
-
-
-def test_a_compensation_that_itself_fails_is_reported_honestly(
-    qa_persona, monkeypatch
-):
-    """The §6 worst case. It must NEVER report ``rolled_back: true`` — a claimed
-    rollback that did not happen is R#37 with a lie on top."""
-
-    from agent_runtime.vocabulary import SyncConflict
-    from agent_runtime.agents import PersonaInstanceStore
-
-    _seed_workspace()
-    _refuse_placement(monkeypatch, SyncConflict("unresolved realm sync sidecar"))
-
-    def _retire_refuses(self, *args, **kwargs):
-        raise RuntimeError("archive directory is read-only")
-
-    monkeypatch.setattr(PersonaInstanceStore, "retire", _retire_refuses)
-
-    reply = _call(_params(placement_id="qa_orphan_agent_2"))
-    data = reply["error"]["data"]
-
-    assert data["rolled_back"] is False
-    assert data["persona_instance_id"] == "personainst_qa_orphan_agent_2"
-    assert "read-only" in data["rollback_error"]
-    # The orphan is real and is NAMED on disk, which is the whole point.
-    assert "personainst_qa_orphan_agent_2" in _instances()
-
-
-def test_an_unexpected_store_fault_still_compensates(qa_persona, monkeypatch):
-    """``handle_request``'s boundary would turn a raising store into a -32000
-    with the roster row stranded. That is the half-state, typed."""
-
-    _seed_workspace()
-    _refuse_placement(monkeypatch, OSError("disk went away"))
-
-    reply = _call(_params(placement_id="qa_fault_agent_2"))
-    assert reply["error"]["code"] == serve_rpc.ERR_HANDLER_FAILED
-    assert reply["error"]["data"]["rolled_back"] is True
-    assert "personainst_qa_fault_agent_2" not in _instances()
 
 
 # ── refusals that must write NOTHING ─────────────────────────────────────────
@@ -1002,31 +894,6 @@ def _only_the_create_lock(added: set[str]) -> bool:
     return added == {path for path in added if path.startswith("locks/agent_creates")}
 
 
-def _minted_but_unplaceable(placement_id: str, idempotency_key: str) -> None:
-    """Drive a create to a durable ``instance_minted`` receipt and stop there.
-
-    The placement is refused AND the compensation is refused, which is the §6
-    worst case ``mark_rollback_failed`` names: the state deliberately STAYS
-    ``instance_minted``, so the key stays resumable and the receipt is real.
-    """
-
-    from agent_runtime.office import OfficeStore
-    from agent_runtime.agents import PersonaInstanceStore
-
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            OfficeStore,
-            "upsert_actor",
-            lambda *args, **kwargs: (_ for _ in ()).throw(ValueError("no desk")),
-        )
-        patch.setattr(
-            PersonaInstanceStore,
-            "retire",
-            lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("no retire")),
-        )
-        _call(_params(placement_id=placement_id, idempotency_key=idempotency_key))
-
-
 # ── workspace_not_found: the emptiest refusal on the method ──────────────────
 
 
@@ -1171,107 +1038,6 @@ def test_the_invalid_placement_refusal_leaves_only_the_lock_it_took(
 
 
 # ── reserved_instance_missing: the arm whose honest answer is the opposite ───
-
-
-def test_the_missing_reserved_instance_refusal_admits_what_it_leaves(qa_persona):
-    """``rolled_back: False``, and that is the FIX, not the absence of one.
-
-    This arm is reachable only from ``record.state == instance_minted``, and
-    that state is written by ``mark_instance_minted`` — the reservation
-    module's first durable write. So a receipt naming a roster row is on disk
-    before the call begins and is still there when it returns. Stamping ``true``
-    here would have told the operator "nothing was written" over the top of a
-    receipt that can never complete.
-
-    ``False`` also unlocks the launcher's ``orphanInstanceId``, which it reads
-    only when ``rolled_back`` is not ``true``, so the drop log NAMES the row
-    instead of merely asserting one exists.
-    """
-
-    from agent_runtime.agents import PersonaInstanceStore
-
-    _seed_workspace()
-    _minted_but_unplaceable("qa_resv_agent_2", "gesture-resv")
-
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            PersonaInstanceStore,
-            "get",
-            lambda self, instance_id: (_ for _ in ()).throw(KeyError(instance_id)),
-        )
-        data = _call(
-            _params(placement_id="qa_resv_agent_2", idempotency_key="gesture-resv"), rid="c3"
-        )["error"]["data"]
-
-    assert data["reason"] == "reserved_instance_missing"
-    assert data["rolled_back"] is False, (
-        "this arm is reached over a durable instance_minted receipt it does not "
-        "remove; claiming a rollback would be the same false sentence pointed "
-        "the other way"
-    )
-    assert type(data["rolled_back"]) is bool
-    assert data["phase"] == "instance"
-    # The id the launcher republishes as ``orphanInstanceId``.
-    assert data["persona_instance_id"] == "personainst_qa_resv_agent_2"
-    # The same-key cure comes FIRST and is real: the receipt is left at
-    # ``instance_minted``, so a retry once the row is readable RESUMES into the
-    # placement instead of minting a second agent. Burning the key here (by
-    # marking it rolled_back) would have made the second sentence the only one.
-    assert "SAME idempotency_key" in data["next_expected"]
-    assert "NEW idempotency_key" in data["next_expected"]
-
-
-def test_the_missing_reserved_instance_refusal_really_does_leave_a_receipt(
-    qa_persona,
-):
-    """The inventory the ``False`` is a claim about.
-
-    Two facts, both read off disk rather than off the reply: the receipt is
-    still there, and it is still ``instance_minted`` — this refusal neither
-    swept the key nor burned it. If a later change makes the arm compensate
-    (mark the receipt rolled_back, retire the row), THIS row goes red and the
-    ``False`` above has to be re-argued rather than quietly becoming the next
-    false sentence an operator reads.
-    """
-
-    import json as _json
-
-    from agent_runtime.agents import PersonaInstanceStore
-
-    _seed_workspace()
-    _minted_but_unplaceable("qa_resv_agent_2", "gesture-resv")
-
-    receipts = sorted(agent_create_reservations_dir().glob("*.json"))
-    assert len(receipts) == 1
-    before = _store_paths()
-
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(
-            PersonaInstanceStore,
-            "get",
-            lambda self, instance_id: (_ for _ in ()).throw(KeyError(instance_id)),
-        )
-        reply = _call(
-            _params(placement_id="qa_resv_agent_2", idempotency_key="gesture-resv"), rid="c3"
-        )
-
-    data = reply["error"]["data"]
-    assert data["reason"] == "reserved_instance_missing"
-    assert _store_paths() == before
-    record = _json.loads(receipts[0].read_text(encoding="utf-8"))
-    assert record["state"] == "instance_minted"
-    assert record["persona_instance_id"] == "personainst_qa_resv_agent_2"
-
-    # …and the CROSS-CHECK, which is what makes this an honesty gate rather
-    # than a second copy of the assertion above: the value is compared against
-    # what was just read off disk, not against a literal. A future edit that
-    # stamps ``True`` here "for consistency with its siblings" cannot pass this
-    # row without also making the receipt disappear.
-    assert data.get("rolled_back") is not True, (
-        "the refusal claimed a rollback while its reservation receipt is still "
-        f"{record['state']!r} on disk and still names "
-        f"{record['persona_instance_id']!r}"
-    )
 
 
 # ── the reservation faults, which do NOT agree with each other ───────────────
@@ -1643,45 +1409,3 @@ def test_a_persona_is_named_by_its_own_id_not_its_profile():
 
     assert reply["error"]["data"]["reason"] == "persona_not_found"
     assert _instances() == before
-
-
-# ── the ``skills`` param reaches the instance (plan S4 / D5) ────────────────
-
-
-@pytest.fixture
-def isolated_shared_skills(tmp_path, monkeypatch):
-    """Point the shared skills root at this test's tmp dir, and prove it landed:
-    ``install_harness_skill`` REPLACES a package directory under that root."""
-
-    from agent_runtime.install_roots import get_shared_skills_dir
-
-    shared = tmp_path / "shared-skills"
-    monkeypatch.setenv("HERMES_SHARED_SKILLS", str(shared))
-    assert get_shared_skills_dir() == shared
-    return shared
-
-
-def test_the_skills_param_is_assigned_to_the_new_instance(qa_persona, isolated_shared_skills):
-    """KILLING MUTATION: drop ``skills`` from ``normalize_agent_create``'s read.
-
-    ANTI-VACUITY: the STORE row is read back as well as the ack, and the ack's
-    list is asserted non-empty — a door that ignored skills answers ``[]``.
-    """
-
-    from agent_runtime.agents import PersonaInstanceStore
-
-    _seed_workspace()
-    result = _call(
-        _params(
-            idempotency_key="rpc-skills",
-            placement_id="qa_sk_rpc_agent_2",
-            skills=["local/harness-qa-verdict"],
-        )
-    )["result"]
-
-    assert result["skills"]["assigned"] == [{"pointer": "local/harness-qa-verdict", "skill": "harness-qa-verdict", "source": "local"}]
-    assert result["skills"]["inherited"] is False
-    assert set(result["skills"]) == {"assigned", "installed", "inherited"}
-    assert PersonaInstanceStore().get("personainst_qa_sk_rpc_agent_2").skill_overrides == [
-        "local/harness-qa-verdict"
-    ]

@@ -1,44 +1,31 @@
-"""Durable creation state for one key under a cross-process lock.
+"""One receipt per create or place key: what was asked, which chat its seat starts on, then the answer.
 
-``reserved`` binds the request, planned identity and randomly allocated chat
-before the first write. Instance and actor insertions journal their proposed
-images under the respective row locks. A retry checks what actually landed
-before advancing. ``instance_minted`` resumes the placement, ``placed`` resumes
-only skills, ``done`` rereads mutable observations, and ``rolled_back`` is a
-terminal refusal. Compensation uncertainty leaves the last recoverable state.
-Only a request still at ``placed`` may correct its skills.
+It is written before the first store write and once more with the answer, so one press never makes two agents: the
+same key waits for the lock, is refused when it asks for something else, is answered with the recorded answer, or
+makes only what is still missing. What was made is read from the stores, never kept here.
+
+A placement also names the key that took it, so another request cannot step into a half-made seat.
+
+A receipt of another shape is ignored. The sequence then refuses a seat or an agent that already stands
+(``gates.refuse_standing``), so ignoring one never makes a second agent for one that exists.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
-from contextlib import contextmanager
-from dataclasses import dataclass, field, replace
+from contextlib import contextmanager, nullcontext
 from typing import Any, Iterator
 
 from utils import atomic_json_write
 
-from agent_runtime.agents.locations import agent_create_reservation_path
-from agent_runtime.vocabulary import now_iso_micro, read_versioned_receipt
-from agent_runtime.vocabulary import HarnessLockUnavailable
+from agent_runtime.agents.locations import agent_create_reservation_path, identity_data_path
+from agent_runtime.vocabulary import HarnessLockUnavailable, now_iso_micro, read_json
 from agent_runtime.store import agent_create_lock
-from agent_runtime.chats import client_scope as validate_client_scope
 
 __layer__ = "stores"
 
-_SCHEMA_VERSION = 2
-
-STATE_RESERVED = "reserved"
-STATE_INSTANCE_MINTED = "instance_minted"
-#: Both writes landed; the skills phase has not run yet (plan S4/D4).
-STATE_PLACED = "placed"
-STATE_DONE = "done"
-STATE_ROLLED_BACK = "rolled_back"
-
-_VALID_STATES = frozenset(
-    {STATE_RESERVED, STATE_INSTANCE_MINTED, STATE_PLACED, STATE_DONE, STATE_ROLLED_BACK}
-)
+_SCHEMA_VERSION = 3
 
 
 class AgentCreateReservationError(RuntimeError):
@@ -49,204 +36,86 @@ class AgentCreateReservationError(RuntimeError):
         self.code = code
 
 
-@dataclass(frozen=True)
-class AgentCreateRecord:
-    key_digest: str
-    persona_id: str
-    workspace_id: str
-    created_at: str
-    updated_at: str
-    state: str | None = None
-    persona_instance_id: str | None = None
-    placement_id: str | None = None
-    result: dict[str, Any] = field(default_factory=dict)
-    failure: dict[str, Any] = field(default_factory=dict)
-    rollback_error: str | None = None
-    #: Absence means inherit. An explicitly empty override is recorded as [].
-    skills: list[str] | None = None
-    client_scope: str | None = None
-    intent: str = ""
-    artifacts: dict[str, Any] = field(default_factory=dict)
+def digest_of(value: Any) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
-    @property
-    def is_new(self) -> bool:
-        """True when this key has never been seen — nothing durable exists."""
 
-        return self.state is None
+def _claim_path(instance_id: str):
+    return identity_data_path("placements", digest_of(instance_id.casefold()))
 
 
 class AgentCreateReservation:
-    """One reservation, held for the duration of its handler's work."""
+    """The receipt of one key, held under the key's lock. ``record`` is ``None`` until :meth:`open`."""
 
-    def __init__(self, record: AgentCreateRecord, *, replayed: bool):
-        self.record = record
-        #: True when the key was already on disk when the reservation opened.
-        self.replayed = replayed
+    def __init__(self, key: str) -> None:
+        self.key = key
+        self.path = agent_create_reservation_path(key)
+        self.record: dict[str, Any] | None = self._read()
+
+    def _read(self) -> dict[str, Any] | None:
+        if not self.path.exists():
+            return None
+        try:
+            raw = read_json(self.path)
+            if raw.get("schema_version") != _SCHEMA_VERSION:
+                return None
+            if raw["key"] != self.key or not raw["intent"]:
+                raise ValueError("the receipt names no request, or another key")
+            return raw
+        except Exception as exc:
+            raise AgentCreateReservationError(
+                "reservation_corrupt", f"agent-create reservation is unreadable: {exc}"
+            ) from exc
 
     @property
-    def state(self) -> str | None:
-        return self.record.state
+    def result(self) -> dict[str, Any] | None:
+        """The recorded answer, once the request was answered."""
 
-    def mark_intent(self, intent: str, request: Any, *, artifacts: dict[str, Any]) -> None:
-        self.record = replace(
-            self.record, state=STATE_RESERVED, intent=intent, artifacts=artifacts,
-            placement_id=request.placement_id or None,
-            persona_instance_id=request.persona_instance_id if request.seated else None,
-            skills=None if request.skills is None else list(request.skills),
-        )
-        _write(self.record)
+        return self.record and self.record["result"]
 
-    def journal(self, **artifacts: Any) -> None:
-        self.record = replace(self.record, artifacts={**self.record.artifacts, **artifacts}, updated_at=now_iso_micro())
-        _write(self.record)
+    def claimed_by_another(self, instance_id: str) -> bool:
+        path = _claim_path(instance_id)
+        return path.exists() and read_json(path).get("key") != self.key
 
-    def discard_unminted(self) -> None:
-        if self.state == STATE_RESERVED and "instance_hash" not in self.record.artifacts:
-            agent_create_reservation_path(self.record.key_digest).unlink(missing_ok=True)
+    def open(self, *, intent: str, instance_id: str | None, session_id: str | None) -> None:
+        """Record the request before anything is made for it."""
 
-    def mark_instance_minted(
-        self, *, persona_instance_id: str, placement_id: str
-    ) -> AgentCreateRecord:
-        """Advance only after reading the journaled instance back from the store."""
+        if instance_id:
+            atomic_json_write(_claim_path(instance_id), {"key": self.key})
+        self._write({
+            "schema_version": _SCHEMA_VERSION, "key": self.key, "intent": intent, "persona_instance_id": instance_id,
+            "session_id": session_id, "result": None, "created_at": now_iso_micro(),
+        })
 
-        self.record = replace(
-            self.record,
-            state=STATE_INSTANCE_MINTED,
-            persona_instance_id=persona_instance_id,
-            placement_id=placement_id,
-            updated_at=now_iso_micro(),
-        )
-        _write(self.record)
-        return self.record
+    def finish(self, result: dict[str, Any]) -> None:
+        self._write({**self.record, "result": result})
 
-    def mark_placed(
-        self, result: dict[str, Any], *, skills: list[str]
-    ) -> AgentCreateRecord:
-        """Durable BEFORE the skills phase is attempted.
+    def discard(self) -> None:
+        """Forget a request that made nothing, so the same press can be tried again."""
 
-        Same ordering argument as :meth:`mark_instance_minted`, one phase down:
-        a crash after this line resumes at the skills phase with both writes
-        already accounted for, and a crash before it is answered by the
-        ``instance_minted`` resume that has always existed.
+        if self.record is None:
+            return
+        if self.record["persona_instance_id"]:
+            _claim_path(self.record["persona_instance_id"]).unlink(missing_ok=True)
+        self.path.unlink(missing_ok=True)
 
-        ``result`` is the full placement ack, recorded here rather than
-        recomputed on resume, because it is where the create's DECISIONS live:
-        the instance id it minted, the placement id it was given, the chat
-        session it rooted. Those are re-read by nobody.
-
-        What it is NOT is the reply. The office actor is mutable by drag, by
-        realm pull and by ``resolve_conflict``, so the recorded ``actor``,
-        ``position`` and ``revision`` are observations that expire; the resume
-        arm hands them to :func:`agent_create._reply` and answers with
-        the row as it IS, exactly as the ``done`` arm does. This docstring used
-        to argue the opposite — "not a second read of a row anything could have
-        moved since" — which is the argument for freezing precisely the three
-        fields plan S7 has the launcher ADOPT into its scene and its
-        ``expect_revision`` bookkeeping. Fixed in S4b.
-        """
-
-        self.record = replace(
-            self.record,
-            state=STATE_PLACED,
-            result=dict(result),
-            skills=list(skills),
-            updated_at=now_iso_micro(),
-        )
-        _write(self.record)
-        return self.record
-
-    def mark_done(
-        self, result: dict[str, Any], *, skills: list[str] | None = None
-    ) -> AgentCreateRecord:
-        """Commit the effective request, including a correction back to inheritance."""
-
-        self.record = replace(
-            self.record,
-            state=STATE_DONE,
-            result=dict(result),
-            skills=list(skills) if skills is not None else None,
-            updated_at=now_iso_micro(),
-        )
-        _write(self.record)
-        return self.record
-
-    def mark_rolled_back(self, failure: dict[str, Any]) -> AgentCreateRecord:
-        self.record = replace(
-            self.record,
-            state=STATE_ROLLED_BACK,
-            failure=dict(failure),
-            updated_at=now_iso_micro(),
-        )
-        _write(self.record)
-        return self.record
-
-    def mark_rollback_failed(
-        self, failure: dict[str, Any], *, rollback_error: str
-    ) -> AgentCreateRecord:
-        """The placement was refused AND the compensation raised.
-
-        The state deliberately STAYS ``instance_minted``: a roster row that
-        could not be retired still exists, and a replay must resume the
-        placement rather than treat the whole create as never-happened.
-        """
-
-        self.record = replace(
-            self.record,
-            state=STATE_INSTANCE_MINTED,
-            failure=dict(failure),
-            rollback_error=str(rollback_error)[:400],
-            updated_at=now_iso_micro(),
-        )
-        _write(self.record)
-        return self.record
+    def _write(self, record: dict[str, Any]) -> None:
+        self.record = {**record, "updated_at": now_iso_micro()}
+        atomic_json_write(self.path, self.record, indent=2, sort_keys=True)
 
 
 @contextmanager
-def reserve_agent_create(
-    *, idempotency_key: str, persona_id: str, workspace_id: str, client_scope: str | None = None
-) -> Iterator[AgentCreateReservation]:
-    """Open (or replay) the reservation for one create, under its own lock.
+def reserve_agent_create(idempotency_key: str) -> Iterator[AgentCreateReservation]:
+    """The key's receipt, under the key's lock.
 
-    The lock is keyed on the idempotency DIGEST and is taken by nothing else in
-    the runtime, so although the office lock is acquired inside it (by
-    ``upsert_actor``) no cycle exists: an agent-create lock is never waited on
-    while an office lock is held. This is a correction to the plan's §5, which
-    claims the handler holds its locks "sequentially, never nested".
+    The placement, office and instance locks are taken inside it, in that order; nothing waits for this one while
+    holding one of those.
     """
 
-    owner = validate_client_scope(client_scope)
-    key = str(idempotency_key or "").strip()
-    if not key:
-        raise AgentCreateReservationError(
-            "idempotency_key_required", "idempotency_key is required"
-        )
-    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
+    key = hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()
     try:
-        with agent_create_lock(digest):
-            path = agent_create_reservation_path(digest)
-            if path.exists():
-                record = _read_create_record(path, digest=digest)
-                _validate_scope(
-                    record, persona_id=persona_id, workspace_id=workspace_id, client_scope=owner
-                )
-                yield AgentCreateReservation(record, replayed=True)
-            else:
-                timestamp = now_iso_micro()
-                # NOT written yet. A brand-new key that fails validation or the
-                # workspace check must leave no receipt behind, or a client
-                # correcting a typo would be answered with its own stale error
-                # forever. The first durable write is mark_instance_minted.
-                yield AgentCreateReservation(
-                    AgentCreateRecord(
-                        key_digest=digest,
-                        persona_id=str(persona_id),
-                        workspace_id=str(workspace_id),
-                        client_scope=owner,
-                        created_at=timestamp,
-                        updated_at=timestamp,
-                    ),
-                    replayed=False,
-                )
+        with agent_create_lock(key):
+            yield AgentCreateReservation(key)
     except HarnessLockUnavailable as exc:
         raise AgentCreateReservationError(
             "create_lock_unavailable",
@@ -254,96 +123,7 @@ def reserve_agent_create(
         ) from exc
 
 
-def _validate_scope(
-    record: AgentCreateRecord, *, persona_id: str, workspace_id: str, client_scope: str | None
-) -> None:
-    """A key names ONE create. Re-using it for another persona or workspace is
-    a client bug and is refused rather than answered with the wrong agent."""
+def placement_lock(instance_id: str | None):
+    """Two keys that name one placement make it one after the other. An unseated create has none."""
 
-    if (record.persona_id == str(persona_id) and record.workspace_id == str(workspace_id)
-            and record.client_scope == client_scope):
-        return
-    raise AgentCreateReservationError(
-        "idempotency_conflict",
-        "idempotency_key was already used for a different persona, workspace or client scope",
-    )
-
-
-def _checksum(payload: dict) -> str:
-    """Detect truncated or edited receipts, including removal of an ownership image."""
-    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-
-
-def _read_create_record(path, *, digest: str) -> AgentCreateRecord:
-    try:
-        raw, state = read_versioned_receipt(
-            path, schema_version=_SCHEMA_VERSION, valid_states=_VALID_STATES
-        )
-        if raw.pop("checksum", None) != _checksum(raw) or not raw.get("intent"):
-            raise ValueError("Reservation proof missing or inconsistent.")
-        record = AgentCreateRecord(
-            key_digest=str(raw["idempotency_key_sha256"]),
-            persona_id=str(raw["persona_id"]),
-            workspace_id=str(raw["workspace_id"]),
-            client_scope=validate_client_scope(raw.get("client_scope")),
-            state=state,
-            intent=raw.get("intent", ""),
-            artifacts=dict(raw.get("artifacts") or {}),
-            persona_instance_id=raw.get("persona_instance_id") or None,
-            placement_id=raw.get("placement_id") or None,
-            result=dict(raw.get("result") or {}),
-            failure=dict(raw.get("failure") or {}),
-            rollback_error=raw.get("rollback_error") or None,
-            # ABSENT stays ``None``; a present list is taken as written,
-            # including an empty one. ``raw.get("skills") or None`` would
-            # collapse ``[]`` to ``None`` and turn "asked for nothing" into
-            # "inherit" on every reload.
-            skills=(
-                [str(item) for item in raw["skills"]]
-                if isinstance(raw.get("skills"), list)
-                else None
-            ),
-            created_at=str(raw["created_at"]),
-            updated_at=str(raw["updated_at"]),
-        )
-        if record.key_digest != digest:
-            raise ValueError("key digest does not match receipt path")
-        # ``workspace_id`` may be blank: an unseated create's receipt is keyed
-        # without one (RT-ONE-CREATE-VERB-MAKES-AN-AGENT-WITH-OR-WITHOUT-A-WORKSPACE).
-        if not all((record.persona_id, record.created_at)):
-            raise ValueError("required field is blank")
-        return record
-    except AgentCreateReservationError:
-        raise
-    except Exception as exc:
-        raise AgentCreateReservationError(
-            "reservation_corrupt", f"agent-create reservation is unreadable: {exc}"
-        ) from exc
-
-
-def _write(record: AgentCreateRecord) -> None:
-    payload = {
-        "schema_version": _SCHEMA_VERSION,
-        "idempotency_key_sha256": record.key_digest,
-        "persona_id": record.persona_id,
-        "workspace_id": record.workspace_id,
-        **({"client_scope": record.client_scope} if record.client_scope is not None else {}),
-        "state": record.state,
-        "intent": record.intent,
-        "artifacts": record.artifacts,
-        "persona_instance_id": record.persona_instance_id,
-        "placement_id": record.placement_id,
-        "result": record.result,
-        "failure": record.failure,
-        "rollback_error": record.rollback_error,
-        # Absence denotes inheritance. An explicit [] disables inherited skills.
-        **({"skills": list(record.skills)} if record.skills is not None else {}),
-        "created_at": record.created_at,
-        "updated_at": record.updated_at,
-    }
-    atomic_json_write(
-        agent_create_reservation_path(record.key_digest),
-        {**payload, "checksum": _checksum(payload)},
-        indent=2,
-        sort_keys=True,
-    )
+    return agent_create_lock("placement-" + digest_of(instance_id.casefold())) if instance_id else nullcontext()

@@ -26,7 +26,7 @@ JSON-RPC methods on the serve child today (`agent_runtime/serve_methods/serve_rp
 | delete | `runtime.office.remove` | `_runtime_office_remove` | `{actor_key, revision, state}` |
 | folder taxonomy | `runtime.office.surface.update` | `_runtime_office_surface_update` | `{workspace_id, folders, revision}` |
 | realm-sync resolve | `runtime.office.resolve_conflict` | `_runtime_office_resolve_conflict` | `{actor_key, take, state, revision?}` |
-| create a NEW agent (its own persona + profile, then roster row + chat root + actor) | `runtime.agent.create` | `_runtime_agent_create` | `{persona_instance_id, persona_id, profile_id, actor_key, revision, position, actor, actor_fresh, skills, skills_fresh, phases, …}` |
+| create a NEW agent (its own persona + profile, then roster row + chat root + actor) | `runtime.agent.create` | `_runtime_agent_create` | `{persona_instance_id, persona_id, profile_id, actor_key, revision, position, actor, actor_fresh, phases, …}` |
 | place an EXISTING agent (one more instance of its persona + chat root + actor; no persona or profile minted — owner 2026-11-19) | `runtime.agent.place` | `_runtime_agent_place` | the same as `runtime.agent.create`; `persona_id` is the agent placed |
 | retire an agent (row + every actor bound to it) | `runtime.agent.retire` | `_runtime_agent_retire` | `{persona_instance_id, archive_path, archived_actor_keys, office_archive_failures, already_retired, correlation_id?, retire_receipt_path? \| first_attempt?, …}` |
 | delete an agent COPY you made (every instance retired, chats kept; definition archived; its own profile archived unless another agent uses it — RT-AN-INDEPENDENT-COPY-CANNOT-BE-DELETED) | `runtime.agent.delete` | `_runtime_agent_delete` | `{persona_id, agent_name, profile, retired_instances, definition_archive, profile_archive, profile_kept, profile_used_by, chats_kept, already_deleted}`; refusals `persona_not_found`, `shipped_agent`, `not_a_copy`, `held_by_realm` (`realm_id`, `held_by`), `instance_active`, `instances_unreadable`, `invalid_params` |
@@ -531,59 +531,9 @@ key, position and revision and adopts the server's.
 list; an old client ignores both keys, and an old serve still works for a client
 that always sends a position.
 
-**The verb assigns skills, and refuses to hand an agent a stale copy** (plan
-S4). `skills: [id, ...]` on the RPC and `--skill <id>` (repeatable) on the CLI
-are byte-parallel doors onto one phase that runs AFTER the placement. Absent,
-the new instance's `skill_overrides` stays `None` and it inherits its persona's
-skills live; a list — including an empty one, which is an explicit "override
-with nothing" — is written at the INSTANCE tier and never at the persona
-template. The mechanism, the gate order and why the hash check is a gate here
-and a report everywhere else are in
-[05 — chat turn lane §9](05-chat-turn-lane.md#9-the-agent-create-path); what
-belongs to the office is the consequence for the placement.
-
-**A skills refusal never costs the agent its desk.** The reservation vocabulary
-gains `placed` between `instance_minted` and `done`: both writes landed, the
-skills phase is owed. Every skills refusal carries `phase: "skills"` and
-`rolled_back: false` — the literal truth, not a hedge — plus the
-`persona_instance_id` of the agent that IS standing, and `next_expected` names
-the cure: retry with the **SAME** `idempotency_key`, which re-enters at the
-skills phase alone and neither re-mints the roster row nor bumps the actor's
-revision. A new key would mint a second agent beside the first. The retry takes
-the CURRENT request's skill list, not the receipt's, so an operator who mistyped
-an id fixes it and retries rather than being answered with the old typo forever.
-
-The migration is one added state and three rules: a `done` receipt with **no**
-`skills` field is pre-plan and is never re-entered (its skills cannot have been
-requested, so there is nothing to resume); a `placed` receipt carries the
-normalised request list; and an unknown state stays `reservation_corrupt`, so an
-OLD serve reading a NEW `placed` receipt refuses loudly rather than re-minting —
-the safe direction for a downgrade.
-
-**Two new refusal reasons ride the wire, and two more are shape refusals.**
-`skill_unresolved` (`ERR_INVALID_PARAMS`, with `data.skill` and `data.status` in
-`missing | collision | invalid_source`) and `skill_install_diverged`
-(`ERR_HANDLER_FAILED`, with `data.source_hash` and `data.installed_hash`, both
-explicitly null when a copy fault stopped the install before either could be
-established) are the phase's own. Beside them: `skills_invalid` refuses a
-malformed `skills` param before any write, stamped `rolled_back: true` like
-every other `AgentCreateInvalid` arm, and `skill_assign_failed`
-(`ERR_HANDLER_FAILED`, phase `skills`) is the store fault that would otherwise
-have escaped as an untyped `-32000` with no `data` at all. The plan named the
-first two; the second two are named here because an unnamed fault renders as a
-`handlerRaised` the operator cannot act on. **Launcher note for S7:** it reads
-`data.persona_instance_id` off any refusal with `rolled_back != true` and
-publishes it as `orphanInstanceId` — a skills-phase instance is NOT an orphan,
-so that decoder must branch on `phase == "skills"`. No live gesture reaches it
-today, because the launcher sends no `skills` yet.
-
-**The ack gains `skills` and `phases.skills_ms`,** both additive and both always
-present: `skills.assigned` is read back off the row (never echoed from the
-request) and `skills.installed` lists `{skill, changed, installed_hash}` per
-canonical id, so a create that installed nothing because the copy was already
-hash-equal says so. `skills_ms` is what makes the cold-machine `copytree` billed
-rather than hidden, and `total_ms` is re-stamped after the phase so it is not
-short by exactly that cost.
+**A refused desk makes no agent.** The desk is asked by a dry run before the
+agent is made; the order and what a retry does are in
+[05 — chat turn lane §9](05-chat-turn-lane.md#9-the-agent-create-path).
 
 ### Two tiers write skills, and only the template one reaches the next placement
 
@@ -626,8 +576,7 @@ new set on their next resolution; instances carrying their own keep them),
 because promising only the future would be disproved by the first idle agent in
 the roster — the same class of lie D10(ii) was filed for. Proven end to end in
 `f515d6bbfe`, through the real argparse tree into `perform_agent_create`: a new
-placement with `--skill` absent answers `inherited: true`, keeps
-`skill_overrides = None`, and resolves the just-written set; a pre-existing
+placement keeps `skill_overrides = None` and resolves the just-written set; a pre-existing
 non-overridden instance follows it; an instance with its own overrides does not;
 and both `ensure_persisted_personas` and `agent_views.template_rows._agent_summary` report the
 write with zero read-side changes.
@@ -654,8 +603,7 @@ Unresolvable skill ids are **warned, not refused** — `unresolved: [...]` on th
 ack (`_unresolvable_skill_ids`, which answers "nothing unresolved" on a resolver
 fault so a resolver problem cannot fail a write that already landed). Hard-gating
 here would make a realm-synced persona uneditable on any machine missing one of
-its skills; placement-time strictness already lives in the create verb's skills
-phase, and readiness carries the standing truth. Every payload site including the
+its skills; readiness carries the standing truth. Every payload site including the
 refusals goes through `attach_root_observability` (`9c79143346`): a
 `persona_not_found` answered out of the WRONG runtime root refuses exactly as
 plausibly as one out of the right one, and this verb writes the template every
@@ -909,7 +857,7 @@ built and nothing here describes it as if it were.
 | Gateway surface | What the shipped verb gives it |
 |---|---|
 | `call` — a remote device cannot run the install's CLI | `runtime.agent.create` and `runtime.agent.retire` are the whole wire; the two `harness agent …` verbs are argv twins of the same service functions, and `skills` rides the RPC params rather than being a CLI-only flag |
-| Additive-only wire (manifest = set + integer) | one new method name joined `methods`; new params are optional; new ack keys are additive; `RPC_CONTRACT_VERSION` never moved; observability is `phases.skills_ms` in the ack and log receipts, never a new key on the parity envelope |
+| Additive-only wire (manifest = set + integer) | one new method name joined `methods`; new params are optional; new ack keys are additive; `RPC_CONTRACT_VERSION` never moved; observability is `phases` in the ack and log receipts, never a new key on the parity envelope |
 | Exactly-once over a lossy link | the create's idempotency-key reservation already replays its ack (`idempotent_replay: true`) and the retire answers `already_retired: true` — a per-install client outbox can carry both verbs with no runtime-side addition |
 | Per-device scopes | both are level mutations and declare the `console` tier, **checked at the front door before the handler runs** (see above). What is still absent is a device whose credential carries a tier — that is gateway Stage 1 / A5, and it is a policy edit to one predicate. If an `admin` tier ever carves out the skills INSTALL sub-phase, the phase boundary is where it sits, so it is still one predicate |
 | Peer tier (an agent on install A addressing install B) | deliberately excluded: agents never mint or retire agents on another install; a remote OPERATOR does |

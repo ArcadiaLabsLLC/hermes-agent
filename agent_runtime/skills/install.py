@@ -204,65 +204,6 @@ def archive_package(package_dir: Path, slug: str) -> Path:
     return destination
 
 
-class HarnessSkillInstallDiverged(RuntimeError):
-    """The installed package does not match the repo package AFTER an install.
-
-    ``skill``, ``source_hash`` and ``installed_hash`` are the branch points a
-    caller renders; the message is operator prose and is free to change.
-    """
-
-    def __init__(
-        self, skill: str, *, source_hash: str, installed_hash: str | None
-    ):
-        super().__init__(
-            f"installed skill package diverges from the repo package: {skill} "
-            f"(repo {source_hash}, installed {installed_hash})"
-        )
-        self.skill = str(skill)
-        self.source_hash = str(source_hash)
-        self.installed_hash = installed_hash
-
-
-def install_and_verify_harness_skill(skill: str) -> SkillInstallResult:
-    """Install one canonical skill and REFUSE unless the bytes then match.
-
-    The join the repo→installed pair has never had at a WRITE. Until plan S4
-    every reader of :func:`harness_skill_hash_mismatches` was advisory:
-    ``profile_readiness`` files it as a severity-15 row and ``prompt_observability``
-    as a HUD flag, and the launcher's sync button is a button. Nothing refused,
-    so the 2026-08-24 incident — an agent running against a 14457-byte copy of a
-    14906-byte skill — was reported and then handed the agent anyway. A verb that
-    ASSIGNS a skill is the one place where "the copy is stale" has an answer that
-    is not a warning, so this is where it is asked.
-
-    Why two conditions and not just one. ``SkillInstallResult.ok`` is computed
-    from the hash read at the end of the install call, so it cannot see a copy
-    displaced between that read and now; and the install having RUN is not the
-    same fact as the bytes being right. So both are asked: the install's own
-    receipt is ``ok``, and an INDEPENDENT re-read of both packages says
-    ``SKILL_HASH_MATCHES``.
-
-    That second condition used to be three, because the only projection was the
-    mismatch LIST and an absent destination fell out of it — a copy that never
-    landed produced an empty list, the false all-clear this verb exists to
-    refuse — so the destination's existence had to be asked separately. It no
-    longer does: ``matches`` is a positive claim, and ``not_installed`` is one
-    of the states it is not. Raising :class:`HarnessSkillInstallDiverged` rather
-    than returning a flag is deliberate: a caller that forgets to read a flag
-    ships the stale copy, which is the defect.
-    """
-
-    result = install_harness_skill(skill)
-    states = harness_skill_hash_states([skill])
-    if result.ok and states and states[0].state == SKILL_HASH_MATCHES:
-        return result
-    raise HarnessSkillInstallDiverged(
-        skill,
-        source_hash=result.source_hash,
-        installed_hash=result.installed_hash,
-    )
-
-
 @dataclass(frozen=True, slots=True)
 class SkillSizeCeiling:
     """A per-turn byte budget for one canonical package, and why it is that."""

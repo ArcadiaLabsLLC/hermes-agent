@@ -76,8 +76,8 @@ def _agent(persona_id: str):
 
 def test_a_create_with_no_workspace_makes_an_unseated_agent(qa_persona):
     """KILLING MUTATION: restore the unconditional ``workspace_id_required`` raise in
-    ``normalize_agent_create`` and this reds on the refusal; drop the
-    ``finish_unseated`` branch in ``place_and_finish`` and it reds on the reply's keys."""
+    ``normalize_agent_create`` and this reds on the refusal; answer
+    ``seated_result`` for it and it reds on the reply's keys."""
 
     office_before = _office_workspaces()
     reply = _create()
@@ -97,8 +97,7 @@ def test_a_create_with_no_workspace_makes_an_unseated_agent(qa_persona):
     assert _office_workspaces() == office_before
 
     receipt = _receipt("unseated-1")
-    assert receipt["state"] == "done"
-    assert receipt["workspace_id"] == ""
+    assert receipt["result"]["persona_id"] == result["persona_id"]
     assert receipt["persona_instance_id"] is None
 
 
@@ -153,10 +152,6 @@ def test_an_independent_agent_instance_is_never_made_in_no_workspace(qa_persona)
 
 
 def test_an_unseated_create_replays_its_answer_and_mints_once(qa_persona):
-    """KILLING MUTATION: blank the receipt-read's ``workspace_id`` allowance back to
-    ``all((persona_id, workspace_id, created_at))`` and the replay reds
-    ``reservation_corrupt``."""
-
     first = _create()["result"]
     count = len(_instances())
     personas = len(_personas())
@@ -171,24 +166,30 @@ def test_an_unseated_create_replays_its_answer_and_mints_once(qa_persona):
     assert len(_personas()) == personas
 
 
-def test_a_retry_after_a_crash_before_the_receipt_answers_its_own_agent(qa_persona):
-    """A crash after the template was written and before the ``done`` receipt: the same key's
+def test_a_retry_after_a_crash_before_the_receipt_answers_its_own_agent(qa_persona, monkeypatch):
+    """A crash after the template was written and before the answer was recorded: the same key's
     retry finds its own agent and never meets its own name.
 
     KILLING MUTATION (run 2026-11-22): ask ``name_is_taken`` before the ``made`` lookup in
     ``create_agent_template`` -> red (``agent_name_taken`` on the retry)."""
 
-    import hashlib
+    from agent_runtime.agents import agent_create_reservations
 
+    before = _personas()
 
-    first = _create()["result"]
-    agent_create_reservation_path(hashlib.sha256(b"unseated-1").hexdigest()).unlink()
-    personas = len(_personas())
+    def die(*args, **kwargs):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(agent_create_reservations.AgentCreateReservation, "finish", die)
+        with pytest.raises(KeyboardInterrupt):
+            _create()
+    made, = _personas() - before
 
     again = _create()
     assert "result" in again, again
-    assert again["result"]["persona_id"] == first["persona_id"]
-    assert len(_personas()) == personas
+    assert again["result"]["persona_id"] == made
+    assert len(_personas()) == len(before) + 1
 
 
 def _personas() -> set[str]:
@@ -214,8 +215,8 @@ def test_an_unseated_create_keeps_the_name_rule(qa_persona):
 
 @pytest.mark.parametrize(
     "seat_param",
-    [{"position": [1.0, 2.0]}, {"placement_id": "qa_agent_9"}, {"skills": []}],
-    ids=["position", "placement_id", "skills"],
+    [{"position": [1.0, 2.0]}, {"placement_id": "qa_agent_9"}],
+    ids=["position", "placement_id"],
 )
 def test_a_seats_param_with_no_workspace_is_refused_and_writes_nothing(qa_persona, seat_param):
     """KILLING MUTATION: empty ``UNSEATED_REFUSED_PARAMS`` and every case reds: the

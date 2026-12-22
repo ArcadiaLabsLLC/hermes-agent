@@ -171,6 +171,31 @@ def test_a_skill_flag_whose_every_value_is_rejected_is_not_a_clear(capsys):
     assert _row_on_disk()["skills"] == ["local/seeded-skill"]
 
 
+@pytest.mark.parametrize("tier", ["template", "instance"])
+def test_a_skill_that_names_a_path_never_reaches_a_folder(tier, placement_surface, capsys, monkeypatch):
+    """Security: refused as no pointer BEFORE any folder is looked in. The resolver raises, because a lookup that
+    joined the path and found nothing would refuse just the same."""
+
+    _seed_persona(skills=["local/seeded-skill"])
+    instance_id = _create_agent("qa", "pl_path_agent_2")["persona_instance_id"]
+    capsys.readouterr()
+
+    def _never(*args, **kwargs):
+        raise AssertionError("a path reached the skill resolver")
+
+    monkeypatch.setattr("agent_runtime.skills.resolution._resolve_names", _never)
+    flags = ["--skill", "../../../etc/passwd"]
+    argv = _set_skills("qa", *flags) if tier == "template" else [
+        "harness", "persona", "instance", "update-profile", instance_id, *flags, "--json"]
+
+    assert _dispatch(argv) == 2
+    assert json.loads(capsys.readouterr().out)["ok"] is False
+    from agent_runtime.agents import PersonaInstanceStore
+
+    assert PersonaInstanceStore().get(instance_id).skill_overrides is None
+    assert _row_on_disk()["skills"] == ["local/seeded-skill"]
+
+
 def test_unknown_persona_is_refused_before_any_write(capsys):
     code = _dispatch(_set_skills("definitely_not_a_persona_xyz", "--skill", "local/alpha"))
     data = json.loads(capsys.readouterr().out)
@@ -437,9 +462,7 @@ def test_a_new_placement_with_no_skill_flag_carries_the_new_template_set(
 ):
     """The operator's sentence, executed: set-skills, then place, then look.
 
-    The create ack answers ``inherited: True`` with ``assigned: []`` — that is
-    the D11 shape and it is deliberately NOT the skill list — so the carried set
-    is read where the runtime reads it, through the overlay.
+    The carried set is read where the runtime reads it, through the overlay.
     """
 
     _seed_persona(skills=["local/seeded-skill"])
@@ -448,9 +471,6 @@ def test_a_new_placement_with_no_skill_flag_carries_the_new_template_set(
 
     created = _create_agent("qa", "pl_fresh_agent_2")
     capsys.readouterr()
-
-    assert created["skills"]["inherited"] is True
-    assert created["skills"]["assigned"] == []
 
     instance_id = created["persona_instance_id"]
     from agent_runtime.agents import PersonaInstanceStore
@@ -500,7 +520,6 @@ def test_an_instance_with_its_own_overrides_is_untouched_by_the_template_write(
     created = _create_agent("qa", "pl_over_agent_2")
     capsys.readouterr()
     instance_id = created["persona_instance_id"]
-    assert created["skills"]["inherited"] is True
 
     assert _dispatch([
         "harness", "persona", "instance", "update-profile", instance_id,

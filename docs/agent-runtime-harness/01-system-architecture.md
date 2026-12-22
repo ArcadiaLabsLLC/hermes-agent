@@ -144,20 +144,9 @@ what retired the one-slot race it used to leave — is stated at
 `placement_position_policy` and in
 [06 — The office surface](06-office-and-board.md#the-placement-verb--where-an-unaimed-create-lands-and-what-it-hands-back).
 
-**And it can hand the new agent its SKILLS — but that phase is outside the
-join.** `skills: [id, …]` on the RPC (`--skill`, repeatable, on the CLI) runs
-`agent_create.run_skills_phase` AFTER both writes are durable, writing
-`skill_overrides` at the INSTANCE tier through
-`PersonaInstanceStore.update_profile` and never `persona.skills`, which would
-reconfigure every other instance of that persona. Absent, `skill_overrides`
-stays `None` and the agent inherits its persona's skills live; the ack's
-`skills.inherited` says which of those two an empty `assigned` list means. The
-reservation gains `placed` between `instance_minted` and `done` so a skills
-refusal keeps the agent — standing, messageable, resumable under the SAME
-idempotency key — instead of retiring a working agent to undo a file copy. The
-mechanism and its two gates are [05 §9](05-chat-turn-lane.md#9-the-agent-create-path);
-the placement consequence is
-[06 — the placement verb](06-office-and-board.md#the-placement-verb--where-an-unaimed-create-lands-and-what-it-hands-back).
+**Skills are not part of it.** A new agent follows its persona's skills live;
+its own set is written afterwards by its own call (`harness persona instance
+update-profile --skill`), which makes and undoes nothing.
 
 **And ONE call takes it all away again.** `perform_agent_retire`
 (`agent_runtime/agents/create/agent_retire.py`) is the inverse, over the store method that
@@ -1025,7 +1014,7 @@ and the final acceptance are in
 - **An idempotency receipt stores the KEY OF the row, never a picture of it.**
   A replay re-reads and rebuilds; where it cannot, it says so rather than
   presenting the recording as current. `agent_create` learned this the
-  expensive way — its `STATE_DONE` arm echoed the whole recorded ack for an
+  expensive way — its replay echoed the whole recorded ack for an
   actor an operator drag, a realm pull or a `resolve_conflict` had since moved,
   and it now re-reads through `_live_actor` and stamps `actor_fresh: false`
   when it cannot. A 2026-09-02 audit of every other receipt ledger in the
@@ -1036,18 +1025,7 @@ and the final acceptance are in
   can contradict. Three had reached the rule independently, and `agent_retire`
   goes further, sweeping live placements BEFORE the archived-keys read so a
   replay self-heals instead of merely reporting.
-  **What that audit did not ask, and the answer, 2026-09-02**: it swept other
-  LEDGERS and never re-read `agent_create`'s own excluded list. `_reply` kept
-  `skills` beside `persona_instance_id` / `placement_id` / `actor_key` as "the
-  recorded decision", and the block is a MIX — `inherited` is a statement about
-  the request, but `assigned` mirrors `PersonaInstance.skill_overrides` (which
-  `update_profile` mutates) and `installed[].installed_hash` names bytes the
-  next install of the same id displaces. Both observations are now re-read on a
-  replay (`_observed_skills`, `skills/install.py::installed_harness_skill_hash`)
-  under a `skills_fresh` valve shaped exactly like `actor_fresh`; `inherited`
-  and `installed[].changed` stay verbatim, because re-deriving them would make
-  the ack a second authority for what the key decided. The lesson generalizes:
-  the exclusion list on a re-reading builder is itself a claim, and it has to be
+  The exclusion list on a re-reading builder is itself a claim, and it has to be
   audited field by field rather than block by block.
   **The corollary is the half that WAS broken**: "I cannot resolve this
   receipt" is not "there is no receipt". The board answered both with `None`,

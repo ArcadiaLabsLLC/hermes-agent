@@ -1,14 +1,14 @@
 {
  "against_order": {
   "agents|chat-turn": 1,
-  "agents|chats": 20,
+  "agents|chats": 19,
   "chats|chat-turn": 1
  },
  "domain_upward": {},
  "door_only": {},
  "harness_imports": [],
  "inner_cycles": {
-  "agent_runtime/agents|create/|identity/": 45,
+  "agent_runtime/agents|create/|identity/": 40,
   "agent_runtime/agents|identity/|create/": 15,
   "agent_runtime/agents|identity/|profiles/": 2,
   "agent_runtime/agents|profiles/|identity/": 3
@@ -146,7 +146,7 @@
  ],
  "sideways_cycles": {
   "agents|chat-turn": 1,
-  "agents|chats": 20,
+  "agents|chats": 19,
   "chat-turn|chats": 1,
   "chats|agents": 15,
   "chats|chat-turn": 1

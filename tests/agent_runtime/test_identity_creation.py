@@ -35,7 +35,7 @@ def test_request_id_and_original_key_share_one_scoped_gesture(create):
     old.pop("install_id")
     assert _call(old)["result"]["persona_instance_id"] == first["persona_instance_id"]
     assert _place(old)["error"]["data"]["reason"] == "idempotency_conflict"
-    for diff in ({"position": [1, 2]}, {"skills": []}, {"display_name": "Other"},
+    for diff in ({"position": [1, 2]}, {"display_name": "Other"},
                  {"folder": "Elsewhere"}, {"placement_id": "qa_map_agent_4"}):
         assert _call(dict(create, **diff))["error"]["data"]["reason"] == "idempotency_conflict"
     assert _call(dict(create, request_id="other"))["error"]["data"]["reason"] == "placement_conflict"
@@ -50,7 +50,6 @@ def test_invalid_installation_realm_aim_or_key_writes_nothing(create):
         ({"realm_id": "wrong"}, "workspace_realm_mismatch"),
         ({"position": [1, 2, 3]}, "position_invalid"),
         ({"position": [1, "2"]}, "position_invalid"),
-        ({"skills": [123]}, "skills_invalid"),
         ({"persona_id": "qa!"}, "invalid_params"),
         ({"source_instance_id": "personainst_missing"}, "instance_not_found"),
     ]:
@@ -71,37 +70,35 @@ def test_preexisting_seat_cannot_be_rebound_by_create_or_place(create, monkeypat
     assert persona_instance_path(seat.id).read_bytes() == before
 
 
-def test_compensation_never_retires_a_replaced_instance(create, monkeypatch):
-    store = PersonaInstanceStore()
-    seat_id = "personainst_" + create["placement_id"]
+def _on_write(monkeypatch, act):
+    """Run ``act(original, *args, **kwargs)`` in place of the desk's write; the dry run stays the real one."""
 
-    def lose_placement(*args, **kwargs):
-        # A different incarnation at the same path, persona and workspace.
-        current = store.get(seat_id)
-        current.default_chat_session_id = "another-chat"
-        store.update(current)
-        raise OSError("office interrupted")
+    original = OfficeStore.upsert_actor
 
-    monkeypatch.setattr(OfficeStore, "upsert_actor", lose_placement)
-    data = _call(create)["error"]["data"]
-    assert data["rolled_back"] is False
-    assert store.get(seat_id).default_chat_session_id == "another-chat"
-    assert store.retired_instance_archive_path(seat_id) is None
-    assert _call(create)["error"]["data"]["rolled_back"] is False
+    def upsert(*args, **kwargs):
+        return original(*args, **kwargs) if kwargs.get("dry_run") else act(original, *args, **kwargs)
+
+    monkeypatch.setattr(OfficeStore, "upsert_actor", upsert)
 
 
-def test_death_before_minted_receipt_recovers_the_original_chat(create, monkeypatch):
-    from agent_runtime.agents import agent_create_reservations
+def _die(*args, **kwargs):
+    raise KeyboardInterrupt
 
-    def interrupt(*args, **kwargs):
-        raise KeyboardInterrupt
+
+def _half_made(create, monkeypatch):
+    """Hermes dies between the seat and its desk; the seat it left."""
 
     with monkeypatch.context() as patch:
-        patch.setattr(agent_create_reservations.AgentCreateReservation, "mark_instance_minted", interrupt)
+        _on_write(patch, _die)
         with pytest.raises(KeyboardInterrupt):
             _call(create)
     assert not _actors()
     seat, = _instances().values()
+    return seat
+
+
+def test_a_press_cut_short_before_its_desk_is_finished_by_the_same_press(create, monkeypatch):
+    seat = _half_made(create, monkeypatch)
     before = persona_instance_path(seat.id).read_bytes()
     result = _call(create)["result"]
     assert result["default_chat_session_id"] == seat.default_chat_session_id
@@ -109,46 +106,165 @@ def test_death_before_minted_receipt_recovers_the_original_chat(create, monkeypa
     assert len(_instances()) == len(_actors()) == 1
 
 
+def test_a_half_made_agent_the_person_renamed_is_finished_under_its_new_name(create, monkeypatch):
+    seat = _half_made(create, monkeypatch)
+    PersonaInstanceStore().patch_fields(seat.id, display_name="Renamed by the person")
+    assert _call(create)["result"]["display_name"] == "Renamed by the person"
+    assert len(_instances()) == len(_actors()) == 1
+
+
+def test_a_half_made_seat_that_cannot_be_read_is_kept_and_named(create, monkeypatch):
+    seat = _half_made(create, monkeypatch)
+    path = persona_instance_path(seat.id)
+    kept = path.read_bytes()
+    path.write_text("{torn", encoding="utf-8")
+    data = _call(create)["error"]["data"]
+    assert (data["reason"], data["rolled_back"], data["persona_instance_id"]) == ("reserved_instance_missing", False, seat.id)
+    path.write_bytes(kept)
+    assert _call(create)["result"]["persona_instance_id"] == seat.id
+    assert len(_instances()) == len(_actors()) == 1
+
+
 @pytest.mark.parametrize("fault", [OSError, KeyboardInterrupt])
 def test_lost_placement_ack_recovers_without_second_write(create, monkeypatch, fault):
-    original = OfficeStore.upsert_actor
-
-    def lost(*args, **kwargs):
+    def lost(original, *args, **kwargs):
         original(*args, **kwargs)
         raise fault
 
     with monkeypatch.context() as patch:
-        patch.setattr(OfficeStore, "upsert_actor", lost)
+        _on_write(patch, lost)
         if fault is KeyboardInterrupt:
             with pytest.raises(KeyboardInterrupt):
                 _call(create)
         else:
             assert _call(create)["result"]["revision"] == 1
-    monkeypatch.setattr(OfficeStore, "upsert_actor", lambda *args, **kwargs: pytest.fail("duplicate placement"))
+    _on_write(monkeypatch, lambda *args, **kwargs: pytest.fail("duplicate placement"))
     assert _call(create)["result"]["revision"] == 1
     assert len(_actors()) == len(_instances()) == 1
 
 
-def test_unverified_receipt_cannot_resume_or_compensate(create, monkeypatch):
-    import json
-    from agent_runtime.agents import agent_create_reservations_dir
+@pytest.mark.parametrize("answered", [True, False])
+def test_a_second_press_while_the_first_still_runs_makes_no_second_agent(create, monkeypatch, answered):
+    """Two real calls at once. The second waits for the first, then gets its answer, or finishes it when the first
+    never answered."""
 
-    def interrupt(*args, **kwargs):
-        raise KeyboardInterrupt
+    import threading
+
+    from agent_runtime.agents import AgentStore, agent_create_reservations
+
+    agents = len(AgentStore().list_all())
+    writing, pressed = threading.Event(), threading.Event()
+
+    def slow(original, *args, **kwargs):
+        writing.set()
+        assert pressed.wait(30)
+        return original(*args, **kwargs)
+
+    _on_write(monkeypatch, slow)
+    if not answered:
+        finish, died = agent_create_reservations.AgentCreateReservation.finish, []
+
+        def lose_first(self, result):
+            if not died:
+                died.append(True)
+                raise RuntimeError("the first answer is lost")
+            finish(self, result)
+
+        monkeypatch.setattr(agent_create_reservations.AgentCreateReservation, "finish", lose_first)
+    replies = {}
+
+    def press(name):
+        try:
+            replies[name] = _call(create)
+        except RuntimeError as exc:
+            replies[name] = exc
+
+    first = threading.Thread(target=press, args=("first",))
+    first.start()
+    assert writing.wait(30)
+    second = threading.Thread(target=press, args=("second",))
+    second.start()
+    second.join(0.5)
+    assert second.is_alive(), "the second press did not wait for the first"
+    pressed.set()
+    first.join(60), second.join(60)
+    seat, = _instances().values()
+    assert len(_actors()) == 1 and len(AgentStore().list_all()) == agents + 1
+    assert replies["second"]["result"]["persona_instance_id"] == seat.id
+    assert replies["second"]["result"]["idempotent_replay"] is answered
+
+
+def _refused_desk(monkeypatch, press):
+    from agent_runtime.vocabulary import SyncConflict
+
+    def conflict(*args, **kwargs):
+        raise SyncConflict("unresolved realm sync sidecar")
 
     with monkeypatch.context() as patch:
-        patch.setattr(OfficeStore, "upsert_actor", interrupt)
-        with pytest.raises(KeyboardInterrupt):
-            _call(create)
-    path, = agent_create_reservations_dir().glob("*.json")
-    receipt = json.loads(path.read_text(encoding="utf-8"))
-    del receipt["artifacts"]["instance_hash"]
-    path.write_text(json.dumps(receipt), encoding="utf-8")
+        patch.setattr(OfficeStore, "upsert_actor", conflict)
+        data = press()["error"]["data"]
+    assert (data["reason"], data["phase"], data["rolled_back"]) == ("placement_failed", "placement", True)
+
+
+def test_a_refused_desk_makes_nothing_and_the_same_press_works_later(create, monkeypatch):
+    from agent_runtime.agents import AgentStore
+    from hermes_cli.profiles import list_profiles
+
+    def standing():
+        return {a.id for a in AgentStore().list_all()}, {p.name for p in list_profiles()}, set(_instances())
+
+    before = standing()
+    _refused_desk(monkeypatch, lambda: _call(create))
+    assert standing() == before and not _actors()
+    assert "result" in _call(create)
+    assert len(_instances()) == len(_actors()) == 1
+
+
+def test_adding_another_seat_works_after_a_refusal_and_leaves_the_first_alone(create, monkeypatch):
+    """The gesture with no spot aimed: Eternia sends the same key again until it succeeds."""
+
+    another = dict(persona_id="qa", workspace_id=WORKSPACE, idempotency_key="add-another-one")
+    first = _place(dict(another, idempotency_key="the-first-one"))["result"]
+    path = persona_instance_path(first["persona_instance_id"])
+    before = path.read_bytes(), _actors()[first["actor_key"]].revision
+    _refused_desk(monkeypatch, lambda: _place(another))
+    assert set(_instances()) == {first["persona_instance_id"]}
+    assert _place(another)["result"]["persona_instance_id"] != first["persona_instance_id"]
+    assert len(_instances()) == len(_actors()) == 2
+    assert (path.read_bytes(), _actors()[first["actor_key"]].revision) == before
+
+
+def test_a_desk_that_fails_after_the_seat_is_made_says_so_and_the_same_press_finishes(create, monkeypatch):
+    def full(*args, **kwargs):
+        raise OSError("disk full")
+
+    with monkeypatch.context() as patch:
+        _on_write(patch, full)
+        data = _call(create)["error"]["data"]
     seat, = _instances().values()
-    before = persona_instance_path(seat.id).read_bytes()
-    assert _call(create)["error"]["data"]["reason"] == "reservation_corrupt"
-    assert not _actors()
-    assert persona_instance_path(seat.id).read_bytes() == before
+    assert (data["reason"], data["rolled_back"], data["persona_instance_id"]) == ("placement_failed", False, seat.id)
+    assert "SAME idempotency_key" in data["next_expected"]
+    assert _call(create)["result"]["persona_instance_id"] == seat.id
+    assert len(_instances()) == len(_actors()) == 1
+
+
+@pytest.mark.parametrize("seated", [True, False])
+def test_a_receipt_of_the_older_shape_never_ends_in_a_second_agent(create, seated):
+    """It is not read. The agent it made stands, so the same press is refused in plain words."""
+
+    import json
+
+    from agent_runtime.agents import AgentStore, agent_create_reservations_dir
+
+    press = create if seated else {k: v for k, v in create.items() if k not in {"workspace_id", "placement_id"}}
+    assert "result" in _call(press)
+    path, = agent_create_reservations_dir().glob("*.json")
+    path.write_text(json.dumps({"schema_version": 2, "state": "done", "result": {}}), encoding="utf-8")
+    agents, seats = len(AgentStore().list_all()), len(_instances())
+    error = _call(press)["error"]
+    assert (error["data"]["reason"], error["data"]["rolled_back"]) == ("placement_conflict", True)
+    assert "already made" in error["message"]
+    assert (len(AgentStore().list_all()), len(_instances())) == (agents, seats)
 
 
 def test_seatless_profile_template_with_a_real_profile_is_a_valid_source(create):
@@ -186,7 +302,7 @@ def test_same_key_after_a_crash_before_seat_creation_owns_the_profile_and_placem
     assert len(_actors()) == len(_instances()) == 1
 
 
-@pytest.mark.parametrize("override", [{"skills": []}, {"display_name": "Custom seat"}])
+@pytest.mark.parametrize("override", [{"display_name": "Custom seat"}])
 def test_shipped_placement_overrides_require_review_and_replay_once(shipped_neko, override):
     from tests.agent_runtime.test_identity_edits import approval
 
@@ -210,7 +326,5 @@ def test_shipped_placement_overrides_require_review_and_replay_once(shipped_neko
     assert "result" in reply, reply
     seat = _instances()[reply["result"]["persona_instance_id"]]
     assert seat.realm_id == realm.id
-    assert seat.skill_overrides == override.get("skills")
-    if "display_name" in override:
-        assert seat.display_name == override["display_name"]
+    assert seat.display_name == override["display_name"]
     assert _place(dict(params, review=review))["result"]["idempotent_replay"]

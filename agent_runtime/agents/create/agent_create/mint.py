@@ -14,8 +14,6 @@ from typing import Any, Final
 
 from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
 from agent_runtime.chats import PersonaChatPersistenceError
-from agent_runtime.agents.create.agent_create import recovery
-from agent_runtime.agents.create.agent_create.attempt import CreateAttempt, MintedAgent, SeatedMint
 from agent_runtime.agents.create.agent_create.outcome import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, PHASE_INSTANCE, AGENT_NAME_TAKEN_REASON, AgentCreateNameTaken, AgentCreateOutcome, refused
 
 __layer__ = "lanes"
@@ -53,70 +51,54 @@ def mint_new_agent(store: Any, **identity: Any) -> Any:
         return create_independent_agent(store, refuse_taken_name=True, **identity)
 
 
-def mint_seated(
-    attempt: CreateAttempt, new_instance: NewInstance
-) -> SeatedMint | AgentCreateOutcome:
-    """The roster row and its chat root, stamped with who asked, then the
-    ``instance_minted`` receipt the resume reads.
+def standing_instance(request: Any) -> Any | None:
+    """The seat this key already made, or ``None``. A row that cannot be read raises."""
 
-    W3-H1: ``instance_ms`` is ONE number for the whole phase, so a recorder
-    collects named spans from the sites inside ``add_instance`` (and from the
-    ``spawned_by`` write below) and bills them to a LOG receipt, never to the
-    client-visible ``phases`` block. See ``agent_create_phases``.
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.vocabulary import NotFound
+
+    try:
+        return PersonaInstanceStore().get(request.persona_instance_id)
+    except (NotFound, FileNotFoundError):
+        return None
+
+
+def mint_seated(request: Any, new_instance: NewInstance, *, requested_by: str) -> tuple[Any, int]:
+    """The roster row and its chat root, stamped with who asked, and the milliseconds it took.
+
+    The named spans inside go to a LOG receipt (``agent_create_phases``), never to the client-visible
+    ``phases`` block. Who asked is deliberately NOT ``updated_by``, the author of the office write.
     """
 
-    from agent_runtime.agents.agent_create_phases import CreateSubphases, log_create_subphases, using_create_subphases
+    from agent_runtime.agents.agent_create_phases import CreateSubphases, log_create_subphases, timed_create_subphase, using_create_subphases
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
-    request = attempt.request
+    def stamp(row: Any) -> None:
+        # MUTATION: stamp "operator" whatever asked and test_the_tool_places_a_numbered_instance_that_names_the_asking_instance reddens.
+        with timed_create_subphase("spawned_by_write_ms"):
+            row.record_creator(requested_by)
+
     started = time.monotonic()
     subphases = CreateSubphases()
-    try:
-        with using_create_subphases(subphases):
-            store = PersonaInstanceStore(before_insert=lambda row: recovery.journal_instance(attempt, row))
-            instance = new_instance(store, request)
-    except tuple(MINT_FAULTS) as exc:
-        if attempt.reservation.record.artifacts.get("instance_hash"):
-            return recovery.uncertain(attempt.reservation.record)
-        recovery.discard_unminted(attempt)
-        return refuse_mint(exc, placement_id=request.placement_id)
-    # Who the agent was spawned by, deliberately NOT ``updated_by`` (the author
-    # of the office WRITE), so the argv and RPC lanes leave the same row.
-    # MUTATION: stamp "operator" whatever asked and test_the_tool_places_a_numbered_instance_that_names_the_asking_instance reddens.
-    recovery.require_owned(attempt.reservation.record, instance)
-    instance_ms = attempt.elapsed_ms(started)
-    # Logged here, where the mint's span CLOSES: every arm after it is a
-    # placement failure whose cost belongs to ``placement_ms``.
+    with using_create_subphases(subphases):
+        instance = new_instance(PersonaInstanceStore(before_insert=stamp), request)
+    instance_ms = int((time.monotonic() - started) * 1000)
     log_create_subphases(subphases, persona_id=request.persona_id, instance_ms=instance_ms)
-    attempt.reservation.mark_instance_minted(
-        persona_instance_id=instance.id,
-        placement_id=request.placement_id,
-    )
-    return SeatedMint(instance=instance, instance_ms=instance_ms)
+    return instance, instance_ms
 
 
-def mint_template(attempt: CreateAttempt) -> MintedAgent | AgentCreateOutcome:
-    """The unseated create's one write: the new agent's persona and profile, a
-    template with no instance or chat. A crash before the done receipt
-    leaves the reserved intent to find its own verified profile."""
+def mint_template(request: Any) -> Any:
+    """The unseated create's agent: its persona and profile, a template with no instance or chat."""
 
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
-    request = attempt.request
-    started = time.monotonic()
-    try:
-        agent = mint_new_agent(
-            PersonaInstanceStore(),
-            source_persona_id=request.persona_id,
-            source_instance_id=request.source_instance_id,
-            creation_key=request.idempotency_key,
-            reservation_owner=request.reservation_owner,
-            display_name=request.display_name,
-        )
-    except (AgentCreateNameTaken, ValueError) as exc:
-        recovery.discard_unminted(attempt)
-        return refuse_mint(exc, placement_id="")
-    return MintedAgent(agent=agent, agent_ms=attempt.elapsed_ms(started))
+    return mint_new_agent(
+        PersonaInstanceStore(),
+        source_persona_id=request.persona_id,
+        source_instance_id=request.source_instance_id,
+        creation_key=request.idempotency_key,
+        display_name=request.display_name,
+    )
 
 
 # ── the mint's refusals ─────────────────────────────────────────────────────
@@ -153,8 +135,7 @@ def _persist_failed(exc: Any) -> dict[str, Any]:
 
 #: A refusal the mint raises BEFORE its first write -> the create's answer,
 #: looked up along the exception's MRO (a subclass answers as its nearest
-#: listed base). Every row is ``rolled_back: True`` and none compensates:
-#: nothing was written under this key, which each row's inventory showed on a
+#: listed base). Nothing was written under this key, which each row's inventory showed on a
 #: throwaway store root (the only path left is the empty
 #: ``locks/agent_creates/<digest>.lock`` every attempt takes).
 #:
@@ -188,8 +169,9 @@ MINT_FAULTS: Final[Mapping[type[BaseException], MintFault]] = MappingProxyType(
 )
 
 
-def refuse_mint(exc: Exception, *, placement_id: str) -> AgentCreateOutcome:
-    """The mint fault's answer; a fault no row names is re-raised unchanged."""
+def refuse_mint(exc: Exception, *, placement_id: str, rolled_back: bool = True) -> AgentCreateOutcome:
+    """The mint fault's answer; a fault no row names is re-raised unchanged. ``rolled_back`` is ``False`` when an
+    earlier try of the same press already made part of the agent."""
 
     row = next((MINT_FAULTS[kind] for kind in type(exc).__mro__ if kind in MINT_FAULTS), None)
     if row is None:
@@ -201,7 +183,7 @@ def refuse_mint(exc: Exception, *, placement_id: str) -> AgentCreateOutcome:
             **row.evidence(exc),
             **({"placement_id": placement_id} if placement_id else {}),  # an unseated create has none
             "phase": PHASE_INSTANCE,
-            "rolled_back": True,
+            "rolled_back": rolled_back,
             **({"next_expected": row.next_expected} if row.next_expected else {}),
         },
     )

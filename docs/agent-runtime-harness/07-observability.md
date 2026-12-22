@@ -177,14 +177,8 @@ the token `-` when nothing was recorded (`NO_PHASES`, `:85`), so a parser never
 has to tell "no such key" from "nothing ran". Spans ride a `ContextVar`, so a
 concurrent build on another thread cannot land in a create's receipt (`:44-48`).
 
-**`phases.skills_ms` is an ACK field, not a log line, and that is deliberate.**
-The create's third phase (05 §9) bills itself into `result["phases"]["skills_ms"]`
-and then RE-STAMPS `total_ms`, because `total_ms` was measured before the phase
-existed and would otherwise under-report every create that installs a cold skill
-by exactly the cost the phase was built to make visible. Both keys are always
-present on both doors.
-The `agent_create_phases` LOG line still bills only `instance_ms` and its ten
-sub-spans, so a reader wanting the skills cost reads the ack, not the log.
+A new observability number rides the RPC result a launcher parser already reads,
+or it rides a log receipt, never a new key on the parity envelope.
 
 `harness serve boot timeline:` renders
 `BootTimeline.stamps()` as `key=value` pairs: `interpreter_ms` (psutil-derived,
@@ -298,8 +292,8 @@ drift.
 
 `planned/agent-placement-verb.md` — **deleted 2026-08-27 by the S10 fold-in
 commit** (sha `1295212f2e`, in the history folded before the 2026-09-15 `main`, so not
-reachable from `main` or any remote ref). Its observability half is above: `phases.skills_ms` on the ack,
-and the launcher receipt families.
+reachable from `main` or any remote ref). Its observability half is above: the
+two launcher receipt families, and `placement_census` in the doctor roster.
 
 All others under `archive/2026-08-22-pre-consolidation/`:
 

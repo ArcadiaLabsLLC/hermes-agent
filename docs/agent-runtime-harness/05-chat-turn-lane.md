@@ -569,8 +569,8 @@ to nothing on the machine that received it.
 ## 9. The agent create path
 
 `runtime.agent.create` (`rpc_methods/agent.py::_runtime_agent_create`) performs roster row + chat root +
-office placement in ONE handler with a recorded-progress reservation
-(`agent_runtime/agents/create/agent_create_reservations.py`) and a compensating retire, replacing the launcher's
+office placement in ONE handler with one receipt per retry key
+(`agent_runtime/agents/create/agent_create_reservations.py`), replacing the launcher's
 two sequenced writes over two transports. The service (`agent_create.perform_agent_create`) runs
 with no `harness serve` because every lock in the path is a cross-process file lock. The argv
 `harness agent create` / `harness agent retire` doors were deleted 2026-10-02 (owner ruling: the
@@ -583,45 +583,27 @@ message built by `persona_not_found_message`), kept a separate reason from
 rather than lines because this paragraph's `serve_rpc.py` line number (1960) was pointing thirty lines short of
 its handler by 2026-08-27, and read as verified the whole time.
 
-**The create path has THREE phases, and only two of them are atomic** (plan S4).
-`instance` and `placement` are the pair the reservation joins — a failure in the
-second compensates the first away. `skills` is deliberately outside that join.
-It runs after both writes are durable, the receipt reads `placed`
-(`agent_create_reservations.py::STATE_PLACED`), and its refusals stamp
-`rolled_back: false` because the agent they refuse for is standing, correct and
-messageable: only its skill assignment is owed. A placed agent without its
-skills is what every launcher drop produces today; retiring it to satisfy
-atomicity would archive a working agent to undo a file copy.
+**One press makes one agent, and nothing is undone.** The receipt says what the key asked for, which
+chat its seat starts on, and then the answer. It does not say how far the create got: the stores do.
+In order, under the key's file lock (`agent_create/perform.py`):
 
-**What the phase does, in order** (`agent_create.py::run_skills_phase`). Every
-id must be identical under BOTH `serde.safe_id` and the store's own
-`safe_assignment_token` before any root is walked — that is what makes "never
-path-joined from input" true and what makes the ack's `assigned` the list the
-store HOLDS rather than one it quietly re-spelled. Then every canonical id
-(`agent_runtime.install_roots.profile_home.CANONICAL_SHARED_SKILL_IDS`) goes through
-`skill_install.install_and_verify_harness_skill`, which refuses unless the
-destination exists, the install receipt is `ok`, AND an independent
-`harness_skill_hash_mismatches` re-read is empty — three conditions because the
-mismatch detector alone `continue`s past a destination that does not exist, so
-a copy that never landed reads as a clean bill. Then `resolve_skills` must
-answer `resolved` for every id. Only then is `skill_overrides` written, at the
-INSTANCE tier through `PersonaInstanceStore.update_profile` — never
-`persona.skills`, which would reconfigure every other instance of that persona.
+1. the same key with another request is refused (`idempotency_conflict`);
+2. a recorded answer is given again, with the desk re-read;
+3. the seat's own lock is taken, so two keys cannot make the same seat;
+4. whatever could be refused is asked first: access, a seat or agent that already stands
+   (`placement_conflict`), and the desk, by a dry run of the real write. A refusal here made nothing;
+5. the receipt is written, then the agent, its chat and its desk. Each is made only if it is missing.
 
-**Install runs BEFORE resolve, which inverts the order D5 lists them in.** A
-canonical skill's resolvable copy IS the installed one, so resolving first would
-refuse `skill_unresolved: missing` on a fresh machine for a skill the next line
-would have installed.
+A create that was cut short is finished by the same press (same key). If the desk write itself fails
+after the agent was made, the agent stays, the refusal says `rolled_back: false`, and the same press
+gives it its desk. A refused create leaves no receipt behind, so the same key works once the cause is
+gone. A receipt of another shape is ignored; the seat it stood for is then refused in step 4, never
+made twice.
 
-**This is the first place the repo↔installed hash is a GATE rather than a
-report.** `profile_readiness` files a mismatch as a severity-15 row and
-`prompt_observability` as a HUD flag; the launcher's sync control is a button.
-Nothing refused, which is how the 2026-08-24 incident handed a running agent a
-14457-byte copy of a 14906-byte skill. A verb that ASSIGNS a skill is the one
-place where "the copy is stale" has an answer that is not a warning.
+**Create does not set skills.** A new agent follows its persona's skills; its own set is written
+afterwards with `update-profile`.
 
-**The `None -> []` collapse in `persona instance update-profile` is fixed in the
-same slice.** `_cmd_persona_instance_update_profile` passed
+**The `None -> []` collapse in `persona instance update-profile` is fixed.** `_cmd_persona_instance_update_profile` passed
 `skills=list(getattr(args, "skills", None) or [])`, so an omitted `--skill`
 reached the store as an empty LIST and the store's correct
 `if skills is not None or clear_skills:` contract then wrote

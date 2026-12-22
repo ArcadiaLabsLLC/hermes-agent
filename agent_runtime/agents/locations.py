@@ -58,7 +58,7 @@ def persona_chat_moves_path() -> Path:
 
 
 def agent_create_reservations_dir() -> Path:
-    """Recorded-progress receipts for ``runtime.agent.create``.
+    """One receipt per retry key of ``runtime.agent.create``.
 
     A sibling of ``persona_chat_mint_receipts`` rather than a directory inside
     it: the two ledgers answer different questions (one write vs. a two-store
