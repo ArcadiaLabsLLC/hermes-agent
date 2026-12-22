@@ -172,7 +172,8 @@ def test_work_list_below_the_limit_is_not_declared_truncated(one_row, capsys):
 def test_work_list_reports_its_own_completeness(monkeypatch, capsys):
     """The CLI lane accounts its drops too, or it sheds rows in silence."""
 
-    def _build(accountant=None):
+    def _build(accountant=None, *, sees=None):
+        assert sees is None, "this computer's own command line sees every row"
         assert accountant is not None, "the CLI lane must pass an accountant"
         accountant.consider(3)
         accountant.include(1)

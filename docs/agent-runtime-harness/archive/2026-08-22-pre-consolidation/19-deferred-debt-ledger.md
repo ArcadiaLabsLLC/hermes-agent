@@ -2150,7 +2150,7 @@ No new janitor fixture was needed. S60 already installed an AUTOUSE
 `tests/agent_runtime/conftest.py::isolate_agent_runtime_root` boundary that pins
 both `_worktree_base_dir` and `legacy_harness_worktree_base_dir` to per-test
 temporary paths. `test_delivery_directive.py::test_janitor_uses_the_suite_isolated_worktree_bases`
-is the guard, and the original per-test pins remain as defense in depth. The
+was the guard (deleted with the whole worktree reaper on 2026-12-21, f5db04bcec0), and the original per-test pins remain as defense in depth. The
 production `reap_orphan_worktrees(dry_run=False)` default was not changed; that
 would be a user-visible janitor policy change outside this ruling.
 

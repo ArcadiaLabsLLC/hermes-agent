@@ -25,9 +25,9 @@ def test_the_plugin_tool_is_in_the_toolset_once_discovered():
 
 
 def _misses():
-    from agent_runtime.chat_tools.tool_defs_observability import _tool_defs_counters
+    from agent_runtime.observability.agent_init import tool_defs_cache_misses_this_thread
 
-    return getattr(_tool_defs_counters, "misses", 0)
+    return tool_defs_cache_misses_this_thread()
 
 
 def test_the_first_tool_list_of_a_home_is_built_once():

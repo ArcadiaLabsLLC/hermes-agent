@@ -66,7 +66,7 @@
 > `repo_context.isolated_repo_context_for_run` + `_worktree_token` +
 > `_ensure_isolated_worktree` have **no production caller**, but deletion was
 > rejected: the earlier audit assumed `test_delivery_directive.py` was the only
-> consumer, and it is not. Twelve tests in `test_repo_context_observation.py`
+> consumer, and it is not. Twelve tests in `test_repo_context_observation.py` (deleted 2026-12-21 with the reaper, f5db04bcec0)
 > drive the creator to pin protections reachable only through it (GC count cap,
 > dirty/fresh sparing, fail-closed `worktree add`, checkout timeout) — two of
 > them are live-incident regressions: junction severing that once emptied the

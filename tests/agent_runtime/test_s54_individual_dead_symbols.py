@@ -21,7 +21,8 @@ dead-looking Python name can still be a live contract:
 ``repo_context.repo_execution_context_for_task`` and
 ``isolated_repo_context_for_run`` were on the ruled list as a closed loop. They
 are not. ``isolated_repo_context_for_run`` is the constructor
-``tests/agent_runtime/test_delivery_directive.py`` builds real worktrees with --
+``tests/agent_runtime/test_delivery_directive.py`` (deleted 2026-12-21 with the
+reaper, f5db04bcec0) built real worktrees with --
 NINE call sites -- to test the LIVE ``delivery_directive.reap_orphan_worktrees``
 janitor, and its own S24 docstring records why: the suite pins two live-incident
 regressions (junction severing that once emptied the backend venv, 2026-07-01;
