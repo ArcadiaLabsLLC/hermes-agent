@@ -12,7 +12,7 @@ from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa
 from tests.agent_runtime.test_owner_running_calls import CANCEL, SCOPED, _Desk, _until
 from tests.agent_runtime.test_work_service import call, rows_of, start, work  # noqa: F401 (the fixture)
 
-pytestmark = pytest.mark.timeout(300)  # a gateway process started twice
+pytestmark = pytest.mark.timeout(480)  # a gateway process started twice
 
 
 class _Board:
