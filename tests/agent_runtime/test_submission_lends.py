@@ -1,5 +1,5 @@
 """What Eternia lends one message's turn beside its words (``plugin.eternia-harness.submission.lend``): its picked
-skills and its course grant reach that turn alone, and nothing of them is stored.
+skills, the text an app surface adds and its course grant reach that turn alone, and nothing of them is stored.
 
 REAL authority turns, as in ``test_authority_turn_policy.py`` (its in-process gateway and loopback model).
 """
@@ -7,6 +7,7 @@ REAL authority turns, as in ``test_authority_turn_policy.py`` (its in-process ga
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 from types import SimpleNamespace
 
@@ -30,13 +31,14 @@ def lent(persona_turns, monkeypatch):  # noqa: F811
     monkeypatch.setattr(course_authoring, "checkout", lambda credential: SimpleNamespace(
         course=credential.subject_id, outcome="cloned", branch="main", head="abc"))
 
-    def turn(text, *, submission_id, lend=None, to=None, session_id=None):
+    def turn(text, *, submission_id, lend=None, to=None, session_id=None, **submit):
         async def before(sid):
             rpc, _transport = await authority.client()
             await rpc("session.resume", session_id=sid)
             await rpc("plugin.eternia-harness.submission.lend", session_id=to or sid, submission_id=submission_id, **lend)
 
-        return authority.turn(text, submission_id=submission_id, session_id=session_id, before=before if lend else None)
+        return authority.turn(text, submission_id=submission_id, session_id=session_id, before=before if lend else None,
+                              **submit)
 
     return turn, model, authority
 
@@ -44,7 +46,7 @@ def lent(persona_turns, monkeypatch):  # noqa: F811
 def test_picked_skills_reach_their_own_turn_and_the_chat_keeps_the_typed_words(lent):
     turn, model, authority = lent
 
-    first = turn("write one", submission_id="skills:1", lend={"skills": ["haiku"]})
+    first = turn("write one", submission_id="lent:1", lend={"skills": ["haiku"]})
     assert first.outcome == "completed" and "ANSWER-IN-HAIKU" in json.dumps(model.requests[-1]["messages"][-1])
 
     async def read(method):
@@ -52,16 +54,16 @@ def test_picked_skills_reach_their_own_turn_and_the_chat_keeps_the_typed_words(l
         return await rpc(method, session_id=first.session_id)
 
     kept = asyncio.run_coroutine_threadsafe(read("session.resume"), authority.loop).result(30)["messages"]
-    assert [row.get("text", row.get("content")) for row in kept if row["role"] == "user"] == ["write one"]
+    assert [row["content"] for row in kept if row["role"] == "user"] == ["write one"]
     turn("and now plain", submission_id="2", session_id=first.session_id)
     assert "ANSWER-IN-HAIKU" not in json.dumps(model.requests[-1]["messages"][-1])
 
     # An owner restarted in between holds no lend: the message is refused, not answered without its skills.
     asked = len(model.requests)
-    lost = turn("write two", submission_id="skills:3", session_id=first.session_id)
+    lost = turn("write two", submission_id="lent:3", session_id=first.session_id)
     facts = asyncio.run_coroutine_threadsafe(read("plugin.eternia-harness.turn_facts"), authority.loop).result(30)["facts"]
     assert lost.outcome == "failed" and len(model.requests) == asked
-    assert "Pick them again" in facts[-1]["notices"][0]["title"]  # and the chat says why
+    assert "Send it again" in facts[-1]["notices"][0]["title"]  # and the chat says why
 
 
 def test_a_course_grant_serves_its_own_messages_turn_only_and_is_written_nowhere(lent, tmp_path, caplog):
@@ -99,14 +101,35 @@ def test_messages_answered_together_hold_a_grant_only_when_it_is_for_one_course(
         assert turn_secrets.get("course_credential") is None
 
 
-def test_a_message_with_a_picture_keeps_its_typed_words_and_its_pictures(tmp_path):
-    from agent.image_routing import build_native_content_parts
-    from agent_runtime.chat_turn.engine.submission_lends import read_and_stored
+@pytest.mark.parametrize("persona_turns", ["providers:\n  custom:\n    models:\n      test-model:\n        supports_vision: true\n", ""], indirect=True)
+def test_a_picture_and_the_added_text_both_reach_the_model_and_the_chat_shows_the_typed_words(lent, caplog):
+    """Whether the model reads the picture itself or is told what it shows."""
+    caplog.set_level("DEBUG")
+    turn, model, authority = lent
+    picture = authority.home / "cache" / "images" / "a.png"
+    picture.parent.mkdir(parents=True, exist_ok=True)
+    picture.write_bytes(base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awA"
+                                         "AAABJRU5ErkJggg=="))
 
-    picture = tmp_path / "a.png"
-    picture.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 32)
-    sent, _skipped = build_native_content_parts("[page notes]\n\nwhat is this", [str(picture)])
-    read, stored = read_and_stored(sent, "\n\nSKILL", "what is this")
+    settled = turn("what is this", submission_id="lent:1", lend={"model_text": "PAGE-NOTES", "skills": ["haiku"]},
+                   attachments=[{"path": str(picture), "mime": "image/png"}])
 
-    assert "page notes" in json.dumps(read) and "SKILL" in json.dumps(read)
-    assert stored == build_native_content_parts("what is this", [str(picture)])[0]
+    reads_it = "supports_vision" in (authority.home / "config.yaml").read_text(encoding="utf-8")
+    assert isinstance(model.requests[-1]["messages"][-1]["content"], list) is reads_it
+    read = json.dumps(model.requests[-1]["messages"][-1])
+    assert settled.outcome == "completed" and "a.png" in read and "PAGE-NOTES" in read and "ANSWER-IN-HAIKU" in read
+
+    async def rows():
+        rpc, _transport = await authority.client()
+        return (await rpc("session.resume", session_id=settled.session_id))["messages"]
+
+    row = asyncio.run_coroutine_threadsafe(rows(), authority.loop).result(30)[0]
+    assert row["content"].startswith("what is this")
+    assert "PAGE-NOTES" not in json.dumps(row) and "PAGE-NOTES" not in caplog.text
+
+
+def test_a_turn_whose_added_text_was_not_sent_fails(lent, monkeypatch):
+    from agent_runtime.chat_turn.engine import submission_lends
+
+    monkeypatch.setattr(submission_lends, "add_turn_text", lambda request, **_: None)
+    assert lent[0]("hi", submission_id="lent:1", lend={"model_text": "PAGE-NOTES"}).outcome == "failed"
