@@ -121,7 +121,10 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
                                       "expected_revision": 0, "expected_generation": 0}
 
         await rpc(acts, refused=True)  # the account left out is an error, not "signed out"
-        assert await rpc(acts, client_scope=OTHER) == {"client_scope": OTHER}
+        for _again in range(2):
+            assert await rpc(acts, client_scope=OTHER) == {"client_scope": OTHER}
+        for changed in (MINE, None):
+            assert (await rpc(acts, refused=True, client_scope=changed))["data"]["reason"] == "account_already_named"
         for verb, params in (
                 ("session.resume", {}), ("prompt.submit", {"text": "x", "submission_id": "s1"}),
                 change("rename", title="x"), change("archive", archived=True), change("delete"),
