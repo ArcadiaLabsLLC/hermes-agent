@@ -34,14 +34,11 @@ never replaced.
 
 from __future__ import annotations
 
-import contextlib
 import logging
-import threading
-from typing import Any, Callable, Iterator
+from typing import Any, Callable
 
 from agent_runtime.observability.conversation import TRANSPORT_CLIENT_BUILT_STEP, TRANSPORT_REQUEST_SENT_STEP, TRANSPORT_RESPONSE_HEADERS_STEP, TRANSPORT_TLS_DONE_STEP, _emit_phase_marker
 from agent_runtime.observability.send_window_receipt import SendWindow
-from agent_runtime.observability.transport_dispatch_evidence import AttemptFact, note_attempt
 from agent_runtime.observability.stream_gap_receipt import begin_send_window, begin_stream_gap_receipt, observe_anthropic_stream_events
 from agent_runtime.vocabulary import register_process_state
 
@@ -141,13 +138,9 @@ def phase_trace_for(
                     chained(event_name, info)
                 except Exception:
                     logger.debug("chained transport trace raised", exc_info=True)
-            # RT-PROVIDER-REQUEST-START: this attempt's request reached the hooked transport.
-            note_attempt(agent, AttemptFact.TRACED)
             step = TRACE_EVENT_STEPS.get(event_name)
             if step is not None:
                 _emit_phase_marker(agent, step)
-            if step == TRANSPORT_REQUEST_SENT_STEP:
-                note_attempt(agent, AttemptFact.SENT)
             if step == TRANSPORT_REQUEST_SENT_STEP and agent is not None:
                 # h-turn1-conn's held persist writes (first), then h-title-defer's held title
                 # upgrade: their owners' listeners, now that the request is out.
@@ -160,25 +153,6 @@ def phase_trace_for(
     return _trace
 
 
-#: Set while the provider pre-connect checks out a request client: that checkout
-#: is not a turn, so it announces no ``client_built`` and opens no receipt (the
-#: OpenAI arm says so with ``reason="prewarm_preconnect"``; the anthropic
-#: checkout carries no reason, so the pre-connect holds this instead).
-_PRECONNECT = threading.local()
-
-
-@contextlib.contextmanager
-def preconnect_checkout() -> Iterator[None]:
-    """Mark this thread's request-client checkout as the pre-connect's, not a turn's."""
-
-    previous = getattr(_PRECONNECT, "active", False)
-    _PRECONNECT.active = True
-    try:
-        yield
-    finally:
-        _PRECONNECT.active = previous
-
-
 def install_transport_phase_trace(agent: Any, client: Any) -> None:
     """Announce ``client_built`` and hook *client*'s httpx requests. Never raises.
 
@@ -187,8 +161,6 @@ def install_transport_phase_trace(agent: Any, client: Any) -> None:
     first-mark-wins rule then ignores) and re-points the hook at *agent*.
     """
 
-    if getattr(_PRECONNECT, "active", False):
-        return  # a pre-connect checkout is not a turn (RT-ANTHROPIC-CONN-PER-TURN)
     _emit_phase_marker(agent, TRANSPORT_CLIENT_BUILT_STEP)
     begin_stream_gap_receipt(agent, client)  # h-stream-gap: a fresh receipt per opened stream
     if str(getattr(agent, "api_mode", "") or "") == "anthropic_messages":
@@ -204,7 +176,6 @@ def install_transport_phase_trace(agent: Any, client: Any) -> None:
         _run_client_traced(http_client)
         hooks = http_client.event_hooks
         if any(getattr(hook, _HOOK_MARK, False) for hook in hooks.get("request", ())):
-            note_attempt(agent, AttemptFact.HOOKED)  # the per-attempt fact the settle reads
             return
 
         def _on_request(request: Any) -> None:
@@ -220,7 +191,6 @@ def install_transport_phase_trace(agent: Any, client: Any) -> None:
         # httpx copies on assignment; rebuild the mapping (the served-model
         # capture in ``agent/served_model.py`` installs its hook the same way).
         http_client.event_hooks = {**hooks, "request": [*hooks.get("request", ()), _on_request]}
-        note_attempt(agent, AttemptFact.HOOKED)  # the per-attempt fact the settle reads
     except Exception:
         logger.debug("transport phase trace install skipped", exc_info=True)
 
@@ -236,13 +206,11 @@ def install_request_client_trace(agent: Any, client: Any, *, reason: str = "") -
 
     Before it only the Anthropic checkout and the Codex stream open were hooked, so a chat
     completions turn never marked ``request_sent`` and ``provider_request_dispatched`` could
-    not be positive on it (runtime-queue row "Provider request-start evidence ..."). The
-    pre-connect's checkout (``reason="prewarm_preconnect"``) is not a turn and is skipped.
-    Never raises.
+    not be positive on it (runtime-queue row "Provider request-start evidence ..."). Never raises.
     """
 
     try:
-        if reason == "prewarm_preconnect" or str(getattr(agent, "api_mode", "") or "") in _HOOKED_AT_STREAM_OPEN:
+        if str(getattr(agent, "api_mode", "") or "") in _HOOKED_AT_STREAM_OPEN:
             return
         install_transport_phase_trace(agent, client)
     except Exception:
@@ -256,5 +224,4 @@ __all__ = [
     "on_client_traced",
     "on_request_sent",
     "phase_trace_for",
-    "preconnect_checkout",
 ]

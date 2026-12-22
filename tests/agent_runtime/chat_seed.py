@@ -1,6 +1,7 @@
 """A stored chat of one agent in a home of its own (``fixture``), a question waiting in it (``ask``), and the
 operator's conversation verbs (``call``)."""
 
+import json
 import uuid
 from contextlib import closing
 
@@ -39,26 +40,32 @@ def fixture(home, monkeypatch, name, *, persona_id="builder"):
         persona_instance_id=instance, session_id=session)
 
 
-def ask(session_id, question="Which branch?", choices=(), *, instance_id=None, token=None, requested_by=None):
-    """The journal record a turn that asked *question* leaves (the native commit's write), and its ``clarify_token``
-    (the asking turn's ``client_message_id``). Tells ``asked`` as the turn's reply does."""
-    from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn
-    from agent_runtime.chats import ChatActivity, tell_chat_activity
+def old_turn(session_id, message_id, *, at="2026-12-01T10:00:00Z", elements=(), **facts):
+    """The record a turn of before the session owner left in the chat's journal, as it is on disk: ended, its reply
+    recorded. ``facts``: more of its top-level fields."""
+    from agent_runtime.chat_turn import storage
 
+    path = storage._session_file_path(session_id)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    held = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    held[message_id] = {"schema_version": 3, "turn_id": message_id, "state": "projected", "started_at": at,
+                        "updated_at": at, "ended_at": at, "root_chat_session_id": session_id,
+                        "elements": list(elements), **facts}
+    path.write_text(json.dumps(held), encoding="utf-8")
+
+
+def ask(session_id, question="Which branch?", choices=(), *, instance_id=None, token=None, requested_by=None):
+    """The record a turn of before the session owner that asked *question* left, and its ``clarify_token`` (the asking
+    turn's ``client_message_id``)."""
     token = token or f"agent-chat-send-{uuid.uuid4().hex[:12]}"
-    transition_mission_chat_turn(
-        session_id=session_id, client_message_id=token, turn_id=token, state="projected",
-        metadata={"root_chat_session_id": session_id, "persona_instance_id": instance_id,
-                  "auxiliary_result": {"clarify": {"question": question, "choices": list(choices)}},
-                  "requested_by": requested_by})
-    tell_chat_activity(session_id, ChatActivity.ASKED, instance_id)
+    old_turn(session_id, token, persona_instance_id=instance_id, requested_by=requested_by,
+             auxiliary_result={"clarify": {"question": question, "choices": list(choices)}})
     return token
 
 
-def call(operation, params, *, spawn=None):
+def call(operation, params):
     return serve_rpc.handle_request(dict(jsonrpc="2.0", id="read",
-        method=f"runtime.operator.conversation.{operation}", params=params),
-        serve_rpc.RpcContext(spawn_chat_turn=spawn))
+        method=f"runtime.operator.conversation.{operation}", params=params), serve_rpc.RpcContext())
 
 
 def chat_store(home=None):

@@ -37,8 +37,6 @@ from agent.surface_switch import (
     identity_line_value, note_inert_pinned_tools, runtime_host_value, stage_surface_switch_note,
 )
 from agent_runtime.observability import _emit_conversation_timing, _emit_phase_marker, emit_turn_context_timing
-from agent_runtime.chat_turn import take_prewarmed_system_prompt  # fork seam: h-turn1 A3
-from agent_runtime.chat_turn import defer_prewarmed_turn_persist  # fork seam: h-turn1-conn
 from agent_runtime.observability import (
     CONVERSATION_PREFLIGHT_DONE_STEP, CONVERSATION_REQUEST_BUILT_STEP, CONVERSATION_STARTED_STEP,
     CONVERSATION_TURN_CONTEXT_BUILT_STEP,
@@ -956,14 +954,8 @@ def _restore_or_build_system_prompt(agent, system_message, conversation_history)
     built_for_this_surface = _restore_pinned_tools(agent, session_row)
     # Read before the build: a refresh request landing mid-build still fires next turn.
     refresh_epoch = requested_epoch(agent)
-    # Fork seam (h-turn1 A3): adopt the prompt a chat-actor prewarm built for this exact first turn.
-    _prewarmed = take_prewarmed_system_prompt(agent, system_message, conversation_history, _stored_prompt_matches_runtime)
-    if _prewarmed is not None:
-        agent._cached_system_prompt = _prewarmed
-        _emit_conversation_timing(agent, "system_prompt_prewarmed", _prompt_started, stored_state=stored_state)
-    else:
-        agent._cached_system_prompt = agent._build_system_prompt(system_message)
-        _emit_conversation_timing(agent, "system_prompt_build", _prompt_started, stored_state=stored_state)
+    agent._cached_system_prompt = agent._build_system_prompt(system_message)
+    _emit_conversation_timing(agent, "system_prompt_build", _prompt_started, stored_state=stored_state)
     if conversation_history:
         record_prompt_rebuild(agent, stored_prompt, stored_state, agent._cached_system_prompt)
 
@@ -993,14 +985,6 @@ def _restore_or_build_system_prompt(agent, system_message, conversation_history)
     except Exception:
         logger.debug("cold-start credits seed failed (fail-open)", exc_info=True)
 
-    def _deferred_persist() -> None:  # the epoch stamp rides the held persist (it patches the session row)
-        _persist_system_prompt(
-            agent, "Session DB update_system_prompt failed for session %s: %s (deferred).", persist_tools=True)
-        stamp_prompt_epoch(agent, refresh_epoch)
-
-    if defer_prewarmed_turn_persist(agent, _prewarmed, _deferred_persist):  # fork seam: h-turn1-conn
-        agent._prompt_refresh_epoch = refresh_epoch
-        return
     _persist_system_prompt(
         agent,
         "Session DB update_system_prompt failed for session %s: %s. Subsequent turns will "

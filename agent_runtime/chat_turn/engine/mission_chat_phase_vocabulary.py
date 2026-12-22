@@ -19,7 +19,6 @@ __all__ = [
     "PHASE_LABELS",
     "PHASE_ORDER",
     "TURN_PHASES_KEY",
-    "TURN_RECORD_SCHEMA_VERSION",
     "_ANCHORED_AT_KEY",
     "_BLOCK_ORDER",
     "_KNOWN_FLAGS",
@@ -33,15 +32,6 @@ __all__ = [
 
 #: The one key this whole module adds to a turn record.
 TURN_PHASES_KEY = "phases"
-
-#: The turn-record schema version that carries :data:`TURN_PHASES_KEY`.
-#:
-#: A v2 record has no ``phases`` key and is NOT migrated: records already on
-#: disk stay exactly as they were written, and every reader must tolerate their
-#: absence. Bumping is how a reader tells "this turn predates phase spans" from
-#: "this turn was instrumented and never reached that phase" — two different
-#: facts that a silent version would collapse.
-TURN_RECORD_SCHEMA_VERSION = 3
 
 #: The elapsed-ms marks, in the order a healthy turn passes through them.
 #:

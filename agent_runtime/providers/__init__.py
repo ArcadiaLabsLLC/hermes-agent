@@ -52,7 +52,6 @@ Credentials and pools:
   ``auth_extensions`` stores.
 - ``pool_snapshot``: within one call, loads each provider's credential pool once and reuses that snapshot.
 - ``provider_refusal_verdict``: a provider's own verdict on a request it declined to run, read off the typed error it left.
-- ``refusal_pool``: marks the exact pooled credential a provider refused, so the next turn skips it.
 - ``probes``: checks whether a provider is ready to run a turn, choosing credentials in-context without saving the
   choice.
 - ``source_card``: the dashboard's Anthropic account card: which credential source is in effect and which one it
@@ -201,7 +200,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reasoning_catalog_read": "agent_runtime.providers.reasoning_control_catalog",
     "reasoning_capabilities": "agent_runtime.providers.reasoning",
     "record_control_catalog": "agent_runtime.providers.reasoning_control_catalog",
-    "record_provider_refusal": "agent_runtime.providers.refusal_pool",
     "refuse_an_unusable_chosen_credential": "agent_runtime.providers.credential_source",
     "refuse_borrowed_login": "agent_runtime.providers.credential_source",
     "refused_key_error": "agent_runtime.providers.login_expiry",
@@ -211,7 +209,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_chosen_anthropic_token": "agent_runtime.providers.anthropic_source",
     "runtime_health": "agent_runtime.providers.health",
     "safe_provider_refusal": "agent_runtime.providers.provider_refusal_verdict",
-    "safe_provider_retry_wait": "agent_runtime.providers.retry_wait",
     "save_control_capabilities": "agent_runtime.providers.reasoning_control_catalog",
     "save_provider_key": "agent_runtime.providers.account",
     "set_key": "agent_runtime.providers.auth_noninteractive",

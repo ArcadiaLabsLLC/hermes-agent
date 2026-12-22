@@ -1,4 +1,4 @@
-"""The ``ready`` frame a serve announces, and the prewarm thread started just before it.
+"""The ``ready`` frame a serve announces.
 
 ``ready`` is stdio's greeting: every block on it is always present and states its own outcome,
 never inferred from absence (a missing block would read as "old runtime").
@@ -6,19 +6,17 @@ never inferred from absence (a missing block would read as "old runtime").
 
 from __future__ import annotations
 
-import logging
 import os
-from typing import Any, Callable, Iterable
+from typing import Any
 
 from agent_runtime.serve_process.boot_greeting import GreetingBlocks
 from agent_runtime.serve_process.constants import SERVE_SCHEMA_VERSION
 from agent_runtime.serve_process.manifest import ops_manifest
 from agent_runtime.install_roots import namespace_stamp
-from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
-__all__ = ["ready_frame", "start_prewarms"]
+__all__ = ["ready_frame"]
 
 
 def ready_frame(greeting: GreetingBlocks, *, boot_id: str, service: bool, starter_pid: int | None,
@@ -59,22 +57,3 @@ def ready_frame(greeting: GreetingBlocks, *, boot_id: str, service: bool, starte
     }
     frame.update(earned)
     return frame
-
-
-def start_prewarms(steps: Iterable[Callable[[], Any] | None]) -> None:
-    """Run the warmups on ONE daemon thread, in order, each isolated: an injected fake that raises
-    must not cancel the step after it. Started before ``ready`` is announced; a thread start costs
-    microseconds, so ``ready`` is not delayed."""
-
-    steps = [step for step in steps if step is not None]
-    if not steps:
-        return
-
-    def _prewarm_worker() -> None:
-        for step in steps:
-            try:
-                step()
-            except Exception:
-                logging.getLogger(__name__).debug("serve prewarm step did not complete", exc_info=True)
-
-    start_serve_thread(_prewarm_worker, name="harness-serve-prewarm")

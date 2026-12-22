@@ -8,9 +8,7 @@ builds its own ``httpx.Client`` with ``DEFAULT_CONNECTION_LIMITS`` -- no
 ``keepalive_expiry``, so httpx's 5 s default -- and a pooled connection is
 reaped five seconds after a turn. The OpenAI-wire clients mount upstream's
 process-shared transport (``agent/process_bootstrap.py::build_keepalive_http_client``,
-``keepalive_expiry=20``), which is what the pre-connect and the idle keeper
-(:mod:`agent_runtime.provider_connections.preconnect`, :mod:`agent_runtime.chat_turn.engine.idle_turn_keeper`)
-keep warm.
+``keepalive_expiry=20``).
 
 **What this does.** :func:`adopt_keepalive_http_client` swaps a freshly built
 direct anthropic SDK client's own ``httpx.Client`` for one from

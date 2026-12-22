@@ -26,8 +26,7 @@ last, cost-motivated narrowing, applied only at the chat-lane chokepoint
 and skipped entirely under ``unbounded``.
 
 There is no second execution lane to keep in step: every agent turn is a chat
-turn (``GPTPersonaRuntime.mission_chat_reply``; ``persona_chat_actor_prewarm``
-builds the same lane's agent ahead of one) and reaches the chokepoint. The other
+turn (``persona_runtime.profile_persona_request``) and reaches the chokepoint. The other
 readers of ``effective_toolsets(persona)`` — the snapshot's persona summaries
 (``persona_templates.rows``, ``persona_assignments.summary``) and the visibility
 preview (``tool_visibility``) — are projections that report the DECLARED set; the

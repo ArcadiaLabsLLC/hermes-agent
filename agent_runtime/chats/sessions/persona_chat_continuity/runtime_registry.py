@@ -475,16 +475,6 @@ def initialize_persona_chat_runtime_registry(
         PersonaChatRuntimeRegistry(max_entries=max_entries, ttl_seconds=ttl_seconds) if enabled else None,
         initialized=True,
     )
-    # h-idle-turn: the idle keeper (policy) asks this store whether the serve set it up.
-    # Resident chats on or off (owner ruling 2026-10-16): a serve without them pays a
-    # handshake after every 20 s pause otherwise.
-    from agent_runtime.chat_turn import idle_turn_keeper
-
-    idle_turn_keeper.bind_registry_live(lambda: _SLOT.initialized, resident=lambda: _SLOT.registry is not None)
-    return _SLOT.registry
-
-
-def persona_chat_runtime_registry() -> PersonaChatRuntimeRegistry | None:
     return _SLOT.registry
 
 

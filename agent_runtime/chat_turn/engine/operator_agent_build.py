@@ -14,8 +14,7 @@ __all__ = ["build_agent", "refuse_an_unshipped_transport"]
 def build_agent(factory: Any = None, **kwargs: Any) -> Any:
     """An operator chat's agent: upstream's ``AIAgent`` with the operator lane's construction policy.
 
-    The engine's agent build for an operator session reaches here (``operator_gateway_turn.construct`` ->
-    :meth:`OperatorTurn.construct_agent`). ``factory`` is an injected stand-in (a test's fake), which
+    The session owner's agent build reaches here (``authority_policy``). ``factory`` is an injected stand-in (a test's fake), which
     receives the lane's keyword arguments as they are; None is upstream's ``AIAgent``.
     """
 

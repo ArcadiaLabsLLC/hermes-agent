@@ -196,7 +196,6 @@ def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, mon
     # MUTATION: leave _owner_tickets out of open_clarify_tickets and the chat never says it waits.
     [(chat, token)] = waiting.items()
     assert chat in live_chats().owner_running
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     ask(chat, "An old one?", instance_id="personainst_neko_one")
     assert live_chats().waiting == {chat: token}
 
@@ -214,12 +213,6 @@ def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, mon
     monkeypatch.setattr("gateway.control_socket.query_gateway_control_checked", lambda *a, **k: (None, True))
     with pytest.raises(OSError):  # an owner that does not answer is not "no question open"
         open_clarify_tickets(strict=True)
-    from agent_runtime.chats.sessions.suggestion_context import suggestion_context
-    from agent_runtime.install_roots import ensure_install_identity, roots
-
-    address = {"install_id": ensure_install_identity(roots.store_root()).install_id, "workspace_id": "ws1",
-               "persona_id": "neko", "persona_instance_id": "personainst_neko_one", "session_id": chat}
-    assert suggestion_context(address)["reason"] == "context_unavailable"
 
 
 def test_only_a_dead_owners_reply_ends(start_owner, persona_turns, monkeypatch):  # noqa: F811
@@ -354,7 +347,6 @@ def test_a_shared_chat_goes_on_updating_the_workspace(two_nekos, team):  # noqa:
 def _a_replying_chat(two_nekos, monkeypatch):
     """``(chat, its agent)`` while the chat's reply runs; the reply is over once this ends."""
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     authority, model, store = two_nekos
     holder, chat = store.get("personainst_neko_one"), []
 
@@ -411,19 +403,15 @@ def test_a_chat_replying_on_the_session_owner_is_not_moved_to_another_agent(two_
 def test_what_the_old_engine_left_open_holds_nothing_on_the_session_owner(two_nekos, monkeypatch):
     """A turn it died in and a question it asked: only the chat's next turn of that engine closed either, and none comes
     any more."""
-    from agent_runtime.chat_turn.engine.mission_chat_turns.journal import persist_mission_chat_turn
+    from tests.agent_runtime.chat_seed import ask, old_turn
     from agent_runtime.chat_undo.operator_history import require_history_idle
     from agent_runtime.chat_verbs.operator_session_models import _require_idle
     from agent_runtime.chats import OperatorConversationRefused
 
     _authority, _model, store = two_nekos
     agent, chat = store.get("personainst_neko_one"), "persona_chat_personainst_neko_one_0123456789ab"
-    record = dict(turn_id="t1", elements=[], write_ahead=True)
-    names = {"persona_instance_id": agent.id, "persona_id": "neko"}
-    persist_mission_chat_turn(session_id=f"{chat}cd", client_message_id="died", state="executing", metadata=names, **record)
-    persist_mission_chat_turn(session_id=chat, client_message_id="asked", state="executing", metadata=names, **record)
-    persist_mission_chat_turn(session_id=chat, client_message_id="asked", turn_id="t1", elements=[], state="projected",
-                              metadata={**names, "auxiliary_result": {"clarify": {"question": "Which?", "choices": []}}})
+    old_turn(f"{chat}cd", "died", state="executing", ended_at=None, persona_instance_id=agent.id, persona_id="neko")
+    ask(chat, "Which?", instance_id=agent.id)
 
     def held():
         yield store.turn_in_flight(agent)
@@ -436,8 +424,5 @@ def test_what_the_old_engine_left_open_holds_nothing_on_the_session_owner(two_ne
             except OperatorConversationRefused as refused:
                 yield refused.reason == "conversation_busy"
 
-    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS", raising=False)
-    assert list(held()) == [True] * 4
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     assert list(held()) == [False] * 4

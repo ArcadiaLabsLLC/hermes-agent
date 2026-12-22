@@ -105,15 +105,6 @@ def turn_scope(request, borrow=None):
             _HELD.reset(held)
 
 
-@contextmanager
-def prewarm_scope(request):
-    if not is_local_llama_provider(request.provider) or not request.prewarm_only:
-        yield
-        return
-    with _routed(resolve(request.model, root=request.runtime_root)):
-        yield
-
-
 def construction_kwargs(runtime):
     if "local_parameters" not in runtime:
         return {}

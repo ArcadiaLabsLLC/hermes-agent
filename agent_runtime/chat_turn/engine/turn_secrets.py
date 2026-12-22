@@ -1,14 +1,9 @@
 """Turn-scoped secrets held in the serve process, never in argv (RT-COURSE-TURN-SECRETS).
 
-Plan ``docs/agent-runtime-harness/archive/course-turn-credential-2026-10-25.md`` §2.1-2.3. A
-``runtime.chat.message`` param becomes argv, and argv is durable: the accept receipt fingerprints
-it and keeps it to answer a replay. A credential the turn needs (the course credential the
-Launcher brokers) therefore rides :attr:`agent_runtime.chat_turn.engine.chat_turn.ChatTurnRequest.secrets`
-instead, outside argv and the fingerprint, and lives on the turn's own request for the turn's duration:
+Plan ``docs/agent-runtime-harness/archive/course-turn-credential-2026-10-25.md`` §2.1-2.3. A credential the turn needs
+(the course credential Eternia lends) lives beside the turn for its duration, never in its message or its record:
 
-* :func:`handed` — the method lane hands the secrets to the serve's spawn, which keeps
-  :func:`handed_secrets` on the turn request it builds;
-* :func:`bound` — the serve's turn wrapper binds the turn id and those secrets around the run, so a
+* :func:`bound` — what lends a turn its secrets binds the turn id and those secrets around the run, so a
   tool inside the turn (``contextvars`` are copied onto tool threads) reads them with :func:`get`.
 
 No table holds them (owner ruling 2026-12-20: live serve state is owned by the serve): a turn's secrets are
@@ -24,10 +19,8 @@ from contextvars import ContextVar
 from typing import Any, Iterator, Mapping
 
 __layer__ = "stores"
-__all__ = ["bound", "get", "handed", "handed_secrets"]
+__all__ = ["bound", "get"]
 
-#: The secrets the method lane hands to the serve's spawn, for that call only.
-_HANDED: ContextVar[Mapping[str, Any] | None] = ContextVar("agent_runtime_turn_secrets_handed", default=None)
 #: The CURRENT turn's id and its secrets, ``{name: (value, expires_at epoch seconds | None)}``.
 _CURRENT: ContextVar[tuple[str, Mapping[str, tuple[Any, float | None]]] | None] = ContextVar(
     "agent_runtime_turn_secrets_current", default=None)
@@ -39,23 +32,6 @@ def _expires_at(value: Any) -> float | None:
         return moment.timestamp() if moment is not None else None
     except Exception:
         return None
-
-
-@contextmanager
-def handed(secrets: Mapping[str, Any] | None) -> Iterator[None]:
-    """Hand ``secrets`` to the spawn running inside the block (the method lane's side)."""
-
-    token = _HANDED.set(dict(secrets or {}))
-    try:
-        yield
-    finally:
-        _HANDED.reset(token)
-
-
-def handed_secrets() -> dict[str, Any]:
-    """The secrets the method lane handed to this spawn; ``{}`` outside :func:`handed`."""
-
-    return dict(_HANDED.get() or {})
 
 
 @contextmanager

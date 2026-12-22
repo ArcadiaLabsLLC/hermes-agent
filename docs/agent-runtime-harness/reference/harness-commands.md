@@ -112,16 +112,11 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness persona tool-diff](#hermes-harness-persona-tool-diff)
 - [hermes harness persona permission](#hermes-harness-persona-permission)
 - [hermes harness persona permission set](#hermes-harness-persona-permission-set)
-- [hermes harness persona chat](#hermes-harness-persona-chat)
-- [hermes harness persona chat delete](#hermes-harness-persona-chat-delete)
-- [hermes harness persona chat history](#hermes-harness-persona-chat-history)
-- [hermes harness persona chat tool-io](#hermes-harness-persona-chat-tool-io)
 - [hermes harness persona set-model](#hermes-harness-persona-set-model)
 - [hermes harness persona set-skills](#hermes-harness-persona-set-skills)
 - [hermes harness persona set-context](#hermes-harness-persona-set-context)
 - [hermes harness persona instance](#hermes-harness-persona-instance)
 - [hermes harness persona instance create](#hermes-harness-persona-instance-create)
-- [hermes harness persona instance open-chat](#hermes-harness-persona-instance-open-chat)
 - [hermes harness persona instance retire](#hermes-harness-persona-instance-retire) — aliases: `delete`
 - [hermes harness persona instance steer](#hermes-harness-persona-instance-steer)
 - [hermes harness persona instance return-summary](#hermes-harness-persona-instance-return-summary)
@@ -131,10 +126,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness persona slots show](#hermes-harness-persona-slots-show)
 - [hermes harness persona slots set](#hermes-harness-persona-slots-set)
 - [hermes harness mission-chat](#hermes-harness-mission-chat)
-- [hermes harness mission-chat message](#hermes-harness-mission-chat-message)
-- [hermes harness mission-chat queue-skill](#hermes-harness-mission-chat-queue-skill)
-- [hermes harness mission-chat steer](#hermes-harness-mission-chat-steer)
-- [hermes harness mission-chat turn-resolve](#hermes-harness-mission-chat-turn-resolve)
 - [hermes harness mission-chat audit](#hermes-harness-mission-chat-audit)
 - [hermes harness status](#hermes-harness-status)
 - [hermes harness providers](#hermes-harness-providers)
@@ -143,14 +134,9 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness verify](#hermes-harness-verify)
 - [hermes harness config](#hermes-harness-config)
 - [hermes harness config show](#hermes-harness-config-show)
-- [hermes harness observe](#hermes-harness-observe)
-- [hermes harness observe turn-timing](#hermes-harness-observe-turn-timing)
 - [hermes harness contracts](#hermes-harness-contracts)
 - [hermes harness contracts dump](#hermes-harness-contracts-dump)
-- [hermes harness worktree](#hermes-harness-worktree)
-- [hermes harness worktree reap](#hermes-harness-worktree-reap)
 - [hermes harness persona-instance](#hermes-harness-persona-instance)
-- [hermes harness persona-instance chat-bindings](#hermes-harness-persona-instance-chat-bindings)
 - [hermes harness persona-instance detail](#hermes-harness-persona-instance-detail)
 - [hermes harness query](#hermes-harness-query)
 - [hermes harness agent](#hermes-harness-agent)
@@ -192,10 +178,10 @@ before changing state. Alias paths share the canonical command's flags.
 
 ```text
 usage: hermes harness [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color] [--fields FIELDS]
-                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,pets,characters} ...
+                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,contracts,persona-instance,query,agent,install-harness-skills,serve,work,pets,characters} ...
 
 positional arguments:
-  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,pets,characters}
+  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,contracts,persona-instance,query,agent,install-harness-skills,serve,work,pets,characters}
     execution-identity  Identify this Hermes installation without starting a service
     auth                Connect a provider without a terminal prompt
     init                Initialize the harness store
@@ -225,9 +211,7 @@ positional arguments:
     verify              Run runtime smoke verification: read-only harness CLI commands plus the
                         focused store/snapshot/status test modules
     config              Inspect Harness runtime config
-    observe             Turn timing evidence
     contracts           Inspect canonical Mission Control event contracts
-    worktree            Manage harness-managed git worktrees
     persona-instance    Manage durable persona-instance store rows
     query               READ-ONLY narrow lookups: roster, one instance (with its MCP resolution), an
                         instance's chat sessions with hot/busy/cold state, and live QA sessions by
@@ -348,7 +332,7 @@ options:
 usage: hermes harness update apply [-h] --json --expected-checkout EXPECTED_CHECKOUT
                                    --expected-branch EXPECTED_BRANCH --expected-head EXPECTED_HEAD
                                    --expected-target EXPECTED_TARGET
-                                   [--mode {fast-forward,preserve-and-reset}]
+                                   [--mode {fast-forward,preserve-and-reset}] [--end-replies]
 
 options:
   -h, --help            show this help message and exit
@@ -358,6 +342,8 @@ options:
   --expected-head EXPECTED_HEAD
   --expected-target EXPECTED_TARGET
   --mode {fast-forward,preserve-and-reset}
+  --end-replies         End replies that are still running; without it a running reply refuses the
+                        update
 ```
 
 ## hermes harness roots
@@ -2076,17 +2062,16 @@ options:
 
 ```text
 usage: hermes harness persona [-h]
-                              {list,show,tool-diff,permission,chat,set-model,set-skills,set-context,instance,slots} ...
+                              {list,show,tool-diff,permission,set-model,set-skills,set-context,instance,slots} ...
 
 positional arguments:
-  {list,show,tool-diff,permission,chat,set-model,set-skills,set-context,instance,slots}
+  {list,show,tool-diff,permission,set-model,set-skills,set-context,instance,slots}
     list                List durable persona instances
     show                Show one durable persona instance
     tool-diff           Show resolved model tools and blocked tools for one persona
     permission          Restrict (or clear a restriction on) one chat session's tool permissions.
                         The runtime default is the standing posture — this is the temporary
                         narrowing lane, not an escalation ritual.
-    chat                Manage durable persona chat sessions
     set-model           Set an agent's provider/model in its Hermes profile's config.yaml (instances
                         without their own override follow it)
     set-skills          Persist a persona's default skill set (profile-default lane; future
@@ -2200,67 +2185,6 @@ options:
   --json
 ```
 
-## hermes harness persona chat
-
-```text
-usage: hermes harness persona chat [-h] {delete,history,tool-io} ...
-
-positional arguments:
-  {delete,history,tool-io}
-    delete              Delete a persona chat session and clear active persona bindings
-    history             Page a persona chat session's complete redaction-safe transcript
-    tool-io             Read one tool call's full redacted input and result (the transcript keeps a
-                        head-cut copy)
-
-options:
-  -h, --help            show this help message and exit
-```
-
-## hermes harness persona chat delete
-
-```text
-usage: hermes harness persona chat delete [-h] --session-id SESSION_ID [--persona PERSONA_ID]
-                                          [--persona-instance-id PERSONA_INSTANCE_ID]
-                                          [--requested-by REQUESTED_BY] [--json]
-
-options:
-  -h, --help            show this help message and exit
-  --session-id SESSION_ID
-  --persona PERSONA_ID
-  --persona-instance-id PERSONA_INSTANCE_ID
-  --requested-by REQUESTED_BY
-  --json
-```
-
-## hermes harness persona chat history
-
-```text
-usage: hermes harness persona chat history [-h] --session-id SESSION_ID [--limit LIMIT]
-                                           [--before BEFORE] [--json]
-
-options:
-  -h, --help            show this help message and exit
-  --session-id SESSION_ID
-  --limit LIMIT         Page size (clamped 1..40)
-  --before BEFORE       Opaque cursor returned by the previous page
-  --json
-```
-
-## hermes harness persona chat tool-io
-
-```text
-usage: hermes harness persona chat tool-io [-h] --session-id SESSION_ID --tool-call-id TOOL_CALL_ID
-                                           [--offset OFFSET] [--json]
-
-options:
-  -h, --help            show this help message and exit
-  --session-id SESSION_ID
-  --tool-call-id TOOL_CALL_ID
-                        The tool element's tool_call_id
-  --offset OFFSET       Window start; pass the previous answer's next_offset
-  --json
-```
-
 ## hermes harness persona set-model
 
 ```text
@@ -2331,14 +2255,13 @@ options:
 
 ```text
 usage: hermes harness persona instance [-h]
-                                       {create,open-chat,retire,delete,steer,return-summary,update-profile,set-model} ...
+                                       {create,retire,delete,steer,return-summary,update-profile,set-model} ...
 
 positional arguments:
-  {create,open-chat,retire,delete,steer,return-summary,update-profile,set-model}
+  {create,retire,delete,steer,return-summary,update-profile,set-model}
     create              Create an Agent Profile (operator chat channel; requires --display-name),
                         place one more instance of an agent (--add-instance, runtime.agent.place) or
                         make a new agent (--independent-agent, runtime.agent.create)
-    open-chat           Bind a persona instance to a durable chat session without ticking
     retire (delete)     Delete (end-of-life) a placement-backed persona instance: archive its row
                         (chat history preserved)
     steer               Re-route a persona instance's living-graph wiring (Stage 77 steering edge;
@@ -2397,34 +2320,6 @@ options:
                         instance)
   --realm-id REALM_ID   Mission Control realm the placement belongs to (with --add-instance or
                         --independent-agent)
-  --json
-```
-
-## hermes harness persona instance open-chat
-
-```text
-usage: hermes harness persona instance open-chat [-h] --persona PERSONA_ID
-                                                 [--persona-instance-id PERSONA_INSTANCE_ID]
-                                                 [--session-id SESSION_ID] [--new-session]
-                                                 [--idempotency-key IDEMPOTENCY_KEY]
-                                                 [--requested-by REQUESTED_BY]
-                                                 [--correlation-id CORRELATION_ID]
-                                                 [--coordinator-id COORDINATOR_ID] [--json]
-
-options:
-  -h, --help            show this help message and exit
-  --persona PERSONA_ID
-  --persona-instance-id PERSONA_INSTANCE_ID
-                        Exact existing persona instance to bind when minting a new chat
-  --session-id SESSION_ID
-  --new-session         Mint and select a fresh server-owned chat session for the target instance
-  --idempotency-key IDEMPOTENCY_KEY
-                        Stable retry key required with --new-session
-  --requested-by REQUESTED_BY
-  --correlation-id CORRELATION_ID
-  --coordinator-id COORDINATOR_ID
-                        Coordinator persona id when --requested-by is coordinator; coordinator:<id>
-                        carries it inline
   --json
 ```
 
@@ -2629,202 +2524,15 @@ options:
 ## hermes harness mission-chat
 
 ```text
-usage: hermes harness mission-chat [-h] {message,queue-skill,steer,turn-resolve,audit} ...
+usage: hermes harness mission-chat [-h] {audit} ...
 
 positional arguments:
-  {message,queue-skill,steer,turn-resolve,audit}
-    message             Send one Mission Control chat turn through the normal Hermes profile context
-    queue-skill         Load a skill on the next Mission Control chat turn
-    steer               Steer an active streamed Mission Control chat turn
-    turn-resolve        Dismiss an interrupted turn's notice (its state and facts are kept)
-    audit               Audit a persona instance's or chat's turns: tool calls, files, worktrees,
-                        commits, model and tokens
+  {audit}
+    audit     Audit a persona instance's or chat's turns: tool calls, files, worktrees, commits,
+              model and tokens
 
 options:
-  -h, --help            show this help message and exit
-```
-
-## hermes harness mission-chat message
-
-```text
-usage: hermes harness mission-chat message [-h] --persona PERSONA_ID
-                                           [--persona-instance-id PERSONA_INSTANCE_ID]
-                                           [--session-id SESSION_ID] [--client-scope CLIENT_SCOPE]
-                                           [--new-session] [--clarify-token CLARIFY_TOKEN]
-                                           [--title TITLE] --message MESSAGE [--provider PROVIDER]
-                                           [--model MODEL] [--use-agent-default]
-                                           [--surface-prompt SURFACE_PROMPT]
-                                           [--agents-file AGENTS_FILE] [--intent-hint INTENT_HINT]
-                                           [--requested-by REQUESTED_BY]
-                                           [--client-message-id CLIENT_MESSAGE_ID]
-                                           [--idempotency-key IDEMPOTENCY_KEY]
-                                           [--input-mode {typed,voice}] [--prepare-spoken-reply]
-                                           [--interrupted] [--retry-of RETRY_OF]
-                                           [--turn-provider TURN_PROVIDER] [--turn-model TURN_MODEL]
-                                           [--image IMAGES] [--file FILES] [--skill SKILLS]
-                                           [--stream] [--max-seconds MAX_SECONDS]
-                                           [--compression-threshold-tokens COMPRESSION_THRESHOLD_TOKENS]
-                                           [--compression-protect-first-n COMPRESSION_PROTECT_FIRST_N]
-                                           [--compression-protect-last-n COMPRESSION_PROTECT_LAST_N]
-                                           [--qa-checkpoint-after-seconds QA_CHECKPOINT_AFTER_SECONDS]
-                                           [--qa-max-iterations QA_MAX_ITERATIONS]
-                                           [--qa-silence-seconds QA_SILENCE_SECONDS]
-                                           [--relay-chain RELAY_CHAIN]
-                                           [--relay-deadline-epoch RELAY_DEADLINE_EPOCH]
-                                           [--requested-by-session REQUESTED_BY_SESSION]
-                                           [--defer-thread-policy] [--json] [--in-process]
-
-options:
-  -h, --help            show this help message and exit
-  --persona PERSONA_ID
-  --persona-instance-id PERSONA_INSTANCE_ID
-  --session-id SESSION_ID
-  --client-scope CLIENT_SCOPE
-                        The owning account's client-scope digest (64 hex) a chat this send MINTS is
-                        stamped with; ignored when continuing an existing thread
-  --new-session         Force a fresh canonical chat session for the target instead of continuing
-                        the default thread (agent_chat_send new_session lane); ignored when
-                        --session-id is given
-  --clarify-token CLARIFY_TOKEN
-                        Answer a clarify question by its token (clarify_request.clarify_token from
-                        the asking turn); binds this reply to the thread the question was asked in
-  --title TITLE         Title for a chat session this send MINTS (a fresh --new-session thread, or a
-                        dispatch under the new_per_dispatch policy); ignored when continuing an
-                        existing thread
-  --message MESSAGE
-  --provider PROVIDER   Provider override for this persona chat session only
-  --model MODEL         Model override for this persona chat session only
-  --use-agent-default   Clear the chat-scoped provider/model override before sending
-  --surface-prompt SURFACE_PROMPT
-  --agents-file AGENTS_FILE
-                        Absolute path to one operator-selected workspace AGENTS.md to inject for
-                        this turn
-  --intent-hint INTENT_HINT
-  --requested-by REQUESTED_BY
-  --client-message-id CLIENT_MESSAGE_ID
-  --idempotency-key IDEMPOTENCY_KEY
-  --input-mode {typed,voice}
-                        How the operator made this message (typed | voice; absent = typed); recorded
-                        on the turn and carried on its history row
-  --prepare-spoken-reply
-                        Include prepared speech sentences on this turn's stream
-  --interrupted         This message cut off the agent's previous reply (a voice call's talk-over):
-                        the turn tells the model so with hermes's own SPEECH_INTERRUPTED_NOTE, on
-                        this turn only
-  --retry-of RETRY_OF   client_message_id of the interrupted or budget-exhausted turn of this chat
-                        that this send re-runs, or, with --turn-model, of the chat's latest
-                        delivered turn this send redoes (recorded as the turn's lineage; any other
-                        target is refused chat_turn_retry_target_invalid)
-  --turn-provider TURN_PROVIDER
-                        Provider for THIS turn only; never written to the chat, the agent or the
-                        profile
-  --turn-model TURN_MODEL
-                        Model for THIS turn only (a redo of the latest reply with --retry-of); never
-                        written to the chat, the agent or the profile
-  --image IMAGES        A pasted image stored by runtime.chat.message, by reference
-                        (sha256:<hex>.png|.jpg); repeatable, at most 4; sent to a vision-capable
-                        model as an image part, refused vision_unsupported otherwise
-  --file FILES          A reviewed file stored by runtime.chat.message, by reference
-                        (sha256:<hex>.<ext>); repeatable, at most 8 (limits.files); staged for the
-                        agent as a FILE:<path> line it reads with read_file, never inlined
-  --skill SKILLS        Preload a skill for this message only; repeatable, carried with this turn's
-                        durable request
-  --stream              Emit operator-chat deltas and the final payload as NDJSON
-  --max-seconds MAX_SECONDS
-                        Wall budget for this turn (default: none on a turn a person sent — it runs
-                        until it ends or is stopped; agent_runtime.mission_chat.default_max_seconds,
-                        or 240s when unset, on a machine-origin turn). The agent is told how much
-                        remains, and the last max(60s, 15%) is reserved for a final checkpoint
-                        reply; the turn then settles as budget_exhausted (terminal, no turn-resolve)
-  --compression-threshold-tokens COMPRESSION_THRESHOLD_TOKENS
-                        One-turn native-compression proof seam; overrides the compressor token
-                        threshold without changing profile config
-  --compression-protect-first-n COMPRESSION_PROTECT_FIRST_N
-                        One-turn native-compression proof seam; override protected head messages
-  --compression-protect-last-n COMPRESSION_PROTECT_LAST_N
-                        One-turn native-compression proof seam; override protected tail messages
-  --qa-checkpoint-after-seconds QA_CHECKPOINT_AFTER_SECONDS
-                        QA only (a stagec-* namespace under HERMES_QA_PROVIDER_POOL; refused
-                        elsewhere): open this turn's wall-budget checkpoint this many seconds in
-                        (1-600)
-  --qa-max-iterations QA_MAX_ITERATIONS
-                        QA only (refused outside a QA provider pool): this turn's tool-iteration
-                        limit (1-90; default 90)
-  --qa-silence-seconds QA_SILENCE_SECONDS
-                        QA only (refused outside a QA provider pool): wait this many seconds before
-                        the first provider call, a model silence the turn heartbeat beats through
-                        (0-300)
-  --relay-chain RELAY_CHAIN
-                        Comma-separated canonical persona ids already on the agent-relay chain
-                        (envelope provenance for chained agent_chat_send hops)
-  --relay-deadline-epoch RELAY_DEADLINE_EPOCH
-                        Absolute unix-epoch deadline shared by every hop on the relay chain
-  --requested-by-session REQUESTED_BY_SESSION
-                        Chat-root session id of the sender (envelope provenance; scopes bare-persona
-                        target resolution to the sender's workspace)
-  --defer-thread-policy
-                        State NO opinion about the thread: let
-                        agent_runtime.mission_chat.dispatch_session_policy decide (the tri-state
-                        'unset' the in-process dispatch lane forwards). Overrides --new-session
-  --json
-  --in-process          Run the turn in THIS process with this shell's home and credentials instead
-                        of handing it to the live serve (the default whenever a serve is live for
-                        the runtime root)
-```
-
-## hermes harness mission-chat queue-skill
-
-```text
-usage: hermes harness mission-chat queue-skill [-h] --persona PERSONA_ID
-                                               [--persona-instance-id PERSONA_INSTANCE_ID]
-                                               --session-id SESSION_ID [--skill SKILL]
-                                               [--skills SKILLS [SKILLS ...]] [--json]
-
-options:
-  -h, --help            show this help message and exit
-  --persona PERSONA_ID
-  --persona-instance-id PERSONA_INSTANCE_ID
-  --session-id SESSION_ID
-  --skill SKILL
-  --skills SKILLS [SKILLS ...]
-  --json
-```
-
-## hermes harness mission-chat steer
-
-```text
-usage: hermes harness mission-chat steer [-h] --session-id SESSION_ID --message MESSAGE
-                                         --client-message-id CLIENT_MESSAGE_ID
-                                         [--persona PERSONA_ID]
-                                         [--persona-instance-id PERSONA_INSTANCE_ID] [--json]
-
-options:
-  -h, --help            show this help message and exit
-  --session-id SESSION_ID
-  --message MESSAGE
-  --client-message-id CLIENT_MESSAGE_ID
-  --persona PERSONA_ID
-  --persona-instance-id PERSONA_INSTANCE_ID
-  --json
-```
-
-## hermes harness mission-chat turn-resolve
-
-```text
-usage: hermes harness mission-chat turn-resolve [-h] --session-id SESSION_ID
-                                                --client-message-id CLIENT_MESSAGE_ID
-                                                [--turn-id TURN_ID]
-                                                [--persona-instance-id PERSONA_INSTANCE_ID]
-                                                --action {dismiss} [--json]
-
-options:
-  -h, --help            show this help message and exit
-  --session-id SESSION_ID
-  --client-message-id CLIENT_MESSAGE_ID
-  --turn-id TURN_ID
-  --persona-instance-id PERSONA_INSTANCE_ID
-  --action {dismiss}
-  --json
+  -h, --help  show this help message and exit
 ```
 
 ## hermes harness mission-chat audit
@@ -2923,52 +2631,6 @@ options:
   --json
 ```
 
-## hermes harness observe
-
-```text
-usage: hermes harness observe [-h] {turn-timing} ...
-
-positional arguments:
-  {turn-timing}
-    turn-timing  Each chat turn's spans (turn record, serve receipts, Launcher diag line) against a
-                 baseline; names spans over 1.5x
-
-options:
-  -h, --help     show this help message and exit
-```
-
-## hermes harness observe turn-timing
-
-```text
-usage: hermes harness observe turn-timing [-h] [--since SINCE] [--log LOG]
-                                          [--launcher-log LAUNCHER_LOG] [--baseline BASELINE]
-                                          [--qa-namespace-root QA_NAMESPACE_ROOT] [--json] [--check]
-                                          [--last LAST] [--from FROM_TIME] [--to TO_TIME]
-                                          [--budgets BUDGETS]
-
-options:
-  -h, --help            show this help message and exit
-  --since SINCE         Window back from now: 90s, 30m, 2h, 1d (default 1h)
-  --log LOG             agent.log to read (default: the live serve's <home>/logs/agent.log)
-  --launcher-log LAUNCHER_LOG
-                        Launcher diag log (default: newest <temp>/eternia_launcher_diag*.log)
-  --baseline BASELINE   Baseline JSON (default tests/fixtures/turn_timing_baseline.json)
-  --qa-namespace-root QA_NAMESPACE_ROOT
-                        A QA lane namespace's folder (<QA folder>/hermes-namespaces/stagec-*) to
-                        read instead of this process's: its profiles/base/logs/agent.log and its
-                        agent-runtime store, read only; no namespace is resolved, so it works from
-                        outside the launcher
-  --json
-  --check               Judge the last N turns' receipts against
-                        agent_runtime/observability/turn_latency_budgets.json; exit 1 on any FAIL
-  --last LAST           --check: how many of the newest turns to judge (default 10)
-  --from FROM_TIME      --check: only turns anchored at/after this local time (YYYY-MM-DD
-                        HH:MM[:SS])
-  --to TO_TIME          --check: only turns anchored at/before this local time
-  --budgets BUDGETS     --check: budget JSON (default
-                        agent_runtime/observability/turn_latency_budgets.json)
-```
-
 ## hermes harness contracts
 
 ```text
@@ -2992,58 +2654,18 @@ options:
   --json
 ```
 
-## hermes harness worktree
-
-```text
-usage: hermes harness worktree [-h] {reap} ...
-
-positional arguments:
-  {reap}
-    reap      Capture-then-reap orphan harness worktrees with no live owner
-
-options:
-  -h, --help  show this help message and exit
-```
-
-## hermes harness worktree reap
-
-```text
-usage: hermes harness worktree reap [-h] [--min-age-seconds MIN_AGE_SECONDS] [--dry-run] [--json]
-
-options:
-  -h, --help            show this help message and exit
-  --min-age-seconds MIN_AGE_SECONDS
-  --dry-run             Preview typed reap/keep decisions without removing worktrees, capturing
-                        patches, or emitting events
-  --json
-```
-
 ## hermes harness persona-instance
 
 ```text
-usage: hermes harness persona-instance [-h] {chat-bindings,detail} ...
+usage: hermes harness persona-instance [-h] {detail} ...
 
 positional arguments:
-  {chat-bindings,detail}
-    chat-bindings       READ-ONLY: name every persona instance whose bound chat session SessionDB no
-                        longer holds — the producer of the snapshot's `session_not_in_db` parity
-                        drop. Never writes
-    detail              Serve the tool-detail payloads (tool_resolution / turn_tool_context /
-                        permission_state / blocked_tools) evicted from the steady-state frame behind
-                        the visibility_ref pointer
-
-options:
-  -h, --help            show this help message and exit
-```
-
-## hermes harness persona-instance chat-bindings
-
-```text
-usage: hermes harness persona-instance chat-bindings [-h] [--json]
+  {detail}
+    detail    Serve the tool-detail payloads (tool_resolution / turn_tool_context / permission_state
+              / blocked_tools) evicted from the steady-state frame behind the visibility_ref pointer
 
 options:
   -h, --help  show this help message and exit
-  --json
 ```
 
 ## hermes harness persona-instance detail

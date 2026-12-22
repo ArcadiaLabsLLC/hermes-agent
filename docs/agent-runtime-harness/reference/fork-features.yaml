@@ -622,7 +622,6 @@ features:
     # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
     #   agent_runtime/chats/sessions/persona_chat_continuity/lease.py -> chat-turn
     #   agent_runtime/chats/sessions/persona_chat_history/vocabulary.py -> chat-turn
-    #   agent_runtime/chats/sessions/suggestion_context.py -> console
     parts:
       - id: chats.sessions
         name: The chat store
@@ -762,10 +761,6 @@ features:
         name: One agent turn on upstream's engine
         does: Runs one agent turn on upstream's engine under Eternia's per-turn policy.
         paths:
-          - agent_runtime/chats/sessions/conversations/in_process_peer.py
-          - agent_runtime/chats/sessions/conversations/native_peer.py
-          - agent_runtime/chats/sessions/conversations/process_evidence.py
-          - agent_runtime/chats/sessions/conversations/worker_app_functions.py
           - agent_runtime/chats/sessions/conversations/worker_skills.py
           - agent_runtime/chats/sessions/conversations/worker_subagents.py
       # Final feature chat-start (L2): home agent_runtime/chat_start/, door agent_runtime/chat_start/__init__.py
@@ -776,7 +771,6 @@ features:
         does: >-
           Starts a chat: opens it, warms its agent, sends its first message.
         paths:
-          - agent_runtime/chats/sessions/home_next_chat.py
           - agent_runtime/chats/sessions/open_chat.py
           - agent_runtime/chats/sessions/persona_open_chat.py
           - agent_runtime/chats/sessions/staff.py
@@ -817,11 +811,7 @@ features:
           Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir,
           settle outbox.
         paths:
-          - agent_runtime/chat_turn/engine/chat_root_send_queue.py
           - agent_runtime/chat_turn/engine/chat_turn_redo.py
-          - agent_runtime/chat_turn/engine/chat_turn_reservations.py
-          - agent_runtime/chat_turn/engine/chat_turn_settles.py
-          - agent_runtime/chat_turn/engine/idle_turn_keeper.py
           - agent_runtime/chat_turn/engine/live_turns.py
           - agent_runtime/chat_turn/engine/mission_chat_workdir.py
           - agent_runtime/chat_turn/engine/operator_files.py
@@ -829,7 +819,6 @@ features:
           - agent_runtime/chat_turn/engine/operator_message.py
           - agent_runtime/chat_turn/engine/run_context.py
           - agent_runtime/chat_turn/engine/turn_budget.py
-          - agent_runtime/chat_turn/engine/turn_lock_wait.py
       # Final feature chat-goals (L2): home agent_runtime/chat_goals/, door agent_runtime/chat_goals/__init__.py
       # with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
       - id: chat-turn.chat-goals
@@ -838,7 +827,6 @@ features:
           Keeps a chat's standing goal going: sets it, judges each turn against it, continues until it is met.
         paths:
           - agent_runtime/chat_turn/engine/chat_goal.py
-          - agent_runtime/chat_turn/engine/operator_gateway_goal.py
       # Final feature chat-lists (L2): home agent_runtime/chat_lists/, door agent_runtime/chat_lists/__init__.py
       # with its door classes; slot: chat-actions' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.
       - id: chat-turn.chat-lists
@@ -855,12 +843,10 @@ features:
         does: >-
           Builds what the model is told for one turn: prompts, plan, preloaded skills, workspace context.
         paths:
-          - agent_runtime/chat_turn/engine/mission_chat_actor_reuse_key.py
           - agent_runtime/chat_turn/engine/mission_chat_prompts.py
           - agent_runtime/chat_turn/engine/mission_chat_skill_preload.py
           - agent_runtime/chat_turn/engine/mission_chat_tail_roster.py
           - agent_runtime/chat_turn/engine/mission_chat_turn_context.py
-          - agent_runtime/chat_turn/engine/mission_chat_turn_plan.py
           - agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py
           - agent_runtime/chat_turn/engine/mission_chat_workspace_context.py
           - agent_runtime/chat_turn/engine/prompt_guidance.py
@@ -872,19 +858,12 @@ features:
         name: One agent turn on upstream's engine
         does: Runs one agent turn on upstream's engine under Eternia's per-turn policy.
         paths:
-          - agent_runtime/chat_turn/engine/first_turn_warmup.py
           - agent_runtime/chat_turn/engine/gateway/__init__.py
           - agent_runtime/chat_turn/engine/gateway/answer_receipts.py
           - agent_runtime/chat_turn/engine/gateway/compute_model_selection.py
-          - agent_runtime/chat_turn/engine/gateway/session_attachments.py
           - agent_runtime/chat_turn/engine/gateway/session_info_scope.py
           - agent_runtime/chat_turn/engine/gateway/ssh_remote_cwd.py
           - agent_runtime/chat_turn/engine/operator_agent_build.py
-          - agent_runtime/chat_turn/engine/operator_gateway_door.py
-          - agent_runtime/chat_turn/engine/operator_gateway_session.py
-          - agent_runtime/chat_turn/engine/operator_gateway_turn.py
-          - agent_runtime/chat_turn/engine/operator_harness_notice.py
-          - agent_runtime/chat_turn/engine/operator_turn_actor.py
           - agent_runtime/chat_turn/engine/operator_turn_agent.py
           - agent_runtime/chat_turn/engine/operator_turn_bounds.py
           - agent_runtime/chat_turn/engine/operator_turn_conversation.py
@@ -892,7 +871,6 @@ features:
           - agent_runtime/chat_turn/engine/operator_turn_runtime.py
           - agent_runtime/chat_turn/engine/operator_turn_scopes.py
           - agent_runtime/chat_turn/engine/persona_turn_binding.py
-          - agent_runtime/chat_turn/engine/prewarmed_system_prompt.py
           - agent_runtime/chat_turn/engine/profile_runner/__init__.py
           - agent_runtime/chat_turn/engine/profile_runner/budget.py
           - agent_runtime/chat_turn/engine/profile_runner/chat_compaction_receipt.py
@@ -906,8 +884,6 @@ features:
           - agent_runtime/chat_turn/engine/profile_runner/system_prompt_sections.py
           - agent_runtime/chat_turn/engine/profile_runner/tool_payloads.py
           - agent_runtime/chat_turn/engine/profile_runner/workdir.py
-          - agent_runtime/chat_turn/engine/resident_chat_agent.py
-          - agent_runtime/chat_turn/engine/turn_reasoning.py
       # Final feature turn-engine (L2): home agent_runtime/turn_engine/, door agent_runtime/turn_engine/__init__.py
       # with its door classes; slot: above operator-turn (TARGET_MAP_REVIEW, accepted). Its files have not moved
       # yet.
@@ -924,65 +900,15 @@ features:
           - agent_runtime/chat_turn/engine/__init__.py
           - agent_runtime/chat_turn/engine/agent_commit_attribution.py
           - agent_runtime/chat_turn/engine/background_completion.py
-          - agent_runtime/chat_turn/engine/chat_frame_emitter.py
-          - agent_runtime/chat_turn/engine/chat_frame_side_frames.py
-          - agent_runtime/chat_turn/engine/chat_frame_text.py
-          - agent_runtime/chat_turn/engine/chat_frame_tools.py
           - agent_runtime/chat_turn/engine/chat_sends.py
           - agent_runtime/chat_turn/engine/chat_text.py
-          - agent_runtime/chat_turn/engine/chat_turn.py
-          - agent_runtime/chat_turn/engine/chat_turn_presence.py
-          - agent_runtime/chat_turn/engine/message_admission.py
           - agent_runtime/chat_turn/engine/mission_chat_clarify.py
-          - agent_runtime/chat_turn/engine/mission_chat_door.py
-          - agent_runtime/chat_turn/engine/mission_chat_finalization.py
-          - agent_runtime/chat_turn/engine/mission_chat_phase_hooks.py
-          - agent_runtime/chat_turn/engine/mission_chat_phases.py
           - agent_runtime/chat_turn/engine/mission_chat_slots.py
-          - agent_runtime/chat_turn/engine/mission_chat_steer.py
-          - agent_runtime/chat_turn/engine/operator_execution.py
-          - agent_runtime/chat_turn/engine/peer_turn_cancel.py
-          - agent_runtime/chat_turn/engine/persona_chat_events.py
-          - agent_runtime/chat_turn/engine/persona_prewarm_hook.py
-          - agent_runtime/chat_turn/engine/preparation_reads.py
-          - agent_runtime/chat_turn/engine/qa_turn_overrides.py
-          - agent_runtime/chat_turn/engine/send_runner_wake.py
           - agent_runtime/chat_turn/engine/title_upgrade_defer.py
-          - agent_runtime/chat_turn/engine/tool_heartbeat.py
-          - agent_runtime/chat_turn/engine/turn_activity.py
           - agent_runtime/chat_turn/engine/turn_attendance.py
-          - agent_runtime/chat_turn/engine/turn_failure_classification.py
-          - agent_runtime/chat_turn/engine/turn_interruption_note.py
           - agent_runtime/chat_turn/engine/turn_pipeline/
-          - agent_runtime/chat_turn/engine/turn_request.py
           - agent_runtime/chat_turn/engine/turn_secrets.py
           - agent_runtime/chat_turn/engine/turn_stop.py
-      # Final feature dispatch-delivery (L2): home agent_runtime/dispatch_delivery/, door
-      # agent_runtime/dispatch_delivery/__init__.py with its door classes; slot: dispatch's slot, above it
-      # (MIDSIZE_UPPER; owner: the queued-send runner stays here for the move). Its files have not moved yet.
-      - id: chat-turn.dispatch-delivery
-        name: Delivering finished work
-        does: Delivers finished work back into the chat that is waiting for it.
-        paths:
-          - agent_runtime/chat_turn/engine/chat_root_send_runner.py
-      # Final feature chat-start (L2): home agent_runtime/chat_start/, door agent_runtime/chat_start/__init__.py
-      # with its door classes; slot: chat-warmup and chat-open's slots, merged (TARGET_MAP_REVIEW, accepted). Its
-      # files have not moved yet.
-      - id: chat-turn.chat-start
-        name: Starting a chat
-        does: >-
-          Starts a chat: opens it, warms its agent, sends its first message.
-        paths:
-          - agent_runtime/chat_turn/engine/first_send_start.py
-          - agent_runtime/chat_turn/warmup/__init__.py
-          - agent_runtime/chat_turn/warmup/chat_actor_boot_pass.py
-          - agent_runtime/chat_turn/warmup/chat_actor_first_turn_request.py
-          - agent_runtime/chat_turn/warmup/chat_actor_prewarm_outcomes.py
-          - agent_runtime/chat_turn/warmup/launcher_link_prewarm.py
-          - agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py
-          - agent_runtime/chat_turn/warmup/persona_prewarm.py
-          - agent_runtime/chat_turn/warmup/prewarm_worker.py
-
   - id: app-functions
     name: Eternia's app functions as tools
     does: >-
@@ -1219,7 +1145,6 @@ features:
           - agent_runtime/providers/pool_rotation.py
           - agent_runtime/providers/pool_snapshot.py
           - agent_runtime/providers/probes.py
-          - agent_runtime/providers/refusal_pool.py
           - agent_runtime/providers/provider_refusal_verdict.py
           - agent_runtime/providers/signin.py
           - agent_runtime/providers/source_card.py
@@ -1950,7 +1875,6 @@ features:
     truth: hermes
     extraction: RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     commands:
-      - harness observe *
     paths:
       - agent_runtime/observability/
     rows: []

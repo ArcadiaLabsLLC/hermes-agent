@@ -48,7 +48,6 @@ from .spans import (
     _observability_span_ms,
     _reset_observability_spans,
 )
-from .turn_results import _safe_model_selection, _safe_persona_id
 
 __layer__ = "lanes"
 __all__ = [
@@ -663,3 +662,33 @@ class MissionChatObservability:
             # remember.
             PROMPT_OBSERVABILITY_TIMINGS_KEY: self.observability_timings,
         }
+
+
+def _safe_model_selection(value: dict[str, Any] | None) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        return {}
+    allowed = {
+        "default_provider",
+        "default_model",
+        "chat_provider",
+        "chat_model",
+        "effective_provider",
+        "effective_model",
+        "model_is_default",
+        "scope",
+    }
+    result: dict[str, Any] = {}
+    for key in allowed:
+        item = value.get(key)
+        if isinstance(item, bool):
+            result[key] = item
+        elif isinstance(item, str) and item.strip():
+            result[key] = safe_assignment_text(item, limit=220)
+        elif item is None and key in {"chat_provider", "chat_model"}:
+            result[key] = None
+    return result
+
+
+def _safe_persona_id(value: Any) -> str:
+    raw = str(value or "").strip()
+    return safe_assignment_token(raw) or "unknown"

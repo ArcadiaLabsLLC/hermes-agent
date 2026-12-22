@@ -81,7 +81,6 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 # the single source of truth for __all__ and __getattr__. A name equal to its module's last segment exports the
 # module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "admit_for_agents": "agent_runtime.chat_tools.plugin_uses",
     "admit_for_toolsets": "agent_runtime.chat_tools.plugin_uses",
     "committed_plugin_uses": "agent_runtime.chat_tools.plugin_uses",
     "enable_selective_load": "agent_runtime.chat_tools.plugin_uses",
@@ -107,7 +106,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "blocked_tools_for": "agent_runtime.chat_tools.tool_blocks",
     "bound_tool_block": "agent_runtime.chat_tools.tool_blocks",
     "brief_request_tools": "agent_runtime.chat_tools.downstream_schema",
-    "bundle_builds_this_thread": "agent_runtime.chat_tools.chat_lane_bundle",
     "bundled_profile": "agent_runtime.chat_tools.bundled_toolsets",
     "capability_account": "agent_runtime.chat_tools.capability_account",
     "capability_block_for_persona": "agent_runtime.chat_tools.capability_account",
@@ -151,8 +149,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_lifecycle_placeholder": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "is_profile_subject": "agent_runtime.chat_tools.tool_permissions",
     "is_unresolved": "agent_runtime.chat_tools.self_repo_guard_vars",
-    "key_material_moves_since": "agent_runtime.chat_tools.chat_lane_bundle",
-    "key_material_moves_this_thread": "agent_runtime.chat_tools.chat_lane_bundle",
     "LANE_MISSION_CHAT": "agent_runtime.chat_tools.terminal_envelope.classes",
     "log_serve_toolset_census": "agent_runtime.chat_tools.toolset_census",
     "mark_direct_hits": "agent_runtime.chat_tools.bridge_rebinds",

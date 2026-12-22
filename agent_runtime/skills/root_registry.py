@@ -5,11 +5,10 @@ from __future__ import annotations
 
 import os
 import threading
-from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any, Optional
 
 from agent_runtime.skills.frontmatter import cached_skill_frontmatter
 from agent_runtime.skills.scan import entry_stat, listing, resolved_path
@@ -84,19 +83,7 @@ def clear_root_registry_cache() -> None:
 register_process_state(__name__, clear_root_registry_cache, holds=("_REGISTRIES",))
 
 
-def cached_root_registry(root_key: str) -> SkillRootRegistry | None:
-    """The registry last built for ``root_key``, without walking the root."""
-
-    return _REGISTRIES.get(root_key)
-
-
 _walk_state = threading.local()
-
-
-def skill_root_walks_this_thread() -> int:
-    """How many physical-root registry walks this thread has paid for."""
-
-    return int(getattr(_walk_state, "walks", 0))
 
 
 def reset_skill_root_walks_for_tests() -> None:
@@ -122,24 +109,6 @@ def _note(counter: str) -> None:
 _SCOPED_ROOT_REGISTRIES: ContextVar[Optional[dict[str, Any]]] = ContextVar(
     "hermes_scoped_skill_root_registries", default=None
 )
-
-
-@contextmanager
-def skill_root_registry_scope(registries: Optional[dict[str, Any]]) -> Iterator[None]:
-    """Let every resolve in this context share *registries* (no-op for ``None``).
-
-    Bound only around a turn's pre-admit assembly, never around the model run,
-    so a skill the agent writes mid-turn is still seen by its own next resolve.
-    """
-
-    if registries is None:
-        yield
-        return
-    token = _SCOPED_ROOT_REGISTRIES.set(registries)
-    try:
-        yield
-    finally:
-        _SCOPED_ROOT_REGISTRIES.reset(token)
 
 
 def registries_for_call(explicit: Optional[dict[str, Any]]) -> dict[str, Any]:
@@ -308,7 +277,6 @@ def skill_root_registry(root: Path) -> SkillRootRegistry:
 
 
 __all__ = [
-    "Entry", "SkillRootManifest", "SkillRootRegistry", "cached_root_registry", "clear_root_registry_cache",
+    "Entry", "SkillRootManifest", "SkillRootRegistry", "clear_root_registry_cache",
     "registries_for_call", "reset_skill_root_walks_for_tests", "skill_root_manifests", "skill_root_rebuilds_this_thread",
-    "skill_root_registry", "skill_root_registry_scope", "skill_root_walks_this_thread",
-]
+    "skill_root_registry", ]

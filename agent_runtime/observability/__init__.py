@@ -17,13 +17,8 @@ Receipts a turn writes
 
 Transport traces
 - ``transport_phase_trace``: Transport stamps for a chat turn's provider request.
-- ``transport_dispatch_evidence``: Per-attempt transport evidence for one chat turn.
 
 Checks over the logs
-- ``agent_log_files``: The agent log a census reads: ``agent.log`` and its rotations, and the ``--since`` window.
-- ``turn_timing_census``: Every chat turn in a window, span by span, against a committed baseline.
-- ``turn_latency_check``: The last N live chat turns against the committed latency budgets
-  (``turn_latency_budgets.json``).
 - ``correlation_acceptance``: One gesture's correlation token, read in order across the two processes' logs.
 
 The surface is served lazily (PEP 562): upstream's turn path imports this door at module load, and an eager load
@@ -42,19 +37,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_emit_conversation_timing": "agent_runtime.observability.conversation",
     "_emit_phase_marker": "agent_runtime.observability.conversation",
     "_emit_tool_defs_receipt": "agent_runtime.observability.agent_init",
-    "agent_log_path": "agent_runtime.observability.agent_log_files:default_log_path",
-    "agent_logs": "agent_runtime.observability.turn_latency_check",
     "agent_receipt_callback": "agent_runtime.observability.receipt_sink",
-    "AttemptFact": "agent_runtime.observability.transport_dispatch_evidence",
-    "begin_turn_attempts": "agent_runtime.observability.transport_dispatch_evidence",
     "bind_turn_reasoning": "agent_runtime.observability.stream_gap_receipt",
     "bump_tool_defs_counter": "agent_runtime.observability.agent_init",
-    "census_turn_timing": "agent_runtime.observability.turn_timing_census",
-    "check": "agent_runtime.observability.turn_latency_check",
     "COMPACTION_PHASE": "agent_runtime.observability.conversation",
     "compaction_progress_payload": "agent_runtime.observability.conversation",
     "compaction_state": "agent_runtime.observability.conversation",
-    "compare": "agent_runtime.observability.turn_timing_census",
     "CONVERSATION_MARKER_STEPS": "agent_runtime.observability.conversation",
     "CONVERSATION_PREFLIGHT_DONE_STEP": "agent_runtime.observability.conversation",
     "CONVERSATION_PROVIDER_RETURNED_STEP": "agent_runtime.observability.conversation",
@@ -62,42 +50,25 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CONVERSATION_REQUEST_BUILT_STEP": "agent_runtime.observability.conversation",
     "CONVERSATION_STARTED_STEP": "agent_runtime.observability.conversation",
     "CONVERSATION_TURN_CONTEXT_BUILT_STEP": "agent_runtime.observability.conversation",
-    "default_baseline_path": "agent_runtime.observability.turn_timing_census",
-    "default_launcher_log": "agent_runtime.observability.turn_timing_census",
     "emit_turn_context_timing": "agent_runtime.observability.conversation",
-    "format_check": "agent_runtime.observability.turn_latency_check",
-    "format_report": "agent_runtime.observability.turn_timing_census",
     "init_timing_callback": "agent_runtime.observability.agent_init",
     "install_stream_observers": "agent_runtime.observability.codex_stream",
     "on_stream_delta": "agent_runtime.observability.codex_stream",
     "install_request_client_trace": "agent_runtime.observability.transport_phase_trace",
     "install_transport_phase_trace": "agent_runtime.observability.transport_phase_trace",
     "join_token": "agent_runtime.observability.correlation_acceptance",
-    "join_turns": "agent_runtime.observability.turn_timing_census",
-    "load_budgets": "agent_runtime.observability.turn_latency_check",
-    "log_files": "agent_runtime.observability.agent_log_files",
     "note_turn_context_part": "agent_runtime.observability.turn_context_timing",
     "observe_stream_event": "agent_runtime.observability.stream_gap_receipt",
     "on_client_traced": "agent_runtime.observability.transport_phase_trace",
     "on_request_sent": "agent_runtime.observability.transport_phase_trace",
-    "open_attempt": "agent_runtime.observability.transport_dispatch_evidence",
-    "parse_local": "agent_runtime.observability.turn_latency_check",
-    "parse_duration": "agent_runtime.observability.agent_log_files",
     "phase_trace_for": "agent_runtime.observability.transport_phase_trace",
-    "preconnect_checkout": "agent_runtime.observability.transport_phase_trace",
-    "PROVIDER_SPANS": "agent_runtime.observability.turn_timing_census",
     "read_hops": "agent_runtime.observability.correlation_acceptance",
-    "read_lines": "agent_runtime.observability.agent_log_files",
-    "read_turn_records": "agent_runtime.observability.turn_timing_census",
     "REASONING_USAGE_STEP": "agent_runtime.observability.stream_gap_receipt",
     "receipt_callback": "agent_runtime.observability.receipt_sink",
     "remember_stream_agent": "agent_runtime.observability.codex_stream",
     "ReceiptSink": "agent_runtime.observability.receipt_sink",
-    "record_dispatched_route": "agent_runtime.observability.transport_dispatch_evidence",
-    "record_reply_route": "agent_runtime.observability.transport_dispatch_evidence",
     "SEND_WINDOW_RECEIPT": "agent_runtime.observability.send_window_receipt",
     "SendWindow": "agent_runtime.observability.send_window_receipt",
-    "serve_boots": "agent_runtime.observability.turn_latency_check",
     "STREAM_GAP_RECEIPT": "agent_runtime.observability.stream_gap_receipt",
     "stream_observers_armed": "agent_runtime.observability.codex_stream",
     "StreamGapReceipt": "agent_runtime.observability.stream_gap_receipt",
@@ -106,7 +77,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "tool_defs_cache_misses_this_thread": "agent_runtime.observability.agent_init",
     "trace_turn_context": "agent_runtime.observability.turn_context_timing",
     "TRANSPORT_REQUEST_SENT_STEP": "agent_runtime.observability.conversation",
-    "TransportAttempts": "agent_runtime.observability.transport_dispatch_evidence",
     "TurnReasoning": "agent_runtime.observability.stream_gap_receipt",
     "VERDICT_JOINED": "agent_runtime.observability.correlation_acceptance",
     "VERDICT_MISSING": "agent_runtime.observability.correlation_acceptance",

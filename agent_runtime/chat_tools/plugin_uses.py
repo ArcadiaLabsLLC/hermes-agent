@@ -507,10 +507,3 @@ def held_toolsets() -> frozenset[str]:
         rows = list(_held.get(_home_key(get_hermes_home()), {}).values())
     return frozenset(name for row in rows if row for name in row["toolsets"])
 
-
-def admit_for_agents(agents: Iterable[Any]) -> None:
-    """:func:`admit_for_toolsets` for the toolsets these agents' profiles declare."""
-
-    from agent_runtime.agents import effective_toolsets
-
-    admit_for_toolsets(name for agent in agents for name in effective_toolsets(agent))

@@ -1,9 +1,5 @@
-"""``ProfileAgentRunner`` — the operator lane's caller of a Mission Control chat turn.
-
-The turn itself runs on the serve's one turn engine (``agent_runtime.chat_turn.engine.operator_gateway_turn``), under the
-operator lane's turn policy (``agent_runtime.chat_turn.engine.operator_turn_policy.OperatorTurn``); this class validates the
-request, submits the turn, normalizes its result, enforces the post-run budgets and owns the MCP
-admission calls the policy makes.
+"""``ProfileAgentRunner``: what an agent's turn is built and admitted with: an injected agent factory, a credential
+pool and session store, and the MCP admission calls the turn policy makes; and the turn's normalized result.
 """
 
 from __future__ import annotations
@@ -11,16 +7,9 @@ from __future__ import annotations
 import time
 from typing import Any, Callable
 
-from agent_runtime.agents import persona_profile_context
-from agent_runtime.providers import refused_key_error
-from agent_runtime.providers import record_provider_refusal
-from agent_runtime.chat_turn.engine.run_budget import RunBudgetLedger
 
-from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest, AgentRunResult
-from agent_runtime.chat_turn.engine.profile_runner.budget import _emit_budget_pressure_warning, _enforce_result_budgets
-from agent_runtime.chat_turn.engine.profile_runner.workdir import _counted_agent_run, _validate_workdir
-from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile, _elapsed_ms, _emit_request_timing
+from agent_runtime.chat_turn.engine.profile_runner.status import _emit_request_timing
 
 __layer__ = "lanes"
 
@@ -32,18 +21,6 @@ __all__ = [
 
 
 
-def _local_engine_turn_scope(request: Any):
-    """The local engine's turn scope, or none where a profile leaves the local engine out (the phone)."""
-    import contextlib
-
-    from agent_runtime.install_roots import runs_here
-
-    if not runs_here("agent_runtime.local_llm.manager"):
-        return contextlib.nullcontext()
-    from agent_runtime.local_llm import local_llama_turn_scope as turn_scope
-
-    return turn_scope(request)
-
 class ProfileAgentRunner:
     def __init__(self, *, agent_factory: Callable[..., Any] | None = None, credential_pool=None, session_db=None):
         self._uses_default_agent_factory = agent_factory is None
@@ -52,152 +29,6 @@ class ProfileAgentRunner:
         self._agent_factory = agent_factory
         self._credential_pool = credential_pool
         self._session_db = session_db
-
-    def run(self, request: AgentRunRequest) -> AgentRunResult:
-        """Execute one turn.
-
-        Every harness lane — operator mission chat, mission-run workers, and
-        dispatch — reaches the agent through this method. The 2026-08-09 rule
-        (a live turn never mutates the venv it is running in) is upstream's
-        lazy-install door now, defaulted shut by the eternia-harness plugin
-        (``HERMES_DISABLE_LAZY_INSTALLS``); see ``agent_runtime.providers.runtime_environment``.
-        """
-        # ``_counted_agent_run`` covers the whole method: a background prewarm
-        # must see this run from its first instruction, not from the point it
-        # reaches the workdir lock.
-        with _counted_agent_run(), _local_engine_turn_scope(request):
-            return self._run(request)
-
-    def prewarm(self, request: AgentRunRequest) -> dict[str, Any]:
-        """Construct and register this chat root's resident actor. No turn runs.
-
-        The ONLY entry point for ``prewarm_only`` requests, and deliberately not
-        ``run``: ``run`` normalizes a result, finishes the resident agent and
-        enforces post-run budgets, none of which exist for a construction. What
-        it DOES share is everything that decides what the agent IS — the turn
-        policy's whole scope stack and its session acquisition
-        (``OperatorTurn.prewarm``) — so the actor this leaves in the registry is
-        the actor the next real turn would have built for itself.
-
-        Returns the run's ``profile_timing`` dict; ``resident_actor_reused``
-        tells the caller whether it built (``0``) or found one already resident
-        (``1``). Raises exactly what a run raises — the caller owns the swallow,
-        because a prewarm failure is latency, never correctness.
-
-        NOT counted by ``_counted_agent_run``: this is the work a real run is
-        allowed to displace, so counting it would make one prewarm suppress the
-        next and (worse) make a prewarm look like a turn to anything reading
-        that gauge.
-        """
-
-        if not request.prewarm_only:
-            raise ProfileRunnerError("prewarm requires a prewarm_only request")
-        _validate_workdir(request.workdir)
-        binding = _binding_for_profile(request.profile)
-        if binding.readiness != "ready":
-            raise ProfileRunnerError(binding.summary)
-        from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
-
-        _, agent, profile_timing = OperatorTurn(self, binding, request).prewarm()
-        # h-turn1 A4: the process's first resolve + handshake happen here, on
-        # the prewarm thread, AFTER the run released `WORKDIR_LOCK` -- a turn
-        # arriving now never waits on the network for it.
-        if agent is not None:
-            from agent_runtime.provider_connections import preopen_provider_connection
-
-            preopen_provider_connection(agent, profile_timing)
-        return profile_timing
-
-    def _run(self, request: AgentRunRequest) -> AgentRunResult:
-        _validate_workdir(request.workdir)
-        binding = _binding_for_profile(request.profile)
-        if binding.readiness != "ready":
-            raise ProfileRunnerError(binding.summary)
-        started = time.perf_counter()
-        resident = bool(
-            request.persona_chat_runtime_registry is not None
-            and request.root_chat_session_id
-        )
-        # ONE ledger per run, minted here so the post-run budgets enforced below
-        # land in the same accounting block as the in-run ones. Every mechanism
-        # keeps its own enforcement; only the bookkeeping is shared.
-        ledger = RunBudgetLedger()
-        try:
-            raw_result, agent, profile_timing = self._converse(binding, request, ledger)
-        except Exception as exc:
-            if resident:
-                request.persona_chat_runtime_registry.evict(
-                    request.root_chat_session_id
-                )
-            # A run that found no usable credential names a saved key the one key check refused
-            # (RT-FU-AN-API-KEY-WITH-A-HIDDEN-CONTROL-CHARACTER-IS-REFUSED-WHEN-IT-IS-SAVED): read
-            # live, the anthropic resolve raised "no credentials found" before agent init's seam.
-            with persona_profile_context(binding, runtime_root=request.runtime_root):
-                refused = refused_key_error(exc, request.provider)
-            if refused is not None:
-                raise refused from exc
-            raise
-        normalize_started = time.perf_counter()
-        try:
-            result = _normalize_result(raw_result, agent=agent)
-            profile_timing["result_normalize_ms"] = _emit_request_timing(
-                request, "result_normalize", normalize_started
-            )
-        finally:
-            if resident:
-                from agent_runtime.chat_turn.engine.resident_chat_agent import _finish_resident_persona_chat_agent
-
-                _finish_resident_persona_chat_agent(agent)
-        result.latency_ms = _elapsed_ms(started)
-        profile_timing["run_budget"] = ledger.accounting()
-        result.profile_timing = profile_timing
-        if isinstance(result.raw, dict):
-            result.raw["profile_timing"] = dict(profile_timing)
-        budget_started = time.perf_counter()
-        _emit_budget_pressure_warning(result, request)
-        _enforce_result_budgets(result, request, ledger=ledger)
-        profile_timing["budget_checks_ms"] = _emit_request_timing(request, "budget_checks", budget_started)
-        # Re-rendered AFTER the post-run budgets so the block an operator reads
-        # covers every bound this turn had, not only the in-run ones.
-        profile_timing["run_budget"] = ledger.accounting()
-        result.profile_timing = profile_timing
-        if isinstance(result.raw, dict):
-            result.raw["profile_timing"] = dict(profile_timing)
-        if result.raw.get("failed") and result.raw.get("error"):
-            detail = str(result.raw.get("error"))
-            error = ProfileRunnerError(
-                detail,
-                provider_error=result.raw.get("provider_error"),
-            )
-            # RT-SINGLE-CREDENTIAL-REFUSAL-NOT-POOLED: a refusal marks its credential, so the
-            # provider probe stops answering `healthy` for a key the provider just refused.
-            with persona_profile_context(binding, runtime_root=request.runtime_root):
-                record_provider_refusal(error, agent=agent)
-            raise error
-        return result
-
-    def _converse(self, binding, request: AgentRunRequest, ledger: RunBudgetLedger):
-        """A chat's turn on the serve's one turn engine (``agent_runtime.chat_turn.engine.operator_gateway_turn``).
-
-        The chat's actor (a gateway session) is acquired here, the turn is submitted to it, and the
-        engine's turn thread runs the turn's policy (``OperatorTurn.converse``) through the session's door.
-        A run names its chat: there is no turn outside the engine.
-        """
-
-        import agent_runtime.chat_turn.engine.operator_gateway_door as operator_gateway_door
-        import agent_runtime.chat_turn.engine.operator_gateway_turn as operator_gateway_turn
-        from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
-
-        if not request.root_chat_session_id:
-            raise ProfileRunnerError("an agent run is a chat's turn: the request names no chat root")
-        turn = OperatorTurn(self, binding, request, ledger=ledger)
-        inline = operator_gateway_door.inline_turn(request)
-        if inline is not None:
-            # A completion the engine delivered to this chat: already on its turn thread, on its agent.
-            inline.outcome = turn.converse(inline.agent)
-            return inline.outcome
-        agent = turn.acquire()
-        return operator_gateway_turn.run_turn(turn, agent)
 
     def _admit_mcp_servers(
         self,
@@ -221,9 +52,6 @@ class ProfileAgentRunner:
         try:
             outcome = admit_mcp_servers(
                 admission,
-                # h-turn-wait: a prewarm waits here inside `WORKDIR_LOCK`; it stops
-                # waiting when a turn arrives and yields at the next phase boundary.
-                abandon=request.prewarm_yield if request.prewarm_only else None,
             )
         except Exception:  # pragma: no cover - admit_mcp_servers already swallows
             timing["mcp_admission_ms"] = _emit_request_timing(

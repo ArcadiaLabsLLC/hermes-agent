@@ -50,9 +50,8 @@ def given_to_turn(given: TurnGiven, persona: Any, instance: Any, *, root: str, t
     try:
         with contextlib.nullcontext() if kept_agent is None else bind_persona_turn_agent(kept_agent):
             context = build_mission_chat_turn_context(
-                persona=persona, instance=instance, config=None, session_id=root, native_history=_as_sent(history),
-                model_selection={}, max_seconds=max_seconds, run_workdir=run_workdir, resolvers=resolvers,
-                relay_deadline_epoch=None, min_relay_seconds=0.0)  # each request has a limit of its own
+                persona=persona, instance=instance, session_id=root, native_history=_as_sent(history),
+                max_seconds=max_seconds, run_workdir=run_workdir, resolvers=resolvers)
     except RunWorkdirRefused as exc:
         raise ProfileRunnerError(str(exc)) from exc
     context_id = "ctx_" + hashlib.sha256(f"{root}|{turn_id}".encode()).hexdigest()[:16]

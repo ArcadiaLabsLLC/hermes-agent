@@ -85,8 +85,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_records_from_config": "agent_runtime.runtime_config.persona_records",
     "redaction_observe_enabled": "agent_runtime.runtime_config.knobs",
     "resolve_mission_chat_dispatch_max_seconds": "agent_runtime.runtime_config.knobs",
-    "resolve_mission_chat_max_seconds": "agent_runtime.runtime_config.knobs",
-    "resolve_mission_chat_turn_seconds": "agent_runtime.runtime_config.knobs",
     "scan_misplaced_root_only_keys": "agent_runtime.runtime_config.loader",
     "scheduler_max_parallel": "agent_runtime.runtime_config.knobs",
     "set_harness_setting": "agent_runtime.runtime_config.harness_settings",

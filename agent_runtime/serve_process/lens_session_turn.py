@@ -1,5 +1,4 @@
-"""A Lens Episode's turn on upstream's session authority: the ``forge`` that ``lens.LensForge`` is given at the
-cut-over, in place of ``forge_episode_turn``. Built beside it and unused until then.
+"""A Lens Episode's turn on upstream's session authority: the ``forge`` that ``lens.LensForge`` is given.
 
 The Episode's own chat is made and stamped with its agent, its monitor and the monitor's account, held read-only (or
 bounded, for an act turn), and its message submitted once, as Lens and no person: secret reads are held, and changes
@@ -32,7 +31,7 @@ def session_episode_forge(client: AuthorityClient) -> Callable[..., tuple[bool, 
 def _forge(client: AuthorityClient, *, manifest: dict[str, Any], episode: Any, message: str,
            turn_key: str | None = None, permission_mode: str | None = None, session_id: str | None = None,
            client_message_id: str | None = None) -> tuple[bool, dict[str, Any]]:
-    """``forge_episode_turn``'s contract: ``(ok, {session_id, reply, error_kind})``."""
+    """``(ok, {session_id, reply, error_kind})``."""
 
     from agent_runtime.chat_tools import ChatToolPermissionStore
     from agent_runtime.chat_turn import armed_budget

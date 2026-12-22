@@ -50,7 +50,7 @@ def _addressable(requested_by_session):
     from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.agents import PersonaInstanceStore, sender_scope_workspace_id
 
-    cfg = load_agent_runtime_config()  # the CLI lane's own read (``chat_turn_message``): one answer
+    cfg = load_agent_runtime_config()
     personas = list(ensure_persisted_personas(cfg))
     store = PersonaInstanceStore()
     # Reading the roster writes no row (RT-A-SEND-TO-AN-AGENT-WITH-NO-INSTANCE-IN-REACH-IS-PLACED-OR-REFUSED):

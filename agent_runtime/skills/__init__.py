@@ -27,10 +27,8 @@ Resolution and freshness
 - ``frontmatter``: a manifest's parsed frontmatter, memoized by mtime and kept across processes, and a request's
   one coherent read per manifest.
 - ``scan``: one directory listing with its stats, a path's resolved form, and the skill packages under a root.
-- ``root_freshness``: a warm chat turn reads its skill roots from the process registry and re-walks them.
 - ``freshness``: whether a skill's live copy is older than the source that ships it.
 - ``activity``: evidence of skill loads, never a claim about the model's reasoning.
-- ``queued``: skills queued for an agent's next turn.
 - ``selection``: Binds the skill packages a persona's prompt names, and writes the prompt's line for discovering the
   rest.
 
@@ -66,7 +64,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "build_shared_catalog": "agent_runtime.skills.inventory",
     "build_skills_inventory": "agent_runtime.skills.inventory",
     "cached_skill_frontmatter": "agent_runtime.skills.frontmatter",
-    "consume_skills_for_next_turn": "agent_runtime.skills.queued",
     "current_skill_pointers": "agent_runtime.skills.pointers",
     "current_skill_runtime_context": "agent_runtime.skills.policy",
     "external_links": "agent_runtime.skills.external_links",
@@ -94,9 +91,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "link_shared_skills_into_external_harnesses": "agent_runtime.skills.external_links",
     "LinkReport": "agent_runtime.skills.external_links",
     "MAX_DOCUMENT_BYTES": "agent_runtime.skills.inspection",
-    "pending_skills_for_next_turn": "agent_runtime.skills.queued",
     "publishability": "agent_runtime.skills.publishability",
-    "queue_after_request_sent": "agent_runtime.skills.root_freshness",
     "REASON_EXTERNAL_DIR_ONLY": "agent_runtime.skills.publishability",
     "REASON_PROFILE_LOCAL_ONLY": "agent_runtime.skills.publishability",
     "REASON_SHARED_ROOT": "agent_runtime.skills.publishability",
@@ -109,9 +104,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_skill_pointer": "agent_runtime.skills.pointers",
     "resolve_skill_runtime_defaults": "agent_runtime.skills.policy",
     "resolve_skills": "agent_runtime.skills.resolution",
-    "revalidate_served_roots": "agent_runtime.skills.root_freshness",
-    "REVALIDATE_THREAD_NAME": "agent_runtime.skills.root_freshness",
-    "root_freshness": "agent_runtime.skills.root_freshness",
     "shared_skill_names": "agent_runtime.skills.external_links",
     "skill_frontmatter_runtime_compatibility": "agent_runtime.skills.policy",
     "SKILL_HASH_MATCHES": "agent_runtime.skills.install",
@@ -128,7 +120,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "skill_pointer_scope": "agent_runtime.skills.pointers",
     "skill_pointers": "agent_runtime.skills.pointers",
     "skill_root_manifests": "agent_runtime.skills.root_registry",
-    "skill_root_registry_scope": "agent_runtime.skills.root_registry",
     "skill_runtime_compatibility": "agent_runtime.skills.policy",
     "skill_runtime_scope": "agent_runtime.skills.policy",
     "skill_runtime_snapshot_metadata": "agent_runtime.skills.policy",
@@ -141,13 +132,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SkillGrantRefused": "agent_runtime.skills.refusals",
     "SkillInspectionError": "agent_runtime.skills.inspection",
     "SkillInstallResult": "agent_runtime.skills.install",
-    "SkillPreparationEpoch": "agent_runtime.skills.frontmatter",
     "SkillResolutionCandidate": "agent_runtime.skills.resolution",
     "stale_skill": "agent_runtime.skills.freshness",
     "stale_skills": "agent_runtime.skills.freshness",
     "sync_harness_skills": "agent_runtime.skills.install",
     "transform_skill_view_result": "agent_runtime.skills.view_result",
-    "TurnRootRegistries": "agent_runtime.skills.root_freshness",
     "workspace_skills": "agent_runtime.skills.workspace",
     "WorkspaceSkills": "agent_runtime.skills.workspace",
     "share_refusal": "agent_runtime.skills.publishability",

@@ -18,14 +18,13 @@ from utils import atomic_json_write
 from agent_runtime.prompt_observability.locations import prompt_observability_catalogs_dir
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import to_jsonable
-from .context_store import load_latest_prompt_observability_contexts, persist_context_row
+from .context_store import load_latest_prompt_observability_contexts
 from .hoist import HOISTED_SKILL_LIST_FIELDS, _skills_list_content_hash
 
 __layer__ = "stores"
 __all__ = [
     "_store_skills_catalog",
     "load_skills_catalog_from_store",
-    "persist_prompt_observability_context",
     "skills_catalog_by_hash",
 ]
 
@@ -66,14 +65,6 @@ def _store_skills_catalog(ref: str, rows: list) -> None:
         sort_keys=True,
         separators=(",", ":"),
     )
-
-
-def persist_prompt_observability_context(context: dict[str, Any]) -> None:
-    """Persist one observability row, its hoisted skill lists landing in the
-    catalog store first (``context_store.persist_context_row`` is the one
-    writer; this binds the catalog writer it takes by injection)."""
-
-    persist_context_row(context, store_catalog=_store_skills_catalog)
 
 
 def skills_catalog_by_hash(

@@ -33,7 +33,7 @@ import os
 import time
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import quote, unquote
+from urllib.parse import unquote
 
 from agent_runtime.vocabulary import LENS_EPISODE_FINISH_REASON_PREFIX
 
@@ -303,44 +303,11 @@ class HarnessDeliveryOrigin:
     target_name: str | None = None
 
 
-def encode_delivery_segment(value: str | None) -> str:
-    """One free-text marker segment, percent-encoded so a ``:`` inside a
-    session id or a display name can never shift the segments after it."""
-
-    return quote((value or "").strip(), safe="")
-
-
 def decode_delivery_segment(value: str | None) -> str | None:
     """The inverse of :func:`encode_delivery_segment`; ``None`` when empty."""
 
     text = unquote((value or "").strip()).strip()
     return text or None
-
-
-def delivery_segments(
-    dispatch_id: str | None,
-    notify_operator: bool = False,
-    state: str | None = None,
-    target_session_id: str | None = None,
-    target_name: str | None = None,
-) -> str:
-    """``<dispatch_id>:<0|1>:<state>[:<thread>:<name>]`` — the ONE spelling of a delivery's
-    segments, shared by the ``finish_reason`` marker and the ``requested_by`` provenance.
-
-    The thread and the name (percent-encoded, :func:`encode_delivery_segment`) ride when
-    either is known: a request stopped before its target opened a thread still names
-    that target, with an empty thread segment the parser reads as none
-    (RT-FU-A-STOPPED-REQUESTS-RESULT-NAMES-NO-AGENT, review w1118a.58 D5). With neither, the
-    segments keep their old bytes."""
-    dispatch = (dispatch_id or "").strip()
-    settled = (state or "").strip() or HARNESS_DELIVERY_UNKNOWN_STATE
-    segments = f"{dispatch}:{'1' if notify_operator else '0'}:{settled}"
-    if (target_session_id or "").strip() or (target_name or "").strip():
-        segments += (
-            f":{encode_delivery_segment(target_session_id)}"
-            f":{encode_delivery_segment(target_name)}"
-        )
-    return segments
 
 
 def parse_harness_delivery_marker(value) -> HarnessDeliveryOrigin | None:
@@ -400,54 +367,6 @@ def parse_lens_episode_marker(value) -> LensEpisodeMarker | None:
         return None
     episode_id = value[len(LENS_EPISODE_FINISH_REASON_PREFIX):].strip()
     return LensEpisodeMarker(episode_id=episode_id or None)
-
-
-#: Provenance stamped on every forged delivery turn. The launcher renders turns
-#: by origin, so this is what lets a delivered result read as a delivered result
-#: instead of as something the operator typed.
-#:
-#: This is the PREFIX, not the whole value — see :func:`delivery_requested_by`.
-DELIVERY_REQUESTED_BY = "harness-delivery"
-
-
-def delivery_requested_by(
-    dispatch_id: str,
-    *,
-    notify_operator: bool = False,
-    state: str | None = None,
-    target_session_id: str | None = None,
-    target_name: str | None = None,
-) -> str:
-    """The ``requested_by`` provenance a forged delivery turn is sent under.
-
-    Shape: ``harness-delivery:<dispatch_id>:<0|1>:<state>``. Structured
-    provenance in this field is the ESTABLISHED convention on this lane, not a
-    new one — an ``agent_chat_send`` relay already travels as
-    ``agent:<caller session id>`` and the mission-chat handler already decodes
-    that into the marker its user row is typed with. A delivery follows the same
-    road.
-
-    Three facts ride along because the handler is the last place that has them
-    and the persisted row is the last place they can be recovered from: WHICH
-    dispatch this settles, whether the dispatching agent flagged the operator to
-    be told, and HOW IT ENDED. Without the first two, a consumer would have to
-    join against a ``running_work`` row that no longer exists by then (a
-    dispatch leaves that projection the moment it stops running). Without the
-    third, an ``error`` delivery is indistinguishable from a successful one
-    except in prose — and ``pending_deliveries`` selects ``state != running``,
-    so failures genuinely travel this lane.
-
-    The dispatch's target thread and the target's name ride last
-    (RT-DELIVERY-MARKER-NO-TARGET-SESSION), in the same order the
-    ``finish_reason`` marker carries them (one spelling,
-    :func:`delivery_segments`) — so the row can draw
-    "Open thread" from the typed block, and a request stopped before any thread
-    opened still names its target.
-    """
-
-    return f"{DELIVERY_REQUESTED_BY}:" + delivery_segments(
-        str(dispatch_id or ""), notify_operator, state, target_session_id, target_name
-    )
 
 
 # ── the delivery block's sections, written by the forge and read back for a person ──

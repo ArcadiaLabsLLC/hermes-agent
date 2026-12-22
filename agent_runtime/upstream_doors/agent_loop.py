@@ -10,7 +10,6 @@ __layer__ = "models"
 __all__ = [
     "compression_threshold_for_model",
     "dispatch_streams",
-    "load_openai_cls",
     "main_model_and_provider",
     "offer_next_prompt",
     "sanitize_surrogates",
@@ -55,13 +54,6 @@ def dispatch_streams(agent) -> bool:
     from agent.turn_api_call import _should_stream
 
     return bool(_should_stream(agent))
-
-
-def load_openai_cls() -> type:
-    """``agent.process_bootstrap._load_openai_cls``: import and cache ``openai.OpenAI`` (the serve's prewarm)."""
-    from agent.process_bootstrap import _load_openai_cls
-
-    return _load_openai_cls()
 
 
 def offer_next_prompt(agent, capture) -> None:

@@ -103,7 +103,7 @@ edge (null: none) and the agents it steers in that workspace.
 
 ``runtime.operator.channel.deliveries.subscribe`` (``watch?``) answers ``{subscribed}``, then pushes
 ``runtime.operator.channel.deliveries.changed {session_id, persona_instance_id, dispatch_id}`` each time a
-delivery turn is forged into a chat (``delivery_turn.forge_delivery_turn``): re-read ``runtime.operator.channel.get``.
+delivery turn is forged into a chat: re-read ``runtime.operator.channel.get``.
 
 ``runtime.lists.subscribe`` (``watch?``) answers ``{subscribed}``, then pushes ``runtime.lists.changed {kind, ...}``
 when a list moves: ``workspaces {workspace_id, realm_id?, change}``, ``realms {realm_id, change}``, ``agents

@@ -23,35 +23,13 @@ from contextvars import ContextVar
 from typing import NamedTuple
 
 __layer__ = "policy"
-__all__ = ["LENT_PREFIX", "SUBMISSION_KINDS", "SubmissionKind", "attended_for_requester", "attended_override", "attended_turn", "leave_remote_writes_to_the_owners_answer", "no_person_sends", "person_must_answer", "sent_by_a_person", "started_by_itself"]
+__all__ = ["LENT_PREFIX", "SUBMISSION_KINDS", "SubmissionKind", "attended_override", "leave_remote_writes_to_the_owners_answer", "no_person_sends", "person_must_answer", "sent_by_a_person", "started_by_itself"]
 
 _ATTENDED: ContextVar[bool | None] = ContextVar("mission_chat_turn_attended", default=None)
-#: ``<kind>:`` — the shape of every machine provenance a chat turn's ``requested_by`` carries.
-_MACHINE_ORIGIN = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]*:")
-
-
-def attended_for_requester(requested_by: object) -> bool:
-    """True when a person asked for the turn; False for a machine origin or no requester at all."""
-
-    text = requested_by.strip() if isinstance(requested_by, str) else ""
-    return bool(text) and _MACHINE_ORIGIN.match(text) is None
-
-
 def attended_override() -> bool | None:
     """The bound answer for the running turn; None outside a chat turn (upstream's rule decides)."""
 
     return _ATTENDED.get()
-
-
-@contextmanager
-def attended_turn(attended: bool | None) -> Iterator[None]:
-    """Bind the turn's attendance for the width of the block (None binds nothing)."""
-
-    token = _ATTENDED.set(attended)
-    try:
-        yield
-    finally:
-        _ATTENDED.reset(token)
 
 
 class SubmissionKind(NamedTuple):

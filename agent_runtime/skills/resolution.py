@@ -12,7 +12,6 @@ from typing import Any
 
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 from agent_runtime.skills.policy import skill_source_kind
-from agent_runtime.skills.root_freshness import TurnRootRegistries, needs_fresh_walk, registry_for_turn, walk_served_roots
 from agent_runtime.skills.root_registry import SkillRootRegistry, registries_for_call, skill_root_registry
 from agent_runtime.skills.scan import resolved_path
 
@@ -62,18 +61,11 @@ def skill_search_roots() -> list[Path]:
 
 
 def _registry_in(root_registries: dict[str, Any], root: Path, root_key: str) -> SkillRootRegistry:
-    """``root``'s registry from the caller's map, else read once and kept there.
-
-    h-warm-phases: a turn's pre-admit map (``TurnRootRegistries``) reads the process cache and
-    queues the root for a re-walk after ``request_sent``; every other map walks.
-    """
+    """``root``'s registry from the caller's map, else read once and kept there."""
 
     registry = root_registries.get(root_key)
     if registry is None:
-        if isinstance(root_registries, TurnRootRegistries):
-            registry = registry_for_turn(root, root_key, root_registries)
-        else:
-            registry = skill_root_registry(root)
+        registry = skill_root_registry(root)
         root_registries[root_key] = registry
     return registry
 
@@ -108,12 +100,8 @@ def _resolve_names(
                 if key not in seen[name]:
                     seen[name].add(key)
                     found[name].append(SkillResolutionCandidate(root, skill_dir, skill_md, kind))
-    result = {name: SkillResolution(name, _skill_resolution_status(name, candidates), tuple(candidates))
+    return {name: SkillResolution(name, _skill_resolution_status(name, candidates), tuple(candidates))
               for name, candidates in found.items()}
-    if needs_fresh_walk(root_registries, result):
-        walk_served_roots(root_registries)
-        return _resolve_names(lookups, roots, root_registries)
-    return result
 
 
 #: The running turn's pointer lookup, bound by ``pointers.skill_pointer_scope`` (which owns the scope and the

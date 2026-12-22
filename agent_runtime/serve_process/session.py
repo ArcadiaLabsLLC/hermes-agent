@@ -63,16 +63,16 @@ from agent_runtime.serve_process.handle_message import MessageHandling
 from agent_runtime.serve_process.lanes import ArgvLanes
 from agent_runtime.serve_process.launcher_supervision import LauncherSupervision
 from agent_runtime.serve_process.liveness import LivenessPump
-from agent_runtime.serve_process.ready_frame import ready_frame, start_prewarms
+from agent_runtime.serve_process.ready_frame import ready_frame
 from agent_runtime.serve_process.request_pool import RequestPool
 from agent_runtime.serve_process.serve_ending import ServeEnding
 from agent_runtime.serve_process.serve_homes import capture_serve_homes, install_skills, publish_root_anchor
 from agent_runtime.serve_process.shell import ServeShell, default_shell
 from agent_runtime.serve_process.subscriptions import SubscriptionLanes
 from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id
-from agent_runtime.install_roots import namespace_stamp, runs_here, session_owner_chats
+from agent_runtime.install_roots import namespace_stamp, runs_here
 from agent_runtime.serve import TurnRequesters
-from agent_runtime.vocabulary import ServeScope, serve_scope_bound
+from agent_runtime.vocabulary import ServeScope, serve_scope_bound, start_serve_thread
 
 __layer__ = "lanes"
 
@@ -104,9 +104,7 @@ class ServeSession(
       finished, and take the process down when in-flight work outlived the deadline (a plain return
       would hang on ``concurrent.futures``' atexit join of a stuck worker).
     * ``root_anchor`` and ``skill_install`` write machine-global config and skills (``serve_homes``);
-    * ``provider_prewarm``, ``actor_prewarm`` and ``toolset_census`` ride one prewarm thread in that
-      order (``ready_frame.start_prewarms``): the SDK import, queued agent constructions and plugin
-      discovery a unit test must never pay.
+    * ``toolset_census`` runs the plugin discovery a unit test must never pay.
     * ``harness``: what the entry lends the serve from the command line (``ServeHarness``): the tree
       its argv lane parses with (the ``serve`` trampoline's whole tree, the phone's two turn verbs),
       the error envelope and the mission-chat door binding, bound at boot. ``None``: an argv request
@@ -124,8 +122,6 @@ class ServeSession(
         dispatch: Callable[[list[str]], int] | None = None,
         liveness_pump_interval_seconds: float = 5.0,
         boot_timeline: Any = None,
-        provider_prewarm: Callable[[], None] | None = None,
-        actor_prewarm: Callable[[], None] | None = None,
         toolset_census: Callable[[], Any] | None = None,
         root_anchor: Callable[[], Any] | None = None,
         skill_install: Callable[[], str] | None = None,
@@ -176,8 +172,6 @@ class ServeSession(
         self.dispatch = dispatch if dispatch is not None else self.argv_lane.dispatch
         self.liveness_pump_interval_seconds = liveness_pump_interval_seconds
         self.boot_timeline = boot_timeline
-        self.provider_prewarm = provider_prewarm
-        self.actor_prewarm = actor_prewarm
         self.toolset_census = toolset_census
         self.root_anchor = root_anchor
         self.skill_install = skill_install
@@ -322,7 +316,7 @@ class ServeSession(
         self.timeline.mark("service_foundations_ms")
 
     def _announce_ready(self, earned: dict[str, Any]) -> None:
-        """Start the prewarms, emit ``ready``, and log the boot timeline (``ready_frame``)."""
+        """Start the toolset census, emit ``ready``, and log the boot timeline (``ready_frame``)."""
 
         frame = ready_frame(
             self.greeting, boot_id=self.boot_id, service=self.service, starter_pid=self.starter_pid,
@@ -331,9 +325,8 @@ class ServeSession(
         stamps = best_effort(self.timeline.stamps)
         if stamps is not None:
             frame["boot_timeline"] = stamps
-        # The chat turn's provider costs, the persona-chat actor prewarm (it queues agent
-        # constructions, which then skip the SDK import) and the ``toolset_census`` receipt last.
-        start_prewarms((self.provider_prewarm, self.actor_prewarm, self.toolset_census))
+        if self.toolset_census is not None:
+            start_serve_thread(self.toolset_census, name="harness-serve-prewarm")
         self.frames.emit(frame)
         # RL-16's test seam, inert without ``HERMES_SERVE_BOOT_FAULT``: after ``ready`` because every
         # arm needs a booted runtime with its recorder armed and its row on disk.
@@ -449,10 +442,8 @@ class ServeSession(
         self.original_stdout, self.original_stderr = sys.stdout, sys.stderr
         self.local_llama_bound_root = None
         self.discussion_owner = None
-        #: The chat links to the session owner: a paired device's on a computer, a granted computer's on a phone. None
-        #: where this Eternia still chats the old way: a link settles old chats for the new one.
-        # MUTATION: drop the switch and test_a_computer_before_the_switch_has_no_chat_link settles the chat.
-        self.gateway_relays = GatewayRelays() if session_owner_chats() else None
+        #: The chat links to the session owner: a paired device's on a computer, a granted computer's on a phone.
+        self.gateway_relays = GatewayRelays()
         self.owed_pass_thread = None
         sys.stdout, sys.stderr = self.stdout_proxy, self.stderr_proxy
 

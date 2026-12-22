@@ -1,12 +1,7 @@
 """Independent native conversations on the authenticated Hermes service.
 
 - ``model``: the conversation lane's refusals.
-- ``native_peer``: the RPC half a worker peer shares (bounded frames, pending calls, replies, events).
-- ``in_process_peer``: runs the native gateway (``tui_gateway``) inside this process behind the same peer seam.
-- ``process_evidence``: tells whether a worker process is still the one that took a turn (pid plus start time),
-  so pid reuse never reads as work.
 - ``prompt``: the file and media limits a chat's attachments are held to, one table for the server and Eternia.
-- ``worker_app_functions``: binds the gateway turn's Launcher link and builds a Mission Control chat's agent.
 - ``worker_skills``: binds the read-only skills service into a native session and handles the worker half of
   lending a skill.
 - ``worker_subagents``: registers the subagent read, steer and command contracts on the native gateway.

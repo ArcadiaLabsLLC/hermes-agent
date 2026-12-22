@@ -27,7 +27,6 @@ __all__ = [
     "PEER_DIAL_TIMEOUT_SECONDS",
     "build_peer_execute_params",
     "cancel_turn_requests",
-    "dispatch_id_of_turn_request",
     "dispatch_turn_request_id",
     "in_flight_requests",
     "parse_reply_payload",
@@ -49,7 +48,6 @@ from agent_runtime.running_work.dispatch.agent_chat_dispatch.remote import (
 )
 from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import (
     cancel_turn_requests,
-    dispatch_id_of_turn_request,
     dispatch_turn_request_id,
     in_flight_requests,
     request_cancel,

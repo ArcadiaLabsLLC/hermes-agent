@@ -141,7 +141,6 @@ def open_persona_chat(ask: OpenChatAsk) -> VerbAnswer:
             "next_expected": "restore canonical persona chat transcript storage and retry",
         })
     # After the transcript row is durable, so the warm reads the root's native tip and revision.
-    _prewarm_chat_actor_for_open(instance.default_chat_session_id)
     previous_session_id, instance_updated_at, binding_changed = _binding_change(previous_instance, instance)
     data = {
         "ok": True,
@@ -535,7 +534,6 @@ def _open_new_chat(ask: OpenChatAsk, *, persona_id: str) -> VerbAnswer:
             "next_expected": "restore canonical persona chat transcript storage and retry with the same idempotency key",
         })
     # The highest-value prewarm: a freshly minted root has no turn that is not its first.
-    _prewarm_chat_actor_for_open(receipt.session_id)
     return VerbAnswer(0, _new_chat_opened_payload(receipt),
                       f"opened {receipt.instance.id} on new chat {receipt.session_id}")
 
@@ -636,23 +634,6 @@ def _binding_change(previous_instance, instance) -> tuple[str | None, str | None
         or _persona_instance_updated_at(previous_instance) != instance_updated_at
     )
     return previous_session_id, instance_updated_at, binding_changed
-
-
-def _prewarm_chat_actor_for_open(session_id) -> None:
-    """Queue this chat root's resident actor for background construction (``planned/chat-turn-prep-cost`` stage 2).
-
-    Called from the two open arms and NOWHERE else (not ``bind_chat``, which every send
-    re-enters). Inert without a resident registry, and best effort: an open never fails because a warm could not
-    be queued."""
-
-    try:
-        from agent_runtime.chat_turn import request_chat_actor_prewarm
-        from agent_runtime.app_functions import current_launcher_link
-
-        # The connection the gesture came in on, so the prewarm builds the tool contract the first turn will.
-        request_chat_actor_prewarm(session_id, launcher_link=current_launcher_link())
-    except Exception:
-        pass
 
 
 def _open_chat_error(*, error_kind: str, error: str, persona_id: str, persona_instance_id: str | None = None,

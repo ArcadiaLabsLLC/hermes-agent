@@ -54,8 +54,7 @@ def resolve_persona_profile(persona) -> PersonaProfileBinding:
 def profile_secret_fallback(profile_home: Path | str | None) -> Iterator[None]:
     """The secrets an unscoped read in this run resolves from once the serve multiplexes.
 
-    The serve hosts the in-process turn engine (``operator_gateway_turn``, ``conversations/in_process_peer``):
-    the first session it opens on another profile's store flips the process to fail-closed multi-profile
+    The first session a gateway opens on another profile's store flips its process to fail-closed multi-profile
     hosting (``tui_gateway.server._profile_home`` -> ``activate_multi_profile_hosting``). From then on
     ``get_secret`` raises ``UnscopedSecretError`` on every read with no secret scope bound, and a run's
     work outside the engine's own turn (the runner's runtime resolve, provider refusal records) had none:

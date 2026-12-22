@@ -3,8 +3,8 @@
 Entry points (what calls in; ``__all__`` is the door, production names only):
 
 * ``serve_loop`` (``session``) — the dispatch loop over explicit streams, which ``hermes harness serve``
-  (``hermes_cli/harness_parts/serve_commands.py``, harness-cli's entry) runs with the boot prewarms
-  (``boot``: ``install_harness_skills_at_boot``, ``_prewarm_persona_chat_actors``, ``_prewarm_provider_runtime``)
+  (``hermes_cli/harness_parts/serve_commands.py``, harness-cli's entry) runs with ``boot``'s
+  ``install_harness_skills_at_boot``
   and ``DEFAULT_POOL_SIZE``.
 * ``ServeHarness`` (``argv_lane``) — what the serve's entry hands in (its parser tree, error envelope and
   mission-chat door binding), so no part of this package imports the parser package, the error envelope or
@@ -49,7 +49,7 @@ Lanes:
 - ``gateway_relay``: a device's chat link over its own connection: dials the owner, runs the gate, ends with either side.
 - ``gateway_listener``: describes the gateway setting on a serve that does not own the desktop socket.
 - ``boot``: one-time boot helpers: logging repoint, the boot fault seam, the
-  prewarms and the skill install.
+  and the skill install.
 - ``drain``: the drain: its state, the deadline policy and the lane that sends the one terminal frame and
   watches the exit.
 - ``request_pool``: the serve's request workers.
@@ -72,12 +72,14 @@ Lanes:
   ``ready``.
 - ``boot_records``: the serve's records on disk: its registry row, boot prunes, stderr log and end reason.
 - ``boot_sweeps``: the repair sweeps a serve runs before ``ready`` (lost dispatches), each fail-open and timed.
-- ``ready_frame``: builds the ``ready`` frame a serve announces and starts the prewarm thread just before it.
+- ``ready_frame``: builds the ``ready`` frame a serve announces.
 - ``serve_homes``: captures the serve's homes at boot, opens its chat registry and publishes the root anchor.
 - ``boot_sockets``: opens the serve's sockets at boot: the loopback lane or embedded call door, the gateway lane
   and the discussion service.
 - ``background_workers``: starts the workers that run beside the request lanes after ``ready`` and joins them
   at the end.
+- ``owed_pass``: the serve's regular pass over what is owed: waiting work, and the parsed files its memos still have to
+  write to disk.
 - ``serve_ending``: how a serve ends: the stdio reader's loop, the drain's terminal, the plain shutdown.
 - ``session``: ``ServeSession``: one serve process's state and boot order, and ``serve_loop`` that builds and
   runs it.
@@ -107,8 +109,6 @@ from agent_runtime.serve_process.constants import DEFAULT_POOL_SIZE  # noqa: E40
 from agent_runtime.serve_process.frames import current_serve_request_id  # noqa: E402
 from agent_runtime.serve_process.argv_lane import ServeHarness  # noqa: E402
 from agent_runtime.serve_process.boot import (  # noqa: E402
-    _prewarm_persona_chat_actors,
-    _prewarm_provider_runtime,
     install_harness_skills_at_boot,
 )
 from agent_runtime.serve_process.session import serve_loop  # noqa: E402
@@ -124,8 +124,6 @@ __all__ = [
     "DEFAULT_POOL_SIZE",
     "EmbeddedServe",
     "ServeHarness",
-    "_prewarm_persona_chat_actors",
-    "_prewarm_provider_runtime",
     "configure_app_folder",
     "current_serve_request_id",
     "delete_namespace",

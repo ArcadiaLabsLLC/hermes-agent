@@ -16,10 +16,7 @@ Dev over ``agent_chat_send``):
 
 This module is the pure decision surface for both fixes:
 
-* :func:`resolve_turn_wall_budget` folds ``--max-seconds`` and the shared
-  ``--relay-deadline-epoch`` into ONE :class:`TurnWallBudget` value object, so
-  the relay clamp is computed in exactly one place (the mission-chat command
-  and the HUD render read the same object).
+* :func:`resolve_turn_wall_budget` makes the turn's limit ONE :class:`TurnWallBudget` value object.
 * :meth:`TurnWallBudget.phase` answers "may this turn still start new work?"
   from a typed table instead of scattered ``if remaining < X`` comparisons.
 * :func:`render_turn_budget_line` / :meth:`TurnWallBudget.hud_block` render the
@@ -37,7 +34,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Iterable
+from typing import Any
 
 __layer__ = "policy"
 
@@ -91,29 +88,12 @@ def checkpoint_reserve_seconds(total_seconds: float | None) -> float:
 
 @dataclass(frozen=True)
 class TurnWallBudget:
-    """The wall window one mission-chat turn may spend, and where its edges are.
-
-    ``deadline_epoch`` is absolute so a relayed hop and its caller reason about
-    the SAME clock; ``shared`` records whether that deadline arrived on the
-    relay envelope (``--relay-deadline-epoch``) rather than being minted by this
-    turn — the difference the agent must see, because a shared deadline is spent
-    by the whole chain, not by this hop alone.
-    """
+    """The wall window one mission-chat turn may spend, and where its edges are. ``deadline_epoch`` is absolute."""
 
     total_seconds: float
     deadline_epoch: float
-    shared: bool = False
-    relay_chain: tuple[str, ...] = ()
-    #: QA-only (``agent_runtime.chat_turn.engine.qa_turn_overrides``): open the checkpoint this many seconds into the
-    #: window instead of at ``total - reserve``. ``None`` — every real turn — keeps the reserve rule.
-    checkpoint_after_seconds: float | None = None
-
     @property
     def reserve_seconds(self) -> float:
-        after = _positive_seconds(self.checkpoint_after_seconds)
-        # MUTATION: drop this branch and test_qa_turn_overrides' early-checkpoint row reddens.
-        if after is not None and after < self.total_seconds:
-            return self.total_seconds - after
         return checkpoint_reserve_seconds(self.total_seconds)
 
     @property
@@ -157,49 +137,21 @@ class TurnWallBudget:
             "remaining_seconds": round(max(0.0, self.remaining_seconds(now=now)), 1),
             "checkpoint_reserve_seconds": round(self.reserve_seconds, 1),
             "phase": self.phase(now=now).value,
-            "shared": bool(self.shared),
-            **({"relay_chain": list(self.relay_chain)} if self.relay_chain else {}),
         }
 
     def summary(self, *, now: float | None = None) -> str:
         """One-line human/JSON summary (``blocker`` text, progress payloads)."""
-        scope = "shared relay deadline" if self.shared else "this turn's wall budget"
         return (
-            f"wall budget {self.total_seconds:g}s ({scope}); "
+            f"wall budget {self.total_seconds:g}s; "
             f"{max(0.0, self.remaining_seconds(now=now)):.0f}s remaining"
         )
 
 
-def resolve_turn_wall_budget(
-    *,
-    max_seconds: Any,
-    relay_deadline_epoch: float | None = None,
-    relay_chain: Iterable[str] = (),
-    min_relay_seconds: float,
-    default_seconds: float = 240.0,
-    now: float | None = None,
-) -> TurnWallBudget:
-    """Fold the requested budget and any shared relay deadline into one budget.
+def resolve_turn_wall_budget(*, max_seconds: Any, default_seconds: float = 240.0, now: float | None = None) -> TurnWallBudget:
+    """The requested budget as one object, its clock started now."""
 
-    Reproduces the mission-chat clamp exactly — a hop may never outlive the
-    chain deadline it inherited, but is never squeezed below the relay policy's
-    per-hop minimum. When no deadline was inherited this turn MINTS one, so
-    deeper hops share this hop's clock.
-    """
-
-    clock = time.time() if now is None else now
     total = _positive_seconds(max_seconds) or float(default_seconds)
-    if relay_deadline_epoch is not None:
-        inherited_remaining = relay_deadline_epoch - clock
-        total = max(float(min_relay_seconds), min(total, inherited_remaining))
-    return TurnWallBudget(
-        total_seconds=total,
-        deadline_epoch=(
-            relay_deadline_epoch if relay_deadline_epoch is not None else clock + total
-        ),
-        shared=relay_deadline_epoch is not None,
-        relay_chain=tuple(str(item) for item in (relay_chain or ()) if str(item).strip()),
-    )
+    return TurnWallBudget(total_seconds=total, deadline_epoch=(time.time() if now is None else now) + total)
 
 
 def render_turn_budget_line(
@@ -218,15 +170,9 @@ def render_turn_budget_line(
     if budget is None:
         return ""
     remaining = max(0.0, budget.remaining_seconds(now=now))
-    scope = (
-        "shared with every agent on this relay chain — a hop you dispatch spends "
-        "the SAME clock"
-        if budget.shared
-        else "this turn only"
-    )
     # Facts only (owner ruling L2.12, 2026-10-10): the clock and what the harness
     # does at the reserve, never advice on how to spend it.
-    line = f"- Wall budget: ~{remaining:.0f}s left of {budget.total_seconds:.0f}s ({scope})."
+    line = f"- Wall budget: ~{remaining:.0f}s left of {budget.total_seconds:.0f}s (this turn only)."
     if budget.supports_checkpoint:
         line += (
             f" With under {budget.reserve_seconds:.0f}s left the harness stops new tool "

@@ -1,13 +1,8 @@
 """A chat's live activity, told to whoever listens in this process: a turn starting or ending, a question
 asked or answered; and which chats have a turn running right now.
 
-A chat turn's presence (``chat_turn.engine.chat_turn_presence``) says :func:`chat_turn_started` once the turn's
-write-ahead puts it in flight and :func:`chat_turn_ended` when the turn leaves, by whatever exit; this module keeps
-the running chats from those two calls (the one record of it, read by the chat lists as ``busy`` whether or
-not resident chats are on) and tells ``turn_started``/``turn_ended`` when a chat starts or stops running. The
-clarify path
-(``chat_request._mission_chat_clarify_request_payload``) says ``asked`` when a turn asks a question; the chat permission store (``chat_tools.tool_permissions``) says
-``permission_changed`` when an operator sets a chat's permission mode. The serve's ``chats`` list notice registers here (``serve.socket.list_changes``),
+The session owner's events say when a turn starts and ends. The chat permission store
+(``chat_tools.tool_permissions``) says ``permission_changed`` when an operator sets a chat's permission mode. The serve's ``chats`` list notice registers here (``serve.socket.list_changes``),
 so the stores call DOWN into a listener list and never import the serve. Turns run in the serve, so that
 is where these are heard; a question asked by a command-line turn is not.
 """
@@ -27,9 +22,7 @@ __layer__ = "stores"
 __all__ = [
     "ChatActivity",
     "add_chat_activity_listener",
-    "chat_turn_ended",
     "chat_turn_running",
-    "chat_turn_started",
     "running_chat_turns",
     "reserve_chat_read_revision",
     "tell_chat_activity",
@@ -95,36 +88,6 @@ class _RunningTurns:
 
 _RUNNING = _RunningTurns()
 register_process_state(__name__, _RUNNING.reset, holds=("_RUNNING",))
-
-
-def chat_turn_started(session_id: str, persona_instance_id: str | None = None) -> None:
-    """A turn of *session_id* is in flight; tells ``turn_started`` when the chat starts running."""
-
-    if not session_id:
-        return
-    with _RUNNING.lock:
-        _RUNNING.roots[session_id] += 1
-        began = _RUNNING.roots[session_id] == 1
-    if began:
-        tell_chat_activity(session_id, ChatActivity.TURN_STARTED, persona_instance_id)
-
-
-def chat_turn_ended(session_id: str, persona_instance_id: str | None = None) -> None:
-    """A turn of *session_id* left; tells ``turn_ended`` when the chat has no turn left running."""
-
-    if not session_id:
-        return
-    with _RUNNING.lock:
-        if not _RUNNING.roots[session_id]:
-            _RUNNING.roots.pop(session_id, None)
-            return
-        _RUNNING.roots[session_id] -= 1
-        ended = not _RUNNING.roots[session_id]
-        if ended:
-            del _RUNNING.roots[session_id]
-    # MUTATION: drop this tell and test_a_running_turn_reads_busy_on_both_chat_lists hears no turn_ended.
-    if ended:
-        tell_chat_activity(session_id, ChatActivity.TURN_ENDED, persona_instance_id)
 
 
 def chat_turn_running(session_id: str) -> bool:

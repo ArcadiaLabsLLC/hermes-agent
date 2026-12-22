@@ -9,9 +9,7 @@ launcher ``MC-CONSOLE-PROVIDER-429-BACKOFF-SHOWS-THINKING``, live 2026-11-01).
 The path, the compaction frame's one door over (``docs/agent-runtime-harness/05-chat-turn-lane.md``
 §5c): ``agent.turn_api_error.handle_api_error`` → :func:`emit_provider_retry_wait` → the agent's
 ``ReceiptSink.receipt`` (``agent_runtime/observability/receipt_sink.py``; any other ``status_callback`` never sees
-it) → the run's progress callback → ``ChatProgressSink`` (live stream only, no EventLog row) →
-``chat_turn.ChatProtocolV2Emitter`` (its side-frame part, ``agent_runtime/chat_turn/engine/chat_frame_side_frames.py``) writes ``provider.retry_wait``. Every hop re-reads the payload through
-:func:`safe_provider_retry_wait`, so only its closed set of keys ever crosses.
+it) → the run's progress callback.
 """
 
 from __future__ import annotations
@@ -29,13 +27,10 @@ __all__ = [
     "provider_reset_seconds",
     "provider_retry_wait_payload",
     "reset_outlasts_retries",
-    "safe_provider_retry_wait",
 ]
 
 #: The ``run.progress`` phase a retry-wait receipt carries between the agent and the stream.
 PROVIDER_RETRY_WAIT_PHASE = "provider_retry_wait"
-_COUNT_FIELDS = ("retry_in_seconds", "attempt", "max_attempts")
-
 _logger = logging.getLogger(__name__)
 
 
@@ -121,28 +116,6 @@ def emit_provider_retry_wait(
                 or getattr(getattr(classified, "reason", None), "value", None)})
     except Exception:
         return
-
-
-def safe_provider_retry_wait(payload: Any) -> Optional[dict[str, Any]]:
-    """The closed-set copy of a retry-wait receipt, or ``None`` when *payload* is not one.
-
-    The refusal block passes ``safe_provider_refusal`` — a turn record's whitelist —
-    because its text originates in a provider's error body."""
-
-    if not isinstance(payload, dict) or payload.get("phase") != PROVIDER_RETRY_WAIT_PHASE:
-        return None
-    from agent_runtime.providers.provider_refusal_verdict import safe_provider_refusal
-
-    safe: dict[str, Any] = {"type": "run.progress", "phase": PROVIDER_RETRY_WAIT_PHASE}
-    for key in _COUNT_FIELDS:
-        value = _whole(payload.get(key))
-        if value is None:
-            return None
-        safe[key] = value
-    refusal = safe_provider_refusal(payload.get("provider_refusal"))
-    if refusal is not None:
-        safe["provider_refusal"] = refusal
-    return safe
 
 
 def provider_reset_seconds(api_error: Any, error_context: Optional[dict[str, Any]]) -> Optional[float]:

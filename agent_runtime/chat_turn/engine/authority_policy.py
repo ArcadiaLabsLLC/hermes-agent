@@ -176,16 +176,15 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.chat_turn.engine.authority_turn_facts import own_message
     from agent_runtime.chat_turn.engine.mission_chat_workdir import chat_folder_path_for
     from agent_runtime.chat_turn.engine.owner_suggestions import suggestion_after
-    # bound_tool_block and the credential refusal as the old engine's policy holds them (no second import site)
-    from agent_runtime.chat_turn.engine.operator_turn_policy import (
-        OperatorTurn, bound_tool_block, refuse_an_unusable_chosen_credential)
+    from agent_runtime.chat_tools import bound_tool_block
+    from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
     from agent_runtime.chat_turn.engine.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
     from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile
     from agent_runtime.chat_turn.engine.profile_runner.workdir import _counted_agent_run, _validate_workdir
     from agent_runtime.chat_turn.engine.submission_lends import lent_text
     from agent_runtime.chat_turn.engine.turn_attendance import sent_by_a_person
-    from agent_runtime.providers import unsent_reason
+    from agent_runtime.providers import refuse_an_unusable_chosen_credential, unsent_reason
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
 
@@ -218,7 +217,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     turn.note = given.note
     typed, composed = ctx.message, request.user_message
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
-    with _counted_agent_run(), operator_turn_scopes.scopes(turn, "converse") as scope:
+    with _counted_agent_run(), operator_turn_scopes.scopes(turn) as scope:
         _refuse_without_the_harness_guard(ProfileRunnerError)
         turn.tail += lent_text(*lent, ctx.session_id)
         turn.mcp_scope = scope
@@ -620,7 +619,6 @@ def _door(turn, agent, ctx):
     from agent_runtime.chat_turn.engine.operator_turn_agent import bind_chat_root
     from agent_runtime.chat_turn.engine.operator_turn_conversation import converse_under_wall, converse_unbounded
     from agent_runtime.chat_turn.engine.operator_turn_policy import prepare_persona_skill_prompt
-    from agent_runtime.chat_turn.engine.operator_turn_runtime import _notify_agent_ready
     from agent_runtime.chat_turn.engine.profile_runner.budget import _emit_budget_pressure_warning, _enforce_result_budgets
     from agent_runtime.chat_turn.engine.profile_runner.mcp_lane import _steer_mcp_admission_notice
     from agent_runtime.chat_turn.engine.profile_runner.runner import _normalize_result
@@ -664,8 +662,8 @@ def _door(turn, agent, ctx):
             with notices_of_this_turn(agent):
                 _steer_mcp_admission_notice(agent, request, turn.admission_outcome)
                 callbacks = _heard(turn, agent)
-                wall, cleanup = positive_float(request.max_wall_seconds), _notify_agent_ready(request, agent)
-                raw = (converse_unbounded(turn, cleanup) if wall is None else converse_under_wall(turn, wall, cleanup))[0]
+                wall = positive_float(request.max_wall_seconds)
+                raw = (converse_unbounded(turn) if wall is None else converse_under_wall(turn, wall))[0]
             turn.answered = answered_with(agent, raw)
             if added and raw.get("api_calls") and not agent._turn_added_text_sent:
                 raise LendUnread("What was added to this message did not reach the model.")

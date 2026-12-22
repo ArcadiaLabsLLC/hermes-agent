@@ -41,10 +41,8 @@ is the opposite of the goal. This is the accounting seam, not a scheduler.
 Reading the block back
 ----------------------
 :func:`safe_accounting_block` is the ONE reader every persistence/projection
-boundary goes through, and :func:`turn_run_budget_metadata` is the one adapter
-that turns "the run that just ended" into the journal metadata fragment a
-settle point splices in. Both are absence-preserving: a run that declared no
-budget yields nothing, never an empty claim. Without them each boundary would
+boundary goes through. It is absence-preserving: a run that declared no
+budget yields nothing, never an empty claim. Without it each boundary would
 grow its own copy of the shape and they would drift — which is the exact defect
 this module was created to retire, one layer up.
 
@@ -380,8 +378,6 @@ ACCOUNTING_ROW_CAP = 32
 #: chat-history projection rows built from it. One spelling. S34 retired the
 #: writerless ``AgentRun.llm`` carrier.
 ACCOUNTING_KEY = "run_budget"
-
-
 def safe_accounting_block(value: Any) -> dict[str, Any] | None:
     """The WHOLE accounting block, kept structured — or ``None``.
 
@@ -405,39 +401,6 @@ def safe_accounting_block(value: Any) -> dict[str, Any] | None:
     if isinstance(rows, list):
         block["budgets"] = [row for row in rows[:ACCOUNTING_ROW_CAP] if isinstance(row, dict)]
     return block
-
-
-def turn_run_budget_metadata(*, result: Any = None, error: BaseException | None = None) -> dict[str, Any]:
-    """The journal-metadata fragment for the run that just ended.
-
-    A settle point splices this in (``**turn_run_budget_metadata(...)``) so the
-    ledger block lands on the durable turn record under
-    :data:`ACCOUNTING_KEY`. Two sources, because a run ends two ways:
-
-    * ``result`` — a completed run, whose block rides ``profile_timing``;
-    * ``error`` — a tripped run, where no result exists and the block rides
-      ``RunBudgetExceeded.run_budget``.
-
-    Returns ``{}`` when neither source carries a block: a result that never went
-    through the runner, or an exception that is not a budget trip. Absent stays
-    absent — no empty-dict backfill, so an older record stays honestly silent
-    instead of claiming an accounting nobody took.
-
-    Note the distinction this preserves: a real run that declared NO budget
-    still produces a block, with zero ``budgets`` rows ("accounted, nothing
-    bounded this turn"). That is carried, because collapsing it to absence would
-    make an unbounded turn indistinguishable from a record written before any of
-    this existed.
-    """
-
-    block = None
-    if error is not None:
-        block = safe_accounting_block(getattr(error, ACCOUNTING_KEY, None))
-    if block is None and result is not None:
-        timing = getattr(result, "profile_timing", None)
-        if isinstance(timing, dict):
-            block = safe_accounting_block(timing.get(ACCOUNTING_KEY))
-    return {ACCOUNTING_KEY: block} if block is not None else {}
 
 
 def _as_number(value: Any) -> float | None:

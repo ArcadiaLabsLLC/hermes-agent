@@ -26,8 +26,7 @@ One chat's session and settings:
 
 - ``persona_chat_session.py``: reads a persona chat's session row: its owner, model override, the effective
   model and reasoning for the next turn.
-- ``persona_chat_identity.py``: hashes a resident persona chat's identity fields (permissions, runtime) into
-  revisions that tell when its actor must be rebuilt, and names the ``source`` tag of a persona-chat row.
+- ``persona_chat_identity.py``: names the ``source`` tag of a persona-chat row.
 - ``persona_chat_durability.py``: makes sure a chat root's SessionDB row and ownership exist before its pointer
   is bound, and heals a minted stub prompt.
 - ``persona_chat_mints.py``: keeps the chat-root mint receipt: reserves a mint under its cross-process lock,
@@ -57,10 +56,7 @@ Opening, moving and listing chats:
 - ``current_chat.py``: makes the chat a person opens or writes in its agent's current one, moving it onto that copy of
   the agent first when another one, or the agent's bare name, has it.
 - ``persona_chat_move.py``: moves a saved chat to another instance of its agent, the one rebind owner.
-- ``home_next_chat.py``: keeps Home's one ready next chat warm so a first message starts at once, and promotes
-  it on send.
-- ``auxiliary_chat.py``: runs trusted auxiliary conversations through the native admission without touching
-  the default chat pointer.
+- ``auxiliary_chat.py``: bounds the question a reply asked, as a chat's record keeps it.
 - ``chat_list_moves.py``: announces a listed chat's move (created, archived, renamed, deleted) once on the event
   log, from whichever process made it.
 - ``chat_activity.py``: tells in-process listeners when a chat's turn starts or ends or a question is asked or

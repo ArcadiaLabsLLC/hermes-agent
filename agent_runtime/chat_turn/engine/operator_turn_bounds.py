@@ -36,7 +36,6 @@ def arm_wall_checkpoint(turn: OperatorTurn, ledger: RunBudgetLedger) -> None:
             total_seconds=positive_float(request.max_wall_seconds) or _NO_WALL_BUDGET_SECONDS,
             deadline_epoch=time.time()
             + (positive_float(request.max_wall_seconds) or _NO_WALL_BUDGET_SECONDS),
-            checkpoint_after_seconds=request.qa_checkpoint_after_seconds,
         ),
         progress_callback=request.progress_callback,
         ledger=ledger,
