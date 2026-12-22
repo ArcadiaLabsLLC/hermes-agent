@@ -31,7 +31,6 @@ __layer__ = "stores"
 PersonaRoster = Callable[[], Iterable[AgentPersona]]
 
 __all__ = [
-    "PERSONA_INSTANCE_LIST_FIELDS",
     "PERSONA_INSTANCE_VISIBILITY_FIELDS",
     "profile_visibility_persona",
     "active_persona_instance_agent_summaries",
@@ -104,29 +103,6 @@ def _model_selection(instance: PersonaInstance, visibility_persona: AgentPersona
     )
 
 
-#: The fields of a lean ``runtime.persona.instance.list`` row: what an agent list row shows
-#: (name, state, model, portrait), the ids it keys and groups on (role and profile id included),
-#: the chat it has loaded (``loaded_chat_session_id``: the one chat pointer, null when the caller's
-#: account may not read that chat), the recency it sorts by, and the instance's address (absent when
-#: this process has no machine identity).
-PERSONA_INSTANCE_LIST_FIELDS = (
-    "persona_instance_id",
-    "persona_id",
-    "role",
-    "profile_id",
-    "loaded_chat_session_id",
-    "display_name",
-    "state",
-    "working",
-    "status",
-    "effective_model",
-    "character_assignment",
-    "workspace_id",
-    "updated_at",
-    "address",
-)
-
-
 def persona_instance_list_row(
     instance: PersonaInstance,
     persona: AgentPersona | None = None,
@@ -135,9 +111,9 @@ def persona_instance_list_row(
     roster: PersonaRoster | None = None,
     instance_id: str | None = None,
 ) -> dict[str, Any]:
-    """One instance's lean list row: :data:`PERSONA_INSTANCE_LIST_FIELDS`, each the value
-    :func:`persona_instance_summary` gives that key, built through the same helpers but with
-    no tool-visibility or chat-lane resolution (the cost of the full row). *instance_id* is the
+    """One instance's lean list row, each field the value :func:`persona_instance_summary` gives that
+    key, built through the same helpers but with no tool-visibility or chat-lane resolution (the
+    cost of the full row). *instance_id* is the
     id the row names the agent by (its canonical id), the record's own when absent."""
 
     instance_id = instance_id or instance.id

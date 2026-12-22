@@ -481,12 +481,12 @@ def test_read_only_refuses_a_server_it_cannot_subtract(tmp_path, monkeypatch):
 
 
 def test_unbounded_never_widens_the_admitted_set(fake_registered_launcher_qa):
-    # THE security acceptance property. `unbounded` resolves
-    # all_registered_toolsets(), which in a warm multi-persona process contains
-    # another persona's live admission.
-    from agent_runtime.agents import all_registered_toolsets
+    # THE security acceptance property. The registry of a warm multi-persona
+    # process contains another persona's live admission.
+    import tools.schemas  # populates the registry
+    from tools.registry import registry
 
-    everything = all_registered_toolsets()
+    everything = [str(name) for name in registry.get_registered_toolset_names()]
     assert "mcp-launcher_qa" in everything
 
     scoped = scope_toolsets_to_admission(everything, admitted_servers=())
