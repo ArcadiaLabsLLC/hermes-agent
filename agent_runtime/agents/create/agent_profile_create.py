@@ -39,6 +39,7 @@ from typing import Any
 from hermes_cli.profiles import create_profile, get_profile_dir, validate_profile_name
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
+from agent_runtime.agents.locations import AGENT_OWNER_FILE
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.agents.create.persona_seed_defaults import seed_persona_profile
 
@@ -47,7 +48,7 @@ __layer__ = "stores"
 __all__ = ["OWNER_FILE", "create_agent_profile", "free_profile_name"]
 
 #: The marker an agent profile the fork made carries: who it was made for.
-OWNER_FILE = ".eternia-agent-owner"
+OWNER_FILE = AGENT_OWNER_FILE
 #: Where a fork-made profile goes when it is retired (never erased).
 _RETIRED_PROFILES = ".retired-independent-agents"
 

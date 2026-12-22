@@ -11,16 +11,22 @@ from agent_runtime import install_roots
 __layer__ = "models"
 
 __all__ = [
-    "identity_data_path",
+    "AGENT_OWNER_FILE",
     "agent_create_reservation_path",
     "agent_create_reservations_dir",
     "agent_path",
     "agents_dir",
+    "identity_data_path",
     "persona_chat_moves_path",
     "persona_instance_path",
     "persona_instances_archive_dir",
     "persona_instances_dir",
 ]
+
+
+#: The marker an agent's own profile home carries, naming who it was made for: written by the one profile creator
+#: (``create.agent_profile_create``), read before a delete may take the home.
+AGENT_OWNER_FILE = ".eternia-agent-owner"
 
 
 def agents_dir() -> Path:

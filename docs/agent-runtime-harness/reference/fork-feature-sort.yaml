@@ -2627,6 +2627,7 @@ sorts:
       - agent_runtime/subagents/spawning.py
       - agent_runtime/agents/create/persona_seed_defaults.py
       - agent_runtime/agents/create/agent_copy_delete.py
+      - agent_runtime/agents/create/agent_delete_plan.py
       - agent_runtime/agents/create/agent_create/perform.py
       - agent_runtime/agents/create/agent_create/gates.py
       - agent_runtime/agents/create/agent_create/mint.py

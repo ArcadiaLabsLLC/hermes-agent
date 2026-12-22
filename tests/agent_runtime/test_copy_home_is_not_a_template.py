@@ -11,7 +11,7 @@ Row ``RT-A-DUPLICATE-YOU-MADE-MAY-ALSO-BE-LISTED-AS-A-PROFILE-TEMPLATE`` (review
 w1118a.53 D10): a duplicate (a persona recording ``based_on``, on its own named
 profile) is a copy the person made too, so its profile is no template either;
 one predicate, ``persona_lifecycle.is_agent_copy``, serves the skip and
-``agent_copy_delete._is_copy``.
+``agent_delete_plan._is_copy``.
 
 Killing mutations: drop ``or profile_name in copy_homes`` in
 ``agent_runtime/agents/identity/persona_templates/rows.py::available_persona_summary`` — the copy and

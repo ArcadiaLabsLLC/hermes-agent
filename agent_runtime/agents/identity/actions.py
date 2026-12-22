@@ -10,7 +10,7 @@ from collections import Counter
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.agents.create.agent_copy_delete import AgentDeleteRefused, DeleteInventory, _delete_plan
+from agent_runtime.agents.create.agent_delete_plan import AgentDeleteRefused, DeleteInventory, _delete_plan
 from agent_runtime.agents.identity.impact import RealmImpact, unknown_impact
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles

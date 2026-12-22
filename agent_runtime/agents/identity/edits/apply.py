@@ -197,7 +197,7 @@ def _commit_section(method, body, review, ticket, receipt, authority, scope, exp
             return _SECTIONS[method].save(body, None, authority)
         raise
     if method == Edit.DELETE:
-        from agent_runtime.agents.create.agent_copy_delete import _delete_plan
+        from agent_runtime.agents.create.agent_delete_plan import _delete_plan
         _delete_plan(subject.persona.id)
     # identity-edits serializes the whole operation. Settings can be no-ops,
     # and a reviewed copy must compare its source before creating anything.

@@ -587,6 +587,7 @@ features:
           - agent_runtime/agents/create/bundled_agents/sort_existing.py
           - agent_runtime/agents/create/fresh_install_seed.py
           - agent_runtime/agents/identity/actions.py
+          - agent_runtime/agents/create/agent_delete_plan.py
           - agent_runtime/agents/identity/edits/admission.py
           - agent_runtime/agents/identity/edits/apply.py
           - agent_runtime/agents/identity/edits/copy.py
