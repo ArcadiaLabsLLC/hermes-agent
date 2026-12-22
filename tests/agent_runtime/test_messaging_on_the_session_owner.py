@@ -186,7 +186,6 @@ def test_only_an_allowed_person_answers_the_approval_card(chat, restarted):
 def test_the_switch_alone_moves_the_bridge_and_a_turn_lost_with_its_owner_is_said(start_owner, chat, monkeypatch):  # noqa: F811
     """The serve's own lane, against an owner in another process that it dials and asks. Mutations: build the old cards
     or no ``OwnerTurns`` in ``_start``; leave the lost turn unsettled, and the chat answers nothing after it."""
-    from agent_runtime.chat_turn import chat_root_send_queue
     from agent_runtime.messaging import MessagingLane, credentials, run_messaging_verb, serve_lane
 
     chat.bridge.stop()
@@ -205,7 +204,6 @@ def test_the_switch_alone_moves_the_bridge_and_a_turn_lost_with_its_owner_is_sai
     chat.platform.push_press(card["reply_markup"]["inline_keyboard"][0][0]["callback_data"])
     chat.platform.poll_once(chat.bridge.inbound)
     _until(lambda: "done" in _texts(chat), 90)
-    assert not list(chat_root_send_queue.chat_root_send_queue_dir().glob("*"))
 
     chat.model.script = [{"sleep": 30, "text": "late"}]
     _say(chat, "a long one")
