@@ -67,6 +67,14 @@ def test_a_new_thread_belongs_to_the_asking_chats_account(asker):  # noqa: F811
             chat.require_owner(theirs)
 
 
+def test_a_send_whose_asking_chat_cannot_be_read_makes_no_thread(asker):  # noqa: F811
+    """Whose the thread would be is not known then, and one with no account is every account's to open.
+    MUTATION: make it anyway (``recall_reader(sender_root).account`` is ``None``) -> a thread nobody owns, red."""
+    (asker.home / "state.db").write_bytes(b"no database" * 1000)
+    result = asker.send(new_session=True)
+    assert result["ok"] is False and asker.sent_nothing()
+
+
 def test_a_retired_agent_is_sent_nothing(asker):  # noqa: F811
     from agent_runtime.agents import PersonaInstanceStore
 
