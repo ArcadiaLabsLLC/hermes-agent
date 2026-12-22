@@ -107,7 +107,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "observe_turn_approvals": "agent_runtime.running_work.running.approval_presence",
     "owner_turns": "agent_runtime.running_work.running.owner_running",
     "ownership": "agent_runtime.running_work.running.ownership",
-    "rows_seen_by": "agent_runtime.running_work.running.ownership",
     "parse_deadline_epoch": "agent_runtime.running_work.dispatch.relay_policy",
     "parse_delivery_requested_by": "agent_runtime.running_work.dispatch.relay_policy",
     "parse_harness_delivery_marker": "agent_runtime.running_work.dispatch.relay_policy",
