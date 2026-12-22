@@ -79,6 +79,7 @@ __all__ = [
     "record_first_paste_source",
     "refuse_an_unusable_chosen_credential",
     "refuse_borrowed_login",
+    "unsent_reason",
     "visible_entries",
 ]
 
@@ -295,6 +296,23 @@ def refuse_an_unusable_chosen_credential(request: Any) -> None:
 
         raise NamedProviderNotConfiguredError(chosen_unusable_message(provider), provider=provider,
                                               credentials_reason=CHOSEN_CREDENTIAL_UNUSABLE)
+
+
+def unsent_reason(exc: BaseException, provider: Optional[str]) -> Optional[tuple[str, str]]:
+    """``(code, sentence)`` for a turn that ended before its model was asked, because *provider* could not be used; None
+    for any other failure. The sentence names the provider and nothing of *exc*, whose text may hold a path or address."""
+    from hermes_cli.auth_constants import AuthError
+
+    from agent_runtime.providers.login_expiry import refused_key_error
+    from agent_runtime.providers.provider_refusal_verdict import PROVIDER_UNAVAILABLE_REASON
+
+    if (refused := refused_key_error(exc, provider)) is not None:
+        return refused.credentials_reason, str(refused)
+    if not provider or not isinstance(exc, AuthError):
+        return None
+    why = "is not set up on this computer" if exc.code == "invalid_provider" else "has no key or sign-in that works here"
+    return PROVIDER_UNAVAILABLE_REASON, (f"The provider '{provider}' {why}, so nothing was sent. Set it up again or choose "
+                                         "another model, then send the message again.")
 
 
 # ── the fact a client reads ──────────────────────────────────────────────────

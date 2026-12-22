@@ -142,6 +142,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     """The persona's policy around the turn, composed with this chat's app functions already bound (the lane
     offers their toolset only while the registry holds them)."""
 
+    from agent_runtime import chats
     from agent_runtime.chat_turn.engine import live_turns, operator_turn_scopes
     from agent_runtime.chat_turn.engine.authority_turn_facts import own_message
     from agent_runtime.chat_turn.engine.owner_suggestions import suggestion_after
@@ -153,14 +154,15 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile
     from agent_runtime.chat_turn.engine.profile_runner.workdir import _counted_agent_run, _validate_workdir
     from agent_runtime.chat_turn.engine.submission_lends import lent_text
-    from agent_runtime.chats import chat_in
+    from agent_runtime.chat_turn.engine.turn_attendance import sent_by_a_person
     from agent_runtime.install_roots import launcher_spawned
+    from agent_runtime.providers import unsent_reason
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
 
     ctx = turn_runner._ctx
     store = authority_persistence(active_authority(turn_runner._runner))
-    chat = chat_in(store, ctx.session_id)
+    chat = chats.chat_in(store, ctx.session_id)
     # MUTATION: drop this and test_a_chat_nobody_stamped_runs_no_turn_under_the_launcher reaches the model.
     if launcher_spawned(os.environ) and (chat is None or chat.unstamped):
         _refuse(seen, "chat_without_owner", "This chat records no agent or account, so its turn is refused.")
@@ -175,6 +177,12 @@ def _policy(turn_runner, run, record, lent, seen, held):
         _folder_is_chosen(store, chat))
     held.enter_context(invocation)
     _validate_workdir(request.workdir)
+    # The agent's current chat follows the person, from this computer, their phone or their other one. The old engine
+    # moved it on every turn but a separate chat's, so another agent's request took the person's schedules along.
+    # Before the model is asked: an owner that dies mid-reply has it already.
+    # MUTATION: drop either test and test_only_the_persons_turn's schedule, agent, room or goal round moves the chat.
+    if own_message(ctx) is not None and sent_by_a_person():
+        chats.make_current(chat)
     binding = _binding_for_profile(request.profile)
     if binding.readiness != "ready":
         raise ProfileRunnerError(binding.summary)
@@ -187,7 +195,13 @@ def _policy(turn_runner, run, record, lent, seen, held):
         turn.mcp_scope = scope
         refuse_an_unusable_chosen_credential(request)
         scope.enter_context(_local_model(turn_runner, request, seen))
-        turn.prepare(turn.ledger)
+        try:
+            turn.prepare(turn.ledger)
+        except Exception as exc:  # asked here, where the install's keys are the ones read
+            # MUTATION: raise it as it is and test_a_provider_that_cannot_be_used's chat only says something went wrong.
+            if (unsent := unsent_reason(exc, request.provider)) is not None:
+                _refuse(seen, *unsent)
+            raise
         blocked = _blocked_tool_names_for_run(request)
         _leave_an_agent_built_with_other_tools(turn_runner, blocked)
         turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)

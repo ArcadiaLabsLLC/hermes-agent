@@ -161,7 +161,8 @@ def test_a_work_tasks_next_round_is_the_work_tasks(owner, bundled, monkeypatch):
 @pytest.mark.parametrize("named, by_a_person, starter", [
     ("agent-chat-send-1", True, None), ("0b7c1a", True, None), ("msg:telegram:1", False, None),
     ("newkind:1", True, "something"), ("0b7c1a", False, "something"), (None, True, "something"),
-    ("work:1", True, "a Work task"), ("discussion:1", True, None), ("discussion:1", False, "a group chat")])
+    ("work:1", True, "a Work task"), ("discussion:1", True, None), ("discussion:1", False, "a group chat"),
+    ("lent:0b7c1a", True, None), ("lent:0b7c1a", False, "something"), ("lent:work:1", True, "a Work task")])
 def test_a_kind_nobody_named_counts_as_sent_by_no_person(named, by_a_person, starter):
     from agent_runtime.chat_turn.engine.turn_attendance import _starter, started_by_itself
 

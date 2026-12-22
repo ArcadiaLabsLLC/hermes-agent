@@ -23,8 +23,8 @@ from contextvars import ContextVar
 from typing import NamedTuple
 
 __layer__ = "policy"
-__all__ = ["SUBMISSION_KINDS", "SubmissionKind", "attended_for_requester", "attended_override", "attended_turn", "is_work_requester",
-           "leave_remote_writes_to_the_owners_answer", "no_person_sends", "person_must_answer", "started_by_itself", "turn_starter"]
+__all__ = ["LENT_PREFIX", "SUBMISSION_KINDS", "SubmissionKind", "attended_for_requester", "attended_override", "attended_turn", "is_work_requester",
+           "leave_remote_writes_to_the_owners_answer", "no_person_sends", "person_must_answer", "sent_by_a_person", "started_by_itself", "turn_starter"]
 
 _ATTENDED: ContextVar[bool | None] = ContextVar("mission_chat_turn_attended", default=None)
 #: ``<kind>:`` — the shape of every machine provenance a chat turn's ``requested_by`` carries.
@@ -73,7 +73,7 @@ class SubmissionKind(NamedTuple):
 
 
 #: Every kind Eternia sends, the ONE list. A new sender adds its row; until then its turns count as sent by no person.
-#: A person's own message from Eternia, a phone or a terminal has an id without a prefix.
+#: A person's own message from Eternia, a phone or a terminal has an id without a prefix, but for :data:`LENT_PREFIX`.
 SUBMISSION_KINDS: dict[str, SubmissionKind] = {
     "sched:": SubmissionKind("a schedule", lent=True),
     "work:": SubmissionKind("a Work task", lent=True),
@@ -84,6 +84,8 @@ SUBMISSION_KINDS: dict[str, SubmissionKind] = {
     "run:": SubmissionKind("a run Eternia started", settles_itself=False, lent=True),
     "discussion:": SubmissionKind("a group chat no person wrote in", settles_itself=False),  # its room settles it
 }
+#: Says only that a message was lent skills or added text (``submission_lends``), never who sent it.
+LENT_PREFIX = "lent:"
 _UNNAMED = "something that is not known to be a person"
 _PREFIXED = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*:")
 _starter: ContextVar[str | None] = ContextVar("turn_started_by", default=None)
@@ -99,7 +101,8 @@ def started_by_itself(submission_id: object, *, by_a_person: bool, no_person: ob
     kind and a room's member turn go by. ``no_person``: what the sending turn recorded of itself for another agent's
     message (:func:`no_person_sends`); not recorded is no person. A helper copies the turn's context, and with it this."""
 
-    named = str(submission_id or "")
+    # MUTATION: keep the mark and test_a_kind_nobody_named_counts_as_sent_by_no_person's lent message asks nobody.
+    named = str(submission_id or "").removeprefix(LENT_PREFIX)
     prefix = next((known for known in SUBMISSION_KINDS if named.startswith(known)), None)
     room = prefix == "discussion:" and by_a_person
     if prefix is None:
@@ -115,6 +118,12 @@ def started_by_itself(submission_id: object, *, by_a_person: bool, no_person: ob
     finally:
         _in_a_room.reset(asked)
         _starter.reset(held)
+
+
+def sent_by_a_person() -> bool:
+    """Whether a person sent the running turn, or the message its round goes on from (:func:`started_by_itself`)."""
+
+    return _starter.get() is None
 
 
 #: The Developer Edition, until the owner rules (asked 2026-12-22): each is one answer of his. The bundled edition
