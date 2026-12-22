@@ -269,6 +269,7 @@ def _local_model(turn_runner, request, seen):
             with _swapped(ctx, "user_config", local_llama_turn_config(copy.deepcopy(ctx.user_config or {}), runtime)):
                 agent, reused = resolve_agent(route, *args)
             turn_runner._runner._apply_fallback_chain_to_agent(agent, None)
+            agent._saved_local_model = (runtime["model"], runtime.get("display_name"), request.provider)
             return agent, reused
 
         def without_the_route(history):
@@ -453,6 +454,7 @@ def _heard(turn, agent):
 def _door(turn, agent):
     """This turn's ``agent.run_conversation``: the policy's converse around the gateway's own call, then the
     post-run budgets."""
+    from agent_runtime.chat_turn.engine.authority_turn_facts import answered_with
     from agent_runtime.chat_turn.engine.operator_turn_actor import bind_turn_rules
     from agent_runtime.chat_turn.engine.operator_turn_agent import bind_chat_root
     from agent_runtime.chat_turn.engine.operator_turn_conversation import converse_under_wall, converse_unbounded
@@ -495,6 +497,7 @@ def _door(turn, agent):
             callbacks = _heard(turn, agent)
             wall, cleanup = positive_float(request.max_wall_seconds), _notify_agent_ready(request, agent)
             raw = (converse_unbounded(turn, cleanup) if wall is None else converse_under_wall(turn, wall, cleanup))[0]
+            turn.answered = answered_with(agent, raw)
             if added and raw.get("api_calls") and not agent._turn_added_text_sent:
                 raise LendUnread("What was added to this message did not reach the model.")
             result = _normalize_result(raw, agent=agent)

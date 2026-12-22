@@ -108,6 +108,24 @@ def test_each_turns_facts_arrive_before_its_reply_and_a_reload_reads_the_same_li
     assert _reload(authority, first.session_id, ["work:row:1"]) == [live[1]]
 
 
+def test_a_turns_facts_name_what_answered(served):
+    authority, turn, model = served
+    model.script = [{"text": "one", "thought": 7}, {"tool": "terminal", "args": {"command": "true"}, "thought": 3},
+                    {"text": "two", "thought": 2}]
+    chat = turn("think").session_id
+    turn("again", session_id=chat)
+    config = authority.home / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8").replace(model.base_url, "http://127.0.0.1:9/v1").replace(
+        "reasoning_effort: high", "api_max_retries: 1") + "fallback_providers:\n  - {provider: custom, model: backup-model, "
+        f"base_url: '{model.base_url}', api_key: k}}\n", encoding="utf-8")
+    turn("the model is down", session_id=chat)
+
+    named = ("model", "provider", "reasoning_effort", "reasoning_tokens")
+    lines = [tuple(line.get(key) for key in named) for line in _reload(authority, chat)]
+    assert lines == [("test-model", "custom", "high", 7), ("test-model", "custom", "high", 5),
+                     ("backup-model", "custom", None, None)]
+
+
 def test_the_spoken_sentences_end_on_one_final_before_the_reply(served):
     _authority, turn, model = served
     model.script = [{"text": "First thought. Second thought! A third one?"}]

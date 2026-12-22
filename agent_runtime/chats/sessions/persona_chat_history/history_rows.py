@@ -136,9 +136,6 @@ def chat_history_row(
     transcript loads when the chat is opened (``runtime.persona.chat.history``)."""
 
     persona_id = canonical_chat_persona_id(persona_id) or "unknown"
-    raw_title = safe_assignment_text(raw.get("title"), limit=120)
-    title_fallback = "Untitled persona chat" if raw_title else _fallback_title(raw, persona_id=persona_id)
-    title, title_status = _safe_display_text(raw.get("title"), fallback=title_fallback, limit=120)
     preview, preview_status = _safe_display_text(
         outward_preview(raw.get("preview")),
         fallback="No messages yet.",
@@ -191,6 +188,10 @@ def chat_history_row(
         root_session_id=session_id,
         active_session_id=lineage["active_session_id"],
     )
+    stored_title = lineage_aggregate.get("title") or raw.get("title")
+    raw_title = safe_assignment_text(stored_title, limit=120)
+    title_fallback = "Untitled persona chat" if raw_title else _fallback_title(raw, persona_id=persona_id)
+    title, title_status = _safe_display_text(stored_title, fallback=title_fallback, limit=120)
     _statuses = {title_status, preview_status, messages_status}
     redaction_status = (
         "would_redact"
@@ -229,8 +230,8 @@ def chat_history_row(
         "persona_instance_id": safe_assignment_text(instance_id, limit=160) or "",
         "title": title,
         "last_message_preview": preview,
-        # Every STORED row across the lineage (user, assistant tool-call steps,
-        # tool results) — usage accounting, not what the chat shows.
+        # Every STORED message across the lineage once (user, assistant tool-call steps,
+        # tool results), not the rows the chat shows.
         "message_count": lineage_aggregate.get(
             "message_count", positive_int(raw.get("message_count"), default=0)
         ),
@@ -290,6 +291,8 @@ def chat_lineage_aggregate(
 
     if session_db is None:
         return {}
+    from agent_runtime.upstream_doors import session_db_read_all
+
     current = active_session_id
     seen: set[str] = set()
     rows: list[dict[str, Any]] = []
@@ -342,6 +345,16 @@ def chat_lineage_aggregate(
             for message in native_messages or []
             if isinstance(message, dict)
         )
+    if len(rows) > 1:
+        # A compression moves the title to its new part and copies the last messages there beside a summary; the part
+        # keeps no activity stamp. MUTATION: skip this and test_authority_compressed_chat's list row is the old part's.
+        parts = [row["id"] for row in rows]
+        ((result["message_count"], latest),) = session_db_read_all(
+            session_db, "SELECT COUNT(DISTINCT COALESCE(message_uid,id)), MAX(timestamp) FROM messages "
+            f"WHERE session_id IN ({','.join('?' * len(parts))}) AND (active=1 OR compacted=1) "
+            "AND COALESCE(display_metadata,'') NOT LIKE '%\"model_only\"%'", parts)
+        result["title"] = rows[0].get("title")
+        activity.append(iso_timestamp(latest))
     result["last_active"] = max((item for item in activity if item), default=None)
     return result
 

@@ -54,7 +54,7 @@ _LISTED = frozenset({"archived", "id", "last_active_at", "message_count", "model
 #: Every other reply, a chat's snapshot and its replay among them.
 _REPLY = frozenset({
     "admission_id", "archived", "attached", "authority_epoch", "branched_session_id", "bytes", "count", "deleted",
-    "detached", "events", "execution_generation", "execution_state", "facts", "gap", "heads", "held", "info", "input_id",
+    "detached", "events", "execution_generation", "execution_state", "facts", "gap", "held", "info", "input_id",
     "last_sequence", "lent", "message_count", "messages", "messages_omitted", "mime", "model", "name", "next_cursor",
     "operation", "outcome", "pending", "prompts", "provider", "providers", "queue_held", "reason", "reasoning",
     "ref_text", "replay_epoch", "replayed", "resumed", "submission_id",

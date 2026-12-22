@@ -14,6 +14,8 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
 - ``run_budget``: the run's budget accounting (:func:`.run_budget.safe_accounting_block`), its trip
   included; None when the turn ran under no budget.
 - ``checkpoint``: the wall checkpoint's summary when it engaged, else None.
+- ``model``, ``provider``, ``reasoning_effort``, ``reasoning_tokens``: what answered, and this turn's thinking tokens
+  (:func:`answered_with`); absent when no model answered.
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
 
 It is a fact log, not state: nothing reads it to decide what runs. The ``turn_facts`` RPC reads it back for a
@@ -29,7 +31,7 @@ from pathlib import Path
 from typing import Any
 
 __layer__ = "lanes"
-__all__ = ["forget_turn_facts", "own_message", "read_turn_facts", "record_turn_facts"]
+__all__ = ["answered_with", "forget_turn_facts", "own_message", "read_turn_facts", "record_turn_facts"]
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +78,7 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
         "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": _settled_origin(ctx, ids[0]),
         "run_budget": safe_accounting_block(accounting) if accounting["budgets"] else None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
+        **(getattr(turn, "answered", None) or {}),
         "notices": [*_take_notices(getattr(turn, "agent", None)), *([notice] if notice else [])],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -100,6 +103,23 @@ def own_message(ctx: Any) -> str | None:
 def _submission_ids(ctx: Any) -> list[str]:
     metadata = ctx.persist_user_display_metadata or {}
     return [str(i) for i in (metadata.get("submission_ids") or [metadata.get("submission_id")]) if i]
+
+
+def answered_with(agent: Any, raw: dict[str, Any]) -> dict[str, Any]:
+    """What answered the turn whose upstream result is ``raw``: a fallback that took over, a saved local model by the
+    name the person gave it. ``reasoning_tokens`` sums this turn's calls (upstream's own field runs on over the chat)."""
+
+    if raw.get("failed") or not raw.get("api_calls"):
+        return {}
+    model, provider = raw.get("model"), raw.get("provider")
+    # MUTATION: skip this and test_a_turn_on_a_saved_local_model's line names the router's alias.
+    if (saved := getattr(agent, "_saved_local_model", None)) and model == saved[0]:
+        _, model, provider = saved
+    effort = getattr(agent, "reasoning_config", None) or {}
+    return {"model": model, "provider": provider,
+            "reasoning_effort": "none" if effort.get("enabled") is False else effort.get("effort"),
+            # MUTATION: read raw["reasoning_tokens"] and the second turn of test_a_turns_facts_name_what_answered adds up.
+            "reasoning_tokens": sum(row["reasoning_tokens"] for row in raw.get("usage_ledger") or ()) or None}
 
 
 def _take_notices(agent: Any) -> list[dict[str, str]]:

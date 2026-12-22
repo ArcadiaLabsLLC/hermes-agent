@@ -6,12 +6,14 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
 
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 - an agent's older chats in the chat head
-from tests.agent_runtime.test_authority_chat_owner import ARCHIVED, MINE, READABLE, STAMP, seat  # noqa: F401
+from tests.agent_runtime.test_authority_chat_owner import ARCHIVED, MINE, STAMP, seat  # noqa: F401
+from tests.agent_runtime.test_authority_chat_verbs import _call
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 
 FACTS = "plugin.eternia-harness.turn_facts"
@@ -40,12 +42,15 @@ def _shown(rows):
 
 
 @pytest.mark.timeout(280)  # a real gateway start and nineteen turns
-def test_a_chat_compressed_twice_reads_whole_under_one_id(persona_turns, seat):  # noqa: F811
+def test_a_chat_compressed_twice_reads_whole_under_one_id(persona_turns, seat, monkeypatch):  # noqa: F811
+    from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.serve_process.gateway_view import device_result
     from agent_runtime.shared_chats.workspace_chat_export import pending_lines
     from persistence_assembly import open_persistence_reader
 
     authority, model, _persona = persona_turns
+    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
+    install = ensure_install_identity(roots.store_root()).install_id
     chat = _ask(authority, "session.create", request_id=uuid.uuid4().hex, source="gui", title="Release notes",
                 follow_profile_config=True)["session_id"]
     _ask(authority, STAMP, session_id=chat, persona_instance_id=seat, client_scope=MINE)
@@ -66,18 +71,26 @@ def test_a_chat_compressed_twice_reads_whole_under_one_id(persona_turns, seat): 
         assert shown == said
         assert not any(mark in json.dumps(_shown(rows)) for mark in MODEL_TEXT)
 
+    def listed():
+        answer = _call("runtime.operator.conversation.list", client_scope=MINE, install_id=install,
+                       query="n")
+        assert "result" in answer, answer
+        (row,) = answer["result"]["conversations"]
+        assert row["session_id"] == chat
+        return row["title"], row["message_count"], row["updated_at"]
+
     talk(8, full=True)
-    assert _ask(authority, READABLE, session_ids=[chat], client_scope=MINE)["heads"][chat]["title"] == "Release notes"
+    assert listed()[:2] == ("Release notes", 18)
     _ask(authority, "session.mutate", session_id=chat, operation="rename", payload={"title": "New name"})
+    before = datetime.now(timezone.utc).isoformat()
     talk(7, full=True)
     with open_persistence_reader(authority.home) as db:
         parts = db.lineage.lineage(chat)
-        count = db.sessions.get(parts[-1]).message_count
         assert len(parts) == 3, "the chat was not compressed twice"
         lines, _ = pending_lines(db, chat, {})
     assert not any(mark in json.dumps(lines) for mark in MODEL_TEXT)  # what a shared workspace is given
-    assert _ask(authority, READABLE, session_ids=[chat], client_scope=MINE)["heads"] == {
-        chat: {"title": "New name", "message_count": count}}
+    title, count, updated = listed()
+    assert (title, count) == ("New name", 34) and updated[:19] >= before[:19]  # said, and two tool calls with results
     opened = _ask(authority, "session.resume", session_id=chat)
     reads_whole(opened["messages"])
     device = json.dumps(device_result("session.resume", opened)["messages"])

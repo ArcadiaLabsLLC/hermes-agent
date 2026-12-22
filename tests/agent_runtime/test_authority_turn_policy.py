@@ -51,7 +51,8 @@ class _Model:
                                                 "function": {"name": step["tool"], "arguments": json.dumps(step["args"])}}]
                         finish = "tool_calls"
                 asked = step.get("prompt_tokens", 10)
-                usage = {"prompt_tokens": asked, "completion_tokens": 4, "total_tokens": asked + 4}
+                usage = {"prompt_tokens": asked, "completion_tokens": 4, "total_tokens": asked + 4,
+                         "completion_tokens_details": {"reasoning_tokens": step.get("thought", 0)}}
                 if not body.get("stream"):  # upstream's closing call, when a turn runs out of iterations
                     return self._send("application/json", json.dumps({"id": "c", "model": "m", "usage": usage, "choices": [
                         {"index": 0, "message": reply, "finish_reason": finish}]}).encode())
