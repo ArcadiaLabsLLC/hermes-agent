@@ -242,10 +242,13 @@ def test_a_device_opens_an_old_chat_first(persona_turns, older, monkeypatch):  #
     with persona_chat_root_lease(own):
         assert chat in listed(phone) and retired not in listed(phone)
         assert phone.ask("prompt.submit", session_id=own, text="x", submission_id="s") == "session_busy"
+    assert phone.ask("session.resume", session_id=retired) == "chat_move_failed"  # a chat only its account hears of
+    assert tablet.ask("session.resume", session_id=retired) == "conversation_owner_changed"
     assert "remember the lighthouse" in json.dumps(phone.ask("session.resume", session_id=chat)["messages"])
     model.script = [{"text": "it is the lighthouse"}]
     assert "it is the lighthouse" in json.dumps(phone.turn(chat, text="what was it?"))
     monkeypatch.undo()
+    assert isinstance(phone.ask("session.resume", session_id=retired), dict)  # named before any list brought it
     assert {chat, own} <= listed(phone)
     assert isinstance(phone.ask("session.resume", session_id=own), dict)
     assert listed(tablet) == set() and tablet.ask("session.resume", session_id=chat) == "conversation_owner_changed"

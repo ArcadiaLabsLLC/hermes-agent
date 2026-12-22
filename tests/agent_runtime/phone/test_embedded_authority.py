@@ -40,12 +40,13 @@ _LIFE = textwrap.dedent('''
     from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority
 
     prepare_embedded_process()
-    frames, arrived = [], threading.Condition()
+    lines, frames, arrived = [], [], threading.Condition()
 
     def write(line):
-        assert line.startswith('{"gw": ')
+        assert line.startswith('{"gw": ') or sys.argv[1] == "computer"
         with arrived:
-            frames.append(json.loads(line)["gw"])
+            lines.append(json.loads(line))
+            frames.append(lines[-1].get("gw", {}))
             arrived.notify_all()
 
     def wait(match, seconds=90):
@@ -101,6 +102,76 @@ _LIFE = textwrap.dedent('''
         ws.handle_ws = served
         os.write(1, json.dumps({"refused": refused, "waits": [b - a for a, b in zip(opened, opened[1:])],
                                 "fresh": sorted(call("profiles.list"))}).encode())
+        os._exit(0)
+
+    if sys.argv[1] == "computer":
+        from pathlib import Path
+
+        from agent_runtime.install_roots import ensure_install_identity, store_root
+        from agent_runtime.serve import ServeSocketClient
+        from agent_runtime.serve_process.in_memory import EmbeddedServe
+        from agent_runtime.store import owner_work
+        from hermes_cli.harness_parts.chat_turn_argv import serve_harness
+        from hermes_cli.profiles import get_profile_dir
+        from persistence_assembly import open_persistence_reader
+        from tests.agent_runtime.host_store_fake import FakeHostSecureStore
+        from tests.agent_runtime.peer_calls.test_pair_call import ROOT_TOKEN, _Engine
+        from tests.agent_runtime.serve_hellos import lane_hello
+        from tests.agent_runtime.test_phone_listener import _grant, _way
+        from tests.waiting import wait_until
+
+        here, account = Path(os.environ["HOME"]), ["d" * 64]
+        FakeHostSecureStore().bind(profile="base", store_root=here)
+        phone = EmbeddedServe(write, harness=serve_harness(), phone_account_scope=lambda: account[0])
+        phone.start()
+
+        def asked(method, **params):
+            key = uuid.uuid4().hex
+            phone.send(json.dumps({"jsonrpc": "2.0", "id": key, "method": method, "params": params}))
+            return wait_until(lambda: next((f for f in lines if f.get("id") == key), None), what=method)["result"]
+
+        computer = _Engine(here / "computer", "computer")
+        door = asked("runtime.gateway.call.listen", host="127.0.0.1")
+        granted, install = _grant(store_root(), computer), ensure_install_identity(store_root()).install_id
+        computer.calls.dial(_way(granted.computer_id, granted.token, install=install, port=door["port"],
+                                 fingerprint=door["cert_fingerprint"]))
+        wait_until(lambda: computer.calls.registry.get(install), what="the call")
+
+        def attach():
+            link = ServeSocketClient("127.0.0.1", computer.loopback_port, timeout_seconds=120)
+            link.connect()
+            lane = link.hello(token=ROOT_TOKEN, client="eternia", call_attach=install)["lane_id"]
+            hello = lane_hello(link, computer_id=granted.computer_id, token=granted.token, lane_id=lane, client="eternia")
+            return link, hello
+
+        link, hello = attach()
+        said = {"greeted": hello.get("gateway_frames"), "idle": owner_work()._asdict()}
+        ended = []
+
+        def heard():
+            while (frame := link.read_frame()) is not None:
+                ended.extend([frame["gw_end"]] if "gw_end" in frame else [])
+                write(json.dumps(frame))
+
+        threading.Thread(target=heard, daemon=True).start()
+        app = type("Link", (), {"send": staticmethod(lambda line: link.send(json.loads(line)))})  # Eternia's, on the computer
+        one = chat()
+        said["text"] = completed(one, submit(one, "hello", "u-hello"))["text"]
+        said["listed"] = [row["session_id"] for row in call("session.list", profile="base")["sessions"]]
+        # MUTATION: leave ``AuthorityClient`` to dial and it starts a second program, which no phone can.
+        said["started"] = []
+        sys.addaudithook(lambda event, args: event == "subprocess.Popen" and said["started"].append(str(args[1])))
+        said["stored"] = call("session.list", profile="base", scope="stored")["sessions"]
+        slow = submit(one, "SLOW", "u-slow")
+        said["running"] = [row.session_id for row in wait_until(lambda: owner_work().chats, what="the turn")]
+        with open_persistence_reader(get_profile_dir("base")) as db:
+            said["for"] = db.admissions.get(admission_id=slow).principal_id
+        said["one"] = one
+        account[0] = "e" * 64  # another person signs in on the phone
+        app.send(json.dumps({"gw": {"jsonrpc": "2.0", "id": "late", "method": "session.list", "params": {"profile": "base"}}}))
+        wait_until(lambda: ended, what="the end")
+        said["ended"], said["late"] = ended, [f for f in frames if f.get("id") == "late"]
+        os.write(1, json.dumps(said, default=str).encode())
         os._exit(0)
 
     if sys.argv[1] == "first":
@@ -180,3 +251,17 @@ def test_a_connection_that_keeps_closing_ends_with_its_reason_and_the_next_line_
     assert said["refused"]["data"] == {"reason": "authority_unavailable"} and "kept closing" in said["refused"]["message"]
     assert len(said["waits"]) == 3 and said["waits"] == sorted(said["waits"]) and said["waits"][0] >= 0.5  # never a hot loop
     assert said["fresh"]  # answered
+
+
+def test_a_computer_chats_with_a_phones_agent_until_the_grant_ends(phone_home):
+    """The app's whole serve, its real call listener and a computer holding the phone's grant."""
+    env, model = phone_home
+    model.script = [{"text": "hi computer"}, {"text": "late", "sleep": 60}]
+    _code, said = _life(env, "computer")
+    assert said["greeted"] == 1 and said["text"] == "hi computer"
+    assert said["listed"] == said["running"] == [said["one"]]  # the phone knows the turn runs, with no socket to ask
+    assert said["idle"]["answered"] and not said["idle"]["chats"]  # and that none did before
+    assert said["stored"] == said["started"] == []
+    # MUTATION: dial as the host owner, and a computer's turns reach the phone's app tools as the person holding it.
+    assert json.loads(said["for"].removeprefix("auth:v1:"))[::2] == ["eternia-device", "d" * 64]
+    assert said["ended"] == ["unpaired"] and not said["late"]  # another person signed in on the phone

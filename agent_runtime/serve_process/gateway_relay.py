@@ -1,4 +1,5 @@
-"""A paired device's chat link to this computer's session owner, over the connection it already holds.
+"""A paired device's chat link to this computer's session owner, over the connection it already holds; on a phone, a
+computer's the phone granted, to the owner in the phone's own process.
 
 ``{"gw": <JSON-RPC frame>}`` goes both ways; ``{"gw_end": reason}`` says the link ended (``owner_gone``,
 ``access_off``, ``unpaired``, ``gateway_unavailable``). One relay per connection: the first ``gw`` line starts the
@@ -35,14 +36,16 @@ class GatewayRelays:
 
     @staticmethod
     def serves(connection: Any) -> bool:
-        """A paired device alone: a peer, a channel credential and this computer's own console have no chat link."""
+        """A paired device or a granted computer alone: a peer, a channel credential and this machine's own console
+        have no chat link."""
 
         from agent_runtime.serve import caller_for_connection
-        from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE
+        from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, DEVICE_KIND_DEVICE
 
         caller = caller_for_connection(connection)
         # MUTATION: answer True and test_only_a_paired_device_has_a_chat_link lets a bot in.
-        return caller.kind == CALLER_DEVICE and caller.device_kind == DEVICE_KIND_DEVICE
+        return caller.kind == CALLER_COMPUTER or (
+            caller.kind == CALLER_DEVICE and caller.device_kind == DEVICE_KIND_DEVICE)
 
     def handle(self, frame: Any, sink: Any, connection: Any) -> None:
         with self._lock:
@@ -102,14 +105,18 @@ class GatewayRelay:
 
     def _ask(self) -> None:
         from agent_runtime.serve import SessionOwnerUnavailable, caller_for_connection, dial_session_owner
+        from agent_runtime.store import owner_in_this_process
+        from hermes_cli.gateway_client import GatewayUnavailableError
         from hermes_constants import get_hermes_home
 
         try:
-            gate = DeviceGate(caller_for_connection(self.connection))
-            self._owner = dial_session_owner(get_hermes_home(), subject=gate.subject)
+            gate = DeviceGate(caller_for_connection(self.connection), grant=self.connection.computer_binding)
+            here = owner_in_this_process()
+            self._owner = (dial_session_owner(get_hermes_home(), subject=gate.subject) if here is None
+                           else here.dial(gate.subject))
         except GateClosed as closed:
             return self.end(closed.reason)
-        except (SessionOwnerUnavailable, OSError) as exc:
+        except (SessionOwnerUnavailable, GatewayUnavailableError, OSError) as exc:
             logger.warning("a paired device's chat link found no session owner: %s", type(exc).__name__)
             return self.end("gateway_unavailable")
         if self._ended.is_set():
