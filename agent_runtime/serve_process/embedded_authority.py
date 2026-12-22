@@ -138,6 +138,9 @@ async def _serve_client(runner: Any, subject: str, socket: _PipeSocket) -> None:
             "profile_scope": grant["scope"]})
 
 
+CLOSED = "the app's link to its chats is closed"
+
+
 class EmbeddedAuthority:
     """The app's one session authority: :meth:`send` its lines from any thread, the first one starts it."""
 
@@ -145,7 +148,7 @@ class EmbeddedAuthority:
         self._write_line = write_line
         self._lock = threading.Lock()
         self._waiting: deque[str] = deque()  # frames read off the pipe and not yet handed to the handler
-        self._running = False
+        self._running = self._closed = False
         self._wake: Callable[[], None] | None = None  # set while the gateway's loop reads
         self._stop: Callable[[], None] | None = None
         self._gateway: Future[tuple[Any, asyncio.AbstractEventLoop]] = Future()  # of the run that goes on, if one does
@@ -156,10 +159,13 @@ class EmbeddedAuthority:
         if not session_owner_chats():
             return self._refuse(frame, "chats run on the serve here")
         with self._lock:
-            self._waiting.append(frame)
-            self._ensure_running()
-            if self._wake is not None:
-                self._wake()
+            if not self._closed:
+                self._waiting.append(frame)
+                self._ensure_running()
+                if self._wake is not None:
+                    self._wake()
+                return
+        self._refuse(frame, CLOSED)
 
     def _ensure_running(self) -> None:
         if not self._running:
@@ -174,6 +180,8 @@ class EmbeddedAuthority:
         from hermes_cli.gateway_client import GatewayUnavailableError
 
         with self._lock:
+            if self._closed:
+                raise GatewayUnavailableError(CLOSED, "inaccessible", "authority_unavailable")
             self._ensure_running()
             gateway = self._gateway
         try:
@@ -186,8 +194,12 @@ class EmbeddedAuthority:
         return OwnerLink(*self.start(), subject)
 
     def close(self) -> None:
-        """The pipe ended: stop the gateway cleanly, if one runs. Returns at once."""
+        """The pipe ended: stop the gateway cleanly, if one runs, for good. Returns at once.
+
+        The pipe ends when its account signs out, so a caller that still holds this must not wake that account's queue.
+        MUTATION: leave it open and test_a_chat_runs_on_the_pipe reads an answer after the close."""
         with self._lock:
+            self._closed = True
             if self._stop is not None:
                 self._stop()
 
@@ -237,6 +249,8 @@ class EmbeddedAuthority:
         loop = asyncio.get_running_loop()
         with self._lock:
             self._stop = lambda: loop.call_soon_threadsafe(pipe.cancel)
+            if self._closed:  # while it started
+                pipe.cancel()
         try:
             await asyncio.wait({gateway, pipe}, return_when=asyncio.FIRST_COMPLETED)
             if pipe.done():

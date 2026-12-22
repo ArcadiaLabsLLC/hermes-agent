@@ -6,8 +6,10 @@ kept here. A chat whose store does not read is still a running turn, with less s
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from contextlib import closing
-from dataclasses import dataclass
+from collections import Counter
+from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 import sqlite3
@@ -19,7 +21,7 @@ from agent_runtime.store import OwnerChat, OwnerWork, chat_of_session_key, owner
 from agent_runtime.vocabulary import safe_assignment_token
 
 __layer__ = "stores"
-__all__ = ["OwnerTurn", "chats_a_turn_ended_in", "ended_owner_turns", "owner_turns", "recorded_agent"]
+__all__ = ["OwnerTurn", "chats_a_turn_ended_in", "ended_owner_turns", "owner_turns", "recorded_agent", "told_apart"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +57,21 @@ def ended_owner_turns(*, since: float, limit: int) -> list[tuple[OwnerTurn, str,
         except (OSError, ValueError, sqlite3.Error):
             continue
     return sorted(ended, key=lambda item: item[2], reverse=True)[:limit]
+
+
+def told_apart(running: Iterable[OwnerTurn], ended: Iterable[OwnerTurn]) -> tuple[list[OwnerTurn], list[OwnerTurn]]:
+    """Both, with no id on two rows: a message's id is its sender's, so two chats may hold the same one, and a Stop by
+    it would reach the wrong agent's turn. A turn goes by its admission's id where its own is another's too; a running
+    one keeps its own beside ended ones."""
+
+    running, ended = list(running), list(ended)
+    live, every = Counter(turn.turn_id for turn in running), Counter(turn.turn_id for turn in (*running, *ended))
+
+    def named(turn: OwnerTurn, shared: Counter[str]) -> OwnerTurn:
+        # MUTATION: keep the id and test_every_agent_of_the_account finds, and stops, another agent's turn.
+        return replace(turn, turn_id=turn.admission_id) if turn.admission_id and shared[turn.turn_id] > 1 else turn
+
+    return [named(turn, live) for turn in running], [named(turn, every) for turn in ended]
 
 
 def _ended_in(conn: Any, home: Path, since: float, limit: int) -> list[tuple[OwnerTurn, str, float]]:

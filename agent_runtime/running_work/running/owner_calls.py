@@ -82,7 +82,7 @@ def ran_on_the_owner(turn_id: str, call_id: str = "") -> tuple[str, ...]:
     ended = chats_a_turn_ended_in(turn_id)
     if ended or not call_id:
         return ended
-    running = [turn for turn in owner_turns()[0] if turn.turn_id == turn_id]
+    running = [turn for turn in owner_turns()[0] if turn_id in (turn.turn_id, turn.admission_id)]
     live = live_on_the_owner(running)
     return tuple(turn.session_id for turn in running if turn.admission_id in live
                  and call_id not in {call.call_id for call in live[turn.admission_id][0].tools})

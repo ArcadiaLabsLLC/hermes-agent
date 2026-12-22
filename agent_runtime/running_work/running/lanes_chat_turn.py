@@ -139,16 +139,18 @@ class ChatTurnLane(LanePass):
         running has its row already."""
 
         from agent_runtime.running_work.running.owner_calls import live_on_the_owner
-        from agent_runtime.running_work.running.owner_running import ended_owner_turns, owner_turns
+        from agent_runtime.running_work.running.owner_running import ended_owner_turns, owner_turns, told_apart
 
         turns, answered = owner_turns()
         told = {row["owner"]["session_id"] for row in self.rows if not row.get("finished_at")}
         turns = [turn for turn in turns if not turn.session_id or turn.session_id not in told]
+        over = ended_owner_turns(since=ended_since(self.now), limit=MAX_ENDED_ROWS_PER_LANE)
+        turns, ended = told_apart(turns, [turn for turn, *_ in over])
         live = live_on_the_owner(turns)
         for turn in turns:
             self.owner_row(turn, *live.get(turn.admission_id, ()))
         # MUTATION: skip these and test_a_running_work_row's stopped run is gone from the list instead of stopped.
-        for turn, outcome, finished in ended_owner_turns(since=ended_since(self.now), limit=MAX_ENDED_ROWS_PER_LANE):
+        for turn, (_, outcome, finished) in zip(ended, over):
             self.consider()
             self.rows.append(mark_ended(work_row(
                 kind=KIND_CHAT_TURN, stable_id=turn.turn_id,

@@ -141,10 +141,10 @@ _LIFE = textwrap.dedent('''
         phone = EmbeddedServe(write, harness=serve_harness(), phone_account_scope=lambda: account[0])
         phone.start()
 
-        def asked(method, **params):
+        def asked(method, answer="result", **params):
             key = uuid.uuid4().hex
             phone.send(json.dumps({"jsonrpc": "2.0", "id": key, "method": method, "params": params}))
-            return wait_until(lambda: next((f for f in lines if f.get("id") == key), None), what=method)["result"]
+            return wait_until(lambda: next((f for f in lines if f.get("id") == key), None), what=method)[answer]
 
         app = phone  # the person at the phone
         said = {"idle": owner_work()._asdict(), "chats": {}, "texts": {}, "running": {}}
@@ -157,10 +157,16 @@ _LIFE = textwrap.dedent('''
             seen = call("session.resume", profile=agent, session_id=one)["messages"]
             said["old"][agent] = [str(seen).count("the lighthouse"), completed(one, submit(one, "go on", "u-old", agent))["text"]]
         for agent, one in said["chats"].items():
-            submit(one, "SLOW", "u-slow-" + agent, agent)
+            submit(one, "SLOW", "u-slow", agent)
         wait_until(lambda: len(owner_work().chats) == len(seats), what="every agent's turn")
         for agent, seat in seats.items():
             said["running"][agent] = asked("runtime.work.running.scoped", persona_instance_id=seat)
+        live = {agent: next(row["work_id"] for row in told["rows"] if not row.get("finished_at"))
+                for agent, told in said["running"].items()}
+        said["shared"] = asked("runtime.work.cancel", "error", work_id="chat_turn:u-slow")["data"]["reason"]
+        asked("runtime.work.cancel", work_id=live["neko"])
+        wait_until(lambda: len(owner_work().chats) < len(seats), what="the stop")
+        said["left"] = sorted(at.session_id for at in owner_work().chats)
         # What the owner runs in is its own: the rest of the app stays in the first agent's home, with its secrets.
         said["home"], said["secret"] = str(get_hermes_home()), []
 
@@ -242,10 +248,20 @@ _LIFE = textwrap.dedent('''
     end = time.monotonic() + 60
     while (left := rows(automated)) and time.monotonic() < end:  # it may have run before this connection opened
         time.sleep(0.5)
-    os.write(1, json.dumps({"automated": left, "typed": rows(typed)}).encode())
+    said = {"automated": left, "typed": rows(typed)}
     app.close()
     app.thread.join(60)
     assert not app.thread.is_alive()
+    app.send(json.dumps({"gw": {"jsonrpc": "2.0", "id": "late", "method": "profiles.list", "params": {}}}))
+    said["late"] = wait(lambda f: f.get("id") == "late").get("error", {}).get("data")
+    try:
+        app.start()
+        said["dialled"] = True
+    except Exception as refused:
+        said["dialled"] = str(refused)
+    os.write(1, json.dumps(said).encode())
+    app.close()
+    app.thread.join(60)
 ''')
 
 
@@ -333,6 +349,7 @@ def test_a_chat_runs_on_the_pipe_and_a_kill_settles_only_what_no_person_sent(pho
     assert second["automated"] == {}  # the lost automated message is over, so the one behind it ran
     assert "after the kill" in str(model.requests[-1]["messages"][-1]["content"])
     assert second["typed"] == {"u-slow": "unknown", "after-" + first["typed"]: "queued"}  # a person is asked first
+    assert second["late"] == {"reason": "authority_unavailable"} and "closed" in str(second["dialled"])  # signed out
     assert code == 0
 
 
@@ -354,7 +371,11 @@ def test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted_com
     assert said["idle"]["answered"] and not said["idle"]["chats"]  # nothing ran, with no socket to ask
     assert said["texts"] == {agent: f"hi from {agent}" for agent in agents}
     for agent, seat in agents.items():  # the phone knows which agent works
-        assert [row["owner"]["persona_instance_id"] for row in said["running"][agent]["rows"]] == [seat], agent
+        listed = said["running"][agent]["rows"]  # with the turns that ended a moment ago, whose ids are other agents' too
+        assert {row["owner"]["persona_instance_id"] for row in listed} == {seat}, agent
+        assert [row["status"] for row in listed if not row.get("finished_at")] == ["running"], agent
+    # Every agent's message had the same id: a Stop by it reaches nobody's turn, one by the row's id its own alone.
+    assert said["shared"] == "not_found" and said["left"] == sorted(said["chats"][agent] for agent in ("base", "mochi"))
     assert [request["model"] for request in model.requests][:3] == [f"{agent}-model" for agent in agents]
     assert said["old"] == {agent: [1, "still here"] for agent in ("base", "neko")}
     assert model.keys == {(f"{agent}-model", f"Bearer {agent}-key") for agent in agents}
