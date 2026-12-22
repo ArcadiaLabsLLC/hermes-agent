@@ -136,6 +136,19 @@ def _refuse(seen, code, text):
     raise ProfileRunnerError(text)
 
 
+def _refuse_a_chat_that_says_too_little(seen, store, chat):
+    """A chat with no agent or account on record under the Launcher, and one whose settings do not read."""
+    from agent_runtime.install_roots import launcher_spawned
+
+    # MUTATION: drop this and test_a_chat_nobody_stamped_runs_no_turn_under_the_launcher reaches the model.
+    if launcher_spawned(os.environ) and (chat is None or chat.unstamped):
+        _refuse(seen, "chat_without_owner", "This chat records no agent or account, so its turn is refused.")
+    # MUTATION: drop this and test_a_chat_whose_settings_do_not_read_says_so's turn ends with no reason.
+    if chat is not None and any(store.sessions.get(str(row["id"])).model_config_corrupt for row in (chat.root, chat.row)):
+        _refuse(seen, "chat_unreadable", "This chat's settings can't be read, so nothing was sent. Start a new chat "
+                                         "with this agent to go on.")
+
+
 @contextmanager
 def _a_copy_that_is_here(seen, chat):
     """Refuses the turn composed inside when its chat's agent copy was removed, or its record does not read."""
@@ -172,7 +185,6 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.chat_turn.engine.profile_runner.workdir import _counted_agent_run, _validate_workdir
     from agent_runtime.chat_turn.engine.submission_lends import lent_text
     from agent_runtime.chat_turn.engine.turn_attendance import sent_by_a_person
-    from agent_runtime.install_roots import launcher_spawned
     from agent_runtime.providers import unsent_reason
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
@@ -180,13 +192,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     ctx = turn_runner._ctx
     store = authority_persistence(active_authority(turn_runner._runner))
     chat = chats.chat_in(store, ctx.session_id)
-    # MUTATION: drop this and test_a_chat_nobody_stamped_runs_no_turn_under_the_launcher reaches the model.
-    if launcher_spawned(os.environ) and (chat is None or chat.unstamped):
-        _refuse(seen, "chat_without_owner", "This chat records no agent or account, so its turn is refused.")
-    # MUTATION: drop this and test_a_chat_whose_settings_do_not_read_says_so's turn ends with no reason.
-    if chat is not None and any(store.sessions.get(str(row["id"])).model_config_corrupt for row in (chat.root, chat.row)):
-        _refuse(seen, "chat_unreadable", "This chat's settings can't be read, so nothing was sent. Start a new chat "
-                                         "with this agent to go on.")
+    _refuse_a_chat_that_says_too_little(seen, store, chat)
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
     given, folder_is_chosen = TurnGiven(), bool(run.get("workdir")) or _folder_is_chosen(store, chat)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
