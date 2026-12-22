@@ -66,8 +66,11 @@ _LIFE = textwrap.dedent('''
         return reply["result"]
 
     def chat():
-        return call("session.create", request_id=uuid.uuid4().hex, source="gui", profile="base",
+        made = call("session.create", request_id=uuid.uuid4().hex, source="gui", profile="base",
                     follow_profile_config=True)["session_id"]
+        call("plugin.eternia-harness.chat_owner.stamp", profile="base", session_id=made, client_scope=None,
+             persona_instance_id=os.environ["SEAT"])  # as Eternia does: a chat nobody stamped runs no turn
+        return made
 
     def submit(session_id, text, submission_id):
         return call("prompt.submit", profile="base", session_id=session_id, text=text, submission_id=submission_id)["admission_id"]
@@ -120,8 +123,10 @@ def phone_home(tmp_path):
     config = (f"model:\n  provider: custom\n  base_url: {model.base_url}\n  default: test-model\n  api_key: k\n"
               "  context_length: 128000\n")
     (root / "config.yaml").write_text(safe_dump(apply_to_config(phone, safe_load(config))), encoding="utf-8")
-    seed = "from hermes_cli.harness_parts.init_commands import init_harness_store; init_harness_store()"  # as the embedded serve's start does
-    subprocess.run([sys.executable, "-c", seed], env=env, check=True, timeout=120)
+    seed = ("from hermes_cli.harness_parts.init_commands import init_harness_store; init_harness_store()\n"  # as the embedded serve's start does
+            "from tests.agent_runtime.persona_instance_mint import mint_instance; print(mint_instance('base').id)")
+    seeded = subprocess.run([sys.executable, "-c", seed], env=env, check=True, timeout=120, stdout=subprocess.PIPE, text=True)
+    env["SEAT"] = seeded.stdout.split()[-1]
     yield env, model
     model.server.shutdown()
 
