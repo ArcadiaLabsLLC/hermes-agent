@@ -641,7 +641,7 @@ created — MCF-78, 2026-08-20)
 - `--head-home` overrides ambient resolution and reports `ENV_HEAD_HOME`.
 - Migrate the existing coverage in
   `tests/agent_runtime/test_persona_instance_identity.py:591-789` — the
-  Phase-4 block, including `test_repair_skips_when_head_home_is_not_authoritative`
+  Phase-4 block, including `test_repair_skips_when_head_home_is_not_authoritative` (deleted with the old chat engine)
   (`:744-766`) and `..._refuses_on_blind_database` (`:720`) — onto the typed
   reasons. **These must keep passing unmodified in behavior**; only the
   assertion spelling changes.

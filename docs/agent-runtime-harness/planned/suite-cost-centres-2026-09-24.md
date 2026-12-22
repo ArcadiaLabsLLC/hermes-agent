@@ -130,7 +130,7 @@ the floor was the start-up above.
 | 18.6 | `test_s50_launcher_process_hygiene_removal.py::test_no_production_module_still_imports_it` (deleted 2026-09-24) |
 | 18.1 | `test_gateway_peer_cross_install_media_e2e.py::test_a_device_on_A_opens_a_picture_that_exists_only_on_B` (deleted 2026-12-20 with the dispatch store) |
 | 18.0 | `test_s29_snapshot_dead_local_removal.py::test_the_reachability_roots_are_back_to_the_real_external_surface` (deleted 2026-09-24) |
-| 17.8 | `test_gateway_peer_cross_install_chat_e2e.py::test_a_chat_turn_crosses_an_operator_approved_install_edge` |
+| 17.8 | `test_gateway_peer_cross_install_chat_e2e.py::test_a_chat_turn_crosses_an_operator_approved_install_edge` (deleted with the old chat engine) |
 | 17.3 | `test_gateway_peer_two_roots_e2e.py::test_a_peer_code_scoped_to_one_install_is_refused_to_any_other_on_the_wire` |
 | 17.3 | `test_serve_ended_sidecar_child_e2e.py::test_a_hard_exit_writes_nothing_and_the_absence_is_the_reading` |
 | 17.2 | `test_serve_skill_maintenance.py::test_removed_sessions_keep_profile_idle_watermark` |

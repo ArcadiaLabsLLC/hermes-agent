@@ -339,7 +339,7 @@ share — `_mission_chat_commit_turn` for the START, `_cmd_mission_chat_message`
 for the END. A publish in the method shim would have left every locally-typed
 turn silent, which is the lane the local launcher still uses. It is pinned by
 AST rather than left to a reader
-(`test_chat_turn_presence.py::test_the_publishes_live_in_the_chat_turn_core`),
+(`test_chat_turn_presence.py::test_the_publishes_live_in_the_chat_turn_core` (deleted with the old chat engine)),
 and the CLI lane is also DRIVEN: `test_a_turn_typed_at_the_cli_publishes_both_frames`
 runs the real `_cmd_mission_chat_message` on the lease/journal rig
 `test_chat_lease_finalization_tail` built, and asserts both appends land, in
@@ -701,7 +701,7 @@ sixth was a genuine break this change caused and is worth naming.
 |---|---|
 | `test_serve_rpc_office.py::test_stdio_learns_the_method_set_from_ready_and_can_re_ask_version` | full-manifest literal; its sibling `test_the_method_surface_is_transport_agnostic_and_answers_on_the_socket` pins the same shape on the socket `hello_ok` |
 | `test_serve_rpc_office_upsert.py::test_the_method_set_grew_and_the_contract_integer_did_not_move` | same, with `test_the_write_method_is_transport_agnostic_and_answers_on_the_socket` for the socket half |
-| `test_serve_rpc_chat_turn.py::test_the_manifest_grew_by_two_names_and_the_integer_did_not_move` | `set(manifest) == {"contract","methods","tiers"}` |
+| `test_serve_rpc_chat_turn.py::test_the_manifest_grew_by_two_names_and_the_integer_did_not_move` (deleted with the old chat engine) | `set(manifest) == {"contract","methods","tiers"}` |
 | `test_peer_authorization.py`, `test_peer_chat_execute.py`, `test_serve_rpc_media.py` | the same three-key shape pin, once each |
 
 Updating those IS their purpose: they exist so a manifest change cannot be made

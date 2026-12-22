@@ -19,7 +19,7 @@
 > **NEW-1** — the persona-chat append seam is a chokepoint between callers, not
 > an orphan; deleting it would delete five enforcement points and the relay
 > lane still drives it. Pinned instead by
-> `tests/hermes_cli/test_persona_chat_append_seam.py`.
+> `tests/hermes_cli/test_persona_chat_append_seam.py` (deleted with the old chat engine).
 > **`harness contracts dump`** — cutting it while ruling 5 keeps
 > `contract_manifest` is incoherent; it is the constant's only reader and the
 > only door onto the contract registry.

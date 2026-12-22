@@ -95,7 +95,7 @@ table via `ppid_map` on every call).
   600 s is a string inside `test_run_tests_parallel.py`'s fixture program.
   **None is slept on the happy path of the test that owns it.**
 - Poll helpers found use tight intervals (0.01 s in
-  `test_harness_serve.py::_wait_for`; the serve e2e `_wait_for`s block on
+  `test_harness_serve.py::_wait_for` (deleted with the old chat engine); the serve e2e `_wait_for`s block on
   events). `WAIT = 20 s` / `BOOT_TIMEOUT_SECONDS = 180 s` are failure ceilings;
   with the suite-wide `--timeout=30` (thread method) a happy-path serve boot
   must and does come in far below it.

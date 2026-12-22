@@ -171,7 +171,7 @@ behaviour it claims to pin.
 
 Two more mutations are asserted but were not run as separate suite passes,
 because the assertion is an equality against a constant the mutation would move:
-bumping `RPC_CONTRACT_VERSION` reds `test_serve_gateway_chat_reply_lanes.py`'s
+bumping `RPC_CONTRACT_VERSION` reds `test_serve_gateway_chat_reply_lanes.py` (deleted with the old chat engine)'s
 `assert hello["rpc"]["contract"] == RPC_CONTRACT_VERSION` only if the constant and
 the greeting disagree — the row that actually pins the integer against an
 additive change is `test_peer_authorization.py::test_the_method_joined_the_manifest_without_moving_the_contract_integer`,

@@ -799,7 +799,7 @@ only its bound link's entries, with that link's schema for a name two Launchers 
 There is no per-connection registry scope: the profile-home scope stays, and a queued turn sees its
 sender's tools because it binds the sender's link (`agent_runtime/serve_process/queued_turn_origin.py`)
 — pinned for a turn queued by one Launcher while another attached last by
-`tests/agent_runtime/test_launcher_app_functions_queued_scope.py`.
+`tests/agent_runtime/test_launcher_app_functions_queued_scope.py` (deleted with the old chat engine).
 
 One door for a name the session already has (lane bridge-direct, 2026-10-08). A `tool_call`
 that names an in-scope eager tool is dispatched by name, not refused: upstream's "directly-listed
@@ -1179,7 +1179,7 @@ turn (`steer-next-<id>`) every record that is not in the transcript — a turn t
 wall or died, and a RETURNED turn's own steer too unless `pending_steer` handed it back: the watcher
 accepts until the runner's cleanup stops it, after upstream's finalizer drained the buffer for the last
 time, so a steer accepted as the reply ends is in neither place
-(`tests/agent_runtime/test_steer_accepted_as_reply_ends.py`, whose first test proves on a real `SessionDB`
+(`tests/agent_runtime/test_steer_accepted_as_reply_ends.py` (deleted with the old chat engine), whose first test proves on a real `SessionDB`
 that an absorbed steer row keeps its `platform_message_id`, so it is never sent twice).
 Process-completion notices are not re-sent. A turn that DIED never settles, so the watcher also keeps the
 turn's own send in `active.json` (`send_args`, the busy-root queue's persisted shape) and the serve boot
@@ -1201,8 +1201,8 @@ minus the ended turn's own runtime notices (`leftover_steer._next_turn_text`: th
 speaks to the turn it was steered into), and a hand-back holding nothing else queues no turn. The door also redacts a steer before the agent takes it
 (`redacted_chat_text`, idempotent): a steer row is the one row sent BEFORE its first flush, and the flush's wire
 boundary rewrites the live row, so an unredacted steer was sent in two forms and broke the cached
-prefix from that row on (`tests/agent_runtime/test_steer_redacted_at_the_door.py`). Pins: `tests/agent_runtime/test_cut_off_turn_marker_after_tool_step.py`,
-`tests/agent_runtime/test_steer_survives_a_failed_turn.py`.
+prefix from that row on (`tests/agent_runtime/test_steer_redacted_at_the_door.py`). Pins: `tests/agent_runtime/test_cut_off_turn_marker_after_tool_step.py` (deleted with the old chat engine),
+`tests/agent_runtime/test_steer_survives_a_failed_turn.py` (deleted with the old chat engine).
 
 **The run budget is an accounting seam, not a scheduler.** `agent_runtime/chat_turn/engine/run_budget.py` holds no
 policy, enforces nothing, never raises (`:29-44`); each mechanism decides on its own terms and then

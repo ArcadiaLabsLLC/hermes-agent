@@ -141,11 +141,11 @@ CLI JSON (`harness mission-chat message`), documented shape:
   exit `2`, same typed kind, `error: "…settled and needs no resolution"`.
 
 In every case `next_expected` points at a **new `client_message_id`** and never
-at `turn-resolve` (guarded by `tests/hermes_cli/test_mission_chat_budget_payload.py`).
+at `turn-resolve` (guarded by `tests/hermes_cli/test_mission_chat_budget_payload.py` (deleted with the old chat engine)).
 
 Tests: `tests/agent_runtime/test_turn_budget_checkpoint.py` (threshold math,
 relay clamp, loop gate, state machine, HUD lane) and
-`tests/hermes_cli/test_mission_chat_budget_payload.py` (CLI payload contract).
+`tests/hermes_cli/test_mission_chat_budget_payload.py` (deleted with the old chat engine) (CLI payload contract).
 
 ### Terminal marker rows + tool settlement (2026-07-26)
 
@@ -244,7 +244,7 @@ inside `harness.py`'s globals, so a vocabulary name it uses but `harness.py`
 does not import is a `NameError` on a live chat turn rather than an import
 error — an AST guard covers that seam too.
 
-Tests: `tests/agent_runtime/test_turn_state_vocabulary.py` — the full state ×
+Tests: `tests/agent_runtime/test_turn_state_vocabulary.py` (deleted with the old chat engine) — the full state ×
 bucket classification asserted through the real store functions (repair sweep,
 boot sweep, retention cap, `abandon`), the journal transition acceptance
 matrix, an independent copy of the classification table that must agree with
@@ -504,6 +504,6 @@ smaller file at 1,000 records.
 Measured (same machine, ~1,000-record store): 69.0 → 31.0 ms/persist;
 store 2,301KB → 1,797KB; a simulated 200-delta streamed turn over 20s went
 from 201 incremental store writes to 67 (interval-bound, ≤80). Coverage:
-`tests/agent_runtime/test_mission_chat_turns_perf.py` plus the
+`tests/agent_runtime/test_mission_chat_turns_perf.py` (deleted with the old chat engine) plus the
 retention-churn synthesis test in
 `tests/agent_runtime/test_persona_chat_history_curation.py`.
