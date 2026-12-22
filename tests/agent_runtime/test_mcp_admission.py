@@ -1301,7 +1301,7 @@ def test_registry_hygiene_still_applies_alongside_admission(qa_profile, monkeypa
         ),
     )
 
-    kwargs = _built_with(enabled_toolsets=["file"], blocked_tool_names=[], mcp_admission=admission)
+    kwargs = _built_with(blocked_tool_names=[], mcp_admission=admission)
 
     assert REGISTRY_HYGIENE_BLOCKED_TOOLS.issubset(set(kwargs["blocked_tool_names"]))
 
