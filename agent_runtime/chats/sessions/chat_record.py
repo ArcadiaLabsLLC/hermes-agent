@@ -16,7 +16,7 @@ from typing import Any
 
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, _same_path
-from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope, require_session_owner
+from agent_runtime.chats.sessions.conversation_owner import UNSTAMPED, recorded_client_scope, require_session_owner
 from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.vocabulary import (
@@ -75,6 +75,11 @@ class ChatRecord:
     def settled(self) -> bool:
         """Whether the chat is an old engine's, settled for the session owner (``legacy_adoption``)."""
         return bool(row_metadata(self.root).get(SETTLED_MARK))
+
+    @property
+    def unstamped(self) -> bool:
+        """Whether the chat records no agent and no account though it was made on the session owner."""
+        return self.row.get(UNSTAMPED) is True
 
     def require_owner(self, client_scope: str | None) -> str | None:
         """The account that owns the chat, or the one owner rule's ``ConversationOwnerError``."""

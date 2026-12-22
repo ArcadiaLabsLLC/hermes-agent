@@ -125,7 +125,7 @@ def _policy(turn_runner, run, record, lent, seen):
     from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile
     from agent_runtime.chat_turn.engine.profile_runner.workdir import _counted_agent_run, _validate_workdir
     from agent_runtime.chat_turn.engine.submission_lends import lent_text
-    from agent_runtime.chats import chat_in, unstamped_chat
+    from agent_runtime.chats import chat_in
     from agent_runtime.install_roots import launcher_spawned
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
@@ -145,7 +145,7 @@ def _policy(turn_runner, run, record, lent, seen):
         yield
         return
     # MUTATION: drop this and test_a_chat_nobody_stamped_runs_no_turn_under_the_launcher reaches the model.
-    if launcher_spawned(os.environ) and unstamped_chat(ctx.session_id):
+    if launcher_spawned(os.environ) and (chat is None or chat.unstamped):
         _refuse(seen, "chat_without_owner", "This chat records no agent or account, so its turn is refused.")
     runner, request, invocation = found
     _validate_workdir(request.workdir)

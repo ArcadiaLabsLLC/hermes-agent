@@ -5,7 +5,7 @@ and read back through the one owner rule (``conversation_owner``).
 (``plugin.eternia-harness.chat_owner.stamp``): Eternia for its own chats with its signed-in account, the serve's relay
 for a paired device's with the account the pairing bound, never one the device sent. The stamp is the four keys an
 agent's chat has always carried in ``model_config`` (:data:`STAMP_KEYS`). A chat nobody stamped is no account's
-and runs no turn (:func:`unstamped_chat`); a branch, a reset or a compressed continuation is its origin's
+and runs no turn (``ChatRecord.unstamped``); a branch, a reset or a compressed continuation is its origin's
 (``continuation_owner``). A branch outlives its origin, so its client stamps it too, with the facts it already reads as
 its own.
 """
@@ -26,7 +26,7 @@ from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE
 
 __layer__ = "lanes"
 __all__ = ["STAMP_KEYS", "archived_chats_rpc", "readable_chats_rpc", "readable_profile_chats", "stamp_chat_owner",
-           "unstamped_chat", "account_reaches_helper"]
+           "account_reaches_helper"]
 
 STAMP_KEYS = ("client_scope", "mission_chat_root_id", "persona_id", "persona_instance_id")
 #: A delegated helper's rows and an agent run's scratch ones carry its agent but are no chat of the person's.
@@ -177,17 +177,6 @@ def _parent_chat(db: Any, session_id: str) -> dict[str, Any] | None:
         row = owner_row(db, parent)
     # MUTATION: return the helper's own row and the test's unstamped parent lends its helper to every account.
     return row if len(seen) > 1 else None
-
-
-def unstamped_chat(session_id: str) -> bool:
-    """Whether ``session_id``, a chat of the profile this process runs a turn in, records no agent and no account
-    though it was made on the session authority. One with no row is unstamped too: nothing says whose it is."""
-
-    from persistence_assembly import open_persistence_reader
-
-    with open_persistence_reader(_profile_home()) as db:
-        row = owner_row(db, session_id)
-    return row is None or row.get(UNSTAMPED) is True
 
 
 def _named_account(params: dict[str, Any]) -> str | None:

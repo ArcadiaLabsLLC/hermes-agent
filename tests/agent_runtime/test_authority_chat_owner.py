@@ -24,7 +24,7 @@ def seat(persona_turns):  # noqa: F811
 
 @pytest.mark.timeout(120)  # a real gateway start and two turns
 def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_turns, seat):  # noqa: F811
-    from agent_runtime.chats import chat_owner_refusal, readable_profile_chats, unstamped_chat
+    from agent_runtime.chats import chat_in, chat_owner_refusal, readable_profile_chats
     from persistence_assembly import open_persistence_reader
 
     authority, _model, _persona = persona_turns
@@ -72,10 +72,8 @@ def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_tur
         assert chat_owner_refusal(mine, MINE, session_db=db) is None
         assert chat_owner_refusal(mine, OTHER, session_db=db)["error_kind"] == "conversation_owner_changed"
     assert readable_profile_chats(authority.home, [mine], client_scope=OTHER) == frozenset()
-    from agent_runtime.install_roots import process_home_scope
-
-    with process_home_scope(authority.home):
-        assert (unstamped_chat(mine), unstamped_chat(unstamped)) == (False, True)
+    with open_persistence_reader(authority.home) as db:
+        assert [chat_in(db, chat).unstamped for chat in (mine, unowned, terminal, unstamped)] == [False, False, False, True]
 
 
 @pytest.mark.timeout(180)
