@@ -1,9 +1,7 @@
 """A finished background call or MCP job of a chat on the session owner, told to that chat.
 
-The owner admits a notice only under an identity it can check for a repeat, and knows one for its own event types
-alone: the fork's events, left on the completion queue, were refused five times and dropped, so the agent never
-heard the result it was promised. Here such an event is handed to the owner as what it is to the chat, a background
-process that finished: the agent carries on from it whether or not anybody watches, and a busy chat takes several
+It is handed to the owner as what it is to the chat, a background process that finished: a result the person never
+muted, admitted once by its id. The agent carries on from it whether or not anybody watches, and a busy chat takes several
 as one turn. A refusal that may pass (the gateway is stopping, its queue is full) is tried again.
 """
 

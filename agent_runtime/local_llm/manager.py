@@ -459,6 +459,7 @@ class LocalLlamaManager:
             # Another llama.cpp server holds the machine's managed endpoint; never route a turn to it.
             raise LocalLlamaError("model_not_ready", "Another llama.cpp server holds the managed endpoint", code=4090)
         return {"provider": resolved["provider"], "model": model_alias(model_id),
+                "display_name": self._model(model_id)["display_name"],
                 "api_mode": resolved.get("api_mode") or "chat_completions", "base_url": resolved["base_url"],
                 "api_key": resolved["api_key"], "local_parameters": parameters}
 

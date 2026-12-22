@@ -104,7 +104,8 @@ def archived_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any
                    if not (entry.session.hidden or entry.session.auto_archived)]
     # MUTATION: page before this filter and a page is short of the rows another account hides.
     readable = readable_profile_chats(home, [entry.session.session_id for entry in entries], client_scope=scope)
-    rows = [{"session_id": entry.session.session_id, "title": entry.session.title or "",
+    # MUTATION: name ``session.session_id`` and test_authority_compressed_chat's archived chat is unknown to the list.
+    rows = [{"session_id": entry.lineage_root_id or entry.session.session_id, "title": entry.session.title or "",
              "preview": entry.preview or None, "message_count": entry.session.message_count,
              "started_at": entry.session.started_at, "last_active_at": entry.last_active}
             for entry in entries if entry.session.session_id in readable]

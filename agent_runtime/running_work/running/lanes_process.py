@@ -323,6 +323,8 @@ class McpJobLane(LanePass):
     def durable_row(self, entry: Any) -> dict[str, Any] | None:
         if not isinstance(entry, dict):
             return None
+        if entry.get("job_kind") == "qa_build":
+            return None  # its writer announces it as a ``build`` row
         server = bounded_operator_text(entry.get("server"), limit=120)
         job_id = bounded_operator_text(entry.get("job_id"), limit=160)
         status = MCP_JOB_STATUS_BY_ROW.get(str(entry.get("status") or ""))

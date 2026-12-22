@@ -7,8 +7,6 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``mcp_job_wake.py``: an MCP server's finished job wakes the turn that started it, and the one wake writer
   (``WakeRowStore``: rows, checkpoint, queue step, settle) both kinds of wake share.
 - ``owner_wake.py``: the finish of one in a chat on the session owner, told to that chat.
-- ``fork_completion_events.py``: the fork's wake events on upstream's completion queue, formatted and settled in
-  one table.
 
 The surface is served lazily (PEP 562, ``lazy_door``): upstream's ``tools`` modules import this door while the
 modules here import upstream's, so the door loads nothing until a name is read. A name equal to a module's last
@@ -23,13 +21,11 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 _LAZY_EXPORTS: dict[str, str] = {
     "cancel": "agent_runtime.long_tool_calls.long_tool_calls",
     "chat_key_of_handle": "agent_runtime.long_tool_calls.long_tool_calls",
-    "format_fork_completion_event": "agent_runtime.long_tool_calls.fork_completion_events",
-    "is_fork_completion_event": "agent_runtime.long_tool_calls.fork_completion_events",
     "long_tool_calls": "agent_runtime.long_tool_calls.long_tool_calls",
     "mcp_job_wake": "agent_runtime.long_tool_calls.mcp_job_wake",
     "promotable_handle": "agent_runtime.long_tool_calls.long_tool_calls",
     "request_promotion": "agent_runtime.long_tool_calls.long_tool_calls",
-    "settle_fork_completion_event": "agent_runtime.long_tool_calls.fork_completion_events",
+    "settle_fork_completion_event": "agent_runtime.long_tool_calls.long_tool_calls",
     "sweep_orphaned_rows": "agent_runtime.long_tool_calls.long_tool_calls",
 }
 

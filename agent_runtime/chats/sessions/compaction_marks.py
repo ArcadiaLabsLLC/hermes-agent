@@ -1,0 +1,58 @@
+"""After a compression, what each rewritten row shows a person.
+
+Upstream's compressor writes for the model: a summary as a row of its own, a summary around a real reply, a running
+request repeated in a frame. Its own screens take that text off as they draw; whoever reads the rows themselves
+(``session.resume``'s ``messages``) needs it said in ``display_metadata``: ``model_only`` for a row with nothing of the
+person's or the agent's in it (a tool result cut short too: the whole one is shown), ``display_text`` for the real words
+of one that has some. What a row's earlier copy
+recorded and the rewrite dropped (``submission_id``, which joins a turn to its facts) comes back with it.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all
+
+__layer__ = "stores"
+__all__ = ["mark_compacted_rows"]
+
+
+def mark_compacted_rows(db: Any, session_id: str) -> None:
+    """Mark *session_id*'s rows, the part of a chat a compression has just written or an old chat's; again changes nothing."""
+
+    from persistence.conversation.messages import RowVisibility, TranscriptRead, TranscriptView
+    from session_rules.turns import MODEL_ONLY_DISPLAY_METADATA_KEY, flatten_message_text, project_compaction_message_for_display
+
+    chat = [*db.lineage.lineage(session_id)] or [session_id]
+    parts = ",".join("?" * len(chat))
+    recorded: dict[str, dict[str, Any]] = {}  # message uid -> what its first copy recorded
+    for uid, metadata in session_db_read_all(
+            db, f"SELECT message_uid, display_metadata FROM messages WHERE session_id IN ({parts}) "
+                "AND message_uid IS NOT NULL AND _compressed_summary=0 AND json_valid(display_metadata) ORDER BY id", chat):
+        recorded.setdefault(uid, json.loads(metadata))
+    # A tool result cut short for the model, whose whole one stands earlier in the chat.
+    cut = {row_id for (row_id,) in session_db_read_all(
+        db, f"WITH whole AS MATERIALIZED (SELECT message_uid, id, content FROM messages WHERE session_id IN ({parts}) "
+            "AND role='tool' AND message_uid IS NOT NULL AND (active=1 OR compacted=1)) "
+            "SELECT m.id FROM messages m JOIN whole w ON w.message_uid=m.message_uid AND w.id<m.id "
+            "WHERE m.session_id=? AND m.role='tool' AND w.content<>m.content", [*chat, session_id])}
+    marks = []
+    for row in db.messages.read_transcript(session_id, TranscriptRead(view=TranscriptView.ALL)):
+        if row.role not in ("user", "assistant", "tool") or row.visibility is RowVisibility.REWOUND:
+            continue
+        held, mark = row.display_metadata or {}, {}
+        for uid in (row.message_uid, *json.loads(row.absorbed_message_uids or "[]")):  # a summary took the request in
+            mark = mark or {key: value for key, value in recorded.get(uid, {}).items() if key not in held}
+        shown = None if row.id in cut else project_compaction_message_for_display(row.as_wire_row())
+        # MUTATION: mark neither and test_authority_compressed_chat reads the summary in the chat.
+        if shown is None:
+            mark[MODEL_ONLY_DISPLAY_METADATA_KEY] = True
+        elif shown.get("content") != row.content and not row.display_kind:  # a report row's display_text is its own line
+            mark["display_text"] = flatten_message_text(shown.get("content"))
+        if any(held.get(key) != value for key, value in mark.items()):
+            marks.append((json.dumps(mark), row.id))
+    if marks:
+        session_db_execute_write(db, lambda conn: conn.executemany(
+            "UPDATE messages SET display_metadata=json_patch(COALESCE(display_metadata,'{}'),?) WHERE id=?", marks))

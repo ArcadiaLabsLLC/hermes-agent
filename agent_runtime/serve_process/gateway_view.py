@@ -186,6 +186,12 @@ def _message(row: Any) -> dict[str, Any] | None:
     if not isinstance(row, Mapping):
         return None
     shown, metadata = _only(row, _ROW), row.get("display_metadata")
+    if isinstance(metadata, Mapping):
+        # MUTATION: skip this and test_authority_compressed_chat's device reads the summary.
+        if metadata.get("model_only"):
+            return None
+        if metadata.get("display_text") and not row.get("display_kind"):
+            shown["content"] = metadata["display_text"]
     if row.get("role") == "user":
         shown = _said(shown)
         if isinstance(metadata, Mapping):

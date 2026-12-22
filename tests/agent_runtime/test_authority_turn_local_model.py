@@ -104,6 +104,9 @@ def test_a_turn_on_a_saved_local_model(local, tmp_path, caplog):
         kept = caplog.text + "".join(path.read_bytes().decode("utf-8", "replace")
                                      for path in authority.home.glob("state.db*"))
         assert KEY not in kept and "all done" in kept
+        facts = [event["payload"] for event in turn.events if event.get("type") == "plugin.eternia-harness.turn.facts"]
+        assert [(line["model"], line["provider"]) for line in facts] == [
+            (manager.config["presets"][0]["display_name"], "llamacpp")]
         assert '"gateway_runtime"' not in kept  # the chat goes on naming its saved model, not this load's address
 
 

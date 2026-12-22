@@ -46,8 +46,13 @@ def _requeue_dead_turn_steers() -> None:
 
 def _sweep_lost_long_calls() -> list[str]:
     """A long tool call promoted to the background whose writer is gone is re-owned as ``lost`` and
-    its session woken (RT-LONG-CALL-WAKE-LOST-ON-RESTART)."""
+    its session woken (RT-LONG-CALL-WAKE-LOST-ON-RESTART). The session owner does it at its own start for the chats it
+    runs: a wake queued here would never reach them."""
 
+    from agent_runtime.install_roots import session_owner_chats
+
+    if session_owner_chats():
+        return []
     from agent_runtime.long_tool_calls import sweep_orphaned_rows
     from agent_runtime.running_work import background_work_homes
 

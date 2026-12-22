@@ -622,6 +622,17 @@ def background_call_rpc(params, *, session_id=None, **_context):
     return _background(params, session_id)
 
 
+def mark_compaction(session_id="", **_hook):
+    """``post_compaction``: the summary the compressor wrote for the model is marked before anyone reads it."""
+    from hermes_constants import get_hermes_home
+    from persistence_assembly import open_persistence, profile_scope
+
+    from agent_runtime.plugin_doors.harness import mark_compacted_rows
+
+    with open_persistence(profile_scope(home=get_hermes_home())) as db:
+        mark_compacted_rows(db, session_id)
+
+
 def forget_turn_facts(**kwargs):
     """``on_session_delete``: a deleted chat's turn facts go with it."""
     from agent_runtime.plugin_doors.harness import forget_turn_facts as _forget
@@ -692,6 +703,7 @@ def register(ctx) -> None:
     ctx.register_hook("post_llm_call", after_llm_call)
     ctx.register_hook("post_tool_call", after_tool_call)
     ctx.register_hook("on_session_delete", forget_turn_facts)
+    ctx.register_hook("post_compaction", mark_compaction)
     ctx.register_rpc("turn_facts", turn_facts_rpc)
     ctx.register_rpc("running.turns", running_turns_rpc)
     ctx.register_rpc("running.stop_call", stop_call_rpc)
@@ -706,10 +718,8 @@ def register(ctx) -> None:
     from agent_runtime.plugin_doors.harness import install_stream_observers
 
     install_stream_observers(ctx.register_hook, hear_stream_delta)
-    ctx.register_hook("transform_tool_result", skill_view_result)
-    ctx.register_hook("transform_tool_result", terminal_block_result)
-    ctx.register_hook("transform_tool_result", terminal_timeout_result)
-    ctx.register_hook("transform_tool_result", generated_tree_result)
+    for transform in (skill_view_result, terminal_block_result, terminal_timeout_result, generated_tree_result):
+        ctx.register_hook("transform_tool_result", transform)
     # Joins the built-in `skills` toolset by registry membership: a platform bundle reaches it through
     # `skills` (hermes_cli.tools_config._get_platform_tools maps a bundle onto its member toolsets), and
     # stays in the direct tool list through the never-defer set in agent_runtime/chat_tools/never_defer.py.

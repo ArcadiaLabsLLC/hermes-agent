@@ -2815,9 +2815,6 @@ def _format_gateway_process_notification(evt: dict) -> str | None:
     if evt_type in ("async_delegation", "heartbeat"):
         from agent.completion_notices.rendering import format_process_notification
         return format_process_notification(evt)
-    from agent_runtime.long_tool_calls import format_fork_completion_event  # fork: one table, no per-type hunk
-    if (fork_text := format_fork_completion_event(evt)) is not None:
-        return fork_text
 
     return None
 
@@ -2828,7 +2825,6 @@ def _drain_gateway_watch_events(completion_queue) -> list[dict]:
     from agent.completion_notices.awaiting import release, take_ready
     from gateway.session_finite import held_for_finite_turn
     from terminal_backends.hosted_scope import event_visible
-    from agent_runtime.long_tool_calls import is_fork_completion_event  # fork: agent_runtime/long_tool_calls/fork_completion_events.py
     watch_events: list[dict] = []
     ready = take_ready(completion_queue, 0)
     try:
@@ -2836,8 +2832,6 @@ def _drain_gateway_watch_events(completion_queue) -> list[dict]:
             evt_type = evt.get("type", "completion")
             if not event_visible(evt) or evt_type == "async_delegation" or held_for_finite_turn(str(evt.get("session_id") or "")):
                 completion_queue.put(evt)  # its own scope / watcher / one-shot turn delivers it; other completions: the watcher task
-            elif is_fork_completion_event(evt_type):  # noqa: SIM114 -- fork: no per-process watcher owns a fork event type
-                watch_events.append(evt)
             elif evt_type in {"watch_match", "watch_disabled", "watch_overflow_tripped", "watch_overflow_released",
                               "heartbeat"}:
                 watch_events.append(evt)

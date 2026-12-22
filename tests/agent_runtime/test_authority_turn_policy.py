@@ -51,7 +51,8 @@ class _Model:
                                                 "function": {"name": step["tool"], "arguments": json.dumps(step["args"])}}]
                         finish = "tool_calls"
                 asked = step.get("prompt_tokens", 10)
-                usage = {"prompt_tokens": asked, "completion_tokens": 4, "total_tokens": asked + 4}
+                usage = {"prompt_tokens": asked, "completion_tokens": 4, "total_tokens": asked + 4,
+                         "completion_tokens_details": {"reasoning_tokens": step.get("thought", 0)}}
                 if not body.get("stream"):  # upstream's closing call, when a turn runs out of iterations
                     return self._send("application/json", json.dumps({"id": "c", "model": "m", "usage": usage, "choices": [
                         {"index": 0, "message": reply, "finish_reason": finish}]}).encode())
@@ -227,7 +228,9 @@ def persona_turns(tmp_path, monkeypatch, request):
     create_profile("neko", no_alias=True, no_skills=True)
     home = get_profile_dir("neko")
     (home / "config.yaml").write_text(
-        _signed_in(model) + "agent:\n  reasoning_effort: high\n" + getattr(request, "param", ""), encoding="utf-8")
+        # No review of upstream's own (every ten messages or tool rounds): it would take an answer scripted for a turn.
+        _signed_in(model) + "agent:\n  reasoning_effort: high\nmemory:\n  nudge_interval: 0\nskills:\n"
+        "  creation_nudge_interval: 0\n" + getattr(request, "param", ""), encoding="utf-8")
     persona = AgentPersona(id="neko", display_name="Neko", role="agent", hermes_profile="neko")
     AgentStore().save(persona)
     authority = _Authority(home)

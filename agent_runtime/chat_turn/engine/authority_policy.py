@@ -28,6 +28,9 @@ logger = logging.getLogger(__name__)
 
 #: A submission named for a lent run (Work row, schedule, run, Lens Episode): its sender wrote a run record first.
 _LENT_RUN_PREFIXES = ("work:", "sched:", "run:", "lens:", "msg:")
+_NO_MODEL = ("No model is chosen for this chat, so nothing was sent. Choose a model for the chat or its agent, "
+             "then send the message again.")
+_MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
 
 
 @contextmanager
@@ -50,6 +53,12 @@ def authority_turn(turn_runner):
     except LendUnread as exc:
         seen["notice"] = exc.notice  # the reply's own text names no reason
         raise
+    # MUTATION: drop this and test_an_agent_with_no_model_says_so's turn fails with no notice.
+    except RuntimeError as exc:
+        if getattr(exc, "reason", None) != "model_unset":  # ``ChatModelUnsetError``: no tier names one, nothing composed
+            raise
+        seen["notice"] = _MODEL_UNSET
+        raise ProfileRunnerError(_MODEL_UNSET["text"]) from exc
     finally:  # a refused turn's line too, before message.complete; it never raises: the turn's outcome stands
         if not seen.get("plain"):
             record_turn_facts(ctx, seen.get("turn"), seen.get("notice"))
@@ -281,6 +290,7 @@ def _local_model(turn_runner, request, seen):
             with _swapped(ctx, "user_config", local_llama_turn_config(copy.deepcopy(ctx.user_config or {}), runtime)):
                 agent, reused = resolve_agent(route, *args)
             turn_runner._runner._apply_fallback_chain_to_agent(agent, None)
+            agent._saved_local_model = (runtime["model"], runtime.get("display_name"), request.provider)
             return agent, reused
 
         def without_the_route(history):
@@ -425,10 +435,8 @@ def _policy_agent(turn, blocked, seen, **kwargs):
     from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
 
     if not kwargs.get("model"):  # a chat frozen with no model: never an empty id to the provider
-        text = ("No model is chosen for this chat, so nothing was sent. Choose a model for the chat or its agent, "
-                "then send the message again.")
-        seen["notice"] = {"code": "model_unset", "title": text, "text": text}
-        raise ProfileRunnerError(text)
+        seen["notice"] = _MODEL_UNSET
+        raise ProfileRunnerError(_MODEL_UNSET["text"])
     request = turn.request
     kwargs.update(skip_context_files=request.skip_context_files, skip_memory=request.skip_memory,
                   load_soul_identity=False, blocked_tool_names=blocked, max_iterations=request.max_iterations,
@@ -467,6 +475,7 @@ def _heard(turn, agent):
 def _door(turn, agent):
     """This turn's ``agent.run_conversation``: the policy's converse around the gateway's own call, then the
     post-run budgets."""
+    from agent_runtime.chat_turn.engine.authority_turn_facts import answered_with
     from agent_runtime.chat_turn.engine.operator_turn_actor import bind_turn_rules
     from agent_runtime.chat_turn.engine.operator_turn_agent import bind_chat_root
     from agent_runtime.chat_turn.engine.operator_turn_conversation import converse_under_wall, converse_unbounded
@@ -509,6 +518,7 @@ def _door(turn, agent):
             callbacks = _heard(turn, agent)
             wall, cleanup = positive_float(request.max_wall_seconds), _notify_agent_ready(request, agent)
             raw = (converse_unbounded(turn, cleanup) if wall is None else converse_under_wall(turn, wall, cleanup))[0]
+            turn.answered = answered_with(agent, raw)
             if added and raw.get("api_calls") and not agent._turn_added_text_sent:
                 raise LendUnread("What was added to this message did not reach the model.")
             result = _normalize_result(raw, agent=agent)

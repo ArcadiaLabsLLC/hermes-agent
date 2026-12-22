@@ -16,7 +16,6 @@ import pytest
 
 from agent_runtime.vocabulary import ProcessIdentity
 from agent_runtime.chat_turn import live_turns
-from agent_runtime.long_tool_calls import fork_completion_events
 from tools import context as _interrupt
 from agent_runtime.long_tool_calls import long_tool_calls
 from terminal_backends import process_registry as _pr_mod
@@ -112,14 +111,14 @@ def test_past_the_threshold_the_call_is_promoted_and_its_finish_wakes_the_sessio
     assert [(r["handle"], r["status"], r["tool_call_id"]) for r in rows] == [(handle, "running", CALL)]
 
     evt = _wait_event(queue_registry)
-    assert evt["type"] == long_tool_calls.EVENT_TYPE and evt["handle"] == handle
+    assert evt["fork_wake"] == long_tool_calls.EVENT_TYPE and evt["handle"] == handle
     assert evt["session_key"] == SESSION_KEY and evt["outcome"] == "ready"
-    text = fork_completion_events.format_fork_completion_event(evt)
-    assert text.startswith("[IMPORTANT: Background tool call slow") and '"answer": 9' in text
+    text = evt["message"]
+    assert text.startswith("Background tool call slow") and '"answer": 9' in text
     rows = json.loads((tmp_path / "bg" / long_tool_calls.CHECKPOINT_FILENAME).read_text(encoding="utf-8"))
     assert rows[0]["status"] == "ready"
 
-    assert fork_completion_events.settle_fork_completion_event(evt) is True
+    assert long_tool_calls.settle_fork_completion_event(evt) is True
     assert json.loads((tmp_path / "bg" / long_tool_calls.CHECKPOINT_FILENAME).read_text(encoding="utf-8")) == []
 
 
@@ -247,14 +246,14 @@ def test_a_running_row_of_a_dead_writer_becomes_lost_and_wakes_its_session(queue
     assert (row["status"], row["pid"], row["host_start_time"]) == ("lost", pid, start)
     assert row["elapsed_ms"] >= 89_000 and row["finished_at"] is not None
     evt = _wait_event(queue_registry, timeout=1)
-    assert evt["type"] == long_tool_calls.EVENT_TYPE and evt["outcome"] == "lost"
+    assert evt["fork_wake"] == long_tool_calls.EVENT_TYPE and evt["outcome"] == "lost"
     assert evt["session_id"] == "tool_call:bg:orphan1"
     assert (evt["session_key"], evt["task_id"], evt["owner_task_id"], evt["parent_session_id"]) == (
         SESSION_KEY, "task-7", "owner-7", "parent-7")
-    assert "(lost)" in fork_completion_events.format_fork_completion_event(evt)
+    assert "(lost)" in evt["message"]
     assert queue_registry.completion_queue.empty()
 
-    assert fork_completion_events.settle_fork_completion_event(evt) is True
+    assert long_tool_calls.settle_fork_completion_event(evt) is True
     assert _stored(home) == []
 
 

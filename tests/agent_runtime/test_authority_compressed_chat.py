@@ -1,0 +1,162 @@
+"""A chat the session authority compressed is still the same chat to whoever reads it: its words without the text the
+compressor wrote for the model, its title, its turns' facts and its one id (real authority turns)."""
+
+from __future__ import annotations
+
+import json
+import os
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pytest
+
+from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 - an agent's older chats in the chat head
+from tests.agent_runtime.test_authority_chat_owner import ARCHIVED, MINE, STAMP, seat  # noqa: F401
+from tests.agent_runtime.test_authority_chat_verbs import _call
+from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
+
+FACTS = "plugin.eternia-harness.turn_facts"
+#: Openings of what the compressor writes for the model.
+MODEL_TEXT = ("CONTEXT COMPACTION", "PRIOR CONTEXT", "demoted at compaction", "Duplicate tool output")
+
+
+def _ask(authority, method, **params):
+    async def call():
+        rpc, _ = await authority.client()
+        if method == "session.mutate":
+            opened = await rpc("session.resume", session_id=params["session_id"])
+            params.update(request_id=uuid.uuid4().hex, expected_revision=opened["revision"])
+            if params["operation"] in ("branch", "compress"):
+                params["expected_generation"] = opened["execution_generation"]
+        return await rpc(method, **params)
+
+    return authority.run(call())
+
+
+def _shown(rows):
+    """What Eternia draws: no ``model_only`` row, ``display_text`` in place of the stored text."""
+    marks = [(row, row.get("display_metadata") or {}) for row in rows]
+    return [(row["role"], mark.get("display_text") or row["content"], mark.get("submission_id"))
+            for row, mark in marks if not mark.get("model_only")]
+
+
+@pytest.mark.timeout(280)  # a real gateway start and nineteen turns
+def test_a_chat_compressed_twice_reads_whole_under_one_id(persona_turns, seat, monkeypatch):  # noqa: F811
+    from agent_runtime.install_roots import ensure_install_identity, roots
+    from agent_runtime.serve_process.gateway_view import device_result
+    from agent_runtime.shared_chats.workspace_chat_export import pending_lines
+    from persistence_assembly import open_persistence_reader
+
+    authority, model, _persona = persona_turns
+    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
+    install = ensure_install_identity(roots.store_root()).install_id
+    chat = _ask(authority, "session.create", request_id=uuid.uuid4().hex, source="gui", title="Release notes",
+                follow_profile_config=True)["session_id"]
+    _ask(authority, STAMP, session_id=chat, persona_instance_id=seat, client_scope=MINE)
+    said = []
+
+    def talk(turns, *, full):
+        for left in reversed(range(turns)):
+            number = len(said) // 2
+            model.script = [{"text": f"answer {number}"}]
+            if full and not left:  # a tool call that leaves the model full: compressed inside the turn
+                model.script.insert(0, {"tool": "terminal", "args": {"command": "true"}, "prompt_tokens": 120000})
+            text = f"question {number} " + "word " * 4000
+            assert authority.turn(text, session_id=chat, submission_id=f"c{number}").outcome == "completed"
+            said.extend([("user", text.strip(), f"c{number}"), ("assistant", f"answer {number}", None)])
+
+    def reads_whole(rows):
+        shown = [(role, text.strip(), sent) for role, text, sent in _shown(rows) if role != "tool" and text]
+        assert shown == said
+        assert not any(mark in json.dumps(_shown(rows)) for mark in MODEL_TEXT)
+
+    def listed():
+        answer = _call("runtime.operator.conversation.list", client_scope=MINE, install_id=install,
+                       query="n")
+        assert "result" in answer, answer
+        (row,) = answer["result"]["conversations"]
+        assert row["session_id"] == chat
+        return row["title"], row["message_count"], row["updated_at"]
+
+    talk(8, full=True)
+    assert listed()[:2] == ("Release notes", 18)
+    _ask(authority, "session.mutate", session_id=chat, operation="rename", payload={"title": "New name"})
+    before = datetime.now(timezone.utc).isoformat()
+    talk(7, full=True)
+    with open_persistence_reader(authority.home) as db:
+        parts = db.lineage.lineage(chat)
+        assert len(parts) == 3, "the chat was not compressed twice"
+        lines, _ = pending_lines(db, chat, {})
+    assert not any(mark in json.dumps(lines) for mark in MODEL_TEXT)  # what a shared workspace is given
+    title, count, updated = listed()
+    assert (title, count) == ("New name", 34) and updated[:19] >= before[:19]  # said, and two tool calls with results
+    opened = _ask(authority, "session.resume", session_id=chat)
+    reads_whole(opened["messages"])
+    device = json.dumps(device_result("session.resume", opened)["messages"])
+    assert "answer 5" in device and not any(mark in device for mark in MODEL_TEXT)
+    assert any("CONTEXT COMPACTION" in json.dumps(body["messages"]) for body in model.requests)  # the model has it
+    facts = _ask(authority, FACTS, session_id=chat)["facts"]
+    assert [(line["submission_id"], line["session_id"]) for line in facts] == [(f"c{n}", chat) for n in range(15)]
+
+    branch = _ask(authority, "session.mutate", session_id=chat, operation="branch", payload={})["branched_session_id"]
+    branched = _shown(_ask(authority, "session.resume", session_id=branch)["messages"])
+    assert branched and not any(mark in json.dumps(branched) for mark in MODEL_TEXT)
+
+    talk(3, full=False)
+    _ask(authority, "session.mutate", session_id=chat, operation="compress", payload={})  # by hand, in place
+    reads_whole(_ask(authority, "session.resume", session_id=chat)["messages"])
+    _ask(authority, "session.mutate", session_id=chat, operation="archive", payload={"archived": True})
+    assert [(row["session_id"], row["title"]) for row in _ask(authority, ARCHIVED, client_scope=MINE)["sessions"]] == [
+        (chat, "New name")]
+
+
+@pytest.mark.timeout(180)  # a real gateway start and two turns
+def test_a_message_the_summary_took_in_and_the_results_it_cut_are_still_shown(persona_turns, seat):  # noqa: F811
+    authority, model, _persona = persona_turns
+    notes = authority.home / "notes.txt"
+    notes.write_text("\n".join(f"line {number} lorem ipsum dolor" for number in range(900)), encoding="utf-8")
+
+    chat, asked = None, ["read it all @image:/tmp/x.png", "read it all again"]
+    for text in asked:
+        model.script = [{"tool": "read_file", "args": {"path": str(notes), "offset": 1 + part * 100, "limit": 100},
+                         "prompt_tokens": 120000 if part == 8 else 10} for part in range(9)]
+        chat = authority.turn(text, session_id=chat, submission_id=text).session_id
+
+    shown = _shown(_ask(authority, "session.resume", session_id=chat)["messages"])
+    # MUTATION: leave absorbed_message_uids out and the first message has no submission id.
+    assert [(text, sent) for role, text, sent in shown if role == "user"] == [(text, text) for text in asked]
+    # MUTATION: leave ``cut`` empty and a tool's result is replaced by the note the model reads.
+    assert not any(mark in json.dumps(shown) for mark in MODEL_TEXT)
+
+
+@pytest.mark.timeout(120)  # a real gateway start
+def test_a_chat_compressed_before_the_switch_is_marked_when_it_moves(persona_turns, older):  # noqa: F811
+    from agent.context_compressor import _SUMMARY_END_MARKER, SUMMARY_PREFIX
+    from persistence.conversation.messages import NewMessage
+    from persistence_assembly import open_persistence, profile_scope
+
+    authority, _model, _persona = persona_turns
+    chat = older[1][0]
+    with open_persistence(profile_scope(home=Path(os.environ["HERMES_HOME"]))) as head:
+        head.messages.append(chat, NewMessage(role="user", content=f"{SUMMARY_PREFIX}\nthe past\n\n{_SUMMARY_END_MARKER}",
+                                              compressed_summary=True))
+        head.messages.append(chat, NewMessage(role="assistant", content="go on then"))
+    _ask(authority, "plugin.eternia-harness.chat_owner.adopt")
+
+    shown = _shown(_ask(authority, "session.resume", session_id=chat)["messages"])
+    # MUTATION: skip mark_compacted_rows in _settle_old_chat and the summary is a message of the person's.
+    assert [text for _role, text, _sent in shown] == ["remember the lighthouse", "I will", "go on then"]
+
+
+@pytest.mark.timeout(120)  # a real gateway start and a refused turn
+def test_an_agent_with_no_model_says_so(persona_turns):  # noqa: F811
+    authority, model, _persona = persona_turns
+    config = authority.home / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8").replace("  default: test-model\n", ""), encoding="utf-8")
+
+    refused = authority.turn("hello", submission_id="mine")
+
+    assert refused.outcome == "failed" and model.requests == []
+    assert [notice["code"] for line in _ask(authority, FACTS, session_id=refused.session_id)["facts"]
+            for notice in line["notices"]] == ["model_unset"]

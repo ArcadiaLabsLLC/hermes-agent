@@ -1,5 +1,5 @@
 """What a persona's turn on upstream's session authority leaves beside its history rows: one append-only line
-per turn in ``<profile_home>/turn_facts/<session_id>.jsonl``, written once when the policy door
+per turn in ``<profile_home>/turn_facts/<chat root>.jsonl``, written once when the policy door
 (:mod:`.authority_policy`) closes the turn, and sent live as ``plugin.eternia-harness.turn.facts`` on the
 session's own replayable stream, before the gateway publishes ``message.complete``.
 
@@ -10,10 +10,13 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
   what follows it) as far as the admission's proven principal may send one: a person's own computer or phone is
   ``user`` whatever it named the message, and anyone else's plain message is ``other``. A relayed agent request is
   ``agent``; a delivered agent result is ``delivery``, its ``ref`` the dispatch id. ``sender`` is the admission's
-  author, and for an ``other`` the id its principal proves.
+  author, and for an ``other`` the id its principal proves. A turn the gateway started itself (finished background
+  work, a goal round) is ``automatic``: it has no submission, and ``submission_id`` is its row's ``message_id``.
 - ``run_budget``: the run's budget accounting (:func:`.run_budget.safe_accounting_block`), its trip
   included; None when the turn ran under no budget.
 - ``checkpoint``: the wall checkpoint's summary when it engaged, else None.
+- ``model``, ``provider``, ``reasoning_effort``, ``reasoning_tokens``: what answered, and this turn's thinking tokens
+  (:func:`answered_with`); absent when no model answered.
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
 
 It is a fact log, not state: nothing reads it to decide what runs. The ``turn_facts`` RPC reads it back for a
@@ -29,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 __layer__ = "lanes"
-__all__ = ["forget_turn_facts", "own_message", "read_turn_facts", "record_turn_facts"]
+__all__ = ["answered_with", "forget_turn_facts", "own_message", "read_turn_facts", "record_turn_facts"]
 
 logger = logging.getLogger(__name__)
 
@@ -65,17 +68,25 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
 
     from agent_runtime.chat_turn.engine.run_budget import safe_accounting_block
 
-    session_id = str(ctx.session_id or "")
+    session_id = _chat_root(str(ctx.session_id or ""))
     ids = _submission_ids(ctx)
     path = _facts_path(session_id)
-    if path is None or not ids:
+    if path is None:
+        return None
+    if ids:
+        origin = _settled_origin(ctx, ids[0])
+    # MUTATION: write no line and test_each_kind_of_background_work's chat cannot say its wakes were automatic.
+    elif automatic := _automatic(session_id, str(ctx.inbound_message_id or "")):
+        ids, origin = [automatic], {"kind": "automatic", "ref": automatic}
+    else:
         return None
     checkpoint = getattr(turn, "wall_checkpoint", None)
     accounting = turn.ledger.accounting() if turn is not None else {"budgets": []}
     line = {
-        "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": _settled_origin(ctx, ids[0]),
+        "v": 1, "session_id": session_id, "submission_id": ids[0], "submission_ids": ids, "origin": origin,
         "run_budget": safe_accounting_block(accounting) if accounting["budgets"] else None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
+        **(getattr(turn, "answered", None) or {}),
         "notices": [*_take_notices(getattr(turn, "agent", None)), *([notice] if notice else [])],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -102,11 +113,34 @@ def _submission_ids(ctx: Any) -> list[str]:
     return [str(i) for i in (metadata.get("submission_ids") or [metadata.get("submission_id")]) if i]
 
 
+def answered_with(agent: Any, raw: dict[str, Any]) -> dict[str, Any]:
+    """What answered the turn whose upstream result is ``raw``: a fallback that took over, a saved local model by the
+    name the person gave it. ``reasoning_tokens`` sums this turn's calls (upstream's own field runs on over the chat)."""
+
+    if raw.get("failed") or not raw.get("api_calls"):
+        return {}
+    model, provider = raw.get("model"), raw.get("provider")
+    # MUTATION: skip this and test_a_turn_on_a_saved_local_model's line names the router's alias.
+    if (saved := getattr(agent, "_saved_local_model", None)) and model == saved[0]:
+        _, model, provider = saved
+    effort = getattr(agent, "reasoning_config", None) or {}
+    return {"model": model, "provider": provider,
+            "reasoning_effort": "none" if effort.get("enabled") is False else effort.get("effort"),
+            # MUTATION: read raw["reasoning_tokens"] and the second turn of test_a_turns_facts_name_what_answered adds up.
+            "reasoning_tokens": sum(row["reasoning_tokens"] for row in raw.get("usage_ledger") or ()) or None}
+
+
 def _take_notices(agent: Any) -> list[dict[str, str]]:
     kept = getattr(agent, _NOTICES_ATTR, None) or {}
     if kept:
         setattr(agent, _NOTICES_ATTR, {})
     return list(kept.values())
+
+
+def _automatic(session_id: str, message_id: str) -> str:
+    """``message_id``, which the turn's row carries too, when the gateway admitted the turn itself; else ``""``."""
+    rows = _with_admissions(lambda held: held.match(session_id=session_id, request_id=message_id)) or ()
+    return message_id if any(row.principal_id.startswith("automation:") for row in rows) else ""
 
 
 def _settled_origin(ctx: Any, submission_id: str) -> dict[str, Any]:
@@ -172,7 +206,7 @@ def read_turn_facts(session_id: str, submission_ids: Any = None) -> list[dict[st
     """The chat's lines in the order written, then one for each message that waits or runs (:func:`_unfinished`);
     only those naming one of ``submission_ids`` when given."""
 
-    session_id = str(session_id or "")
+    session_id = _chat_root(str(session_id or ""))
     path = _facts_path(session_id)
     if path is None:
         return []
@@ -202,6 +236,17 @@ def forget_turn_facts(session_id: str = "", deleted_ids: Any = None, reason: str
         path = _facts_path(str(sid or ""))
         if path is not None:
             path.unlink(missing_ok=True)
+
+
+def _chat_root(session_id: str) -> str:
+    """The chat's first part, whose id the lists and the stream name: a compression moves its turns to a new part."""
+
+    from hermes_constants import get_hermes_home
+    from persistence_assembly import open_persistence_reader
+
+    with open_persistence_reader(Path(get_hermes_home())) as db:
+        # MUTATION: answer ``session_id`` and test_authority_compressed_chat loses the turns after the compression.
+        return next(iter(db.lineage.lineage(session_id)), session_id)
 
 
 def _facts_path(session_id: str) -> Path | None:
