@@ -6,11 +6,11 @@ create`` took no account scope, so the chat a new copy or instance minted
 belonged to no account; Eternia's console read "saved conversation is not
 linked to this account". Both doors now take ``client_scope`` (validated as
 ``runtime.agent.create`` validates it), stamp it on the chat all three mints
-make, and echo it. A send under another account is refused.
+make, and echo it. A change to the chat under another account is refused.
 
 RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT (review w1118a.74): the instance verb no longer places or
 copies. A copy is ``runtime.agent.create``'s (its own scope tests live with it; this file keeps the copy's
-send refusal), and an ask to place or copy here is refused ``placing_door_moved`` naming the door, with nothing
+refusal), and an ask to place or copy here is refused ``placing_door_moved`` naming the door, with nothing
 written. Killing mutation (run 2026-11-21): drop the ``PLACING_DOORS`` refusal in
 ``chat_verbs.instance_create.create_persona_instance`` ->
 ``test_a_create_that_asks_to_place_or_copy_is_refused_naming_the_door`` red (both params: a result, and a new
@@ -19,11 +19,8 @@ instance written).
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
-
 import json
 from argparse import Namespace
-from contextlib import closing
 
 import pytest
 
@@ -31,7 +28,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import session_client_scope
 from tests.agent_runtime.test_serve_rpc_agent_create import (
     _instances,
-    qa_persona,
+    qa_persona,  # noqa: F401  (fixture)
 )
 
 OWNER = "a" * 64
@@ -65,16 +62,12 @@ def _make(**params) -> dict:
 
 
 def _owner_of(row: dict) -> str | None:
-    """The owner stamped on the chat, read from the instance's own chat head
-    (an independent copy keeps its chat in its own profile's head)."""
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import instance_session_db as _instance_session_db
+    """The owner stamped on the chat, read from the store that holds it
+    (an independent copy keeps its chat in its own profile's)."""
+    from agent_runtime.chats import open_chat
 
-    instance = PersonaInstanceStore().get(row["persona_instance_id"])
-    with closing(_instance_session_db(instance)) as db:
-        return session_client_scope(
-            session_record_row(db, row.get("session_id") or row["default_chat_session_id"])
-        )
+    with open_chat(row.get("session_id") or row["default_chat_session_id"]) as (chat, _db):
+        return session_client_scope(chat.row)
 
 
 def _personas() -> set[str]:
@@ -94,14 +87,14 @@ def test_a_scoped_copy_opens_for_its_maker_and_refuses_another_account(qa_person
     session = row["default_chat_session_id"]
     assert _owner_of(row) == OWNER
 
-    effects: list = []
-    context = serve_rpc.RpcContext(spawn_chat_turn=lambda *a: effects.append(a))
-    target = dict(persona_id=row["persona_id"], persona_instance_id=row["persona_instance_id"],
-                  session_id=session, turn_request_id="t-other", message="Hello", client_scope=OTHER)
-    refused = serve_rpc.handle_request(
-        dict(jsonrpc="2.0", id="send", method="runtime.chat.message", params=target), context)
+    def told(account, text):
+        return serve_rpc.handle_request(dict(
+            jsonrpc="2.0", id="rule", method="runtime.persona.chat.rule.set",
+            params=dict(session_id=session, text=text, expected_revision=0, client_scope=account)))
+
+    refused = told(OTHER, "Theirs now")
     assert refused["error"]["data"]["reason"] == "conversation_owner_changed", refused
-    assert effects == []
+    assert "result" in told(OWNER, "Answer in French.")  # at the revision the refused write left alone
 
 
 @pytest.mark.parametrize(("key", "door"), [("add_instance", "runtime.agent.place"),

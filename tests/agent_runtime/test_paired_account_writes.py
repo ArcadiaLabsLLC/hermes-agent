@@ -13,12 +13,12 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.chats import default_persona_session_db
 from agent_runtime.realm_membership import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, COMPUTER_GRANT_ACCOUNT, RpcCaller
 from persistence.conversation.sessions import NewSession
+from tests.agent_runtime.chat_seed import chat_store
 from tests.agent_runtime.test_read_accounts import (  # noqa: F401 - the fixtures
     MEMBER, STRANGER, TEAM, _context, call, dev_persona, qa_persona, result, world)
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE
@@ -181,7 +181,7 @@ def account(world, monkeypatch):  # noqa: F811
 
 def _saved(chat):
     """The chat's row, which names no account: any account's to use."""
-    with closing(default_persona_session_db()) as db:
+    with closing(chat_store()) as db:
         db.sessions.create(NewSession(session_id=chat, source="mission_chat"))
 
 

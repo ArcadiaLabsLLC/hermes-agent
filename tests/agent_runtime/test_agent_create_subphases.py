@@ -51,7 +51,6 @@ import logging
 
 import pytest
 
-from agent_runtime.chat_turn import persona_prewarm
 from agent_runtime.agents import agent_create_phases
 from agent_runtime.agents import NO_PHASES, PHASE_ORDER, CreateSubphases
 from tests.agent_runtime.office_seed import seed_workspace_record
@@ -99,8 +98,7 @@ def persona_factory():
 def evict_one_check_fn():
     """Evict ONE ``check_fn`` TTL entry, by key, and restore nothing.
 
-    The same fixture ``test_persona_prewarm`` uses and for the same reason:
-    never ``invalidate_check_fn_cache()``, which drops the cache the whole
+    Never ``invalidate_check_fn_cache()``, which drops the cache the whole
     process shares and hands every later test in the run a cold re-probe of
     docker, playwright and sockets. ``check_todo_requirements``'s body is
     ``return True``, so holing it costs the suite nothing while still forcing a
@@ -304,11 +302,6 @@ def test_a_mint_bills_no_probe_rounds(seeded_workspace, persona_factory, evict_o
     overall. The eviction is still what stops it
     being run-order dependent — without it the entry is warm from whatever ran
     earlier and this would pass on the old code too.
-
-    What the warm is still worth
-    is an open row for the 3a stage's owner — see
-    ``archive/serve-small-batch-field-notes-2026-09-02.md`` §2; the per-persona
-    readiness memo it fills is still pinned in ``test_persona_prewarm.py``.
     """
 
     persona_factory("subphase_cold")

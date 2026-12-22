@@ -12,26 +12,22 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.install_roots import ensure_install_identity
-from agent_runtime.chat_turn import transition_mission_chat_turn
-from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import resolve_conversation_chat_scope
-from agent_runtime.chats import default_persona_session_db, persona_session_db_for
-from agent_runtime.chats.sessions.persona_chat_session import persist_chat_model_override
+from agent_runtime.chats import chat_store_home
 from agent_runtime.agents import AgentStore
 from hermes_cli import profiles
 from hermes_constants import get_hermes_home
-from tests.agent_runtime.test_serve_rpc_open_chat import _call
 from tests.agent_runtime.placed_agent import PERSONA, WORKSPACE, qa_persona, placed_agent, chat_head, OWNER, OTHER  # noqa: F401  (fixtures)
+from tests.agent_runtime.chat_seed import chat_store
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
+from tests.agent_runtime.test_instance_history import create
 from tests.agent_runtime.test_skill_inspection import put_skill
 
 
 def target(instance, persona=PERSONA):
-    session = _call(dict(persona_id=persona, persona_instance_id=instance,
-        new_session=True, idempotency_key=f"inspect-{instance}", client_scope=OWNER))["result"]
     return dict(install_id=ensure_install_identity(roots.store_root()).install_id,
                 workspace_id=WORKSPACE, persona_id=persona, persona_instance_id=instance,
-                session_id=session["session_id"], client_scope=OWNER)
+                session_id=create({"persona_instance_id": instance}, "inspect", persona=persona), client_scope=OWNER)
 
 
 def inspect(operation, params, caller=None):
@@ -53,9 +49,9 @@ def test_settings_read_the_existing_override_without_mutation_or_cross_owner_acc
     initial = inspect("settings", params)
     assert "result" in initial, initial
     assert initial["result"]["model"]["effective_model"] == "instance-model"
-    with closing(default_persona_session_db()) as db:
-        persist_chat_model_override(session_db=db, session_id=params["session_id"],
-            override={"provider": "anthropic", "model": "chat-model", "source": "session"})
+    with closing(chat_store()) as db:
+        db.sessions.patch_model_config(params["session_id"], {"mission_control_chat_model_override": {
+            "provider": "anthropic", "model": "chat-model", "source": "session"}})
         before = session_record_row(db, params["session_id"])
     result = inspect("settings", params)["result"]
     assert result["client_scope"] == OWNER
@@ -71,12 +67,13 @@ def test_settings_read_the_existing_override_without_mutation_or_cross_owner_acc
         refused = inspect(operation, {**params, **extra, "install_id": "other"})
         assert refused["error"]["data"]["reason"] == "installation_changed"
         assert "error" in inspect(operation, {**params, **extra}, UNKNOWN_CALLER)
-    with closing(default_persona_session_db()) as db:
+    with closing(chat_store()) as db:
         assert session_record_row(db, params["session_id"]) == before
     assert instances.get(instance.id) == expected_instance
 
 
-def test_skills_use_the_named_profile_and_durable_session_evidence(placed_agent, tmp_path, monkeypatch):
+def test_skills_use_the_named_profile_and_durable_session_evidence(
+        placed_agent, recorded_owner, tmp_path, monkeypatch):  # noqa: F811
     from agent.skill_utils import PROJECT_SKILLS_SUBDIRS
 
     monkeypatch.setattr("pathlib.Path.home", lambda: tmp_path)
@@ -120,7 +117,7 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(placed_agent,
     (profiles.get_profile_dir("alpha") / "config.yaml").write_text(json.dumps({"skills": {
         "trusted_project_dirs": [str(workspace)]}}), encoding="utf-8")
     # A created agent's chat lives in its own profile's head (chat-head plan §7.2 decision 8 (a)).
-    with closing(persona_session_db_for(resolve_conversation_chat_scope(session_id=params["session_id"]))) as db:
+    with closing(chat_store(chat_store_home(params["session_id"]))) as db:
         session_store(db).sessions.update_cwd(params["session_id"], str(workspace))
         db.messages.append(params['session_id'], NewMessage.from_live(dict(tool_calls=[{'id': 'load-one', 'type': 'function', 'function': {'name': 'skill_view', 'arguments': json.dumps({'name': 'alpha'})}}], role='assistant', content='')))
         db.messages.append(
@@ -147,10 +144,8 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(placed_agent,
     assert history["loaded"] == [{"id": "alpha", "count": 1}, {"id": "composer-review", "count": 1}]
     assert history["historyComplete"] and history["preloadHistoryIncluded"]
     assert inspect("skills", {**targets[1], "operation": "history"})["result"]["loaded"] == []
-    transition_mission_chat_turn(session_id=params["session_id"], client_message_id="in-progress",
-        turn_id="in-progress", write_ahead=True, elements=[], metadata={"root_chat_session_id": params["session_id"]})
-    with persona_chat_root_lease(params["session_id"]):  # a running turn is its root's held lease
-        assert not inspect("skills", {**params, "operation": "history"})["result"]["historyComplete"]
+    recorded_owner.start(params["session_id"], chat_store_home(params["session_id"]))
+    assert not inspect("skills", {**params, "operation": "history"})["result"]["historyComplete"]
     assert inspect("skills", {**targets[1], "operation": "history"})["result"]["loaded"] == []
 
 
