@@ -4,16 +4,12 @@ RT-AGENT-CHAT-SEND-DISPLAY-NAME-ACCEPTED (found live 2026-11-06, Eternia w1106b-
 ("QA Agent A") passed, dispatched, and only the background delivery refused ``unknown persona QA_Agent_A``.
 """
 
-import json
-
 import pytest
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
-from tools.agent_chat_tool import agent_chat_send as _agent_chat_send
-from tests.agent_runtime._delivery_queue import a_lane_that_takes_the_answer_back
+from tests.agent_runtime.asking_agent import asker, recorded_owner, teammates  # noqa: F401  (fixtures)
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
-pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
+pytestmark = pytest.mark.usefixtures("teammates")
 
 #: The placed instances in reach. Reading the roster no longer mints the hidden copies, and a bare
 #: persona is no longer sent to one (RT-A-SEND-TO-AN-AGENT-WITH-NO-INSTANCE-IN-REACH-IS-PLACED-OR-REFUSED).
@@ -21,84 +17,50 @@ QA = "personainst_qa_agent_2"
 DEV = "personainst_dev_agent_2"
 
 
-SENDER_ROOT = "persona_chat_personainst_alice_aaaaaaaaaaaa"
+def _went_to(asker):  # noqa: F811
+    return [request["agent"] for request in asker.requests()]
 
 
-def agent_chat_send(**kwargs):
-    """The send from an agent's chat root: every request is a dispatch, so it needs one."""
-
-    kwargs.setdefault("requested_by_session", SENDER_ROOT)
-    return _agent_chat_send(**kwargs)
-
-
-@pytest.fixture(autouse=True)
-def _deliverable(monkeypatch):
-    yield from a_lane_that_takes_the_answer_back(monkeypatch, SENDER_ROOT, ("alice", "personainst_alice"))
-
-
-@pytest.fixture(autouse=True)
-def _placed():
-    from tests.agent_runtime.persona_instance_mint import mint_placed_instance
-
-    mint_placed_instance("qa", display_name="QA Agent")
-    mint_placed_instance("dev", display_name="Dev Agent")
-
-
-@pytest.fixture
-def handled(monkeypatch):
-    """The CLI lane's handler, faked: records the target it was handed."""
-
-    seen: list[tuple[str, str | None]] = []
-
-    def fake_handler(args):
-        seen.append((args.persona_id, args.persona_instance_id))
-        args.payload_sink({"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    return seen
-
-
-def test_a_display_name_is_resolved_to_its_instance_handle(handled):
+def test_a_display_name_is_resolved_to_its_instance_handle(asker):  # noqa: F811
     """Killing mutation: ``local_target`` returns None without resolving -> the handler gets "QA Agent"."""
 
-    data = json.loads(agent_chat_send(target="  qa   AGENT ", message="hi"))
+    data = asker.send("  qa   AGENT ")
     assert data["ok"] is True
-    assert handled == [("qa", QA)]
+    assert _went_to(asker) == [QA]
 
 
-def test_an_unknown_name_is_refused_now_listing_the_addressable_handles(handled):
-    """Killing mutation: drop the refusal (return ``persona_id, None``) -> it reaches the handler."""
+def test_an_unknown_name_is_refused_now_listing_the_addressable_handles(asker):  # noqa: F811
+    """Killing mutation: drop the refusal (return ``persona_id, None``) -> it is sent."""
 
-    data = json.loads(agent_chat_send(target="QA Agent A", message="hi"))
+    data = asker.send("QA Agent A")
     # A bare name not found here is ``not_here`` (owner 2026-12-04): it never falls through to a paired machine.
     assert (data["ok"], data["error_kind"]) == (False, "not_here")
     handles = [row["handle"] for row in data["addressable"]]
     assert QA in handles and QA in data["error"]
-    assert handled == []
+    assert asker.sent_nothing()
 
 
-def test_a_persona_id_and_an_instance_handle_pass_as_given(handled):
-    assert json.loads(agent_chat_send(target="dev", message="hi"))["ok"] is True
-    assert json.loads(agent_chat_send(target=DEV, message="hi"))["ok"] is True
-    assert handled == [("dev", DEV), ("dev", DEV)]
+def test_a_persona_id_and_an_instance_handle_pass_as_given(asker):  # noqa: F811
+    assert asker.send("dev")["ok"] is True
+    assert asker.send(DEV)["ok"] is True
+    assert _went_to(asker) == [DEV, DEV]
 
 
-def test_an_invented_profile_handle_is_refused_now_not_in_the_background(handled):
+def test_an_invented_profile_handle_is_refused_now_not_in_the_background(asker):  # noqa: F811
     """RT-AGENT-CHAT-SEND-ACCEPTS-AN-AGENT-WITH-NO-PROFILE (seen live 2026-11-15): Base's send to the
     invented ``personainst_profile_charsheet`` answered ``dispatched: true`` and failed later "Hermes
     profile 'charsheet' does not exist". Killing mutation: ``_unreachable_handle`` returns None -> the
-    send reaches the handler."""
+    send goes out."""
 
     for target in ("personainst_profile_charsheet", "@personainst_profile_charsheet"):  # the second, seen live
-        data = json.loads(agent_chat_send(target=target, message="hi"))
+        data = asker.send(target)
         assert (data["ok"], data["error_kind"]) == (False, "unsupported_persona"), target
         assert "'profile_charsheet' no longer exists" in data["error"]
         assert QA in [row["handle"] for row in data["addressable"]]
-    assert handled == []
+    assert asker.sent_nothing()
 
 
-def test_a_stored_profile_backed_instance_whose_profile_is_gone_is_refused(handled, monkeypatch):
+def test_a_stored_profile_backed_instance_whose_profile_is_gone_is_refused(asker, monkeypatch):  # noqa: F811
     """The roster's own rule (``roster_reach.unreachable_reason``), asked at admission."""
     from agent_runtime.agents import roster_reach
     from agent_runtime.runtime_config import load_agent_runtime_config
@@ -107,13 +69,13 @@ def test_a_stored_profile_backed_instance_whose_profile_is_gone_is_refused(handl
 
     _ensure_hidden_copies(PersonaInstanceStore(), list(ensure_persisted_personas(load_agent_runtime_config())))
     monkeypatch.setattr(roster_reach, "unreachable_reason", lambda instance, profiles: "profile_missing")
-    data = json.loads(agent_chat_send(target="personainst_dev", message="hi"))
+    data = asker.send("personainst_dev")
     assert (data["ok"], data["error_kind"]) == (False, "unsupported_persona")
     assert "does not exist" in data["error"]
-    assert handled == []
+    assert asker.sent_nothing()
 
 
-def test_a_profile_channel_whose_agent_is_gone_shows_as_missing_its_agent(handled):
+def test_a_profile_channel_whose_agent_is_gone_shows_as_missing_its_agent(asker):  # noqa: F811
     """A ``profile_ghost`` channel whose persona record is gone, though profile home ``ghost`` exists, is
     hidden from the roster, refused as a target ``persona_not_found`` and its send refused: its profile is
     its persona's, never read off its id. Killing mutation: ``unreachable_reason`` reads the profile from
@@ -135,58 +97,36 @@ def test_a_profile_channel_whose_agent_is_gone_shows_as_missing_its_agent(handle
     with pytest.raises(Exception) as refused:  # targets.TargetRefused
         ExactInstances().resolve(ghost)
     assert refused.value.reason == "persona_not_found"
-    data = json.loads(agent_chat_send(target=ghost, message="hi"))
+    data = asker.send(ghost)
     assert (data["ok"], "'profile_ghost' no longer exists" in data["error"]) == (False, True)
-    assert handled == []
+    assert asker.sent_nothing()
 
 
-def test_an_invented_handle_is_refused_when_the_sender_has_no_teammates(handled, monkeypatch):
+def test_an_invented_handle_is_refused_when_the_sender_has_no_teammates(asker, monkeypatch):  # noqa: F811
     """Seen live 2026-11-15 (w1115e-h4): Base, alone on its roster, still had its send to
     ``personainst_profile_charsheet`` accepted — an empty roster deferred the handle to the handler.
-    Killing mutation: defer a handle again when the roster is empty -> it reaches the handler."""
+    Killing mutation: defer a handle again when the roster is empty -> it is sent."""
     from agent_runtime.running_work import addressing
 
     real = addressing._addressable
     monkeypatch.setattr(addressing, "_addressable", lambda session: (*real(session)[:2], []))
-    data = json.loads(agent_chat_send(target="personainst_profile_charsheet", message="hi"))
+    data = asker.send("personainst_profile_charsheet")
     assert (data["ok"], data["error_kind"]) == (False, "unsupported_persona")
     assert "none are addressable" in data["error"]
-    assert handled == []
+    assert asker.sent_nothing()
 
 
-
-def test_an_at_handle_is_forwarded_as_the_clean_instance_id(handled):
-    """MC-RUNNING-NOW-AN-AGENT-REQUEST-NAMES-ITS-TARGET-BY-A-RAW-HANDLE (reported by the owner 2026-11-20):
-    a request addressed "@personainst_…" was owned by that raw spelling, so Running now read the handle
-    instead of the agent's name. ``Send.dispatch`` forwards the clean handle as the
-    ``target_instance_id`` (its dispatch row's owner key). Killing mutation: forward
-    ``self.persona_id`` there when it looks like a handle -> the handler gets "@personainst_dev", red."""
-
-    assert json.loads(agent_chat_send(target="@" + DEV, message="hi"))["ok"] is True
-    assert [instance for _, instance in handled] == [DEV]
-
-
-def test_an_at_handle_is_judged_and_sent_on_clean_by_addressing(handled):
+def test_an_at_handle_is_judged_and_sent_on_clean_by_addressing(asker):  # noqa: F811
     """Review w1118a.64 D9: addressing judges the "@…" handle and forwards the value it judged, with
-    no strip of its own. Killing mutation: ``resolve_send_target`` returns ``persona_id`` for a reachable
-    handle -> the handler's persona slot gets "@personainst_dev", red."""
+    no strip of its own: Running now showed the raw handle of a request that named "@personainst_…" instead of
+    the agent's name (MC-RUNNING-NOW-AN-AGENT-REQUEST-NAMES-ITS-TARGET-BY-A-RAW-HANDLE). Killing mutation: ``resolve_send_target`` returns ``persona_id`` for a reachable
+    handle -> it answers "@personainst_dev_agent_2", red."""
 
     from agent_runtime.running_work import resolve_send_target
 
     assert resolve_send_target("@" + DEV) == (DEV, None)
-    assert json.loads(agent_chat_send(target="@" + DEV, message="hi"))["ok"] is True
-    assert handled == [("dev", DEV)]
-
-
-def test_an_at_spelled_invented_profile_handle_is_refused_too(handled):
-    """The reach check reads the clean handle it is handed. Killing mutation: hand ``_unreachable_handle``
-    the raw ``persona_id`` -> "@personainst_profile_…" misses the profile-channel test and the send reaches
-    the handler, red."""
-
-    data = json.loads(agent_chat_send(target="@personainst_profile_charsheet", message="hi"))
-    assert data["ok"] is False
-    assert "charsheet" in data["error"]
-    assert handled == []
+    assert asker.send("@" + DEV)["ok"] is True
+    assert _went_to(asker) == [DEV]
 
 
 def test_an_at_handle_opens_that_agents_thread():
@@ -205,49 +145,34 @@ def test_an_at_handle_opens_that_agents_thread():
     assert (target.handle, target.default_session) == (clean.handle, clean.default_session)
 
 
-@pytest.fixture
-def on_chain():
-    """Run the send inside a turn whose relay chain is *speakers* (the sender's own turn sets it)."""
-    from agent_runtime.running_work import relay_policy
-
-    tokens = []
-
-    def enter(*speakers):
-        tokens.append(relay_policy.RELAY_CHAIN.set(tuple(speakers)))
-
-    yield enter
-    for token in reversed(tokens):
-        relay_policy.RELAY_CHAIN.reset(token)
-
-
-def test_a_send_to_the_sender_itself_is_refused_now(handled, on_chain):
+def test_a_send_to_the_sender_itself_is_refused_now(asker):  # noqa: F811
     """RT-FU-A-SEND-TO-AN-UNPLACED-AGENT-GOES-BACK-TO-THE-SENDER-AND-A-REFUSED-SEND-SAYS-OK (seen live
     2026-11-21, dispatch-c58c34703868): Base's send to ``@personainst_base`` answered
     ``ok: true, dispatched: true`` and the background turn refused it ``relay_cycle``. Admission asks the
     turn's own resolver, so it is refused in the sending turn and never queued. Killing mutation:
     ``Send.local_target`` returns None instead of ``admit_send(...)`` -> the send goes on, red."""
 
-    on_chain("personainst_dev")
-    data = json.loads(agent_chat_send(target="@personainst_dev", message="hi"))
+    with asker.in_a_turn():
+        data = asker.send("@" + asker.agent)
     assert (data["ok"], data["error_kind"]) == (False, "relay_cycle")
-    assert "personainst_dev" in data["error"] and data["relay_chain"] == ["personainst_dev"]
-    assert handled == []
+    assert asker.agent in data["error"] and data["relay_chain"] == [asker.agent]
+    assert asker.sent_nothing()
 
 
-def test_a_bare_persona_that_resolves_onto_the_sender_is_refused_now(handled, on_chain):
+def test_a_bare_persona_that_resolves_onto_the_sender_is_refused_now(asker):  # noqa: F811
     """The cycle the bare key hides: ``dev`` names no instance, the turn's resolver lands it on dev's
-    one placement in reach, which is the sender. Admission runs the turn's instance resolution
+    one placement in reach, whose request the sender is answering. Admission runs the turn's instance resolution
     and ``bind_turn_instance``, not just the persona-keyed check. Killing mutation: drop the
     ``bind_turn`` step in ``chat_turn_target.admit_turn_target`` -> admitted, red."""
 
-    on_chain(DEV)
-    data = json.loads(agent_chat_send(target="dev", message="hi"))
+    with asker.in_a_turn(DEV):
+        data = asker.send("dev")
     assert (data["ok"], data["error_kind"]) == (False, "relay_cycle")
     assert data["persona_instance_id"] == DEV
-    assert handled == []
+    assert asker.sent_nothing()
 
 
-def test_admission_and_the_turn_refuse_with_the_same_words(on_chain):
+def test_admission_and_the_turn_refuse_with_the_same_words():
     """One resolver: the refusal admission returns is the turn handler's own payload, for the cycle
     only the instance resolution finds (a bare ``dev`` landing on the speaking ``DEV`` placement).
     Killing mutation: ``admit_turn_target`` rewords ``bind_turn``'s refusal (a second judge's words)

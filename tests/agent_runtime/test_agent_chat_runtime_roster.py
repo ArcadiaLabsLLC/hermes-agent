@@ -1,9 +1,4 @@
-"""An agent request resolves the head's roster, never its sender's execution profile.
-
-Every request is a dispatch (owner 2026-12-04: no wait); its target's turn runs through the real
-handler on the supervisor, run to its end in the send here, and what that turn did is read off the
-reply its sender is handed.
-"""
+"""An agent request resolves the head's roster, never its sender's execution profile, and goes to its target's."""
 
 from agent_runtime.chats import add_instance
 import json
@@ -11,24 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from tests.agent_runtime._delivery_queue import a_lane_that_takes_the_answer_back, delivered
-
+from tests.agent_runtime.asking_agent import asker, recorded_owner  # noqa: F401  (fixtures)
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding, get_hermes_head_home, hermes_head_home_is_authoritative
-from agent_runtime.chat_turn import AgentRunResult, ProfileAgentRunner
 from hermes_cli.config import atomic_config_replace, atomic_config_write
 from hermes_constants import get_hermes_home
 from tools.agent_chat_tool import agent_chat_open, agent_chat_threads
-from tools.registry import registry
-
-SENDER_ROOT = "persona_chat_personainst_alice_aaaaaaaaaaaa"
-
-
-@pytest.fixture(autouse=True)
-def _deliverable(monkeypatch):
-    yield from a_lane_that_takes_the_answer_back(monkeypatch, SENDER_ROOT, ("alice", "personainst_alice"))
 
 
 @pytest.fixture
@@ -81,44 +66,16 @@ def relay_runtime(tmp_path, monkeypatch):
         add_instance(store, persona_id="dev", placement_id=f"dev_agent_{n}")
         for n in (1, 2)
     ]
-    executed = []
-
-    def model_run(self, request):
-        # The real handler and GPTPersonaRuntime constructed this request. Only
-        # model execution is replaced; target resolution, stores and sessions run.
-        executed.append(request)
-        assert get_hermes_home() == head
-        assert request.profile == "receiver"
-        assert request.model == "head-model"
-        return AgentRunResult(
-            final_response="Target acknowledged",
-            session_id=request.session_id,
-            provider=request.provider,
-            model=request.model,
-            base_url=None,
-            messages=[],
-        )
-
-    monkeypatch.setattr(ProfileAgentRunner, "run", model_run)
-    return head, homes, store, siblings, executed
+    return head, homes, store, siblings
 
 
-def _send(target, **kwargs):
-    """The send, and, once dispatched, what the target's turn did (the reply its sender is handed)."""
+@pytest.fixture
+def stored_dev(relay_runtime):
+    """The head's agent in its store too: the session owner has no chat for one only its config declares."""
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.vocabulary import AgentPersona
 
-    handle = json.loads(
-        registry.get_entry("agent_chat_send").handler(
-            {"target": target, "message": "Please acknowledge", **kwargs}, session_id=SENDER_ROOT,
-        )
-    )
-    if not handle.get("dispatched"):
-        return handle
-    (reply,) = delivered(SENDER_ROOT)
-    return {
-        "ok": reply["state"] == "completed",
-        "session_id": handle["session_id"],
-        "reply": reply["message"],
-    }
+    AgentStore().save(AgentPersona(id="dev", display_name="Runtime Developer", role="developer", hermes_profile="receiver"))
 
 
 def _sender_scope(name, homes):
@@ -133,10 +90,98 @@ def _sender_scope(name, homes):
     )
 
 
-def test_a_real_agent_request_uses_head_roster_and_keeps_sibling_threads_distinct(
-    relay_runtime,
-):
-    head, homes, store, siblings, executed = relay_runtime
+def test_a_request_from_any_profile_uses_the_heads_roster_and_each_sibling_has_its_own_thread(relay_runtime, stored_dev, asker):  # noqa: F811
+    head, homes, _store, siblings = relay_runtime
+    for sender, target in zip(("sender_a", "sender_b"), siblings):
+        with _sender_scope(sender, homes):
+            assert "dev" not in load_agent_runtime_config().personas
+            personas = {row["persona_id"] for row in json.loads(agent_chat_threads())["threads"]}
+            assert "dev" in personas and "sender_only" not in personas
+            result = asker.send(target.id)
+            assert result["ok"], result
+            opened = json.loads(agent_chat_open(persona_id=target.id, session_id=result["session_id"]))
+            assert (opened["ok"], opened["session_id"], opened["handle"]) == (True, result["session_id"], target.id)
+            assert (get_hermes_home(), get_hermes_head_home()) == (homes[sender], head)
+        assert get_hermes_home() == head
+    requests = asker.requests()
+    assert [(request["agent"], request["home"]) for request in requests] == [
+        (target.id, homes["receiver"]) for target in siblings]
+    assert len({request["session_id"] for request in requests}) == 2
+
+
+def test_head_scope_keeps_target_and_relay_refusals(relay_runtime, asker, monkeypatch):  # noqa: F811
+    head, homes, store, siblings = relay_runtime
+    original_sessions = {
+        target.id: target.default_chat_session_id for target in siblings
+    }
+    with _sender_scope("sender_a", homes):
+        unknown = asker.send("not_a_runtime_persona")
+        assert not unknown["ok"] and unknown["error_kind"] == "not_here"
+        ambiguous = asker.send("dev")
+        assert not ambiguous["ok"] and ambiguous["error_kind"] == "ambiguous_target"
+        assert {row["persona_instance_id"] for row in ambiguous["candidates"]} == {
+            target.id for target in siblings
+        }
+        with asker.in_a_turn("dev"):
+            cycle = asker.send(siblings[0].id)
+        assert not cycle["ok"] and cycle["error_kind"] == "relay_cycle"
+        remote = asker.send("@another-install/dev")
+        assert not remote["ok"]
+        monkeypatch.setenv("HERMES_AGENT_CHAT_SCOPE", "off")
+        disabled = asker.send(siblings[0].id)
+        assert not disabled["ok"] and "disabled" in disabled["error"]
+        assert get_hermes_home() == homes["sender_a"]
+        assert get_hermes_head_home() == head
+    assert asker.sent_nothing()
+    assert {
+        target.id: store.get(target.id).default_chat_session_id for target in siblings
+    } == original_sessions
+
+
+def test_plain_head_caller_keeps_ambiguity_and_exact_handle_admission(relay_runtime, stored_dev, asker, monkeypatch):  # noqa: F811
+    head, _homes, _store, siblings = relay_runtime
+    monkeypatch.delenv("HERMES_HEAD_HOME")
+    assert get_hermes_home() == head
+    assert not hermes_head_home_is_authoritative()
+
+    ambiguous = asker.send("dev")
+    assert ambiguous["error_kind"] == "ambiguous_target"
+    assert {row["persona_instance_id"] for row in ambiguous["candidates"]} == {
+        target.id for target in siblings
+    }
+    assert asker.sent_nothing()
+    for target in siblings:
+        result = asker.send(target.id)
+        assert result["ok"], result
+    assert [request["agent"] for request in asker.requests()] == [target.id for target in siblings]
+    assert get_hermes_home() == head
+    assert not hermes_head_home_is_authoritative()
+
+
+def test_a_real_agent_request_uses_head_roster_and_keeps_sibling_threads_distinct(relay_runtime, monkeypatch):
+    """The old engine's. HOLD: on the session owner a repeat with ``new_session=False`` does not go on in the thread the
+    first request opened, and an agent only the head's config declares cannot be asked."""
+    from agent_runtime.chat_turn import AgentRunResult, ProfileAgentRunner
+    from tests.agent_runtime._delivery_queue import a_lane_that_takes_the_answer_back, delivered
+    from tools.registry import registry
+
+    head, homes, store, siblings = relay_runtime
+    root, executed = "persona_chat_personainst_alice_aaaaaaaaaaaa", []
+
+    def model_run(self, request):
+        executed.append(request)
+        assert (get_hermes_home(), request.profile, request.model) == (head, "receiver", "head-model")
+        return AgentRunResult(final_response="Target acknowledged", session_id=request.session_id,
+                              provider=request.provider, model=request.model, base_url=None, messages=[])
+
+    def _send(target, **kwargs):
+        handle = json.loads(registry.get_entry("agent_chat_send").handler(
+            {"target": target, "message": "Please acknowledge", **kwargs}, session_id=root))
+        (reply,) = delivered(root)
+        return {"ok": reply["state"] == "completed", "session_id": handle["session_id"]}
+
+    monkeypatch.setattr(ProfileAgentRunner, "run", model_run)
+    next(a_lane_that_takes_the_answer_back(monkeypatch, root, ("alice", "personainst_alice")))
     sessions = {}
     for sender, target in zip(
         ("sender_a", "sender_b", "sender_a"), (siblings[0], siblings[1], siblings[0])
@@ -166,59 +211,3 @@ def test_a_real_agent_request_uses_head_roster_and_keeps_sibling_threads_distinc
         assert get_hermes_home() == head
     assert len(set(sessions.values())) == 2
     assert len(executed) == 3
-
-
-def test_head_scope_keeps_target_and_relay_refusals(relay_runtime, monkeypatch):
-    head, homes, store, siblings, executed = relay_runtime
-    from agent_runtime.running_work import RELAY_CHAIN
-
-    original_sessions = {
-        target.id: target.default_chat_session_id for target in siblings
-    }
-    with _sender_scope("sender_a", homes):
-        unknown = _send("not_a_runtime_persona")
-        assert not unknown["ok"] and unknown["error_kind"] == "not_here"
-        ambiguous = _send("dev")
-        assert not ambiguous["ok"] and ambiguous["error_kind"] == "ambiguous_target"
-        assert {row["persona_instance_id"] for row in ambiguous["candidates"]} == {
-            target.id for target in siblings
-        }
-        token = RELAY_CHAIN.set(("dev",))
-        try:
-            cycle = _send(siblings[0].id)
-            assert not cycle["ok"] and cycle["error_kind"] == "relay_cycle"
-        finally:
-            RELAY_CHAIN.reset(token)
-        remote = _send("@another-install/dev")
-        assert not remote["ok"]
-        monkeypatch.setenv("HERMES_AGENT_CHAT_SCOPE", "off")
-        disabled = _send(siblings[0].id)
-        assert not disabled["ok"] and "disabled" in disabled["error"]
-        assert get_hermes_home() == homes["sender_a"]
-        assert get_hermes_head_home() == head
-    assert not executed
-    assert {
-        target.id: store.get(target.id).default_chat_session_id for target in siblings
-    } == original_sessions
-
-
-def test_plain_head_caller_keeps_ambiguity_and_exact_handle_admission(
-    relay_runtime, monkeypatch,
-):
-    head, _homes, _store, siblings, executed = relay_runtime
-    monkeypatch.delenv("HERMES_HEAD_HOME")
-    assert get_hermes_home() == head
-    assert not hermes_head_home_is_authoritative()
-
-    ambiguous = _send("dev")
-    assert ambiguous["error_kind"] == "ambiguous_target"
-    assert {row["persona_instance_id"] for row in ambiguous["candidates"]} == {
-        target.id for target in siblings
-    }
-    assert not executed
-    for target in siblings:
-        result = _send(target.id)
-        assert result["ok"], result
-    assert len(executed) == 2
-    assert get_hermes_home() == head
-    assert not hermes_head_home_is_authoritative()
