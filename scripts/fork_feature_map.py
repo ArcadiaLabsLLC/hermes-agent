@@ -12,7 +12,8 @@ the footprint ledger, the fork's copies of its code), and every upstream file is
 The import graph is the plan's §2 walk (``planned/hermes-knots-and-layered-packages-2026-12-03.md``):
 every import that can run, module-level and function-body alike, ``TYPE_CHECKING`` left out
 (``scripts/god_file_domain_layers.run_imports``), plus a string literal naming a repo module (a
-dynamic import or an entry-point string). A fork file is one not in the upstream manifest.
+dynamic import or an entry-point string). A fork file is one not in the upstream manifest. What a file says
+is kept by its content (``scripts/fork_feature_facts.py``), so only edited files are parsed again.
 
     python scripts/fork_feature_map.py --write    # redraw the map
     python scripts/fork_feature_map.py --check    # check the inputs; exit 1 with each problem
@@ -41,7 +42,6 @@ shows the feature's package, module, calls and commands with their Eternia calle
 from __future__ import annotations
 
 import argparse
-import ast
 import json
 import re
 import subprocess
@@ -49,7 +49,7 @@ import sys
 from collections import Counter, defaultdict, deque
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -59,12 +59,14 @@ from agent_runtime.vocabulary import yaml_io
 from scripts import god_file_domain_layers as domain
 from scripts.fork_feature_commands import claim_commands, registered_commands
 from scripts.fork_feature_callers import CALLERS, ETERNIA_EXPORT, Callers, load_callers, stale_callers
-from scripts.fork_feature_homes import door_list_problems, extraction_state, fixed_home_problems, load_fixed_homes, specificity
+from scripts.fork_feature_homes import (door_list_problems, extraction_state, fixed_home_problems, load_fixed_homes,
+                                        naming, specificity)
 from scripts.fork_feature_jobs import read_jobs
+from scripts.fork_feature_facts import Facts, KeptFacts, store_path
 from scripts.fork_feature_deps import Deps, order_problems, strong_components, waves_of
 from scripts.god_file_feature_order import against
-from scripts.god_file_domain_layers import Home, run_imports
-from scripts.god_file_scope import module_name, resolve_from
+from scripts.god_file_domain_layers import Home
+from scripts.god_file_scope import module_name
 
 REFERENCE = "docs/agent-runtime-harness/reference"
 SOURCE = f"{REFERENCE}/fork-features.yaml"
@@ -108,7 +110,6 @@ ENTRY_FILES = ("hermes_cli/main.py", "acp_adapter/entry.py", "agent/legacy_cli.p
                "gateway/run.py", "tui_gateway/entry.py")
 #: A module that registers a tool or a plugin at import is reached by discovery, not an import.
 DISCOVERED = re.compile(r"^(?:registry\.register\(|def register\(ctx)", re.MULTILINE)
-DOTTED = re.compile(r"^[A-Za-z_][\w]*(?:\.[A-Za-z_][\w-]*)+(?::[\w.]+)?$")
 
 
 # ---------------------------------------------------------------- the source
@@ -258,17 +259,16 @@ def assign(paths: Iterable[str], owners: list[Owner]) -> tuple[dict[str, Owner],
     taken: dict[str, Owner] = {}
     problems: list[str] = []
     used: dict[str, int] = {f"{o.id}|{p}": 0 for o in owners for p in o.paths}
+    claims = [(owner, pattern) for owner in owners for pattern in owner.paths]
+    named_by = naming([pattern for _owner, pattern in claims])
     for path in paths:
         best: list[tuple[tuple[int, int], Owner, str]] = []
-        for owner in owners:
-            for pattern in owner.paths:
-                rank = specificity(pattern, path)
-                if rank is None:
-                    continue
-                if not best or rank > best[0][0]:
-                    best = [(rank, owner, pattern)]
-                elif rank == best[0][0]:
-                    best.append((rank, owner, pattern))
+        for owner, pattern in (claims[at] for at in named_by(path)):
+            rank = specificity(pattern, path)
+            if not best or rank > best[0][0]:
+                best = [(rank, owner, pattern)]
+            elif rank == best[0][0]:
+                best.append((rank, owner, pattern))
         if not best:
             continue
         if len({o.id for _, o, _ in best}) > 1:
@@ -367,7 +367,7 @@ class Graph:
     edges: dict[str, set[str]]  # file -> the modules it names in an import (the deepest each)
     reached: set[str]  # from the entry points, packages an import runs included
     methods: dict[str, str]  # method -> file registering it
-    parsed: dict[str, ast.Module] = field(default_factory=dict)  # file -> its parse
+    imports: dict[str, list[tuple[str, int]]] = field(default_factory=dict)  # file -> its (dotted target, line)s
 
 
 def _module_index(text: dict[str, str]) -> dict[str, str]:
@@ -385,35 +385,21 @@ def _imported_files(dotted: str, index: dict[str, str]) -> list[str]:
     return out
 
 
-def _methods(path: str, module: ast.Module) -> dict[str, str]:
-    out = {}
-    for node in ast.walk(module):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            for deco in node.decorator_list:
-                if (isinstance(deco, ast.Call) and getattr(deco.func, "id", getattr(deco.func, "attr", "")) == "method"
-                        and deco.args and isinstance(deco.args[0], ast.Constant) and isinstance(deco.args[0].value, str)):
-                    out[deco.args[0].value] = path
-    return out
-
-
-def build_graph(tree: Tree, keep: frozenset[str] = frozenset()) -> Graph:
-    """The import graph; the parses of the files in ``keep`` are kept for the feature edges."""
+def build_graph(tree: Tree, keep: frozenset[str], read: Callable[[str, str], Facts | None]) -> Graph:
+    """The import graph; the imports of the files in ``keep`` are kept for the feature edges."""
     index = _module_index(tree.text)
     edges: dict[str, set[str]] = defaultdict(set)
     runs: dict[str, set[str]] = defaultdict(set)
     methods: dict[str, str] = {}
-    parsed: dict[str, ast.Module] = {}
+    imports: dict[str, list[tuple[str, int]]] = {}
     roots = {p for p in ENTRY_FILES if p in tree.text}
     for path, source in tree.text.items():
-        try:
-            module = ast.parse(source, filename=path)
-        except SyntaxError:
+        facts = read(path, source)
+        if facts is None:
             continue
         if path in keep:
-            parsed[path] = module
-        named = [dotted for dotted, _line in run_imports(path, module, resolve_from)]
-        named += [node.value.split(":")[0] for node in ast.walk(module)
-                  if isinstance(node, ast.Constant) and isinstance(node.value, str) and DOTTED.match(node.value)]
+            imports[path] = facts.imports
+        named = [dotted for dotted, _line in facts.imports] + facts.literals
         for dotted in named:
             for spelling in {dotted, dotted.replace("-", "_")}:
                 hits = _imported_files(spelling, index)
@@ -424,7 +410,7 @@ def build_graph(tree: Tree, keep: frozenset[str] = frozenset()) -> Graph:
         if (path.startswith("plugins/") and path.endswith("/__init__.py")) or DISCOVERED.search(source):
             roots.add(path)
         if path not in tree.upstream:
-            methods.update({k: v for k, v in _methods(path, module).items() if k.startswith(("runtime.", "peer."))})
+            methods.update({name: path for name in facts.methods if name.startswith(("runtime.", "peer."))})
     edges = {p: t - {p} for p, t in edges.items()}
     reached: set[str] = set()
     queue = deque(sorted(roots))
@@ -434,7 +420,7 @@ def build_graph(tree: Tree, keep: frozenset[str] = frozenset()) -> Graph:
             continue
         reached.add(path)
         queue.extend(runs.get(path, ()))
-    return Graph(edges, reached, methods, parsed)
+    return Graph(edges, reached, methods, imports)
 
 
 # ---------------------------------------------------------------- the sort
@@ -480,26 +466,22 @@ def load_sort(text: str) -> tuple[list[dict], list[str]]:
 def apply_sort(paths: list[str], entries: list[dict]) -> tuple[dict[str, Verdict], list[str]]:
     """Each path's verdict and the entries' problems. The worse kind wins; within a kind, the most
     specific path."""
-    out: dict[str, tuple[tuple[int, int, int], Verdict]] = {}
-    problems = []
+    out: dict[str, Verdict] = {}
+    said: list[tuple[str, int, Verdict]] = []  # (path pattern, how bad its kind is, verdict)
     for entry in entries:
         kind = entry.get("kind", "")
         verdict = Verdict(kind, " ".join(str(entry.get("why", "")).split()), str(entry.get("dead") or ""),
                           " ".join(str(entry.get("into") or "").split()))
         worse = len(KINDS) - KINDS.index(kind) if kind in KINDS else 0
         for pattern in entry.get("paths") or []:
-            hit = False
-            for path in paths:
-                rank = specificity(pattern, path)
-                if rank is None:
-                    continue
-                hit = True
-                key = (worse, *rank)
-                if path not in out or key > out[path][0]:
-                    out[path] = (key, verdict)
-            if not hit:
-                problems.append(f"sort path {pattern!r} names no mapped file")
-    return {p: v for p, (_, v) in out.items()}, problems
+            said.append((pattern, worse, verdict))
+    named_by, hit = naming([pattern for pattern, _worse, _verdict in said]), set()
+    for path in paths:
+        mine = named_by(path)
+        hit.update(mine)
+        if mine:  # of equals the first said wins
+            out[path] = said[max(mine, key=lambda at: (said[at][1], *specificity(said[at][0], path)))][2]
+    return out, [f"sort path {pattern!r} names no mapped file" for at, (pattern, *_) in enumerate(said) if at not in hit]
 
 
 # ---------------------------------------------------------------- the map
@@ -588,12 +570,12 @@ def open_rows(root: Path) -> tuple[set[str], set[str]]:
     return live, ids(ARCHIVE) - live
 
 
-def build_deps(features: list[Feature], owner: dict[str, Owner], parsed: dict[str, ast.Module],
+def build_deps(features: list[Feature], owner: dict[str, Owner], imports: dict[str, list[tuple[str, int]]],
                root: Path, live: set[str], closed: frozenset[str] = frozenset(), order: Iterable[str] = ()) -> Deps:
     layers = {f.id: f.layer for f in features if f.layer in domain.LAYERS}
     homes = with_doors({p: Home(o.feature, layers[o.feature]) for p, o in owner.items() if o.feature in layers},
                        features, root)
-    edges = domain.feature_edges(homes, parsed.get, module_name, resolve_from)
+    edges = domain.edges_from(homes, imports.get, module_name)
     nodes = sorted(layers)
     cuts = against(edges, list(order))
     waves = waves_of(nodes, [p for p in edges if p not in cuts])
@@ -612,7 +594,9 @@ def draw(root: Path = ROOT) -> Map:
     owner, owned_twice, used = assign(files, owners)
     problems += owned_twice + unowned(files, owner)
     problems += [f"{key.split('|')[0]}: path {key.split('|')[1]!r} owns no file" for key, n in used.items() if not n]
-    graph = build_graph(tree, frozenset(owner))
+    read = KeptFacts(store_path(root))
+    graph = build_graph(tree, frozenset(owner), read)
+    read.save()
     registered = set(graph.methods)
     if (root / RPC_MANIFEST).is_file():
         listed = json.loads((root / RPC_MANIFEST).read_text(encoding="utf-8")).get("methods") or []
@@ -649,7 +633,7 @@ def draw(root: Path = ROOT) -> Map:
     live, closed = open_rows(root)
     problems += [f"{f.id}: extraction row {f.extraction} is in no queue note" for f in features
                  if f.extraction and f.extraction not in live | closed]
-    deps = build_deps(features, owner, graph.parsed, root, live, frozenset(closed),
+    deps = build_deps(features, owner, graph.imports, root, live, frozenset(closed),
                       [str(x) for x in data.get("order") or []])
     return Map(features, files, owner, verdict, graph, tree, calls, problems, areas, area_of, same_jobs, callers,
                sorted(registered), deps, commands, jobs)
