@@ -20,6 +20,14 @@ Which tools ride a turn
 - ``downstream_schema``: the one-line wire descriptions; the full documentation stays in the registry.
 - ``bundled_toolsets``: the bundled edition's toolset refusal, the per-agent opt-in record and the packager's
   check that a bundle profile disables only real toolsets.
+- ``personas``: the toolset words of a persona's declaration: the lane default, the tools a persona is blocked from
+  and what a declaration read found.
+- ``persona_profiles``: the bound profile's toolset declaration, and the profile to persona promotion.
+- ``harness_toolset``: ``harness_core``, the one toolset an Eternia persona profile declares.
+- ``toolset_names``: a declaration's toolset names, composites expanded, and every known toolset name.
+- ``toolset_manifest``: answers which toolset a builtin tool is in, and which tools a toolset holds, from the
+  committed manifest without importing tool code; ``toolset_manifest.json`` is that generated manifest
+  (``scripts/dump_toolset_manifest.py``).
 - ``toolset_census``: toolsets a loaded plugin registered that no persona's declaration names.
 - ``plugin_uses``: which plugins a readied agent uses, so a process loads only those, each once; ``plugin_uses.json``
   is the committed record of what Hermes's own plugins register.
@@ -60,6 +68,25 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 # the single source of truth for __all__ and __getattr__. A name equal to its module's last segment exports the
 # module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "blocked_tool_names": "agent_runtime.chat_tools.personas",
+    "blocked_tool_names_with_registry_hygiene": "agent_runtime.chat_tools.personas",
+    "DeclarationIssueKind": "agent_runtime.chat_tools.personas",
+    "declared_lane_toolsets": "agent_runtime.chat_tools.persona_profiles",
+    "effective_toolsets": "agent_runtime.chat_tools.persona_profiles",
+    "ensure_harness_core": "agent_runtime.chat_tools.harness_toolset",
+    "expand_toolset_names": "agent_runtime.chat_tools.toolset_names",
+    "HARNESS_LANE_DEFAULT_TOOLSETS": "agent_runtime.chat_tools.personas",
+    "known_toolset_names": "agent_runtime.chat_tools.toolset_names",
+    "PERSONA_BLOCKED_TOOLS": "agent_runtime.chat_tools.personas",
+    "personas": "agent_runtime.chat_tools.personas",
+    "promote_profile_to_persona": "agent_runtime.chat_tools.persona_profiles",
+    "REGISTRY_HYGIENE_BLOCKED_TOOLS": "agent_runtime.chat_tools.personas",
+    "TOOLSET_SOURCE_LANE_DEFAULT": "agent_runtime.chat_tools.personas",
+    "TOOLSET_SOURCE_PROFILE_CONFIG": "agent_runtime.chat_tools.personas",
+    "TOOLSET_SOURCE_PROFILE_CONFIG_UNREADABLE": "agent_runtime.chat_tools.personas",
+    "TOOLSET_SOURCE_PROFILE_UNRESOLVED": "agent_runtime.chat_tools.personas",
+    "ToolsetDeclaration": "agent_runtime.chat_tools.personas",
+    "validate_toolsets": "agent_runtime.chat_tools.personas",
     "admit_for_agents": "agent_runtime.chat_tools.plugin_uses",
     "admit_for_toolsets": "agent_runtime.chat_tools.plugin_uses",
     "committed_plugin_uses": "agent_runtime.chat_tools.plugin_uses",

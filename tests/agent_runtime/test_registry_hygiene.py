@@ -9,7 +9,7 @@ agent-construction chokepoint are the deregistration mechanism.
 
 from __future__ import annotations
 
-from agent_runtime.agents import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, blocked_tool_names_with_registry_hygiene
+from agent_runtime.chat_tools import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, blocked_tool_names_with_registry_hygiene
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 from tools.toolsets import resolve_toolset
 
@@ -32,7 +32,7 @@ def test_hygiene_set_covers_exactly_the_kanban_and_feishu_toolsets():
     # registers), so it equals the registry view and covers upstream's static
     # ``toolsets.py`` list, which lags it: ``kanban_schedule`` registers into
     # ``kanban`` but is not in the static list, and it must still be blocked.
-    from agent_runtime.vocabulary.toolset_manifest import builtin_tool_names_for_toolsets
+    from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names_for_toolsets
 
     assert REGISTRY_HYGIENE_BLOCKED_TOOLS == frozenset(
         builtin_tool_names_for_toolsets(("kanban", "feishu_doc", "feishu_drive")))

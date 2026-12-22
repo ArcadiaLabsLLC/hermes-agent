@@ -37,7 +37,7 @@ from agent_runtime.vocabulary import (
     PERMISSION_MODE_READ_ONLY,
     PERMISSION_MODE_UNBOUNDED,
 )
-from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
+from agent_runtime.chat_tools import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
 from agent_runtime.chat_tools import resolve_capability_block
 from agent_runtime.console import render_capability_block
@@ -144,7 +144,7 @@ def test_unbounded_default_reaches_the_chat_lane_block_and_toolsets():
         _blocked_tool_names_for_chat,
         _enabled_toolsets_for_chat,
     )
-    from agent_runtime.agents import effective_toolsets
+    from agent_runtime.chat_tools import effective_toolsets
 
     persona = _persona()
 
@@ -494,7 +494,7 @@ def test_persona_safety_tools_are_visible_again_under_the_default():
     yield to the mode (that is the ruling), so the count moved to 17 rather than
     staying at 22 for a different reason."""
 
-    from agent_runtime.agents import PERSONA_BLOCKED_TOOLS
+    from agent_runtime.chat_tools import PERSONA_BLOCKED_TOOLS
 
     visibility = resolve_tool_visibility(_persona())
     final = set(visibility["final_model_tools"])
@@ -648,6 +648,6 @@ def test_tool_diff_preview_can_still_ask_for_the_bounded_shape():
 
     blocked = {entry["name"] for entry in bounded["blocked_tools"]}
     assert "delegate_task" in blocked
-    from agent_runtime.agents import PERSONA_BLOCKED_TOOLS
+    from agent_runtime.chat_tools import PERSONA_BLOCKED_TOOLS
     assert blocked == set(PERSONA_BLOCKED_TOOLS)
     assert len(bounded["blocked_tools"]) == len(blocked)

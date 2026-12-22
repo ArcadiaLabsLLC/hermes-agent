@@ -15,9 +15,9 @@ Fixed homes (outside the home for good, read as home for the done state):
 
 Extraction: done; wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, install-roots, lens, vocabulary.
+- Waits on: chat-tools, install-roots, lens, vocabulary.
 - Waited on by: harness-cli.
-- Uses (links): lens (7), install-roots (2), vocabulary (2), agents (1).
+- Uses (links): lens (7), install-roots (2), vocabulary (2), chat-tools (1).
 - Used by (links): harness-cli (128).
 
 ### Upward edges it owns

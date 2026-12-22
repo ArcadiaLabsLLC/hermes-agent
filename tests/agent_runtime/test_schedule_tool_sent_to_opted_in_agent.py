@@ -26,8 +26,8 @@ import pytest
 
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.store import clear_parse_cache
-from agent_runtime.agents import declared_lane_toolsets
-from agent_runtime.agents import TOOLSET_SOURCE_PROFILE_CONFIG
+from agent_runtime.chat_tools import declared_lane_toolsets
+from agent_runtime.chat_tools import TOOLSET_SOURCE_PROFILE_CONFIG
 
 
 @pytest.fixture

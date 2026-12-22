@@ -16,7 +16,7 @@ from agent_runtime.chat_tools.registry_population import (
     ensure_plugin_tools_registered,
     ensure_tool_registry_populated,
 )
-from agent_runtime.vocabulary import builtin_tool_names_for_toolsets
+from agent_runtime.chat_tools.toolset_manifest import builtin_tool_names_for_toolsets
 
 __layer__ = "stores"
 

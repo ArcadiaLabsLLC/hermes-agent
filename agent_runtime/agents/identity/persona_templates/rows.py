@@ -12,7 +12,7 @@ import re
 from agent_runtime.agents.create.bundled_agents import directory_fields
 from agent_runtime.agents.identity.persona_assignments import display_name_for_profile, persona_instance_visibility_ref
 from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy
-from agent_runtime.agents.profiles.persona_profiles import effective_toolsets
+from agent_runtime.chat_tools import effective_toolsets
 from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE, safe_model_label, skill_pointer_row
 from agent_runtime.skills import skill_pointers
 from agent_runtime.install_roots import available_profile_template_summaries as available_profile_templates

@@ -5,8 +5,8 @@ import pytest
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.runtime_config import persona_records_from_config
-from agent_runtime.agents import blocked_tool_names
-from agent_runtime.agents import effective_toolsets
+from agent_runtime.chat_tools import blocked_tool_names
+from agent_runtime.chat_tools import effective_toolsets
 from agent_runtime.agents import _agent_summary
 
 

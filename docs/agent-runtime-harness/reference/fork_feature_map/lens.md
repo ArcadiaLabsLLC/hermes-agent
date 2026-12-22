@@ -52,7 +52,7 @@ Extraction: done (`RT-PKG-THE-LENS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 1
 
 - Waits on: agents, chat-media, chat-tools, chat-turn, chats, install-roots, realm-kit, runtime-config, secret-files, store, upstream-doors, vocabulary.
 - Waited on by: plugin-doors, public-access, realm-rekey, realm-revert, realm-sync, rpc-methods, serve-process.
-- Uses (links): realm-kit (17), vocabulary (13), chat-turn (8), chat-tools (7), store (6), chats (3), runtime-config (3), agents (2), install-roots (2), upstream-doors (2), chat-media (1), secret-files (1).
+- Uses (links): realm-kit (17), vocabulary (13), chat-tools (8), chat-turn (8), store (6), chats (3), runtime-config (3), install-roots (2), upstream-doors (2), agents (1), chat-media (1), secret-files (1).
 - Used by (links): rpc-methods (81), realm-sync (13), serve-process (9), plugin-doors (7), realm-rekey (6), chat-turn (1), public-access (1), realm-revert (1).
 
 ### Upward edges it owns

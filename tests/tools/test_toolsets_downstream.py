@@ -3,7 +3,7 @@
 Same names, same bodies; the upstream file keeps only upstream's tests.
 """
 
-from agent_runtime.vocabulary.harness_toolset import ensure_harness_core
+from agent_runtime.chat_tools.harness_toolset import ensure_harness_core
 from tools.toolsets import (
     TOOLSETS,
     resolve_toolset,
@@ -105,7 +105,7 @@ class TestHarnessCoreToolset:
         """The static twin of the emitter's refusal: an inventory that lists a
         withheld tool is worse than no inventory."""
 
-        from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
+        from agent_runtime.chat_tools import REGISTRY_HYGIENE_BLOCKED_TOOLS
         from tools.registry import discover_builtin_tools
 
         discover_builtin_tools()
@@ -119,7 +119,7 @@ class TestHarnessCoreToolset:
         assert {"terminal", "read_file", "clarify", "delegate_task"} <= static
 
     def test_expand_toolset_names_returns_the_member_names_in_order(self):
-        from agent_runtime.vocabulary.toolset_names import expand_toolset_names
+        from agent_runtime.chat_tools.toolset_names import expand_toolset_names
 
         assert expand_toolset_names(["harness_core"]) == [
             "agent_chat", "board", "clarify", "delegation", "terminal", "file",
@@ -128,7 +128,7 @@ class TestHarnessCoreToolset:
         ]
 
     def test_expand_toolset_names_passes_leaves_and_unknowns_through(self):
-        from agent_runtime.vocabulary.toolset_names import expand_toolset_names
+        from agent_runtime.chat_tools.toolset_names import expand_toolset_names
 
         assert expand_toolset_names(["file", "mcp-launcher_qa", "made_up"]) == [
             "file", "mcp-launcher_qa", "made_up",
@@ -142,7 +142,7 @@ class TestHarnessCoreToolset:
         """``debugging`` has ``includes`` AND direct tools: expanding it to its
         members would silently drop ``terminal``/``process``. It passes through."""
 
-        from agent_runtime.vocabulary.toolset_names import expand_toolset_names
+        from agent_runtime.chat_tools.toolset_names import expand_toolset_names
 
         assert expand_toolset_names(["debugging"]) == ["debugging"]
 
@@ -158,7 +158,7 @@ class TestHarnessCoreToolset:
             "import sys, toolsets\n"
             "before = 'harness_core' in toolsets.TOOLSETS\n"
             "import tools.schemas\n"
-            "print(before, 'harness_core' in toolsets.TOOLSETS, 'agent_runtime.vocabulary.toolset_names' in sys.modules)\n"
+            "print(before, 'harness_core' in toolsets.TOOLSETS, 'agent_runtime.chat_tools.toolset_names' in sys.modules)\n"
         )
         out = subprocess.run(
             [sys.executable, "-c", code], capture_output=True, text=True, timeout=240,
@@ -176,7 +176,7 @@ class TestHarnessCoreToolset:
 
         code = (
             "import sys\n"
-            "from agent_runtime.vocabulary.toolset_names import expand_toolset_names\n"
+            "from agent_runtime.chat_tools.toolset_names import expand_toolset_names\n"
             "names = expand_toolset_names(['harness_core'])\n"
             "assert len(names) == 17, names\n"
             "print('tools.schemas' in sys.modules)\n"

@@ -118,7 +118,7 @@ def test_runner_passes_toolsets_and_blocked_tools_to_ai_agent(monkeypatch):
     # (kanban + feishu) is unioned in at agent construction, so no lane can resolve
     # those toolsets. delegate_task / memory are deliberately NOT force-blocked
     # here (operator ruling: keep them registered).
-    from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
+    from agent_runtime.chat_tools import REGISTRY_HYGIENE_BLOCKED_TOOLS
 
     passed_blocked = FakeAgent.last_kwargs["blocked_tool_names"]
     assert "send_message" in passed_blocked

@@ -337,7 +337,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         'DEFAULT_SUPERVISOR_PERSONA_ID',
         'ALLOWED_TOOLSETS_BY_ROLE',
         'PER_ROLE_TOOL_DENIES',
-        scope=('agent_runtime.agents.identity.personas',),
+        scope=('agent_runtime.chat_tools.personas',),
     ),
     *rows(
         "s5",
@@ -2509,7 +2509,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "raw profiles no longer receive a compiled privileged toolset fallback",
         "PROFILE_CHAT_FALLBACK_TOOLSETS",
-        scope=("agent_runtime.agents.identity.personas",),
+        scope=("agent_runtime.chat_tools.personas",),
     ),
     *rows(
         "s64",
@@ -2651,7 +2651,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "authority: a role is the text an agent's record holds, never a compiled "
         "constant. The class went whole with its last member on 2026-12-22",
         "AgentRole",
-        scope=("agent_runtime.agents.identity.personas", "agent_runtime.vocabulary.persona_records"),
+        scope=("agent_runtime.chat_tools.personas", "agent_runtime.vocabulary.persona_records"),
     ),
     *rows(
         "s65",
@@ -3056,7 +3056,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "fact `persona_lifecycle.MOTHBALLED_ROLE_TOKENS` already owns and "
         "`is_runtime_persona` already reads",
         "MOTHBALLED_ROLES",
-        scope=("agent_runtime.agents.identity.personas",),
+        scope=("agent_runtime.chat_tools.personas",),
     ),
     *rows(
         "s72",
@@ -3907,7 +3907,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "builtin_modules",
-        scope=("agent_runtime.vocabulary.toolset_manifest",),
+        scope=("agent_runtime.chat_tools.toolset_manifest",),
     ),
     *rows(
         "s-h5-deadcode",
