@@ -31,15 +31,27 @@ def _branch(authority, chat, session_id, words, boundary):  # noqa: F811
 
 
 def test_a_branch_takes_a_message_at_once(persona_turns, chat, monkeypatch):  # noqa: F811
+    from agent_runtime.vocabulary import extract_runtime_context_envelope
+
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")  # as Eternia starts its owner
     authority, model, _persona = persona_turns
     authority.identity = _owner()
+
+    told = set()
 
     def say(words, session_id):
         turn = authority.turn(words, session_id=session_id)
         assert (turn.outcome, turn.session_id) == ("completed", session_id), turn.events
         asked = model.requests[-1]
-        return asked["model"], asked.get("reasoning_effort"), [row["content"] for row in asked["messages"] if row["role"] == "user"]
+        said = [extract_runtime_context_envelope(row["content"]) for row in asked["messages"] if row["role"] == "user"]
+        *before, (_words, note) = said
+        held = {earlier["revision"] for _said, earlier in before if earlier["delivery"] == "snapshot"}
+        # The note is this turn's own, and says "as before" only of one that this chat holds, never the first chat's.
+        # MUTATION: answer "unchanged" for every revision in runtime_context_delivery -> red.
+        assert note["context_id"] not in told
+        assert note["delivery"] == ("unchanged" if note["revision"] in held else "snapshot"), note
+        told.add(note["context_id"])
+        return asked["model"], asked.get("reasoning_effort"), [words for words, _note in said]
 
     first = chat["session_id"]
     authority.run(_mutate(authority, first, "model", model="picked", provider="custom:custom", reasoning="low"))

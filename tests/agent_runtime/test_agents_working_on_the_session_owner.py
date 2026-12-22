@@ -210,6 +210,7 @@ def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, mon
     # MUTATION: leave _owner_tickets out of open_clarify_tickets and the chat never says it waits.
     [(chat, token)] = waiting.items()
     assert chat in live_chats().owner_running
+    monkeypatch.delenv("HERMES_SESSION_OWNER_CHATS", raising=False)
     old = ask(chat, "An old one?", instance_id="personainst_neko_one")
     assert card(chat)[1]["clarify_token"] == old  # the old engine's own answers
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
