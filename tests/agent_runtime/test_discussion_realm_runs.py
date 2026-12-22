@@ -124,6 +124,7 @@ def own(realm, monkeypatch):
     """The namespace belongs to PULLER's account: the one its introduced device names."""
     from agent_runtime.devices import own_account
 
+    monkeypatch.setattr(own_account, "_in_an_accounts_namespace", lambda: True)
     monkeypatch.setattr(own_account, "_introduced", lambda: [SimpleNamespace(client_scope=PULLER, device_id="phone")])
     return realm
 
@@ -151,6 +152,22 @@ def test_the_namespaces_own_account_runs_in_a_realm_nobody_here_can_ask_about(ow
         reply = handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.discussion." + operation,
                                 "params": {"workspace_id": "ws", **params}}, typed)
         assert reply["error"]["data"]["reason"] == "workspace_not_found", operation
+
+
+def test_the_console_runs_there_with_no_device_ever_paired(own, monkeypatch):
+    from agent_runtime import realm_membership
+    from agent_runtime.devices import own_account
+    from agent_runtime.realm_kit import RealmSyncError
+
+    def nobody(realm_row, scope):
+        raise RealmSyncError("sync_auth_failed", "no credential")
+
+    monkeypatch.setattr(realm_membership, "select_membership_provider", nobody)
+    monkeypatch.setattr(own_account, "_introduced", lambda: [])
+    service, context, _ = own
+    run, refused = _start(service, PULLER, "mine")
+    assert refused is None and run["workspace_id"] == "ws"
+    wait_until(lambda: context.calls)
 
 
 def test_the_own_account_the_backend_holds_to_pull_still_runs_nothing(own):

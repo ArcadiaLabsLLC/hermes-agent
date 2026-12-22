@@ -148,3 +148,61 @@ def test_the_phones_chat_link_reaches_the_shared_workspaces_agents(account, monk
     assert DeviceGate(phone.caller)._agent("dev")[1] == [team]
     with pytest.raises(_Refused, match="profile_not_available"):
         DeviceGate(typed.caller)._agent("dev")
+
+
+def test_the_console_naming_its_account_needs_no_device_ever_paired(account, monkeypatch):  # noqa: F811
+    """The console is who introduces devices, so an introduction would prove nothing it cannot say itself."""
+
+    from agent_runtime.devices import list_devices, peer_store_root
+
+    assert list_devices(peer_store_root()) == []
+    _sees_all(account, _console(), client_scope=MEMBER)
+    typed = _paired(MEMBER, introduced=False)  # its account is what a code states: that proves nothing still
+    _sees_none(account, typed)
+    _sees_all(account, _console(), client_scope=MEMBER)
+    for namespace in ("base", "stagec-smoke"):
+        _in_namespace(monkeypatch, namespace)
+        assert _ask(_console(), "runtime.workspace.get", workspace_id=TEAM,
+                    client_scope=MEMBER)["error"]["data"]["reason"] == "not_found"
+
+
+def test_the_console_in_a_namespace_of_two_accounts_answers_by_neither(account):  # noqa: F811
+    _paired(MEMBER)
+    _paired(STRANGER, device="acctdev_other")
+    for named in (MEMBER, STRANGER):
+        assert _ask(_console(), "runtime.workspace.get", workspace_id=TEAM,
+                    client_scope=named)["error"]["data"]["reason"] == "not_found"
+
+
+def test_a_typed_code_brings_no_shared_agent_into_its_own_room(account, monkeypatch):  # noqa: F811
+    """An invitation runs later as the room's owner, which the typed code only states."""
+
+    from agent_runtime.discussions import NativeContext
+    from agent_runtime.discussions.run_rpc import execute_run
+    from agent_runtime.discussions.run_values import DiscussionError
+    from agent_runtime.install_roots import roots
+    from agent_runtime.workspace_access import AccessReader
+    from hermes_constants import get_hermes_home
+
+    context = NativeContext(roots.store_root(), get_hermes_home(), "install_A")
+    monkeypatch.setattr(NativeContext, "resolve_room", lambda self, ref, workspace_id, *, visible: self._refuse(
+        ref, visible), raising=False)
+
+    def refuse(self, ref, visible):
+        if TEAM not in visible:
+            raise DiscussionError("scope_denied")
+
+    monkeypatch.setattr(NativeContext, "_refuse", refuse, raising=False)
+    room = {"table_id": None, "owner_scope": MEMBER}
+    service = types.SimpleNamespace(context=context, runs=types.SimpleNamespace(get=lambda *_: room),
+                                    command=lambda *_a, **_k: "sent")
+    params = {"run_id": "r", "workspace_id": WORKSPACE, "client_scope": MEMBER, "idempotency_key": "k",
+              "expect_revision": 1, "participant": {"install_id": "install_A", "instance_id": account["team"]}}
+
+    def invite(own):
+        return execute_run(service, "invite", params, "actor", account_access=True, granted=lambda: True,
+                           reader=AccessReader(MEMBER, False, own))
+
+    assert invite(True) == "sent"
+    with pytest.raises(DiscussionError, match="scope denied"):
+        invite(False)

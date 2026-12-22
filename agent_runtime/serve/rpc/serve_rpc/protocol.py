@@ -252,7 +252,7 @@ RPC_CONTRACT_VERSION = 1
 #       realm with no server) is unchanged (2026-12-18,
 #       RT-PKG-A-REALM-MEMBER-WHO-MAY-ONLY-PULL-STARTS-NO-DISCUSSION-RUN-ON-THE-REALMS-AGENTS).
 #  26 — A device paired through the account's own sign-in (``runtime.gateway.introduce``), a computer on that
-#       account's live grant and this computer's console naming that account read, change and run in every
+#       account's live grant and this computer's console naming that account (paired or not) read, change and run in every
 #       workspace and realm the namespace holds, as its operator reads them, with no realm credential; what no
 #       account owns stays the operator's to change. A list that left a server realm's thing out because no
 #       credential could ask about it answers ``complete: false`` (a steering list: ``membership_unproven``)
