@@ -12,6 +12,10 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from agent_runtime.providers import AMBIGUOUS_400_FAILURE_REASONS
+from agent_runtime.store import turn_name
+from agent_runtime.vocabulary import register_process_state
+
 __layer__ = "lanes"
 __all__ = ["FROM_OWNER", "owner_prompt_opened", "owner_prompt_settled", "owner_turn_ended", "owner_turn_started"]
 
@@ -20,24 +24,64 @@ logger = logging.getLogger(__name__)
 #: The payload mark of an event the owner wrote. No contract declares it, so no webhook carries it.
 FROM_OWNER = "session_owner"
 
+#: Upstream's id of a running turn -> the names its start was told under (:func:`_names`), for its end to say the same.
+_TOLD_AS: dict[str, tuple[str, str]] = {}
+register_process_state(__name__, _TOLD_AS.clear, holds=("_TOLD_AS",))
+
+#: The failures that are no verdict of the provider on the request: it was busy, silent, or sent something unreadable.
+_NOT_REFUSED = AMBIGUOUS_400_FAILURE_REASONS | {"timeout", "overloaded", "server_error", "incomplete_response", "unknown"}
+
 
 def owner_turn_started(*, session_id: str = "", turn_id: str = "", **_hook: Any) -> None:
     """``pre_llm_call``: a turn of a chat began. A turn of the serve's own engine, a helper's and a side call's are
     not the owner's."""
 
     if _is_the_owners_turn(session_id):
-        _tell("persona_chat.turn_started", session_id, turn_id, client_message_id=str(turn_id))
+        name, sent = _TOLD_AS[turn_id] = _names(session_id, turn_id)
+        _tell("persona_chat.turn_started", session_id, name, client_message_id=sent)
 
 
 def owner_turn_ended(*, session_id: str = "", turn_id: str = "", completed: bool = False, interrupted: bool = False,
-                     failure_class: str | None = None, **_hook: Any) -> tuple[str, str] | None:
+                     failure_class: str | None = None, failure_resets_at: float | None = None,
+                     model: str | None = None, **_hook: Any) -> tuple[str, str] | None:
     """``on_session_end``: the turn left, by whatever exit; ``state`` is the turn records' own ended word. Its chat
     and agent, None for a turn that is not the owner's."""
 
+    told = _TOLD_AS.pop(turn_id, None)
     if not _is_the_owners_turn(session_id):
         return None
-    state = "projected" if completed and not interrupted else "provider_refused" if failure_class else "interrupted"
-    return _tell("persona_chat.turn_ended", session_id, turn_id, client_message_id=str(turn_id), state=state)
+    refused = failure_class is not None and failure_class not in _NOT_REFUSED
+    state = "projected" if completed and not interrupted else "provider_refused" if refused else "interrupted"
+    failure: dict[str, Any] = {}
+    if refused:
+        block = {"failure_reason": failure_class, "model": model, "reset_at": failure_resets_at}
+        failure = {
+            "refusal_class": "provider_refused", "provider_refusal": {k: v for k, v in block.items() if v is not None},
+            "fix_hint": f"the model provider refused this turn ({failure_class}); send the message again once it "
+                        "accepts requests, or pick another model"}
+    elif failure_class is not None:
+        failure = {"refusal_class": failure_class,
+                   "fix_hint": f"the model provider did not finish this turn ({failure_class}); send the message again"}
+    # MUTATION: tell it under upstream's turn_id and test_an_owners_turn_is_told_under_its_running_rows_id reddens.
+    name, sent = told or _names(session_id, turn_id)
+    return _tell("persona_chat.turn_ended", session_id, name, client_message_id=sent, state=state, **failure)
+
+
+def _names(session_id: str, turn_id: str) -> tuple[str, str]:
+    """``(the turn's id, its message's submission id)`` as the running-work row of the turn says them; upstream's own id
+    where the chat's store does not read."""
+
+    try:
+        from hermes_constants import get_hermes_home
+        from persistence_assembly import open_persistence_reader
+
+        with open_persistence_reader(get_hermes_home()) as db:
+            running = [row for row in db.admissions.list(session_id=session_id) if row.status == "started"]
+        name, sent = turn_name((row.admission_id, row.request_id) for row in running)
+    except Exception:
+        logger.warning("the messages of chat %s's turn could not be read", session_id, exc_info=True)
+        name = sent = ""
+    return name or str(turn_id), sent or str(turn_id)
 
 
 def owner_prompt_opened(*, session_id: str = "", kind: str = "", prompt_id: str = "", **_hook: Any) -> None:

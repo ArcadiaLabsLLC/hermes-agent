@@ -13,13 +13,13 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any, NamedTuple, Protocol
+from typing import Any, Iterable, NamedTuple, Protocol
 
-from agent_runtime.vocabulary import register_process_state
+from agent_runtime.vocabulary import register_process_state, safe_assignment_token
 
 __layer__ = "models"
 __all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "owner_homes", "owner_in_this_process",
-           "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_work"]
+           "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_work", "turn_name"]
 
 logger = logging.getLogger(__name__)
 
@@ -113,6 +113,18 @@ def owner_work(root: Path | None = None) -> OwnerWork:
     except Exception:
         logger.warning("the session owner's work could not be read; counted as busy", exc_info=True)
     return OwnerWork(answered=False)
+
+
+def turn_name(messages: Iterable[tuple[str, str]]) -> tuple[str, str]:
+    """``(the turn's id, the submission id it goes by)`` for the turn that answers ``messages``, each ``(admission id,
+    submission id)``, oldest first: the first one whose submission id is a plain word (a notice merged ahead of a
+    person's message has none), else the first one's admission id. Two empty words for no message."""
+
+    messages = list(messages)
+    for _, sent in messages:
+        if sent and safe_assignment_token(sent) == sent:
+            return sent, sent
+    return messages[0] if messages else ("", "")
 
 
 def owner_runs_chat(session_id: str) -> bool:

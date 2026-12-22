@@ -45,6 +45,9 @@ class _Model:
                         model.requests.append(body)
                         step = model.script.pop(0) if model.script else {"text": "done"}
                     time.sleep(step.get("sleep", 0))
+                    if "status" in step:  # the provider refuses the request
+                        return self._send("application/json", json.dumps({"error": {"message": step["text"]}}).encode(),
+                                          step["status"])
                     reply, finish = {"role": "assistant", "content": step.get("text", "")}, "stop"
                     if "tool" in step:
                         reply["tool_calls"] = [{"index": 0, "id": f"call_{len(model.requests)}", "type": "function",
@@ -63,8 +66,8 @@ class _Model:
                            + "data: [DONE]\n\n").encode()
                 self._send("text/event-stream", payload)
 
-            def _send(self, mime, payload):
-                self.send_response(200)
+            def _send(self, mime, payload, status=200):
+                self.send_response(status)
                 self.send_header("Content-Type", mime)
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()

@@ -17,8 +17,7 @@ import time
 from typing import Any
 
 from agent_runtime.running_work.running.rows import bounded_operator_text
-from agent_runtime.store import OwnerChat, OwnerWork, chat_of_session_key, owner_profile_home, owner_work
-from agent_runtime.vocabulary import safe_assignment_token
+from agent_runtime.store import OwnerChat, OwnerWork, chat_of_session_key, owner_profile_home, owner_work, turn_name
 
 __layer__ = "stores"
 __all__ = ["OwnerTurn", "chats_a_turn_ended_in", "ended_owner_turns", "owner_turns", "recorded_agent", "told_apart"]
@@ -94,7 +93,7 @@ def _ended_in(conn: Any, home: Path, since: float, limit: int) -> list[tuple[Own
         config = _stamp(config)
         ended.append((OwnerTurn(
             OwnerChat(home.name, home, chat), str(config.get("mission_chat_root_id") or chat),
-            request if safe_assignment_token(request) == request else admission, admission,
+            turn_name([(admission, request)])[0], admission,
             str(config.get("persona_instance_id") or ""), str(config.get("persona_id") or ""), title or "",
             started=first[0], submission_id=request, automated=_sent_by_the_owner(principal)), outcome, last[0]))
     return ended
@@ -181,12 +180,9 @@ def _turn(chat: OwnerChat, at: int) -> OwnerTurn:
     provider = bounded_operator_text(ran.get("provider"), limit=120) if isinstance(ran, dict) else ""
     # MUTATION: skip the comparison and a turn on a newly picked model names the one before it.
     route = {"provider": provider, "model": chat.model} if provider and ran.get("model") == chat.model else None
-    admission = turn[0] if turn else ""
-    # A notice merged ahead of a person's message has no plain word for its id.
-    request = next((sent for _, sent, *_ in merged if sent and safe_assignment_token(sent) == sent), "")
     return OwnerTurn(
         chat, str(config.get("mission_chat_root_id") or chat.session_id),
-        request or admission or chat.session_id,
-        admission, str(config.get("persona_instance_id") or ""), str(config.get("persona_id") or ""),
+        turn_name((sent[0], sent[1]) for sent in merged)[0] or chat.session_id,
+        turn[0] if turn else "", str(config.get("persona_instance_id") or ""), str(config.get("persona_id") or ""),
         str((row and row[0]) or ""), route, first[0] if first else counted,
         str(turn[1]) if turn else "", bool(merged) and all(_sent_by_the_owner(sent[3]) for sent in merged))

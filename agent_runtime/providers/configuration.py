@@ -1,9 +1,8 @@
 """Read shared provider definitions without changing profile configuration."""
 from agent_runtime.providers.credentials import bound_provider_home
-from agent_runtime.runtime_config import configuration_at
+from agent_runtime.runtime_config import configuration_at, filled_from_the_install
 
 __layer__ = "stores"
-_CONNECTION_KEYS = ("providers", "custom_providers", "model_catalog")
 
 
 def provider_configuration(profile: dict) -> dict:
@@ -20,10 +19,5 @@ def provider_configuration(profile: dict) -> dict:
 
     owner = bound_provider_home()
     if owner is not None and owner != get_hermes_home().resolve():
-        shared = configuration_at(owner)
-        follows = not profile.get("model")
-        profile = {key: value for key, value in profile.items() if key not in _CONNECTION_KEYS}
-        profile.update({key: shared[key] for key in _CONNECTION_KEYS if key in shared})
-        if follows and shared.get("model"):
-            profile["model"] = shared["model"]
+        profile = filled_from_the_install(owner, profile)
     return with_install_switches(profile, cache=False)

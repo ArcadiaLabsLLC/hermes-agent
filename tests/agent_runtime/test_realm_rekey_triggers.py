@@ -6,6 +6,8 @@ facts are the real ones (a chat's turn on the session owner, a Work run waiting 
 OS refuses); a second serve is stood in at the one function that lists them. Killing mutations
 are named per test."""
 import threading
+import time
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -25,7 +27,6 @@ from agent_runtime.work.boards.work_store.executor import WORKSPACE_ORIGIN_KEY, 
 from agent_runtime.work.boards.work_store.models import Brief
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 from tests.agent_runtime.test_realm_rekey_census import HELPER, _left_realm, replying
-from tests.waiting import wait_until
 from tests.agent_runtime.work_engine_support import LendingExecutor
 
 
@@ -201,22 +202,55 @@ def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_p
     assert "realm_rekey_ms" in marks
 
 
-def test_the_serve_runs_it_when_the_last_turn_ends(tmp_path, monkeypatch):
-    """The owner's turn ends in another process: the serve hears it in the event log. Mutation: drop
-    ``add_chat_activity_listener`` from ``listen_for_idle_rekeys`` -> nothing runs when the turn ends, red."""
-    from agent_runtime.chats.sessions import chat_activity
-    from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
-    from agent_runtime.serve import list_changes
+def test_the_serve_runs_it_when_its_last_turn_ends(tmp_path):
+    """The old engine's own turn, which goes with it. Mutation: drop ``register_turn_idle_listener`` -> nothing runs
+    when the turn ends, red."""
+    from agent_runtime.chat_turn import turn_activity
 
     realm, _first, _second, _head = _left_realm(tmp_path)
     owe_rekey(realm.id, reason="membership_left")
-    monkeypatch.setattr(chat_activity, "_LISTENERS", list(chat_activity._LISTENERS))
-    triggers.listen_for_idle_rekeys()
-    assert CHAT_APPROVAL_SUBSCRIPTIONS.register("watcher", lambda _frame: None, "a_chat")  # Eternia is connected
     try:
-        with replying():
-            list_changes.follow_chat_moves()
-            assert triggers.try_rekey(realm.id).busy is RekeyBusy.TURN and _state(realm.id) == RekeyState.OWED.value
-        wait_until(lambda: _state(realm.id) == RekeyState.DONE.value, 15)
+        triggers.listen_for_idle_rekeys()
+        with turn_activity.admitted_turn("turn_1"):
+            time.sleep(0.2)
+            assert _state(realm.id) == RekeyState.OWED.value
+        _wait_done(realm.id)
     finally:
-        CHAT_APPROVAL_SUBSCRIPTIONS.unwatch("watcher", "a_chat")
+        turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
+
+
+@pytest.mark.parametrize("kind", ["chat", "delegation"])  # an agent's turn; a helper that runs on after one
+def test_what_ends_on_the_session_owner_lets_it_run_with_no_client_connected(tmp_path, monkeypatch, recorded_owner, kind):
+    """Mutation: drop ``retry_owed_rekeys`` from the serve's pass (``queued_turns``) -> nobody tries again, red."""
+    from types import SimpleNamespace
+
+    from agent_runtime.chat_turn import start_queued_send_runner, turn_activity
+    from agent_runtime.chats import chat_session_db_path
+    from agent_runtime.serve_process.queued_turns import queued_turn_runner_policy
+    from tests.agent_runtime.chat_seed import chat_store, stored_chat
+
+    home, chat = Path(chat_session_db_path()).parent, "persona_chat_neko"
+    with closing(chat_store(home)) as db:
+        stored_chat(db, chat, "neko")
+    monkeypatch.setitem(triggers.RETRY_AFTER_MS, RekeyBusy.TURN, 200)
+    realm, _first, _second, _head = _left_realm(tmp_path)
+    owe_rekey(realm.id, reason="membership_left")
+    recorded_owner.start(chat, kind=kind)
+    stop = threading.Event()
+    try:
+        triggers.listen_for_idle_rekeys()
+        start_queued_send_runner(stop_event=stop, policy=queued_turn_runner_policy(SimpleNamespace()))
+        time.sleep(2.5)
+        assert _state(realm.id) == RekeyState.OWED.value
+        recorded_owner.end(chat)
+        _wait_done(realm.id)
+    finally:
+        stop.set()
+        turn_activity._ACTIVITY.idle_listeners.discard(triggers._on_turn_idle)
+
+
+def _wait_done(realm_id: str) -> None:
+    deadline = time.monotonic() + 15
+    while _state(realm_id) != RekeyState.DONE.value:
+        assert time.monotonic() < deadline, f"{realm_id} was not re-keyed: {read_rekey_journal(realm_id)}"
+        time.sleep(0.05)
