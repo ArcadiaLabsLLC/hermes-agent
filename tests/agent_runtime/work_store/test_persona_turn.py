@@ -19,7 +19,6 @@ from agent_runtime.work.boards.work_store.persona_turn import BRIEF_MAX_LINES, P
 from agent_runtime.work import Reason, WorkRefused
 
 from tests.agent_runtime.chat_seed import agent_with_profile
-from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 ROOT = "persona_chat_root_work"
@@ -154,12 +153,11 @@ def test_render_brief_is_under_forty_lines_and_names_the_row_and_pointers():
 def test_a_rows_skills_are_lent_to_its_run_and_an_unloadable_one_refuses_it_with_nothing_sent(recorded_owner):  # noqa: F811
     """p10-work S1. Killing mutation: ``_submit_from`` sets the goal before it asks ``_lent_skills`` -> the chat keeps
     the goal of a run that never came, red."""
-    home, _agent = agent_with_profile("neko")
+    home, agent = agent_with_profile("neko")
     for base in (home, get_hermes_home()):  # the check reads this process's home, the loader the agent's
         (base / "skills" / "greeter").mkdir(parents=True)
         (base / "skills" / "greeter" / "SKILL.md").write_text(
             "---\nname: greeter\ndescription: greets\n---\nBow first.\n", encoding="utf-8")
-    agent = mint_placed_instance("neko")
     executor = PersonaTurnExecutor()
     with pytest.raises(WorkRefused) as refused:
         executor.submit_from(recorded_owner, _assignment(persona_instance_id=agent.id, skills=("ghost",),

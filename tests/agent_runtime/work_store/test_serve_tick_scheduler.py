@@ -33,19 +33,17 @@ from agent_runtime.work_schedules import ServeTickScheduler
 from agent_runtime.work_schedules.serve_scheduler import ABANDON_AFTER, ORIGIN_KEY
 
 from tests.agent_runtime.chat_seed import agent_with_profile
-from tests.agent_runtime.persona_instance_mint import mint_instance
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 ROOT = "persona_chat_root_sched"
 T0 = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
-PROMPT = PersonaPrompt("personainst_neko_agent_1", "Morning: read the queue and say what is READY.")
+PROMPT = PersonaPrompt("personainst_neko_1", "Morning: read the queue and say what is READY.")
 
 
 @pytest.fixture(autouse=True)
 def sent(recorded_owner):  # noqa: F811
     """What the owner of the agent's chat was sent."""
     agent_with_profile("neko")
-    mint_instance("neko")
     return recorded_owner.sent
 
 

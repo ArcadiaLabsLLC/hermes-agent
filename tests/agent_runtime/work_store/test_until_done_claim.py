@@ -11,7 +11,6 @@ from agent_runtime.work import PersonaTurnExecutor, RowRef, until_done
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief
 from tests.agent_runtime.chat_seed import agent_with_profile
-from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 
 
@@ -21,8 +20,7 @@ def test_a_run_takes_at_most_upstreams_default_passes_and_its_gates_unless_they_
     from hermes_cli.goals import DEFAULT_MAX_TURNS
 
     assert chat_goal.MAX_PASSES == DEFAULT_MAX_TURNS
-    agent_with_profile("neko")
-    agent = mint_placed_instance("neko")
+    _home, agent = agent_with_profile("neko")
     brief = Brief(title="Sweep the inbox", objective="Sweep the inbox\n\nAnswer every thread.",
                   acceptance="the test is green", tests=("pytest tests/inbox",))
     for gated, gates in ((True, ("pytest tests/inbox",)), (False, ())):
