@@ -28,6 +28,7 @@ import types
 
 import pytest
 
+from agent_runtime.chat_tools import capability_block_for_persona, resolve_capability_block
 from agent_runtime.chat_tools.chat_lane_toolsets import (
     ChatLaneDrop,
     DROP_KIND_TOOL,
@@ -39,10 +40,8 @@ from agent_runtime.chat_tools.chat_lane_toolsets import (
 from agent_runtime.console import (
     CAPABILITY_HUD_KEY,
     SITUATIONAL_HUD_CAPABILITY_CAP,
-    capability_block_for_persona,
     render_capability_block,
     render_situational_hud_block,
-    resolve_capability_block,
     resolve_situational_hud,
     situational_hud_revision,
 )
@@ -390,7 +389,7 @@ def test_capability_block_for_persona_degrades_each_half_independently(monkeypat
     versa. Both halves are best-effort — the account decorates a turn, it never
     blocks one — but "best effort" must not mean "all or nothing"."""
 
-    from agent_runtime.chat_tools import chat_lane_bundle
+    from agent_runtime.chat_tools import chat_lane_scope
     from agent_runtime.chat_tools import terminal_envelope
 
     persona = types.SimpleNamespace(id="dev", role="dev")
@@ -399,7 +398,7 @@ def test_capability_block_for_persona_degrades_each_half_independently(monkeypat
         raise RuntimeError("resolution fault")
 
     # Drops fault ⇒ envelope half survives.
-    monkeypatch.setattr(chat_lane_bundle, "chat_lane_capability_drops", _boom)
+    monkeypatch.setattr(chat_lane_scope, "chat_lane_capability_drops", _boom)
     monkeypatch.setattr(
         terminal_envelope.decision,
         "explain_terminal_envelope",
@@ -413,7 +412,7 @@ def test_capability_block_for_persona_degrades_each_half_independently(monkeypat
 
     # Envelope fault ⇒ drops half survives.
     monkeypatch.setattr(
-        chat_lane_bundle, "chat_lane_capability_drops", lambda *a, **k: _dev_drops()
+        chat_lane_scope, "chat_lane_capability_drops", lambda *a, **k: _dev_drops()
     )
     monkeypatch.setattr(terminal_envelope.decision, "explain_terminal_envelope", _boom)
     block = capability_block_for_persona(persona, session_id="chat-1")

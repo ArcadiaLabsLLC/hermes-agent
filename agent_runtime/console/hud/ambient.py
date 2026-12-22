@@ -3,7 +3,7 @@
 ``situational_hud_for_instance`` (the stores, the scoped roster,
 the paired installs). Best-effort: each returns ``{}`` on failure — a
 HUD decorates a turn, it never blocks one. ``capability_block_for_persona``
-lives in ``capability_account`` (stores), where ``chat_lane_bundle`` can read it.
+lives in ``chat_tools.capability_account``, where ``chat_lane_bundle`` can read it.
 """
 
 from __future__ import annotations
