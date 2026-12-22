@@ -14,9 +14,9 @@ from agent_runtime.chats import operator_session_read, inspection_identity
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.agents.profiles.profile_context import persona_profile_context
-from agent_runtime.agents.subagents.model import HISTORY_OPERATIONS, SETTINGS_OPERATIONS, SPAWNING_OPERATIONS, Refusal, SubagentError, public_capabilities, validate_request
-from agent_runtime.agents.subagents.native import inspect_records, registry_snapshot
-from agent_runtime.agents.subagents.references import references
+from agent_runtime.subagents import HISTORY_OPERATIONS, SETTINGS_OPERATIONS, SPAWNING_OPERATIONS, Refusal, SubagentError, public_capabilities, validate_request
+from agent_runtime.subagents import inspect_records, registry_snapshot
+from agent_runtime.subagents import child_references as references
 
 __layer__ = "lanes"
 
@@ -135,18 +135,18 @@ def inspect_operator(operation: str, params: dict) -> dict:
         binding, home, identity, owner = _operator_owner(params, instance, session)
 
         if operation in SETTINGS_OPERATIONS:
-            from agent_runtime.agents.subagents.settings import inspect_settings
+            from agent_runtime.subagents import inspect_settings
             return {**identity, **inspect_settings(operation, params, owner=owner, home=home)}
         if operation in SPAWNING_OPERATIONS:
             # Operator turns run delegate_task in the serve itself: the pause is serve-wide.
-            from agent_runtime.agents.subagents.spawning import inspect_spawning
+            from agent_runtime.subagents import inspect_spawning
             validate_request(operation, params)
             generation = references.require_generation(owner, params.get("expected_generation"))
             return {**identity, **inspect_spawning(operation, params, generation=generation,
                                                    host_kind="operator_runtime")}
         checked = _Owner(params, instance.id, session.db, home)
         if operation in HISTORY_OPERATIONS:
-            from agent_runtime.agents.subagents.history import inspect_history
+            from agent_runtime.subagents import inspect_history
             data = inspect_history(operation, params, owner=owner, db=session.db,
                                    session_id=params["session_id"], home=home, revalidate=checked.revalidate)
             return {**identity, **data}
@@ -171,8 +171,8 @@ def inspect_operator_child_skills(operation: str, params: dict) -> dict:
     from agent_runtime.chats import (
         child_reader_scope, lend_announcement, lend_request, read_skills, record_lend,
     )
-    from agent_runtime.agents.subagents.commands import control_records
-    from agent_runtime.agents.subagents.native import _named_child, still_registered
+    from agent_runtime.subagents import control_records
+    from agent_runtime.subagents import _named_child, still_registered
 
     child_ref = params.get("child_ref")
     if not isinstance(child_ref, str) or not child_ref or len(child_ref) > 512:

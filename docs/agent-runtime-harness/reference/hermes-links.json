@@ -66,6 +66,16 @@
    "commands": [],
    "pushes": []
   },
+  "subagents": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.subagents",
+   "door": "agent_runtime/subagents/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": [
+    "runtime.operator.conversation"
+   ]
+  },
   "agents": {
    "package": "agent_runtime",
    "module": "agent_runtime.agents",
@@ -168,7 +178,6 @@
     "harness pets thumb"
    ],
    "pushes": [
-    "runtime.operator.conversation",
     "runtime.persona.instance.changed"
    ]
   },

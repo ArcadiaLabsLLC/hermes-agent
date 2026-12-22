@@ -768,7 +768,7 @@ groups:
     keeps: the one chat redactor of row RT-PKG-ONE-CHAT-TEXT-REDACTOR-MASKS-REPLIES-HISTORY-AND-DISPLAY-ROWS-ALIKE
     goes:
       - "agent_runtime/store/event_summary.py: _summary_field_text"
-      - "agent_runtime/agents/subagents/child_events.py: _safe_text"
+      - "agent_runtime/subagents/child_events.py: _safe_text"
       - "agent_runtime/agents/identity/persona_templates/rows.py: _safe_text"
     rec: Folds with the chat-text redactor; board/models._safe_text and tool_turn_history._safe_text are plain length caps, not sanitizers (coordinator, from hmsplit split 6).
   - id: todo-checklist-rule

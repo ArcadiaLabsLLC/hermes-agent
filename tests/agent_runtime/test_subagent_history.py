@@ -15,8 +15,8 @@ from agent_runtime.upstream_doors import session_store_path
 from agent.subagents import background as ad
 from agent.subagents.child_run import _build_result_entry, _SchemaOutcome
 from tests.waiting import wait_until
-from agent_runtime.agents import Refusal, SubagentError
-from agent_runtime.agents import inspect_history
+from agent_runtime.subagents import Refusal, SubagentError
+from agent_runtime.subagents import inspect_history
 from tests.agent_runtime.test_operator_session_inspection import target, inspect
 from agent_runtime.vocabulary import UNKNOWN_CALLER
 from tests.agent_runtime.placed_agent import qa_persona, placed_agent, chat_head, OTHER  # noqa: F401  (fixtures)

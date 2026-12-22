@@ -21,8 +21,8 @@ import os
 import time
 from pathlib import Path
 
-from agent_runtime.agents.subagents.model import VERSION, Refusal, SubagentError
-from agent_runtime.agents.subagents.references import references
+from agent_runtime.subagents.model import VERSION, Refusal, SubagentError
+from agent_runtime.subagents.references import references
 
 __layer__ = "lanes"
 

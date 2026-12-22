@@ -14,7 +14,7 @@ from typing import Any
 from hermes_time import now
 
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.subagents.child_events import SUMMARY_LIMIT, bounded_refs
+from agent_runtime.subagents import SUMMARY_LIMIT, bounded_refs
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, safe_assignment_text
 
