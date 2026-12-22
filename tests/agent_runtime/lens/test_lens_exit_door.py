@@ -192,7 +192,7 @@ def test_the_history_row_reads_as_lens_not_as_the_operator():
     from agent_runtime.chats import PERSONA_LENS_EPISODE_KIND
     from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
     from agent_runtime.running_work import build_lens_episode_marker
-    from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
+    from tests.agent_runtime.chat_history_fakes import FakeSessionDB
 
     db = FakeSessionDB([{"id": "m1", "role": "user", "content": "Lens: status · cpu_hot · #1",
                          "finish_reason": build_lens_episode_marker(EPISODE_A),

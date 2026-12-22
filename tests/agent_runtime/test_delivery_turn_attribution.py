@@ -175,7 +175,7 @@ def test_the_handler_still_leaves_operator_sends_unmarked():
 
 def test_the_read_side_types_a_delivery_row_and_leaves_the_others_alone():
     from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
-    from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
+    from tests.agent_runtime.chat_history_fakes import FakeSessionDB
 
     db = FakeSessionDB(
         [
@@ -435,7 +435,7 @@ def test_the_reader_parts_are_the_reply_question_and_error_without_the_instructi
 
 def test_the_history_read_carries_the_reader_parts_to_the_console():
     from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
-    from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
+    from tests.agent_runtime.chat_history_fakes import FakeSessionDB
 
     db = FakeSessionDB([{
         "id": "m1", "role": "user", "content": _forged_block(reply="It is blue."),
@@ -484,7 +484,7 @@ def test_a_stopped_request_with_no_thread_still_names_its_target_to_the_console(
 
     from agent_runtime.running_work import dispatch_target_name
     from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
-    from tests.agent_runtime.test_persona_chat_history_curation import FakeSessionDB
+    from tests.agent_runtime.chat_history_fakes import FakeSessionDB
 
     row = {"dispatch_id": "dispatch-2b1a0ea3f539", "state": "cancelled", "target_session_id": "",
            "target_instance_id": "personainst_base"}
