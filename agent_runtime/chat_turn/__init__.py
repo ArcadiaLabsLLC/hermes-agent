@@ -30,7 +30,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AuthorityClient": "agent_runtime.chat_turn.engine.authority_client",
     "lent_skills_prompt": "agent_runtime.chat_turn.engine.run_record",
     "submit_lent_run": "agent_runtime.chat_turn.engine.run_record",
-    "end_the_runs_goal": "agent_runtime.chat_turn.engine.run_record",
     "lent_runs": "agent_runtime.chat_turn.engine.run_record",
     "drop_run": "agent_runtime.chat_turn.engine.run_record",
     "note_run": "agent_runtime.chat_turn.engine.run_record",

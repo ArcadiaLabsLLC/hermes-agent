@@ -14,8 +14,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.chat_turn import lent_runs
+from agent_runtime.chat_turn import chat_root_send_queue as send_queue, lent_runs
 from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.ownership import _owner_of
