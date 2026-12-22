@@ -309,5 +309,6 @@ def _as_result(payload: dict[str, Any], remote: dict[str, Any], ok: bool) -> dic
         "remote": remote,
         # B's question and the token B minted for it, so the reply hands the asker a token to answer by (D6).
         "clarify_request": payload.get("clarify_request"),
+        "media": payload.get("media"),  # the handles B minted for the pictures its reply names
     }
 

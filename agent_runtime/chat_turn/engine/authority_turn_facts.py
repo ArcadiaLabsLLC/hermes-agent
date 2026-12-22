@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Any
 
 __layer__ = "lanes"
-__all__ = ["answered_with", "forget_turn_facts", "note_plan_call", "own_message", "own_words", "read_turn_facts", "record_turn_facts"]
+__all__ = ["answered_with", "far_pictures", "forget_turn_facts", "keep_far_pictures", "note_plan_call", "own_message", "own_words", "read_turn_facts", "record_turn_facts"]
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +54,8 @@ _ORIGINS = {"work": "work", "sched": "schedule", "run": "run", "dispatch": "agen
 #: What a sender that is neither this computer nor its Lens may be: never a row, a schedule or the person.
 _OUTSIDERS = frozenset({"agent", "delivery", "messaging", "discussion"})
 _FACTS_EVENT = "turn.facts"
+#: Beside a chat's facts: the pictures in it that lie on a paired computer.
+_FAR_PICTURES = ".pictures"
 #: The agent attribute the turn's steered notices wait on, the latest per code: the one
 #: ``agent_runtime.chats.steer_runtime_notice`` writes.
 _NOTICES_ATTR = "_turn_runtime_notices"
@@ -393,6 +395,42 @@ def forget_turn_facts(session_id: str = "", deleted_ids: Any = None, reason: str
         path = _facts_path(str(sid or ""))
         if path is not None:
             path.unlink(missing_ok=True)
+            path.with_suffix(_FAR_PICTURES).unlink(missing_ok=True)
+
+
+def keep_far_pictures(home: Path, session_id: str, install: str, media: Any) -> None:
+    """Keep the handles paired install ``install`` minted for the pictures its reply in this chat names: the files are
+    on its disk, so nothing here can find them again. They go with the chat."""
+
+    path = _facts_path(session_id, home)
+    if path is None or not isinstance(media, list) or not media:
+        return
+    path = path.with_suffix(_FAR_PICTURES)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    line = json.dumps({"peer_install_id": install, "sender_session_id": session_id, "media": media}, ensure_ascii=False)
+    if not path.is_file() or line not in path.read_text(encoding="utf-8").splitlines():  # a reply sent again
+        with path.open("a", encoding="utf-8") as out:
+            out.write(line + "\n")
+
+
+def far_pictures() -> list[dict[str, Any]]:
+    """Every chat's :func:`keep_far_pictures`, newest first, as the media scope takes them (it checks each again)."""
+
+    from agent_runtime.store import owner_homes
+
+    kept = []
+    for path in (path for home in owner_homes() for path in (home / "turn_facts").glob(f"*{_FAR_PICTURES}")):
+        try:
+            kept.append((path.stat().st_mtime, path.read_text(encoding="utf-8").splitlines()))
+        except OSError:
+            continue  # its chat was just deleted
+    rows = []
+    for raw in (raw for _at, lines in sorted(kept, reverse=True) for raw in reversed(lines)):
+        try:
+            rows.append(json.loads(raw))
+        except ValueError:
+            continue  # a line cut by a crash mid-write
+    return rows
 
 
 def _chat_root(session_id: str) -> str:
@@ -406,9 +444,9 @@ def _chat_root(session_id: str) -> str:
         return next(iter(db.lineage.lineage(session_id)), session_id)
 
 
-def _facts_path(session_id: str) -> Path | None:
+def _facts_path(session_id: str, home: Path | None = None) -> Path | None:
     from hermes_constants import get_hermes_home
 
     if not _SESSION_ID.fullmatch(session_id) or ".." in session_id:
         return None
-    return Path(get_hermes_home()) / "turn_facts" / f"{session_id}.jsonl"
+    return Path(home or get_hermes_home()) / "turn_facts" / f"{session_id}.jsonl"
