@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 from typing import Any
 
@@ -25,6 +26,8 @@ from agent_runtime.chat_tools import ChatToolPermissionStore, permission_options
 
 __layer__ = "lanes"
 
+logger = logging.getLogger(__name__)
+
 
 class InstanceHistoryRefused(Refusal, ValueError):
     @property
@@ -47,6 +50,8 @@ CONVERSATION_LIST_METHOD_PARAMS = (
 )
 
 _INSTANCE_ID_LIMIT = 200
+#: The most running or waiting chats added to a first page.
+_LIVE_ROWS_MAX = 50
 # The same deliberate archive state as the saved-chat writer's receipt.
 _USER_ARCHIVED_SQL = "(COALESCE(archived,0)<>0 AND COALESCE(auto_archived,0)=0)"
 #: Upstream's stored ``session.list`` bound on ``query`` (``gateway/session_listing._QUERY_MAX_CHARS``).
@@ -85,15 +90,29 @@ def list_instance_conversations(params: dict) -> dict:
              *((True,) if include_archived else ()), *(("archived_only",) if archived_only else ()),
              *(("query", search) if search else ()))
     before = _history_position(params.get("before"), scope)
+    live = live_chats()
     raw, rows = _account_page(
         params["install_id"], asker=owner, limit=limit, persona_id=persona_id,
         owner=None if all_accounts else owner, instance_id=instance_id, before=before,
-        include_archived=include_archived, archived_only=archived_only, search=search)
+        include_archived=include_archived, archived_only=archived_only, search=search, live=live)
     cursor = None
     if len(raw) > limit:
         last = raw[limit - 1][1]
         cursor = json.dumps([*scope, last["started_at"], last["id"]], separators=(",", ":"))
+    if before is None and search is None and not archived_only:
+        rows += _running_or_waiting(params["install_id"], {row["session_id"] for row in rows}, live, asker=owner,
+                                    owner=None if all_accounts else owner, instance_id=instance_id,
+                                    persona_id=persona_id, include_archived=include_archived)
     return {"conversations": rows, "next_cursor": cursor}
+
+
+def _running_or_waiting(install_id, shown, live, **page):
+    """The rows of the asker's chats with a turn in flight or a question waiting that the first page is too short for,
+    newest first; a later page has them again. The same reader and filters as the page's own rows."""
+
+    # MUTATION: answer none and test_an_old_chat_that_runs_or_waits_is_on_the_first_page misses it.
+    left = sorted(live.roots - shown)
+    return _account_page(install_id, limit=_LIVE_ROWS_MAX, session_ids=left, live=live, **page)[1] if left else []
 
 
 def read_account_chat_row(session_id: str, *, install_id: Any, client_scope: str | None) -> dict | None:
@@ -110,7 +129,7 @@ def read_account_chat_row(session_id: str, *, install_id: Any, client_scope: str
         return None
     try:
         _raw, rows = _account_page(install_id, asker=client_scope, owner=client_scope, limit=1,
-                                   session_id=session_id, include_archived=True)
+                                   session_ids=[session_id], include_archived=True)
     except InstanceHistoryRefused:
         return None
     return rows[0] if rows else None
@@ -129,7 +148,10 @@ def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> di
             chat.require_owner(client_scope)
             if not chat.is_root or chat.instance_id is None:
                 return None
-            row, = _projected([(db, dict(chat.row))], _live_instances(), None, asker=client_scope)
+            rows = _projected([(db, dict(chat.row))], _live_instances(), None, asker=client_scope)
+            if not rows:
+                return None
+            row, = rows
     # MUTATION: skip ``require_owner`` and test_a_chat_is_found_by_its_id_alone's other-account read answers its row.
     except ConversationOwnerError:
         return None
@@ -140,7 +162,7 @@ def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> di
     return {**chat_list_row(row), "persona_id": row["persona_id"], "workspace_id": row["workspace_id"]}
 
 
-def _account_page(install_id, *, asker, limit, persona_id=None, **page):
+def _account_page(install_id, *, asker, limit, persona_id=None, live=None, **page):
     """``(raw, rows)``: every store's page merged (``limit + 1`` pairs) and the first ``limit`` projected.
 
     The one read behind the account list and :func:`read_account_chat_row`, so a create's row is the
@@ -160,7 +182,7 @@ def _account_page(install_id, *, asker, limit, persona_id=None, **page):
         pages = [(db, _history_page(db, asker=asker, persona=persona, limit=limit, **page))
                  for _, db in reversed(stores) if db is not None]
         raw = _merged_pages(reversed(pages), limit)
-        return raw, _projected(raw[:limit], instances, install_id, asker=asker)
+        return raw, _projected(raw[:limit], instances, install_id, asker=asker, live=live)
 
 
 def _live_instances():
@@ -170,14 +192,20 @@ def _live_instances():
     return {instance.id: instance for instance in scan.instances}
 
 
-def _projected(pairs, instances, install_id, *, asker):
+def _projected(pairs, instances, install_id, *, asker, live=None):
     # The chat list's own read of the open clarify tickets, once per page: a chat waiting on
     # your answer carries its question's token, else None (never the question).
-    live = live_chats() if pairs else None
+    live = live or (live_chats() if pairs else None)
     permissions, retired = ChatToolPermissionStore(), chat_heads.RetiredHolders()
-    return [_project_instance_history(source, item, instances, install_id, asker=asker,
-                                      retired=retired, live=live, permissions=permissions)
-            for source, item in pairs]
+    rows = []
+    for source, item in pairs:
+        try:
+            rows.append(_project_instance_history(source, item, instances, install_id, asker=asker,
+                                                  retired=retired, live=live, permissions=permissions))
+        # MUTATION: raise and test_a_chat_whose_record_does_not_read_leaves_the_others_listed loses the whole page.
+        except (ConversationOwnerError, TypeError, ValueError, AttributeError):  # nobody can be shown to own it
+            logger.warning("chat %s is left out of the list: its record does not read", item.get("id"), exc_info=True)
+    return rows
 
 
 def _merged_pages(pages, limit):
@@ -297,7 +325,7 @@ def _history_position(value, scope):
 
 
 def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, before=None, limit,
-                  include_archived=False, archived_only=False, search=None, session_id=None):
+                  include_archived=False, archived_only=False, search=None, session_ids=None):
     # SessionDB has no metadata predicate on list_sessions_rich. Use its pooled
     # read boundary; owner, instance AND persona filtering must precede the page
     # bound, not follow it. Both predicates mirror _project_instance_history: the
@@ -324,9 +352,9 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, befo
         clauses.append("(json_type(model_config,'$.lens_monitor_id') IS NULL "
                        "OR json_extract(model_config,'$.client_scope')=?)")
         args.append(asker)
-    if session_id is not None:
-        clauses.append("id=?")
-        args.append(session_id)
+    if session_ids is not None:
+        clauses.append("id IN (SELECT value FROM json_each(?))")
+        args.append(json.dumps(session_ids))
     if instance_id is not None:
         clause, values = instance_session_clause(instance_id)
         clauses.append(clause)

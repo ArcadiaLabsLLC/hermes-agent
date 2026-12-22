@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import Collection, Iterator, Sequence
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -48,8 +50,9 @@ _FINISHED_BUT_HIDDEN = """hidden=1 AND archived=0 AND json_valid(model_config)
 #: The effort a person picked for a chat that follows its agent's model, which upstream's opening drops.
 _EFFORT = "old_engine_effort"
 
-#: How long a second caller waits for the first one's move of the same chat.
-_WAIT_S = 10.0
+#: How long a second caller waits for the first one's move of the same chat, and how long for anything else that holds
+#: it: a turn runs for minutes, a check whether one does is over at once.
+_WAIT_S, _CHECK_S = 10.0, 0.5
 
 
 def adopt_chat(profile_home: Path, session_id: str, *, wait_s: float | None = None) -> bool:
@@ -65,23 +68,41 @@ def adopt_chat(profile_home: Path, session_id: str, *, wait_s: float | None = No
     return _adopt(profile_home, session_id, wait_s)
 
 
+@contextmanager
+def _leased(session_id: str, wait_s: float | None) -> Iterator[None]:
+    """The chat's lease, for the whole move. ``PersonaChatBusyError`` when a turn runs in it, without waiting for that."""
+
+    start, wait = time.monotonic(), _WAIT_S if wait_s is None else wait_s
+    with ExitStack() as held:
+        while True:
+            try:
+                held.enter_context(persona_chat_root_lease(session_id, observer_kind="adoption"))
+                break
+            except PersonaChatBusyError as busy:
+                # MUTATION: wait alike for both and test_a_page_of_old_chats_never_waits_for_a_running_one is slow.
+                moving = busy.owner.get("observer_kind") == "adoption"
+                if time.monotonic() - start >= (wait if moving else min(wait, _CHECK_S)):
+                    raise
+                time.sleep(0.02)
+        yield
+
+
 def _adopt(profile_home: Path, session_id: str, wait_s: float | None, *, one_of_many: bool = False) -> bool:
     from lineage_adoption import adopt_session_lineage
     from persistence_assembly import open_persistence, profile_scope
 
-    lease = {"observer_kind": "adoption", "timeout_seconds": _WAIT_S if wait_s is None else wait_s}
     head = chat_session_db.chat_session_db_path().parent
     if _same_home(head, profile_home) or not (agent := _held_for(head, profile_home, session_id)):
         if session_id in _unsettled(profile_home, session_id):
             _require_readable(session_id, profile_home)
             backup_chats_once(profile_home)
-            with (persona_chat_root_lease(session_id, **lease),
+            with (_leased(session_id, wait_s),
                   open_persistence(profile_scope(home=profile_home)) as store):
                 _settle_old_chat(store, head, session_id)
         return _holds(profile_home, session_id)
     _require_readable(session_id, head, profile_home)
     backup_chats_once(profile_home)
-    with persona_chat_root_lease(session_id, **lease):
+    with _leased(session_id, wait_s):
         if not _holds(head, session_id):  # another caller moved it meanwhile
             return _holds(profile_home, session_id)
         with (open_persistence(profile_scope(home=profile_home)) as store,
@@ -299,14 +320,16 @@ def adopt_legacy_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str,
     from hermes_constants import get_hermes_home
 
     ids, limit = params.get("session_ids"), params.get("limit")
-    return adopt_legacy_chats(Path(get_hermes_home()), only=ids if isinstance(ids, list) else None,
+    only = ids if isinstance(ids, list) else None
+    # A page is for the list: a chat that cannot move now is shown from where it lies, and is asked for by name when opened.
+    return adopt_legacy_chats(Path(get_hermes_home()), only=only, wait_s=0.0 if only is None else None,
                               limit=limit if type(limit) is int and limit >= 0 else None)
 
 
 def adopt_legacy_chats(home: Path, *, only: Sequence[str] | None = None, limit: int | None = None,
                        wait_s: float | None = None) -> dict[str, Any]:
     """``{adopted, waiting, left}``: moves the chats the chat head still holds for the agents of the profile at *home*
-    there, newest first, and settles the old engine's chats already there, *limit* at most. ``waiting``: the reason of
+    there, newest first, and settles the old engine's chats already there, *limit* at most done. ``waiting``: the reason of
     each one it could not, for the next call. ``left``: how many are still to do. ``only``: these chats alone, in the
     order named; no other is looked at, so the answer has no ``left``. When none may be settled now, ``refused`` says why
     (:class:`ChatNotAdopted`'s reason and facts)."""
@@ -321,7 +344,9 @@ def adopt_legacy_chats(home: Path, *, only: Sequence[str] | None = None, limit: 
             backup_chats_once(home)
     except ChatNotAdopted as refused:
         answer = {"refused": {"reason": refused.reason, **refused.facts}}
-    for session_id in due[:limit] if not answer else ():
+    for session_id in due if not answer else ():
+        if len(done) == limit:  # MUTATION: count the ones that cannot move too and a page never gets behind them
+            break
         try:
             if _adopt(home, session_id, wait_s, one_of_many=only is None):
                 done.append(session_id)

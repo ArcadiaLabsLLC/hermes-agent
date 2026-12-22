@@ -625,3 +625,23 @@ def test_what_waited_is_shown_until_it_was(persona_turns, older):  # noqa: F811
     authority.run(ask("waited_shown", ids=["two"]))
     # Nothing waits in the chat any more, and nothing was deleted.
     assert not torn.parent.exists() and len(list((store / "chat_waited_shown" / torn.parent.name).iterdir())) == 7
+
+
+def test_a_page_of_old_chats_never_waits_for_a_running_one(two_stores, monkeypatch):
+    """The page goes on to the chats behind it; opening the running one by name is refused soon."""
+    import time
+
+    from agent_runtime.chats import PersonaChatBusyError, adopt_chat, persona_chat_root_lease
+    from agent_runtime.chats.sessions.legacy_adoption import adopt_legacy_chats_rpc
+
+    _head, home, chats = two_stores
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    with persona_chat_root_lease(chats[1]):
+        started = time.monotonic()
+        # MUTATION: count the busy one and the page moves nothing.
+        assert adopt_legacy_chats_rpc({"limit": 1}) == {
+            "adopted": [chats[0]], "waiting": {chats[1]: "session_busy"}, "left": 2}
+        with pytest.raises(PersonaChatBusyError):
+            adopt_chat(home, chats[1])
+        assert time.monotonic() - started < 6  # the backup of the first call is in it
+    assert adopt_legacy_chats_rpc({"limit": 1})["adopted"] == [chats[1]]

@@ -3,6 +3,7 @@
 from persistence.conversation.sessions import NewSession
 from persistence.conversation.messages import NewMessage
 from contextlib import closing
+import json
 
 import pytest
 
@@ -366,3 +367,43 @@ def test_a_chat_that_moves_while_it_is_opened_is_found(placed_agent, monkeypatch
     for ask in (chat_agent, chat_store_home):
         with pytest.raises(ChatNotFound, match="session_db_unavailable"):
             ask("local-nobodys")
+
+
+def test_an_old_chat_that_runs_or_waits_is_on_the_first_page(placed_agent, monkeypatch):
+    """After the page's own rows, with its cursor as it was, and only for the page and the account it is for."""
+    from agent_runtime.chats.sessions.persona_chat_history.summary import LiveChats
+
+    runs, waits, last = (create(placed_agent, str(i)) for i in range(3))
+    theirs = create(placed_agent, "theirs", OTHER)
+    plain = read_history(limit=1)["result"]
+    assert [row["session_id"] for row in plain["conversations"]] == [last]
+    live = LiveChats(frozenset({runs, waits, theirs, last, "gone"}), {waits: "question"}, frozenset({runs, theirs}))
+    monkeypatch.setattr("agent_runtime.chats.sessions.instance_history.live_chats", lambda: live)
+
+    page = read_history(limit=1)["result"]
+    assert [row["session_id"] for row in page["conversations"]] == [last, waits, runs]
+    assert page["next_cursor"] == plain["next_cursor"]
+    assert [row["clarify_token"] for row in page["conversations"]] == [None, "question", None]
+    assert page["conversations"][2].keys() == page["conversations"][0].keys()
+    for asked in ({"before": page["next_cursor"]}, {"query": waits}, {"archived_only": True}):
+        assert runs not in {row["session_id"] for row in read_history(limit=1, **asked)["result"]["conversations"]}
+    assert not {runs, waits} & {row["session_id"] for row in read_history(
+        limit=1, persona_instance_id="personainst_other")["result"]["conversations"]}
+
+
+@pytest.mark.parametrize("broken", [{"client_scope": "abc"}, {"client_scope": 7}, {"persona_instance_id": ["x"]},
+                                    {"persona_id": {"a": 1}}, {"mission_chat_root_id": None, "workspace_id": []}])
+def test_a_chat_whose_record_does_not_read_leaves_the_others_listed(placed_agent, broken):
+    """Whoever asks, for one account or for all: its words are nobody's to see."""
+    good, bad = create(placed_agent, "good"), create(placed_agent, "bad")
+    with closing(default_persona_session_db()) as db:
+        db.messages.append(bad, NewMessage(role="user", content="secret words"))
+        config = {**db.sessions.get(bad).model_config, **broken}
+        _write_sql(db, "UPDATE sessions SET model_config=?, title='secret title' WHERE id=?", (json.dumps(config), bad))
+    for asked in ({}, {"all_accounts": True}, {"client_scope": OTHER, "all_accounts": True}):
+        answer = read_history(**asked)
+        assert "result" in answer, answer
+        rows = {row["session_id"]: row for row in answer["result"]["conversations"]}
+        assert good in rows
+        if "client_scope" in broken:
+            assert bad not in rows and "secret" not in json.dumps(answer)
