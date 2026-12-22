@@ -32,7 +32,7 @@ def older(persona_turns, monkeypatch):  # noqa: F811
     chats = [f"persona_chat_{seat.id}_0123456789ab" for seat in seats]
     with open_persistence(profile_scope(home=head)) as db:
         for seat, chat in zip(seats, chats):
-            seed_session(db, chat, "persona_chat", model_config={
+            seed_session(db, chat, "agent_runtime_persona_chat", model_config={
                 "client_scope": MINE, "persona_id": "neko", "persona_instance_id": seat.id,
                 "mission_chat_root_id": chat})
             db.messages.append(chat, NewMessage(role="user", content="remember the lighthouse"))

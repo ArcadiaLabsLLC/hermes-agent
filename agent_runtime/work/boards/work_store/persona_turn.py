@@ -193,11 +193,12 @@ class PersonaTurnExecutor:
         return run_id
 
     def _ready_on(self, client: AuthorityClient, persona_instance_id: str, key: str) -> tuple[Path, str]:
-        """The agent's profile home and its home chat there; an agent that never chatted gets one made by the
-        chat's owner, stamped as its own and selected as its default."""
+        """The agent's profile home and its home chat there, an older chat moved in first: nobody may have opened it
+        since the switch. An agent whose chat is in no store, or that never chatted, gets one made by the chat's
+        owner, stamped as its own and selected as its default."""
 
         from agent_runtime.agents import AgentStore, resolve_default_chat_session_id_for_instance
-        from agent_runtime.chats import bind_chat
+        from agent_runtime.chats import ChatNotAdopted, PersonaChatBusyError, adopt_chat, bind_chat
         from agent_runtime.install_roots import resolve_persona_profile
 
         if (refusal := self.can_start(persona_instance_id)) is not None:
@@ -208,7 +209,12 @@ class PersonaTurnExecutor:
             raise WorkRefused(Reason.PERSONA_UNAVAILABLE, f"{instance.persona_id} has no profile")
         root = resolve_default_chat_session_id_for_instance(self._instances, persona_id=instance.persona_id,
                                                             persona_instance_id=instance.id)
-        if not root:
+        try:
+            # MUTATION: skip the move and test_an_older_home_chat's scheduled run is refused: its owner has no such chat.
+            held = bool(root) and adopt_chat(home, root)
+        except (ChatNotAdopted, PersonaChatBusyError) as busy:
+            raise WorkRefused(Reason.UNAVAILABLE, f"the agent's older chat is not moved yet: {busy}") from busy
+        if not held:
             root = client.create_chat(home, instance.id, title=f"{instance.display_name} chat",
                                       request_id=f"work-open-{key}")
             bind_chat(self._instances, persona_id=instance.persona_id, session_id=root,

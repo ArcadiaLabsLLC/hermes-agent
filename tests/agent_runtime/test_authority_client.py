@@ -17,6 +17,7 @@ from agent_runtime.chat_turn import AuthorityClient
 from gateway.owner_identity import host_owner_subject
 from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
 from tests.agent_runtime import test_authority_turn_policy as policy
+from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 
 pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
@@ -227,3 +228,56 @@ def test_a_row_and_a_schedule_each_run_once_and_an_until_done_row_is_continued_b
     client.clear_goal(home, session_id)
     assert asked()[0] == "/yolo water the plants" and "Work assignment: Finish it" in asked()[1]
     assert str(finished) in asked()[2]
+
+
+@pytest.mark.parametrize("lies_in", ["the chat head's store", "its agent's own store"])
+def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authority(persona_turns, older, lies_in):  # noqa: F811
+    """Until the cut-over a row and a schedule go the old way and leave the chat as today's engine runs it; after it,
+    a run that comes before anyone opened the chat takes it over and is not lost."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import persona_chat_root_lease
+    from agent_runtime.work import PersonaTurnExecutor, Reason, RowRef, WorkRefused
+    from agent_runtime.work.boards.work_store.executor import Assignment
+    from agent_runtime.work.boards.work_store.models import Brief
+    from lineage_adoption import adopt_session_lineage
+    from persistence_assembly import open_persistence, open_persistence_reader, profile_scope
+
+    authority, model, _persona = persona_turns
+    head, (chat, _retired) = older
+    if lies_in == "its agent's own store":
+        with (open_persistence(profile_scope(home=authority.home)) as own, open_persistence(profile_scope(home=head)) as db):
+            adopt_session_lineage(own, db, chat)
+    agent = chat.removeprefix("persona_chat_").removesuffix("_0123456789ab")
+    store, turns = PersonaInstanceStore(), PersonaTurnExecutor()
+    seat = store.get(agent)
+    seat.default_chat_session_id = chat
+    store.write(seat)
+
+    def stored():
+        found = []
+        for home in (head, authority.home):
+            with open_persistence_reader(home) as db:
+                row = db.sessions.get(chat)
+                found.append(None if row is None else (row.end_reason, "old_engine_settled" in row.model_config))
+        return found
+
+    before = stored()
+
+    turns.queue_message(agent, "water the plants", request_id="daily:0", origin={}, cmid_prefix="schedule-",
+                        requested_by="schedule:daily:0")
+    turns.start_from(Assignment((RowRef("repo", "q.md", "RT-1"),), agent, Brief(title="Row", objective="Row"), "row-0"), {})
+    assert stored() == before and not any(row and row[1] for row in before)
+
+    client = AuthorityClient(authority.held["runner"], authority.loop)
+    with persona_chat_root_lease(chat), pytest.MonkeyPatch.context() as patch, pytest.raises(WorkRefused) as busy:
+        patch.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
+        turns.submit_message(client, agent, "water the plants", key="Daily", fire_id="daily:1")
+    assert busy.value.reason is Reason.UNAVAILABLE and stored() == before  # the fire stays due
+    run = turns.submit_message(client, agent, "water the plants", key="Daily", fire_id="daily:1")
+    assert run == f"{chat}/sched:daily:1" and stored()[1] == (None, True)
+    for _ in range(600):
+        if model.requests:
+            break
+        time.sleep(0.1)
+    said = [m["content"] for m in model.requests[0]["messages"] if m["role"] == "user"]
+    assert "remember the lighthouse" in said[0] and "water the plants" in said[-1]
