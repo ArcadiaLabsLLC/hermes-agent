@@ -37,7 +37,7 @@ class LentRun(NamedTuple):
     root_session_id: str
     submission_id: str
     origin: dict[str, Any]
-    by_goal: bool = False  # its own turn is over: the chat's goal carries it on
+    phase: str = "running"  # "queued", "running", or "goal": its own turn is over, the chat's goal carries it on
 
     @property
     def run_id(self) -> str:
@@ -146,7 +146,7 @@ def lent_runs(origin_key: str) -> list[LentRun]:
     """The runs alive on their chats' owners whose origin names ``origin_key``: queued, running, or carried on by the
     goal they were sent for. One that cannot be read counts as alive: what asks is about to start another."""
 
-    return [LentRun(note["root_session_id"], note["submission_id"], note["origin"], held == _BY_GOAL)
+    return [LentRun(note["root_session_id"], note["submission_id"], note["origin"], held)
             for path, note in _notes() if note["origin"].get(origin_key) and (held := _alive(path, note))]
 
 
@@ -164,7 +164,7 @@ def end_the_runs_goal(client: AuthorityClient, session_id: str, submission_id: s
                 client.clear_goal(Path(note["home"]), session_id)
 
 
-#: What :func:`_alive` says of a run whose own turn is over.
+#: The phase of a run whose own turn is over.
 _BY_GOAL = "goal"
 #: How a message left the queue without a turn of its own.
 _NO_TURN = frozenset({"cancelled", "rejected", "steered", "steering"})
@@ -193,8 +193,9 @@ def _notes() -> list[tuple[Path, dict[str, Any]]]:
     return found
 
 
-def _alive(path: Path, note: dict[str, Any]) -> bool | str:
-    """Whether the run goes on, by its admission in the chat's own store; the note of one that ended is dropped."""
+def _alive(path: Path, note: dict[str, Any]) -> str:
+    """The run's phase (:class:`LentRun`) by its admission in the chat's own store, and "" for one that ended: its
+    note is dropped."""
 
     from persistence_assembly import open_persistence_reader
 
@@ -202,11 +203,13 @@ def _alive(path: Path, note: dict[str, Any]) -> bool | str:
         with open_persistence_reader(note["home"]) as db:
             sent = db.admissions.match(request_id=note["submission_id"])
             if not sent and time.time() - path.stat().st_mtime < _SENDING_S:
-                return True
-            if any(row.status in ("queued", "started") for row in sent):
-                return True
+                return "queued"
+            if any(row.status == "started" for row in sent):
+                return "running"
+            if any(row.status == "queued" for row in sent):
+                return "queued"
             if any(row.status == "unknown" for row in sent):
-                return False  # its owner died with it: never run again, and settled by the next run of the chat
+                return ""  # its owner died with it: never run again, and settled by the next run of the chat
             # MUTATION: drop the goal and test_the_switch_alone's run reads over while its goal still works it.
             if sent and note["goal"] and _goal_is_active(db, note):
                 # Its note stays while the goal does: a later message in the chat may set it going again.
@@ -214,9 +217,9 @@ def _alive(path: Path, note: dict[str, Any]) -> bool | str:
                 return _BY_GOAL if _goal_goes_on(db, note["root_session_id"]) else False
     except Exception:
         logger.warning("whether the run %s goes on cannot be read; counted as running", note["submission_id"], exc_info=True)
-        return True
+        return "running"
     path.unlink(missing_ok=True)
-    return False
+    return ""
 
 
 def lent_skills_prompt(profile_home: Path, session_id: str, skills: list[str]) -> str:

@@ -354,7 +354,7 @@ def live_runs() -> list[LiveRun]:
     found: dict[str, LiveRun] = {}
     held = [(entry.args.get(send_queue.ORIGIN_ARG) or {}, entry.root_session_id, entry.client_message_id, False)
             for entry in send_queue.entries_from(WORKSPACE_ORIGIN_KEY)]
-    held += [(run.origin, run.root_session_id, run.submission_id, run.by_goal) for run in lent_runs(WORKSPACE_ORIGIN_KEY)]
+    held += [(run.origin, run.root_session_id, run.submission_id, run.phase == "goal") for run in lent_runs(WORKSPACE_ORIGIN_KEY)]
     for origin, root, message_id, by_goal in held:
         request = str(origin.get("work") or "")
         if request:

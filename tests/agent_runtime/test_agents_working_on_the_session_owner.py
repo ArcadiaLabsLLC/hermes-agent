@@ -194,3 +194,40 @@ def test_a_shared_chat_goes_on_updating_the_workspace(two_nekos, team):  # noqa:
     wait_for(lambda: (export.load_cursor(team["ws"], chat) or {}).get("seq", 0) >= 4, 30)
     folder = _published(team["remote"], team["tmp"], "peer").parent / chat
     assert [line["content"] for line in _lines(folder)] == ["first", "done", "second", "the second reply"]
+
+
+def test_a_chat_replying_on_the_session_owner_is_neither_moved_nor_rewritten(two_nekos, monkeypatch):
+    from types import SimpleNamespace
+
+    from agent_runtime.chat_undo.operator_history import require_history_idle
+    from agent_runtime.chat_verbs.operator_session_models import _require_idle
+    from agent_runtime.chats import OperatorConversationRefused
+    from agent_runtime.chats.sessions.open_chat import _move_off_a_busy_holder
+
+    monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    authority, model, store = two_nekos
+    holder, chat = store.get("personainst_neko_one"), []
+
+    def named(session_id):
+        chat.append(session_id)
+        _name_the_chats_agent(authority, session_id, holder.id)
+
+    def guards():
+        return (lambda: require_history_idle({"session_id": chat[0], "persona_id": "neko", "persona_instance_id": holder.id}),
+                lambda: _require_idle(chat[0]))
+
+    model.script = [{"sleep": 6, "text": "late"}]
+    turn = threading.Thread(target=authority.turn, kwargs={"before": named})
+    turn.start()
+    while not model.requests:
+        time.sleep(0.02)
+    # MUTATION: answer False from store.owner_runs_chat and the open lands on the other agent's instance.
+    assert _move_off_a_busy_holder(SimpleNamespace(session_id=chat[0], idempotency_key="open", client_scope=None),
+                                   None, holder, "neko") is None
+    for guard in guards():
+        with pytest.raises(OperatorConversationRefused, match="conversation_busy"):
+            guard()
+    turn.join(60)
+    for guard in guards():
+        guard()

@@ -242,10 +242,15 @@ def persona_turns(tmp_path, monkeypatch, request):
 def test_a_persona_turn_runs_under_its_persona_and_profile(persona_turns):
     authority, model, _persona = persona_turns
 
-    assert authority.turn("hello").outcome == "completed"
+    first = authority.turn("hello")
+    assert first.outcome == "completed"
 
     assert "Neko" in model.requests[0]["messages"][0]["content"]  # the persona's system prompt, not the gateway's
     assert model.requests[0]["reasoning_effort"] == "high"  # the persona profile's effort reaches the model
+    assert authority.turn("again", session_id=first.session_id).outcome == "completed"
+    # The provider reads the last turn from its cache only where this one repeats it to the letter.
+    # MUTATION: put the chat's ids on native_persistence's message and "hello" is no longer what was sent.
+    assert model.requests[1]["messages"][:2] == model.requests[0]["messages"]
 
 
 def test_a_shipped_agent_that_names_no_model_answers_on_the_installs(tmp_path, monkeypatch):
