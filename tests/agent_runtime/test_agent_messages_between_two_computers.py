@@ -12,6 +12,7 @@ import pytest
 
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import ASK, REPLY, _Script
+from tests.agent_runtime.test_how_a_request_ended import KEY, REFUSED, _Endings
 from tests.agent_runtime.test_authority_turn_policy import _signed_in
 
 #: Run in an install before its serve starts: its one agent, on the test's model.
@@ -167,3 +168,36 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
     assert code == 0 and "stopping" in output, output
     wait_for(lambda: script.heard("stopped before it replied"), 60, interval=0.5, what="the stop told to the sender")
     assert folder.exists() and _last_json(b.python(_WAITING)[1])["asked"] == []
+
+
+@pytest.mark.live_system_guard_bypass  # as above
+@pytest.mark.timeout(420)
+def test_the_asker_elsewhere_reads_a_refusal_and_a_job_still_running_without_the_other_computers_folders(two_computers):
+    from tests.agent_runtime.test_gateway_peer_cross_install_chat_e2e import _bound_machine
+
+    a, b, script = two_computers
+    _code, output = a.python(
+        "from agent_runtime.install_roots import here\nfrom agent_runtime.vocabulary import Kind\n"
+        "print(here().get(Kind.NAMESPACE))")
+    there = f"machine:{_bound_machine(a, b)}/namespace:{output.split()[-1]}/persona-instance:personainst_mika_1"
+    command = "sleep 120 # as /home/ada/.config/keys/auth.json says"
+    script = _Endings(script.model, {"use the old key": [REFUSED], "start the long one": [
+        {"tool": "terminal", "args": {"command": command, "background": True}}, {"text": "Started it."}]})
+
+    def told(words):
+        script.on(f"ask Mika to {words}", tool="agent_chat_send", args={"target": there, "message": words})
+        code, output = a.python(_TELL, "neko", f"ask Mika to {words}")
+        assert code == 0, output
+        said = wait_for(lambda: next((body["messages"][-1]["content"] for body in script.heard("BACKGROUND DISPATCH COMPLETE")
+                                      if f"asked them:\n{words}\n" in body["messages"][-1]["content"]), None), 120,
+                        interval=0.5, what=f"the answer to {words!r}")
+        assert KEY not in said and "/home/ada" not in said, said
+        return said
+
+    # MUTATION: send the error or the command as it is and this computer's agent reads a folder of the other's.
+    refused = told("use the old key")
+    assert "Status: error" in refused and "bad key" in refused and "…/auth.json" in refused, refused
+    # MUTATION: leave the jobs out of the answer and the asker takes the reply for the whole of the work.
+    started = told("start the long one")
+    assert "Started it." in started and "Still running after their turn ended (1):" in started, started
+    assert "sleep 120 # as …/auth.json says" in started, started
