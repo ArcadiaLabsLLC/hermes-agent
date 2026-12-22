@@ -9,7 +9,7 @@ chat that may not be read is answered as one that does not exist, and is left ou
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
@@ -40,6 +40,9 @@ class RecallReader:
     alone: bool = False
     #: The chat's own account could not be read: its store did not open, or its owner record does not read.
     unread: bool = False
+    #: Whose a thread this chat opens is, as ``create_chat`` stamps it: ``{}`` this computer's operator's, ``None``
+    #: nobody says whose this chat is.
+    thread_owner: dict[str, str] | None = field(default_factory=dict, compare=False)
 
     def admits(self, chat: ChatRecord) -> bool:
         if self.root is not None and chat.root["id"] == self.root:
@@ -52,6 +55,13 @@ class RecallReader:
             return False
         # MUTATION: answer True here and every row of test_an_agent_reads_its_accounts_chats_alone reddens.
         return owners == {None} if self.unowned_only else all(owner_admits(owner, self.account) for owner in owners)
+
+    def hears(self, chat: ChatRecord) -> bool:
+        """Whether the answer to a request this chat made in *chat* may come back to it: also in a thread of the paired
+        install it works for, which it reads no other way."""
+
+        install = (self.thread_owner or {}).get("peer_install_id")
+        return self.admits(chat) or install is not None and row_metadata(chat.root).get("peer_install_id") == install
 
     @property
     def everything(self) -> bool:
@@ -81,14 +91,30 @@ def recall_reader(session_id: str | None) -> RecallReader:
         unread = any(db is None for _, db in stores)
         chat = next((chat for _, db in stores if db is not None and (chat := chat_in(db, session_id)) is not None), None)
     if chat is None:  # a terminal chat is saved with its first message
-        return RecallReader(session_id, unowned_only=outsider or unread, alone=nobodys_id(session_id), unread=unread)
+        nobodys = nobodys_id(session_id)
+        return RecallReader(session_id, unowned_only=outsider or unread, alone=nobodys, unread=unread,
+                            thread_owner=None if nobodys else {})
     root = chat.root["id"]
     try:
         account = recorded_client_scope(chat.root) or getattr(current_chat_principal(), "client_scope", None)
     except ConversationOwnerError:
         return RecallReader(root, alone=True, unread=True)
     alone = "peer_install_id" in row_metadata(chat.root) or chat.root.get(UNSTAMPED) is True
-    return RecallReader(root, account, unowned_only=outsider and account is None, alone=alone)
+    return RecallReader(root, account, unowned_only=outsider and account is None, alone=alone,
+                        thread_owner=_thread_owner(chat.root, account))
+
+
+def _thread_owner(root: Mapping[str, Any], account: str | None) -> dict[str, str] | None:
+    """The owner fact of chat *root* that a thread opened from it carries too: a paired install, an account, or the
+    monitor of an Episode no account owns."""
+
+    facts = row_metadata(root)
+    if install := facts.get("peer_install_id"):
+        return {"peer_install_id": str(install)}
+    if session_client_scope(root) is None or recorded_client_scope(root):
+        return {"client_scope": account} if account else {}
+    # The operator's alone, and only a monitor says why.
+    return {"lens_monitor_id": str(facts["lens_monitor_id"])} if facts.get("lens_monitor_id") else None
 
 
 def chat_in_lane(session_id: str, *, handle: str, default_session: str | None, asker: str | None, peer: bool) -> bool:

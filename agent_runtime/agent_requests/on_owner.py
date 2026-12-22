@@ -119,7 +119,8 @@ def _noted_request(sender_root: str, dispatch_id: str, message: str, **facts: An
 def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clarify_token: str | None, new_session: Any,
                  message: str, title: str | None, max_seconds: float, sender_root: str, notify_operator: bool) -> str:
     """Submit the request to the target's chat; that chat's id. The chat is one the asker's own account may read (the
-    named one, or the target's current one when the thread policy goes on), else a new one of that account."""
+    named one, or the target's current one when the thread policy goes on), else a new
+    one that belongs to whom the asker's chat belongs to."""
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
 
@@ -143,15 +144,19 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
         raise SendRefused("Your own chat could not be read just now, so no new thread was opened and nothing was sent. "
                           "Try again in a moment; if it keeps happening, tell the person you work for.",
                           "dispatch_queue_failed")
+    if not root and asking.thread_owner is None:
+        raise SendRefused("Your own chat records no agent and no account, so no new thread was opened and nothing was "
+                          "sent. Tell the person you work for to ask you in a new chat.", "dispatch_queue_failed")
     request, asker = _noted_request(sender_root, dispatch_id, message, target_persona=target.persona, title=title or "",
                               target_instance_id=target.instance_id, notify_operator=notify_operator)
     subject, author = _here(asker)
     client, home = AuthorityClient(), _target_home(target.persona)
-    first_chat = not (root or target.default_session)
+    # A paired install's thread, or a monitor's, is no chat for whoever opens the agent next.
+    first_chat = not (root or target.default_session) and set(asking.thread_owner or {}) <= {"client_scope"}
     try:
         root = root or client.create_chat(home, target.instance_id, title=title or derive_dispatch_title(message),
                                           request_id=f"dispatch-open-{dispatch_id}",
-                                          client_scope=asking.account)
+                                          **(asking.thread_owner or {}))
         if first_chat:
             # An agent's first chat is its current one, where "new_session: false" goes on; then only a person moves it.
             # MUTATION: leave it out and test_an_agent_without_a_chat_goes_on_in_its_first_one opens a second.
@@ -403,7 +408,7 @@ def _admitted_words(request: dict[str, Any], result: dict[str, Any]) -> dict[str
         return result
     try:
         with open_chat(result["target_session_id"]) as (chat, _db):
-            if recall_reader(request["sender_root"]).admits(chat):
+            if recall_reader(request["sender_root"]).hears(chat):
                 return result
     except ChatNotFound:
         pass

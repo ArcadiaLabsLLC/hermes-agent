@@ -20,7 +20,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **operator-turn** (One agent turn on upstream's engine): Runs one agent turn on upstream's engine under Eternia's per-turn policy.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 93 / 18,614; not sorted yet 7 / 933.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 93 / 18,640; not sorted yet 7 / 933.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.chat.get`: hermes-connection.agents
@@ -61,7 +61,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/sessions/__init__.py` |  | sessions | 114 | good | move whole | The sessions part's package: a docstring naming its modules, no behaviour. |  |  |
 | `agent_runtime/chats/sessions/acting_account.py` | holds a connection of this computer's Eternia to the chats of the account it says it acts for. | sessions | 73 | not sorted yet |  |  |  |  |
 | `agent_runtime/chats/sessions/agent_chat_list.py` | lists an agent's chats for the agent tools and a paired install's roster. | sessions | 62 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/sessions/agent_recall.py` | says which saved chats an agent's own tools may read in the turn it runs. | sessions | 286 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
+| `agent_runtime/chats/sessions/agent_recall.py` | says which saved chats an agent's own tools may read in the turn it runs. | sessions | 312 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/authority_chat_owner.py` | stamps a chat made on the session authority with its agent and account, and answers which of a profile's chats an account may read. | sessions | 217 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/auxiliary_chat.py` | bounds the question a reply asked, as a chat's record keeps it. | sessions | 34 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/chat_activity.py` | tells in-process listeners when a chat's turn starts or ends or a question is asked or answered, and which chats are running. | sessions | 104 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

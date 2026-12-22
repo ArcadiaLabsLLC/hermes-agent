@@ -14,6 +14,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.running_work import agent_chat_dispatch
+from persistence.conversation.sessions import NewSession
 from tests.agent_runtime.asking_agent import Asker, asker, recorded_owner, teammates  # noqa: F401  (fixtures)
 from tests.agent_runtime.chat_seed import agent_with_profile, chat_store
 from tools.agent_chat_tool import AGENT_CHAT_DISPATCHES_SCHEMA, AGENT_CHAT_SEND_SCHEMA
@@ -65,6 +66,44 @@ def test_a_new_thread_belongs_to_the_asking_chats_account(asker):  # noqa: F811
         assert chat.require_owner(mine) == mine
         with pytest.raises(ConversationOwnerError, match="conversation_owner_changed"):
             chat.require_owner(theirs)
+
+
+@pytest.mark.parametrize("fact", ["peer_install_id", "lens_monitor_id"])
+def test_a_new_thread_belongs_to_whom_its_askers_chat_belongs_to(asker, fact):  # noqa: F811
+    """MUTATION: answer ``{}`` for either fact in ``agent_recall._thread_owner`` -> an account opens the thread, red;
+    bind every first chat in ``send_request`` -> it is the agent's current one, red; ask ``admits`` in
+    ``_admitted_words`` -> the paired install's agent never hears the reply, red."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import ConversationOwnerError, open_chat, require_peer_chat
+
+    with closing(chat_store(asker.home)) as db:
+        db.sessions.patch_model_config(asker.root, {fact: "far"})
+    asker.send("personainst_dev_agent_2")
+    [request] = asker.requests()
+    thread = request["session_id"]
+
+    with open_chat(thread) as (chat, _db), pytest.raises(ConversationOwnerError, match="conversation_owner_changed"):
+        chat.require_owner("a" * 64)
+    with pytest.raises(ConversationOwnerError):
+        require_peer_chat(thread, "another")
+    if fact == "peer_install_id":
+        require_peer_chat(thread, "far")
+    assert PersonaInstanceStore().get("personainst_dev_agent_2").default_chat_session_id != thread
+    asker.owner.take(thread, request["home"])
+    asker.owner.end(thread, reply="forty-two rows")
+    assert "forty-two rows" in asker.hear()[0]["text"]
+
+
+def test_a_chat_that_does_not_say_whose_it_is_opens_no_thread(asker):  # noqa: F811
+    """MUTATION: drop the ``thread_owner is None`` check in ``send_request`` -> the thread is every account's, red."""
+    asker.root = f"persona_chat_{asker.agent}_bbbbbbbbbbbb"
+    with closing(chat_store(asker.home)) as db:  # it continues a chat that is gone
+        db.sessions.create(NewSession(session_id=asker.root, source="gui", model_config={"_branched_from": "gone"}))
+    result = asker.send()
+
+    assert (result["ok"], result["error_kind"]) == (False, "dispatch_queue_failed")
+    assert "records no agent and no account" in result["error"]
+    assert asker.sent_nothing()
 
 
 @pytest.mark.parametrize("unread", ["store", "record"])
