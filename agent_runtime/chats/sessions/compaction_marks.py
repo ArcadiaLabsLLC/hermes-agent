@@ -56,10 +56,10 @@ def mark_compacted_rows(db: Any, session_id: str) -> None:
             mark[MODEL_ONLY_DISPLAY_METADATA_KEY] = True
         elif shown.get("content") != row.content and not row.display_kind:  # a report row's display_text is its own line
             mark["display_text"] = words = flatten_message_text(shown.get("content"))
-            ((first,),) = session_db_read_all(
-                db, f"SELECT MIN(timestamp) FROM messages WHERE session_id IN ({parts}) AND role=? AND content=?",
-                [*chat, row.role, words])
-            if first is not None and first < row.timestamp:
+            ((first,),) = session_db_read_all(  # the latest before: the same words may have been said long ago too
+                db, f"SELECT MAX(timestamp) FROM messages WHERE session_id IN ({parts}) AND role=? AND content=? "
+                    "AND timestamp<?", [*chat, row.role, words, row.timestamp])
+            if first is not None:
                 mark["first_at"] = first
         if any(held.get(key) != value for key, value in mark.items()):
             marks.append((json.dumps(mark), row.id))
