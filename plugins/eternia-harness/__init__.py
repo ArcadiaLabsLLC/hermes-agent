@@ -673,6 +673,12 @@ def _register_chat_owner_rpcs(ctx) -> None:
         ("adopt", adopt_legacy_chats_rpc), ("waited", waited_messages_rpc), ("waited_shown", waited_shown_rpc),
     ):
         ctx.register_rpc(f"chat_owner.{verb}", handler)
+    import sys
+
+    if "gateway.run_turn_hygiene" in sys.modules:  # only the session owner has connections
+        from agent_runtime.plugin_doors.harness import hold_connections_to_their_account
+
+        hold_connections_to_their_account()  # Eternia signed in as one account changes no chat of another's
 
 
 def register(ctx) -> None:
