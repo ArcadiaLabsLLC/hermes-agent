@@ -434,6 +434,100 @@ def test_a_backup_that_is_not_whole_settles_nothing(two_stores, monkeypatch, fau
     assert len(adopt_legacy_chats(home)["adopted"]) == 2  # and the next call does it
 
 
+#: What a chat's metadata may hold that lets no account read it, and whether the owner check can read it at all.
+_NOBODYS = {"broken": ("{torn", False), "a list": ("[1]", False), "a word": ('"x"', False), "null": ("null", False),
+            "no digest": ({"client_scope": "me"}, False), "a later part": ("{torn", False),
+            "a monitor's": ({"lens_monitor_id": "m1"}, True), "an install's": ({"peer_install_id": "p1"}, True),
+            "an old episode": ({"independent_conversation": True}, True)}
+
+
+@pytest.mark.parametrize("kind", _NOBODYS)
+@pytest.mark.parametrize("place", ["head", "profile"])
+def test_a_chat_that_does_not_read_stays_nobodys(two_stores, kind, place):
+    """In either store and in any part: no account lists, opens, searches or reads it, before or after its settling,
+    and one whose metadata does not read is refused by name and left as it is."""
+    import sqlite3
+
+    from agent_runtime.chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
+    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
+    from agent_runtime.chats.sessions.legacy_adoption import _settle_before_opening
+    from agent_runtime.chats.sessions.persona_chat_session import persist_chat_model_override
+    from agent_runtime.vocabulary import LENS_EPISODE_FINISH_REASON_PREFIX
+    from persistence.core.errors import AuthorityRefusal
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.fixtures.storage_seed import seed_session
+
+    head, home, chats = two_stores
+    store, chat = (head, chats[0]) if place == "head" else (home, chats[2])
+    seat, part = chat.removeprefix("persona_chat_").rpartition("_")[0], chat
+    stored, readable = _NOBODYS[kind]
+    if kind == "a later part":
+        part = f"{chat}_two"
+        with open_persistence(profile_scope(home=store)) as db:
+            db.sessions.end(chat, "compression")
+            seed_session(db, part, "agent_runtime_persona_chat", parent_session_id=chat, model_config={})
+    if isinstance(stored, dict):
+        stored = json.dumps({"persona_id": "base", "persona_instance_id": seat, "mission_chat_root_id": chat, **stored})
+    with sqlite3.connect(store / "state.db") as db:
+        db.execute("UPDATE sessions SET model_config=? WHERE id=?", [stored, part])
+        if kind == "an old episode":
+            db.execute("UPDATE messages SET finish_reason=? WHERE session_id=? AND role='user'",
+                       [f"{LENS_EPISODE_FINISH_REASON_PREFIX}e1", chat])
+
+    def rows():
+        with sqlite3.connect(store / "state.db") as db:
+            return db.execute("SELECT * FROM sessions WHERE id IN (?,?)", [chat, part]).fetchall()
+
+    def nobody_reads():
+        for account in (MINE, OTHER):
+            listed = _call("runtime.persona.chat.list", persona_instance_id=seat, client_scope=account)
+            assert chat not in json.dumps(listed.get("result", {}).get("chats", [])) or kind == "a later part"
+            for item in {chat, part} if kind != "a later part" else {part}:
+                for verb, more in (("get", {}), ("history", {}), ("history.search", {"query": "question"})):
+                    reply = _call(f"runtime.persona.chat.{verb}", session_id=item, client_scope=account, **more)
+                    assert "error" in reply, (verb, account, reply)
+
+    before = rows()
+    nobody_reads()
+    for _ in range(2):
+        answer = adopt_legacy_chats(home)
+        assert answer["waiting"] == ({} if readable else {chat: "chat_unreadable"}) and answer["left"] == len(answer["waiting"])
+        nobody_reads()
+    assert set(adopt_legacy_chats(home)["adopted"]) == set()  # the others are there
+    assert all(adopt_chat(home, other) for other in chats if other != chat)
+    if readable:
+        return
+    assert rows() == before
+    with pytest.raises(ChatNotAdopted, match="chat_unreadable"):
+        adopt_chat(home, chat)
+    for named in {chat, part}:
+        with pytest.raises(AuthorityRefusal, match="chat_unreadable"):
+            _settle_before_opening(home, named)
+    with open_persistence(profile_scope(home=store)) as db, pytest.raises(ConversationOwnerError):
+        persist_chat_model_override(session_db=db, session_id=part, override={"model": "picked"})
+    assert rows() == before
+
+
+@pytest.mark.parametrize("record", ["agents/mika.json", "persona_instances/personainst_mika_1.json"])
+def test_an_agent_record_that_does_not_read_holds_back_its_own_chats_alone(two_stores, record):
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+    from agent_runtime.chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
+    from agent_runtime.install_roots import roots
+    from agent_runtime.vocabulary import AgentPersona
+
+    head, home, chats = two_stores
+    seat = PersonaInstanceStore().list_all()[0]
+    AgentStore().save(AgentPersona(id="mika", display_name="Mika", role="agent", hermes_profile="mika"))
+    PersonaInstanceStore().write(dataclasses.replace(seat, id="personainst_mika_1", persona_id="mika"))
+    held = _old_chat(head, "personainst_mika_1", 9, persona="mika")
+    (roots.store_root() / record).write_text("{torn", encoding="utf-8")
+    assert adopt_legacy_chats(home) == {
+        "adopted": [chats[1], chats[0]], "waiting": {held: "agent_unreadable"}, "left": 1}
+    assert adopt_legacy_chats(home) == {"adopted": [], "waiting": {held: "agent_unreadable"}, "left": 1}
+    with pytest.raises(ChatNotAdopted, match="agent_unreadable"):
+        adopt_chat(home, held)
+
+
 def test_the_newest_or_the_named_chats_are_settled_first(two_stores):
     from agent_runtime.chats import adopt_legacy_chats
 

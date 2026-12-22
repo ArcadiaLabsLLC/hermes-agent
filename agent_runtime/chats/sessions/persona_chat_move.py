@@ -84,9 +84,11 @@ def _write_move_owner(session_db: Any, session_id: str, owner: dict[str, Any]) -
     from persistence.conversation.sessions import ReplaceSessionConfig
 
     from agent_runtime.store import chat_root_config_lock
-    from agent_runtime.upstream_doors import session_store
+    from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
+    from agent_runtime.upstream_doors import session_record_row, session_store
 
     with chat_root_config_lock(session_id):
+        recorded_client_scope(session_record_row(session_db, session_id) or {})  # one that does not read is refused
         config = chat_session_model_config(session_db, session_id)
         before = {key: config.get(key) for key in owner}
         for key, value in owner.items():
