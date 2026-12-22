@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any
 
 __layer__ = "lanes"
-__all__ = ["answered_with", "forget_turn_facts", "own_message", "read_turn_facts", "record_turn_facts"]
+__all__ = ["answered_with", "forget_turn_facts", "own_message", "own_words", "read_turn_facts", "record_turn_facts"]
 
 logger = logging.getLogger(__name__)
 
@@ -106,6 +106,31 @@ def own_message(ctx: Any) -> str | None:
     except Exception:
         logger.warning("who sent the turn of session %s cannot be told", ctx.session_id, exc_info=True)
         return None
+
+
+def own_words(ctx: Any, stored: Any) -> str | None:
+    """The person's part of a message upstream joined with background results that waited beside it
+    (``gateway.session_queue_batch``), whose row would show them the results as their own words; None for any other."""
+
+    labels = {True: "[Internal notification, not user input]\n", False: "[User message]\n"}
+    if isinstance(stored, list) and stored and isinstance(stored[0], dict):  # with pictures: the text names them too
+        stored = stored[0].get("text")
+    if not isinstance(stored, str) or not _submission_ids(ctx) or not all(label in stored for label in labels.values()):
+        return None
+    root = _chat_root(str(ctx.session_id or ""))
+    said, automatic, at = [], False, min(stored.index(label) for label in labels.values())
+    before = stored[:at]  # a picture's note
+    for row in sorted(_with_admissions(lambda held: held.list(session_id=root)) or (), key=lambda row: row.seq):
+        if row.status != "started":
+            continue
+        result = row.principal_id.startswith("automation:")
+        if not stored.startswith(labels[result], at):
+            return None
+        start, at = at + len(labels[result]), at + len(labels[result]) + len(row.payload["text"])
+        automatic = automatic or result
+        said += [] if result else [stored[start:at]]
+        at += len("\n\n") if stored.startswith("\n\n", at) else 0
+    return before + "\n\n".join(said) + stored[at:] if automatic else None
 
 
 def _submission_ids(ctx: Any) -> list[str]:

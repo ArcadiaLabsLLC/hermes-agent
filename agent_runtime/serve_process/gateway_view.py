@@ -190,8 +190,9 @@ def _message(row: Any) -> dict[str, Any] | None:
         # MUTATION: skip this and test_authority_compressed_chat's device reads the summary.
         if metadata.get("model_only"):
             return None
-        if metadata.get("display_text") and not row.get("display_kind"):
-            shown["content"] = metadata["display_text"]
+        from agent_runtime.chat_media import with_shown_text
+
+        shown = _only(with_shown_text(row), _ROW)
     if row.get("role") == "user":
         shown = _said(shown)
         if isinstance(metadata, Mapping):

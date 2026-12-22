@@ -126,3 +126,43 @@ def test_work_lost_with_its_process_tells_its_chat_when_the_gateway_takes_over(p
         # MUTATION: drop the sweep in agent/subagents/background.py and neither is ever told.
         assert _told(model, "Background tool call slow (bg:1) finished (lost)") == 1
         assert _told(model, "MCP server builder job 7 finished (lost)") == 1
+
+
+@pytest.mark.timeout(180)  # a real gateway start and four turns
+def test_a_result_beside_the_persons_message_is_not_shown_as_their_words(persona_turns):  # noqa: F811
+    from agent_runtime.chats.sessions.persona_chat_history.thread_reader import stored_messages
+    from agent_runtime.serve_process.gateway_view import device_result
+    from agent_runtime.shared_chats.workspace_chat_export import pending_lines
+    from persistence_assembly import open_persistence_reader
+
+    authority, model, _persona = persona_turns
+    model.script = [{"tool": "terminal", "args": {"command": "sleep 2; echo the-result", "background": True,
+                                                  "notify_on_complete": True}}, {"text": "started"}]
+    chat = authority.turn("start it").session_id
+    model.script = [{"text": "a long answer", "sleep": 6}, {"text": "both", "sleep": 3}]
+    typed = "and @image:/tmp/x.png\n\n[User message]\nis what I typed"
+
+    async def both_wait():
+        rpc, _ = await authority.client()
+        await rpc("session.resume", session_id=chat)
+        await rpc("prompt.submit", session_id=chat, text="first", submission_id="first")
+        await asyncio.sleep(4)  # the command ended and waits
+        await rpc("prompt.submit", session_id=chat, text=typed, submission_id="second")
+
+    async def opened():
+        rpc, _ = await authority.client()
+        return await rpc("session.resume", session_id=chat)
+
+    authority.run(both_wait())
+    assert _told(model, "the-result") == 1
+    for _when in ("while it runs", "after"):
+        answer = authority.run(opened())
+        [row] = [row for row in answer["messages"] if (row.get("display_metadata") or {}).get("submission_id") == "second"]
+        assert "the-result" in row["content"] and row["display_metadata"]["display_text"] == typed
+        phone = json.dumps([row for row in device_result("session.resume", answer)["messages"] if row["role"] == "user"])
+        assert "is what I typed" in phone and "the-result" not in phone
+        time.sleep(3)
+    with open_persistence_reader(authority.home) as db:
+        for read in (stored_messages(db, chat), pending_lines(db, chat, {})[0]):  # the history and its search; shared
+            said = json.dumps([row["content"] for row in read if row["role"] == "user"])
+            assert "is what I typed" in said and "the-result" not in said

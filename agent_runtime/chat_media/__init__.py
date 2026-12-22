@@ -57,6 +57,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "shown_message": "agent_runtime.chat_media.stored_marks",
     "split_attached_block": "agent_runtime.chat_media.stored_marks",
     "typed_and_attached": "agent_runtime.chat_media.stored_marks",
+    "with_shown_text": "agent_runtime.chat_media.stored_marks",
     "unmarked": "agent_runtime.chat_media.typed_remotely",
 }
 

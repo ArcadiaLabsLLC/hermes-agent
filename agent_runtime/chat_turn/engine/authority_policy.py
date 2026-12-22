@@ -174,7 +174,7 @@ def _policy(turn_runner, run, record, lent, seen):
         run_conversation = turn_runner._run_conversation_with_approval
 
         def with_policy(agent, *args):
-            with (_door(turn, agent), _run_folder(ctx.session_key, request.workdir, lent=bool(run.get("workdir"))),
+            with (_door(turn, agent, ctx), _run_folder(ctx.session_key, request.workdir, lent=bool(run.get("workdir"))),
                   suggestion_after(agent, chat.root["id"] if chat else ctx.session_id, own_message(ctx))):
                 return run_conversation(agent, *args)
 
@@ -472,10 +472,10 @@ def _heard(turn, agent):
 
 
 @contextmanager
-def _door(turn, agent):
+def _door(turn, agent, ctx):
     """This turn's ``agent.run_conversation``: the policy's converse around the gateway's own call, then the
     post-run budgets."""
-    from agent_runtime.chat_turn.engine.authority_turn_facts import answered_with
+    from agent_runtime.chat_turn.engine.authority_turn_facts import answered_with, own_words
     from agent_runtime.chat_turn.engine.operator_turn_actor import bind_turn_rules
     from agent_runtime.chat_turn.engine.operator_turn_agent import bind_chat_root
     from agent_runtime.chat_turn.engine.operator_turn_conversation import converse_under_wall, converse_unbounded
@@ -500,6 +500,9 @@ def _door(turn, agent):
         user_message, block = _without_attached_text(user_message, split_attached_block)
         if kwargs.get("persist_user_message") is not None:
             kwargs["persist_user_message"] = _without_attached_text(kwargs["persist_user_message"], split_attached_block)[0]
+        words = own_words(ctx, user_message if kwargs.get("persist_user_message") is None else kwargs["persist_user_message"])
+        if words is not None:  # MUTATION: store it bare and test_a_result_beside_the_persons_message shows them the notice.
+            kwargs["persist_user_display_metadata"] = {**kwargs["persist_user_display_metadata"], "display_text": words}
         added = "\n\n".join(text for text in (block, turn.tail.strip()) if text)
         gateway.update(message=user_message, kwargs=kwargs, inside=True)
         callbacks = {}

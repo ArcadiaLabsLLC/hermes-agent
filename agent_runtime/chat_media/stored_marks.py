@@ -14,6 +14,7 @@ like a mark but does not read loses its path. Words that only look like one stay
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from typing import Any, NamedTuple
 
 from .grammar import ABSOLUTE_PATH_RE, MEDIA_DECLARATION_PREFIX
@@ -22,7 +23,7 @@ from .typed_remotely import unmarked
 __layer__ = "models"
 
 __all__ = ["StoredAttachment", "outward_preview", "outward_text", "shown_message", "split_attached_block",
-           "typed_and_attached"]
+           "typed_and_attached", "with_shown_text"]
 
 
 class StoredAttachment(NamedTuple):
@@ -100,12 +101,22 @@ def split_attached_block(text: str) -> tuple[str, str]:
     return text, ""
 
 
+def with_shown_text(row: Mapping[str, Any]) -> Mapping[str, Any]:
+    """*row* with its ``display_text`` as its content: the real words of one that also holds text for the model. A row
+    with a ``display_kind`` is told by its own line."""
+
+    text = (row.get("display_metadata") or {}).get("display_text")
+    return {**row, "content": text} if text and not row.get("display_kind") else row
+
+
 def shown_message(row: dict[str, Any]) -> dict[str, Any]:
     """A stored row as its own chat shows it: a person's words, then their pictures as the ``MEDIA:`` lines a chat has
     always kept, and any other attachment by name. Other rows, and a message without a mark, come back as they are."""
 
     if row.get("role") != "user" or not row.get("content"):
         return row
+    # MUTATION: skip this and test_a_result_beside_the_persons_message finds the notice in the old history and its search.
+    row = with_shown_text(row)
     words, attached = typed_and_attached(row["content"])
     if not attached and split_attached_block(_flat(row["content"])[0])[1] == "":
         return row
