@@ -80,6 +80,13 @@ def test_unresolved_target_is_refused_naming_the_word(repo, tmp_path, target):
     assert "would rewrite" not in message
 
 
+def test_a_cd_target_with_an_unset_variable_is_judged_like_a_git_target(repo, tmp_path):
+    # MUTATION: in ``_cd_target`` keep only ``target.is_dir()`` -> red.
+    hit, message = _detect('cd "$GUARD_UNSET/lr" && git checkout x', tmp_path, repo)
+    assert hit is True and "GUARD_UNSET" in message
+    assert _detect('cd "$GUARD_UNSET/lr" && git status', tmp_path, repo) == (False, None)
+
+
 def test_unresolved_target_read_only_command_passes(repo):
     assert _detect('git -C "$GUARD_UNSET/lr" status', repo, repo) == (False, None)
     assert _detect('git -C "$GUARD_UNSET/lr" checkout x', repo, repo)[0] is True  # positive control
