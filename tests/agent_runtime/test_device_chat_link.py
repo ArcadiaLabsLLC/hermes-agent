@@ -58,7 +58,9 @@ class _Link:
             held = self.authority.held["authority"]
             self._owner = self._owner or AuthorityConnection(held, self.transport, {
                 "user_id": self.gate.subject, "instance_id": held.instance_id, "profile_id": held.profile_id,
-                "native_bootstrap": True}, operator=True)
+                "provider": "local", "native_bootstrap": True, "capabilities": [  # as the relay's own connection
+                    "session:create", "session:read", "session:submit", "session:control", "session:approve",
+                    "session:respond"]}, operator=True)
             return await self._owner.dispatch(frame)
 
         asked, told = self.gate.ask({"jsonrpc": "2.0", "id": uuid.uuid4().hex, "method": verb,

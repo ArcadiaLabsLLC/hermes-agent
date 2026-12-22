@@ -198,7 +198,27 @@ class DeviceGate:
         # MUTATION: drop the shown pairs and test_a_device_reaches_only_its_own_chats_helpers cannot open one that starts.
         if verb in HELPERS and (chat, str(helper)) not in self._helpers and not self._reaches(home, helper):
             raise _Refused("not_found", field="subagent_id")
+        if verb == "session.steer":
+            self._own_turn(home, chat, params.get("execution_generation"))
         return chat
+
+    def _own_turn(self, home: Path, chat: str, generation: Any) -> None:
+        """A steer joins a turn this account started, and no other: a turn runs with what its sender lent it (a course
+        grant, skills), and the owner never compares who steers. ``delivered`` False: nothing of it arrived, so the
+        device may send it as a message of its own. The owner holds the steer to the same generation."""
+
+        from persistence_assembly import open_persistence_reader
+
+        with open_persistence_reader(home) as db:
+            root = next(iter(db.lineage.lineage(chat)), chat)  # a compressed chat's turns keep its first id
+            senders = {row.principal_id for row in db.admissions.list(session_id=root)
+                       if row.status == "started" and row.generation == generation}
+        if not senders:
+            raise _Refused("stale_generation", delivered=False)
+        # A result that waited beside the person's message runs in their turn.
+        # MUTATION: skip this and test_a_device_steers_no_turn_another_sender_started acts on the computer's course grant.
+        if {sender for sender in senders if not sender.startswith("automation:")} != {self.subject}:
+            raise _Refused("turn_of_another_sender", delivered=False)
 
     def _settle_old_chats(self, home: Path, chat: str | None = None) -> str | None:
         """The profile's chats from before the session authority, made ready for it as this computer's own Eternia has

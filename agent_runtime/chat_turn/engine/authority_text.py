@@ -141,11 +141,15 @@ def _uploads(text: str, home: Path, cwd: str | None) -> dict[str, str]:
     from agent.context_references import parse_context_references
 
     workspace = Path(cwd or home)
-    stores = [(root / "attachments").resolve() for root in (home, workspace / ".hermes")]
     found = {}
+
+    def stored(target: str) -> bool:  # in the profile, or in the workspace when ``attachments.storage`` says so
+        path = (workspace / target).resolve()
+        return any(path.is_relative_to((root / "attachments").resolve()) for root in (home, workspace / ".hermes"))
+
     for mark in parse_context_references(text, plugins=False):
         # MUTATION: keep every reference and a sender past the link's check reads any file of the workspace.
-        if mark.kind == "file" and any((workspace / mark.target).resolve().is_relative_to(store) for store in stores):
+        if mark.kind == "file" and stored(mark.target):
             written = mark.raw if mark.raw[-1] in "`\"'" else f"@file:{mark.target}"
             found[written] = written
     return found
