@@ -149,6 +149,7 @@ def persona_chat_history_summary(
     pinned_session_ids: frozenset[str] = frozenset(),
     keep_every_pin: bool = False,
     transcript: bool = True,
+    reader: Any = None,
 ) -> list[dict[str, Any]]:
     """Return redaction-safe persona chat-history rows for Harness snapshots.
 
@@ -190,6 +191,8 @@ def persona_chat_history_summary(
     chat read pins a chat with a turn in flight or a waiting question (:func:`persona_chat_frame_history`).
     ``keep_every_pin`` keeps every pinned chat and ``limit`` chats beside them, rather than
     ``limit`` chats in all, so no pin is ever cut.
+
+    ``reader`` (``agent_recall.RecallReader``), for an agent's own tool: the chats it may not read are no candidates.
     """
 
     summary = HistorySummary(
@@ -199,6 +202,7 @@ def persona_chat_history_summary(
         accountant=accountant,
         omitted_session_ids=omitted_session_ids,
         client_scope=client_scope,
+        reader=reader,
         only_instance_ids=only_instance_ids,
         only_session_ids=only_session_ids,
         omitted_ranked=omitted_ranked,
@@ -245,6 +249,7 @@ class HistorySummary:
     accountant: ProjectionAccountant | None
     omitted_session_ids: set[str] | None
     client_scope: str | None = None
+    reader: Any = None
     only_instance_ids: frozenset[str] | None = None
     only_session_ids: frozenset[str] | None = None
     omitted_ranked: list[str] | None = None
@@ -585,6 +590,10 @@ class HistorySummary:
 
     def rows(self, db: Any) -> list[dict[str, Any]]:
         candidates = self.candidates
+        if self.reader is not None:
+            # MUTATION: drop this and test_an_agent_reads_its_accounts_chats_alone's harness_query names the other's chat.
+            readable = self.reader.readable(item[2] for item in candidates)
+            candidates = [item for item in candidates if item[2] in readable]
         if self.client_scope is not None:
             # Decide admission on the original metadata before either the bound or the wire projection.
             candidates = [item for item in candidates if owner_admits(session_client_scope(item[0]), self.client_scope)]

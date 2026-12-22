@@ -14,7 +14,7 @@ from agent_runtime.running_work.dispatch.agent_chat.remote import _remote_thread
 __layer__ = "lanes"
 
 
-def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=None):
+def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=None, reader=None):
     """This machine's addressable agents; with ``machine``, one paired machine's cached ones instead.
 
     A far agent is listed only for a machine the call names (owner 2026-12-04: a bare name never reaches
@@ -90,13 +90,15 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
     # persona-chat-history frame uses; keyed by the session the row renders under.
     history_by_session: dict[str, dict] = {}
     try:
-        for row in persona_chat_history_summary(persona_instances=instances):
+        for row in persona_chat_history_summary(persona_instances=instances, reader=reader):
             session_id = row.get("session_id")
             if session_id:
                 history_by_session[session_id] = row
     except Exception:  # pragma: no cover - defensive; a projection glitch must not blank the list
         history_by_session = {}
 
+    readable = None if reader is None else reader.readable(
+        getattr(instance, "default_chat_session_id", None) for instance in instances)
     # ONE ROW PER INSTANCE: a persona can run more than one live instance
     # (canonical primary + placement-backed siblings). Each is addressed by its
     # OWN handle and threads its OWN default session — collapsing them to the
@@ -126,6 +128,9 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
         session_id = resolve_default_chat_session_id_for_instance(
             store, persona_id=reachable_persona, persona_instance_id=instance_handle
         )
+        # MUTATION: drop this and test_an_agent_reads_its_accounts_chats_alone's thread list names the other's chat.
+        if readable is not None and session_id not in readable:
+            session_id = None
         entry = {
             "persona_id": reachable_persona,
             "persona_instance_id": instance_handle,

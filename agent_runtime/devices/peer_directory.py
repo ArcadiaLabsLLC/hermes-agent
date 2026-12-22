@@ -302,9 +302,10 @@ def read_chat_lane_tail(
             "error_kind": "unsupported_persona",
         }
 
+    lane = {"handle": handle, "default_session": default_session, "asker": requested_by_session, "peer": peer}
     requested_session = (str(session_id).strip() or None) if session_id else None
     if requested_session is not None:
-        if not chat_in_lane(requested_session, handle=handle, default_session=default_session):
+        if not chat_in_lane(requested_session, **lane):
             return {
                 "ok": False,
                 "error": (
@@ -318,7 +319,7 @@ def read_chat_lane_tail(
             }
         target_session = requested_session
     else:
-        target_session = default_session
+        target_session = default_session if default_session and chat_in_lane(default_session, **lane) else None
 
     if not target_session:
         # Never chatted — an honest empty result, and no session minted.

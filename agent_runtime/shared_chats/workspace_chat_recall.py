@@ -173,18 +173,24 @@ def close_stores(stores: list[SharedStore]) -> None:
             pass
 
 
-def _recall(search, *, profile: Any, session_id: Any, limit: Any,
+def _recall(search, *, asker: str | None, profile: Any, session_id: Any, limit: Any,
             shared_stores: list[SharedStore] | None) -> str:
-    """The recall, over ``search(**overrides)`` — one upstream ``session_search`` call with these overrides."""
+    """The recall, over ``search(**overrides)`` — one upstream ``session_search`` call with these overrides.
+    The agent's own stores are read as the chat *asker* may (``chats.recall_reader``); a shared store is shared whole."""
 
+    from agent_runtime.chats import recall_reader, recall_scope
     from tools.registry import tool_error
 
+    # MUTATION: hand None on and test_an_agent_reads_its_accounts_chats_alone's searches answer the other account's.
+    reader = recall_reader(asker)
     if str(profile or "").strip():
-        return search()
+        with recall_scope(reader):
+            return search()
 
     def search_shared(store: SharedStore, **overrides: Any) -> str:
         # The inline tool searches the injected persistence handle first; registry callers use the file.
-        return search(db=store.search_db, persistence=store.db, current_session_id=None, **overrides)
+        with recall_scope(None):
+            return search(db=store.search_db, persistence=store.db, current_session_id=None, **overrides)
 
     stores = shared_stores_for_current_turn() if shared_stores is None else shared_stores
     try:
@@ -195,7 +201,8 @@ def _recall(search, *, profile: Any, session_id: Any, limit: Any,
                 return tool_error(f"@workspace:{link[0]} is not a shared chat store this agent recalls from",
                                   success=False)
             return search_shared(store, session_id=link[1])
-        result = search()
+        with recall_scope(reader):
+            result = search()
         if stores and not (isinstance(session_id, str) and session_id.strip()):
             limit = max(1, min(10, int(limit or 3)))
             result = merge_discover(result, stores, limit=limit, discover=lambda store: search_shared(
@@ -216,7 +223,7 @@ def recall_session_search(*, shared_stores: list[SharedStore] | None = None, **k
     from tools.session_search_tool import session_search
 
     return _recall(lambda **overrides: session_search(**{**kwargs, **overrides}),
-                   profile=kwargs.get("profile"), session_id=kwargs.get("session_id"),
+                   asker=kwargs.get("current_session_id"), profile=kwargs.get("profile"), session_id=kwargs.get("session_id"),
                    limit=kwargs.get("limit"), shared_stores=shared_stores)
 
 
@@ -237,7 +244,7 @@ def routed_handler(handler: Any) -> Any:
             call_kw = {**kw, **{key: overrides.pop(key) for key in context_keys if key in overrides}}
             return handler({**args, **overrides}, **call_kw)
 
-        return _recall(search, profile=args.get("profile"), session_id=args.get("session_id"),
+        return _recall(search, asker=kw.get("current_session_id") or kw.get("session_id"), profile=args.get("profile"), session_id=args.get("session_id"),
                        limit=args.get("limit"), shared_stores=None)
 
     setattr(routed, _ROUTED, True)
