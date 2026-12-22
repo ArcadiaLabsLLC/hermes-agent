@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+import functools
 import itertools
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -92,7 +93,16 @@ class AuthorityClient:
         return self._run(profile_home, verb, approves=True).get("status") == "resolved"
 
     def _run(self, profile_home: Path, verb, subject: str | None = None, *,
-             approves: bool = False) -> dict[str, Any]:
+             approves: bool = False) -> Any:
+        return self.converse(profile_home, lambda rpc, _next: verb(rpc), subject, answers=approves)
+
+    def converse(self, profile_home: Path, verb, subject: str | None = None, *, answers: bool = False,
+                 timeout: float | None = _CALL_TIMEOUT_SECONDS) -> Any:
+        """``await verb(rpc, next_event)`` on one connection: ``rpc(method, **params)``, and ``next_event(seconds)``, the
+        next event's params (``type``, ``session_id``, ``payload``) or None when none came. For a sender that stays on
+        its turn's chat (a group chat's member turn); ``timeout`` None lets it stay as long as it needs. ``answers``:
+        the call carries a person's answer to an approval or a question."""
+
         from gateway.owner_identity import host_owner_subject
         from gateway.session_identity import parse_authenticated_subject
 
@@ -103,13 +113,13 @@ class AuthorityClient:
 
         async def call():
             async with (_dialed(Path(profile_home), None if subject == owner else subject) if self._gateway is None
-                        else _in_process(self._gateway, Path(profile_home), subject, approves)) as rpc:
-                return await verb(rpc)
+                        else _in_process(self._gateway, Path(profile_home), subject, answers)) as (rpc, events):
+                return await verb(rpc, functools.partial(_next_event, events))
 
         if self._loop is None:
             # Its own context: the profile override below ends with the call.
             return contextvars.copy_context().run(asyncio.run, call())
-        return asyncio.run_coroutine_threadsafe(asyncio.wait_for(call(), _CALL_TIMEOUT_SECONDS), self._loop).result()
+        return asyncio.run_coroutine_threadsafe(asyncio.wait_for(call(), timeout), self._loop).result()
 
 
 @asynccontextmanager
@@ -125,23 +135,24 @@ async def _dialed(profile_home: Path, subject: str | None):
         raise GatewayUnavailableError(f"gateway {found.state}: {found.reason_code or 'not_ready'}", found.state,
                                       found.reason_code)
     async with connect_gateway(found.endpoint, subject=subject) as client:
-        yield client.rpc
+        yield client.rpc, client.events
 
 
 @asynccontextmanager
-async def _in_process(gateway: Any, profile_home: Path, subject: str, approves: bool = False):
-    """``approves``: only the call that carries a person's answer may settle an approval; a sender never does."""
+async def _in_process(gateway: Any, profile_home: Path, subject: str, answers: bool = False):
+    """``answers``: only the call that carries a person's answer may settle an approval or a question; a sender
+    never does."""
     from gateway.session_controls import AuthorityConnection
     from hermes_cli.gateway_client import rpc_error
     from hermes_constants import profile_name_for_home
 
-    primary, calls = gateway.session_authority, itertools.count(1)
+    primary, calls, events = gateway.session_authority, itertools.count(1), asyncio.Queue()
     # A native client's host ticket, less what a sender never does (``create`` also opens an old chat); upstream routes ``profile`` to its authority.
-    connection = AuthorityConnection(primary, _Unwatched(), {
+    connection = AuthorityConnection(primary, _Heard(events), {
         "user_id": subject, "provider": "local", "profile_id": primary.profile_id,
         "instance_id": primary.instance_id, "native_bootstrap": True, "profile_scope": "host",
         "capabilities": ["session:create", "session:read", "session:submit", "session:control",
-                         *(("session:approve",) if approves else ())]}, operator=True)
+                         *(("session:approve", "session:respond") if answers else ())]}, operator=True)
     profile = profile_name_for_home(profile_home)
 
     async def rpc(method: str, **params: Any) -> dict[str, Any]:
@@ -152,16 +163,30 @@ async def _in_process(gateway: Any, profile_home: Path, subject: str, approves: 
         return reply["result"]
 
     try:
-        yield rpc
+        yield rpc, events
     finally:
         await connection.close()
 
 
-class _Unwatched:
-    """The in-process connection's transport: nobody watches this sender's connection, so its events go nowhere."""
+class _Heard:
+    """The in-process connection's transport: its frames wait on the caller's queue, which ends with the connection."""
 
-    def write(self, _frame: dict[str, Any]) -> bool:
+    def __init__(self, events: asyncio.Queue) -> None:
+        self._events, self._loop = events, asyncio.get_running_loop()
+
+    def write(self, frame: dict[str, Any]) -> bool:
+        self._loop.call_soon_threadsafe(self._events.put_nowait, frame)
         return True
 
     def close(self) -> None:
         pass
+
+
+async def _next_event(events: asyncio.Queue, seconds: float) -> dict[str, Any] | None:
+    try:
+        frame = await asyncio.wait_for(events.get(), seconds)
+    except TimeoutError:
+        return None
+    if isinstance(frame, Exception):  # upstream's client puts the lost connection here, behind the last event
+        raise frame
+    return frame.get("params") if frame.get("method") == "event" else None

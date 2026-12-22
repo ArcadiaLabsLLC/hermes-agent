@@ -99,7 +99,7 @@ class RoomCommands:
             resolve = self.context.room_resolver(owner)
         live = resolve(participant, run["workspace_id"])
         member = self.runs.join(run["run_id"], live)
-        self.context.ensure_session(run, member)
+        self.state.executions.for_run(run).ensure_session(run, member)
         self.runs.set_member_status(run["run_id"], member["member_id"], "active")
         self.runs.finish_command(run["run_id"], key)
 
@@ -120,10 +120,11 @@ class RoomCommands:
         """The command's task, its attempt row and the run's execution lane."""
         rid = run["run_id"]
         task = self.state.task(rid, body["task_id"], body["generation"])
-        row = self.attempts.get(rid, body["task_id"], body["generation"])
+        execution = self.state.executions.for_run(run)
+        row = execution.row(rid, task)
         if row is None:
             raise DiscussionError("attempt_not_found")
-        return task, row, self.state.executions.for_run(run)
+        return task, row, execution
 
     def _respond(self, run, key, body, _op):
         rid = run["run_id"]
