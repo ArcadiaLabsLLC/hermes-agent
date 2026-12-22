@@ -158,6 +158,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.chat_turn.engine.turn_attendance import sent_by_a_person
     from agent_runtime.install_roots import launcher_spawned
     from agent_runtime.providers import unsent_reason
+    from agent_runtime.vocabulary import NotFound, PersonaInstancesUnreadable
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
 
@@ -174,11 +175,19 @@ def _policy(turn_runner, run, record, lent, seen, held):
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
     given, folder_is_chosen = TurnGiven(), bool(run.get("workdir")) or _folder_is_chosen(store, chat)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
-    runner, request, invocation = _policy_from_persona(
-        ctx, run, root, chat.instance_id if chat is not None else None, _turn_account(store, ctx.session_id, run),
-        functools.partial(given_to_turn, given, root=root, turn_id=str(ctx.inbound_message_id or ctx.run_generation or ""),
-                          history=_history(ctx), folder_is_chosen=folder_is_chosen, run_workdir=run.get("workdir"),
-                          kept_agent=_kept_agent(turn_runner)))
+    try:
+        runner, request, invocation = _policy_from_persona(
+            ctx, run, root, chat.instance_id if chat is not None else None, _turn_account(store, ctx.session_id, run),
+            functools.partial(given_to_turn, given, root=root, turn_id=str(ctx.inbound_message_id or ctx.run_generation or ""),
+                              history=_history(ctx), folder_is_chosen=folder_is_chosen, run_workdir=run.get("workdir"),
+                              kept_agent=_kept_agent(turn_runner)))
+    except NotFound as gone:
+        if chat is None or str(gone) != chat.instance_id:
+            raise
+        _refuse(seen, "retired_persona_instance", "The agent of this chat was removed, so nothing was sent. Start a new "
+                                                  "chat with an agent to go on.")
+    except PersonaInstancesUnreadable:
+        _refuse(seen, "agent_unreadable", "The record of this chat's agent can't be read, so nothing was sent.")
     held.enter_context(invocation)
     held.enter_context(own_character())
     _validate_workdir(request.workdir)
@@ -199,9 +208,10 @@ def _policy(turn_runner, run, record, lent, seen, held):
         _refuse_without_the_harness_guard(ProfileRunnerError)
         turn.tail += lent_text(*lent, ctx.session_id)
         turn.mcp_scope = scope
-        refuse_an_unusable_chosen_credential(request)
         scope.enter_context(_local_model(turn_runner, request, seen))
         try:
+            # MUTATION: leave it out and test_a_used_up_sign_in_says_so's saved key is spent.
+            refuse_an_unusable_chosen_credential(request)
             turn.prepare(turn.ledger)
         except Exception as exc:  # asked here, where the install's keys are the ones read
             # MUTATION: raise it as it is and test_a_provider_that_cannot_be_used's chat only says something went wrong.

@@ -38,3 +38,35 @@ def test_a_provider_that_cannot_be_used(persona_turns, provider, key, code, word
     assert notice["code"] == code and words in notice["text"]
     said = str(facts["notices"])
     assert not [leak for leak in ("made-up-key", model.base_url, str(authority.home)) if leak in said]
+
+
+@pytest.mark.timeout(180)  # a real gateway start
+def test_a_used_up_sign_in_says_so_and_never_spends_the_saved_key(persona_turns, monkeypatch):  # noqa: F811
+    from agent.credential_pool import load_pool
+    from agent.secret_scope import build_profile_secret_scope, reset_secret_scope, set_secret_scope
+    from tests.agent_runtime.test_provider_credential_source import GRANT, KEY, _exhaust_the_grant, _grant
+
+    authority, model, _persona = persona_turns
+    monkeypatch.setattr("hermes_cli.auth.is_provider_explicitly_configured", lambda _provider: True)
+    monkeypatch.setattr("agent.anthropic_credentials.read_hermes_oauth_credentials", _grant)
+    monkeypatch.setattr("agent.anthropic_credentials.read_claude_code_credentials", lambda: None)
+    chosen = (f"model:\n  provider: anthropic\n  default: claude-sonnet-4-5\n  base_url: {model.base_url}\n"
+              "providers:\n  anthropic:\n    credential_source: account\n")
+    root = Path(os.environ["HERMES_HOME"])
+    for home in (root, authority.home):
+        (home / "config.yaml").write_text(chosen, encoding="utf-8")
+        (home / ".env").write_text(f"ANTHROPIC_API_KEY={KEY}\n", encoding="utf-8")
+    with process_home_scope(root):
+        held = set_secret_scope(build_profile_secret_scope(root), profile_home=str(root))
+        try:
+            _exhaust_the_grant(load_pool("anthropic"))
+        finally:
+            reset_secret_scope(held)
+    turn = authority.turn("hello")
+    [facts] = [event["payload"] for event in turn.events if event.get("type") == "plugin.eternia-harness.turn.facts"]
+    # MUTATION: leave ``refuse_an_unusable_chosen_credential`` out of the turn and the saved key's owner pays.
+    assert turn.outcome == "failed" and model.requests == []
+    # MUTATION: call it outside the ``try`` and the chat only says that something went wrong.
+    [notice] = facts["notices"]
+    assert notice["code"] == "chosen_credential_unusable" and "is not spent unless you switch" in notice["text"], notice
+    assert not [leak for leak in (KEY, GRANT, model.base_url, str(authority.home)) if leak in str(facts["notices"])]

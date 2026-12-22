@@ -205,7 +205,8 @@ def profile_persona_request(home: Path, message: str, *, default_provider: str |
     token budgets. ``invocation``, entered already and closed by the caller, names the turn to the app functions it calls
     and holds the chat's permission for it, spent when one given for a number of replies was used (``by_a_person``: a
     person sent the turn). ``given(persona, instance)`` answers the turn's folder and instructions, the agent copy's own
-    skill list applied. None when no persona owns ``home``; two personas on one profile is no single policy, refused."""
+    skill list applied. None when no persona owns ``home``; two personas on one profile is no single policy, refused, and so
+    is a removed copy's chat (``NotFound``): its folder and its own skill list went with it."""
 
     from agent_runtime.agents.identity.agent_store import profile_personas
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -218,10 +219,7 @@ def profile_persona_request(home: Path, message: str, *, default_provider: str |
         raise ValueError(f"Agents {', '.join(sorted(p.id for p in personas))} share this profile, so no one "
                          "agent's rules govern its turn.")
     seat = turn_fields.get("persona_instance_id")  # none in a chat no agent copy is named in
-    try:
-        instance = PersonaInstanceStore().get(seat) if seat else None
-    except (NotFound, FileNotFoundError):  # retired since
-        instance = None
+    instance = _seat_of_the_chat(seat) if seat else None
     # MUTATION: keep the persona's list and test_an_agent_copys_own_skill_list_is_the_turns offers the persona's.
     persona = apply_instance_model_overrides(personas[0], instance)
     if given is not None:
@@ -236,6 +234,29 @@ def profile_persona_request(home: Path, message: str, *, default_provider: str |
         request = runtime._request(turn, lane, _assemble_prompt(turn))
         held.enter_context(_invocation(turn, lane))
         return runtime._runner, request, held.pop_all()
+
+
+def _seat_of_the_chat(seat: str) -> Any:
+    """The agent copy a chat names; None for the bare name of an agent that is here, which was no copy's record. Raises
+    ``NotFound`` for a removed one, ``PersonaInstancesUnreadable`` for a record that does not read."""
+
+    from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.vocabulary import PersonaInstancesUnreadable
+
+    store = PersonaInstanceStore()
+    try:
+        return store.get(seat)
+    except FileNotFoundError:
+        if (alias := instance_for_id(seat, store.list_all())) is not None:
+            return alias[1]
+        # MUTATION: refuse here too and test_an_old_chat_on_a_bare_name's chat sends no more.
+        if store.hidden_copy_agent(seat) is not None:
+            return None
+        # MUTATION: go on with no copy and test_a_removed_copys_chat_runs_nothing's turn writes in the home folder.
+        raise NotFound(seat) from None
+    except (OSError, ValueError) as unread:
+        raise PersonaInstancesUnreadable(seat) from unread
 
 
 def agent_home(persona_id: str) -> Path | None:
