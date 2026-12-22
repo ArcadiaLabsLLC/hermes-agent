@@ -28,8 +28,7 @@ def _delivery_block() -> str:
 
 
 def _says_the_token_whole(text: str) -> None:
-    assert f"clarify_token: {TOKEN}" in text
-    assert f"passing clarify_token={TOKEN}" in text
+    assert f"The id of their question: {TOKEN}" in text
 
 
 def test_the_delivery_turn_reaches_the_model_with_the_token_whole():
@@ -66,6 +65,12 @@ def test_a_secret_under_a_token_key_is_still_masked(secret):
 # row for its ``clarify_token: <ticket>`` line (whole, and in the cut form stored before b636d3b44b).
 
 
+def _stored_block() -> str:
+    """The block as a chat stored it until 2026-12-22."""
+
+    return _delivery_block().replace("The id of their question:", "clarify_token:")
+
+
 def _history_of(content: str):
     from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages as _safe_recent_messages
     from agent_runtime.running_work import build_harness_delivery_marker
@@ -88,7 +93,7 @@ def test_delivered_question_is_shown_in_history(ticket):
     (``return True`` in place of its ``continue``) -> the row reads "Message hidden by redaction
     boundary", red (run 2026-11-12)."""
 
-    block = _delivery_block().replace(TOKEN, ticket)
+    block = _stored_block().replace(TOKEN, ticket)
     rows = _history_of(block)
     assert len(rows) == 1
     assert rows[0]["redaction_status"] == "safe"
@@ -110,7 +115,7 @@ def test_a_real_secret_in_a_delivered_question_still_hides_it(secret_line):
 def test_the_conversation_lane_keeps_the_question_line_and_masks_a_secret_line():
     from agent_runtime.chats.console.operator_channels.vocabulary import safe_conversation_text
 
-    text = safe_conversation_text(_delivery_block() + "\nauth_token: ghp_abcdefghijklmnopqrstuvwxyz0123",
+    text = safe_conversation_text(_stored_block() + "\nauth_token: ghp_abcdefghijklmnopqrstuvwxyz0123",
                                    limit=10_000)
     assert f"clarify_token: {TOKEN}" in text and "Blue or green?" in text
     assert "ghp_" not in text and "[redacted line — contained a secret]" in text

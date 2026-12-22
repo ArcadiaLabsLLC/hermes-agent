@@ -320,10 +320,11 @@ def peer_clarify_token(token: str, *, peer_install_id: str) -> tuple[str, str]:
 
     if not token:
         return "", ""
+    from agent_runtime.chat_turn.engine.authority_turn_facts import question_asked_back
     from agent_runtime.chat_turn.engine.clarify_waiting import clarify_asking_turn
     from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
 
-    ticket = clarify_asking_turn(token) or {}
+    ticket = question_asked_back(token) or clarify_asking_turn(token) or {}
     session = str(ticket.get("chat_session_id") or "")
     # MUTATION: accept any resolvable ticket here and test_a_peer_answers_only_a_question_its_own_turn_asked reddens.
     if not session or ticket.get("requested_by") != f"{PEER_REQUESTED_BY_PREFIX}{peer_install_id}":

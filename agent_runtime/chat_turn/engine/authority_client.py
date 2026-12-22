@@ -24,6 +24,7 @@ from __future__ import annotations
 import asyncio
 import contextvars
 import functools
+import hashlib
 import itertools
 import json
 from contextlib import asynccontextmanager
@@ -54,18 +55,13 @@ class AuthorityClient:
                turn_author: dict[str, Any]) -> dict[str, Any]:
         """Queue ``text`` as one turn of the chat ``session_id`` of the profile at ``profile_home``; its receipt
         (``admission_id``, ``status``, ``outcome``, ``execution_generation``). A busy chat queues it in upstream's
-        order; a distinct ``turn_author`` keeps it out of every other sender's turn, and the kind its
-        ``submission_id`` opens with (``dispatch:``, ``delivery:``) out of the same sender's of another kind."""
-
-        kind, named, _rest = submission_id.partition(":")
+        order; a distinct ``turn_author`` keeps it out of every other sender's turn, and one no person typed joins
+        none (:func:`submit_alone`)."""
 
         async def verb(rpc):
-            if named:  # upstream joins what waits, and never two clients' messages
-                # MUTATION: skip this and test_a_request_and_an_answer_of_one_agent finds both in one message.
-                await rpc("client.capabilities", client={"name": f"eternia-{kind}"})
             await rpc("session.resume", session_id=session_id, omit_messages=True)  # a submit needs a subscription
-            return await rpc("prompt.submit", session_id=session_id, text=text, submission_id=submission_id,
-                             turn_author=turn_author)
+            return await submit_alone(rpc, session_id=session_id, text=text, submission_id=submission_id,
+                                      turn_author=turn_author)
 
         return self._run(profile_home, verb, subject)
 
@@ -266,6 +262,18 @@ class AuthorityClient:
         return asyncio.run_coroutine_threadsafe(asyncio.wait_for(call(), timeout), loop).result()
 
 
+async def submit_alone(rpc: Any, *, submission_id: str, **turn: Any) -> dict[str, Any]:
+    """``prompt.submit``, a turn of its own when no person typed the message (its id opens with a kind, ``sched:``).
+    Upstream runs a sender's waiting messages as one turn, and only the first one's run record would count. It joins
+    none sent by another client, and the client's name, which it reads for nothing else, is this message's own."""
+
+    if ":" in submission_id:
+        # MUTATION: skip this and test_two_waiting_requests_of_one_agent_are_two_turns reads one record for both.
+        await rpc("client.capabilities", client={
+            "name": "eternia-run", "version": hashlib.sha256(submission_id.encode()).hexdigest()})
+    return await rpc("prompt.submit", submission_id=submission_id, **turn)
+
+
 @asynccontextmanager
 async def _dialed(profile_home: Path, subject: str | None):
     """``subject`` None: the machine's owner, whom the owner's control socket names by itself."""
@@ -321,7 +329,7 @@ async def _in_process(gateway: Any, profile_home: Path, subject: str, answers: b
 class _Heard:
     """The in-process connection's transport: its frames wait on the caller's queue, which ends with the connection."""
 
-    client_identity: dict[str, Any] | None = None
+    client_identity: dict[str, str] | None = None  # who is calling, as ``submit_alone`` names it
 
     def __init__(self, events: asyncio.Queue) -> None:
         self._events, self._loop = events, asyncio.get_running_loop()

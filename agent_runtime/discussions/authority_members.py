@@ -17,7 +17,7 @@ from concurrent.futures import Future
 from contextvars import copy_context
 from typing import Any, Mapping
 
-from agent_runtime.chat_turn import redact_persona_chat_text
+from agent_runtime.chat_turn import redact_persona_chat_text, submit_alone
 
 from .room_definition import execution_spec
 from .run_values import DiscussionError, digest
@@ -286,8 +286,8 @@ class AuthorityExecution:
             if on_terminal is None and _from_before(member) and _untouched(snapshot):
                 return {"outcome": "lost"}  # the old engine's turn ended with it; asking again could do its work twice
             token = (await rpc(_PLUGIN + "app_functions.declare", session_id=session))["token"] if launcher else None
-            turn.admission = await rpc(
-                "prompt.submit", session_id=session, text=prompt, submission_id=submission_id(key),
+            turn.admission = await submit_alone(
+                rpc, session_id=session, text=prompt, submission_id=submission_id(key),
                 turn_author={"id": f"discussion:{key[0]}", "name": execution_spec(run).name, "is_bot": True})
             turn.admitted.set_result(turn.admission)
             for prompt_row in snapshot["prompts"]:

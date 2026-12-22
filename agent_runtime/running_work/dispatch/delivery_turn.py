@@ -207,9 +207,11 @@ def _clarify_lines(clarify: Any, target: str) -> list[str]:
         lines.append(f"({count} questions were asked; read their thread for the rest.)")
     token = clarify.get("clarify_token")
     if token:
-        lines.append(f"clarify_token: {token}")
+        # Never as ``clarify_token: <id>``: the secret scrubbers cut a ``…_token`` assignment, and the asker needs it whole.
+        # MUTATION: write it so and test_a_question_asked_back_is_answered_in_its_thread's asker reads ``dispat...1d03``.
+        lines.append(f"The id of their question: {token}")
         lines.append(
-            f"Answer {target} with agent_chat_send, passing clarify_token={token} and your "
+            f"Answer {target} with agent_chat_send: give that id as clarify_token and your "
             "answer as the message — the runtime puts it in the thread that asked."
         )
     else:

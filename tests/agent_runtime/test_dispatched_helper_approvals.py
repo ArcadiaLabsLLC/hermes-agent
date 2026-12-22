@@ -137,16 +137,15 @@ def test_a_helper_answers_once_or_deny_never_a_standing_approval(lead):
     assert APPROVAL_CHOICES == ("once", "deny")
 
 
-def test_a_turn_from_a_chat_this_install_does_not_hold_keeps_the_helpers_own_policy(lead):
-    """A cross-install turn names no chat of this install (a peer turn carries none at all), so the helper
-    keeps its own policy. Killing mutation: ``_lead_policy`` stops refusing an owner it cannot find and
+def test_a_turn_from_a_chat_this_install_does_not_hold_asks(lead):
+    """A lead this install cannot read makes the helper ask, whatever its own chat says. Killing mutation: ``_lead_policy`` stops refusing an owner it cannot find and
     reads the head profile's ``off`` -> the probe runs (red)."""
     from agent_runtime.chat_turn import lower_peer_chat
     from agent_runtime.rpc_methods.chat_send_params import read_peer_chat_execute
 
     foreign = "persona_chat_on_another_install"
     policy = turn_approval_policy(HELPER, requested_by_session=foreign)
-    assert policy.dispatched is False and policy.mode == "off"  # this test's own home reads ``off``
+    assert policy.dispatched is False and policy.mode == "manual"  # this test's own home reads ``off``
     result = _helper_step(lead, RISKY_PROBE, requested_by=foreign)
     assert result["approved"] is False and result["outcome"] == "timeout"
     peer = lower_peer_chat(read_peer_chat_execute(

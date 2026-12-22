@@ -5,6 +5,7 @@ each a real serve and its chat owner."""
 from __future__ import annotations
 
 import json
+import re
 import time
 
 import pytest
@@ -36,6 +37,14 @@ client, home = AuthorityClient(), get_profile_dir(name)
 chat = client.create_chat(home, f"personainst_{name}_1", title="t", request_id=text)
 client.submit(home, chat, text, subject=host_owner_subject(), submission_id=text, turn_author={"id": "you", "name": "You"})
 print(json.dumps({"chat": chat}))
+"""
+#: What the chats of this install wait on a person for.
+_WAITING = """
+import json
+from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.store import owner_work
+print(json.dumps({"asked": [prompt["kind"] for chat in owner_work().chats if chat.waiting
+                            for prompt in AuthorityClient().prompts(chat.home, chat.session_id)]}))
 """
 _END_OWNER = """
 import os, signal
@@ -124,3 +133,38 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
         assert code == 0, output
         payload = _last_json(output)["payload"]
         assert said in (payload["reply"] if payload["ok"] else payload["error"]), payload
+
+    # A question she ends her turn with is answered in its thread, by this computer and no other.
+    script.model.requests.clear()
+    script.on("ask about the lamp", tool="agent_chat_send", args={"target": there, "message": "light a lamp"})
+    script.on("light a lamp", tool="clarify", sleep=6, args={"questions": [{"question": "Which lamp?"}]})
+    code, output = a.python(_TELL, "neko", "ask about the lamp")
+    assert code == 0, output
+    end = time.monotonic() + 90
+    while not (sent := re.findall(r'dispatch_id\W+([\w-]+)', json.dumps(script.model.requests))):
+        assert time.monotonic() < end
+        time.sleep(0.2)
+    token = f"dispatch:{installs[0]}:{sent[0]}"
+    script.on("Which lamp?", tool="agent_chat_send", args={"target": there, "message": "the red one", "clarify_token": token})
+    while not (answered := script.heard("the red one")):
+        assert time.monotonic() < end, [m["content"] for body in script.model.requests for m in body["messages"][1:]][-6:]
+        time.sleep(0.5)
+    assert "light a lamp" in json.dumps(answered[0]["messages"][:-1])
+    code, output = b.python("import sys\nfrom agent_runtime.chat_turn.engine.chat_turn import peer_clarify_token\n"
+                            "print(peer_clarify_token(sys.argv[1], peer_install_id='install_other'))", token)
+    assert code and "names no question" in output
+
+    # Mika's chats run on Off, which is her own computer's word: a request from another computer asks first.
+    folder = b.base / "wanted"
+    folder.mkdir()
+    config = b.base / "home" / "profiles" / "mika" / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8") + "approvals:\n  mode: 'off'\n", encoding="utf-8")
+    script.on("tidy up", tool="agent_chat_send", args={"target": there, "message": "wipe the folder"})
+    script.on("wipe the folder", tool="terminal", args={"command": f"rm -rf {folder}"})
+    code, output = a.python(_TELL, "neko", "tidy up")
+    assert code == 0, output
+    end = time.monotonic() + 60
+    while _last_json(b.python(_WAITING)[1])["asked"] != ["approval"]:
+        assert time.monotonic() < end and folder.exists()
+        time.sleep(0.5)
+    assert folder.exists()

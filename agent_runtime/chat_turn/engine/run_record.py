@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from agent_runtime.chat_turn.engine.authority_client import AuthorityClient
 
 __layer__ = "lanes"
-__all__ = ["LentRun", "drop_run", "lent_runs", "lent_skills_prompt", "note_run", "relay_chain_of",
+__all__ = ["LentRun", "drop_run", "lead_of", "lent_runs", "lent_skills_prompt", "note_run", "relay_chain_of",
            "run_record_path", "scheduled_sends", "sent_runs", "stop_run", "submit_lent_run", "take_spent"]
 
 logger = logging.getLogger(__name__)
@@ -73,14 +73,15 @@ def submit_lent_run(client: AuthorityClient, profile_home: Path, session_id: str
                     skill_prompt: str | None = None, lens: dict[str, Any] | None = None,
                     origin: dict[str, Any] | None = None, goal: str | None = None,
                     max_wall_seconds: float | None = None, relay_chain: tuple[str, ...] = (),
-                    no_person: bool | None = None) -> dict[str, Any]:
+                    no_person: bool | None = None, lead: str | None = None) -> dict[str, Any]:
     """Lend the run its record and submit it (:meth:`.AuthorityClient.submit`); its receipt.
 
     Unattended, on the chat lane's default wall unless ``max_wall_seconds`` names one. ``relay_chain``: the agents already
     on an agent request's way here; ``no_person``: what its sending turn says of itself
-    (:func:`.turn_attendance.no_person_sends`). A submit whose outcome is unknown may be repeated: the same id
-    writes the same record and answers the same admission. A run with an ``origin`` is one of :func:`lent_runs` until
-    it ends, and until the chat's ``goal`` does when it was sent for one."""
+    (:func:`.turn_attendance.no_person_sends`); ``lead``: the chat whose approval mode and deny list govern the turn
+    (:func:`lead_of`), and one this install does not hold makes it ask. A submit whose outcome is unknown may be
+    repeated: the same id writes the same record and answers the same admission. A run with an ``origin`` is one of
+    :func:`lent_runs` until it ends, and until the chat's ``goal`` does when it was sent for one."""
 
     from hermes_cli.gateway_client import GatewayRPCError, GatewayUnavailableError
     from utils.files import atomic_write_text
@@ -93,7 +94,7 @@ def submit_lent_run(client: AuthorityClient, profile_home: Path, session_id: str
         "submission_id": submission_id, "workdir": workdir, "skill_prompt": skill_prompt, "unattended": True,
         "max_wall_seconds": float(max_wall_seconds or mission_chat_default_max_seconds()), **({"lens": lens} if lens else {}),
         **({"relay_chain": list(relay_chain)} if relay_chain else {}),
-        **({} if no_person is None else {"no_person": no_person})},
+        **({} if no_person is None else {"no_person": no_person}), **({"lead": lead} if lead else {})},
         ensure_ascii=False))
     note = path.with_suffix(".run")
     if origin is not None:
@@ -139,10 +140,20 @@ def drop_run(submission_id: str) -> None:
 def relay_chain_of(submission_id: str) -> list[str]:
     """The agents already on the way of the request a running turn answers; none for any other turn."""
 
+    return list(_record_of(submission_id).get("relay_chain") or ())
+
+
+def lead_of(submission_id: str) -> str | None:
+    """The chat a running turn answers to for its approvals, when another chat's request started it."""
+
+    return _record_of(submission_id).get("lead")
+
+
+def _record_of(submission_id: str) -> dict[str, Any]:
     try:
-        return list(json.loads(run_record_path(submission_id).read_text(encoding="utf-8")).get("relay_chain") or ())
+        return json.loads(run_record_path(submission_id).read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return []
+        return {}
 
 
 def lent_runs(origin_key: str) -> list[LentRun]:

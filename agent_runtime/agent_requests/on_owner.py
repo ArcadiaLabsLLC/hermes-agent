@@ -109,12 +109,13 @@ def chain_of_the_turn(session_id: str) -> tuple[str, ...]:
 def _noted_request(sender_root: str, dispatch_id: str, message: str, **facts: Any) -> tuple[dict[str, Any], str]:
     """``(the request's note, the asking agent)``."""
 
-    from agent_runtime.chat_turn import turn_submission
+    from agent_runtime.chat_turn import lead_of, turn_submission
     from agent_runtime.running_work import sender_persona
 
     agent = (sender_persona(sender_root) or ("", ""))[1]
     return {"dispatch_id": dispatch_id, "sender_root": sender_root, "sender_agent": agent,
-            "parent_turn_id": turn_submission(), "ask": message[:4000], "dispatched_at": time.time(), **facts}, agent
+            "parent_turn_id": turn_submission(), "lead": lead_of(turn_submission()), "ask": message[:4000],
+            "dispatched_at": time.time(), **facts}, agent
 
 
 def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clarify_token: str | None, new_session: Any,
@@ -124,14 +125,13 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
 
-    from agent_runtime.chat_turn import AuthorityClient, clarify_asking_turn, no_person_sends, submit_lent_run
+    from agent_runtime.chat_turn import AuthorityClient, no_person_sends, submit_lent_run
     from agent_runtime.chats import chat_in_lane, recall_reader
     from agent_runtime.running_work import (
         derive_dispatch_title, resolve_dispatch_session_decision)
 
     lane = {"handle": target.handle, "default_session": target.default_session, "asker": sender_root, "peer": False}
-    root = str(((clarify_asking_turn(clarify_token) or {}).get("chat_session_id") if clarify_token else "")
-               or session_id or "")
+    root = (_thread_that_asked(clarify_token, sender_root) if clarify_token else "") or session_id or ""
     # MUTATION: skip this and test_a_request_never_loops_reaches_only_its_accounts_chats_and_waits_its_turn's
     # request lands in the other account's chat.
     if root and not chat_in_lane(root, **lane):
@@ -152,7 +152,9 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
                         turn_author=author, origin={_KEY: {**request, "subject": subject}}, max_wall_seconds=max_seconds,
                         relay_chain=chain_of_the_turn(sender_root),
                         # MUTATION: name False and test_a_schedules_word_holds_down_a_chain_of_agents loses its folder.
-                        no_person=no_person_sends())
+                        no_person=no_person_sends(),
+                        # MUTATION: leave it out and test_a_request_follows_its_senders_chat's command runs unasked.
+                        lead=request["lead"] or sender_root)
     except (GatewayRPCError, GatewayUnavailableError) as refusal:
         raise SendRefused(f"the owner of their chat did not take the request ({refusal}); nothing was sent.",
                           "dispatch_queue_failed") from refusal
@@ -161,6 +163,21 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
             raise
         logger.warning("whether request %s arrived is not known yet", dispatch_id, exc_info=True)  # its note settles it
     return root
+
+
+def _thread_that_asked(clarify_token: str, sender_root: str) -> str:
+    """The thread of the question this answers; only the agent whose request it was asked in answers it."""
+
+    from agent_runtime.chat_turn import CLARIFY_TOKEN_FOREIGN, clarify_asking_turn, question_asked_back
+    from agent_runtime.running_work import sender_persona
+
+    asked = question_asked_back(clarify_token) or clarify_asking_turn(clarify_token) or {}
+    # MUTATION: skip this and test_a_question_asked_back_is_answered_in_its_thread's other agent answers it.
+    asker = (sender_persona(sender_root) or ("", ""))[1]
+    if clarify_token.startswith("dispatch:") and asked.get("requested_by") != f"agent:{asker}":
+        raise SendRefused("clarify_token names no question they asked you; nothing was sent. Answer in their thread "
+                          "with session_id instead.", CLARIFY_TOKEN_FOREIGN)
+    return str(asked.get("chat_session_id") or "")
 
 
 def note_far_request(dispatch_id: str, spec: dict[str, Any], *, sender_root: str, message: str, title: str | None,
@@ -183,6 +200,8 @@ def _standing(home: Any, submission_id: str, subject: str | None = None) -> tupl
 
     from persistence_assembly import open_persistence_reader
 
+    from agent_runtime.chat_turn import question_asked_back
+
     with open_persistence_reader(home) as db:
         rows = db.admissions.match(request_id=submission_id, **({"principal_id": subject} if subject else {}))
         if not rows:
@@ -193,8 +212,9 @@ def _standing(home: Any, submission_id: str, subject: str | None = None) -> tupl
         if row.status != "terminal":
             return str(row.status), None
         saved = db.admissions.settled_result(admission_id=row.admission_id)
+    asked = question_asked_back(submission_id)
     return "terminal", {**_result(row.outcome, ((saved.result if saved else None) or {}).get("result") or {}),
-                        "target_session_id": row.target_session_id}
+                        "target_session_id": row.target_session_id, **({"clarify_request": asked} if asked else {})}
 
 
 def _result(outcome: str | None, turn: dict[str, Any]) -> dict[str, Any]:
@@ -339,7 +359,7 @@ def _deliver_answer(note: dict[str, Any], request: dict[str, Any], result: dict[
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
 
-    from agent_runtime.chat_turn import AuthorityClient, drop_run
+    from agent_runtime.chat_turn import AuthorityClient, drop_run, submit_lent_run
     from agent_runtime.chats import chat_store_home
     from agent_runtime.running_work import format_dispatch_delivery, sender_persona
 
@@ -358,8 +378,11 @@ def _deliver_answer(note: dict[str, Any], request: dict[str, Any], result: dict[
         text = format_dispatch_delivery({**request, "state": result["state"], "result": _admitted_words(request, result),
                                          "completed_at": time.time(), "target_session_id": result.get("target_session_id")})
         try:
-            AuthorityClient().submit(home, root, text, subject=subject, submission_id=f"delivery:{dispatch_id}",
-                                     turn_author=author)
+            sent = dict(subject=subject, submission_id=f"delivery:{dispatch_id}", turn_author=author)
+            if request.get("lead"):  # the asking turn was another chat's request: what goes on with it still is
+                submit_lent_run(AuthorityClient(), home, root, text, lead=request["lead"], **sent)
+            else:
+                AuthorityClient().submit(home, root, text, **sent)
         except GatewayRPCError as refusal:
             if str(refusal) in _FOR_NOW:
                 return
@@ -437,7 +460,8 @@ def run_peer_request(args: Any, peer: str, session_id: str | None) -> dict[str, 
                                             request_id=f"peer-open-{peer}-{asked}", peer_install_id=peer)
             bind_peer_turn_root(asked, peer, session_id)
         receipt = submit_lent_run(client, home, session_id, args.message, subject=subject, submission_id=submission_id,
-                                  turn_author=_author(peer, _install_name(peer)), max_wall_seconds=args.max_seconds)
+                                  turn_author=_author(peer, _install_name(peer)), max_wall_seconds=args.max_seconds,
+                                  lead=f"install:{peer}")
     except (GatewayRPCError, GatewayUnavailableError, SendRefused) as refused:
         return _answer_payload({"state": "error", "error": f"{refused}; nothing ran."}, session_id)
     stopped = False
@@ -467,7 +491,7 @@ def _answer_payload(result: dict[str, Any], session_id: str | None) -> dict[str,
     ok = result["state"] == "completed"
     kind = {"unknown": str(ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN)}.get(result["state"], "agent_request_failed")
     return {"ok": ok, "capability_id": "mission.chat.message", "session_id": session_id, "reply": result.get("reply") or "",
-            "state": result["state"],
+            "state": result["state"], **({"clarify_request": asked} if (asked := result.get("clarify_request")) else {}),
             **({} if ok else {"error": result["error"], "error_kind": kind, "stopped": result["state"] == "cancelled"})}
 
 

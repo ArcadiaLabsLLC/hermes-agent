@@ -60,9 +60,9 @@ def test_the_reply_carries_the_teammates_clarify_token_and_choices(store_home, m
         monkeypatch, {"question": "Which colour?", "choices": ["blue", "green"], "clarify_token": TOKEN})
 
     assert "--- THEY ASKED YOU A QUESTION (clarify) ---" in block
-    assert f"clarify_token: {TOKEN}" in block
+    assert f"The id of their question: {TOKEN}" in block
     assert "  - blue" in block and "  - green" in block
-    assert f"clarify_token={TOKEN}" in block
+    assert "give that id as clarify_token" in block
 
 
 def test_a_reply_without_a_question_keeps_its_exact_block(store_home, monkeypatch):

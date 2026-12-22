@@ -207,6 +207,54 @@ def _older_chat(name):
     return chat
 
 
+def test_what_the_askers_profile_denies_is_denied_to_the_agent_it_asks(start_owner, two, tmp_path):  # noqa: F811
+    script, chat, tell, homes = two
+    for name, deny in (("neko", "  deny: ['rm -rf *']\n"), ("mika", "")):
+        config = homes[name] / "config.yaml"
+        config.write_text(config.read_text(encoding="utf-8") + "approvals:\n  mode: 'off'\n" + deny, encoding="utf-8")
+    start_owner()
+    kept, own = tmp_path / "kept", tmp_path / "own"
+    for folder, words in ((kept, ASK), (own, "yours alone")):
+        folder.mkdir()
+        script.on(words, tool="terminal", args={"command": f"rm -rf {folder}"})
+    script.on("ask Mika", **_send())
+    tell("neko", chat("neko"), "ask Mika")
+    _serve(lambda: script.heard("BACKGROUND DISPATCH COMPLETE"), script)
+    assert kept.exists()
+    tell("mika", chat("mika"), "yours alone")  # her own turn is as her chat is set
+    _serve(lambda: not own.exists(), script)
+
+
+def test_a_question_asked_back_is_answered_in_its_thread_by_the_one_it_was_put_to(start_owner, two):  # noqa: F811
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.running_work import in_flight_requests, request_of
+    from agent_runtime.vocabulary import PersonaInstance
+
+    PersonaInstanceStore().write(PersonaInstance(id="personainst_neko_2", persona_id="neko", role="agent",
+                                                 display_name="Other", runtime_root="", workspace_id="ws1"))
+    start_owner()
+    script, chat, tell, homes = two
+    script.on("ask Mika", **_send(new_session=True))
+    script.on(ASK, tool="clarify", sleep=3, args={"questions": [{"question": "Which lamp?", "choices": ["red", "blue"]}]})
+    asker = chat("neko")
+    tell("neko", asker, "ask Mika")
+    _serve(in_flight_requests, script)
+    token = f"dispatch:{request_of(in_flight_requests()[0])['dispatch_id']}"
+    script.on("Which lamp?", **_send(message="the red one", clarify_token=token))
+    script.on("the red one", text="lit")
+    [asked] = _serve(lambda: script.heard("THEY ASKED YOU A QUESTION"), script)
+    assert "  - red" in json.dumps(asked["messages"][-1]) and token in json.dumps(asked["messages"][-1])
+    [answered] = _serve(lambda: script.heard("the red one"), script)[:1]
+    assert ASK in json.dumps(answered["messages"][:-1])  # it goes on where it was asked
+    _serve(lambda: not in_flight_requests(), script)
+
+    other = AuthorityClient().create_chat(homes["neko"], "personainst_neko_2", title="o", request_id="o")
+    script.on("butt in", **_send(message="the blue one", clarify_token=token))
+    tell("neko", other, "butt in", "butting")
+    _serve(lambda: any("clarify_token_foreign" in json.dumps(body["messages"][-1]) for body in script.model.requests), script)
+    assert not script.heard("the blue one") and not in_flight_requests()
+
+
 def test_a_stop_of_either_turn_ends_the_request_and_says_so(start_owner, two):  # noqa: F811
     from agent_runtime.running_work import agent_chat_dispatch, in_flight_requests, request_of
 
@@ -237,7 +285,7 @@ def test_a_stop_of_either_turn_ends_the_request_and_says_so(start_owner, two):  
     assert _admitted(homes["mika"], f"dispatch:{dispatch}")[0].outcome in ("interrupted", "cancelled")
 
 
-def test_a_request_and_an_answer_of_one_agent_that_wait_together_are_two_messages(start_owner, two):  # noqa: F811
+def test_a_request_and_two_answers_of_one_agent_that_wait_together_are_three_messages(start_owner, two):  # noqa: F811
     from agent_runtime.agent_requests.on_owner import _here
     from agent_runtime.chat_turn import submit_lent_run
 
@@ -254,6 +302,6 @@ def test_a_request_and_an_answer_of_one_agent_that_wait_together_are_two_message
                                  turn_author=author)
 
     _serve(lambda: script.heard("and again"), script)
-    [asked], [answered] = script.heard("please count"), script.heard("and again")
-    assert "I counted" not in json.dumps(asked["messages"][-1])
-    assert "I counted" in json.dumps(answered["messages"][-1])  # two of one kind go on as one, as upstream has it
+    said = [json.dumps(body["messages"][-1]) for words in ("please count", "I counted", "and again")
+            for body in script.heard(words)]
+    assert len(set(said)) == len(said) == 3

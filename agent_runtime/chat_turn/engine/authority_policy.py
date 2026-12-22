@@ -605,12 +605,12 @@ def _run_record(submission_id, refusal):
     from agent_runtime.chat_turn.engine.turn_attendance import SUBMISSION_KINDS
 
     lent = tuple(prefix for prefix, kind in SUBMISSION_KINDS.items() if kind.lent)
-    if not str(submission_id or "").startswith(lent):
-        return {}, None
     from agent_runtime.chat_turn.engine.run_record import run_record_path
 
-    path = run_record_path(submission_id)
+    path = run_record_path(str(submission_id or ""))
     if not path.is_file():
+        if not str(submission_id or "").startswith(lent):
+            return {}, None
         raise refusal(f"The run {submission_id} lent no record of its folder and limits, so it is refused.")
     return json.loads(path.read_text(encoding="utf-8")), path
 
@@ -668,6 +668,7 @@ def _policy_from_persona(ctx, run, root, instance_id, account, folder_is_chosen)
         max_wall_seconds=run.get("max_wall_seconds"), preloaded_skill_prompt=run.get("skill_prompt"))
     if run.get("workdir"):
         request.workdir = Path(run["workdir"])
+    request.requested_by_session = run.get("lead")  # its approvals follow the chat that sent it (owner 2026-11-22)
     if not run.get("unattended"):
         request.clarify_callback = None  # the authority's own clarify round trip
     return runner, request, invocation

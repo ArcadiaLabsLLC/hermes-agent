@@ -307,7 +307,7 @@ class TurnApprovalPolicy:
 
 def _lead_policy(lead_root: str) -> TurnApprovalPolicy | None:
     """The lead chat's policy, read from THIS install's own records, or None when this install does
-    not hold that chat (a turn sent from another install keeps the target's own policy).
+    not hold that chat.
 
     The mode is the lead chat's saved ``approval_mode``, else the lead profile's ``approvals.mode`` read in
     the lead's profile home; the lead profile's ``approvals.deny`` globs come with it. Nothing is read
@@ -327,7 +327,7 @@ def _lead_policy(lead_root: str) -> TurnApprovalPolicy | None:
     try:
         persona = AgentStore().get(owner[0])
     except Exception:
-        logger.warning("the lead of %s is not in this install's roster; the agent request's target keeps its own policy",
+        logger.warning("the lead of %s is not in this install's roster; the agent request's target asks",
                        lead_root, exc_info=True)
         return None
     binding = resolve_persona_profile(persona)
@@ -346,32 +346,35 @@ def turn_approval_policy(session_id: str, *, requested_by_session: str | None = 
 
     A managed install's policy wins for every turn. A turn another chat of this install dispatched
     (``requested_by_session``) follows the ROOT lead of its chain: that chat's mode, its profile's deny
-    globs added to the target's own, and a person-wait with no expiry. Any other turn: its own chat's
-    saved mode, else its profile's. Never raises for a missing lead: the target keeps its own policy."""
+    globs added to the target's own, and a person-wait with no expiry. A lead whose policy this install cannot read
+    (another install's, one that is gone) makes the turn ask: the target's own mode is the word of nobody who sent it.
+    Any other turn: its own chat's saved mode, else its profile's. On the session owner the request names the root
+    lead itself, so a lead that was asked something since answers for no one else."""
     from hermes_cli.config import is_managed
 
     from agent_runtime.chat_tools import approval_policy_mode
+    from agent_runtime.install_roots import session_owner_chats
 
     if is_managed():
         return TurnApprovalPolicy(mode=approval_policy_mode())
     requester = str(requested_by_session or "").strip()
     if requester and requester != session_id:
         with _dispatch_lock:
-            lead_root = _dispatch_leads.get(requester, requester)
+            lead_root = requester if session_owner_chats() else _dispatch_leads.get(requester, requester)
         try:
             lead = _lead_policy(lead_root)
         except Exception:
-            logger.warning("the lead policy of %s was not read; the agent request's target keeps its own", lead_root, exc_info=True)
+            logger.warning("the lead policy of %s was not read; the agent request's target asks", lead_root, exc_info=True)
             lead = None
-        if lead is not None:
-            return lead
+        # MUTATION: fall to the target's own mode and test_a_request_follows_its_senders_chat's unknown lead runs on Off.
+        return lead or TurnApprovalPolicy(mode="manual", lead_root=lead_root)
     return TurnApprovalPolicy(mode=SessionControlStore().read(session_id).get("approval_mode", approval_policy_mode()))
 
 
 def _record_turn_origin(session_id: str, policy: TurnApprovalPolicy) -> None:
     with _dispatch_lock:
         _dispatch_leads.pop(session_id, None)
-        if policy.dispatched and policy.lead_root and policy.lead_root != session_id:
+        if policy.lead_root and policy.lead_root != session_id:
             while len(_dispatch_leads) >= _DISPATCH_LEADS_MAX:
                 _dispatch_leads.pop(next(iter(_dispatch_leads)))
             _dispatch_leads[session_id] = policy.lead_root

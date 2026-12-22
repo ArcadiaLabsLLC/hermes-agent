@@ -93,7 +93,7 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
         "run_budget": safe_accounting_block(accounting) if accounting["budgets"] else None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
         **(getattr(turn, "answered", None) or {}),
-        **_plan_of_the_turn(agent),
+        **_plan_of_the_turn(agent), **_question_of_the_turn(turn),
         "notices": [*_take_notices(agent), *([notice] if notice else [])],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -126,6 +126,38 @@ def _plan_of_the_turn(agent: Any) -> dict[str, Any]:
     if plan and plan["current"]:  # this file is kept
         plan["current"] = scrub_secret_values(plan["current"])
     return {"plan_progress": safe_plan_progress(plan)}
+
+
+def _question_of_the_turn(turn: Any) -> dict[str, Any]:
+    """The question a turn nobody watches ended with, for whoever sent it (``MissionChatClarifyCapture``)."""
+
+    capture = getattr(getattr(getattr(turn, "request", None), "clarify_callback", None), "__self__", None)
+    asked = getattr(capture, "request", None)
+    # MUTATION: answer {} and test_a_question_asked_back_is_answered_in_its_thread never reaches the asker.
+    return {"clarify_request": asked} if isinstance(asked, dict) else {}
+
+
+def question_asked_back(submission_id: str) -> dict[str, Any] | None:
+    """The question the turn of another agent's request ``submission_id`` ended with, as ``{clarify_token,
+    chat_session_id, requested_by, question, choices, …}``; None for any other. The request's id is its token;
+    ``requested_by`` is who sent it, off its admission: ``agent:<id>``, or ``peer:<install id>`` of a paired install."""
+
+    from gateway.session_identity import parse_authenticated_subject
+
+    from agent_runtime.install_roots import process_home_scope
+    from agent_runtime.vocabulary import AGENT_SUBJECT_PROVIDER, PEER_REQUESTED_BY_PREFIX
+
+    if not submission_id.startswith("dispatch:") or (took := _took(submission_id)) is None:
+        return None
+    home, chat, principal = took
+    provider, install, agent = parse_authenticated_subject(principal) or ("", "", "")
+    if provider != AGENT_SUBJECT_PROVIDER:
+        return None
+    by = f"{PEER_REQUESTED_BY_PREFIX}{install}" if agent == install else f"agent:{agent}"
+    with process_home_scope(home):
+        asked = next((line["clarify_request"] for line in read_turn_facts(chat, [submission_id])
+                      if line.get("clarify_request")), None)
+    return {**asked, "clarify_token": submission_id, "chat_session_id": chat, "requested_by": by} if asked else None
 
 
 def own_message(ctx: Any) -> str | None:
@@ -236,6 +268,13 @@ def _origin(submission_id: str, principal: str, author: Any) -> dict[str, Any]:
 
 def _chat_that_answered(dispatch_id: str) -> str:
     """The first id of the chat here that took the request ``dispatch_id``; ``""`` when none did."""
+
+    took = _took(f"dispatch:{dispatch_id}")
+    return took[1] if took else ""
+
+
+def _took(submission_id: str) -> tuple[Path, str, str] | None:
+    """``(home, first id, sender's principal)`` of the chat here that took the message ``submission_id``."""
     from persistence_assembly import open_persistence_reader
 
     from agent_runtime.store import owner_homes
@@ -243,12 +282,12 @@ def _chat_that_answered(dispatch_id: str) -> str:
     for home in owner_homes():
         try:
             with open_persistence_reader(home) as db:
-                if rows := db.admissions.match(request_id=f"dispatch:{dispatch_id}"):
+                if rows := db.admissions.match(request_id=submission_id):
                     chat = rows[-1].target_session_id
-                    return next(iter(db.lineage.lineage(chat)), chat)
+                    return home, next(iter(db.lineage.lineage(chat)), chat), rows[-1].principal_id
         except Exception:
-            logger.warning("the chats of %s cannot be read for a result's origin", home, exc_info=True)
-    return ""
+            logger.warning("the chats of %s cannot be read for the message %s", home, submission_id, exc_info=True)
+    return None
 
 
 def _with_admissions(read: Any) -> Any:
