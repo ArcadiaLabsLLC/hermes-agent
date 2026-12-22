@@ -231,6 +231,19 @@ def test_a_torn_line_sealed_into_a_slice_does_not_stop_the_pages_past_it(monkeyp
     assert len(page["skipped"]) == 1
 
 
+def test_a_turn_end_the_session_owner_told_says_why_to_a_cursor_reader():
+    """Red when the contract stops declaring what the owner tells (undeclared keys are projected away)."""
+    start = _call()["next_cursor"]
+    says = {"turn_id": "turn_1", "client_message_id": "cm_1", "state": "provider_refused",
+            "refusal_class": "provider_refused", "fix_hint": "pick another model",
+            "provider_refusal": {"failure_reason": "billing", "model": "test-model"}}
+    _append("persona_chat.turn_ended", root_chat_session_id="root_a", session_owner=True, **says)
+
+    [ended] = _call(cursor=start, types=["persona_chat.turn_ended"])["events"]
+    assert {key: ended["payload"].get(key) for key in says} == says
+    assert "session_owner" not in ended["payload"]
+
+
 def test_a_turns_end_carries_its_refusal_hint_and_row_ids_to_a_cursor_reader():
     """Eternia reads a turn's ending from ``persona_chat.turn_ended`` by cursor, not the settle push.
 
