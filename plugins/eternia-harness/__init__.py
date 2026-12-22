@@ -691,10 +691,11 @@ def register(ctx) -> None:
     # load happens wherever discovery first runs (a chat's close included); the process entry runs those.
     install_harness_globals()
     from agent_runtime.plugin_doors.harness import (
-        hold_other_shells, leave_remote_writes_to_the_owners_answer, mask_settled_inputs, quicken_owner_start,
-        settle_lost_automation)
+        hold_other_shells, learn_eternias_model_picks, leave_remote_writes_to_the_owners_answer, mask_settled_inputs,
+        quicken_owner_start, settle_lost_automation)
 
     hold_other_shells()  # an agent without the shell gets none through Codex or a language server
+    learn_eternias_model_picks()
     leave_remote_writes_to_the_owners_answer()
     quicken_owner_start()  # what one profile's start costs is paid again for each agent
     settle_lost_automation()  # a chat owner's start ends the automated messages the last one lost, so their chats go on

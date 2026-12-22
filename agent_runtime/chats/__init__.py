@@ -348,6 +348,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bind_old_chat_parts": "agent_runtime.chats.sessions.old_chat_parts",
     "old_chat_first_part": "agent_runtime.chats.sessions.old_chat_parts",
     "follow_old_chat_parts": "agent_runtime.chats.sessions.old_chat_parts",
+    "unsettled_config": "agent_runtime.chats.sessions.legacy_adoption",
     "settled_effort": "agent_runtime.chats.sessions.legacy_adoption",
     "waited_messages_rpc": "agent_runtime.chats.sessions.waited_messages",
     "waited_shown_rpc": "agent_runtime.chats.sessions.waited_messages",
