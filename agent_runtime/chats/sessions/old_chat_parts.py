@@ -56,8 +56,8 @@ def _require_no_writer(store: Any, parts: set[str]) -> None:
 
 
 def follow_old_chat_parts(authority: Any, session_id: str) -> None:
-    """Move the turns of a chat just adopted on to its newest part, with upstream's own catch-up. One cut short here
-    is taken up by upstream when it next restores the chat."""
+    """Move the turns of an adopted chat on to its newest part, with upstream's own catch-up. One cut short here is
+    taken up by upstream when it next restores the chat."""
 
     from gateway.session_local_adoption import _adopt, _due
 

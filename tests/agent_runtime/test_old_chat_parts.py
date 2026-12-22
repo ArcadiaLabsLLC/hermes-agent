@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_runtime.chats import ChatNotAdopted, adopt_chat
 from tests.agent_runtime.test_authority_chat_owner import seat  # noqa: F401 - fixture
 from tests.agent_runtime.test_authority_compressed_chat import FACTS, _ask, _shown
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
@@ -35,7 +36,7 @@ def _parts(db, seat, name, *, source=OLD, **changed):  # noqa: F811
             first, second = (row for row in said if row.role == "assistant")
             db.messages.append(part, NewMessage(
                 role="assistant", content="reply 1\nreply 2", message_uid=first.message_uid, timestamp=first.timestamp,
-                absorbed_message_uids=json.dumps([second.message_uid])))
+                absorbed_message_uids=(second.message_uid,)))
         for role, text in (("user", f"part {number}"), ("assistant", f"reply {number}")):
             db.messages.append(part, NewMessage(role=role, content=text))
         said += db.messages.read_transcript(part)
@@ -113,6 +114,44 @@ def test_an_old_chat_that_is_not_one_is_refused_and_left_as_it_was(persona_turns
         assert phone.ask("prompt.submit", session_id=parts[0], text="x", submission_id=name) == reason, name
     # MUTATION: settle a chat before its parts are checked and the refused ones' rows changed.
     assert _stored(authority.home) == before
+
+
+@pytest.mark.timeout(180)  # a real gateway start and two turns
+def test_a_chat_the_older_engine_compressed_after_the_move(persona_turns, seat, switched):  # noqa: F811
+    """A person went back to the older engine for a while."""
+    from persistence.conversation.messages import NewMessage
+    from tests.fixtures.storage_seed import seed_session
+
+    authority, model, _persona = persona_turns
+    phone, head = _Link(authority, MINE), switched["head"]
+
+    def compressed_there(parts, new):
+        head.sessions.reopen(parts[0])
+        for part in parts:
+            head.sessions.reopen(part)
+            head.sessions.end(part, "compression")
+        seed_session(head, new, OLD, parent_session_id=parts[-1], model_config=head.sessions.get(parts[0]).model_config)
+        head.messages.append(new, NewMessage(role="user", content="said over there"))
+
+    parts = _parts(head, seat, 1)
+    phone.ask("session.resume", session_id=parts[0])
+    compressed_there(parts, "part_1_4")
+    opened = phone.ask("session.resume", session_id=parts[0])
+    assert opened["session_id"] == parts[0] and "said over there" in json.dumps(opened["messages"])
+    model.script = [{"text": "going on"}]
+    assert "going on" in json.dumps(phone.turn(parts[0], text="go on"))
+
+    # Both engines compressed this one: there is no one line of it any more.
+    both = _parts(head, seat, 2)
+    phone.ask("session.resume", session_id=both[0])
+    own = switched["own"]
+    own.sessions.end(both[-1], "compression")
+    seed_session(own, "part_2_own", OLD, parent_session_id=both[-1], model_config={})
+    compressed_there(both, "part_2_4")
+    before = _stored(Path(os.environ["HERMES_HOME"])), _stored(authority.home)
+    with pytest.raises(ChatNotAdopted, match="chat_diverged"):
+        adopt_chat(authority.home, both[0])
+    assert before == (_stored(Path(os.environ["HERMES_HOME"])), _stored(authority.home))
 
 
 @pytest.mark.timeout(180)  # a real gateway start
