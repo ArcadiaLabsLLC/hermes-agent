@@ -51,6 +51,8 @@ budgets it, and pushes when it settles. Its modules:
   MODEL-AND-REDO).
 - ``chat_turn_reservations``: ACCEPT-side exactly-once for the REMOTE chat-turn methods (gateway Stage 3).
 - ``chat_turn_settles``: A turn's outcome, read from its terminal payload: refusal class, ``fix_hint``, summary and row ids.
+- ``chat_turn_target``: Which persona and instance a send reaches, and whether its relay chain, its target and a
+  retired placement let it: asked before any send is accepted, on either engine.
 - ``clarify_waiting``: Whether a chat's open question still waits for the operator (MC-A-QUESTION-THE-CHAT-MOVED-PAST-
   STILL-WAITS-FOR-YOUR-ANSWER).
 - ``first_send_start``: The first send's start: ``runtime.chat.message`` with ``start`` reuses or places ONE

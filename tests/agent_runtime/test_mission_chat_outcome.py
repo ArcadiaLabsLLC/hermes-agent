@@ -446,17 +446,6 @@ def _persona_commands_tree() -> ast.Module:
     return ast.parse(package_source())
 
 
-#: The single deliberate literal left in the CLI lane, and why. A default
-#: argument is evaluated when the ``def`` executes, and until lane H1 the part
-#: was EXEC'd into ``harness.py``'s globals, where a module-level import was the
-#: namespace collision the exec'd-part discipline forbade. Pinned to the member.
-DECLARED_LITERAL_EXCEPTIONS = {
-    ("_retired_persona_instance_refusal", "error_kind"): (
-        ChatErrorKind.RETIRED_PERSONA_INSTANCE
-    ),
-}
-
-
 #: The wire keys this gate polices.
 _VOCABULARY_KEYS = ("execution_state", "error_kind")
 
@@ -477,13 +466,6 @@ def _vocabulary_literals(tree: ast.AST) -> list[tuple[str, str, str, int, str]]:
         positional default    BLIND (green)
         subscript store       BLIND (green)
         bare/annotated assign BLIND (green)
-
-    The kwonly-default hole was not hypothetical: ``persona_commands.py`` uses
-    exactly that form at ``_retired_persona_instance_refusal``, and it is the
-    file's own DECLARED exception. So the gate could not see the one spelling
-    the lane demonstrably prefers, and ``DECLARED_LITERAL_EXCEPTIONS``' claim to
-    hold "the single deliberate literal left in the CLI lane" was a claim
-    nothing could check — a second one would have been structurally invisible.
 
     KNOWN BOUND, stated rather than hidden (a gate that overclaims its reach is
     the defect it exists to stop): this reads SHAPE, not dataflow.
@@ -559,7 +541,6 @@ def test_the_cli_lane_spells_no_execution_state_or_error_kind_literal():
     offenders = sorted(
         f"{key}={value!r} ({form}) @ L{lineno} in {where}"
         for form, where, key, lineno, value in _vocabulary_literals(_persona_commands_tree())
-        if DECLARED_LITERAL_EXCEPTIONS.get((where, key)) is None
     )
     assert not offenders, (
         "persona_commands.py re-spells the turn-outcome vocabulary instead of "
@@ -610,46 +591,6 @@ def test_the_detector_sees_every_spelling_and_stays_quiet_on_the_enum():
     assert _vocabulary_literals(correct) == []
 
 
-def test_the_declared_literal_exception_still_matches_its_member():
-    """The one literal left standing may not drift from the enum — and must
-    still BE there.
-
-    The loop below carried every assertion in this test and iterated a lookup
-    that misses silently: if ``_retired_persona_instance_refusal`` were renamed
-    or deleted, ``DECLARED_LITERAL_EXCEPTIONS.get(...)`` returns ``None`` for
-    every function, the body never runs, and an exemption for a site that no
-    longer exists sits here reading like a reviewed decision. An unmatched
-    exemption is the ``test_allowlist_has_not_rotted`` failure one file over. So
-    the sites are collected first and the coverage is asserted OUTSIDE the loop.
-    """
-
-    matched: set[tuple[str, str]] = set()
-    for function in (
-        node
-        for node in _persona_commands_tree().body
-        if isinstance(node, ast.FunctionDef)
-    ):
-        for arg, default in zip(
-            function.args.kwonlyargs, function.args.kw_defaults
-        ):
-            expected = DECLARED_LITERAL_EXCEPTIONS.get((function.name, arg.arg))
-            if expected is None:
-                continue
-            matched.add((function.name, arg.arg))
-            assert isinstance(default, ast.Constant)
-            assert default.value == expected.value, (
-                f"{function.name}({arg.arg}=) drifted from {expected!r}"
-            )
-
-    unmatched = sorted(set(DECLARED_LITERAL_EXCEPTIONS) - matched)
-    assert not unmatched, (
-        "these DECLARED_LITERAL_EXCEPTIONS name no keyword-only parameter in "
-        f"persona_commands.py any more: {unmatched}. The site was renamed or "
-        "deleted; delete the entry in the same commit. An exemption that "
-        "matches nothing grants cover to whatever is next given that name."
-    )
-
-
 def test_every_owned_member_has_a_producer_in_the_cli_lane():
     """A member nothing produces is dead vocabulary; the enum is not a wishlist."""
 
@@ -675,9 +616,6 @@ def test_every_owned_member_has_a_producer_in_the_cli_lane():
     # ...plus the classifier's phase rule (D2.02), produced the same way.
     spelled.add(PROVIDER_UNAVAILABLE_OUTCOME.execution_state.name)
     spelled.add(PROVIDER_UNAVAILABLE_OUTCOME.error_kind.name)
-    # ...plus the declared literal exception.
-    for member in DECLARED_LITERAL_EXCEPTIONS.values():
-        spelled.add(member.name)
 
     unproduced = sorted(
         member.name

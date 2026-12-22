@@ -26,7 +26,8 @@ The steps:
 3. :func:`bind_turn` — the chain re-keyed onto that instance; a target that lands on an instance
    already speaking on the chain (the sender itself included) is a ``relay_cycle``.
 
-Each returns the handler's own refusal payload, so both callers say the same words.
+Each returns the handler's own refusal payload, so both callers say the same words. A retired target's refusal
+(:func:`retired_persona_instance_payload`) is here too: opening a chat answers it as well.
 """
 
 from __future__ import annotations
@@ -36,16 +37,13 @@ from types import SimpleNamespace
 from typing import Any
 
 from agent_runtime.runtime_config import load_agent_runtime_config
-from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, sender_scope_workspace_id, workspace_scope
 from agent_runtime.vocabulary import canonical_chat_instance_id
-from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, is_profile_persona, safe_assignment_text, safe_assignment_token
 
 from agent_runtime.agents import persona_by_id
-from .chat_target import (
-    _mission_chat_bare_persona_target,
-    _mission_chat_target_decision,
-    _resolve_mission_chat_persona_id,
-)
+from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn.engine.mission_chat_persona import resolve_mission_chat_persona_id as _resolve_mission_chat_persona_id
 
 __layer__ = "lanes"
 __all__ = [
@@ -56,6 +54,7 @@ __all__ = [
     "caller_instance_pin",
     "resolve_turn_instance",
     "resolve_turn_persona",
+    "retired_persona_instance_payload",
 ]
 
 #: The capability id :func:`admit_turn_target`'s payload carries (the turn's is ``mission.chat.message``).
@@ -76,8 +75,6 @@ class TurnPersona:
 
 
 def _rejected(error_kind: str, error: str, **fields) -> dict[str, Any]:
-    from agent_runtime.chat_turn.engine.mission_chat_outcome import ExecutionState
-
     return {
         "ok": False,
         "capability_id": _CAPABILITY,
@@ -155,11 +152,151 @@ def caller_instance_pin(args, normalized_persona: str) -> str | None:
     return canonical_persona_instance_id(requested_instance_id, persona_id=normalized_persona)
 
 
+def _mission_chat_target_decision(
+    *,
+    instance_store,
+    normalized_persona: str,
+    raw_persona_id,
+    persona_instance_id,
+    session_id,
+    relay_chain,
+    requested_by_session=None,
+    instance_read_epoch=None,
+):
+    """Decide the ``ambiguous_target`` refusal for a mission-chat send.
+
+    Reads the persona's live instances from the store (the roster's
+    on-the-level set — retired instances are archived out of ``list_all``),
+    NARROWS them to the sender's workspace, and computes whether the caller
+    already pinned a specific instance, then defers the actual decision to the
+    pure ``target_policy.evaluate_target`` authority (unit-testable in
+    isolation, no store).
+
+    ``caller_pinned`` is True whenever the send is NOT on the silent-fallback
+    path — an explicit ``persona_instance_id``, a ``personainst_*`` target, or
+    ANY caller-chosen ``session_id`` (the operator console always carries an
+    instance-bearing session id, so its sends never trip this). Only the
+    omitted-session + no-instance path can be ambiguous.
+
+    ``requested_by_session`` is the SENDER's chat-root session id (threaded from
+    the relay envelope). A BARE persona id is resolved only among the placements
+    in the sender's own workspace, so a persona placed into several workspace
+    scenes does not fan a two-agent order out onto duplicate placements in
+    unrelated workspaces. Runtime-global PLACEMENT rows (no workspace pointer)
+    stay in scope everywhere, but runtime-global CANONICAL rows are excluded
+    from the candidate list under a real scope (instance = in-level placement)
+    — an unplaced persona then has zero candidates, which ``evaluate_target``
+    allows through to today's canonical-channel fallback (retiring that
+    fallback is gated on the global-row adoption migration). An operator CLI
+    invocation with no sender session falls back to the active workspace.
+
+    "Placements shadow canonical": when an in-scope PLACEMENT of the persona
+    exists, its auto-derived CANONICAL row is dropped from the candidate list —
+    so a bare persona id with one in-scope placement resolves to that single
+    placement (``evaluate_target`` auto-routes on one candidate, retiring the
+    ambiguity prompt) instead of the plumbing canonical row, while TWO in-scope
+    placements stay genuinely ambiguous. The scope + shadow is the one shared
+    ``workspace_scope.addressable_roster`` authority; the count-based policy is
+    unchanged.
+    """
+    from agent_runtime.running_work import target_policy
+
+    is_profile = is_profile_persona(normalized_persona)
+    raw_token = safe_assignment_token(raw_persona_id)
+    caller_pinned = bool(
+        persona_instance_id
+        or raw_token.startswith(PERSONA_INSTANCE_ID_PREFIX)
+        or safe_assignment_text(session_id, limit=200)
+    )
+    # Derive the sender's workspace scope (session → owner instance → its
+    # workspace pointer; bare operator CLI send falls back to the active
+    # workspace), then scope + shadow the persona's rows through the one shared
+    # addressable-roster authority.
+    scope_workspace_id = sender_scope_workspace_id(
+        requested_by_session, instance_store=instance_store
+    )
+    addressable = workspace_scope.addressable_roster(
+        (
+            instance
+            for instance in (instance_read_epoch.scan(instance_store).instances
+                             if instance_read_epoch is not None else instance_store.list_all())
+            if getattr(instance, "persona_id", None) == normalized_persona
+        ),
+        scope_workspace_id=scope_workspace_id,
+    )
+    candidates = sorted(
+        (
+            target_policy.TargetCandidate(
+                instance_id=instance.id,
+                display_name=safe_assignment_text(getattr(instance, "display_name", None), limit=120)
+                or instance.id,
+            )
+            for instance in addressable
+        ),
+        key=lambda candidate: candidate.instance_id,
+    )
+    return target_policy.evaluate_target(
+        persona_id=normalized_persona,
+        candidates=candidates,
+        caller_pinned_instance=caller_pinned,
+        is_profile_target=is_profile,
+        relay_chain=relay_chain,
+    )
+
+
+def _mission_chat_bare_persona_target(
+    instance_store,
+    *,
+    normalized_persona: str,
+    requested_by_session=None,
+):
+    """Resolve a BARE persona id to its single in-scope PLACEMENT id, or ``None``.
+
+    The routing counterpart to the ambiguous-target guard: both read the one
+    ``workspace_scope.addressable_roster`` authority with the same sender scope,
+    so they never disagree. When exactly one placement of the persona is in the
+    sender's scope, a bare persona send threads onto THAT placement (the
+    "placements shadow canonical" ruling — the plumbing canonical row is not the
+    default target while a deliberate placement is on the level). Returns
+    ``None`` when there is no in-scope placement (the caller falls back to the
+    canonical channel, reachability fallback) or when the guard would already
+    have refused two-or-more in-scope placements.
+    """
+
+    scope_workspace_id = sender_scope_workspace_id(
+        requested_by_session, instance_store=instance_store
+    )
+    addressable = workspace_scope.addressable_roster(
+        (
+            instance
+            for instance in instance_store.list_all()
+            if getattr(instance, "persona_id", None) == normalized_persona
+        ),
+        scope_workspace_id=scope_workspace_id,
+    )
+    placements = list(addressable)
+    if len(placements) == 1:
+        return placements[0].id
+    return None
+
+
+# ``_resolve_mission_chat_persona_id`` is the runtime's
+# ``agent_runtime.chat_turn.engine.mission_chat_persona.resolve_mission_chat_persona_id``, bound
+# to its historical name in the import header (lane W3-B moved it down so the
+# runtime's peer roster stops reaching into this part).
+
+
+# ``_normalize_cli_persona_id``, ``_persona_id_from_instance_id`` and
+# ``_normalize_cli_persona_or_template_id`` were defined here. They are pure
+# functions of ``agent_runtime.agents.identity.persona_assignments`` primitives and moved into
+# that module (aliased back to these names in this part's import header) so the
+# chat-root durability step, which normalizes the persona id it stamps on the
+# session row, could stop being reachable only from a CLI part.
+
+
 def resolve_turn_persona(args, cfg) -> tuple[TurnPersona | None, dict[str, Any] | None]:
     """Step 1: ``(TurnPersona, None)``, or ``(None, the handler's refusal payload)``."""
     from agent_runtime.running_work import relay_policy
-    from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
-
     try:
         normalized_persona = _resolve_mission_chat_persona_id(
             args.persona_id, getattr(args, "persona_instance_id", None)
@@ -314,6 +451,82 @@ def bind_turn(
     return relay_decision.chain, None
 
 
+def retired_persona_instance_payload(
+    exc: RetiredPersonaInstanceError,
+) -> dict[str, object]:
+    return _retired_persona_instance_refusal(
+        persona_instance_id=exc.persona_instance_id,
+        archive_path=exc.archive_path,
+        error_kind=exc.code,
+    )
+
+
+def _retired_persona_instance_refusal(
+    *,
+    persona_instance_id: str,
+    archive_path: object,
+    error_kind: str = ChatErrorKind.RETIRED_PERSONA_INSTANCE,
+) -> dict[str, object]:
+    """ONE retired-target refusal body, whether or not an exception carried it.
+
+    A pre-flight that refuses BEFORE the write lane has no exception to render,
+    but the caller must not be able to tell the difference: same ``error_kind``,
+    same fields, same ``next_expected``. Two spellings of this payload would be
+    two contracts."""
+    return {
+        "ok": False,
+        "execution_state": ExecutionState.REFUSED,
+        "error_kind": error_kind,
+        "error": (
+            f"persona instance {persona_instance_id} was retired with its "
+            "placement and cannot be reopened as a live agent"
+        ),
+        "persona_instance_id": persona_instance_id,
+        "archive_path": str(archive_path),
+        "history_preserved": True,
+        "next_expected": (
+            "view the preserved chat history read-only, or create a fresh "
+            "placement with a new instance id"
+        ),
+    }
+
+
+def _mission_chat_retired_target_refusal(
+    instance_store: PersonaInstanceStore,
+    *,
+    persona_id: str,
+    persona_instance_id: str | None,
+) -> dict[str, object] | None:
+    """Refusal when the dispatch target's placement was RETIRED, or ``None``.
+
+    The sibling of :func:`_mission_chat_caller_refusal` for the one refusal that
+    is not a function of ``args``: it needs the store. Same reason for being
+    here rather than only at its original site — ``open_chat`` surfaces this
+    refusal by raising, but the mint below binds through ``open_chat`` only
+    AFTER creating and titling the session row, so a dispatch to a target that
+    can never be served used to leave a permanent empty thread behind (and
+    escape as an untyped traceback, because this call site's typed handler
+    wraps the LATER bind, not the mint).
+
+    Read-only: the store predicate never writes, and a store that cannot answer
+    returns ``None`` rather than fabricating a refusal — the mint lane and
+    ``open_chat`` both still refuse a retired target, so failing open here costs
+    the litter, never the guarantee."""
+
+    try:
+        archive_path = instance_store.retired_instance_archive_path(
+            persona_instance_id, persona_id=persona_id
+        )
+    except Exception:
+        return None
+    if archive_path is None:
+        return None
+    return _retired_persona_instance_refusal(
+        persona_instance_id=canonical_chat_instance_id(persona_id, persona_instance_id),
+        archive_path=archive_path,
+    )
+
+
 def admit_turn_target(args) -> dict[str, Any]:
     """The three steps, read-only, for a send not yet made: the handler's refusal payload, or
     ``{"ok": True, "persona_instance_id": …}`` naming the instance the turn would run as.
@@ -323,7 +536,7 @@ def admit_turn_target(args) -> dict[str, Any]:
     names a session (or a clarify token) is bound on its pin when it has one; without a pin the
     session's owner decides, in the turn (a chained hop's authority stays the handler's).
     """
-    from .chat_request import _clarify_token_chat, _mission_chat_retired_target_refusal
+    from agent_runtime.chat_turn.engine.clarify_waiting import _clarify_token_chat
 
     probe = SimpleNamespace(**vars(args))
     cfg = load_agent_runtime_config()

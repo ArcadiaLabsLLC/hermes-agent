@@ -25,6 +25,8 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
+from agent_runtime.vocabulary import safe_assignment_text
+
 __layer__ = "stores"
 __all__ = [
     "clarify_asking_turn", "clarify_question_moved_past", "dismiss_clarify_turn", "dismissal_note",
@@ -236,3 +238,23 @@ def _stamp_seconds(stamp: Any) -> float:
         return datetime.fromisoformat(str(stamp)).timestamp()
     except ValueError:
         return 0.0
+
+
+def _clarify_token_chat(args) -> str:
+    """The chat a presented ``clarify_token`` was asked in, else ``""`` (no token, binding off, or no such question).
+
+    The token is the asking turn's ``client_message_id``; its journal record names the chat
+    (:func:`clarify_asking_turn`). Only a turn that presents a
+    token reads anything: the overwhelmingly common send costs nothing.
+
+    **The token beats a conflicting ``session_id``.** Refusing would defeat the purpose: this binding exists
+    precisely because agents are unreliable about session arguments, so a reply that echoes the token AND
+    attaches a stale session id must still land correctly. **An unknown token degrades, it does not refuse**:
+    the turn falls through to normal precedence."""
+
+    from agent_runtime.runtime_config import mission_chat_clarify_token_binding
+
+    token = safe_assignment_text(getattr(args, "clarify_token", None), limit=240)
+    if not token or not mission_chat_clarify_token_binding():
+        return ""
+    return safe_assignment_text((clarify_asking_turn(token) or {}).get("chat_session_id"), limit=240) or ""

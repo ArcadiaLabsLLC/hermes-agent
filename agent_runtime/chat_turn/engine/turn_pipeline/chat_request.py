@@ -1,4 +1,4 @@
-"""Mission-chat request validation and refusal payloads: model override, caller, clarify token, retired target.
+"""Mission-chat request validation and refusal payloads: model override, caller, clarify token.
 
 Separate because every refusal a turn can return before it runs is built here,
 from the request alone plus the turn journal.
@@ -10,76 +10,19 @@ from agent_runtime.chat_turn.engine.operator_message import OperatorMessageInval
 
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.runtime_config import mission_chat_clarify_token_binding
-from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError
-from agent_runtime.vocabulary import canonical_chat_instance_id
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats import safe_chat_model_override_value
 from agent_runtime.chats import requested_chat_model_override
 
 __layer__ = "stores"
 __all__ = [
-    "_clarify_token_chat",
     "emit_persona_verb_payload",
     "_invalid_chat_model_override_payload",
     "_missing_chat_message_payload",
     "_mission_chat_caller_refusal",
     "_mission_chat_clarify_request_payload",
-    "_mission_chat_retired_target_refusal",
     "_requested_turn_model",
-    "retired_persona_instance_payload",
 ]
-
-
-def retired_persona_instance_payload(
-    exc: RetiredPersonaInstanceError,
-) -> dict[str, object]:
-    return _retired_persona_instance_refusal(
-        persona_instance_id=exc.persona_instance_id,
-        archive_path=exc.archive_path,
-        error_kind=exc.code,
-    )
-
-
-def _retired_persona_instance_refusal(
-    *,
-    persona_instance_id: str,
-    archive_path: object,
-    # The ONE ``error_kind`` in this file still spelled as a literal, and it is
-    # structural rather than an oversight: a default argument is evaluated when
-    # the ``def`` executes, and until lane H1 this file was EXEC'd into
-    # harness.py's globals, where a module-level import was the namespace
-    # collision the exec'd-part discipline forbade (hoisting is H3's call).
-    # The value is pinned to ``ChatErrorKind.RETIRED_PERSONA_INSTANCE``
-    # by tests/agent_runtime/test_mission_chat_outcome.py, so it cannot drift.
-    error_kind: str = "retired_persona_instance",
-) -> dict[str, object]:
-    """ONE retired-target refusal body, whether or not an exception carried it.
-
-    A pre-flight that refuses BEFORE the write lane has no exception to render,
-    but the caller must not be able to tell the difference: same ``error_kind``,
-    same fields, same ``next_expected``. Two spellings of this payload would be
-    two contracts."""
-    # Function-local: the convention from before lane H1, when this file was
-    # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
-    # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.chat_turn.engine.mission_chat_outcome import ExecutionState
-
-    return {
-        "ok": False,
-        "execution_state": ExecutionState.REFUSED,
-        "error_kind": error_kind,
-        "error": (
-            f"persona instance {persona_instance_id} was retired with its "
-            "placement and cannot be reopened as a live agent"
-        ),
-        "persona_instance_id": persona_instance_id,
-        "archive_path": str(archive_path),
-        "history_preserved": True,
-        "next_expected": (
-            "view the preserved chat history read-only, or create a fresh "
-            "placement with a new instance id"
-        ),
-    }
 
 
 def _requested_turn_model(args) -> dict[str, object] | None:
@@ -167,26 +110,6 @@ def _mission_chat_caller_refusal(
     return None
 
 
-def _clarify_token_chat(args) -> str:
-    """The chat a presented ``clarify_token`` was asked in, else ``""`` (no token, binding off, or no such question).
-
-    The token is the asking turn's ``client_message_id``; its journal record names the chat
-    (:func:`~agent_runtime.chat_turn.engine.clarify_waiting.clarify_asking_turn`). Only a turn that presents a
-    token reads anything: the overwhelmingly common send costs nothing.
-
-    **The token beats a conflicting ``session_id``.** Refusing would defeat the purpose: this binding exists
-    precisely because agents are unreliable about session arguments, so a reply that echoes the token AND
-    attaches a stale session id must still land correctly. **An unknown token degrades, it does not refuse**:
-    the turn falls through to normal precedence."""
-
-    from agent_runtime.chat_turn.engine.clarify_waiting import clarify_asking_turn
-
-    token = safe_assignment_text(getattr(args, "clarify_token", None), limit=240)
-    if not token or not mission_chat_clarify_token_binding():
-        return ""
-    return safe_assignment_text((clarify_asking_turn(token) or {}).get("chat_session_id"), limit=240) or ""
-
-
 def _mission_chat_clarify_request_payload(
     chat_result,
     *,
@@ -211,42 +134,6 @@ def _mission_chat_clarify_request_payload(
 
     tell_chat_activity(session_id, ChatActivity.ASKED, persona_instance_id)
     return {**raw, "clarify_token": token}
-
-
-def _mission_chat_retired_target_refusal(
-    instance_store: PersonaInstanceStore,
-    *,
-    persona_id: str,
-    persona_instance_id: str | None,
-) -> dict[str, object] | None:
-    """Refusal when the dispatch target's placement was RETIRED, or ``None``.
-
-    The sibling of :func:`_mission_chat_caller_refusal` for the one refusal that
-    is not a function of ``args``: it needs the store. Same reason for being
-    here rather than only at its original site — ``open_chat`` surfaces this
-    refusal by raising, but the mint below binds through ``open_chat`` only
-    AFTER creating and titling the session row, so a dispatch to a target that
-    can never be served used to leave a permanent empty thread behind (and
-    escape as an untyped traceback, because this call site's typed handler
-    wraps the LATER bind, not the mint).
-
-    Read-only: the store predicate never writes, and a store that cannot answer
-    returns ``None`` rather than fabricating a refusal — the mint lane and
-    ``open_chat`` both still refuse a retired target, so failing open here costs
-    the litter, never the guarantee."""
-
-    try:
-        archive_path = instance_store.retired_instance_archive_path(
-            persona_instance_id, persona_id=persona_id
-        )
-    except Exception:
-        return None
-    if archive_path is None:
-        return None
-    return _retired_persona_instance_refusal(
-        persona_instance_id=canonical_chat_instance_id(persona_id, persona_instance_id),
-        archive_path=archive_path,
-    )
 
 
 def emit_persona_verb_payload(args, data: dict, *, plain: str | None = None) -> None:

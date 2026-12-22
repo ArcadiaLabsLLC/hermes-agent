@@ -29,7 +29,7 @@ HIDDEN = persona_instance_id_for(DEV)
 
 
 def _resolve(**overrides):
-    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_target import resolve_turn_instance
+    from agent_runtime.chat_turn.engine.chat_turn_target import resolve_turn_instance
 
     fields = dict(
         instance_store=PersonaInstanceStore(), normalized_persona=DEV, raw_persona_id=DEV,

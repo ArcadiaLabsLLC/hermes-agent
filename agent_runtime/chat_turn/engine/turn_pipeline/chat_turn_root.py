@@ -29,11 +29,8 @@ from agent_runtime.chat_turn.engine.persona_chat_events import (
     mission_chat_emit,
     publish_persona_chat_send_refused_event,
 )
-from .chat_request import (
-    _mission_chat_caller_refusal,
-    _mission_chat_retired_target_refusal,
-    retired_persona_instance_payload,
-)
+from agent_runtime.chat_turn.engine.chat_turn_target import _mission_chat_retired_target_refusal, retired_persona_instance_payload
+from .chat_request import _mission_chat_caller_refusal
 from .chat_turn_anchor import ResolvedTurn, TurnRefused, publish_pre_lease_refusal
 
 __layer__ = "lanes"

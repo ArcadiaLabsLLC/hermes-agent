@@ -14,7 +14,7 @@ Extraction: done (`TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`); wave 17 of the [ex
 
 - Waits on: agents, chat-media, chat-turn, chats, devices, install-roots, running-work, store, vocabulary.
 - Waited on by: harness-cli, rpc-methods, serve-process.
-- Uses (links): chat-turn (30), running-work (18), chats (14), vocabulary (9), agents (3), devices (2), chat-media (1), install-roots (1), store (1).
+- Uses (links): chat-turn (32), running-work (18), chats (14), vocabulary (9), agents (3), devices (2), chat-media (1), install-roots (1), store (1).
 - Used by (links): rpc-methods (2), harness-cli (1), serve-process (1).
 
 ### Upward edges it owns

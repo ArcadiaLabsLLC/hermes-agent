@@ -34,8 +34,8 @@ __all__ = [
 
 
 def package_files() -> list[Path]:
-    """Every module of the persona package, then of the turn pipeline, each in path order."""
-    return sorted(PACKAGE.rglob("*.py")) + sorted(TURN_PIPELINE.rglob("*.py"))
+    """Every module of the persona package, then the turn's target resolver, then the turn pipeline, in path order."""
+    return [*sorted(PACKAGE.rglob("*.py")), TURN_PIPELINE.parent / "chat_turn_target.py", *sorted(TURN_PIPELINE.rglob("*.py"))]
 
 
 def package_source() -> str:

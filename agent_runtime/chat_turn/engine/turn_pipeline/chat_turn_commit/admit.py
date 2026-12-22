@@ -42,11 +42,11 @@ from ..chat_history_writes import (
     _persona_chat_existing_turn,
 )
 from ..chat_reply_stamps import _stamp_reply_media, _stamp_turn_visibility
+from agent_runtime.chat_turn.engine.chat_turn_target import retired_persona_instance_payload
 from ..chat_request import (
     _invalid_chat_model_override_payload,
     _invalid_operator_message_payload,
     _requested_turn_model,
-    retired_persona_instance_payload,
 )
 from agent_runtime.chats import (
     RetryAdmission,
