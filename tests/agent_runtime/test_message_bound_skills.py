@@ -39,7 +39,7 @@ def test_invalid_selection_refuses_before_consuming_the_session_queue(tmp_path):
     token = set_hermes_home_override(tmp_path)
     try:
         queue_skills_for_next_turn(persona_id="dev", session_id="chat-root-1", skills=["held"])
-        with pytest.raises(ValueError, match="not loadable"):
+        with pytest.raises(ValueError, match="not-installed cannot be loaded"):
             _build(requested_skills=["not-installed"])
         assert pending_skills_for_next_turn(persona_id="dev", session_id="chat-root-1") == ["held"]
         put_skill(tmp_path, "installed")

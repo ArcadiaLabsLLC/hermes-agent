@@ -338,6 +338,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PERSONA_ROSTER_UNAVAILABLE_REASON": "agent_runtime.agents.create.agent_create.outcome",
     "PERSONA_ROWS_UNREADABLE": "agent_runtime.agents.identity.persona_assignments.vocabulary",
     "persona_runtime": "agent_runtime.agents.identity.persona_runtime",
+    "agent_home": "agent_runtime.agents.identity.persona_runtime",
     "profile_agent": "agent_runtime.agents.identity.persona_runtime",
     "profile_seats": "agent_runtime.agents.identity.persona_runtime",
     "agent_profile_config": "agent_runtime.agents.identity.agent_store",

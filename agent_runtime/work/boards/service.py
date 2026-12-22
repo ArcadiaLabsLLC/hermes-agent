@@ -38,9 +38,23 @@ LIMITATIONS = ["Claims and write-backs land as git commits in Eternia Harness's 
 
 def _lend_skills(scope, params, actor, *, context=None):
     """``runtime.work.lend_skills``: the row half of lending (the worker half is ``eternia.skills.lend``)."""
+
+    return store.lend_skills(scope, params, actor, context=context, rejected=functools.partial(_not_loadable_for, scope.workspace_id))
+
+
+def _not_loadable_for(workspace_id: str, row: Any, skills: list[str]) -> dict[str, str]:
+    """Which of ``skills`` the row's agent could not load, as its run will (``persona_turn``); for a row nobody has yet,
+    those that no agent of the workspace on this machine could."""
+
+    from agent_runtime.agents import PersonaInstanceStore, agent_home, instance_runs_here
     from agent_runtime.chats import rejected_chat_skills
 
-    return store.lend_skills(scope, params, actor, context=context, rejected=rejected_chat_skills)
+    named = row and (row.taken.persona_instance_id if row.taken else row.assignee and row.assignee.token)
+    here = [agent for agent in PersonaInstanceStore().list_all() if instance_runs_here(agent.runtime_root)]
+    agents = ([agent for agent in here if named and named in (agent.id, agent.persona_id)]
+              or [agent for agent in here if agent.workspace_id == workspace_id] or here)
+    answers = [rejected_chat_skills(skills, home) for home in {agent_home(agent.persona_id) for agent in agents} or {None}]
+    return {skill: why for skill, why in answers[0].items() if all(skill in answer for answer in answers)}
 
 
 #: The owner operations; each takes ``(scope, params, actor, *, context)``.

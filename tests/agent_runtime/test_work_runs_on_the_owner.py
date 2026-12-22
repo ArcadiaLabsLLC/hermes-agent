@@ -305,3 +305,41 @@ def test_a_fire_whose_answer_is_lost_is_that_run_when_it_is_sent_again(board, mo
     assert fire().run_id.startswith(board.root)
     assert not board.row()["taken"]
     assert len(model.requests) == 1
+
+
+def test_a_row_lent_the_agents_own_skills_runs_with_them_and_another_is_refused_by_name(board, tmp_path):
+    """What the app's picker offers for a row is the agent's: its own folder (a category's too), the shared one and
+    the ones its config adds. A skill of the install's own profile is none of them."""
+    from agent_runtime.install_roots import get_shared_skills_dir, process_home_scope
+    from agent_runtime.skills import skill_inspection_reader
+    from agent_runtime.work import WorkRefused
+
+    board, model, _owner, _start_owner = board  # noqa: F811
+    install = board.home.parent.parent
+    with (board.home / "config.yaml").open("a", encoding="utf-8") as config:
+        config.write(f"  external_dirs: ['{tmp_path / 'elsewhere'}']\n")  # its last block is ``skills:``
+    for folder, name in ((board.home / "skills", "own"), (board.home / "skills" / "cat", "sorted"),
+                         (get_shared_skills_dir(), "shared"), (tmp_path / "elsewhere", "outside"),
+                         (install / "skills", "installs")):
+        (folder / name).mkdir(parents=True)
+        (folder / name / "SKILL.md").write_text(f"---\nname: {name}\ndescription: d\n---\nBODY-{name}\n", encoding="utf-8")
+    offered = ["own", "cat/sorted", "shared", "outside"]
+    with process_home_scope(board.home):
+        listed = {row["id"] for row in skill_inspection_reader().catalog(can_load=True)}
+    assert {*offered} <= listed and "installs" not in listed
+
+    def lend(request_id, *skills):
+        row = board.row()
+        return call(board.work, "lend_skills", request_id=request_id, slot=row["slot"], task_id=row["id"], skills=list(skills))
+
+    with pytest.raises(WorkRefused) as refusal:
+        lend("l1", "own", "installs")
+    assert set(refusal.value.data["rejected_skills"]) == {"installs"} and not board.row()["skills"]
+    assert "installs cannot be loaded" in str(refusal.value) and "add it to the agent's skills" in str(refusal.value)
+
+    lend("l2", *offered)
+    model.script = [{"text": "done"}]
+    board.claim("c1")
+    _until(lambda: model.requests)
+    asked = str(model.requests[0]["messages"])
+    assert [name for name in ("own", "sorted", "shared", "outside") if f"BODY-{name}" not in asked] == []
