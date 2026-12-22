@@ -50,6 +50,29 @@ def test_chat_completions_shape_gets_the_brief_and_keeps_parameters():
     assert out["model"] == "m"
 
 
+def test_a_provider_that_renames_a_tool_changes_neither_its_brief_nor_its_block():
+    """What a Claude sign-in's request really carries, built by upstream; OpenAI's own spelling beside it."""
+    from agent.transports.anthropic import AnthropicTransport
+    from agent_runtime.chat_tools.tool_blocks import bound_tool_block, drop_blocked_request_tools
+
+    listing = "Search 7 additional tools that are loaded on demand. More.\n\nweather_lookup: the forecast."
+    tools = [{"type": "function", "function": {"name": name, "description": text, "parameters": _PARAMS}} for name, text in (
+        ("tool_search", listing), ("tool_call", listing), ("clarify", _FULL), ("session_search", "Search every earlier conversation by its words. More."),
+        ("web_search", _FULL))]
+    request = AnthropicTransport().build_kwargs(
+        model="claude-opus-5-6", messages=[{"role": "user", "content": "hi"}], tools=tools, is_oauth=True)
+    with bound_tool_block({"web_search", "session_search"}):
+        # MUTATION: compare the wire's own name and the blocked tools are offered to the agent.
+        left = [tool["name"] for tool in drop_blocked_request_tools(request)["tools"]]
+    assert left == ["mcp__tool_search", "mcp__tool_call", "mcp__clarify"]
+    told = {tool["name"]: tool["description"] for tool in brief_request_tools(request)["tools"]}
+    assert told["mcp__tool_search"] == told["mcp__tool_call"] == listing
+    assert told["mcp__clarify"] == BRIEF_DESCRIPTIONS["clarify"]
+    assert told["mcp__chat_history_lookup"] == "Search every earlier conversation by its words."  # renamed for Anthropic's billing check: upstream's text stays
+
+    assert brief_request_tools({"tools": [{"name": "hermes_tool_search", "description": listing, "parameters": {}}]}) is None
+
+
 def test_responses_shape_gets_the_brief():
     request = {"tools": [{"type": "function", "name": "session_search", "description": _FULL,
                           "parameters": _PARAMS, "strict": False}]}

@@ -23,7 +23,8 @@ Its modules, by upstream area:
 - ``plugins``: plugin admission filters and module eviction.
 - ``cli_home``: platform home, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases, the gateway command's
   profile argument.
-- ``model_transports``: Codex cache keys and efforts, the reasoning caps cache, GGUF headers.
+- ``model_transports``: Codex cache keys and efforts, the reasoning caps cache, GGUF headers, a tool's own name back
+  from a provider's wire.
 - ``credentials``: the Anthropic token ladder, account usage, the auth store, and credential health labels.
 - ``sign_in``: the providers' OAuth sign-in flows and the auth store they write.
 - ``transcription``: local Whisper's confident-segment join.
@@ -85,6 +86,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "codex_access_token_is_expiring": "agent_runtime.upstream_doors.credentials",
     "codex_account_claims": "agent_runtime.upstream_doors.credentials",
     "codex_account_usage": "agent_runtime.upstream_doors.credentials",
+    "claude_own_tool_name": "agent_runtime.upstream_doors.model_transports",
     "codex_bounded_prompt_cache_key": "agent_runtime.upstream_doors.model_transports",
     "codex_browser_login": "agent_runtime.upstream_doors.sign_in",
     "codex_cache_scope_from_session_id": "agent_runtime.upstream_doors.model_transports",
@@ -169,6 +171,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_base_url": "agent_runtime.upstream_doors.credentials",
     "publish_module": "agent_runtime.upstream_doors.module_publish",
     "read_codex_tokens": "agent_runtime.upstream_doors.credentials",
+    "openai_tool_aliases": "agent_runtime.upstream_doors.model_transports",
     "reasoning_caps_disk_load": "agent_runtime.upstream_doors.model_transports",
     "reasoning_caps_disk_save": "agent_runtime.upstream_doors.model_transports",
     "reasoning_caps_disk_ttl": "agent_runtime.upstream_doors.model_transports",

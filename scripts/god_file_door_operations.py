@@ -45,6 +45,8 @@ OPERATIONS = {
     "tool_registry_generation": Operation("tool_guards", "tools.registry", "generation", "registry"),
     "scan_bundled_platform_names": Operation("gateway_state", "gateway.config", "_scan_bundled_plugin_platforms", "Platform"),
     "frame_is_blank": Operation("pet_art", "agent.pet.render", "_frame_is_blank"),
+    "claude_own_tool_name": Operation("model_transports", "agent.transports.anthropic", "_unprefix_oauth_tool_name"),
+    "openai_tool_aliases": Operation("model_transports", "agent.transports.codex", "_LEGACY_ALIAS_FALLBACK"),
     "platform_default_hermes_home": Operation("cli_home", "hermes_constants", "_get_platform_default_hermes_home"),
 }
 PATHS = {op.path for op in OPERATIONS.values()}

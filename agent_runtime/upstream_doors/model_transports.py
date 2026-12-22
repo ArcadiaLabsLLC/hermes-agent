@@ -8,15 +8,31 @@ from __future__ import annotations
 
 __layer__ = "models"
 __all__ = [
+    "claude_own_tool_name",
     "codex_bounded_prompt_cache_key",
     "codex_cache_scope_from_session_id",
     "codex_content_cache_key",
     "codex_profile_declared_efforts",
     "codex_ranked_models",
+    "openai_tool_aliases",
     "reasoning_caps_disk_load",
     "reasoning_caps_disk_save",
     "reasoning_caps_disk_ttl",
 ]
+
+
+def claude_own_tool_name(name, offered):
+    """``agent.transports.anthropic._unprefix_oauth_tool_name`` — a Claude sign-in's wire name, read back."""
+    from agent.transports.anthropic import _unprefix_oauth_tool_name
+
+    return _unprefix_oauth_tool_name(name, offered)
+
+
+def openai_tool_aliases():
+    """``agent.transports.codex._LEGACY_ALIAS_FALLBACK`` — ``{alias: name}`` of the names a provider reserves."""
+    from agent.transports.codex import _LEGACY_ALIAS_FALLBACK
+
+    return _LEGACY_ALIAS_FALLBACK
 
 
 def codex_bounded_prompt_cache_key(key):

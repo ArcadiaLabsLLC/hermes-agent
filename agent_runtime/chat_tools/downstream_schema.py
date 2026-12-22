@@ -20,7 +20,7 @@ correct use depends on their longer text; they ride unchanged or with their tabl
 import json
 from typing import Any, Dict, Iterable, Optional
 
-from agent_runtime.chat_tools.tool_blocks import tool_definition_name
+from agent_runtime.chat_tools.tool_blocks import own_tool_name, tool_definition_name
 
 __layer__ = "stores"  # it reads the promoted MCP set from never_defer (stores)
 
@@ -162,10 +162,11 @@ def _briefed(entry: Any) -> Optional[dict[str, Any]]:
         return None
     inner = entry.get("function")
     target = inner if isinstance(inner, dict) else entry
-    rewritten = _briefed_target(target)
+    # MUTATION: read the wire's own name here and a Claude sign-in's agent loses the list of its deferred tools.
+    name = own_tool_name(entry)
+    rewritten = _briefed_target(target, name)
     from agent_runtime.chat_tools.never_defer import PROMOTED_MCP_TOOLS
 
-    name = target.get("name")
     if name not in KEEP_FULL_WIRE_DESCRIPTIONS and name not in PROMOTED_MCP_TOOLS:
         base = rewritten if rewritten is not None else target
         for key in ("parameters", "input_schema"):
@@ -180,10 +181,10 @@ def _briefed(entry: Any) -> Optional[dict[str, Any]]:
     return {**entry, "function": rewritten} if target is inner else rewritten
 
 
-def _briefed_target(target: dict[str, Any]) -> Optional[dict[str, Any]]:
+def _briefed_target(target: dict[str, Any], name: str) -> Optional[dict[str, Any]]:
     """The function body with its brief description, or None when the description stays."""
-    name = target.get("name")
-    brief = BRIEF_DESCRIPTIONS.get(name)
+    # A tool a Claude sign-in renames outright keeps upstream's text: Anthropic's billing check reads it.
+    brief = BRIEF_DESCRIPTIONS.get(name) if str(target.get("name") or "").endswith(name) else None
     if brief is None:
         from agent_runtime.chat_tools.never_defer import PROMOTED_MCP_TOOLS
 

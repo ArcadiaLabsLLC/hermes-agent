@@ -134,6 +134,23 @@ def tool_definition_name(entry: Any) -> str:
     return str(target.get("name") or "")
 
 
+def own_tool_name(entry: Any) -> str:
+    """The name Hermes knows a built request's tool by. The wire may spell it otherwise: a Claude sign-in sends
+    ``mcp__tool_search`` (and ``session_search`` as ``chat_history_lookup``), OpenAI and xAI ``hermes_tool_search``."""
+
+    name = tool_definition_name(entry)
+    if name.startswith("mcp__"):
+        from agent_runtime.upstream_doors import claude_own_tool_name
+        from tools.tool_search_catalog import BRIDGE_TOOL_NAMES
+
+        return claude_own_tool_name(name, BRIDGE_TOOL_NAMES)
+    if name.startswith("hermes_"):
+        from agent_runtime.upstream_doors import openai_tool_aliases
+
+        return openai_tool_aliases().get(name, name)
+    return name
+
+
 def drop_blocked_request_tools(request: Any, *, session_id: Any = None) -> dict[str, Any] | None:
     """The provider kwargs without the session's blocked tool definitions, or None if unchanged."""
 
@@ -142,7 +159,7 @@ def drop_blocked_request_tools(request: Any, *, session_id: Any = None) -> dict[
     block = blocked_tools_for(session_id)
     if not block:
         return None
-    tools = [entry for entry in request["tools"] if tool_definition_name(entry) not in block]
+    tools = [entry for entry in request["tools"] if own_tool_name(entry) not in block]
     if len(tools) == len(request["tools"]):
         return None
     return {**request, "tools": tools}
@@ -200,6 +217,7 @@ __all__ = [
     "blocked_tools_for",
     "bound_tool_block",
     "drop_blocked_request_tools",
+    "own_tool_name",
     "prune_agent_tools",
     "reprune_turn_agent",
     "tool_definition_name",

@@ -79,6 +79,7 @@ _CALLS = {
     "scan_bundled_platform_names": (),
     "frame_is_blank": (object(),),
     "platform_default_hermes_home": (),
+    "claude_own_tool_name": ("mcp__tool_search", ("tool_search",)),
 }
 
 
@@ -95,7 +96,7 @@ def test_operation_reaches_the_live_dependency_with_its_native_signature(operati
         monkeypatch.setattr(type(owner), name, property(lambda self: 431))
         assert call() == 431
         return
-    if operation == "valid_approval_modes":
+    if operation in ("valid_approval_modes", "openai_tool_aliases"):
         modes = ("test-mode",)
         monkeypatch.setattr(owner, name, modes)
         assert call() is modes
