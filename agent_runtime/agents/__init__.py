@@ -43,8 +43,8 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "REALM_SYNC_ACTOR": "agent_runtime.agents.identity.request_actor",
-    "removal_activity": "agent_runtime.agents.identity.request_actor",
+    "REALM_SYNC_ACTOR": "agent_runtime.agents.identity.actor_words",
+    "removal_activity": "agent_runtime.agents.identity.actor_words",
     "_validate_no_steering_cycle": "agent_runtime.agents.identity.persona_assignments.steering",
     "home_agent_persona_id": "agent_runtime.agents.readiness_demand",
     "mark_readied": "agent_runtime.agents.readiness_demand",
@@ -205,7 +205,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "offered": "agent_runtime.agents.identity.roster_reach",
     "offered_persona_instances": "agent_runtime.agents.identity.persona_assignments.roster",
     "opened_instance_identity": "agent_runtime.agents.identity.instance_selection",
-    "OPERATOR_ACTOR": "agent_runtime.agents.identity.request_actor",
+    "OPERATOR_ACTOR": "agent_runtime.agents.identity.actor_words",
     "perform_agent_create": "agent_runtime.agents.create.agent_create.perform",
     "perform_agent_place": "agent_runtime.agents.create.agent_create.perform",
     "place_agent_seat": "agent_runtime.agents.create.agent_create.perform",

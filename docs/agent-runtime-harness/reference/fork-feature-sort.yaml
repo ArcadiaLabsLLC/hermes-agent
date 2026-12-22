@@ -1016,6 +1016,7 @@ sorts:
       - agent_runtime/agents/profiles/profile_context.py
       - agent_runtime/agents/profiles/profile_persona_discovery.py
       - agent_runtime/agents/identity/request_actor.py
+      - agent_runtime/agents/identity/actor_words.py
       - agent_runtime/agents/identity/roster_reach.py
       - agent_runtime/agents/identity/seat_follow.py
       - agent_runtime/agents/identity/install_fallback.py

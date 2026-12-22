@@ -513,6 +513,7 @@ features:
           - agent_runtime/agents/identity/instance_catalog.py
           - agent_runtime/agents/identity/instance_selection.py
           - agent_runtime/agents/identity/request_actor.py
+          - agent_runtime/agents/identity/actor_words.py
           - agent_runtime/agents/identity/account_name.py
           - agent_runtime/agents/identity/seat_follow.py
           - agent_runtime/agents/identity/roster_reach.py
