@@ -1216,29 +1216,31 @@ class _CapturingAgent:
         self.base_url = None
         self.tools = []
 
-    def run_conversation(self, user_message, system_message=None, task_id=None):
-        return {
-            "final_response": "ok",
-            "session_id": self.session_id,
-            "messages": [],
-            "api_calls": 1,
-            "total_tokens": 1,
-        }
 
+def _built_with(**request_kwargs):
+    """What the session owner's turn builds its agent with (``authority_policy``), the gateway offering all of it."""
+    from contextlib import ExitStack
 
-def _run_capturing(**request_kwargs):
     from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
+    from agent_runtime.chat_turn.engine import authority_policy, operator_turn_runtime
+    from agent_runtime.chat_turn.engine.operator_turn_bounds import admit_mcp
+    from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
 
-    ProfileAgentRunner(agent_factory=_CapturingAgent).run(
-        AgentRunRequest(profile=None, user_message="hi", **{"root_chat_session_id": "chat-mcp", **request_kwargs})
-    )
+    request = AgentRunRequest(profile=None, user_message="hi", root_chat_session_id="chat-mcp", **request_kwargs)
+    turn = OperatorTurn(ProfileAgentRunner(agent_factory=_CapturingAgent), None, request)
+    with ExitStack() as turn.mcp_scope:
+        admit_mcp(turn)
+        turn.toolsets = operator_turn_runtime._enabled_toolsets_for_run(request, turn.admitted_servers)
+        authority_policy._policy_agent(
+            turn, operator_turn_runtime._blocked_tool_names_for_run(request), {}, model="m",
+            enabled_toolsets=request.enabled_toolsets and [*request.enabled_toolsets, "mcp-launcher_qa", "launcher_qa"])
     return _CapturingAgent.last_kwargs
 
 
 def test_a_run_without_admission_gets_no_mcp_toolset(fake_registered_launcher_qa):
     # Every lane today. Even with a live registration in the process, a run that
     # was not admitted cannot resolve it.
-    kwargs = _run_capturing(enabled_toolsets=["file", "mcp-launcher_qa", "launcher_qa"])
+    kwargs = _built_with(enabled_toolsets=["file", "mcp-launcher_qa", "launcher_qa"])
 
     assert kwargs["enabled_toolsets"] == ["file"]
 
@@ -1257,7 +1259,7 @@ def test_an_admitted_run_carries_its_toolset_and_blocks(qa_profile, monkeypatch)
         ),
     )
 
-    kwargs = _run_capturing(enabled_toolsets=["file"], mcp_admission=admission)
+    kwargs = _built_with(enabled_toolsets=["file"], mcp_admission=admission)
 
     assert kwargs["enabled_toolsets"] == ["file", "mcp-launcher_qa"]
     assert (
@@ -1279,7 +1281,7 @@ def test_a_failed_admission_does_not_leave_the_toolset_on_the_run(qa_profile, mo
         lambda self, request, timing, **_kwargs: McpAdmissionOutcome(attempted=True),
     )
 
-    kwargs = _run_capturing(enabled_toolsets=["file"], mcp_admission=admission)
+    kwargs = _built_with(enabled_toolsets=["file"], mcp_admission=admission)
 
     assert kwargs["enabled_toolsets"] == ["file"]
 
@@ -1299,7 +1301,7 @@ def test_registry_hygiene_still_applies_alongside_admission(qa_profile, monkeypa
         ),
     )
 
-    kwargs = _run_capturing(blocked_tool_names=[], mcp_admission=admission)
+    kwargs = _built_with(enabled_toolsets=["file"], blocked_tool_names=[], mcp_admission=admission)
 
     assert REGISTRY_HYGIENE_BLOCKED_TOOLS.issubset(set(kwargs["blocked_tool_names"]))
 
@@ -1378,7 +1380,7 @@ def test_tool_diff_stays_silent_about_mcp_without_the_flag(qa_profile, capsys):
 def test_enabled_toolsets_none_is_passed_through_untouched():
     # `None` means "everything the agent resolves by default"; narrowing it here
     # would change what an unscoped run gets.
-    kwargs = _run_capturing(enabled_toolsets=None)
+    kwargs = _built_with(enabled_toolsets=None)
 
     assert kwargs["enabled_toolsets"] is None
 
