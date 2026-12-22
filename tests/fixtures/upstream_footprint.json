@@ -1853,7 +1853,7 @@
         "deleted_lines": 790,
         "heavy": 1
       },
-      "reason": "an agent's profile names no model (every shipped agent's): the session's one resolver takes the model and the provider entries the profile leaves out from the install's, two lines below the pick check so that a chat's own model still holds; plain hermes unchanged",
+      "reason": "an agent's profile names no model (every shipped agent's): the session's one resolver takes the model and the provider entries the profile leaves out from the install's, two lines below the pick check so that a chat's own model still holds; a profile no agent record names is unchanged",
       "owner_ruling": "2026-12-21 \u00b7 front door (Route D accepted; the seam itself decided by the coordinator, 2026-12-21)"
     }
   ]

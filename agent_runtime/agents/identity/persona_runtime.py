@@ -190,11 +190,9 @@ def profile_persona_request(home: Path, message: str, *, default_provider: str |
     refusals and the persona's own wall, API-call and token budgets. None when no persona owns ``home``; two
     personas on one profile is no single policy, refused."""
 
-    from agent_runtime.agents.identity.agent_store import AgentStore
+    from agent_runtime.agents.identity.agent_store import profile_personas
 
-    here = home.resolve()
-    personas = [p for p in AgentStore().list_all()
-                if p.hermes_profile and (own := resolve_persona_profile(p).profile_home) and own.resolve() == here]
+    personas = profile_personas(home)
     if not personas:
         return None
     if len(personas) > 1:
@@ -232,12 +230,10 @@ def profile_agent(home: Path, instance_id: object, *, retired: bool = False) -> 
 def profile_seats(home: Path) -> list[Any]:
     """The agents (``PersonaInstance``) whose persona owns the profile at ``home``."""
 
-    from agent_runtime.agents.identity.agent_store import AgentStore
+    from agent_runtime.agents.identity.agent_store import profile_personas
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
-    here = home.resolve()
-    owners = {p.id for p in AgentStore().list_all()
-              if p.hermes_profile and (own := resolve_persona_profile(p).profile_home) and own.resolve() == here}
+    owners = {p.id for p in profile_personas(home)}
     return [seat for seat in PersonaInstanceStore().list_all() if seat.persona_id in owners] if owners else []
 
 

@@ -245,7 +245,6 @@ def test_a_shipped_agent_that_names_no_model_answers_on_the_installs(tmp_path, m
     from hermes_cli.profiles import get_profile_dir
 
     root, model = _install(tmp_path, monkeypatch), _Model()
-    monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
     provider = f"providers:\n  {{}}:\n    base_url: {model.base_url}\n    api_key: {{}}\n"
     (root / "config.yaml").write_text(_signed_in(model) + provider.format("shared", "install-key"), encoding="utf-8")
     init_harness_store()
@@ -285,6 +284,20 @@ def test_a_shipped_agent_that_names_no_model_answers_on_the_installs(tmp_path, m
     finally:
         authority.close()
         model.server.shutdown()
+
+
+def test_a_plain_profile_takes_nothing_from_the_install(tmp_path, monkeypatch):
+    from agent_runtime.agents import agent_profile_config
+    from hermes_cli.harness_parts.init_commands import init_harness_store
+    from hermes_cli.profiles import create_profile, get_profile_dir
+
+    root = _install(tmp_path, monkeypatch)
+    (root / "config.yaml").write_text("model: {default: installs}\nproviders: {shared: {api_key: k}}\n", encoding="utf-8")
+    init_harness_store()
+    create_profile("mine", no_alias=True, no_skills=True)
+    monkeypatch.setenv("HERMES_HOME", str(get_profile_dir("base")))  # a terminal's `hermes -p base` owner
+    assert agent_profile_config(root / "profiles" / "base", {})["model"] == {"default": "installs"}
+    assert agent_profile_config(root / "profiles" / "mine", {}) == {} == agent_profile_config(root, {})
 
 
 def test_a_read_only_chat_is_offered_and_runs_no_writing_tool(persona_turns, tmp_path):
