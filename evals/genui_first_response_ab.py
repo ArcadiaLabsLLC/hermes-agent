@@ -75,7 +75,9 @@ _DOCUMENT_ID_RE = re.compile(
     r"""["']?(?:document_id|documentId|generated_document_id|id)["']?\s*[:=]\s*["']?([A-Za-z0-9][A-Za-z0-9_.:-]{2,})"""
 )
 _FAILED_STATUSES = frozenset({"failed", "error", "refused", "blocked", "timed_out", "denied"})
-_SETTLED_STATES = frozenset({"completed", "failed", "interrupted", "projected", "abandoned"})
+_SETTLED_STATES = frozenset({"completed", "failed", "interrupted", "projected", "abandoned",
+                             "budget_exhausted",
+                             "provider_refused"})
 
 
 # ── where the receipts live ─────────────────────────────────────────────────

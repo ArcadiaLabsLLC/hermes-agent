@@ -226,6 +226,16 @@ def _compression_rotation_context(request, monkeypatch):
     monkeypatch.setattr(request.node, "obj", in_context)
 
 
+@pytest.fixture(autouse=True)
+def _finalizer_stand_in_has_the_review_counters(monkeypatch):
+    """The harness plugin hears ``post_llm_call``, so upstream reads the counters every real agent is built with
+    (``agent_init``); the finalizer tests' ``FakeAgent`` holds only half of them."""
+    from tests.agent.test_turn_finalizer_final_response_persistence import FakeAgent
+
+    for name in ("_turns_since_memory", "_memory_nudge_interval"):
+        monkeypatch.setattr(FakeAgent, name, 0, raising=False)
+
+
 def pytest_collection_modifyitems(items):
     """Raise the watchdog ceiling for the slow-probe tests, then apply the skips."""
     for item in items:
