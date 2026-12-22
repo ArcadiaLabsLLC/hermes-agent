@@ -20,6 +20,7 @@ Every reader of "is a question waiting in this chat" asks :func:`waiting_clarify
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any
@@ -29,6 +30,8 @@ __all__ = [
     "clarify_asking_turn", "clarify_question_moved_past", "dismiss_clarify_turn", "dismissal_note",
     "open_clarify_tickets", "waiting_clarify_question", "waiting_clarify_ticket",
 ]
+
+logger = logging.getLogger(__name__)
 
 #: The write refusal's kind (the verb's own ``error_kind``, not a ``ChatErrorKind``).
 _STORE_UNAVAILABLE = "clarify_store_unavailable"
@@ -71,14 +74,37 @@ def waiting_clarify_ticket(chat_session_id: str | None) -> dict[str, Any] | None
 
 
 def open_clarify_tickets(*, strict: bool = False) -> list[dict[str, Any]]:
-    """Every chat's open question that still waits (:func:`waiting_clarify_ticket`'s rule, one journal walk).
+    """Every chat's open question that still waits (:func:`waiting_clarify_ticket`'s rule, one journal walk), and
+    those the session owner holds (:func:`_owner_tickets`).
 
-    ``strict``: a journal file that cannot be read raises, for a reader that must not call a short list complete."""
+    ``strict``: a journal file or an owner that cannot be read raises, for a reader that must not call a short list
+    complete."""
 
     from agent_runtime.chat_turn.engine.mission_chat_turns.reads import newest_turn_record_per_chat
 
     tickets = (_ticket(record) for record in newest_turn_record_per_chat(strict=strict))
-    return [ticket for ticket in tickets if ticket is not None and not clarify_question_moved_past(ticket)]
+    waiting = [ticket for ticket in tickets if ticket is not None and not clarify_question_moved_past(ticket)]
+    try:
+        return waiting + _owner_tickets()
+    except Exception as exc:
+        if strict:
+            raise OSError("the session owner's open questions could not be read") from exc
+        logger.warning("the session owner's open questions could not be read", exc_info=True)
+        return waiting
+
+
+def _owner_tickets() -> list[dict[str, Any]]:
+    """The questions waiting on the session owner, asked of it only while it says a chat waits for a person. The
+    token is the prompt id ``clarify.respond`` takes."""
+
+    from agent_runtime.chat_turn.engine import authority_client
+    from agent_runtime.store import owner_work
+
+    return [{"clarify_token": prompt["prompt_id"], "chat_session_id": chat.session_id,
+             "question": prompt["question"], "choices": prompt["choices"]}
+            for chat in owner_work().chats if chat.waiting
+            for prompt in authority_client.AuthorityClient().prompts(chat.home, chat.session_id)
+            if prompt["kind"] == "clarify"]
 
 
 def clarify_asking_turn(clarify_token: str | None) -> dict[str, Any] | None:

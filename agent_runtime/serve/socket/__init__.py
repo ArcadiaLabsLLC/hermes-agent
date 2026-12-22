@@ -4,6 +4,8 @@
 - ``serve_peer_directory_subscriptions``: the serve's push lane for the paired-install directory.
 - ``serve_workspace_subscriptions``: per-workspace push to this serve's own connected clients.
 - ``list_changes``: ``runtime.lists.changed``, which list a subscribed Eternia should read again, and nothing else.
+- ``owner_activity``: what the session owner logged about its chats, told to the lists, the working light and the
+  approvals watchers.
 - ``instance_push``: ``runtime.persona.instance.changed``, the push that says an agent's working state moved.
 
 Outside code imports ``agent_runtime.serve``, never this folder.

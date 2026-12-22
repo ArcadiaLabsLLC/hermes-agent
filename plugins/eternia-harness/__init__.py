@@ -504,6 +504,37 @@ def archived_chats_rpc(params, **_context):
     return _archived(params)
 
 
+def begin_turn(**kwargs):
+    """``pre_llm_call``: the turn's tools are settled, then the serve is told a turn of the session owner began."""
+    from agent_runtime.plugin_doors.harness import owner_turn_started
+
+    settle_turn_tools(**kwargs)
+    owner_turn_started(**kwargs)
+
+
+def end_turn(**kwargs):
+    """``on_session_end``: the serve is told the owner's turn left, and a chat shared into a workspace exports it."""
+    from agent_runtime.plugin_doors.harness import owner_turn_ended
+
+    if (ended := owner_turn_ended(**kwargs)) is not None:
+        from agent_runtime.plugin_doors.harness import export_after_owner_turn
+
+        export_after_owner_turn(*ended)
+
+
+def open_prompt(**kwargs):
+    """``on_session_prompt``: a chat on the session owner waits for an approval or an answer."""
+    from agent_runtime.plugin_doors.harness import owner_prompt_opened
+
+    owner_prompt_opened(**kwargs)
+
+
+def settle_prompt(**kwargs):
+    from agent_runtime.plugin_doors.harness import owner_prompt_settled
+
+    owner_prompt_settled(**kwargs)
+
+
 def forget_turn_facts(**kwargs):
     """``on_session_delete``: a deleted chat's turn facts go with it."""
     from agent_runtime.plugin_doors.harness import forget_turn_facts as _forget
@@ -548,7 +579,10 @@ def register(ctx) -> None:
     ctx.register_rpc("chat_owner.archived", archived_chats_rpc)
     # The skills, added text and course grant Eternia lends one message's turn, held here until that turn takes them.
     ctx.register_rpc("submission.lend", SubmissionLends(_loadable_skills, _course_grant).lend)
-    ctx.register_hook("pre_llm_call", settle_turn_tools)
+    ctx.register_hook("pre_llm_call", begin_turn)
+    ctx.register_hook("on_session_end", end_turn)
+    ctx.register_hook("on_session_prompt", open_prompt)
+    ctx.register_hook("on_session_prompt_settled", settle_prompt)
     ctx.register_hook("pre_tool_call", refuse_tool_call)
     ctx.register_hook("post_api_request", record_usage_ledger_row)
     after_tool_call, hear_stream_delta, after_llm_call = _session_stream(ctx)

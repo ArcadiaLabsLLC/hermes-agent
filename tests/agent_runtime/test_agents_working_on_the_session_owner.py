@@ -11,6 +11,7 @@ import time
 import pytest
 
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.test_workspace_chat_export import _lines, _published, team  # noqa: F401  (fixture)
 
 
 pytestmark = pytest.mark.timeout(240)
@@ -32,8 +33,8 @@ def _name_the_chats_agent(authority, session_id, instance_id):
     import sqlite3
 
     with sqlite3.connect(authority.home / "state.db", timeout=20) as db:
-        db.execute("UPDATE sessions SET model_config=json_object('persona_instance_id', ?) WHERE id=?",
-                   (instance_id, session_id))
+        db.execute("UPDATE sessions SET model_config=json_object('persona_instance_id', ?1, "
+                   "'mission_chat_root_id', id) WHERE id=?2", (instance_id, session_id))
 
 
 def test_an_agent_replying_on_the_session_owner_is_guarded_as_working(two_nekos):
@@ -99,3 +100,102 @@ def test_a_message_sent_while_files_are_restored_waits_or_is_refused(two_nekos, 
     with workspace_writer_lock():
         assert authority.turn().outcome == "failed"
     assert len(model.requests) == 1 and "Eternia is changing files right now" in caplog.text
+
+
+@pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 1\n"], indirect=True)
+def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path):
+    """The agent's light, the chat's listeners, an approvals watcher and the agent-turn webhook follow the turn."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import add_chat_activity_listener
+    from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
+    from agent_runtime.serve import list_changes, serve_rpc
+
+    authority, model, _store = two_nekos
+    heard, watched, chat = [], [], []
+    add_chat_activity_listener(lambda sid, change, agent: heard.append((
+        sid, str(change), agent, bool(PersonaInstanceStore.agents_in_turn(PersonaInstanceStore().list_all())))))
+
+    def name(session_id):
+        chat.append(session_id)
+        _name_the_chats_agent(authority, session_id, "personainst_neko_one")
+        assert CHAT_APPROVAL_SUBSCRIPTIONS.register("watcher", watched.append, session_id)
+        list_changes.follow_chat_moves()
+
+    def events(**params):
+        reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "1", "method": "runtime.events.after",
+                                          "params": params})
+        return reply["result"]
+
+    cursor = events()["next_cursor"]
+    model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {tmp_path / 'victim'}"}},
+                    {"text": "refused, so I stopped"}]
+    try:
+        assert authority.turn(before=name).outcome == "completed"
+        deadline = time.monotonic() + 20
+        while len(heard) < 4 and time.monotonic() < deadline:
+            time.sleep(0.05)
+    finally:
+        CHAT_APPROVAL_SUBSCRIPTIONS.unwatch("watcher", chat[0])
+
+    # MUTATION: tell an ended turn as it is heard (no OwnerActivity.settle) and the last one still reads working.
+    assert {(sid, agent) for sid, _change, agent, _working in heard} == {(chat[0], "personainst_neko_one")}
+    changes = [change for _sid, change, _agent, _working in heard]
+    assert changes[0] == "turn_started"  # a timed-out approval's settle may be told after the turn's end
+    assert sorted(changes) == ["approvals_changed", "approvals_changed", "turn_ended", "turn_started"]
+    # the agent reads working at the start's notice, idle at the end's
+    assert heard[0][3] and not heard[changes.index("turn_ended")][3]
+    assert [frame["params"] for frame in watched] == [{"session_id": chat[0]}] * 2
+    [ended] = events(cursor=cursor, types=["persona_chat.turn_ended"])["events"]
+    assert {key: ended["payload"][key] for key in ("persona_instance_id", "root_chat_session_id", "state")} == {
+        "persona_instance_id": "personainst_neko_one", "root_chat_session_id": chat[0], "state": "projected"}
+    assert "session_owner" not in ended["payload"]
+
+
+def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, monkeypatch):
+    from agent_runtime.chat_turn.engine import authority_client
+    from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
+
+    authority, model, _store = two_nekos
+    client = authority_client.AuthorityClient(authority.held["runner"], authority.loop)  # this owner opens no socket to dial
+    monkeypatch.setattr(authority_client, "AuthorityClient", lambda: client)
+    model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Which?", "choices": ["a", "b"]}]}},
+                    {"text": "ok"}]
+    turn = threading.Thread(target=authority.turn)
+    turn.start()
+    deadline = time.monotonic() + 60
+    while not (waiting := live_chats().waiting) and time.monotonic() < deadline:
+        time.sleep(0.1)
+    # MUTATION: leave _owner_tickets out of open_clarify_tickets and the chat never says it waits.
+    [(chat, token)] = waiting.items()
+    assert chat in live_chats().owner_running
+
+    async def answer():
+        rpc, _transport = await authority.client()
+        [prompt] = (await rpc("session.resume", session_id=chat))["prompts"]
+        assert prompt["prompt_id"] == token
+        await rpc("clarify.respond", session_id=chat, prompt_id=token, answer="a",
+                  execution_generation=prompt["execution_generation"])
+
+    authority.run(answer())
+    assert not live_chats().waiting
+    turn.join(60)
+
+
+def test_a_shared_chat_goes_on_updating_the_workspace(two_nekos, team):  # noqa: F811
+    from contextlib import closing
+
+    from agent_runtime.shared_chats import workspace_chat_export as export
+    from tests._downstream.state_db_scope import open_test_store
+
+    authority, model, _store = two_nekos
+    chat = authority.turn("first").session_id
+    with closing(open_test_store(db_path=authority.home / "state.db")) as db:
+        export.share_workspace_chat(team["ws"], chat, True, session_db=db)
+    model.script = [{"text": "the second reply"}]
+    authority.turn("second", session_id=chat)
+
+    deadline = time.monotonic() + 30
+    while (export.load_cursor(team["ws"], chat) or {}).get("seq", 0) < 4 and time.monotonic() < deadline:
+        time.sleep(0.1)
+    folder = _published(team["remote"], team["tmp"], "peer").parent / chat
+    assert [line["content"] for line in _lines(folder)] == ["first", "done", "second", "the second reply"]

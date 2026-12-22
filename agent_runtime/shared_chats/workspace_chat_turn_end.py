@@ -47,3 +47,17 @@ def export_after_turn(session_db: Any, session_id: str | None, *, persona_instan
     thread = threading.Thread(target=run, name="project-chat-export", daemon=True)
     thread.start()
     return thread
+
+
+def export_after_owner_turn(session_id: str, persona_instance_id: str) -> None:
+    """:func:`export_after_turn` for the turn that just ended in this thread on the session owner."""
+
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.vocabulary import NotFound, current_persona_turn_agent
+
+    try:
+        workspace_id = PersonaInstanceStore().get(persona_instance_id).workspace_id if persona_instance_id else None
+    except NotFound:
+        workspace_id = None
+    export_after_turn(current_persona_turn_agent()._session_db, session_id,
+                      persona_instance_id=persona_instance_id or None, workspace_id=workspace_id)

@@ -76,15 +76,22 @@ def persona_chat_frame_history(*, timings: dict[str, int] | None = None, also_pi
         if isinstance(row, dict):
             # MUTATION: stamp ``None`` here and test_a_waiting_question_puts_its_token_on_its_chats_row reddens.
             row["clarify_token"] = live.waiting.get(str(row.get("session_id") or ""))
+            live.mark_running(row)
     return rows
 
 
 @dataclass(frozen=True)
 class LiveChats:
-    """What :func:`live_chats` read: the pinned roots and each waiting question's token by chat."""
+    """What :func:`live_chats` read: the pinned roots, each waiting question's token by chat, and the chats the
+    session owner runs a turn of (a turn of this process is the row's own runtime observation)."""
 
     roots: frozenset[str]
     waiting: dict[str, str]
+    owner_running: frozenset[str] = frozenset()
+
+    def mark_running(self, row: dict[str, Any]) -> None:
+        if row.get("session_id") in self.owner_running:
+            row["runtime_state"] = "busy"
 
 
 def live_chat_roots() -> frozenset[str]:
@@ -98,7 +105,8 @@ def live_chats() -> LiveChats:
 
     A turn in flight: any journal record read as in flight (``inflight_turn_rows``).
     A waiting question: a chat whose newest turn asked a question still open and not moved past
-    (``clarify_waiting``); its token, the asking turn's id, is kept by chat. Each read fails open to "none" — a pin is a promotion,
+    (``clarify_waiting``); its token, the asking turn's id, is kept by chat; a chat on the session owner carries its
+    question's prompt id. Each read fails open to "none" — a pin is a promotion,
     never a gate.
     """
 
@@ -120,7 +128,10 @@ def live_chats() -> LiveChats:
             waiting[ticket["chat_session_id"]] = ticket["clarify_token"]
     except Exception:
         pass
-    return LiveChats(frozenset(roots), waiting)
+    from agent_runtime.store import owner_work
+
+    running = frozenset(chat.session_id for chat in owner_work().chats)
+    return LiveChats(frozenset(roots) | running, waiting, running)
 
 
 def persona_chat_history_summary(

@@ -119,6 +119,7 @@ def approvals(rid, params: dict, context: RpcContext | None = None):
 def watch_approvals(rid, params: dict, context: RpcContext | None = None):
     """Watch changes to the exact conversation this caller can inspect."""
     from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
+    from agent_runtime.serve import list_changes
 
     def watch(request):
         session_id, watching = request.get("session_id"), request.get("watch", True)
@@ -135,6 +136,7 @@ def watch_approvals(rid, params: dict, context: RpcContext | None = None):
                         context.emit(frame)
 
                 CHAT_APPROVAL_SUBSCRIPTIONS.register(context.connection_key, emit, session_id)
+                list_changes.follow_chat_moves()
         else:
             CHAT_APPROVAL_SUBSCRIPTIONS.unwatch(context.connection_key, session_id)
         return {"subscribed": watching, "session_id": session_id}

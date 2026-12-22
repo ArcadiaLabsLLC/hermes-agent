@@ -53,7 +53,10 @@ command line), so it is read off the event log, not a listener: the writes annou
 and :func:`follow_chat_moves` tails the log from the first subscription until the last one leaves, every
 :data:`CHAT_FOLLOW_POLL_SECONDS` (row RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED).
 
-A turn's start and end and a question asked or answered happen in this process (the serve runs the turns): the
+A turn on the session owner is another process's too: the owner logs its start, end, questions and approvals, and the
+same follower tells them on (``owner_activity``), also while only an agent or approvals watcher listens.
+
+A turn of the serve's own engine starts, ends, asks and is answered in this process: the
 continuity registry and the clarify-ticket store tell ``chats.add_chat_activity_listener``'s listeners, and
 :func:`_chat_activity` publishes the notice for a listed chat whose owner reads.
 
@@ -80,7 +83,10 @@ from typing import Any
 
 from agent_runtime.agents import add_listing_listener
 from agent_runtime.chats import add_chat_activity_listener
-from agent_runtime.serve.socket.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT
+from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
+from agent_runtime.serve.socket.owner_activity import OwnerActivity
+from agent_runtime.serve.socket.serve_workspace_subscriptions import (
+    LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT, PERSONA_INSTANCE_SUBSCRIPTIONS)
 from agent_runtime.store import add_store_event_listener
 
 __layer__ = "lanes"
@@ -166,6 +172,9 @@ def _chat_move(event: Any) -> tuple[str | None, str, str, str | None] | None:
     return payload.get("persona_instance_id"), session_id, change, payload.get("client_scope")
 
 
+#: Whose subscribers keep the follower alive: the lists, and the feeds the session owner's turns and approvals move.
+_FOLLOWED_FOR = (LIST_SUBSCRIPTIONS, PERSONA_INSTANCE_SUBSCRIPTIONS, CHAT_APPROVAL_SUBSCRIPTIONS)
+
 _FOLLOW_LOCK = threading.Lock()
 _follower: threading.Thread | None = None
 
@@ -192,7 +201,7 @@ def _follow(offset: int) -> None:
     from agent_runtime.store import EventLog, event_rotation
 
     stop = threading.Event()
-    previous = {}
+    previous, activity = {}, OwnerActivity()
     build = BuildWatch.of_running_build()
     while True:
         # MUTATION: drop this publish and test_the_list_push_tells_a_moved_build_once reddens.
@@ -205,15 +214,20 @@ def _follow(offset: int) -> None:
                     publish_list_change(ListKind.FLOW, event.payload)
                 if (move := _chat_move(event)) is not None:
                     publish_chat_change(*move)
+                activity.hear(event)
+            activity.settle()
         except Exception:  # health: allow BLE001 -- a bad line or a moved log must not end the push
             # An unreadable line would stop every later read at it: skip to the log's end (a notice is a
             # hint to re-read, and the client's next read of the list is still whole).
             logger.warning("chat move follower read failed at offset %s", offset, exc_info=True)
             offset = event_rotation.log_end_offset()
         with _FOLLOW_LOCK:
-            if not LIST_SUBSCRIPTIONS.has_subscribers():
+            if not any(feed.has_subscribers() for feed in _FOLLOWED_FOR):
                 _follower = None
                 return
+        if not LIST_SUBSCRIPTIONS.has_subscribers():
+            stop.wait(CHAT_FOLLOW_POLL_SECONDS)
+            continue
         try:
             # Goal-manager writes and journal transitions can occur without a chat list event.
             # Use the existing follower's lifetime and coalesce changes between observations.

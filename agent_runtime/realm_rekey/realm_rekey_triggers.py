@@ -281,10 +281,18 @@ def _on_turn_idle() -> None:
         threading.Thread(target=_run_idle, name="harness-realm-rekey-idle", daemon=True).start()
 
 
+def _on_chat_activity(_session_id: str, change: str, _persona_instance_id: str | None) -> None:
+    if change == "turn_ended":
+        _on_turn_idle()
+
+
 def listen_for_idle_rekeys(*, home: Any = None) -> None:
     """The serve's idle trigger: every owed re-key is tried when the serve's last turn ends. ``home`` is the
     serve's request home."""
     from agent_runtime.chat_turn import register_turn_idle_listener
+    from agent_runtime.chats import add_chat_activity_listener
 
     _SERVE_HOME[0] = home
     register_turn_idle_listener(_on_turn_idle)
+    # A turn of the session owner is no turn of this process: its end reaches the chats' listeners alone.
+    add_chat_activity_listener(_on_chat_activity)

@@ -27,7 +27,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-__layer__ = "lanes"
+__layer__ = "stores"
 __all__ = ["AuthorityClient"]
 
 #: In-process calls answer promptly (admissions and reads); the bound upstream's own client puts on them.
@@ -70,6 +70,12 @@ class AuthorityClient:
         return self._run(profile_home, lambda rpc: rpc(
             "prompt.resolve_unknown", session_id=session_id, admission_id=admission_id,
             execution_generation=execution_generation))
+
+    def prompts(self, profile_home: Path, session_id: str) -> list[dict[str, Any]]:
+        """The approvals and questions the chat waits on now, as its viewers are shown them."""
+
+        return self._run(profile_home, lambda rpc: rpc(
+            "session.resume", session_id=session_id, omit_messages=True))["prompts"]
 
     def _run(self, profile_home: Path, verb, subject: str | None = None) -> dict[str, Any]:
         from gateway.owner_identity import host_owner_subject

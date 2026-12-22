@@ -86,6 +86,8 @@ Who may read a chat:
   chat nobody stamped.
 - ``chat_record.py``: finds a saved chat by its id in whichever store holds it, and says which agent and account it
   belongs to: the one reader of every kept chat verb.
+- ``owner_events.py``: tells the event log, from inside the session owner, when a chat's turn starts and ends and when
+  its question or approval opens and settles.
 - ``chat_owners.py``: picks which of a set of chats an account may read, by each chat's recorded owner.
 - ``instance_history.py``: answers account-scoped pages of an instance's past conversations from native
   history.

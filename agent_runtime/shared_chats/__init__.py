@@ -18,6 +18,7 @@ __layer__ = "models"
 _LAZY_EXPORTS: dict[str, str] = {
     "ChatHome": "agent_runtime.shared_chats.workspace_chat_export",
     "drop_chats": "agent_runtime.shared_chats.workspace_chat_fold",
+    "export_after_owner_turn": "agent_runtime.shared_chats.workspace_chat_turn_end",
     "export_after_turn": "agent_runtime.shared_chats.workspace_chat_turn_end",
     "fold_from_remote": "agent_runtime.shared_chats.workspace_chat_fold",
     "fold_realm_workspaces": "agent_runtime.shared_chats.workspace_chat_fold",

@@ -24,11 +24,13 @@ _OTHER_KINDS = frozenset({"delegation", "cron", "api", "deferred"})
 
 
 class OwnerChat(NamedTuple):
-    """One running turn: its profile's name and home, and its chat (empty when the owner names none)."""
+    """One running turn: its profile's name and home, its chat (empty when the owner names none), and whether it waits
+    for a person's answer or approval."""
 
     profile: str
     home: Path
     session_id: str
+    waiting: bool = False
 
 
 class OwnerWork(NamedTuple):
@@ -79,4 +81,5 @@ def _chat(root: Path, unit: dict[str, Any]) -> OwnerChat:
         profile = {"main": "default", "main~": "main"}.get(namespace, namespace)
         session = rest.rpartition(":")[2]
     profile = profile or "default"
-    return OwnerChat(profile, root if profile == "default" else root / "profiles" / profile, session)
+    return OwnerChat(profile, root if profile == "default" else root / "profiles" / profile, session,
+                     unit.get("waiting_for_user") is True)

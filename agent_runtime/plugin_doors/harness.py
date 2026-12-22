@@ -101,6 +101,12 @@ DOOR: dict[str, str] = {
     "open_spoken_turn": "agent_runtime.speech",
     "hear_spoken_delta": "agent_runtime.speech",
     "finish_spoken_turn": "agent_runtime.speech",
+    # what the session owner tells the serve: a chat's turns and open prompts
+    "owner_turn_started": "agent_runtime.chats",
+    "owner_turn_ended": "agent_runtime.chats",
+    "owner_prompt_opened": "agent_runtime.chats",
+    "owner_prompt_settled": "agent_runtime.chats",
+    "export_after_owner_turn": "agent_runtime.shared_chats",
     # registration
     "register_summary_tasks": "agent_runtime.console",
     "arm_summary_usage": "agent_runtime.chat_turn",

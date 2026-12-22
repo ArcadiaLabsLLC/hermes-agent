@@ -88,13 +88,14 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     good, asker = client_scope_param(params)
     if not good:
         return bad_param(rid, "client_scope")
-    from agent_runtime.serve import publish_instance_change
+    from agent_runtime.serve import list_changes, publish_instance_change
     from agent_runtime.serve import PERSONA_INSTANCE_SUBSCRIPTIONS
 
     if context is None or not PERSONA_INSTANCE_SUBSCRIPTIONS.register(context.connection_key, context.emit,
                                                                       workspace_id):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "runtime.persona.instance.list instead.", {"reason": "no_push_channel"})
+    list_changes.follow_chat_moves()
 
     def read() -> dict:
         from agent_runtime.agents import enrich_agent_read, read_persona_instance_list
