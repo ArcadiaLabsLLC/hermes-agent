@@ -114,23 +114,39 @@ def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, c
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 60\n"], indirect=True)
 def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
         persona_turns, chat, monkeypatch, tmp_path):  # noqa: F811
+    from agent_runtime.chat_turn.engine import authority_client
     from agent_runtime.chat_verbs import operator_session_controls
     from agent_runtime.store import owner_work
 
     authority, model, _persona = persona_turns
     client = operator_session_controls.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
-    monkeypatch.setattr(operator_session_controls, "AuthorityClient", lambda: client)
+    for module in (operator_session_controls, authority_client):
+        monkeypatch.setattr(module, "AuthorityClient", lambda: client)
     install = {"scope": "install", "install_id": chat["install_id"]}
     victim = tmp_path / "victim"
     victim.mkdir()
-    model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {victim}"}}, {"text": "ok"}]
+    model.script = [{"sleep": 6, "tool": "terminal", "args": {"command": f"rm -rf {victim}"}}, {"text": "ok"}]
+    model.requests.clear()
+    session = {"session_id": chat["session_id"], "client_scope": MINE}
+    assert "result" in _call("runtime.chat.goal.set", **session, goal="ship it")
+
+    def phase():
+        [mission] = _call("runtime.mission.list", install_id=chat["install_id"], client_scope=MINE)["result"]["items"]
+        return mission["phase"]
+
     turn = threading.Thread(target=authority.turn, kwargs={"session_id": chat["session_id"]})
     turn.start()
     deadline = time.monotonic() + 60
+    while not model.requests and time.monotonic() < deadline:
+        time.sleep(0.05)
+    # MUTATION: read the journal alone and a mission whose agent is replying on the owner reads unknown.
+    assert phase() == "in_progress"
     while not any(running.waiting for running in owner_work().chats) and time.monotonic() < deadline:
         time.sleep(0.05)
 
     read, respond = CONVERSATION + "approvals", CONVERSATION + "approval.respond"
+    assert phase() == "awaiting_input"
+    assert "result" in _call("runtime.chat.goal.clear", **session)
     [waiting] = _call(read, **chat, client_scope=MINE)["result"]["approvals"]
     assert "victim" in waiting["command"] and [choice["id"] for choice in waiting["choices"]] == ["once", "deny"]
     [listed] = _call(read, **install, client_scope=MINE)["result"]["approvals"]

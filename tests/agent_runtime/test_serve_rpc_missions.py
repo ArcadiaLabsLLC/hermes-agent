@@ -124,21 +124,28 @@ def test_live_goal_loop_and_running_work(placed_agent):
     assert phase() == "ready"
 
 
-def test_running_attempt_failure_replacement_and_finalization(placed_agent):
+def test_running_attempt_failure_death_and_stop(placed_agent):
+    from agent_runtime.chats import persona_chat_root_lease
+
     sid = arm(placed_agent)
 
-    def transition(turn, state, expected):
+    def transition(turn, state, expected, **facts):
         persist_mission_chat_turn(session_id=sid, turn_id=turn, client_message_id=turn,
                                   state=state, elements=[], write_ahead=True,
-                                  metadata={"root_chat_session_id": sid})
-        assert read()["items"][0]["phase"] == expected
+                                  metadata={"root_chat_session_id": sid, **facts})
+        item, = read()["items"]
+        assert item["phase"] == expected
+        return item
 
-    transition("t1", "executing", "in_progress")
-    transition("t1", "provider_refused", "failed")
-    transition("t2", "pending", "in_progress")
-    transition("t2", "native_committed", "finalizing")
-    transition("t3", "pending", "in_progress")
-    transition("t3", "interrupted", "unknown")
+    with persona_chat_root_lease(sid):  # as a running turn holds it
+        transition("t1", "executing", "in_progress")
+        transition("t1", "provider_refused", "failed")
+        transition("t2", "executing", "in_progress")
+    # The same record with no turn holding the chat: its process died, and a person is asked to look.
+    item, = read()["items"]
+    assert (item["phase"], item["needs_attention"], item["next_action"]) == ("failed", True, "open_console")
+    transition("t3", "interrupted", "failed")  # a run that raised with no reply
+    transition("t4", "interrupted", "unknown", stopped=True)  # the person's own Stop is no failure
     chat_goal.manager(sid).mark_done("done")
     assert read()["items"][0]["phase"] == "ready"
 

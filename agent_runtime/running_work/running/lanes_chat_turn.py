@@ -7,7 +7,7 @@ from agent_runtime.providers import ACTIVE_MODEL_ROUTE, MODEL_ROUTE
 from typing import Any
 from agent_runtime.vocabulary import parse_iso_utc
 from agent_runtime.vocabulary import ProjectionAccountant
-from agent_runtime.running_work.running.vocabulary import OUTCOME_LOST
+from agent_runtime.running_work.running.vocabulary import OUTCOME_FAILED, OUTCOME_LOST, OUTCOME_STOPPED
 from agent_runtime.running_work.running.chat_turn_facts import (
     _chat_titles,
     _dispatch_parent,
@@ -291,22 +291,23 @@ class ChatTurnLane(LanePass):
 
 
 def root_work(root: str, since: float) -> tuple[float, str | None]:
-    """The latest attempt in this goal's lifetime, without the display's retention cutoff."""
-    from agent_runtime.chat_turn import (
-        INFLIGHT_TURN_STATES, root_turn_activity,
-    )
+    """The latest attempt in this goal's lifetime, without the display's retention cutoff. A turn that ended with no
+    reply and that no person put down died: ``failed``."""
+    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, root_turn_activity
 
-    turns = [(stamp, state) for stamp, state in root_turn_activity(root) if stamp >= since]
+    turns = [turn for turn in root_turn_activity(root) if turn[0] >= since]
     if not turns:
         return since, None
-    latest = max(stamp for stamp, _ in turns)
-    states = {state for stamp, state in turns if stamp == latest}
-    if len(states) != 1:
+    latest = max(stamp for stamp, _, _ in turns)
+    ends = {(state, put_down) for stamp, state, put_down in turns if stamp == latest}
+    if len(ends) != 1:
         return latest, "unknown"
-    state = states.pop()
+    [(state, put_down)] = ends
     if state in INFLIGHT_TURN_STATES:
         return latest, "running"
-    return latest, OUTCOME_BY_TURN_STATE.get(state, "unknown")
+    outcome = OUTCOME_BY_TURN_STATE.get(state, "unknown")
+    # MUTATION: drop this and a turn whose process died reads unknown, which asks nobody to look.
+    return latest, OUTCOME_FAILED if outcome == OUTCOME_STOPPED and not put_down else outcome
 
 
 def _collect_chat_turns(

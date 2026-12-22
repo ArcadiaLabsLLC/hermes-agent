@@ -12,7 +12,7 @@ from typing import Any, Callable
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements, _safe_record
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, _record_state, turn_state
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, TURN_FACT_STOPPED, TurnResolution, _record_state, turn_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _iter_session_files, _read_session, _read_session_map
 
 __layer__ = "stores"
@@ -216,8 +216,9 @@ def inflight_turn_rows() -> list[dict[str, Any]]:
     )
 
 
-def root_turn_activity(root: str) -> list[tuple[float, str]]:
-    """Strict, read-only version of the running-work journal read for one known chat.
+def root_turn_activity(root: str) -> list[tuple[float, str, bool]]:
+    """Strict, read-only version of the running-work journal read for one known chat: each turn's start, state and
+    whether a person put it down (stopped it, or dismissed its notice).
 
     No migration, text, inferred state, retention window or global settled-row limit.
     """
@@ -234,7 +235,8 @@ def root_turn_activity(root: str) -> list[tuple[float, str]]:
         if started is None:
             raise ValueError("invalid turn time")
         activity.append((started.timestamp(), _record_state(record) or turn_state(
-            record, root_busy=key == newest and _root_busy(record))))
+            record, root_busy=key == newest and _root_busy(record)),
+            record.get(TURN_FACT_STOPPED) is True or record.get("resolution") == TurnResolution.DISMISS))
     return activity
 
 

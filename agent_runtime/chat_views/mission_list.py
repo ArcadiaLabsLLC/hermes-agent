@@ -11,6 +11,7 @@ import time
 
 from agent_runtime.chats import request_client_scope
 from agent_runtime.chats import MissionRefused, Root, installation, roots
+from agent_runtime.store import owner_work
 
 __layer__ = "lanes"
 
@@ -36,17 +37,16 @@ def _digest(*parts):
     return hmac.new(_KEY, encoded, hashlib.sha256).hexdigest()
 
 
-def _waiting(sessions):
+def _waiting(sessions, owner_chats):
     from agent_runtime.chat_turn import open_clarify_tickets
     from agent_runtime.chats import pending_session_approvals
-    from agent_runtime.store import owner_work
 
     try:
         tickets = open_clarify_tickets(strict=True)  # an unreadable journal cannot certify no questions
     except (OSError, ValueError):
         raise MissionRefused() from None
     waiting = {sid for sid in sessions if pending_session_approvals(sid)}
-    waiting.update(chat.session_id for chat in owner_work().chats if chat.waiting and chat.session_id in sessions)
+    waiting.update(chat.session_id for chat in owner_chats if chat.waiting and chat.session_id in sessions)
     waiting.update(ticket["chat_session_id"] for ticket in tickets if ticket["chat_session_id"] in sessions)
     return waiting
 
@@ -55,7 +55,7 @@ def _phase(goal, work, waiting):
     """Judge pauses and current attempts outrank stale activity. A machine wait is never a human ask."""
     paused = goal.status == "paused"
     if goal.status == "done":
-        return "finalizing" if work == "finalizing" else "ready"
+        return "ready"
     judge_failed = paused and (goal.consecutive_parse_failures or goal.consecutive_transport_failures)
     barrier = goal.waiting_on_pid or goal.waiting_on_session or goal.waiting_until
     # Resolve current evidence before applying the display order. Uncertain outcomes veto
@@ -66,17 +66,17 @@ def _phase(goal, work, waiting):
         ("blocked", paused and goal.last_verdict == "blocked"),
         ("unknown", paused or work in {"unknown", "stopped", "lost"}),
         ("in_progress", work == "running"),
-        ("finalizing", work == "finalizing"),
         ("in_progress", barrier),
     )
     return next((phase for phase, holds in evidence if holds), "unknown")
 
 
-def _mission_item(root: Root, install, scope, waiting):
+def _mission_item(root: Root, install, scope, waiting, running):
     from agent_runtime.running_work import root_work
 
     stamp, work = root_work(root.session, root.goal.created_at)
-    phase = _phase(root.goal, work, waiting)
+    # A turn on the session owner is in no journal of ours; it is the chat's newest whatever the journal holds.
+    phase = _phase(root.goal, "running" if running else work, waiting)
     destination = {"install_id": install, "workspace_id": root.workspace}
     target = None
     if phase != "unknown" and not root.archived:
@@ -97,8 +97,10 @@ def _mission_collect(scope, workspace=None, session=None, *, watching=False):
     for _ in range(2):
         before = roots(scope, workspace=workspace, session=session, include_cleared=watching)
         live = {sid: root for sid, root in before.items() if root.goal.status != "cleared"}
-        waiting = _waiting(live) if live else set()
-        rows = [_mission_item(root, current, scope, sid in waiting) for sid, root in live.items()]
+        owner_chats = owner_work().chats if live else ()
+        waiting = _waiting(live, owner_chats) if live else set()
+        running = {chat.session_id for chat in owner_chats}
+        rows = [_mission_item(root, current, scope, sid in waiting, sid in running) for sid, root in live.items()]
         if current == installation() and before == roots(
                 scope, workspace=workspace, session=session, include_cleared=watching):
             return current, before, rows
