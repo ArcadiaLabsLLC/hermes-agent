@@ -1,9 +1,8 @@
 """Agent-to-agent chat tool (tools/agent_chat_tool.py).
 
 Every agent request is sent at once (owner 2026-12-04: "it should just send it right away no wait
-needed"): the send returns a handle and the target's turn runs as a dispatch, its answer arriving later
-as its own message. The sends below run on a lane that can take that answer back, and the dispatched
-turn is run to its end before the send returns, so a test reads what the target's turn was given.
+needed"): the send returns a handle and the target's turn runs on its own, its answer arriving later
+as its own message.
 """
 
 from agent_runtime.chats import add_instance, bind_chat
@@ -14,9 +13,9 @@ from persistence.conversation.messages import NewMessage
 from agent_runtime.devices.hello_address import install_address
 import json
 import os
+from contextlib import closing
 
 import pytest
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -30,7 +29,6 @@ def _instances_in_reach():
     for persona_id in ("dev", "neko_supervisor"):
         mint_placed_instance(persona_id)
 
-from agent_runtime.running_work import RELAY_CHAIN, RELAY_DEADLINE
 from tools.agent_chat_tool import (
     AGENT_CHAT_OPEN_SCHEMA,
     AGENT_CHAT_SEND_SCHEMA,
@@ -40,43 +38,9 @@ from tools.agent_chat_tool import (
     agent_chat_threads,
 )
 from tools.registry import registry
-from tests.agent_runtime._delivery_queue import a_lane_that_takes_the_answer_back, delivered as queue_deliveries
+from tests.agent_runtime.asking_agent import asker, recorded_owner, teammates  # noqa: F401  (fixtures)
+from tests.agent_runtime.chat_seed import chat_store, stored_chat
 
-SENDER_ROOT = "persona_chat_personainst_alice_aaaaaaaaaaaa"
-
-
-@pytest.fixture(autouse=True)
-def _a_lane_that_takes_the_answer_back(monkeypatch):
-    yield from a_lane_that_takes_the_answer_back(monkeypatch, SENDER_ROOT, ("alice", "personainst_alice"))
-
-
-def _send(**kwargs):
-    """``agent_chat_send`` from the sender's chat root, decoded."""
-
-    kwargs.setdefault("requested_by_session", SENDER_ROOT)
-    return json.loads(agent_chat_send(**kwargs))
-
-
-def _delivered(monkeypatch):
-    """The replies the sender's chat is handed, taken off its queue."""
-
-    return queue_deliveries(SENDER_ROOT)
-
-
-def _reply(args, payload):
-    """Model the handler's payload seam.
-
-    The relay no longer scrapes the handler's stdout — it hands ``args`` a
-    ``payload_sink`` and takes the payload dict back through it. A fake handler
-    that only printed would be modelling a contract that no longer exists, so
-    these fakes honour the seam and fall back to printing for the CLI shape.
-    """
-
-    sink = getattr(args, "payload_sink", None)
-    if sink is not None:
-        sink(payload)
-        return
-    print(json.dumps(payload))
 
 def test_tool_is_registered_on_the_agent_chat_toolset():
     entry = registry.get_entry("agent_chat_send")
@@ -85,168 +49,39 @@ def test_tool_is_registered_on_the_agent_chat_toolset():
     assert AGENT_CHAT_SEND_SCHEMA["parameters"]["required"] == ["target", "message"]
 
 
-def test_refuses_blank_persona_and_message():
-    assert not _send(target="", message="hi")["ok"]
-    assert not _send(target="dev", message="  ")["ok"]
-
-
-def test_instance_shaped_ids_are_relayed_for_canonical_resolution(monkeypatch):
-    # Agents copy personainst_* ids straight out of Mission Control payloads;
-    # the canonical mission-chat handler resolves them, so the tool forwards
-    # instead of refusing.
-    seen = {}
-
-    def fake_handler(args):
-        seen["persona_instance_id"] = args.persona_instance_id
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    # The autouse fixture's placement: admission refuses an instance no row backs.
-    data = _send(target="personainst_dev_agent_2", message="hi")
-    assert data["ok"] is True
-    assert seen["persona_instance_id"] == "personainst_dev_agent_2"
-
-
-def test_an_explicit_session_id_reaches_the_target_turn_untouched(monkeypatch):
-    seen = {}
-
-    def fake_handler(args):
-        seen["session_id"] = args.session_id
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    # An explicit session id passes through untouched (continue THAT thread).
-    assert _send(target="dev", message="hi", session_id="persona_chat_personainst_qa_abc"
-    )["ok"]
-    assert seen["session_id"] == "persona_chat_personainst_qa_abc"
+def test_refuses_blank_persona_and_message(asker, teammates):  # noqa: F811
+    assert "requires a target" in asker.send("", "hi")["error"]
+    assert "requires a non-empty message" in asker.send("dev", "  ")["error"]
+    assert asker.sent_nothing()
 
 
 def test_scope_off_disables_the_tool(monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_CHAT_SCOPE", "off")
-    data = _send(target="dev", message="hi")
+    data = json.loads(agent_chat_send(target="dev", message="hi"))
     assert data["ok"] is False
     assert "disabled" in data["error"]
 
 
-def test_the_chain_travels_and_the_target_turn_gets_its_own_budget(monkeypatch):
-    # The tool carries the CURRENT turn's chain (seeded by the handler into the
-    # policy ContextVar) to the target's turn, so depth and cycle are decided
-    # there; the sender's own deadline does not travel — a dispatched hop is a
-    # new chain root with its own budget, minted when its turn starts.
-    seen = {}
+def test_the_chain_travels_and_the_target_turn_gets_its_own_budget(asker, teammates):  # noqa: F811
+    from agent_runtime.chat_turn.engine.run_record import run_record_path
 
-    def fake_handler(args):
-        seen["relay_chain"] = args.relay_chain
-        seen["relay_deadline_epoch"] = args.relay_deadline_epoch
-        seen["max_seconds"] = args.max_seconds
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    import time
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    deadline = time.time() + 60.0
-    chain_token = RELAY_CHAIN.set(("neko_supervisor",))
-    deadline_token = RELAY_DEADLINE.set(deadline)
-    try:
-        data = _send(target="dev", message="hi", max_seconds=240)
-    finally:
-        RELAY_CHAIN.reset(chain_token)
-        RELAY_DEADLINE.reset(deadline_token)
+    with asker.in_a_turn("neko_supervisor"):
+        data = asker.send(max_seconds=230)
     assert data["ok"] is True and data["dispatched"] is True
-    assert seen["relay_chain"] == ["neko_supervisor"]
-    assert seen["max_seconds"] == 240.0
-    assert seen["relay_deadline_epoch"] is None
+    lent = json.loads(run_record_path(f"dispatch:{data['dispatch_id']}").read_text(encoding="utf-8"))
+    assert (lent["relay_chain"], lent["max_wall_seconds"]) == (["neko_supervisor", asker.agent], 230.0)
 
 
-def test_a_typed_chokepoint_refusal_arrives_as_its_own_message(monkeypatch):
-    # Depth/cycle authority lives in the mission-chat handler the target's turn
-    # enters; the tool does not re-decide, and the refusal reaches the sender as
-    # the delivered answer.
-    def fake_handler(args):
-        _reply(
-            args,
-            {
-                "ok": False,
-                "error_kind": "relay_cycle",
-                "error": "relay cycle detected: 'dev' is already on this relay chain",
-                "relay_chain": ["neko_supervisor", "dev"],
-            }
-        )
-        return 2
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = _send(target="dev", message="hi")
-    assert data["ok"] is True and data["dispatched"] is True
-    (delivered,) = _delivered(monkeypatch)
-    assert delivered["dispatch_id"] == data["dispatch_id"]
-    assert "Nothing was executed" in delivered["message"]
-
-
-def test_a_send_returns_the_handle_and_the_reply_arrives_as_its_own_message(monkeypatch):
-    """The owner's no-wait ruling (2026-12-04), end to end on this machine: the send's
-    result is a handle with no reply in it; the target's turn ran as its own turn
-    (the target persona, the sender named as who asked); the reply comes back as
-    one delivered message in the sender's chat, without the turn's observability."""
-
-    def fake_handler(args):
-        assert args.persona_id == "neko_supervisor"
-        assert args.stream is False and args.json is True
-        assert args.requested_by == f"agent:{SENDER_ROOT}"
-        _reply(
-            args,
-            {
-                "ok": True,
-                "reply": "On it — briefing received.",
-                "session_id": "persona_chat_personainst_neko_supervisor_agent_1",
-                "chat_session_id": "persona_chat_personainst_neko_supervisor_agent_1",
-                "total_tokens": 12345,
-                "prompt_observability": {"huge": "x" * 1000},
-            }
-        )
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = _send(target="neko_supervisor", message="Operator asks: prepare the stage 48 briefing.")
-    assert data["ok"] is True and data["dispatched"] is True
-    assert data["target_persona"] == "neko_supervisor"
-    assert "reply" not in data
-
-    delivered = _delivered(monkeypatch)
-    assert [call["dispatch_id"] for call in delivered] == [data["dispatch_id"]]
-    assert delivered[0]["root_session_id"] == SENDER_ROOT
-    assert "On it — briefing received." in delivered[0]["message"]
-    assert "persona_chat_personainst_neko_supervisor_agent_1" in delivered[0]["message"]
-    assert "huge" not in delivered[0]["message"]
-    assert _delivered(monkeypatch) == []
-
-
-def test_a_failed_target_turn_arrives_as_its_own_message(monkeypatch):
-    def fake_handler(args):
-        _reply(args, {"ok": False, "error": "the target turn failed"})
-        return 2
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    # A configured teammate: an unknown one is now refused before the handler (``addressing``).
-    data = _send(target="dev", message="hi")
-    assert data["ok"] is True
-    (delivered,) = _delivered(monkeypatch)
-    assert "the target turn failed" in delivered["message"]
-
-
-def test_tool_does_not_mutate_ambient_relay_state(monkeypatch):
-    # Seeding the turn chain is the HANDLER's job (single write path); the
-    # tool only reads and forwards the chain.
-    def fake_handler(args):
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert _send(target="dev", message="hi")["ok"]
-    assert RELAY_CHAIN.get() == ()
-    assert RELAY_DEADLINE.get() is None
+def test_a_failed_target_turn_arrives_as_its_own_message(asker, teammates):  # noqa: F811
+    data = asker.send()
+    [request] = asker.requests()
+    asker.owner.take(request["session_id"], request["home"])
+    assert asker.hear() == [] and [note["dispatch_id"] for note in asker.notes()] == [data["dispatch_id"]]
+    asker.owner.end(request["session_id"], "failed", reply="", error="the target turn failed")
+    [told] = asker.hear()
+    assert (told["session_id"], told["submission_id"]) == (asker.root, f"delivery:{data['dispatch_id']}")
+    assert "Status: error" in told["text"] and "the target turn failed" in told["text"]
+    assert asker.hear() == [told] and asker.notes() == []
 
 
 @pytest.mark.parametrize("role", ["custom-reviewer", "dev", "qa", "profile"])
@@ -351,124 +186,45 @@ def test_read_tool_descriptions_say_when_to_use_them():
     assert "review" in opened  # open → review before continuing
 
 
-def test_string_boolean_new_session_is_not_inverted(monkeypatch):
+def test_string_boolean_new_session_is_not_inverted(asker, teammates):  # noqa: F811
     # bool("false") is True. A provider that serializes booleans as text would
     # have turned "continue our thread" into "start a fresh one".
-    seen = {}
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+    from agent_runtime.install_roots import resolve_persona_profile
 
-    def fake_handler(args):
-        seen["new_session"] = getattr(args, "new_session", None)
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert _send(target="dev", message="hi", new_session="false")["ok"]
-    assert seen["new_session"] is False
-
-
-def test_title_names_the_thread_this_dispatch_opens(monkeypatch):
-    # Task-scoped threads are only navigable when named. The tool forwards the
-    # caller's title; deriving one from the message when absent is the handler's
-    # job (it is the side that knows whether this send actually mints).
-    seen = {}
-
-    def fake_handler(args):
-        seen["title"] = getattr(args, "title", None)
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert _send(target="dev", message="triage this", title="Flaky login triage"
-    )["ok"]
-    assert seen["title"] == "Flaky login triage"
-    # No title → None forwarded, never a placeholder like "Agent relay to qa",
-    # which would name every dispatch thread after the plumbing.
-    assert _send(target="dev", message="triage this")["ok"]
-    assert seen["title"] is None
-    assert _send(target="dev", message="triage this", title="   ")["ok"]
-    assert seen["title"] is None
+    current, store = "persona_chat_personainst_dev_agent_2_bbbbbbbbbbbb", PersonaInstanceStore()
+    with closing(chat_store(resolve_persona_profile(AgentStore().get("dev")).profile_home)) as db:
+        stored_chat(db, current, "dev")
+    dev = store.get("personainst_dev_agent_2")
+    dev.default_chat_session_id = current
+    store.write(dev)
+    assert asker.send(new_session="false")["session_id"] == current
+    assert asker.send()["session_id"] != current  # unset: this task's own thread
 
 
-def test_new_session_with_explicit_session_is_a_typed_refusal(monkeypatch):
-    def fake_handler(args):  # pragma: no cover - must not be reached
-        raise AssertionError("contradictory thread target must refuse before dispatch")
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = _send(
-            target="qa",
-            message="hi",
-            new_session=True,
-            session_id="persona_chat_personainst_qa_abc",
-        
-    )
-    assert data["ok"] is False
-    assert data["error_kind"] == "contradictory_thread_target"
+def test_title_names_the_thread_this_dispatch_opens(asker, teammates):  # noqa: F811
+    # Task-scoped threads are only navigable when named: by the caller's title, else by the task itself,
+    # never by a placeholder like "Agent relay to qa".
+    for title in ({"title": "Flaky login triage"}, {}, {"title": "   "}):
+        assert asker.send(message="triage this", **title)["ok"]
+    named, *unnamed = [request["title"] for request in asker.requests()]
+    assert named == "Flaky login triage"
+    assert len(unnamed) == 2 and all(title.startswith("triage this") for title in unnamed)
 
 
-def test_clarify_token_is_offered_and_forwarded_verbatim(monkeypatch):
-    # The echo half of the clarify binding. The tool never RESOLVES the token —
-    # one ticket-store authority, and it lives with the handler that owns the
-    # session lane — so all this surface owes is an honest schema slot and an
-    # untouched forward.
+@pytest.mark.parametrize("names", [{"session_id": "persona_chat_personainst_qa_abc"},
+                                   {"clarify_token": "clarify-9f2c4ab17d03"}])
+def test_a_fresh_thread_and_a_named_one_is_a_typed_refusal(asker, teammates, names):  # noqa: F811
+    # A clarify_token names its thread as a session_id does: the answer belongs where the question was.
+    data = asker.send("qa", new_session=True, **names)
+    assert (data["ok"], data["error_kind"]) == (False, "contradictory_thread_target")
+    assert next(iter(names)) in data["error"]
+    assert asker.sent_nothing()
+
+
+def test_clarify_token_is_offered_and_not_required():
     assert "clarify_token" in AGENT_CHAT_SEND_SCHEMA["parameters"]["properties"]
     assert "clarify_token" not in AGENT_CHAT_SEND_SCHEMA["parameters"]["required"]
-
-    seen = {}
-
-    def fake_handler(args):
-        seen["clarify_token"] = args.clarify_token
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    assert _send(target="dev", message="launcher", clarify_token="clarify-9f2c4ab17d03"
-    )["ok"]
-    assert seen["clarify_token"] == "clarify-9f2c4ab17d03"
-    # An omitted token reaches the handler as None, never as an empty string a
-    # store lookup would have to special-case.
-    assert _send(target="dev", message="hi")["ok"]
-    assert seen["clarify_token"] is None
-
-
-def test_the_registry_handler_passes_the_clarify_token_through(monkeypatch):
-    # The model calls this tool through the registry, not the Python function;
-    # a kwarg the registry lambda forgets is a kwarg the model can never use.
-    seen = {}
-
-    def fake_handler(args):
-        seen["clarify_token"] = args.clarify_token
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    entry = registry.get_entry("agent_chat_send")
-    entry.handler(
-        {"target": "dev", "message": "launcher", "clarify_token": "clarify-abcdef123456"},
-        session_id=SENDER_ROOT,
-    )
-    assert seen["clarify_token"] == "clarify-abcdef123456"
-
-
-def test_clarify_token_with_new_session_is_a_typed_refusal(monkeypatch):
-    # The ONE clarify combination with no correct reading: "put this answer
-    # where the question was" and "put it somewhere new" cannot both hold. A
-    # stale session_id alongside a token is NOT this case — the token
-    # deliberately wins that one downstream, because getting session_id wrong is
-    # the exact failure the token absorbs.
-    def fake_handler(args):  # pragma: no cover - must not be reached
-        raise AssertionError("contradictory thread target must refuse before dispatch")
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    data = _send(
-            target="qa",
-            message="launcher",
-            new_session=True,
-            clarify_token="clarify-9f2c4ab17d03",
-        
-    )
-    assert data["ok"] is False
-    assert data["error_kind"] == "contradictory_thread_target"
-    assert "clarify_token" in data["error"]
 
 
 def test_threads_lists_default_thread_without_minting_for_never_chatted(isolate_agent_runtime_root):
@@ -592,30 +348,6 @@ def test_open_refuses_a_foreign_session(isolate_agent_runtime_root):
     )
     assert data["ok"] is False
     assert data["error_kind"] == "foreign_session"
-
-
-def test_send_forwards_a_personainst_handle_as_the_target_instance(monkeypatch):
-    # Multi-instance targeting: a personainst_* handle in the persona slot must be
-    # forwarded as persona_instance_id so the handler threads THAT instance (not
-    # the persona's canonical channel). A bare persona id forwards no handle.
-    seen = {}
-
-    def fake_handler(args):
-        seen["persona_id"] = args.persona_id
-        seen["persona_instance_id"] = args.persona_instance_id
-        _reply(args, {"ok": True, "reply": "ack"})
-        return 0
-
-    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", fake_handler)
-    # A real sibling placement: admission asks the turn's own resolver, which refuses an
-    # instance no row backs (``unknown persona qa_agent_2``), as the turn itself would.
-    from agent_runtime.agents import PersonaInstanceStore
-
-    add_instance(PersonaInstanceStore(), persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2")
-
-    assert _send(target="personainst_qa_agent_2", message="hi")["ok"]
-    assert seen["persona_id"] == "qa"
-    assert seen["persona_instance_id"] == "personainst_qa_agent_2"
 
 
 def test_threads_lists_each_placement_distinctly_and_shadows_canonical(isolate_agent_runtime_root):
@@ -804,25 +536,20 @@ def _answered(monkeypatch, payload):
     return calls
 
 
-def test_wait_is_not_a_parameter_and_a_paired_agent_is_sent_at_once(tmp_path, monkeypatch):
+def test_wait_is_not_a_parameter_and_a_paired_agent_is_sent_at_once(tmp_path, monkeypatch, asker):  # noqa: F811
     """The owner's no-wait ruling (2026-12-04) as the model meets it: ``wait`` is not a
     parameter of ``agent_chat_send`` — the registry names it as ignored — and a send to an
     agent on a paired machine returns its handle at once instead of the old
     ``remote_requires_detached`` refusal."""
 
     _paired(tmp_path, monkeypatch)
-    sent = []
-    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_dispatch.remote.start_far_request",
-                        lambda dispatch_id, spec, request, reply: sent.append(spec))
 
-    answer = json.loads(registry.dispatch(
-        "agent_chat_send", {"target": _far(), "message": "hello", "wait": True}, session_id=SENDER_ROOT,
-    ))
+    answer = asker.send(_far(), "hello", wait=True)
 
     assert "wait" not in AGENT_CHAT_SEND_SCHEMA["parameters"]["properties"]
     assert answer["ok"] is True and answer["dispatched"] is True
     assert "wait: not a parameter of agent_chat_send" in answer["_warning"]
-    assert [spec["remote_install_id"] for spec in sent] == ["inst_mac"]
+    assert [note["far"]["remote_install_id"] for note in asker.notes()] == ["inst_mac"]
 
 
 def test_agent_chat_open_on_a_far_thread_reads_through_peer_thread_read(
@@ -1024,7 +751,221 @@ def test_the_directory_and_the_resolver_agree_on_which_installs_exist(
             assert isinstance(outcome, TargetRefusal), record.peer_install_id
 
 
-# ── the Q10 door ─────────────────────────────────────────────────────────────
+def test_every_agent_chat_registration_reaches_its_handler():
+    """Each registered ``agent_chat`` entry is CALLED once with a refusing payload.
+
+    The six registrations wrap their handler in a lambda (the args-dict to
+    keyword adapter), so a handler name missing from ``tools/agent_chat_tool``'s
+    imports registers fine and fails only when a model calls the tool — a
+    ``NameError`` no import-time check sees. The entries are enumerated from the
+    live registry (never typed here), the handler is called DIRECTLY (not
+    through ``registry.dispatch``, which turns every exception into an error
+    string), and each payload is empty: no persona, no session, so every
+    handler answers with its own refusal or an empty read and nothing is sent.
+    """
+
+    import ast
+    import inspect
+
+    import tools.agent_chat_tool as entry_module
+
+    names = registry.get_tool_names_for_toolset("agent_chat")
+    registered = sum(
+        1
+        for node in ast.walk(ast.parse(inspect.getsource(entry_module)))
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "register"
+    )
+    # 7 -> 8: ``agent_add_instance`` (RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE).
+    assert len(names) == registered == 7, (names, registered)
+    for name in names:
+        result = registry.get_entry(name).handler({})
+        payload = json.loads(result) if isinstance(result, str) else result
+        assert isinstance(payload, dict) and "ok" in payload, (name, result)
+
+
+# ── goes with the old engine ─────────────────────────────────────────────────
+
+
+SENDER_ROOT = "persona_chat_personainst_alice_aaaaaaaaaaaa"
+
+
+@pytest.fixture
+def old_handler(monkeypatch):
+    """The old engine's turn handler module; a request runs to its end in the send, and its reply stays queued."""
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+    from tests.agent_runtime._delivery_queue import a_lane_that_takes_the_answer_back
+
+    next(a_lane_that_takes_the_answer_back(monkeypatch, SENDER_ROOT, ("alice", "personainst_alice")))
+    return chat_turn_message
+
+
+def _send(**kwargs):
+    return json.loads(agent_chat_send(requested_by_session=SENDER_ROOT, **kwargs))
+
+
+def _delivered():
+    from tests.agent_runtime._delivery_queue import delivered
+
+    return delivered(SENDER_ROOT)
+
+
+def _reply(args, payload):
+    args.payload_sink(payload)
+
+
+def test_instance_shaped_ids_are_relayed_for_canonical_resolution(monkeypatch, old_handler):
+    # Agents copy personainst_* ids straight out of Mission Control payloads;
+    # the canonical mission-chat handler resolves them, so the tool forwards
+    # instead of refusing.
+    seen = {}
+
+    def fake_handler(args):
+        seen["persona_instance_id"] = args.persona_instance_id
+        _reply(args, {"ok": True, "reply": "ack"})
+        return 0
+
+    monkeypatch.setattr(old_handler, "_cmd_mission_chat_message", fake_handler)
+    # The autouse fixture's placement: admission refuses an instance no row backs.
+    data = _send(target="personainst_dev_agent_2", message="hi")
+    assert data["ok"] is True
+    assert seen["persona_instance_id"] == "personainst_dev_agent_2"
+
+
+def test_an_explicit_session_id_reaches_the_target_turn_untouched(monkeypatch, old_handler):
+    seen = {}
+
+    def fake_handler(args):
+        seen["session_id"] = args.session_id
+        _reply(args, {"ok": True, "reply": "ack"})
+        return 0
+
+    monkeypatch.setattr(old_handler, "_cmd_mission_chat_message", fake_handler)
+    # An explicit session id passes through untouched (continue THAT thread).
+    assert _send(target="dev", message="hi", session_id="persona_chat_personainst_qa_abc"
+    )["ok"]
+    assert seen["session_id"] == "persona_chat_personainst_qa_abc"
+
+
+def test_a_typed_chokepoint_refusal_arrives_as_its_own_message(monkeypatch, old_handler):
+    # Depth/cycle authority lives in the mission-chat handler the target's turn
+    # enters; the tool does not re-decide, and the refusal reaches the sender as
+    # the delivered answer.
+    def fake_handler(args):
+        _reply(
+            args,
+            {
+                "ok": False,
+                "error_kind": "relay_cycle",
+                "error": "relay cycle detected: 'dev' is already on this relay chain",
+                "relay_chain": ["neko_supervisor", "dev"],
+            }
+        )
+        return 2
+
+    monkeypatch.setattr(old_handler, "_cmd_mission_chat_message", fake_handler)
+    data = _send(target="dev", message="hi")
+    assert data["ok"] is True and data["dispatched"] is True
+    (delivered,) = _delivered()
+    assert delivered["dispatch_id"] == data["dispatch_id"]
+    assert "Nothing was executed" in delivered["message"]
+
+
+def test_a_send_returns_the_handle_and_the_reply_arrives_as_its_own_message(monkeypatch, old_handler):
+    """The owner's no-wait ruling (2026-12-04), end to end on this machine: the send's
+    result is a handle with no reply in it; the target's turn ran as its own turn
+    (the target persona, the sender named as who asked); the reply comes back as
+    one delivered message in the sender's chat, without the turn's observability."""
+
+    def fake_handler(args):
+        assert args.persona_id == "neko_supervisor"
+        assert args.stream is False and args.json is True
+        assert args.requested_by == f"agent:{SENDER_ROOT}"
+        _reply(
+            args,
+            {
+                "ok": True,
+                "reply": "On it — briefing received.",
+                "session_id": "persona_chat_personainst_neko_supervisor_agent_1",
+                "chat_session_id": "persona_chat_personainst_neko_supervisor_agent_1",
+                "total_tokens": 12345,
+                "prompt_observability": {"huge": "x" * 1000},
+            }
+        )
+        return 0
+
+    monkeypatch.setattr(old_handler, "_cmd_mission_chat_message", fake_handler)
+    data = _send(target="neko_supervisor", message="Operator asks: prepare the stage 48 briefing.")
+    assert data["ok"] is True and data["dispatched"] is True
+    assert data["target_persona"] == "neko_supervisor"
+    assert "reply" not in data
+
+    delivered = _delivered()
+    assert [call["dispatch_id"] for call in delivered] == [data["dispatch_id"]]
+    assert delivered[0]["root_session_id"] == SENDER_ROOT
+    assert "On it — briefing received." in delivered[0]["message"]
+    assert "persona_chat_personainst_neko_supervisor_agent_1" in delivered[0]["message"]
+    assert "huge" not in delivered[0]["message"]
+    assert _delivered() == []
+
+
+def test_tool_does_not_mutate_ambient_relay_state(monkeypatch, old_handler):
+    from agent_runtime.running_work import RELAY_CHAIN, RELAY_DEADLINE
+
+    # Seeding the turn chain is the HANDLER's job (single write path); the
+    # tool only reads and forwards the chain.
+    def fake_handler(args):
+        _reply(args, {"ok": True, "reply": "ack"})
+        return 0
+
+    monkeypatch.setattr(old_handler, "_cmd_mission_chat_message", fake_handler)
+    assert _send(target="dev", message="hi")["ok"]
+    assert RELAY_CHAIN.get() == ()
+    assert RELAY_DEADLINE.get() is None
+
+
+def test_the_registry_handler_passes_the_clarify_token_through(monkeypatch, old_handler):
+    # The model calls this tool through the registry, not the Python function;
+    # a kwarg the registry lambda forgets is a kwarg the model can never use.
+    seen = {}
+
+    def fake_handler(args):
+        seen["clarify_token"] = args.clarify_token
+        _reply(args, {"ok": True, "reply": "ack"})
+        return 0
+
+    monkeypatch.setattr(old_handler, "_cmd_mission_chat_message", fake_handler)
+    entry = registry.get_entry("agent_chat_send")
+    entry.handler(
+        {"target": "dev", "message": "launcher", "clarify_token": "clarify-abcdef123456"},
+        session_id=SENDER_ROOT,
+    )
+    assert seen["clarify_token"] == "clarify-abcdef123456"
+
+
+def test_send_forwards_a_personainst_handle_as_the_target_instance(monkeypatch, old_handler):
+    # Multi-instance targeting: a personainst_* handle in the persona slot must be
+    # forwarded as persona_instance_id so the handler threads THAT instance (not
+    # the persona's canonical channel). A bare persona id forwards no handle.
+    seen = {}
+
+    def fake_handler(args):
+        seen["persona_id"] = args.persona_id
+        seen["persona_instance_id"] = args.persona_instance_id
+        _reply(args, {"ok": True, "reply": "ack"})
+        return 0
+
+    monkeypatch.setattr(old_handler, "_cmd_mission_chat_message", fake_handler)
+    # A real sibling placement: admission asks the turn's own resolver, which refuses an
+    # instance no row backs (``unknown persona qa_agent_2``), as the turn itself would.
+    from agent_runtime.agents import PersonaInstanceStore
+
+    add_instance(PersonaInstanceStore(), persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent 2")
+
+    assert _send(target="personainst_qa_agent_2", message="hi")["ok"]
+    assert seen["persona_id"] == "qa"
+    assert seen["persona_instance_id"] == "personainst_qa_agent_2"
 
 
 def test_an_agent_request_never_runs_the_target_turn_in_the_senders_call():
@@ -1068,37 +1009,3 @@ def test_the_tool_package_never_imports_the_cli_turn_handler():
                 offenders.append(f"{path.name}:{node.lineno}")
     assert len(files) >= 7
     assert offenders == []
-
-
-def test_every_agent_chat_registration_reaches_its_handler():
-    """Each registered ``agent_chat`` entry is CALLED once with a refusing payload.
-
-    The six registrations wrap their handler in a lambda (the args-dict to
-    keyword adapter), so a handler name missing from ``tools/agent_chat_tool``'s
-    imports registers fine and fails only when a model calls the tool — a
-    ``NameError`` no import-time check sees. The entries are enumerated from the
-    live registry (never typed here), the handler is called DIRECTLY (not
-    through ``registry.dispatch``, which turns every exception into an error
-    string), and each payload is empty: no persona, no session, so every
-    handler answers with its own refusal or an empty read and nothing is sent.
-    """
-
-    import ast
-    import inspect
-
-    import tools.agent_chat_tool as entry_module
-
-    names = registry.get_tool_names_for_toolset("agent_chat")
-    registered = sum(
-        1
-        for node in ast.walk(ast.parse(inspect.getsource(entry_module)))
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "register"
-    )
-    # 7 -> 8: ``agent_add_instance`` (RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE).
-    assert len(names) == registered == 7, (names, registered)
-    for name in names:
-        result = registry.get_entry(name).handler({})
-        payload = json.loads(result) if isinstance(result, str) else result
-        assert isinstance(payload, dict) and "ok" in payload, (name, result)

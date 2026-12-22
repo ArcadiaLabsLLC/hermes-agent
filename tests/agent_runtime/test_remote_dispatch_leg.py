@@ -319,7 +319,7 @@ def test_a_far_question_reaches_the_asker_with_its_token_and_the_answer_goes_out
     })
     asker.send(_address())
     (reply,) = asker.hear()
-    assert token in reply["text"]
+    assert f"The id of their question: {token}" in reply["text"]
 
     answer = asker.send(_address(), "launcher", clarify_token=token)
 

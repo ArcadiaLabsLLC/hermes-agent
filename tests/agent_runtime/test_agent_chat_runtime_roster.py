@@ -109,7 +109,7 @@ def test_a_request_from_any_profile_uses_the_heads_roster_and_each_sibling_has_i
     assert len({request["session_id"] for request in requests}) == 2
 
 
-def test_head_scope_keeps_target_and_relay_refusals(relay_runtime, asker, monkeypatch):  # noqa: F811
+def test_head_scope_keeps_target_and_relay_refusals(relay_runtime, stored_dev, asker, monkeypatch):  # noqa: F811
     head, homes, store, siblings = relay_runtime
     original_sessions = {
         target.id: target.default_chat_session_id for target in siblings
