@@ -223,6 +223,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "listed_chat_owner": "agent_runtime.chats.sessions.chat_list_moves",
     "log_model_selection": "agent_runtime.chats.sessions.persona_chat_session",
     "logical_persona_chat_client_message_id": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
+    "make_current": "agent_runtime.chats.sessions.open_chat",
     "MAX_FILE_BYTES": "agent_runtime.chats.sessions.conversations.prompt",
     "MAX_FILE_COUNT": "agent_runtime.chats.sessions.conversations.prompt",
     "MAX_FILES_TOTAL_BYTES": "agent_runtime.chats.sessions.conversations.prompt",

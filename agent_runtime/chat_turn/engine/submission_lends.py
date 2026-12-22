@@ -19,12 +19,11 @@ from contextlib import contextmanager
 from typing import Any, Callable, Iterator
 
 from agent_runtime.chat_turn.engine.profile_runner.errors import ProfileRunnerError
+from agent_runtime.chat_turn.engine.turn_attendance import LENT_PREFIX
 
 __layer__ = "lanes"
 __all__ = ["LENT_PREFIX", "LendUnread", "SubmissionLends", "add_turn_text", "lent_text"]
 
-#: The submission id of a message that was lent skills or added text starts with this.
-LENT_PREFIX = "lent:"
 #: The added text's cap, the one ``runtime.chat.message``'s ``surface_prompt`` has.
 MAX_ADDED_TEXT = 4000
 _NOTHING = ([], "", None)
