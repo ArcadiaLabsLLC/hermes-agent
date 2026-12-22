@@ -174,10 +174,11 @@ def chat_owner_refusal(session_id: str, client_scope: str | None, *, session_db:
     :func:`existing_chat_session`): the one owner rule (``conversation_owner.require_session_owner``). An unscoped caller (this install's
     own credential naming no account) keeps its authority and costs nothing; a scoped one reads
     its account's chat and an untagged one and is refused another account's
-    (``conversation_owner_changed``). A chat with no saved row has nothing to read and is left to
-    the read's own answer. A scoped read whose chat cannot be found or opened is refused
-    (``chat_scope_unresolved``), never let through unchecked (row
-    ``RT-PKG-READING-A-CHATS-MESSAGES-CHECKS-WHICH-ACCOUNT-OWNS-IT``)."""
+    (``conversation_owner_changed``). A scoped caller's chat with no saved row in the store it should
+    be in has no owner to check, so it is refused (``session_not_found``), as one whose store cannot be
+    named or opened is (``chat_scope_unresolved``): never let through unchecked (rows
+    ``RT-PKG-READING-A-CHATS-MESSAGES-CHECKS-WHICH-ACCOUNT-OWNS-IT`` and
+    ``RT-PKG-A-CHAT-WHOSE-OWNER-IS-NOT-FOUND-IS-REFUSED``)."""
 
     if client_scope is None:
         return None
@@ -190,15 +191,17 @@ def chat_owner_refusal(session_id: str, client_scope: str | None, *, session_db:
                 return {**refused, "error_kind": ChatReadStatus.SCOPE_UNRESOLVED,
                         "error": "This conversation's owner could not be checked."}
             if not scope.db_path.is_file():
-                return None
+                return {**refused, "error_kind": "session_not_found", "error": "This chat is no longer saved."}
             db = owned.enter_context(chat_session_db.chat_session_db_read_scope(scope))
             if db is None:
                 return {**refused, "error_kind": ChatReadStatus.SCOPE_UNRESOLVED,
                         "error": "This conversation's owner could not be checked."}
         row = owner_row(db, session_id)
-        if row is not None:
-            # MUTATION: return None here and test_chat_history_owner's other-account read answers 200.
-            require_session_owner(row, client_scope)
+        if row is None:
+            # MUTATION: return None here and test_authority_chat_verbs' other account reads the chat's goal.
+            return {**refused, "error_kind": "session_not_found", "error": "This chat is no longer saved."}
+        # MUTATION: skip this call and test_chat_history_owner's other-account read answers 200.
+        require_session_owner(row, client_scope)
     except ConversationOwnerError as exc:
         return {**refused, "error_kind": exc.reason}
     except Exception:

@@ -19,6 +19,17 @@ SESSION = "persona_chat_root_rpc"
 VERBS = ("set", "status", "pause", "resume", "clear")
 
 
+@pytest.fixture(autouse=True)
+def _saved_chat(monkeypatch):
+    """The chat the verbs name is saved: a goal on a chat no store holds is refused."""
+    from hermes_constants import get_hermes_home
+
+    from tests._downstream.state_db_scope import seed_chat_message
+
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
+    seed_chat_message(SESSION, "hello")
+
+
 def _call(verb, **params):
     replies: list = []
     context = SimpleNamespace(spawn_reply=lambda reply: replies.append(reply()) or True, caller=None)
@@ -53,7 +64,8 @@ def test_set_status_pause_resume_clear_round_trip_through_goal_manager():
     ("status", {}, -32602, "invalid_request"),
     ("set", {"session_id": SESSION, "goal": ""}, -32602, "invalid_request"),
     ("set", {"session_id": SESSION, "goal": "x", "gates": "not a list"}, -32602, "invalid_request"),
-    ("pause", {"session_id": "persona_chat_root_none"}, 4001, "no_goal"),
+    ("pause", {"session_id": SESSION}, 4001, "no_goal"),
+    ("set", {"session_id": "persona_chat_root_none", "goal": "x"}, 4001, "session_not_found"),
 ])
 def test_refusals_are_typed(verb, params, code, reason):
     reply = _call(verb, **params)

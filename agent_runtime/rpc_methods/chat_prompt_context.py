@@ -101,7 +101,7 @@ def chat_prompt_context(rid: Any, params: dict, context: RpcContext | None = Non
 def chat_owner_refusal_frame(rid: Any, params: dict, session_id: str) -> dict | None:
     """The error frame when the request's ``client_scope`` may not use chat ``session_id``, else ``None``:
     the one owner rule (``persona_chat_history.messages.chat_owner_refusal``) as a reply, 4090
-    ``conversation_owner_changed`` for another account's chat. The chat reads and the goal verbs share it."""
+    ``conversation_owner_changed`` for another account's chat. The chat reads share it."""
     from agent_runtime.chats import chat_owner_refusal, chat_refusal_code, request_client_scope
 
     row = chat_owner_refusal(session_id, request_client_scope(params))
