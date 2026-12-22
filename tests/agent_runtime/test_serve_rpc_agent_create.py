@@ -29,11 +29,13 @@ from __future__ import annotations
 from agent_runtime.upstream_doors import session_record_row
 
 import json
+from contextlib import closing
 
 import pytest
 
 from agent_runtime.agents import persona_instances_dir, persona_instance_path, agent_create_reservations_dir, agent_create_reservation_path
 from agent_runtime.serve import serve_rpc
+from tests.agent_runtime.chat_seed import chat_store
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_serve_rpc_office import (
     SHUTDOWN,
@@ -766,13 +768,8 @@ def test_the_emitted_events_equal_the_two_call_flow(qa_persona):
 def _chat_row(session_id: str):
     """Read one row out of the OPERATOR-visible chat store, and close it."""
 
-    from agent_runtime.chats import default_persona_session_db
-
-    session_db = default_persona_session_db()
-    try:
-        return session_record_row(session_db, session_id)
-    finally:
-        session_db.close()
+    with closing(chat_store()) as db:
+        return session_record_row(db, session_id)
 
 
 def test_the_root_the_create_returns_resolves_in_the_operator_chat_store(qa_persona):
@@ -821,15 +818,7 @@ def test_a_chat_store_that_cannot_persist_leaves_no_agent_behind(
     refusal, not an ``ok`` reply naming a root nothing can dereference.
     """
 
-    from agent_runtime.chats import persona_chat_durability
-
-    def _no_store():
-        raise persona_chat_durability.PersonaChatPersistenceError("session_db_acquire")
-
-    monkeypatch.setattr(
-        persona_chat_durability, "default_persona_session_db", _no_store
-    )
-
+    _refuse_the_chat_store(monkeypatch)
     _seed_workspace()
     reply = _call(_params(placement_id="qa_agent_no_store_agent_2"))
 
@@ -865,17 +854,12 @@ def test_a_chat_store_that_cannot_persist_leaves_no_agent_behind(
 # the phantom chat root these rows were added for.
 
 
-def _refuse_the_chat_store(monkeypatch, operation: str = "session_db_acquire"):
+def _refuse_the_chat_store(monkeypatch):
     """Make the operator chat store unacquirable, the way the live fault did."""
 
-    from agent_runtime.chats import persona_chat_durability
+    from agent_runtime.chats import chat_session_db
 
-    def _no_store():
-        raise persona_chat_durability.PersonaChatPersistenceError(operation)
-
-    monkeypatch.setattr(
-        persona_chat_durability, "default_persona_session_db", _no_store
-    )
+    monkeypatch.setattr(chat_session_db, "open_chat_session_db", lambda *args, **kwargs: None)
 
 
 def test_the_chat_store_refusal_says_nothing_survives_it(qa_persona, monkeypatch):
