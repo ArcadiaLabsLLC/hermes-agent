@@ -1,7 +1,7 @@
-"""Mission-chat request validation and refusal payloads: model override, caller, clarify token.
+"""One chat verb's answer, handed to its caller.
 
-Separate because every refusal a turn can return before it runs is built here,
-from the request alone plus the turn journal.
+Separate because the command line prints the answer and a method in the serve
+takes it in memory.
 """
 
 from __future__ import annotations

@@ -249,8 +249,7 @@ _DEFAULT_CONNECT_TIMEOUT_SECONDS = 20.0
 #: Every denial code this package writes, spelled ONCE (program rule 14): the
 #: eight above plus mcp_lane's ``MCP_NOT_REGISTERED_ON_LANE``, reused rather than
 #: re-spelled. ``McpAdmissionDenial`` refuses a code outside this tuple or the
-#: root_issues taxonomy (:func:`machine_root_issue_codes`) at construction — the
-#: ``mission_chat_outcome._guard_turn_outcome_vocabulary`` model. Plain words, not a
+#: root_issues taxonomy (:func:`machine_root_issue_codes`) at construction. Plain words, not a
 #: ``StrEnum``: the tests and the launcher's issue contract read them by name.
 MCP_DENIAL_CODES: tuple[str, ...] = (
     MCP_ADMISSION_DISABLED,

@@ -1,10 +1,10 @@
 """Who an admission on the session owner proves sent it. The policy door, a message's origin and the settling of lost
-automation all ask here."""
+automation all ask here. Also a send's whole address (:func:`operator_origin`)."""
 
 from __future__ import annotations
 
 __layer__ = "policy"
-__all__ = ["principal_caller"]
+__all__ = ["operator_origin", "principal_caller"]
 
 
 def principal_caller(principal):
@@ -28,3 +28,17 @@ def principal_caller(principal):
         return RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_tier=TIER_CONSOLE,
                          device_kind=DEVICE_KIND_DEVICE, client_scope=user)
     return UNKNOWN_CALLER
+
+
+def operator_origin(installation, account, session_id, turn_id, request_id):
+    """The stream token is lossy. Only the complete execution address identifies a send."""
+    from agent_runtime.vocabulary import HEX_DIGITS, safe_assignment_text, safe_assignment_token
+
+    if (not all(isinstance(part, str) and part and part == part.strip()
+                for part in (installation, account, session_id, turn_id, request_id))
+            or len(account) != 64 or not set(account) <= HEX_DIGITS
+            or request_id != safe_assignment_text(request_id, limit=200)
+            or turn_id != safe_assignment_token(request_id)):
+        return None
+    return {"install_id": installation, "client_scope": account, "channel": "operator",
+            "session_id": session_id, "turn_id": turn_id, "turn_request_id": request_id}

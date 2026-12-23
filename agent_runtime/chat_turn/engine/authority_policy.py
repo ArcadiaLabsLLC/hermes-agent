@@ -740,7 +740,7 @@ def _shown_origin(ctx, root, account):
     """Where what the turn makes in Eternia belongs: under the reply to this message, for the account its tools act
     for; None without one. The message is named by its submission id, which its viewers know it by."""
     from agent_runtime.agents import install_id
-    from agent_runtime.chat_turn.record.turn_states import operator_origin
+    from agent_runtime.chat_turn.engine.admission_sender import operator_origin
     from agent_runtime.vocabulary import safe_assignment_token
 
     sent = str((ctx.persist_user_display_metadata or {}).get("submission_id") or "")

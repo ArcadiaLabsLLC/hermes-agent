@@ -516,8 +516,7 @@ def _guard_vocabularies() -> None:
 
     Each tuple above is the one declaration of its words; two members with one
     spelling would make two outcomes (two events, two reachability states)
-    indistinguishable to every reader downstream — the
-    ``mission_chat_outcome._guard_turn_outcome_vocabulary`` pattern.
+    indistinguishable to every reader downstream.
     """
 
     for name, words in (

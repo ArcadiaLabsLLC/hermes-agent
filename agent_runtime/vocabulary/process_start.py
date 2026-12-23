@@ -1,8 +1,8 @@
-"""When a process started, read without ``psutil``: the identity a turn reservation records.
+"""When a process started, read without ``psutil``: the identity a reservation records.
 
-A chat-turn reservation records its owner as ``(pid, start time)`` so a later boot can tell a
+A reservation records its owner as ``(pid, start time)`` so a later boot can tell a
 dead owner from a live one even when the pid has been reused
-(:mod:`agent_runtime.chat_turn.engine.chat_turn_reservations`). Desktop installs read the start time from
+(a background job, a child agent). Desktop installs read the start time from
 ``psutil``. The bundled phone ships none — its ``psutil`` is the fork's stand-in
 (:mod:`agent_runtime.phone.psutil_stand_in`), whose process table is always empty — so every accept
 there was refused (``RT-PHONE-TURN-RESERVATION-NEEDS-PROCESS-IDENTITY``, seen live on the Android

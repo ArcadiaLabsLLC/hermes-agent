@@ -8,7 +8,7 @@
 > workers; discussion uses the existing executor without requiring furniture.
 > See [transport](03-transport-and-wire.md#native-conversation-methods),
 > [lifecycle](04-boot-and-lifecycle.md#native-conversation-workers) and
-> [turn ownership](05-chat-turn-lane.md#independent-native-conversations).
+> [the chat turn](05-chat-turn-lane.md).
 > The old goal/task mission lane remains removed.
 
 Consolidated 2026-08-22 from 56 files. The rules that keep it consolidated are

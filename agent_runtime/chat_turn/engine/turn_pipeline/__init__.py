@@ -1,9 +1,9 @@
-"""What is left of the old engine's front door until its last callers go. Its module:
+"""How a chat verb hands its answer to whoever called it. Its module:
 
 Stores:
 
-- ``chat_request``: Validates a chat request and builds the refusals a turn returns before it runs (model override,
-  caller, clarify binding).
+- ``chat_request``: Gives one open, delete or create answer to the caller: printed for the command line, handed
+  over in memory for a method.
 
 Outside code imports ``agent_runtime.chat_turn``, never this folder.
 """

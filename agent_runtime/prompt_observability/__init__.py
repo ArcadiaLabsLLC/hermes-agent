@@ -18,7 +18,6 @@ Policy:
 
 - ``hoist``: Shapes stored rows for reading: hoists skill lists to content-addressed refs and evicts large debug
   payloads to stubs.
-- ``context_budget``: Works out the context-window budget a row reports.
 - ``context_files``: Reads the profile's context files (``SOUL.md`` to ``config.yaml``) and records what each
   contributes to the prompt.
 - ``safe_views``: Builds bounded, redacted views of what the model was sent and what it cost.
@@ -52,7 +51,6 @@ from .agent_files import live_context_frames
 from .agent_section import (
     materialize_prompt_skills_catalogs, own_chats_skills_catalog, prompt_observability_for_instance)
 from .catalog_store import skills_catalog_by_hash
-from .context_budget import capture_answer
 from .context_store import (
     load_persisted_context_row,
 )
@@ -70,7 +68,6 @@ from .workspace_agents import load_workspace_agents_context
 __layer__ = "lanes"
 __all__ = [
     "_SkillObservabilityResolver",
-    "capture_answer",
     "chat_turn_resolvers",
     "live_context_frames",
     "load_persisted_context_row",

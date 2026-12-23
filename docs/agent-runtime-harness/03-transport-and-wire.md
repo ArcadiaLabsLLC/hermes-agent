@@ -1513,34 +1513,11 @@ bytes. A mismatch returns 4090 `sha256_mismatch` with `current_sha256`.
 write, clear or conflict parking. Pull compares semantic hashes under that lock.
 Clearing is local. A later pull can restore a still-published document.
 
-#### Prompt accounting for one capture
+#### What a turn of before the session owner was shown
 
-`runtime.prompt_context.chat` selects the latest capture for the holder and chat.
-`runtime.prompt_context.show` selects an exact context ID, including an archived one.
-Both return `read_revision` even on a miss. Compare it only within a connection
-and query. Both check the reader before projecting detail and enforce the 900 KiB
-reply limit including the breakdown.
-
-`agent_runtime/prompt_observability/context_store.py::_publish_capture` serializes
-writes to the shared index. First publication determines the capture's position.
-`capture_revision` advances within the holder and chat on each published version,
-including late metering. Compare revisions for updates to the same capture.
-A higher revision of a different capture does not select the latest turn.
-The next write after an interrupted publication reconstructs order and high
-water marks from the records. A latest publication or enrichment tells the
-chat's readers `runtime.lists.changed` with kind `chats` and change `context_changed`.
-
-`agent_runtime/prompt_observability/context_budget.py::capture_answer` derives
-`breakdown` in tokens from that row. `total` describes one model request and
-`window` describes capacity. Each amount carries `state`, `value` and `basis`.
-Measured first-call usage takes precedence over estimates. An unavailable
-amount has a null value. Coverage can be partial even with a measured total.
-
-Each item gives its source `id`, optional `parent_id`, `tier`, `relation` and
-`amount`. Only `partition` entries describe disjoint spans. `contains` groups
-detail such as system blocks. `reference` links overlapping evidence such as
-file contributions, layers and individual tool sizes. Never add these to the
-partition or subtract estimates from the meter to infer missing history.
+`runtime.prompt_context.show {context_id}` answers the row such a turn stored about its prompt, whole, an archived
+one included (`agent_runtime/prompt_observability/context_store.py`), up to 900 KiB. Nothing writes one any more. A
+missing row and a chat the caller may not read are the same answer: `{found: false, context_id}`.
 
 #### Retry decisions on saved chat pages
 
@@ -2080,54 +2057,6 @@ Every `state.reconciled` names a producer bug to fix at source.
 | `patch` | `patch_batch_frame` (`:456`) | 2 | **no** |
 | `heartbeat` | `heartbeat_frame` (`:328`) | 1 | no |
 | `running_work` | `running_work_frame` / `running_work_section_frame` (`stream/frames.py`) | 1 | **no** — the `running_work` section alone (un-sequenced overlay, or sequenced for a `running_work_section` room) |
-| `persona_chat_turn` | `persona_chat_turn_frames` (`stream/frames.py`) | 2 | **no** — one chat root's turn sections |
-
-The chat lane's per-request protocol-v2 frames (`turn.start`, `segment.*`, `tool.*`,
-`reasoning.summary`, `turn.end`, then `chat.final`) are not stream frames and have no row here;
-their one additive turn-end pair — `reasoning_tokens` / `reasoning_ms` on `turn.end` and
-`chat.final`, and on each history-replay `thinking_summary` message carried in the core's
-operator-channel conversation — is doc 05 §2b. Every `segment.delta` carries `t_ms`: an int,
-milliseconds since that turn's emitter started (`ChatProtocolV2Emitter._started_at`, monotonic),
-stamped at emit, so a consumer can tell which hop bunches streamed text (launcher `MC-STREAM-CHOPPY`).
-
-`persona_chat_turn` (plan h-turn1 §2 C1/C2) replaces the demote core of a batch
-made ONLY of chat-turn events (`batch_turn_roots`: the three `persona_chat.*`
-publishes and the chat-trace `run.*`; anything else in the batch, including
-`gateway.peer.updated`, keeps today's core) for a subscriber that declared the
-`persona_chat_turn` capability token (`patch_coverage.PERSONA_CHAT_TURN_CAPABILITY`).
-One frame per root, chained: `base_offset` / `watermark` exactly as `patch`
-carries them, so the client consumes the batch with it behind its gap gate. It
-carries the root's `persona_chat_history` row (`null` with `omitted: true` when
-the core's 50-row bound leaves the root out — `only_session_ids` narrows AFTER
-that bound; the bound ranks by activity with every instance's bound chat pinned,
-and emits the kept rows in creation order, `HistorySummary.activity_key`), its `operator_channel`, its `persona_instance` row
-and `running_work`, each built by the core's own section builders over the full
-instance list, so each equals the row a full core would carry. Not
-`prompt_observability`, not `events`: they wait for the next core. A mixed room
-gets the overlay and the demote core in one `fold_variants` envelope; the two
-subscribers of one launcher share one read through `turn_section_reuse`
-(position-keyed, as `demote_core_reuse`). A read that fails demotes the batch
-as before. Receipt: `turn_section reason=<start|end|trace> root=… source=<built|reused> … executor=<worker|in_process|-> worker_pid=…`.
-
-Every frame chat-history row (core and overlay, `persona_chat_frame_history`) carries `clarify_token`:
-the chat's waiting question's token, or `null` (row `RT-FU-THE-AGENT-LIST-SAYS-WHICH-CHATS-WAIT-FOR-YOUR-ANSWER`).
-A chat with a waiting question is always pinned into the frame, so a chat the frame lacks waits for
-nothing; the question itself stays in `conversation.read` (titles only). A turn that asks or answers
-moves it on its own overlay.
-
-With the resident snapshot worker bound, the sections are read IN the worker
-(`snapshot.turn_section`, `turn_section_read.read_turn_sections`) on their own
-thread beside any build; the serve keeps `running_work` and sends its chat-runtime
-registry as an export (`runtime_registry.export_runtime_observations`), so a
-worker-built history row (overlay or core) carries the serve's `runtime_state`.
-A lost worker reads in process under `snapshot_turn_yield`, as before.
-
-A new chat's open (the instance's `state.patched` upsert, never `created`, plus
-`persona_instance.chat_opened`, beside the new root's turn) rides the overlay
-only for a subscriber that ALSO declared `persona_chat_open`
-(`patch_coverage.PERSONA_CHAT_OPEN_CAPABILITY`); every frame may carry
-`evicted_roots` (absent when empty) — the top-ranked roots the history bound now
-omits, one per root the batch names — which that client removes.
 
 `hydrate` carries `core`, `identity_map`, `watermark`, and the parity envelope's
 `completeness` / `drops` / `parity_warnings`. With the patch lane on it also
@@ -2221,13 +2150,6 @@ readers. Refresh on that notice and reconnect. Discard earlier reads after a
 notice or account change. Respond only on the exact chat via
 `runtime.operator.conversation.approval.respond` with its `approval_id` and
 choice. An expired request gives no evidence of who answered it.
-
-`_delta_op` (`:1375`) is a four-arm table — `run.tool.*` / `run.progress` →
-`chat.trace.appended`, `incident.*` → the source type verbatim,
-`persona_assignment.*` → `instance.upserted`, everything else →
-`event.appended`. `_redaction_safe_json` (`:1426`) makes payloads JSON-safe:
-lists truncated to 200 items, secrets rewritten via the single-homed
-`redaction.ENV_SECRET_ASSIGNMENT_RE`.
 
 ## 4. Patch frames and the fold negotiation
 

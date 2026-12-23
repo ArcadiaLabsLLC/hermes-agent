@@ -1160,7 +1160,6 @@ sorts:
       - agent_runtime/chat_turn/engine/mission_chat_prompts.py
       - agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py
       - agent_runtime/chat_turn/record/plan_fields.py
-      - agent_runtime/chat_turn/record/turn_states.py
       - agent_runtime/chat_turn/engine/mission_chat_workdir.py
       - agent_runtime/chat_turn/engine/mission_chat_workdir_words.py
       - agent_runtime/chat_turn/engine/operator_message.py
@@ -1869,7 +1868,6 @@ sorts:
   - paths:
       - agent_runtime/prompt_observability/__init__.py
       - agent_runtime/prompt_observability/catalog_store.py
-      - agent_runtime/prompt_observability/context_budget.py
       - agent_runtime/prompt_observability/context_files.py
       - agent_runtime/prompt_observability/hoist.py
       - agent_runtime/prompt_observability/installed_skills.py

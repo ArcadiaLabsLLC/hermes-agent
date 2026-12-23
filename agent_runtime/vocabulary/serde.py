@@ -436,7 +436,7 @@ def read_versioned_receipt(
     """A digest-keyed receipt's raw record and its checked ``state``.
 
     The envelope every receipt store shares (
-    ``agent_create_reservations``, ``chat_turn_reservations``): read the JSON,
+    such as ``agent_create_reservations``): read the JSON,
     refuse a foreign ``schema_version``, refuse a state outside the store's
     vocabulary. Raises ``ValueError`` (or the reader's ``OSError`` /
     ``JSONDecodeError``); each store maps that onto its own typed

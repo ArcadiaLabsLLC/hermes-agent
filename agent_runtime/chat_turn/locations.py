@@ -1,20 +1,16 @@
-"""Where a chat turn keeps its files under the store root: accept receipts, the busy-root send
-queue, each chat's scratch folder and the steer inboxes.
-"""
+"""Where a chat keeps its scratch folder under the store root."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 from agent_runtime import install_roots
-from agent_runtime.store import MISSION_CHAT_STEER_DIRNAME
 
 __layer__ = "models"
 
 __all__ = [
     "chat_folder",
     "CHAT_FOLDERS_DIRNAME",
-    "MISSION_CHAT_STEER_DIRNAME",
 ]
 
 

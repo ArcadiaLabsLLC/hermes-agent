@@ -42,7 +42,7 @@ budgets it, and pushes when it settles. Its modules:
   interrupt seam.
 - ``mission_chat_clarify``: Non-blocking ``clarify`` bridge for the Mission Control operator/relay lane.
 - ``mission_chat_slots``: The composer of a turn's context resolvers the CLI binds, one per process.
-- ``mission_chat_outcome``: Mission-chat turn OUTCOME vocabulary — ``execution_state`` / ``error_kind``.
+- ``mission_chat_outcome``: the words a refused chat request answers with (``execution_state``, ``error_kind``).
 - ``mission_chat_prompts``: The Mission Control chat lane's system-prompt text.
 - ``mission_chat_skill_preload``: The turn's skill preload: consume the queued skills, load the required and queued
   ones, wrap them in their envelope.

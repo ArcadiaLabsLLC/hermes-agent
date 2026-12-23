@@ -3,8 +3,8 @@
 How this runtime is measured, and by what. Every receipt below was read out of
 its emitter before it was written down: it appears here in the format string the
 emitter holds, with that emitter's `path:line`. Three surfaces carry the whole
-picture — hermes log receipts in `<HERMES_HOME>/logs/agent.log`, the durable
-turn record's `phases` block, and the launcher's diag log. They join by **id**,
+picture — hermes log receipts in `<HERMES_HOME>/logs/agent.log`, a turn's facts line
+([05](05-chat-turn-lane.md)), and the launcher's diag log. They join by **id**,
 never by time, and each has a consumer that fails loudly when it reads nothing.
 
 ## An unrun gate is indistinguishable from a passing one
@@ -49,13 +49,10 @@ about the ones that are not.
 
 This is the canonical statement. Every timing surface in either repo inherits
 it; the launcher's `mission_boot_timeline.dart` is where it was first written
-down; the old chat engine held the hermes copy, which
-the create receipt (`agent_create_phases.py:23-24`) then inherited verbatim.
+down; the create receipt (`agent_create_phases.py`) inherits it verbatim.
 
 1. **Absent is never zero.** A phase that did not happen has no key — not `0`,
-   not `null`, not present-and-empty. `safe_turn_phases`
-   (`agent_runtime/chat_turn/engine/mission_chat_phase_vocabulary.py::safe_turn_phases`) drops keys it
-   cannot read rather than defaulting them; upstream's `post_api_request` hook
+   not `null`, not present-and-empty. Upstream's `post_api_request` hook
    passes `first_chunk_at=None` rather than a zero when no first chunk was seen
    (the fork's `ttfb=` log token that said the same was retired 2026-09-24 as a
    duplicate of it); `_log_agents_readiness_split`
@@ -64,44 +61,29 @@ the create receipt (`agent_create_phases.py:23-24`) then inherited verbatim.
    lie of this codebase** — it is how a census once MEASURED A FALSE ZERO
    (`core_cache/__init__.py`).
 2. **Monotonic only.** `time.monotonic` / `time.perf_counter` by construction,
-   never a wall-clock delta: `BootTimeline` (`boot_timeline.py:16-17`), `ProviderDispatchTiming`
-   (`agent_runtime/observability/conversation.py::ProviderDispatchTiming`). A clamped `0` beats a nonsense `-3` where a
+   never a wall-clock delta: `BootTimeline` (`boot_timeline.py`). A clamped `0` beats a nonsense `-3` where a
    span must still be emitted (`boot_timeline.py:181-184`) — clamping a measured
    span is not the same act as inventing an unmeasured one.
-3. **First mark wins.** `provider_first_byte` is marked from a callback that
-   fires once per token; a second mark must not move the first, and the guard
-   lives in the marks object, not at the call site, "because 'the call site
-   remembered to guard' is not a property anything asserts" (`:33-36`; items
-   4-8 below cite the same file).
+3. **First mark wins.** A span end that fires more than once (a first byte is marked from a callback that fires per
+   token) must not move, and the guard lives in the object that holds the mark, not at the call site.
 4. **Release-visible.** Durable records and ordinary INFO log lines, not debug
-   aids behind a flag: the phases block rides persists the turn already performs
-   (`:37-39`), the snapshot receipts ride the ordinary `Logger` family so
+   aids behind a flag: the snapshot receipts ride the ordinary `Logger` family so
    `hermes serve` lands them in `agent.log` with no extra flag
    (`snapshot/build_log.py`, `agent_runtime/stream/vocabulary.py`), and the launcher's lines reach
    the diag tee in release too.
-5. **Never subtract wall stamps across processes.** `anchored_at` is the single
-   wall stamp on a turn record, and exists only for eyeballing the turn against
-   `agent.log`. "Subtracting it from anything is a bug" (`:13-16`).
+5. **Never subtract wall stamps across processes.** A wall stamp is there to be read beside `agent.log`, nothing more.
 6. **Join by id, never by time.** The launcher diag log stamped dateless local
    time before BO-3 and UTC after; turn records were always UTC, and two lanes
-   misread across that boundary in one day. The keys are `turn_id`
-   (`agent-chat-send-<uuid4>`, echoed byte-equal by hermes as both
-   `client_message_id` and `turn_id`), `pid` for the boot families (the BO-3
+   misread across that boundary in one day. The keys are the message's submission id, `pid` for the boot families (the BO-3
    join key, argued in `stream.py`'s boot-receipt docstring), and
    `correlation_id` for the gesture chain (`OfficeStore._emit`, which normalizes
-   the token and threads it onto the event and the `state.patched` row). See
-   `mission_chat_latency_audit.dart` in the launcher. (Symbols, not lines:
+   the token and threads it onto the event and the `state.patched` row). (Symbols, not lines:
    the `office_store.py` LINE RANGE this row once carried had drifted onto the
    position-policy alias and the `ActorScan` docstring — a range about actor
    completeness, with no `correlation_id` in it. It is spelled without its
    numbers here on purpose: a cite naming the drift would drift with it.)
-7. **A span boundary is a fact about bytes, not intent.** The "provider
-   first_byte" span opened before `run_conversation` had begun and so wore the
-   provider's name over hermes assembly; `request_assembled` (`:84`, marked
-   at `:447`, emitted as a run-progress marker at
-   `agent_runtime/observability/conversation.py::_emit_request_assembled_marker`) splits it: `provider_request_started →
-   request_assembled` is hermes, `request_assembled → provider_first_byte` is
-   the client plus the wire.
+7. **A span boundary is a fact about bytes, not intent.** A "provider first byte" span opened before the request was
+   assembled wears the provider's name over hermes work.
 8. **One authority per span.** A second measurement is a second authority, and
    the two will drift. `build_receipt_facts` (`snapshot/receipts.py`) READS
    `build_ms` off the envelope the build stamped rather than re-timing it;
@@ -176,8 +158,8 @@ written as two `sections_ms` keys and had to be pulled back out (`0e4567f5fd`,
 byte-compare red on every push in between. Argument at `snapshot/sections.py`;
 `agent_create_phases.py:14-21` cites it as why the create's spans are a log line
 instead. The exception that proves the rule: `phases` on the create's RPC result
-and on the turn record are client-visible, but both are additive keys on
-surfaces that are NOT byte-pinned. Anything on the hydrate frame is — which is
+is client-visible, but it is an additive key on
+a surface that is NOT byte-pinned. Anything on the hydrate frame is — which is
 what the fixture mirror below enforces.
 
 ## The receipt census
@@ -187,26 +169,18 @@ what the fixture mirror below enforces.
 | `snapshot_build_core role=… caller=… generation=… build_ms=… offset=… sections_top=… sections=… reason=… executor=… worker_pid=… pid=…` | `agent_runtime/snapshot/build_log.py::_log_snapshot_build_core`, called from `snapshot/build.py::_lead_build_now` | operator grep (`role=led` is the build count); `hermes harness observe snapshot-builds`; `tests/agent_runtime/test_snapshot_build_logging.py` (deleted with the snapshot frame in `441d1294c5`) pins the prefix and `pid` last |
 | `snapshot_build_shadow caller=… reason=shadow build_ms=… offset=… sections_top=… sections=… executor=… worker_pid=… pid=…` | const `SNAPSHOT_BUILD_SHADOW_RECEIPT` (`snapshot/build_log.py`), emitted by `snapshot/build.py::_shadow_build` | the cache-hit boot's shadow validation build, which had no line; NOT `role=led` (it holds no coalescer slot and is not in `builds_overlapped`); `observe snapshot-builds`; `tests/agent_runtime/test_snapshot_worker.py` |
 | `snapshot_worker op=spawn/lost/retired/off/close …` (`lost` carries `reason=` one of `exited`, `silent` (no `snapshot.ready` within 20 s of the spawn, or no beat for 5 s), `idle` (the request's thread burned no CPU for 15 s), `timeout`, `build_error`, `bad_reply`, `spawn_failed`, then `fallback=in_process`) | consts in `agent_runtime/snapshot_worker/executor.py` (`WORKER_*_RECEIPT`) | the resident snapshot worker's life; `op=lost` lines are `observe snapshot-builds`' `worker_fallbacks`; `tests/agent_runtime/test_snapshot_worker.py` |
-| `chat_turn_duplicate_refused request= twin= verb= client_message_id=` | `DUPLICATE_REFUSED_RECEIPT` in `agent_runtime/serve_process/request_pool.py` | a chat turn presented again (same `--client-message-id`) while another worker of this serve runs it: no handler ran, the request was answered `chat_turn_duplicate_in_flight` (exit 2); `tests/agent_runtime/test_pool_starve_downstream.py` |
-| `chat_turn_accept_to_anchor request=… queue_ms=… link_ms=… dispatch_ms=… total_ms=… turn=…` | `ACCEPT_TO_ANCHOR_RECEIPT` in `agent_runtime/chat_turn/engine/turn_activity.py`, emitted by `admitted_turn` at the handler anchor | one line per turn that came through the serve's pool: where accept -> anchor went (`queue` behind other work, `link` the Launcher app-function bind, `dispatch` the argv parse and imports). `turn=` (h-perf-guard) is the client message id; a line written before it joins its turn record on the anchor instant. `hermes harness observe turn-timing`; `tests/agent_runtime/test_turn_timing_census_downstream.py`, `test_pool_starve_downstream.py` |
 | `snapshot_build reason=… waited_ms=… elapsed_ms=… build_ms=… role=… caller=… generation=… offset=… events=…` (+`sections_top=`, +`core_source=`, then `pid=` last) | `agent_runtime/stream/build_policy.py::_log_snapshot_build` | operator grep; a launcher in the field still parses `elapsed_ms` (`agent_runtime/stream/frames.py`); `tests/agent_runtime/test_stream_build_timing_log.py` |
 | `snapshot_agents_readiness walk_ms=… tool_visibility_ms=… walked=… pid=…` | const `snapshot/build_log.py`, emitted in `_log_agents_readiness_split` | joins `snapshot_build_core` on `pid`; pinned by regex at `tests/agent_runtime/test_agents_readiness_attribution.py` (deleted with the snapshot frame in `441d1294c5`) |
 | `stream_attach op=… purpose=… … pid=…` | `agent_runtime/stream/build_policy.py::log_stream_denied` | boot-investigation join (third `pid=`-bearing family) |
 | `stream_denied lane=… reason=… connection=… client=… transport=… tier=… pid=…` | `agent_runtime/stream/build_policy.py::log_stream_denied`, emitted from `serve.py::_deny_subscribe`  | the other half of `stream_attach`: WHICH of the six subscribe refusals closed a lane, and on which connection. Added because a cockpit's stream to a second machine died 7 ms after its subscribe on 2026-09-04 and neither machine held the reason (R-D26); `tests/agent_runtime/test_serve_socket_lane.py` |
 | `snapshot_core_cache …` / `snapshot_core_cache_write …` / `snapshot_core_shadow …` / `snapshot_core_cache_lane_closed …` | `agent_runtime/core_cache/` — see the channel table below | `agent_runtime/core_cache_census.py` via `scripts/core_cache_demote_census.py` |
-| `persona_prewarm done persona=… elapsed_ms=…` | no longer written: the warm-up went with the old chat engine | — |
-| `persona_chat_actor_prewarm root=… outcome=… elapsed_ms=…` | const `persona_chat_actor_prewarm.py` (`CHAT_ACTOR_PREWARM_DONE_RECEIPT`), emitted in `_drain` | did the chat's actor get built before its first message; format pinned at `tests/agent_runtime/test_persona_chat_actor_prewarm.py` (deleted with the old chat engine) |
-| `persona_chat_actor_prewarm pass candidates=… queued=… skipped=… elapsed_ms=…` | const `chat_actor_boot_pass.py` (`CHAT_ACTOR_PREWARM_PASS_RECEIPT`), emitted in `prewarm_chat_actors_on_boot` | one line per boot pass; the `candidates`/`queued` gap is `max_hot_sessions` doing its job |
-| `resident_signature_diff root=… components=…` | const `persona_chat_continuity.py` (`RESIDENT_SIGNATURE_DIFF_RECEIPT`), emitted in `PersonaChatRuntimeRegistry.acquire` | why a resident actor was NOT reused: the signature component NAMES that moved (never digests, never values — the components include prompt- and policy-adjacent material). Twin of the turn record's `resident_rebuild_component_<name>` flags; format pinned at `tests/agent_runtime/test_persona_chat_continuity.py` |
 | `agent_create_phases persona=… instance_ms=… phases=… pid=…` | const `agent_create_phases.py:77-79`, emitted `:202-208` | drop-latency attribution |
 | `harness serve boot timeline: <k=v …>` | `agent_runtime/serve_process/session.py::ServeSession._announce_ready`, line built by `BootTimeline.log_line` (`agent_runtime/serve/registry/boot_timeline.py`) | operator grep; the same method also puts the timeline on the `ready` frame |
 | `API call #N: model=… provider=… in=… out=… total=… latency=…s[ cache=…][ ttfb=…s]` | `agent/conversation_loop.py:3473-3479` | provider-vs-hermes attribution; `tests/run_agent/test_api_call_ttfb.py` |
 | `stream_gap_receipt request=… model=… end=… gap_ms=… events=… kinds=… chunks=… bytes=… first_chunk_ms=… last_chunk_ms=… text_chunk_ms=… parse_first_ms=… parse_last_ms=… first_lag_ms=… max_lag_ms=… text_lag_ms=… stall_samples=… stall_max_ms=… stall_over50_ms=… output_tokens=… reasoning_tokens=… reasoning_summary_chars=… gap_ms_per_reasoning_token=…` | `agent_runtime/observability/stream_gap_receipt.py` (`STREAM_GAP_RECEIPT`), one line per streamed Codex request on its terminal event (just ahead of `API call #N`); byte stamps ride `install_transport_phase_trace` (the wrap goes on the first response after the receipt opens, any content type, and every hook reads the receipt off the httpx client -- h-send-window: all live receipts before it read `chunks=0`), parse stamps the fork seam in `run_codex_stream`'s `_on_event` | splits the first-event → first-text gap: no bytes in the window (`chunks=0`, late `text_chunk_ms`) is provider silence; counted `kinds` with ~0 lag is provider frames that are not reply text; large `max_lag_ms` or `stall_max_ms`/`stall_over50_ms` is this process (a GIL-starved reader or a slow parse). Window times are ms from the first parsed event; lag is a lower bound. `first_lag_ms` is the first event's own (a cold process pays the SDK's event-model build there). |
 | `send_window_receipt request=… model=… end=… conn=new/reused http=… body_bytes=… content_type=… pool_ms=… connect_ms=… tls_ms=… upload_ms=… request_sent_ms=… server_wait_ms=… response_headers_ms=… first_byte_ms=… first_event_ms=… first_event_lag_ms=… stall_samples=… stall_max_ms=… stall_over50_ms=… wait_on=local/network/server` | `agent_runtime/observability/send_window_receipt.py` (`SEND_WINDOW_RECEIPT`), one line per streamed Codex request on its first parsed event (ahead of its `stream_gap_receipt`); the httpx request hook opens it, httpcore's trace events, the byte wrap and the `_on_event` seam stamp it | splits request start → first event. Times are ms from the httpx request hook. `conn=reused` with `connect_ms=na tls_ms=na` is a pooled connection; `server_wait_ms` (body sent → response headers) is the network round trip plus the provider; `stall_*` is a sampler thread's wake-up lateness over the whole window -- a GIL-starved or stalled serve shows there, and also inflates the httpcore stamps taken on the sending thread, so read `connect_ms`/`upload_ms` against it. `first_event_lag_ms` is the SDK parse of the first event (a cold process pays its event-model build). `wait_on` names the largest share. |
-| turn-record `phases` block (schema v3) | `agent_runtime/chat_turn/engine/mission_chat_phases.py`; the key lands via `_safe_journal_metadata` (`mission_chat_turns.py::_safe_journal_metadata`) → `mission_chat_phase_vocabulary.py::safe_turn_phases` | `tool/mission_chat_latency_audit.dart` |
-| `[MissionChatTiming]` / `[MissionChatOutcome]` / `[MissionDropTiming]` | launcher — see the launcher section below | `tool/mission_chat_latency_audit.dart`; drop line read by eye |
+| `[MissionChatTiming]` / `[MissionChatOutcome]` / `[MissionDropTiming]` | launcher — see the launcher section below | read by eye |
 | `[MissionAgentCreate] lane=… gesture=… correlation=… …` and `[MissionOfficeWrite] <ws> retire lane: …` | launcher — see the launcher section below | the placement verb's two lanes, read by eye; the ADOPT line is also read by `mission_office_placement_instance_key_test.dart` |
-| `prompt_observability` rows + `trace_events` | `agent_runtime/prompt_observability/mission_chat.py`; stored rows are only read, their writer went with the old chat engine | `harness prompt-context show --context-id` (`prompt_context_commands.py::_cmd_prompt_context_show`) and the slimmed `chat.final` echo |
 
 ### The snapshot build family
 
@@ -237,47 +211,12 @@ on the serve's clock, worker or not. The worker's own build-time receipts
 (`snapshot_agents_readiness …`) come back in its reply and are written by the
 serve under the serve's `pid` (ruling R5), so the `pid` joins above are unchanged.
 
-`hermes harness observe snapshot-builds` (the census over these build receipts) went with
-the frame's patch rows (row RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL):
-nothing writes its lines any more. The log reading it shared lives on in
-`agent_runtime/observability/agent_log_files.py` for `turn-timing`.
-
 On a QA serve the observe verb takes `--qa-namespace-root <QA folder>/hermes-namespaces/stagec-…`
 (RT-OBSERVE-QA-LANE-NAMESPACE-REFUSED): `--namespace stagec-*` is refused from outside the launcher
 (only the signed-in account's namespace is reachable there), so the verb reads the lane's FOLDER
 instead, resolving no namespace: its `profiles/base/logs/agent.log` and its `agent-runtime` store,
 read only, QA namespaces only (`hermes_cli/harness_parts/observe_commands.py::qa_namespace_paths`).
 That is the QA recipe for a perf row whose read is an observe verb; never grep `agent.log` by hand.
-
-`hermes harness observe turn-timing --since 2h [--json] [--log PATH] [--launcher-log PATH]
-[--baseline PATH]` joins, read-only and per turn on the client message id, the turn record's
-`phases` (cut into consecutive segments: anchor -> write-ahead -> agent ready -> request sent ->
-headers -> first byte -> stream done -> projected, plus anchor -> request sent), the
-`chat_turn_accept_to_anchor` receipt and the Launcher's `[MissionChatTiming]` spans, and names
-every span over 1.5x (and 25 ms over) the committed baseline `tests/fixtures/turn_timing_baseline.json`
-(seeded from the 2026-10-06 operator turns); a count (`visibility_bundle_builds`,
-`builds_overlapped`, `prewarm_overlapped`) is regressed when it is over its baseline at all, and the
-two provider segments are named apart. The agent.log it reads is the LIVE serve's
-(`serve_instances/<pid>.json` `hermes_home`), never the CLI's sticky profile
-(`agent_runtime/observability/turn_timing_census.py`).
-
-`hermes harness observe turn-timing --check [--last N] [--from T] [--to T] [--json]` is the live
-regression check (h-live-check, decision 0014): it reads the newest N turns' receipts —
-`chat_turn_accept_to_anchor` from the serve home's `agent.log`, `send_prep_receipt` and the
-`send_window_receipt` / `stream_gap_receipt` that follow it from every profile's `agent.log` (a turn
-logs under its persona's profile), and the Launcher's `[MissionChatTiming]` line when the diag log
-exists (for its `send=` and end stamp only) — groups them cold / after-idle / warm, and prints one PASS / FAIL line per span with the
-observed range, the budget and its baseline from `agent_runtime/observability/turn_latency_budgets.json`; exit 1
-on any FAIL. Provider spans are reported, never failed (`agent_runtime/observability/turn_latency_check.py`).
-Launcher UI spans (`send_to_admit`, `ui_build_max`, `ui_build_sum`, `ui_apply_to_paint`) are out of
-its scope: the launcher's budget registry `EterniaLauncher/tool/perf_budgets/budgets.json` owns them (owner D2).
-Run it after any rebuild that touches the chat path.
-
-`context_build_receipt turn=<client message id> source=read|resident total_us=…` splits a turn's
-`context_built` span into exclusive microsecond laps (`registry`, `history_read`, `redone_filter`,
-`revision`, `relay_marker`, `model_config`, `builder`), logged under the persona's profile; a part the
-build never reached is absent, never zero (`agent_runtime/observability/context_build_receipt.py`). It is a log line
-only: the durable `profile_timing` keeps `context_native_history_ms` and the builder's own sub-stamps.
 
 **Terminal process presence (2026-10-19, `RT-EMIT-RUNNING-WORK-CHAT`).** Two EventLog events, not
 log lines: `running_work.process_started` / `running_work.process_ended` (`{process_session_id,
@@ -360,24 +299,6 @@ parser already reads, or it rides a log receipt, never a new key on the envelope
 The `agent_create_phases` LOG line still bills only `instance_ms` and its ten
 sub-spans, so a reader wanting the skills cost reads the ack, not the log.
 
-`persona_prewarm done` (no longer written; its worker went with the old chat engine) was the completion half of an
-otherwise unfalsifiable claim: "a start with no finish measures nothing".
-The clock starts AFTER the queue `get`, so an idle worker never reports a
-minute-long warm (`:298-302`); a warm that RAISED logs a WARNING carrying the
-same elapsed cost, because a census blind to the failures would under-count the
-queue's real service time (`:262-274`).
-
-`persona_chat_actor_prewarm` (2026-08-23) is the same discipline for the lane that constructs a
-real agent, at a finer grain because its claim is finer: the PASS line is emitted when the boot
-pass has QUEUED, and the worker owns one DONE line per item, because a pass line with only totals
-cannot answer "which chat took four seconds" and the module's whole claim is a race against the
-operator's first message. `outcome=` is a closed set — `warmed`, `already_resident`,
-`registry_off`, `skipped_turn_active`, `skipped_no_chat_root`, `skipped_persona_unresolved`,
-`skipped_profile_unready`, `skipped_construct_failed` — so a reader never has to tell "it did not
-run" from "it ran and found nothing to do". `already_resident` is a SUCCESS: a real turn (or an
-earlier warm) got there first and `acquire` handed the entry back. Ids and timings only, on the
-same rule as `persona_prewarm`: never a display name, never a resolved toolset.
-
 `harness serve boot timeline:` renders
 `BootTimeline.stamps()` as `key=value` pairs: `interpreter_ms` (psutil-derived,
 ABSENT when the platform will not report a creation time), the segments that
@@ -389,82 +310,6 @@ decompose it — `interpreter_boot_ms`, `main_import_ms`, `dispatch_ms`,
 `elapsed_ms` and `total_ms`. A phase recorded twice ACCUMULATES
 (`boot_timeline.py:140-151`) and is stamped as it COMPLETES, so a boot that
 wedges before `ready` still carries everything it finished.
-
-### The turn record's `phases` block (schema v3)
-
-`TURN_RECORD_SCHEMA_VERSION = 3` (`mission_chat_phase_vocabulary.py::TURN_RECORD_SCHEMA_VERSION`) is the version
-that carries `phases`. A v2 record is NOT migrated — bumping is how a reader
-tells "this turn predates phase spans" from "this turn was instrumented and
-never reached that phase", two facts a silent version would collapse. Marks, in
-the order a healthy turn passes them (`:76-89`): `request_received` (0 by
-definition — the anchor, and the only always-present key), `context_built`,
-`observability_built`, `emitter_created`, `write_ahead`, `agent_ready`,
-`provider_request_started`, `request_assembled`, `provider_first_byte`,
-`stream_done`, `native_committed`, `projected`. Plus the flag `agent_init_cold`
-and the counters `registry_probe_rounds` / `builds_overlapped` /
-`visibility_bundle_builds` / `prewarm_overlapped`, all five absent when the fact
-could not be established honestly — the thread-cumulative pair baselined at the
-handler anchor in `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_anchor.py` and
-delta-counted at the ready callback, the flag and the two overlap counts set
-after `stream_done`, the overlaps themselves counted by
-`agent_runtime/snapshot_build_ledger.py` and (chat-turn-prep Stage 6)
-`agent_runtime/chat_turn/warmup/chat_actor_construction_spans.py`. `prewarm_overlapped` answers what
-`builds_overlapped` leaves open: on 2026-09-07 a chat-open actor prewarm for the
-operator's own root ran 5,750 ms across the whole of one turn's pre-admit span
-and nothing on the record could say so. Both overlap counters read ABSENT for a
-process that has never led a build (or run a construction) and therefore cannot
-see that lane at all; `0` is a measurement, and it is the answer that acquits
-that lane for a turn.
-
-**The join rule: join `agent.log` on `phases.anchored_at`, never on
-`started_at`.** The record's `started_at` is stamped at the WRITE-AHEAD persist,
-not at the handler anchor — 0.9–3.2 s later on this PC — so a reader joining on
-it puts every log event that far early and makes the record look impossible (a
-`conversation turn:` line landing *before* `context_built`). Joined on
-`anchored_at`, every event lands within ~50 ms of its mark. That is the whole
-purpose of the block's one wall stamp, and it is a string precisely so nothing
-can subtract it from anything (rule 2 above). `tool/mission_chat_latency_audit.dart`
-and the launcher's `rt_*` clause already work off the marks; this rule is what a
-person joining the two by hand needs, and not having it written down cost the
-2026-09-07 read an hour of impossible timelines
-(`planned/chat-turn-prep-cost.md` §0).
-
-**Each element's own settle time (`settled_at`, RT-TURN-ELEMENT-TIMESTAMPS).** A segment
-stamps `settled_at` (microsecond `Z`, `now_iso_micro`) when it ends and a tool when it finishes, in
-`ChatProtocolV2Emitter`; the turn store keeps it absent-when-absent (`records._settled_at`). It is the
-wall time a history row shows for that element — a reloaded turn no longer stamps every row with the
-agent message's one time. Records written before 2026-10-26 carry none.
-
-**The handler's own `profile_timing` sub-spans (chat-turn-prep Stage 6).**
-`context_built` and `observability_built` are one number each, and ≥ 60 % of an
-uncontended turn's admission is skill-directory walking performed three ways
-underneath them. So the two builders time themselves and the handler folds the
-result in beside `session_db_open_ms`: `context_skill_preload_ms`,
-`context_hud_ms` and `context_signature_ms` from
-`agent_runtime/chat_turn/engine/mission_chat_turn_context.py`, and `observability_skill_rows_ms`,
-`observability_catalog_walk_ms`, `observability_shared_catalog_ms` plus the 0/1
-`observability_catalog_cached` from `agent_runtime/prompt_observability.py`. The
-three in each group are DISJOINT — the two walks are subtracted out of the block
-they run inside — so adding a group up returns its phase span rather than
-something larger than it. Beside them the handler folds
-`visibility_bundle_rebuild_component_<name>=1` for each chat-lane bundle key
-component that moved (CP-7): the same NAMES-never-values rule as
-`resident_signature_diff` above, and the same shape as the record's
-`resident_rebuild_component_<name>` family. `safe_turn_profile_timing` admits
-`*_ms`, `*_cached`, the 0/1 flags `resident_actor_reused` and `mcp_admission_reused`
-(D1.01: every admitted MCP server's resident scope was reused), `resident_rebuild_*` and
-`visibility_bundle_rebuild_*` and nothing else, so no free text can reach a
-durable record through this key — by construction, not by scrubbing.
-
-Persisted at `<store>/mission_chat_turns/<safe_session_key>.json`
-(`mission_chat_turns/storage.py::_session_file_path`) with `sort_keys=True` (`mission_chat_turns/storage.py::_write_session_file`), so the on-disk order is
-alphabetical and **nothing may depend on ordering** — the join contract is the
-key names and their meaning (`mission_chat_phase_vocabulary.py::_BLOCK_ORDER`). A "phase" more
-than 24 h after the anchor is rejected on READ as corrupt; the writer cannot
-produce one (`:208-213`). The emitter's own `ttft_ms` keeps its meaning: it is
-constructed only after replay checks, native history load, turn-context build
-and the prompt-observability row build, so its clock cannot see the profile
-bootstrap before it. `phases` is a SUPERSET, not a replacement (`:41-46`).
 
 ### The launcher's five lines
 
@@ -520,49 +365,13 @@ relative to `lib/features/mission_control/`.
   delete spawned the CLI still reports `0 cli` on the write-lane pill. The
   refusal and fallback arms print `retire REFUSED … lane=… reason=… code=…`.
 
-### prompt_observability rows and trace_events
+### Stored prompt rows
 
-Per-turn prompt provenance, not timing: what the model was actually shown. Built
-by `mission_chat_prompt_observability` (`agent_runtime/prompt_observability/mission_chat.py`), turn
-results attached at `:649`. No turn stores a row any more: the writer went with the old
-chat engine, and what follows describes the rows it left, which are still read. Layout: `<store>/prompt_observability/<context_id>.json`,
-`prompt_observability_catalogs/<hash>.json`, `prompt_observability_archive/`,
-`prompt_observability_index.json` (`agent_runtime/install_roots/roots.py::prompt_observability_dir` and its three siblings). Retention
-keeps the newest 2 rows per `(persona_instance_id, session_id)` lane and ARCHIVES
-the rest, never deletes (`PROMPT_OBSERVABILITY_RETAIN_PER_LANE`, `:1314-1316`);
-an absent catalog is honest absence, never a fake empty list (`:1346-1348`).
-The row's `workspace_id` / `workspace_name` are the workspace the turn RESOLVED:
-the lane's own pointer, else the active workspace
-(`agent_runtime/console/hud/ambient.py::lane_workspace_for_instance`, the same
-resolution the Runtime Situation scope line is named from, carried on the turn
-context as `lane_workspace`). The `--workspace-id` / `--workspace-name` a client
-passes on `mission-chat message` never decide it (2026-10-05): a client knows
-which workspace it was showing, not where the turn ran, and for a lane placed
-elsewhere the row used to name the wrong one. The flags were retired
-(`33069ca1fc`); the verb takes no workspace claim at all.
-Two consumers: the live `chat.final`
-echo carries a slimmed projection
-(`agent_runtime/prompt_observability/turn_results.py::slim_chat_final_observability`); evicted rows are
-fetched by `harness prompt-context show --context-id <id> [--json]`
-(`hermes_cli/harness_parts/parser/surfaces.py::add_prompt_context`, handler `hermes_cli/harness_parts/prompt_context_commands.py::_cmd_prompt_context_show`) — read-only, honest
-`not_found` on absence. `trace_events` are the turn's tool-call trace, passed at
-`_mission_chat_commit_turn` and read by `used_skills_context`
-(`agent_runtime/prompt_observability/skills_context.py:277`) to report which skills were actually
-loaded — `skill_view` entries only, redaction-safe.
-
-**The frame projection evicts the two heaviest fields, not the row.** The
-persisted row above is complete; what `snapshot_prompt_observability` ships in a
-stream frame is not. `final_model_input` becomes a typed accounting stub
-(`_evict_final_model_input`), and since w13/h4 (operator ruling 2026-09-05) each
-`prompt_layers[]` body does too: `content` LEAVES the frame and an accounting
-sibling `content_ref` (`{evicted, chars, sha256, fetch}`) takes its place
-(`_evict_prompt_layer_content`, `:905-940`, called `:1113`). The stub is a sibling key rather
-than a re-typed `content` because the launcher decodes `content` through a
-nullable STRING parser — a map parked under that name would decode to null and
-take the accounting with it. Measured on the agent-create narrow-profile golden:
-the frame went 56,627 → 36,990 bytes and `prompt_observability` 32,459 → 12,799
-(57.3% → 34.6% of the frame). Deliberately NOT a preview: a rendered prefix of a
-body is the truncate option the ruling declined.
+A chat of before the session owner may have rows of what the model was shown,
+`<store>/prompt_observability/<context_id>.json` and `prompt_observability_archive/`
+(`agent_runtime/prompt_observability/context_store.py`). Nothing writes one any more. They are read by
+`runtime.prompt_context.show` ([03](03-transport-and-wire.md)) and `harness prompt-context show --context-id <id>`
+(`hermes_cli/harness_parts/prompt_context_commands.py::_cmd_prompt_context_show`), with an honest `not_found`.
 
 ## Display redaction: values, never words
 
@@ -587,16 +396,6 @@ A timeline with no consumer is a file, not observability: the boot receipts were
 honest and release-visible for days while nothing read them, which is how the
 2026-08-21 convergence defect survived (`mission_boot_receipt_audit.dart`).
 
-* **`tool/mission_chat_latency_audit.dart`** (launcher repo; reads only, safe
-  while the launcher is open). Joins `[MissionChatTiming]` to the turn record's
-  `phases` **by `turn_id`**. Exit codes (`:53-62`, computed at `:384-389`): `0`
-  every parsed turn joined a record carrying phase data; `1` log or turn dir
-  missing/unreadable; `2` a timing line matched NO record — a broken join key;
-  `3` **zero-scan, no timing line parsed**; `4` lines parsed but none joined a
-  record carrying `phases`; `64` bad arguments. The unmeasured span — launcher
-  dispatch leaving the process to hermes `request_received` — is a BOUNDED
-  residual from two same-side durations, never printed as a measurement
-  (`:37-40`).
 * **`tool/mission_boot_receipt_audit.dart`**. One assertion: a boot whose
   receipt shows `spawn_to_ready` resolved while `authoritative` is still listed
   under `unresolved=` is a defect. Exit `0`/`1`/`2`/`3`/`64` (`:34-42`), where
@@ -650,7 +449,7 @@ re-copied a third time):
 |---|---|---|
 | `orphan_worktrees` | the git sweep across registered worktrees | defect on a reap |
 | `snapshot_null_id_rows` | id-less rows in the built frame; the BUILD outcome rides its own `snapshot_build` key so a crash is never counted as rows | defect / unknown |
-| `event_log` | live slice + rotation manifest (`event_log_health`) | defect off `index_health` |
+| `event_log` | live slice + rotation manifest | defect off `index_health` |
 | `model_authority` | shadowing/redundant pins (`describe_runtime_default_authority`) | notice only |
 | `persona_binding` | config-vs-store divergence (`binding_index`) | defect, with the remediation command |
 | `root_config_misplacement` | root-only keys set in a PROFILE, where nothing reads them | defect when inert, notice when duplicated |
@@ -770,11 +569,7 @@ one wave — the wire-safety invariant in its concrete form.
 ## The zero-scan lesson (MCF-53 class)
 
 A scanner that silently matches nothing reports a clean bill of health for a log
-it never read. Every consumer above encodes the lesson: the chat audit splits it
-in TWO on purpose — `3` "the launcher wrote nothing" versus `4` "the launcher
-wrote and hermes did not" — because folding them would make "the other repo has
-not landed yet" look identical to "the join is broken"
-(`mission_chat_latency_audit.dart`); the boot audit guards the marker AND
+it never read. Every consumer above encodes the lesson: the boot audit guards the marker AND
 the audited key separately, both watched failing before the tool is trusted
 (`mission_boot_receipt_audit.dart`); the demote census exits `1` on an
 empty scan, because `absent` is deliberately unlogged and a `0` there would be
@@ -843,8 +638,6 @@ drift.
   bounds; nothing lifts that without a line per build, per process.
 * **The new-chat first-send rejection is still open.** `[MissionChatOutcome]`
   landed to name the next occurrence; it has not yet caught one.
-* **C3 is instrumented but unread**: whether a drop followed by a first message
-  pays a cold MCP spawn is answerable from the `phases` counters today.
 
 ## Supersedes
 
@@ -876,7 +669,6 @@ is kept for the mechanism it motivated, never quoted as a current cost.
 * **~13% of one turn's "provider first_byte" span was hermes work** — turn
   `c59ab99e`, 2026-08-22 02:00Z: 1,762 ms of 13,532 ms
   (`Launcher_Brain/20 — Active Initiatives/chat-provider-timing-and-speed-2026-08-22.md`).
-  This is the measurement `request_assembled` was added to attribute (doc 05).
 * **The felt gateway-vs-Mission-Control gap was mostly the MODEL** — closed
   2026-08-23 (mission chats ride luna via instance overrides). Doc 08's luna row
   is the one home of those provider figures and the live TTFB expectation; it is

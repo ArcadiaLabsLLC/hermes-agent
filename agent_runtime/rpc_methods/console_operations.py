@@ -124,16 +124,14 @@ def permission_set(rid, params, context=None):
 @method("runtime.prompt_context.show", tier=TIER_CONSOLE)
 def prompt_context(rid, params, context=None):
     def read(p):
-        from agent_runtime.chats import reserve_chat_read_revision
-        from agent_runtime.prompt_observability import capture_answer, load_persisted_context_row
+        from agent_runtime.prompt_observability import load_persisted_context_row
 
-        revision = reserve_chat_read_revision()
         _console_text(p, "context_id", required=True)
         result = load_persisted_context_row(p["context_id"])
         if (result is None or result.get("context_id") != p["context_id"]
                 or not artifact_reader(p, context).admits(result.get("session_id"))):
-            result = None
-        return capture_answer(result, revision, context_id=p["context_id"])
+            return {"found": False, "context_id": p["context_id"]}
+        return result
     return _operation(rid, params, context, "runtime.prompt_context.show", read)
 
 

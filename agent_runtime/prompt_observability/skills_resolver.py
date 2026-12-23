@@ -14,7 +14,7 @@ from typing import Any, Iterable
 from agent_runtime.vocabulary import register_process_state
 from agent_runtime.upstream_doors import skills_walker
 from agent_runtime.vocabulary import safe_assignment_token
-from .context_budget import _profile_snapshot_skill_names
+from hermes_cli.profiles import get_profile_dir
 
 __layer__ = "stores"
 __all__ = [
@@ -23,6 +23,38 @@ __all__ = [
     "_installed_skill_catalog",
     "_skill_candidate_content_hash",
 ]
+
+
+def _profile_snapshot_skill_names(profile: str) -> list[str]:
+    """Skill names compiled into the profile's prompt (the skills snapshot).
+
+    Used when a persona declares no per-agent skill subset (e.g. a bare profile
+    identity) — the profile still compiles its skills snapshot into the prompt,
+    so reporting zero would contradict the loaded `.skills_prompt_snapshot.json`.
+    """
+    try:
+        profile_dir = get_profile_dir(profile)
+    except Exception:
+        return []
+    if profile_dir is None:
+        return []
+    path = profile_dir / ".skills_prompt_snapshot.json"
+    try:
+        import json
+
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return []
+    entries = data.get("skills") if isinstance(data, dict) else None
+    if not isinstance(entries, list):
+        return []
+    names: list[str] = []
+    for entry in entries:
+        if isinstance(entry, dict):
+            name = str(entry.get("skill_name") or entry.get("frontmatter_name") or "").strip()
+            if name:
+                names.append(name)
+    return names
 
 
 class _SkillObservabilityResolver:

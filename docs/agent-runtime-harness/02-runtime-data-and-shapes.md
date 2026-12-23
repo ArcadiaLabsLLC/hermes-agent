@@ -226,7 +226,7 @@ log is `tests/agent_runtime/test_serve_socket_child_e2e.py::test_a_service_boots
 One file per chat of before the session owner, `mission_chat_turns/<name>_<hash>.json`, holding that chat's
 `{client_message_id: record}` map; the hash is the first 12 digits of the chat id's sha256. Nothing writes
 them. Two things are read: when an agent was last used (`agent_runtime/store/chat_facts.py::last_turn_started_by_instance`)
-and a question left open at the end of such a chat (`agent_runtime/chats/sessions/waited_messages.py`).
+and a question left open at the end of such a chat (`agent_runtime/old_chats/waited_messages.py`).
 
 ---
 

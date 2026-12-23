@@ -8,8 +8,6 @@
 - ``turn_outcome``: What one persona turn left behind: tests run, commits made, files written.
 - ``turn_outcome_hook``: The tool-call hook that folds a turn's terminal commands, commits and file writes into the
   turn's outcome record.
-- ``turn_states``: The turn-state words, the turn facts and ``turn_state``, which reads a record's state off its
-  stored ended word or its chat's root lease, and a send's whole address.
 - ``turn_usage``: What one persona turn cost in provider tokens: the ``provider_usage`` block of a turn record.
 - ``turn_visibility``: Did this turn produce anything a human can SEE?
 - ``usage_ledger``: Per-call usage ledger for one persona turn — Mission Control's context budget.

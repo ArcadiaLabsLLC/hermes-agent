@@ -223,11 +223,13 @@ def _peer_turn_answer(result: dict[str, Any], session_id: str | None,
                       running_work: Callable[[], dict[str, Any]]) -> dict[str, Any]:
     from agent_runtime.agent_requests.ending import still_running
     from agent_runtime.chat_media import mint_reply_media
-    from agent_runtime.chat_turn import ChatErrorKind, stamp_retry_answer
+    from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.vocabulary import clip_display_text
 
     ok = result["state"] == "completed"
-    kind = {"unknown": str(ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN)}.get(result["state"], "agent_request_failed")
+    # A request that may have run needs a new id to be sent again; any other failure needs something changed first.
+    kind, retry = ((str(ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN), "new_send") if result["state"] == "unknown"
+                   else ("agent_request_failed", "fix_first"))
     payload = {"ok": ok, "capability_id": "mission.chat.message", "session_id": session_id,
                "reply": result.get("reply") or "", "state": result["state"],
                **({"clarify_request": asked} if (asked := result.get("clarify_request")) else {}),
@@ -235,10 +237,10 @@ def _peer_turn_answer(result: dict[str, Any], session_id: str | None,
                **({"media": pictures} if (pictures := mint_reply_media(result.get("reply"))) else {}),
                # A turn that answered may still have stopped at its limit of steps.
                **({"error": clip_display_text(why, 600)} if (why := result.get("error")) else {}),
-               **({} if ok else {"error_kind": kind, "stopped": result["state"] == "cancelled"})}
+               **({} if ok else {"error_kind": kind, "stopped": result["state"] == "cancelled",
+                                  "retry": retry, "retryable": False})}
     if jobs := still_running(result.get("started") or {}, {session_id, result.get("target_session_id")}, running_work):
         payload["background_jobs"] = [{**job, "command": clip_display_text(job["command"], 160)} for job in jobs]
-    stamp_retry_answer(payload)
     return payload
 
 

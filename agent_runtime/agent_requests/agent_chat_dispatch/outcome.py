@@ -118,8 +118,7 @@ _RELAY_REACH_REWRITE = (
 )
 
 #: The refusals whose guidance is lane-specific, by ``error_kind`` (rule 12).
-#: The relay kinds are ``agent_runtime.chat_turn.engine.relay_policy``'s (recorded in
-#: ``mission_chat_outcome.DELEGATED_ERROR_KIND_SOURCES``); named here, their one
+#: The relay kinds are ``agent_runtime.chat_turn.engine.relay_policy``'s; named here, their one
 #: reader, rather than minted as an Enum — they ride every chat payload as
 #: strings. Every other kind
 #: passes through verbatim.

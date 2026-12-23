@@ -132,7 +132,7 @@ def test_profile_prompt_observability_uses_profile_skills_and_chat_title(
         ),
         encoding="utf-8",
     )
-    monkeypatch.setattr(prompt_observability.context_budget, "get_profile_dir", lambda profile: profile_dir)
+    monkeypatch.setattr(prompt_observability.skills_resolver, "get_profile_dir", lambda profile: profile_dir)
     monkeypatch.setattr(prompt_observability.context_files, "get_profile_dir", lambda profile: profile_dir)
     db = _TranscriptDB()
     db.sessions.create(NewSession(session_id="persona_chat_alice", source="agent_runtime_persona_chat"))

@@ -15,7 +15,6 @@ from typing import Any, Iterable
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import to_jsonable
 from .agent_files import workspace_files
-from .context_budget import _persona_instance_id
 from .hoist import (
     _hoist_skills_catalogs,
 )
@@ -31,6 +30,12 @@ __all__ = [
     "prompt_observability_for_instance",
     "prompt_observability_section",
 ]
+
+
+def _persona_instance_id(instance: Any) -> str | None:
+    return safe_assignment_token(
+        getattr(instance, "id", None) or getattr(instance, "persona_instance_id", None)
+    )
 
 
 @contextmanager
