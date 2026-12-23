@@ -9,13 +9,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from persistence.conversation.messages import RowVisibility, TranscriptCursor, TranscriptRead, TranscriptView
+from persistence.conversation.messages import TranscriptCursor, TranscriptRead, TranscriptView
 from session_rules.turns import sanitize_context
 
 __layer__ = "lanes"
 __all__ = ["read_chat_page"]
 
-#: Rows a page has unless asked for fewer or more, and the most it may be asked for.
+#: Rows a page has unless asked for fewer or more (also how many it reads on by), and the most it may be asked for.
 PAGE_ROWS, MAX_PAGE_ROWS = 200, 500
 #: How far a page is read on to begin with the message its first turn answers: one turn may be longer.
 MAX_ROWS = 2000
@@ -35,17 +35,25 @@ def read_chat_page(params: dict[str, Any], *, session_id: str | None) -> dict[st
     limit, token = params.get("limit", PAGE_ROWS), params.get("cursor")
     if not session_id or type(limit) is not int or not 1 <= limit <= MAX_PAGE_ROWS:
         raise ValueError(f"chat_page reads one chat: its session_id, and 1 to {MAX_PAGE_ROWS} rows")
-    before, rows = TranscriptCursor.decode(token) if token is not None else None, []
     with open_persistence_reader(get_hermes_home()) as db:
         tip = db.lineage.resolve_resume_target(session_id)
-        while True:
+
+        def older(rows: int, before: TranscriptCursor | None) -> tuple[list[Any], TranscriptCursor | None]:
             page = db.messages.read_transcript_page(tip, TranscriptRead(
-                view=TranscriptView.DISPLAY, include_lineage=True, latest=True, limit=limit, before_cursor=before))
-            rows[:0], before = page.rows, page.next_cursor if page.has_more else None
-            # MUTATION: stop at the first page and test_a_chat_compressed_twice begins inside a turn.
-            if before is None or not page.rows or _opens_a_turn(rows[0]) or len(rows) >= MAX_ROWS:
-                break
-    return {"session_id": session_id, "messages": [_row(row) for row in rows],
+                view=TranscriptView.DISPLAY, include_lineage=True, latest=True, limit=rows, before_cursor=before))
+            return list(page.rows), page.next_cursor if page.has_more and page.rows else None
+
+        rows, before = older(limit, TranscriptCursor.decode(token) if token is not None else None)
+        # MUTATION: stop at the first page and test_a_chat_compressed_twice begins inside a turn.
+        while before is not None and not _opens_a_turn(rows[0]) and len(rows) < MAX_ROWS:
+            end = before
+            more, before = older(PAGE_ROWS, end)
+            opener = next((at for at in reversed(range(len(more))) if _opens_a_turn(more[at])), 0)
+            if opener:  # read again from there on, for the cursor of that row
+                more, before = older(len(more) - opener, end)
+            rows[:0] = more
+        live = set(db.messages.active_message_ids(tip))
+    return {"session_id": session_id, "messages": [_row(row, live=row.id in live) for row in rows],
             "next_cursor": before.encode() if before is not None else None}
 
 
@@ -54,12 +62,13 @@ def _opens_a_turn(row: Any) -> bool:
     return row.role == "user" and row.display_kind != "steer" and not marks.get("steering") and not marks.get("model_only")
 
 
-def _row(row: Any) -> dict[str, Any]:
+def _row(row: Any, *, live: bool) -> dict[str, Any]:
     shown = {"row_id": int(row.id), "role": row.role, "timestamp": row.timestamp}
     if row.platform_message_id:
         shown["message_id"] = row.platform_message_id
-    if row.visibility is not RowVisibility.ACTIVE:
-        shown["archived"] = True  # shown, never live: no undo, retry or rewind names it
+    if not live:
+        # MUTATION: leave it out and test_a_chat_compressed_twice's row is not the opened chat's.
+        shown["archived"] = True  # a summary took it in: shown, but no undo, retry or rewind names it
     shown |= {key: value for key in _FIELDS if (value := getattr(row, key)) is not None}
     if row.role in ("user", "assistant") and isinstance(row.content, str):
         # As upstream reads a conversation: no recalled memory that leaked into the words.

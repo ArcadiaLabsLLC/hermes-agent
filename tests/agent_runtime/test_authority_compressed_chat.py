@@ -112,9 +112,16 @@ def test_a_chat_compressed_twice_reads_whole_under_one_id(persona_turns, seat, m
     reads_whole(paged)
     # A page's row is the opened chat's, field for field, without the model's own copy of the words.
     whole = {row["row_id"]: row for row in opened["messages"]}
-    assert [(key, value, whole[row["row_id"]].get(key)) for row in paged if row["row_id"] in whole
-            for key, value in row.items() if whole[row["row_id"]].get(key) != value] == []
+    assert {row["row_id"] for row in paged} == {i for i, row in whole.items()
+                                                if not (row.get("display_metadata") or {}).get("model_only")}
+    for row in paged:
+        opened_row = whole[row["row_id"]]
+        assert {key: opened_row.get(key) for key in (*row, "archived")} == {"archived": None, **row}
     assert not any("api_content" in row for row in paged)
+    end = _ask(authority, PAGE, session_id=chat, limit=6)
+    assert end["messages"] == paged[-6:] and end["next_cursor"]
+    other = _ask(authority, "session.create", request_id=uuid.uuid4().hex, source="gui")["session_id"]
+    assert "lineage" in str(_ask(authority, PAGE, session_id=other, cursor=end["next_cursor"], refused=True))
     for verb, answer in (("session.resume", opened), (PAGE, {"messages": paged})):
         device = json.dumps(device_result(verb, answer)["messages"])
         assert "answer 5" in device and not any(mark in device for mark in MODEL_TEXT)
