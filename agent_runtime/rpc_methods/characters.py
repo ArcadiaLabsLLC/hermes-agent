@@ -344,7 +344,7 @@ def _generation(rid: Any, params: dict, context: Any, verb: str) -> dict:
 
         # MUTATION: answer ``defer_or_inline`` here and test_a_generation_never_runs_on_the_reader_loop reddens.
         return defer_or_refuse(rid, method_name, context if context is not None else RpcContext(), build,
-                               message="The runtime cannot take a character generation now.")
+                               message="The runtime cannot take a character generation now.", long_run=True)
     return defer_or_inline(rid, method_name, context, build)
 
 

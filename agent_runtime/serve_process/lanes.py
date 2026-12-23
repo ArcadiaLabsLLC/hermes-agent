@@ -8,6 +8,7 @@ and cancel scope), then REPLY (flush, account, the exit frame).
 
 from __future__ import annotations
 
+import itertools
 import logging
 import time
 from collections.abc import Iterator
@@ -78,6 +79,23 @@ class _RunState:
     def __init__(self, sink: Any) -> None:
         self.sink = sink
         self.code = 1
+
+
+_long_reply_numbers = itertools.count(1)
+
+
+class _LongReply:
+    """A deferred reply of minutes, as the in-flight table holds it beside the argv requests: the idle answer,
+    the drain and the ``busy`` count read ``is_long_run`` off both. No ``owner``: a client that hangs up
+    does not end its generation."""
+
+    __slots__ = ("is_long_run", "key", "owner", "rid")
+
+    def __init__(self, label: str) -> None:
+        self.is_long_run = True
+        self.key = f"rpc:{label}:{next(_long_reply_numbers)}"
+        self.owner = None
+        self.rid = None
 
 
 def _clear_worker_session() -> None:
@@ -283,6 +301,9 @@ class ArgvLanes:
         try:
             label = getattr(build, "method_name", "-")
             origin = getattr(build, "origin", "-")
+            # MUTATION: drop this arm and test_a_character_generation_holds_every_restart reddens.
+            if getattr(build, "long_run", False):
+                return self._spawn_long_reply(build, sink, label=label, origin=origin)
             if getattr(build, "lane", None) == READ_LANE:
                 # MUTATION: send reads to ``self.pool.submit`` and
                 # test_a_hung_shared_lane_never_starves_the_chat_list reddens.
@@ -295,3 +316,33 @@ class ArgvLanes:
             # frame no worker will ever write.
             return False
         return True
+
+    def _spawn_long_reply(self, build: Any, sink: Any, *, label: str, origin: str) -> bool:
+        """:meth:`_spawn_reply` for a long run: in the in-flight table from here until its answer is written.
+
+        Unlisted, a drain saw no work at all and the process was ended seconds later with the generation
+        still running, its images paid for and lost.
+        """
+
+        reply = _LongReply(label)
+        with self.inflight_lock:
+            if self.drain_state is not None:
+                return False
+            self.inflight[reply.key] = reply
+        try:
+            self.pool.submit(self._run_long_reply, reply, build, sink, label=label, origin=origin)
+        except RuntimeError:
+            with self.inflight_lock:
+                self.inflight.pop(reply.key, None)
+            return False
+        return True
+
+    def _run_long_reply(self, reply: _LongReply, build: Any, sink: Any) -> None:
+        try:
+            _emit_deferred_reply(build, sink)
+        finally:
+            # After the answer is written: a drain completes on an empty table, and the process ends with it.
+            with self.inflight_lock:
+                self.inflight.pop(reply.key, None)
+                if self.drain_state is not None:
+                    self.drain_state.note_completed()

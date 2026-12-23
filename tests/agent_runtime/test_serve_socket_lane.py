@@ -2028,6 +2028,56 @@ def test_a_live_character_generation_survives_a_drain_the_way_a_chat_turn_does()
     assert handle.code == 0
 
 
+def test_a_character_generation_holds_every_restart(monkeypatch):
+    """The generation Eternia asks for is a typed call, not an argv request: an idle restart is refused while it runs,
+    a forced one waits for it past its deadline, and its answer is written before the drain completes."""
+
+    from agent_runtime import characters
+
+    started = threading.Event()
+    release = threading.Event()
+    exits: list[int] = []
+
+    def _generate(verb, params):
+        started.set()
+        release.wait(WAIT)
+        return {"ok": True, "verb": verb}
+
+    monkeypatch.setattr(characters, "characters_operation_result", _generate)
+    with running_serve(
+        drain_socket_minimum_deadline_seconds=0.2,
+        drain_poll_interval_seconds=0.01,
+        hard_exit=exits.append,
+    ) as handle:
+        with client(handle, name="generation-holder") as (connection, _reply):
+            connection.send(
+                {"jsonrpc": "2.0", "id": "gen-1", "method": "runtime.characters.rows", "params": {"draft": "d1"}}
+            )
+            assert started.wait(WAIT)
+
+            connection.send({"op": "drain_if_idle", "id": "upkeep", "force": True})
+            refused = connection.read_frame()
+            while refused.get("id") != "upkeep":
+                refused = connection.read_frame()
+            assert refused["held_by"] == "long_run", refused
+
+            connection.send({"op": "drain", "force": True, "deadline_seconds": 0.2})
+            assert _read_until(connection, "draining")["pending"] == 1
+            held = _read_until(connection, "drain_timeout")
+            assert held["terminal"] is False and held["held_by_long_runs"] == 1
+            connection.send({"op": "ping"})
+            assert _read_until(connection, "busy")["long_runs"] == 1
+            assert exits == []
+
+            release.set()
+            answer = connection.read_frame()
+            while answer.get("id") != "gen-1":
+                assert answer.get("event") != "drain_complete", "the generation's answer was lost"
+                answer = connection.read_frame()
+            assert answer["result"] == {"ok": True, "verb": "rows"}
+            assert _read_until(connection, "drain_complete")["requests_completed"] == 1
+
+
 def test_a_read_that_is_not_a_long_run_does_not_hold_the_drain():
     """The hold is the three generate verbs, not "anything under `characters`".
 

@@ -314,7 +314,7 @@ RUNTIME_STOPPING = "runtime_stopping"
 
 def defer_or_refuse(
     rid: Any, method_name: str, context: RpcContext, build: Callable[[], dict], *,
-    message: str = "The runtime is unavailable.",
+    message: str = "The runtime is unavailable.", long_run: bool = False,
 ) -> dict:
     """Hand ``build`` to the worker lane and answer :data:`DEFERRED`, else refuse ``runtime_stopping``.
 
@@ -324,9 +324,14 @@ def defer_or_refuse(
     own sentence; the code (4090) and the reason are the door's. ``build`` runs inside
     :func:`deferred_reply`'s fault boundary, so a raise on the worker is a ``-32000`` frame on the same
     ``id``, never a client waiting for a reply nobody writes.
+
+    ``long_run`` marks work of minutes that a restart must wait for (a character generation): the
+    transport counts it in flight, so an idle restart is refused and a drain holds the process open.
     """
 
-    if context.spawn_reply is None or not context.spawn_reply(deferred_reply(rid, method_name, build)):
+    reply = deferred_reply(rid, method_name, build)
+    reply.long_run = long_run
+    if context.spawn_reply is None or not context.spawn_reply(reply):
         return err(rid, ERR_CONFLICT, message, {"reason": RUNTIME_STOPPING})
     return DEFERRED
 

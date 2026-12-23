@@ -108,7 +108,9 @@ Protocol (NDJSON, one frame per line):
                work, a late restart is a slow one.
 
                The long runs are the ``characters turnaround|rows|auto`` verbs
-               (``_LONG_RUN_COMMANDS``), and they are here on the same argument
+               (``_LONG_RUN_COMMANDS``) and the typed ``runtime.characters``
+               generations Eternia calls (``defer_or_refuse(long_run=True)``),
+               and they are here on the same argument
                a chat turn is: a launcher update or a Reap & Restart landing
                mid-generation used to end a ten-to-twenty-minute run without a
                word, and a ``turnaround`` has no partial result to resume from.

@@ -97,6 +97,8 @@ def quiet_request_frames(pending: Iterable[Any], *, pool_size: int) -> list[tupl
     depth = len(pending)
     reports: list[tuple[Any, dict[str, Any]]] = []
     for request in pending:
+        if request.rid is None:
+            continue  # A typed call's long run: its client waits for the one reply.
         waited = now - request.submitted_monotonic
         if waited < budget:
             continue
