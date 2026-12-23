@@ -2,10 +2,12 @@
 
 The door of the fork feature ``work-schedules``: the serve, its RPC methods (``runtime.schedule.*``), the plugin's
 ``schedule_manage`` tool and every other fork feature import only the names in ``__all__``; the modules here import
-one another, never this door. The schedule records, their clock and the SCHEDULER contract stay in ``work``. Its
-modules:
+one another, never this door. Its modules:
 
 - ``serve_scheduler.py``: ``ServeTickScheduler`` — the serve's scheduler and its ticker thread.
+- ``scheduler.py``: the SCHEDULER contract: triggers, actions and what an armed schedule is (dispatcher plan §2.3).
+- ``schedule_clock.py``: our own EVERY / CRON maths, the same on every platform (no upstream cron).
+- ``schedule_store.py``: armed schedules on disk, ``store/schedules/<key>.json``.
 - ``schedule_ops.py``: the ``arm | disarm | list | pause | resume`` verbs ``runtime.schedule.*`` and the tool share.
 - ``schedule_tool.py``: ``schedule_manage``, the opt-in ``schedule`` toolset's one tool.
 """

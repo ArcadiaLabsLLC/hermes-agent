@@ -333,7 +333,8 @@ def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_
 
     from agent_runtime.turn_requests import lent_runs
     from agent_runtime.running_work import KIND_SCHEDULED_TURN, build_running_work
-    from agent_runtime.work import PersonaPrompt, PersonaTurnExecutor, RowRef, Trigger
+    from agent_runtime.work import PersonaTurnExecutor, RowRef
+    from agent_runtime.work_schedules.scheduler import PersonaPrompt, Trigger
     from agent_runtime.work.boards.work_store.executor import (
         REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, GoalMode)
     from agent_runtime.work.boards.work_store.models import Brief

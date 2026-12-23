@@ -24,7 +24,9 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from agent_runtime.work import Reason, Trigger, WorkRefused, schedule_store
+from agent_runtime.work import Reason, WorkRefused
+from agent_runtime.work_schedules import schedule_store
+from agent_runtime.work_schedules.scheduler import Trigger
 from agent_runtime.work_schedules.serve_scheduler import ServeTickScheduler
 
 __layer__ = "lanes"

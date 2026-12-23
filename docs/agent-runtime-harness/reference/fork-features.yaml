@@ -501,7 +501,6 @@ features:
           - agent_runtime/agents/identity/profile_owners.py
           - agent_runtime/agents/identity/mission_chat_persona.py
           - agent_runtime/agents/identity/persona_instance_prune_rules.py
-          - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
           - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
           - agent_runtime/agents/identity/persona_instance_changes.py
           - agent_runtime/agents/identity/persona_lifecycle.py
@@ -999,6 +998,7 @@ features:
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
     calls:
       - runtime.local_llama.*
+      - runtime.local_models.*
     paths:
       - agent_runtime/local_llm/
 
@@ -1487,7 +1487,7 @@ features:
   - id: work
     name: Todo boards
     does: >-
-      Keeps the Work board: rows, claims, store, git writer, worktrees, tasks, schedule records, the default brain.
+      Keeps the Work board: rows, claims, store, git writer, worktrees, tasks, the default brain.
     layer: L2
     home: agent_runtime/work/
     door: agent_runtime/work/__init__.py
@@ -1500,7 +1500,7 @@ features:
       - id: work.boards
         name: Todo boards and batches
         does: >-
-          Work on the workspace todo boards: rows, claims, schedule records, board links, the board template.
+          Work on the workspace todo boards: rows, claims, board links, the board template.
         calls:
           - runtime.work.*
           - runtime.batch.*
@@ -1545,7 +1545,7 @@ features:
 
   - id: work-schedules
     name: Scheduled work
-    does: Fires scheduled board work on the serve's tick.
+    does: Keeps the armed schedules and fires them on the serve's tick.
     layer: L2
     home: agent_runtime/work_schedules/
     door: agent_runtime/work_schedules/__init__.py

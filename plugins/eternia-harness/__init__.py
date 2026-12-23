@@ -654,11 +654,16 @@ def mark_compaction(session_id="", **_hook):
         mark_compacted_rows(db, session_id)
 
 
-def forget_turn_facts(**kwargs):
-    """``on_session_delete``: a deleted chat's turn facts go with it."""
-    from agent_runtime.plugin_doors.harness import forget_turn_facts as _forget
+def forget_deleted_chats(session_id="", deleted_ids=None, reason="", **_hook):
+    """``on_session_delete``, however the chats were deleted: no agent names them any more and their turn facts go with
+    them. An archive fires the same event and changes nothing: the chat comes back."""
+    from agent_runtime.plugin_doors.harness import forget_turn_facts, let_go_of_chats
 
-    _forget(**kwargs)
+    if reason == "archive":
+        return
+    gone = deleted_ids if isinstance(deleted_ids, (list, tuple)) else [session_id]
+    let_go_of_chats(gone)
+    forget_turn_facts(gone)
 
 
 # Process-env defaults (kanban claim TTL, lazy installs) are NOT written here: plugin code
@@ -682,7 +687,7 @@ def _put_eternias_part_on_the_gateway() -> None:
     from agent_runtime.plugin_doors.harness import (
         compress_local_chats_on_a_lent_model, fall_back_as_the_install, hold_connections_to_their_account,
         keep_agents_on_the_installs_model, keep_what_a_removed_device_left_waiting, learn_eternias_model_picks,
-        lent_local_model, let_go_of_chat, mask_settled_inputs, reach_every_listed_helper, settle_lost_automation,
+        lent_local_model, mask_settled_inputs, reach_every_listed_helper, settle_lost_automation,
         shorten_the_gateways_start, tell_chat_moves)
 
     hold_connections_to_their_account()  # Eternia signed in as one account changes no chat of another's
@@ -693,7 +698,7 @@ def _put_eternias_part_on_the_gateway() -> None:
     fall_back_as_the_install()  # an agent whose profile names no fallback models has the person's
     keep_agents_on_the_installs_model()  # an agent on its install's model is not built again for every turn
     reach_every_listed_helper()  # a helper that outlives its agent's turn can still be steered and stopped
-    tell_chat_moves(let_go_of_chat)  # a chat renamed, archived or deleted here is told to every window
+    tell_chat_moves()  # a chat renamed, archived or deleted here is told to every window
     compress_local_chats_on_a_lent_model(lent_local_model)
     shorten_the_gateways_start()  # what one profile's start costs is paid again for each agent
 
@@ -751,7 +756,7 @@ def register(ctx) -> None:
     after_tool_call, hear_stream_delta, after_llm_call = _session_stream(ctx)
     ctx.register_hook("post_llm_call", after_llm_call)
     ctx.register_hook("post_tool_call", after_tool_call)
-    ctx.register_hook("on_session_delete", forget_turn_facts)
+    ctx.register_hook("on_session_delete", forget_deleted_chats)
     ctx.register_hook("post_compaction", mark_compaction)
     ctx.register_rpc("turn_facts", turn_facts_rpc)
     ctx.register_rpc("chat_page", chat_page_rpc)
