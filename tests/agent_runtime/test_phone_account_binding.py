@@ -14,7 +14,7 @@ from agent_runtime.peer_calls.pair_call.calls import LaneBinding, call_lane_auth
 from agent_runtime.peer_calls.pair_call.listener import grant_listener_authenticator
 from agent_runtime.peer_calls import grants
 from agent_runtime.peer_calls.reverse_lane import offer
-from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes, lane_authenticator
+from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes
 from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.serve_methods.serve_rpc.protocol import defer_or_inline
 
@@ -45,7 +45,7 @@ class Phone:
         return grants.grant_computer(self.root, computer_install_id="desktop", pairing_device_id="dev-phone",
                                      computer_machine_id=self.machine, phone_account_scope=self.signed_in)
 
-    def prove(self, credential, route="lane"):
+    def prove(self, credential, route="call"):
         nonce, lane = "1" * 64, "a" * 32
         frame = dict(hello_fields(), device_id=credential.computer_id)
         options = {"phone_account_scope": self.signed_in}
@@ -54,10 +54,8 @@ class Phone:
                                                               computer_id=credential.computer_id))
             return grant_listener_authenticator(self.root, **options)(frame, nonce, 8443)
         frame.update(proof=reverse_lane_proof(credential.token, nonce, lane_id=lane, device_id=credential.computer_id))
-        if route == "call":
-            binding = LaneBinding("call", lane, SimpleNamespace(install_id="desktop"))
-            return call_lane_authenticator(self.root, **options)(frame, nonce, binding)
-        return lane_authenticator(self.root, **options)(frame, nonce, lane)
+        binding = LaneBinding("call", lane, SimpleNamespace(install_id="desktop"))
+        return call_lane_authenticator(self.root, **options)(frame, nonce, binding)
 
     def connect(self):
         proof = self.prove(self.grant())
@@ -130,7 +128,7 @@ def test_reoffer_cannot_restore_a_revoked_grant(phone, monkeypatch):
     assert not grants.list_grants(phone.root)
 
 
-@pytest.mark.parametrize("route", ["lane", "call", "listener"])
+@pytest.mark.parametrize("route", ["call", "listener"])
 def test_each_transport_requires_a_bound_account(phone, route):
     credential = phone.grant()
     assert phone.prove(credential, route).ok

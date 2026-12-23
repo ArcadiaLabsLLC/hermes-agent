@@ -1298,6 +1298,7 @@ features:
     truth: backend
     extraction: RT-END-REALM-KIT-SPLITS-OUT-REALM-GIT-AND-REALM-MEMBERSHIP
     calls:
+      - runtime.realm.rights.get
       - runtime.realm.rights.set
     paths:
       - agent_runtime/realm_membership/
@@ -1536,8 +1537,6 @@ features:
       # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
       - {path: tools/course_tool.py, reason: upstream discovery path}
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
-    calls:
-      - runtime.course.*
     paths:
       - agent_runtime/course/
       - tools/course_tool.py
@@ -1608,9 +1607,7 @@ features:
     extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
     calls:
-      - runtime.operator.conversation.memory
       - runtime.operator.conversation.permissions
-      - runtime.operator.conversation.settings
       - runtime.operator.conversation.skills
       - runtime.operator.conversation.subagents.*
     paths:
@@ -1866,7 +1863,7 @@ features:
   - id: peer-calls
     name: Calls between your devices
     does: >-
-      Keeps the call between two devices' engines and the reverse lanes a computer drives a phone over, dials
+      Keeps the call between two devices' engines and a phone's grant of its agents to a computer, dials
       a paired install, and checks the credential each gateway hello carries.
     layer: L4
     home: agent_runtime/peer_calls/

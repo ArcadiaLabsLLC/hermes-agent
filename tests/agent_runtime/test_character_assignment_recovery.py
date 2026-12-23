@@ -14,7 +14,6 @@ import pytest
 from agent_runtime.install_roots import roots
 from agent_runtime.office import office_actor_path
 from agent_runtime.agents import CharacterAssignmentRefused, resolve_character_assignment
-from agent_runtime.agents import read_character_assignment
 from agent_runtime.agents.look.character_assignment_service import write_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.office import OfficeStore
@@ -47,8 +46,14 @@ def recovery_subject(isolate_agent_runtime_root):
     return persona, instances, workspace.id, actor, payload
 
 
+def _record(subject):
+    """The saved choice as the agent's (or its template's) own record carries it."""
+    stored = PersonaInstanceStore().get(subject["id"]) if subject["kind"] == "instance" else AgentStore().get(subject["id"])
+    return stored.character_assignment or {"revision": 0}
+
+
 def _choice(subject, mode, asset=None, *, operation="chosen"):
-    return {**subject, "expected_revision": read_character_assignment(subject)["revision"],
+    return {**subject, "expected_revision": _record(subject)["revision"],
         "operation_id": operation, "mode": mode, "asset_reference": asset}
 
 
@@ -73,8 +78,7 @@ def test_an_old_placement_is_no_choice_and_the_first_pick_saves_at_revision_one(
         '{"persona_instance_id": "%s", "pet_slug": "retired-pet"}' % subject["id"], encoding="utf-8")
     assert OfficeStore().get_actor(workspace, actor.actor_key).items[0].pet_slug == "office-pet"  # positive control
 
-    read = _rpc("runtime.character.assignment.get", subject)["result"]
-    assert (read["assignment"], read["revision"]) == (None, 0)
+    assert PersonaInstanceStore().get(subject["id"]).character_assignment is None
     saved = _rpc("runtime.character.assignment.set", {**subject, "expected_revision": 0,
         "operation_id": "first", "mode": "assigned", "asset_reference": "picked-pet"})["result"]
     assert saved["revision"] == 1

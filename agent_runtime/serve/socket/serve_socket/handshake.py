@@ -192,7 +192,7 @@ def _admit_hello(
             return False
         handoff = server._handoff
         if handoff is not None and handoff(server, connection, reader, message):
-            # The hook TOOK the socket (a reverse lane parked or attached): it never
+            # The hook TOOK the socket (a call opened or attached to): it never
             # joins this table and no read loop runs on it here.
             return False
         connection.authenticated = True

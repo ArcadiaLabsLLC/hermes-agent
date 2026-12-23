@@ -14,7 +14,6 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.work.background.promote`: boot.qa-tools, hermes-connection.route, hermes-connection.work, running-work.stop-restart, work-board.tasks
 - `runtime.work.cancel`: boot.qa-tools, hermes-connection.feeds, hermes-connection.route, hermes-connection.work, running-work.stop-restart, work-board.tasks
 - `runtime.work.running.list`: boot.qa-tools, hermes-connection.per-call-reads, hermes-connection.work, work-board.tasks
-- `runtime.work.running.peek`: boot.qa-tools, hermes-connection.route, hermes-connection.work, running-work.service, work-board.tasks
 - `runtime.work.running.scoped`: boot.qa-tools, hermes-connection, hermes-connection.per-call-reads, hermes-connection.route, hermes-connection.work, work-board.tasks
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
@@ -29,7 +28,7 @@ Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLD
 - Waits on: agent-requests, agents, chat-settings, chat-turn, chats, install-roots, long-tool-calls, providers, store, turn-context, turn-requests, turn-run, vocabulary.
 - Waited on by: chat-verbs, harness-cli, rpc-methods, serve, serve-process, work.
 - Uses (links): vocabulary (34), store (16), agent-requests (6), agents (5), turn-requests (5), chat-turn (3), chats (2), install-roots (2), chat-settings (1), long-tool-calls (1), providers (1), turn-context (1), turn-run (1).
-- Used by (links): rpc-methods (10), harness-cli (6), serve (4), work (2), chat-verbs (1), serve-process (1).
+- Used by (links): rpc-methods (9), harness-cli (6), serve (4), work (2), chat-verbs (1), serve-process (1).
 
 ### Upward edges it owns
 

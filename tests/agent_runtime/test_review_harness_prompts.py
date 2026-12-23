@@ -169,17 +169,20 @@ def test_a_shared_workspaces_skill_is_written_only_when_its_own_mode_is_auto(tea
     assert _write(_patch("review"))["success"] is True  # an agent that points at none has its own
 
 
-@pytest.mark.parametrize("case", ["delete", "approval", "link", "secret", "two of the name"])
+@pytest.mark.parametrize("case", ["delete", "review", "approval", "link", "secret", "two of the name"])
 def test_what_an_agent_never_does_to_a_shared_skill_set_to_auto(team_skill, skill_roots, tmp_path, case):
     from agent_runtime.skills import skill_pointer_scope, skill_pointers
+    from tools import skill_provenance
 
     folder, pointer, own = team_skill
     manifest, outside = folder / "SKILL.md", tmp_path / "outside.md"
     text = manifest.read_text(encoding="utf-8").replace("description: d", "description: d\nedit: auto")
     manifest.write_text(text, encoding="utf-8")
-    pointers, change = [pointer], _patch("review")
+    pointers, change, origin = [pointer], _patch("review"), "foreground"
     if case == "delete":
         change = {"action": "delete", "name": "review"}
+    elif case == "review":
+        origin = skill_provenance.BACKGROUND_REVIEW
     elif case == "approval":
         (skill_roots[0] / "config.yaml").write_text("skills: {write_approval: true}\n", encoding="utf-8")
     elif case == "link":
@@ -189,7 +192,14 @@ def test_what_an_agent_never_does_to_a_shared_skill_set_to_auto(team_skill, skil
         (folder / "notes.md").write_text('api_key = "sk-test-secret-value-123456"', encoding="utf-8")
     else:
         pointers.append("local/review")
-    with skill_pointer_scope(skill_pointers(pointers)):
-        answer = _write(change)
+    token = skill_provenance.set_current_write_origin(origin)
+    try:
+        with skill_pointer_scope(skill_pointers(pointers)):
+            answer = _write(change)
+    finally:
+        skill_provenance.reset_current_write_origin(token)
+    if case == "review":
+        # The guard speaks, not upstream's read-before-write one, which a review that read the skill passes.
+        assert isinstance(answer, str)
     assert isinstance(answer, str) or answer["success"] is False
     assert manifest.read_text(encoding="utf-8") == text and "a few seconds" in (own / "SKILL.md").read_text(encoding="utf-8")

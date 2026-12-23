@@ -40,6 +40,7 @@ __all__ = [
     "RelayOutcome",
     "lent_local_model",
     "lent_turn_token",
+    "realm_only_read_on_the_serve",
     "relay_argv",
 ]
 
@@ -251,6 +252,24 @@ def _asked(method: str, params: dict[str, Any], timeout_seconds: float) -> Itera
         yield frame or {}
     finally:
         connection.close()
+
+
+def realm_only_read_on_the_serve(realm_id: str) -> bool:
+    """Whether this root's live serve knows that this computer's account may only read the realm: Eternia tells the
+    serve alone. ``False`` in the serve itself, with none running, and when it does not answer: the add goes on."""
+
+    from agent_runtime.install_roots import roots
+    from agent_runtime.serve.socket.serve_socket.target import resolve_socket_target
+
+    try:
+        target = resolve_socket_target(roots.store_root())
+        if target is None or target.pid == _this_pid():
+            return False
+        with _asked("runtime.realm.rights.get", {"realm_id": realm_id}, 3.0) as frame:
+            return ((frame or {}).get("result") or {}).get("only_read") is True
+    except Exception:  # health: allow BLE001 -- no answer is not a missing right
+        logger.warning("no serve said whether this account may publish the realm; the agent is added", exc_info=True)
+        return False
 
 
 @contextmanager

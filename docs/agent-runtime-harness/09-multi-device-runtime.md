@@ -38,7 +38,7 @@ unqualified target is local forever.
 | tier | what it means | status |
 |---|---|---|
 | **1 — replication** | a realm pull that delivers a desk delivers a WORKING agent with the same durable instance id on every member | LANDED and proven live across two machines 2026-09-01 (01 § The instance-replication lane) |
-| **2 — cross-machine communication** | installs pair, devices and installs hold distinct credentials, agents and operators reach agents on another install, media crosses | LANDED; the live proofs are recorded in the launcher doc's ledger, the last of them the console chat proof of 2026-09-06 |
+| **2 — cross-machine communication** | installs pair, devices and installs hold distinct credentials, agents and operators reach agents on another install, media crosses | LANDED; the live proofs are recorded in the launcher doc's ledger |
 | **3 — cross-account** | pairing or messaging between different accounts | NOT DESIGNED; every mechanism below assumes same-account members, which is why admission is a single door rather than an authorization model |
 
 Deliberately outside every tier: the backend broker connector (the gateway
@@ -65,7 +65,7 @@ profile matrix and its stages are
 
 - **Install** — `<store_root>/gateway/install.json`, `{install_id,
   display_name, created_at}`, minted once per store root at boot by
-  `agent_runtime/devices/gateway_identity.py` and echoed as the `install` block on
+  `agent_runtime/install_roots/install_identity.py` and echoed as the `install` block on
   `ready` / `hello_ok` / `version`. It NAMES and never authorises (03 §2).
   `display_name` is a cache fact the install publishes about itself; the name
   an operator reads is the ACCOUNT's device name joined on `install_id`
@@ -111,7 +111,7 @@ msg="gwv1|<port>|<device_id>|<nonce>")`; a PEER proves the `pwv1` shape keyed
 on the shared secret verifier (03 §1.2). Each credential is refused on the
 other's field, on the other lane, and in the other ceremony's verb. The tier a
 device holds is fixed at pairing, always `console` (full control), and compared by
-`call_authorization.authorize_call` against the tier each method declares; a peer is answered from
+`authorize_call` (`agent_runtime/serve_methods/authorization/`) against the tier each method declares; a peer is answered from
 `PEER_METHOD_ALLOWLIST` before the read-tier arm runs, so it inherits nothing.
 
 `PEER_METHOD_ALLOWLIST` at HEAD is seven methods: `peer.ping`,
@@ -126,8 +126,8 @@ naming the refused verbs.
 
 `LOCAL_CONSOLE_METHODS` is the R-B wall in the other direction — verbs only
 the machine owner's own console may call, refused to a paired device of ANY
-tier: `runtime.workspace.use`, `runtime.realm.use`, and the three
-`runtime.gateway.peers.*` verbs (`list`, `roster`, `subscribe`). A cockpit
+tier; `runtime.workspace.use`, `runtime.realm.use` and the
+`runtime.gateway.peers.*` verbs are among them. A cockpit
 aimed at a remote install therefore cannot move that install's active scope
 and cannot read its peer directory as a device; it reads its OWN runtime's
 directory instead, which is what the launcher's namespaced roster does.
@@ -142,13 +142,11 @@ its own bot token; hermes never holds one. `harness gateway pair --kind channel 
 (repeatable) mints it; the row carries `bound_instances`, written by the ceremony and never by a hello.
 
 - **What it may call.** A channel holds `console` (a chat turn runs tools) and
-  `call_authorization.CHANNEL_METHOD_ALLOWLIST` narrows it to `runtime.channel.message`,
-  `runtime.chat.message`, `runtime.chat.steer` and `runtime.persona.instance.open_chat`; every other
-  verb, read verbs included, refuses `scope_denied`, and the arm runs before the read opening. The
-  stream `subscribe` op refuses `channel_credential`.
-- **Which agent.** `gateway_channel.channel_target_refusal` runs at dispatch: a chat verb whose
-  `persona_instance_id`, or the owner of whose `session_id`, is not bound refuses
-  `channel_instance_not_bound`; naming no instance refuses too.
+  `CHANNEL_METHOD_ALLOWLIST` (`serve_methods/authorization/method_tables.py`) narrows it to
+  `runtime.channel.message`; every other verb, read verbs included, refuses `scope_denied`, and the
+  arm runs before the read opening.
+- **Which agent.** `gateway_channel.channel_target_refusal` runs at dispatch: a named
+  `persona_instance_id` that is not bound refuses `channel_instance_not_bound`.
 - **When.** Only while `<base>/namespace-active.json` names this serve's namespace (the "Allow agent
   use outside the launcher" switch, D5): read after the proof at the hello (`hello_rejected` reason
   `external_access_off`, said only to a holder of the credential and not charged to the auth limiter)
@@ -156,17 +154,18 @@ its own bot token; hermes never holds one. `harness gateway pair --kind channel 
   `pair --kind channel` refuses `external_access_off` before minting.
 - **One verb for an inbound message.** `runtime.channel.message {channel_key, text, turn_request_id,
   sender?, persona_instance_id?, correlation_id?}` maps `(the proven device, channel_key)` to ONE
-  independent chat root of the bound instance (default: the first bound), minted by open-chat's
-  `new_session` door under `gateway_channel.channel_session_key` and replayed after, stamped
-  `channel_source: "channel:<device name>"` / `channel_key` in its meta and titled with both. The turn
-  is `runtime.chat.message`'s own accept; the reply rides the per-request frame lane. `attachments`
+  chat of the bound instance (default: the first bound), made once under
+  `gateway_channel.channel_session_key`, stamped `channel_source: "channel:<device name>"` /
+  `channel_key` in its meta and titled with both. The turn runs on the session owner; the same call
+  again with the same `turn_request_id` answers how it stands
+  (`messaging/upstream_gateway/channel_turns.py`). `attachments`
   refuses `channel_attachments_unsupported`.
 
 ### Pairing without a code: introduce, and the account's grant
 
 Product pairing is account pairing (owner 2026-11-23: "wait to be honest we should just have
 account pairing only"): a person's devices pair through their account, and a phone's engine answers a
-paired computer over the reverse lane only at the account level, as one of your own computers (03
+paired computer only at the account level, as one of your own computers (03
 §1.2a; hermes row `RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN`). The manual
 ceremonies (`harness gateway pair` for a device, `harness gateway peers pair | join` for an install)
 still exist for the operator's own CLI, messaging channels (`--kind channel`) and Eternia's QA lane;
@@ -248,26 +247,13 @@ selection stays unchanged. See [conversation ownership](../../agent_runtime/chat
 
 The phone host supplies `EmbeddedServe(phone_account_scope=...)` with a
 callable returning the verified signed-in chat account digest, or `None` after
-sign-out. [Reverse grants](../../agent_runtime/peer_calls/reverse_lane/grants.py)
+sign-out. [Reverse grants](../../agent_runtime/peer_calls/grants.py)
 record that digest at issuance. Reoffer preserves it. An old grant without a
 binding requires a fresh grant. Every computer request checks the live grant
 and host account, including on a connection that has already authenticated.
 Omitting `client_scope` inherits the binding. A different digest returns
 `device_account_mismatch`. Without a verified host account Hermes refuses
 issuance and access.
-
-### The operator's remote turn
-
-A launcher aimed at a remote install speaks to that runtime as a device at
-console tier and drives chat over the method lane only — `runtime.chat.message`,
-`runtime.chat.steer`, `runtime.persona.instance.open_chat` — because the argv
-lane is refused to every device connection (03 §1.1). The method carries the
-verb's WHOLE operator surface and the manifest advertises the carried keys in
-an additive `params` block (R-C8; 18 keys on `message`, 6 on `steer`), so an
-older runtime refuses a key it does not carry by name rather than losing it.
-The turn's frames ride the per-request lane; `ChatTurnPresence` publishes
-`persona_chat.turn_started` / `turn_ended` so a second console sees the row.
-Acceptance: the launcher's `chat_turn_method_lane_real_serve_test.dart`.
 
 ### The runtime outlives the launcher
 
@@ -282,8 +268,7 @@ a second `--service` starter that loses the owner lock exits 0 with
 greeting and the registry row. What a detached runtime cannot say on stdio it
 now says elsewhere: the `.ended.json` sidecar names every ending it can
 observe (RL-16), the `.stderr.log` keeps its tracebacks (RL-19), the `busy`
-frame separates standing subscriptions from work so an attached launcher
-reading `pending=2` on an idle runtime is not misled (RL-13), and the three
+frame counts `work` beside `pending` (RL-13), and the three
 argv exits are three frames so only a true parse failure is ever replayed
 (RL-24; 03 §1). Acceptance: `tests/agent_runtime/test_serve_service_mode.py`,
 `test_serve_socket_child_e2e.py`, `test_serve_request_silence.py`.
@@ -353,8 +338,8 @@ A server-less realm syncs through the player's ONE personal repo, a subtree per
 realm (backend `eternia-backend/docs/architecture/02-realms-nexus.md` §4c). The
 first credentialed sync verb with a `local:<realm id>` credential makes that
 repo the realm's `sync_manifest_ref` and the `origin` of the shared
-`realm_sync_root()/local` repo (`realm_sync/git.py::_adopt_credential_remote`,
-through `git_remote_adopt.adopt_remote`, branch `main`); the first publish into
+`realm_sync_root()/local` repo (`realm_sync/sync_repo.py::_adopt_credential_remote`,
+through `realm_git/git_remote_adopt.py::adopt_remote`, branch `main`); the first publish into
 an empty personal repo pushes `-u origin HEAD`. Two machines of one player
 share it by subtree: an unrelated history is merged only when the two touch no
 common path but `.gitattributes`; any other common path refuses
@@ -412,25 +397,23 @@ launcher doc carries the launcher and backend halves.
 |---|---|---|
 | Universal remote gateway, stages 0–8 (install identity, LAN bind + TLS, device pairing, peer ceremony, cross-install chat, media handles) | 2026-08-27/28, 24 commits, all ancestors of `main` | `archive/remote-gateway.md` → `EterniaLauncher/docs/archive/mission_control/universal-remote-gateway.md` |
 | Instance replication H1–H4 | `a0c171af47` | 01 § The instance-replication lane |
-| Instant workspace switching WS1/WS4 (`scope` fold entity, `runtime.workspace.use` / `runtime.realm.use`, R-B wall) | `cf9abaac4b`, `ffd540bf73` | `archive/instant-workspace-switching.md` |
+| Instant workspace switching WS1/WS4 (`runtime.workspace.use` / `runtime.realm.use`, R-B wall) | `cf9abaac4b`, `ffd540bf73` | `archive/instant-workspace-switching.md` |
 | Cross-install media P4 | `ed3c6a11aa` | `EterniaLauncher/…/planned/remote-parity-and-two-machine-proof.md` |
 | Same-account pairing S0a/S0b/S2 (`introduce`, peer directory, `peer.roster.list` / `peer.thread.read`, `peer.announce`, `runtime.gateway.peers.*`) | `e94e022fb6`, `b4a383a1e8`, `dcba382f0a` | `EterniaLauncher/…/archive/same-account-instant-pairing.md` §5 |
 | Dialable addresses D1/D1b/D4h/D5h/D6h/D7h/D8h (ordered dial, first candidate, store writes on Windows, `local_policy`, lock deadline) | through `74bb73a124` | `EterniaLauncher/…/archive/dialable-addresses.md` |
 | `reached_at` measured address (D12) | `355460290a` | `planned/d12-reached-at-measured-address.md` |
 | Reachable-switch L1 (dead owner yields, greeting never silent) | `abc13e283c` | `EterniaLauncher/…/archive/reachable-switch-lifecycle.md` |
-| Remote chat parity C1h/C1h-bis/C6h (`open_chat` method, turn presence, 18-key message + `params` block) | `997900010e`, `23df196e69`, `28e502e286` | `EterniaLauncher/docs/archive/mission_control/remote-chat-parity.md` |
 | Local runtime ownership L-h/L-h-b/L-h-c/L-h-d + Q-h (`--service`, busy split, `.ended.json`, `.stderr.log`, RL-23 supersede, RL-24 three exits) | `286a29db04`, `940396b992`, `f7b89826eb`, `a12b16f287`, `6c1dfaf444` | `EterniaLauncher/docs/archive/mission_control/local-runtime-ownership-and-retry-safety.md` §8 |
 
 Live proofs, both machines: replication L3 (2026-09-01), paired both ways
 after the Mac allowed Local Network (2026-09-04), the cockpit switched to the
-Mac with a live stream (2026-09-05), console chat to a Mac agent over the
-method lane with acks under a second (2026-09-06). Each is recorded with its
+Mac (2026-09-05). Each is recorded with its
 receipts in the owning plan's field run section.
 
 ## Open rows
 
 - **The Mac's device hello refused `unknown_device`** — the accumulation half
-  is closed by RL-23; the refusal a REAL dial met still needs the Mac's
+  is closed by RL-23; the refusal a REAL dial met still needs Eternia's
   `install_connection … reason=` read. Operator row.
 - **The A→B→A cycle across installs** — recorded gap, own row, not staged.
 - **`reached_at` promotion (D12's launcher half)** — gated on the operator's

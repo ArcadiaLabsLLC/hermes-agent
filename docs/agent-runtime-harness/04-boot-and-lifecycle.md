@@ -2,15 +2,14 @@
 
 What happens between `Process.start` and a runtime that can answer authoritatively, in the
 order the code runs it. Every stage is named by the receipt it emits, because a cold boot is
-the boot nobody is watching a console for — the instrument is the only witness. The serve
-process is not the slow part: typically ~1.5-3 s, with a tail to 4.3 s (Stage 6).
+the boot nobody is watching a console for — the instrument is the only witness.
 
 **Stage 0 is Launcher's:** app composition supplies the selected installation,
 profile home and runtime root to the shared core service. Never assume a fixed
 `profiles/base` home. The spawn/attach receipt records the effective selection;
 measuring another home measures another runtime. Launcher composition lives in
 `EterniaLauncher/lib/app/hermes/`, transport ownership in
-`EterniaLauncher/lib/core/services/hermes/`.
+`EterniaLauncher/packages/agents/eternia_hermes_adapter/`.
 
 ## Before Stage 1 — the profile namespace (`HERMES_NAMESPACE`)
 
@@ -37,7 +36,7 @@ before any hermes module imports:
   and is exported to every child; schema 1 keeps the base-sibling default (RT-NAMESPACE-ACTIVE-RECORD-DIR).
 - **Chats on the session owner.** Every chat runs there, whoever started Hermes. The first `gw` frame a paired device
   sends for a profile settles that profile's old chats, and the owner settles an old chat as it opens it; both make a
-  backup first. `hello_ok` says `session_owner_chats: true`, so an Eternia replaces a kept serve from before this.
+  backup first.
 - **Stamp.** The owner record, the `serve_instances` row, the `ready` frame, every service-log line and
   receipt line carry `namespace` (`""` for the base root).
 - **`hermes namespace probe | list | seed | reset | delete`** (`hermes_cli.namespace_cmd`,
@@ -74,8 +73,7 @@ before any hermes module imports:
 
 The Eternia Harness (bundled Hermes inside the Launcher) runs from a build, not a checkout. The
 build is `scripts/bundle_profile_package.py --profile bundled-desktop --target <target>`, driven by
-the Launcher's release stage step (`EterniaLauncher/scripts/ci/bundled_hermes/layout.py`) and by
-its QA bundle cache (`EterniaLauncher/tool/stagec_qa_mcp_server/lib/qa_harness_bundle.dart`). The
+the Launcher's release stage step (`EterniaLauncher/scripts/ci/bundled_hermes/layout.py`). The
 measured closure and its owner rulings of 2026-09-28 are in
 [`docs/downstream/bundled-desktop-closure-2026-09-28.md`](../downstream/bundled-desktop-closure-2026-09-28.md);
 this section is the build as it stands.
@@ -106,7 +104,7 @@ not, with its own `engine-pack.json`, `licenses.json` and `sbom.cdx.json`. Measu
 
 | pack | extras | distributions | files | size | why it exists, and the code path that imports it |
 |---|---|---|---:|---:|---|
-| `speech` | `speech-tts`, `stt-onnx` | flatbuffers, numpy, onnx-asr, onnxruntime, protobuf | 894 | 73.9 MiB | local TTS and STT (`runtime.speech.*`, [runtime-speech-methods](runtime-speech-methods.md)): `agent_runtime/speech/onnx_voice.py` and `agent_runtime/speech/stt_engines.py` import onnxruntime / onnx-asr; local embeddings and image tags (`runtime.embed.texts`, `runtime.vision.tag`, [runtime-local-inference-methods](runtime-local-inference-methods.md)) run on the same onnxruntime (`agent_runtime/local_inference/runners.py`) |
+| `speech` | `speech-tts`, `stt-onnx` | flatbuffers, numpy, onnx-asr, onnxruntime, protobuf | 894 | 73.9 MiB | local TTS and STT (`runtime.speech.*`, [runtime-speech-methods](runtime-speech-methods.md)): `agent_runtime/speech/onnx_voice.py` and `agent_runtime/speech/stt_engines.py` import onnxruntime / onnx-asr; local embeddings (`runtime.embed.texts`, [runtime-local-inference-methods](runtime-local-inference-methods.md)) run on the same onnxruntime (`agent_runtime/local_inference/runners.py`) |
 | `provider-bedrock` | `bedrock` | boto3, botocore, jmespath, s3transfer | 2,079 | 19.8 MiB | the AWS Bedrock provider: `agent/bedrock_adapter.py` imports boto3 (`_PROVIDER_PACKAGE_REQUIREMENTS["bedrock"]` in `agent_runtime/providers/runtime_environment.py`) |
 | `provider-vertex` | `vertex` | google-auth, pyasn1, pyasn1-modules | 270 | 1.9 MiB | the Google Vertex AI provider: `agent/vertex_adapter.py` imports google.auth (`_PROVIDER_PACKAGE_REQUIREMENTS["vertex"]`) |
 | `provider-azure-identity` | `azure-identity` | azure-core, azure-identity, msal, msal-extensions | 224 | 1.7 MiB | Entra ID auth for azure-foundry (`model.auth_mode: entra_id`): `agent/azure_identity_adapter.py` imports azure.identity; `runtime.provider.list` offers it on the azure-foundry row with `needed_when: {auth_mode: entra_id}` (`_PROVIDER_MODE_PACKAGE_REQUIREMENTS` in `agent_runtime/providers/runtime_environment.py`; re-measured 2026-10-16 after the closure resolved the shared `azure` namespace by its dotted import) |
@@ -124,10 +122,10 @@ answers `sdk_free: true` and never names a pack).
 (`EterniaLauncher/scripts/deploy/publish_engine_packs.py`) uploads the archives behind the
 backend's gated download route. The Launcher downloads a pack through its Download Center, unpacks
 it into its own engine-packs folder and writes a `.ready` marker carrying the archive's SHA-256
-(`EterniaLauncher/lib/core/services/hermes/hermes_bundled_engine_packs.dart`): the speech pack the
+(`EterniaLauncher/packages/eternia_local_models/lib/src/engine_packs/hermes_engine_packs.dart`): the speech pack the
 first time speech is enabled, a provider pack when the user signs in to a provider whose row in
 `runtime.provider.list` `dependencies` says `pack_available`
-(`EterniaLauncher/lib/core/services/hermes/hermes_provider_packs.dart`). A runtime started after the
+(`EterniaLauncher/lib/capabilities/local_models/hermes_provider_pack_binding.dart`). A runtime started after the
 unpack finds every ready pack through `HERMES_ENGINE_PACKS`, which the core's
 `site-packages/hermes-engine-packs.pth` adds to the import path; a runtime already up takes one with
 `runtime.provider.pack.activate` ([runtime-provider-methods](runtime-provider-methods.md),
@@ -149,28 +147,11 @@ told; `engines` is null, with `answered: false`, when the process does not say; 
 
 **The build phases, measured.** Every phase prints `phase <name>: <s>s` into the build log, flushed
 as it ends, and the build closes with `phase total` (`phase` in `scripts/bundle_profile_package.py`),
-so the QA bundle log says where its time went. The closure step plans the core and every pack in
+so the build log says where its time went. The closure step plans the core and every pack in
 ONE child interpreter over one walk of the profile (`distribution_plans` →
 `scripts/bundle_profile_closure.py` `plan_jobs`: `WalkFacts` once, then one `GraphFacts` per set of
 site directories, each file parsed once per process), and re-plans the written core and packs from
-their OWN metadata in one more child (`verify_jobs`). Measured 2026-10-16, win32-x64, both runs on
-the same box with other lanes' work on it (CPU 60-100%), so the absolute seconds are load-inflated
-and the ratio is the claim:
-
-| phase | before (22 closure children) | after (2 children) |
-|---|---:|---:|
-| `pool` (uv install of the pins) | 40.4 s | 18.2 s (uv cache warm) |
-| `plan` (core; before: `plan core`) | 243.1 s | 81.0 s — one child for the core and all five packs, 47.2 s |
-| `copy core` | 53.9 s | 54.6 s |
-| `plan pack <p>` ×5 | 252–291 s each | folded into `plan` |
-| `copy pack <p>` ×5 | 1–18 s each | 1–18 s each |
-| `verify plan` (one child, six site sets) | — | 46.0 s |
-| `verify core` (incl. the serve import probe) | 315.7 s | 55.3 s |
-| `verify pack <p>` ×5 | 207–303 s each | 0.1–0.9 s each |
-| `total` | **3,384 s** | **297 s** |
-
-Both builds' outputs are identical file for file except the commit stamps (proof in `68e1b687bae`,
-the commit that landed the one-walk planner).
+their OWN metadata in one more child (`verify_jobs`).
 
 The planning child reports progress (its step and its parse count) every 5 s; it is stopped when
 that report stands still for `PLAN_STALL_SECONDS` (300 s) or runs past `PLAN_TIMEOUT_SECONDS`
@@ -181,14 +162,13 @@ loaded machine is not a verdict on the inputs.
 
 ## Stage 1 — interpreter and import tax (`interpreter_ms` and its segments)
 
-`_cmd_serve` starts a `BootTimeline` as its first instruction (`serve.py`).
+`_cmd_serve` starts a `BootTimeline` as its first instruction (`hermes_cli/harness_parts/serve_commands.py`).
 Everything before that instant is `interpreter_ms`: process creation → the command's own first
 statement, resolved through psutil and **simply absent when the platform will not give a
-creation time** (`agent_runtime/serve/registry/boot_timeline.py:108-118`). That one number used to be the
-whole story, and on the 2026-08-17 cold boot it was 20,421 ms. It is now split by
+creation time** (`agent_runtime/serve/registry/boot_timeline.py:108-118`). It is split by
 module-global anchors written by the four places that can see the boundaries
 (`hermes_cli/fork_install/boot_clock.py:47-61`), merged on by `_annotate_import_tax`
-(`serve.py`):
+(`agent_runtime/serve_process/boot.py`):
 
 `interpreter_boot_ms` (process creation → `main.py`'s first statement: interpreter + `site` +
 package import) · `main_import_ms` (`main.py`'s 71 module-scope import statements, 166 imported
@@ -267,55 +247,25 @@ modules, about 0.1–0.15 s, and the start-time setup is most of it. Pinned by
 ## Stages 2-3 — `booting`, then head pointer
 
 The `booting` frame is emitted before ANY heavy boot work, carrying `boot: timeline.stamps()`
-(`serve.py`). A supervising launcher can tell a live cold boot from a wedged child by
+(`agent_runtime/serve_process/session.py`). A supervising launcher can tell a live cold boot from a wedged child by
 this frame alone — which is what keeps a short watchdog from killing a cold boot mid-flight and
-respawning into another cold boot forever (2026-07-26 kill-loop incident).
+respawning into another cold boot forever.
 
 Then one cheap marked phase:
 
 - `head_publish_ms` — `publish_chat_head_home()`, the ONE writer of the shared chat-head pointer
-  (`serve.py`). Without it a later plain CLI turn degrades to its own profile database
+  (called from `agent_runtime/serve_process/serve_homes.py`). Without it a later plain CLI turn degrades to its own profile database
   and mints transcripts where the cockpit never looks.
 
 A serve writes its own place into no other home's `config.yaml`. `agent_runtime.store_root` and
 `agent_runtime.head_home` are read there when an operator wrote them; one that names a home that is
 gone is skipped, said once in the log, and the start keeps to its own place.
 
-### Running a chat-binding maintenance verb OUTSIDE the launcher's serve — set `HERMES_HEAD_HOME`
-
-The serve child is spawned with `HERMES_HEAD_HOME` (Stage 0 above). An operator's own shell
-usually is not, and that changes what the chat-binding verbs are allowed to conclude — so the
-skip below is the fence working, not the runtime broken.
-
-Anything that could call a live chat binding STALE fails closed unless **this process** named
-the head home, by `HERMES_HEAD_HOME` or a relay context
-(`persona_assignments._session_presence_probe`). The recorded head pointer for the shared runtime root is enough to
-read or mint a transcript and deliberately not enough to clear a binding: without the rule, a
-verb run under a profile home probes THAT profile's populated database and reads every operator
-chat as absent — which is not hypothetical, it is the 2026-07-25 incident, where a reconcile
-under the `alice` profile home cleared 10 live bindings on a false
-`session_missing_from_session_db` verdict.
-
-What an operator sees, and the way through:
-
-- `harness persona-instance chat-bindings` prints `chat bindings: NOT ANSWERED
-  (head_home_not_authoritative)` and **exits 1** — the question was not answered, which is not
-  the same as "nothing is stale" (`runtime_commands.py:118-128`).
-- `harness persona-instance reconcile` runs its other phases and reports
-  `session_binding_skipped: "head_home_not_authoritative"` with zero repairs
-  (see `_Run.report` in `persona_instance_identity.py`).
-- Re-run with `HERMES_HEAD_HOME=<the head home>` set — the same value the launcher spawns the
-  serve with, i.e. the **base profile home** (`<root>/profiles/base`), not the state root.
-
-The two nearby preconditions fail closed the same way and for the same reason: a database that
-does not resolve is `session_db_unavailable`, and one that enumerates zero sessions is
-`session_db_empty` — because "the home moved" must never present as "every chat was deleted".
-
 ## Stage 4 — service foundations (`service_foundations_ms`)
 
 Four things, all BEFORE `ready`, because `ready` is the frame that carries them — a client that
 must ask a second question to learn what code it connected to has a window in which it does not
-know (`serve.py`):
+know (`agent_runtime/serve_process/session.py`):
 
 1. **Which code** — `build_stamp().frame_payload()`. A durable service that silently pins last
    week's code is the shape of the dispatch dead-flag-proxy incident. The block is
@@ -342,17 +292,13 @@ know (`serve.py`):
    rather than a second copy that can drift, and `code_tree_reason` says why a null is null
    (`not_git:<source>` for a Docker image or an unresolvable checkout; a `git_*` token for a
    probe that failed). The launcher's RL-20 build-behind restart compares `code_tree`, not
-   `commit`: on 2026-09-07 at 16:25:09Z a **docs-only** hermes landing moved the commit, drained
-   a healthy runtime, and the replacement lost the socket lock for the rest of the session. The
+   `commit`. The
    restart asks `drain_if_idle`; a refusal names its hold in `held_by`
    (`agent_runtime/serve/lifecycle/serve_idle.py::IdleDrainHold`), and a cron job running in this
    process (`cron.scheduler.get_running_job_ids()`, the set upstream's gateway drain reads) holds
-   it as `cron_job`; a send-queue entry a scheduler fire or a platform message queued holds it as
-   `scheduled_turn` / `messaging_turn` (`serve_idle._QUEUED_TURN_HOLDS`, one row per origin). All
-   of it is `agent_runtime/build_identity/build_identity.py`, and the two implementations — this one and the
-   launcher's Dart — are held to one answer by a byte-equal fixture hashed on both sides:
-   `tests/fixtures/build_identity/code_tree_parity_tree.txt` and
-   `EterniaLauncher/test/fixtures/build_identity/code_tree_parity_tree.txt`. The keys are pinned
+   it as `cron_job`. All
+   of it is `agent_runtime/build_identity/build_identity.py`, pinned by `tests/agent_runtime/test_build_identity.py` against
+   `tests/fixtures/build_identity/code_tree_parity_tree.txt`. The keys are pinned
    by `tests/agent_runtime/test_build_stamp.py::test_the_frame_block_is_the_keys_the_ready_frame_and_the_register_row_carry`
    and, on the row itself, by
    `tests/agent_runtime/test_serve_registry.py::test_the_row_carries_the_code_tree_and_the_rule_that_made_it`.
@@ -419,29 +365,16 @@ it starts ([05](05-chat-turn-lane.md)).
 ## Stage 6 — `ready`
 
 The ready frame carries `boot_id`, `build`, `auth`, `install`, `instance`, `socket`, `gateway`,
-the RPC manifest, the ops manifest, and `boot_timeline` (`serve.py`). The blocks are
+the RPC manifest, the ops manifest, and `boot_timeline` (`ServeSession._announce_ready`). The blocks are
 **always present, never conditional on success**: a missing block would read as "old runtime",
 while a block whose fields say `error:…` reads as what it is.
 
-**Present is not the same as informative**, and R-L1 is the ruling that cost a session to learn.
-The `gateway` block was always there and always carried an outcome — but three different failures
-all produced `disabled`, the word for "the operator never asked for a listener", and the one
-reader that mattered had just asked. A block states its own outcome AND distinguishes its own
+**Present is not the same as informative.** A block states its own outcome AND distinguishes its own
 causes, or absence has merely moved inside the block.
 
-The boot line then lands on `agent.log`:
-
-```
-harness serve boot timeline: interpreter_ms=1426 interpreter_boot_ms=114 main_import_ms=328
-dispatch_ms=983 bytecode_sweep_ms=0 harness_parser_ms=514
-head_publish_ms=0 store_root_ms=0 service_foundations_ms=125
-orphaned_turn_sweep_ms=31 elapsed_ms=204 total_ms=1630
-```
-
-(Live serve, 2026-08-22 15:46:27.) `elapsed_ms` excludes the interpreter; `total_ms` counts
-from process creation. **The 2026-08-21/22 population through this boot is 27 boots, `total_ms`
-1,042 to 4,335** — typical ~1.5-3 s, with five boots over 3,000 and a tail at 4,335
-(08-21 21:59:47).
+The boot line then lands on `agent.log` as `harness serve boot timeline: …`
+([07](07-observability.md)). `elapsed_ms` excludes the interpreter; `total_ms` counts
+from process creation.
 
 ## Stage 11 — agent-create phases
 
@@ -449,14 +382,14 @@ from process creation. **The 2026-08-21/22 population through this boot is 27 bo
 `agent_create_phases persona=%s instance_ms=%d phases=%s pid=%d`.
 
 `PHASE_ORDER` (`:92-105`) is the authority and the order is a healthy mint's:
-`bindable_ms`, `chat_root_ms`, `instance_write_ms`, `event_append_ms`, `spawned_by_write_ms`
-(the create's wire-row projection spans went with the frame's patch rows). A key absent from the
+`bindable_ms`, `chat_root_ms`, `instance_write_ms`, `event_append_ms`, `spawned_by_write_ms`.
+A key absent from the
 tuple is a bug at the call site and `record` refuses it loudly rather than printing a span
 nothing documents; only what was recorded is rendered, never a default.
 
 ## Shutdown
 
-Two exits, different frames on purpose (`serve.py`).
+Two exits, different frames on purpose (`agent_runtime/serve_process/serve_ending.py`).
 
 **Ordinary.** The reader loop ends on a `shutdown` op or EOF, `pool.shutdown(wait=True)` joins,
 `liveness_stop.set()` stops the pump, the socket lane closes, the registry entry is removed,
@@ -505,7 +438,7 @@ TIMEOUT the pool is joined with `wait=False` and the process leaves via `os._exi
 `concurrent.futures` registers an atexit hook that JOINS every worker thread, so an interpreter
 carrying a stuck worker hangs on the way out. Deadline `DEFAULT_DRAIN_DEADLINE_SECONDS = 30.0`.
 
-`shutdown` is stdio-only (`OPS_STDIO_ONLY`, `serve.py`).
+`shutdown` is stdio-only (`OPS_STDIO_ONLY`, `agent_runtime/serve_process/constants.py`).
 
 **Every ending names itself** (RL-16, 2026-09-05). Whichever of the paths above the runtime
 takes, it writes `serve_instances/<pid>.ended.json` on the way out — see
@@ -519,7 +452,7 @@ written, and why there:
 | stdin EOF on a NON-service serve | `stdin_eof` | the same path; unreachable under `--service`, where EOF parks |
 | Ctrl-C / Ctrl-Break, or a `KeyboardInterrupt` | `ctrl_c` | the console handler, else `serve_loop`'s `except KeyboardInterrupt` |
 | the console window closed | `ctrl_close` | the console handler (`CTRL_CLOSE_EVENT`) |
-| logoff or machine shutdown | `logoff` | the console handler (`CTRL_LOGOFF`/`CTRL_SHUTDOWN`), and `SIGHUP` on POSIX |
+| logoff or machine shutdown | `logoff` | the console handler (`CTRL_LOGOFF_EVENT`/`CTRL_SHUTDOWN_EVENT`), and `SIGHUP` on POSIX |
 | `SIGTERM` | `sigterm` | the boot handler, or the `--service` park's own handler while it holds the disposition |
 | the `--parent-pid` owner exited | `parent_exited` | the parent watch, BEFORE it starts the drain (the latch is first-wins, so the drain's `drained` does not overwrite it) |
 | an uncaught exception | `uncaught:<Type>` | `serve_loop`'s `except Exception`, which records, writes the TRACEBACK into the service stderr log (RL-19) and re-raises |
@@ -561,7 +494,7 @@ everywhere (`messaging_enabled` false). Pinned by `tests/agent_runtime/messaging
    saying `error:…` rather than being absent.
 5. **`_boot_clock` imports stdlib only** — anything else is measured by what it delays.
 6. **Turns serialize per chat ROOT, not per process** (run-serialization S5, 2026-10-16).
-    `operator_turn_policy.OperatorTurn.scopes` holds `profile_runner.workdir.root_run_lock` for the whole
+    `turn_run/operator_turn_scopes.py::scopes` holds `profile_runner.workdir.root_run_lock` for the whole
     run; another root runs alongside, including while one waits on an operator approval.
     That is sound because a turn writes no process state: the profile home, auth home and
     runtime root are bound in ContextVars (`persona_profile_context`,
@@ -571,32 +504,12 @@ everywhere (`messaging_enabled` false). Pinned by `tests/agent_runtime/messaging
     The one process write left is POSIX `HOME` (a profile's `home/`, where one exists), passed
     through `profile_runner.workdir._ProcessHomeGate`: runs wanting the same `HOME` — on a host,
     every run, since no profile has a `home/` and nothing is written — hold it together, and only
-    a run wanting another value waits its turn (until 2026-11-12 one lock held every POSIX run
-    for its whole body, so one agent's slow model call froze every other agent's next turn);
+    a run wanting another value waits its turn;
     `WORKDIR_LOCK` is now only the operator workspace writers' lock that a run passes
     through at entry.
 7. **A Windows `python.exe` under a base `Python311\` in the process tree is HEALTHY** — the venv
-    trampoline's target, not a re-exec; `gateway.py::_filter_venv_launcher_stubs` (`:588`) already
+    trampoline's target, not a re-exec; `gateway.py::_filter_venv_launcher_stubs` already
     collapses the duplicate PID.
-
-## Supersedes
-
-- [`archive/2026-08-22-pre-consolidation/MISSION_BOOT_WINDOW_PLAN_2026-08-17.md`](archive/2026-08-22-pre-consolidation/MISSION_BOOT_WINDOW_PLAN_2026-08-17.md)
-  — the 47.5 s decomposition. Its naming is `BW = boot window, H = hermes, L = launcher` in
-  one sequence: **BW-0, BW-H1, BW-H2, BW-H3, BW-L4, BW-L5, BW-L6, BW-L7** — eight stages, not
-  `BW-1..N`/`L0..L6`. **All eight shipped**, verified against code 2026-08-22. The four
-  hermes-side ones are carried above: BW-0 is Stage 1, BW-H1 is gone, BW-H2 and BW-H3 are
-  the two segment fixes in Stage 1. BW-L4..L7 are launcher-side.
-- [`.../harness-serve-design.md`](archive/2026-08-22-pre-consolidation/harness-serve-design.md)
-  — the serve's original design record. Constants carried forward: `DEFAULT_POOL_SIZE = 4`.
-- [`.../serve-runtime-truth.md`](archive/2026-08-22-pre-consolidation/serve-runtime-truth.md)
-  — its live diagnostic tell is Invariant 7.
-- [`.../env-determinism-audit.md`](archive/2026-08-22-pre-consolidation/env-determinism-audit.md)
-  — §4's serve-cwd concurrency invariant carried forward as Invariant 6.
-
-There is no `## Unverified carry-forward` section: every claim above cites a `path:line`, a named
-function, or a quoted live receipt. Archived claims that could not be re-verified in today's code
-were dropped rather than carried.
 
 ## Console suggestion lifecycle
 

@@ -78,8 +78,6 @@ def test_the_whole_pipeline_runs_through_the_typed_calls(draft, tmp_path):
     composed = rpc("compose", draft=draft)["result"]
     assert composed["stage"] == "composed" and composed["slug"] == "arrow-knight"
     assert rpc("reopen", draft=draft)["result"]["stage"] == "rows"
-    added = rpc("add_state", draft=draft, state="jumping:3")["result"]
-    assert added["state"]["name"] == "jumping" and added["rows"]
 
 
 def test_auto_answers_its_summary_with_every_receipt(draft):
@@ -127,10 +125,10 @@ def test_a_generation_never_runs_on_the_reader_loop(verb):
     assert frame["error"]["data"]["reason"] == "runtime_stopping"
 
 
-def test_all_ten_are_console_tier_on_the_manifest():
+def test_they_are_all_console_tier_on_the_manifest():
     from agent_runtime.serve_methods import manifest, method_tier
 
     names = {f"runtime.characters.{verb}" for verb in ("base", "turnaround", "reroll_direction",
-             "approve_direction", "rows", "reroll_row", "compose", "auto", "reopen", "add_state")}
+             "approve_direction", "rows", "reroll_row", "compose", "auto", "reopen")}
     assert names <= set(manifest()["methods"])
     assert {method_tier(name) for name in names} == {"console"}

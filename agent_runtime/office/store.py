@@ -27,7 +27,7 @@ Hard invariants this store upholds:
   defense-in-depth.
 - **A content-equal upsert is a no-op** (keyed by ``actor_key``; a payload
   equal to the live row outside the stamped fields writes no file, bumps no
-  revision and emits nothing — ``office_store/noop.py``), so no idempotency
+  revision and emits nothing — ``office/noop.py``), so no idempotency
   ledger is needed. (This line used to say identical
   re-writes "converge on the same file"; they did not — the revision and
   ``updated_at`` moved on every write, measured in

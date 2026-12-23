@@ -151,6 +151,7 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # What this computer's account may publish, as its own Eternia read it: a device or a peer that could say it
         # would grant itself the right.
         "runtime.realm.rights.set",
+        "runtime.realm.rights.get",
         "runtime.gateway.peers.subscribe",
         "runtime.gateway.peers.list",
         "runtime.gateway.peers.roster",
@@ -161,7 +162,6 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.workspace.slot.unbind",
         "runtime.workspace.slot.env.set",
         "runtime.workspace.slots.report",
-        "runtime.workspace.chat.fold",
         # Phase B (row H11): Clone and a recipe command step SPAWN on this machine.
         "runtime.workspace.slot.clone",
         "runtime.workspace.recipe.run_step",
@@ -182,7 +182,6 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.workspace.delete",
         # This machine's own LAN listen address and port: the desktop operator's network, never a
         # paired device's (the peer-directory verbs above are refused for the same reason).
-        "runtime.gateway.listen.get",
         "runtime.gateway.listen.set",
         "runtime.gateway.listen.subscribe",
         # "Allow access" (RT-ACCOUNT-ONLY-A-COMPUTER-WITH-ALLOW-ACCESS-OFF-…): whether your devices may use
@@ -205,17 +204,13 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.gateway.id",
         "runtime.gateway.introduce",
         "runtime.gateway.peers.join",
-        "runtime.gateway.peers.revoke",
         # Writes this machine's pet library from the network: the desktop operator's move, never a paired device's.
         "runtime.pets.install",
         # A desktop repair that rewrites this machine's installed skill copies, and the operator's own
         # agent map (Eternia marks both localOnly).
         "runtime.harness.skills.sync",
         "runtime.flow.apply",
-        # The reverse lane (MC-PHONE-DRIVEN-THE-PHONE-DIALS-OUT-…): only this install's owner
-        # starts, stops or reads its dials, which carry its own credential on the computer.
-        "runtime.gateway.reverse.dial",
-        "runtime.gateway.reverse.hangup",
+        # The offers, accepts and grants between a phone and a computer: only this install's owner reads them.
         "runtime.gateway.reverse.lanes",
         # The grant (MC-PHONE-DRIVEN-A-PHONE-LETS-…): the phone's owner grants and revokes, the
         # computer's Eternia accepts and declines. ``offer``, ``withdraw`` (the phone's switch off,

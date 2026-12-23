@@ -19,7 +19,9 @@ or this install's own unscoped operator. A workspace the reader may not read ans
 * :attr:`Answers.CALLER`: the calling device's or peer's own record, answered as that authenticated caller.
 
 A console-tier call that changes a server realm's workspace, realm or agent declares what it changes with
-:func:`changes`, and a paired caller's is answered only where its account may publish that realm now.
+:func:`changes`, and a paired caller's is answered only where its account may publish that realm now. One that only
+tells of a workspace, a realm or an agent declares it with :func:`reads`, and is answered by the same rule as a
+read-tier method; the boards ask :func:`workspace_reader`.
 
 ``test_read_accounts.py`` fails for a read-tier method with no declaration, and for a WORKSPACE method a paired
 device's account would not reach (its published params must list ``client_scope``).
@@ -46,7 +48,9 @@ __all__ = [
     "changes",
     "list_notice_readable",
     "readable_placements",
+    "reads",
     "refusal",
+    "workspace_reader",
 ]
 
 
@@ -68,8 +72,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "peer.roster.list": (_P, "PEER_METHOD_ALLOWLIST: the roster this install shares with that proven peer"),
     "runtime.admission.status": (_I, "this machine's model-load pools and reservations"),
     "runtime.build.status": (_I, "this install's build"),
-    "runtime.character.assignment.get": (_W, "fenced for kind instance (the agent's workspace); a persona's "
-                                             "assignment is its install-wide template's"),
     "runtime.character.portrait": (_W, "fenced: an agent's portrait, by the agent's workspace"),
     "runtime.characters.cells": (_I, "the install's character library"),
     "runtime.characters.list": (_I, "the install's character library"),
@@ -92,7 +94,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.gateway.call.calls": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.gateway.devices.list": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.gateway.id": (_L, "LOCAL_CONSOLE_METHODS"),
-    "runtime.gateway.listen.get": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.gateway.listen.subscribe": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.gateway.peers.list": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.gateway.peers.subscribe": (_L, "LOCAL_CONSOLE_METHODS"),
@@ -110,7 +111,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.messaging.status.unsubscribe": (_I, "this install's messaging gateways"),
     "runtime.office.get": (_W, "fenced: the workspace's office"),
     "runtime.office.subscribe": (_W, "fenced: the workspace's office, at subscribe"),
-    "runtime.office.unsubscribe": (_I, "drops this connection's own watch; answers no fact"),
     "runtime.persona.chat.get": (_C, "chat_history.read_persona_chat(client_scope): the chat's owner rule"),
     "runtime.persona.get": (_W, "the install's template; its placements fenced to the readable workspaces"),
     "runtime.persona.instance.detail": (_W, "fenced: the agent's workspace (a persona id answers its template)"),
@@ -134,7 +134,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.realm.list": (_W, "fenced: the readable realms"),
     "runtime.realm.skills.list": (_W, "fenced: the realm, by the rule's realm answer"),
     "runtime.skills.catalog": (_C, "ArtifactReader.admits: a catalog hash an account's own chat carried"),
-    "runtime.skills.installed.get": (_I, "the install's skill catalog"),
     "runtime.skills.installed.list": (_I, "the install's skill catalog"),
     "runtime.speech.call_settings": (_I, "the install's speech settings"),
     "runtime.speech.status": (_I, "the install's speech engines"),
@@ -194,22 +193,22 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
 
             if context is None or is_machine_owner(context.caller) or not isinstance(params, dict) or not when(params):
                 return handler(rid, params, context)
-            named = [(key.rpartition(".")[2], *found) for key in keys for found in _server_realms(key, params)]
+            named = [(_last(key), *found) for key in keys for found in _server_realms(key, params)]
             if not named:
                 return handler(rid, params, context)
 
             def answer() -> dict:
-                from agent_runtime.workspace_access import AccessCheck, AccessReader, Intent
+                from agent_runtime.workspace_access import Access, AccessCheck, Intent
 
-                # The dispatcher's checked account: a strict verb is handed no ``client_scope`` param.
-                asker = context.principal
-                reader = AccessReader(None, False) if asker is None else AccessReader(
-                    asker.client_scope, False, asker.own)
+                reader = _asker(context)
                 # MUTATION: ask WRITE always and test_known_rights' pull-only phone cannot take the realm's changes.
                 check = AccessCheck(reader, intent=Intent.READ if pulls and reader.own else Intent.WRITE)
                 # MUTATION: skip this loop and test_paired_account_writes' stranger changes another account's realm.
                 for key, value, realm in named:
-                    frame = refusal(rid, check.realm(realm), key, value)
+                    # Whose a realm with no record was cannot be told: this namespace's own account goes on with it.
+                    # MUTATION: answer ALLOWED to all and test_a_realm_with_no_record's stranger does too.
+                    told = check.realm(realm) if realm else Access.ALLOWED if reader.own else Access.DENIED
+                    frame = refusal(rid, told, key, value)
                     if frame is not None:
                         return frame
                 return handler(rid, params, replace(context, spawn_reply=None))
@@ -223,12 +222,70 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
     return declare
 
 
-def _server_realms(key: str, params: dict) -> list[tuple[Any, Any]]:
-    """``(the id sent, its realm)`` for each server realm holding what ``params[key]`` names. An id is looked up as
-    sent and as the handlers clean it, so no spelling of it passes unasked; one that names nothing is the handler's."""
+def reads(*keys: str):
+    """Declare, under ``@method`` of a console-tier call that tells of what its params name and changes nothing, those
+    params (as :func:`changes` names them). A paired caller's is answered where its account may read each now; else as a
+    missing thing is."""
 
-    from agent_runtime.store import RealmStore, WorkspaceStore
-    from agent_runtime.vocabulary import NotFound, safe_id
+    def declare(handler):
+        @functools.wraps(handler)
+        def fenced(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+            from agent_runtime.serve_methods import defer_read, is_machine_owner
+
+            if context is None or is_machine_owner(context.caller) or not isinstance(params, dict):
+                return handler(rid, params, context)
+
+            def answer() -> dict:
+                from agent_runtime.workspace_access import AccessCheck
+
+                check = AccessCheck(_asker(context))
+                for key in keys:
+                    ask = {"realm_id": check.realm, "workspace_id": check.workspace}.get(_last(key), check.instance)
+                    value, ids = _ids(key, params)
+                    # MUTATION: skip this loop and test_a_console_read_tells_a_stranger_nothing reads the team's level.
+                    for thing in _stored(_last(key), ids):
+                        if (frame := refusal(rid, ask(thing), _last(key), value)) is not None:
+                            return frame
+                return handler(rid, params, replace(context, spawn_reply=None))
+
+            return defer_read(rid, "account_fence.reads", context, answer)
+
+        fenced.reads = keys
+        return fenced
+
+    return declare
+
+
+def workspace_reader(context: RpcContext | None) -> Callable[[str | None], bool | None] | None:
+    """Whether a paired caller's account may read what is placed in a workspace now (``None``: it could not be checked),
+    each asked once; ``None`` for this computer's own console, which reads all of it."""
+
+    from agent_runtime.serve_methods import is_machine_owner
+    from agent_runtime.workspace_access import Access, AccessCheck
+
+    if context is None or is_machine_owner(context.caller):
+        return None
+    check, told = AccessCheck(_asker(context)), {Access.ALLOWED: True, Access.UNKNOWN: None}
+    return functools.cache(lambda workspace_id: told.get(check.placed(workspace_id), False))
+
+
+def _asker(context: RpcContext):
+    """The dispatcher's checked account: a strict verb is handed no ``client_scope`` param."""
+
+    from agent_runtime.workspace_access import AccessReader
+
+    asker = context.principal
+    return AccessReader(None, False) if asker is None else AccessReader(asker.client_scope, False, asker.own)
+
+
+def _last(key: str) -> str:
+    return key.rpartition(".")[2]
+
+
+def _ids(key: str, params: dict) -> tuple[Any, set[str]]:
+    """What ``params[key]`` names, as sent and as the handlers clean it, so no spelling of it passes unasked."""
+
+    from agent_runtime.vocabulary import safe_id
 
     value: Any = params
     for part in key.split("."):
@@ -237,21 +294,38 @@ def _server_realms(key: str, params: dict) -> list[tuple[Any, Any]]:
         from agent_runtime.workspace_admin import default_realm_id
 
         value = default_realm_id()  # where a workspace created with no realm lands
-    ids = {str(value or "").strip(), safe_id(value)} - {"", None}
+    return value, {str(value or "").strip(), safe_id(value)} - {"", None}
 
-    def stored(store, item: str):
+
+def _stored(kind: str, ids: set[str]) -> list[Any]:
+    """The realms, workspaces or agents of *ids*; one that names nothing is the handler's to answer."""
+
+    from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.vocabulary import NotFound
+
+    if kind not in ("realm_id", "workspace_id"):
+        return _seats(kind, ids)
+    store, found = (RealmStore if kind == "realm_id" else WorkspaceStore)(), []
+    for item in ids:
         try:
-            return store.get(item)
+            found.append(store.get(item))
         except (NotFound, FileNotFoundError):
-            return None
+            continue
+    return found
 
+
+def _server_realms(key: str, params: dict) -> list[tuple[Any, Any]]:
+    """``(the id sent, its realm)`` for each server realm holding what ``params[key]`` names; the realm is None for a
+    workspace whose realm has no record."""
+
+    value, ids = _ids(key, params)
     if key == "realm_id":
-        realms = [stored(RealmStore(), item) for item in ids]
+        realms = _stored(key, ids)
     else:
         spaces = ids if key.endswith("workspace_id") else {seat.workspace_id for seat in _seats(key, ids)} - {"", None}
-        homes = [stored(WorkspaceStore(), item) for item in spaces]
-        realms = [stored(RealmStore(), home.realm_id) for home in homes if home is not None and home.realm_id]
-    return [(value, realm) for realm in realms if realm is not None and realm.server_id]
+        homes = {home.realm_id for home in _stored("workspace_id", spaces) if home.realm_id}
+        realms = [next(iter(_stored("realm_id", {realm_id})), None) for realm_id in homes]
+    return [(value, realm) for realm in realms if realm is None or realm.server_id]
 
 
 def _seats(key: str, ids: set[str]) -> list[Any]:

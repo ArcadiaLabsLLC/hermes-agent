@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.agents.character_choice import CharacterAssignmentChange, CharacterAssignmentReason, CharacterAssignmentRefused, validate_character_record
+from agent_runtime.agents.character_choice import CharacterAssignmentChange, CharacterAssignmentReason, CharacterAssignmentRefused
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.agent_store import AgentStore
@@ -28,13 +28,6 @@ def _character_subject(params: dict[str, Any]):
         if record is None or persona_id != record.id:
             raise CharacterAssignmentRefused(CharacterAssignmentReason.INVALID, "The persona record is unavailable.")
     return record
-
-
-def read_character_assignment(params: dict[str, Any]) -> dict[str, Any]:
-    record = _character_subject(params)
-    assignment = validate_character_record(record.character_assignment, persona=params["kind"] == "persona")
-    return {"kind": params["kind"], "id": record.id, "persona_id": params["persona_id"], "assignment": assignment,
-            "revision": assignment["revision"] if assignment else 0}
 
 
 def write_character_assignment(params: dict[str, Any], *, restore_previous: bool = False, portrait: dict[str, Any] | None = None) -> dict[str, Any]:
