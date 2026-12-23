@@ -30,7 +30,7 @@ from .authority_members import AuthorityExecution, AuthorityMemberRPC
 from .room_state import PLACEMENT, RoomState
 from .room_commands import RoomCommands
 from .room_owner import room_client_scope
-from agent_runtime.vocabulary import WorkspaceSubscriptions
+from agent_runtime.vocabulary import ACCOUNT_WATCH, WorkspaceSubscriptions
 
 __layer__ = "lanes"
 
@@ -327,7 +327,7 @@ class DiscussionService:
                     run = self.runs.get(run_id)
                 except DiscussionError:
                     continue
-                if not feed.watching(run["workspace_id"]):
+                if not (feed.watching(run["workspace_id"]) or feed.watching(ACCOUNT_WATCH)):
                     continue
                 change = self._change(run)
                 try:
@@ -344,7 +344,9 @@ class DiscussionService:
                     self._announced.pop(run_id, None)
                 else:
                     self._announced[run_id] = mark
-            feed.publish(run["workspace_id"], change, {"client_scope": room_client_scope(run)})
+            facts = {"client_scope": room_client_scope(run), "workspace_id": run["workspace_id"]}
+            for watched in (run["workspace_id"], ACCOUNT_WATCH):
+                feed.publish(watched, change, facts)
 
     def announce_definitions(self):
         """Each serve follows the committed feed in order. A replay never appends."""
@@ -383,9 +385,10 @@ class DiscussionService:
         return {"workspace_id": run["workspace_id"], "run_id": run["run_id"], "revision": run["revision"],
                 "phase": run["phase"], "latest_seq": latest}
 
-    def changes(self, workspace_id: str, *, client_scope: str | None = None,
+    def changes(self, workspace_id: str | None, *, client_scope: str | None = None,
                 include_owned: bool = True) -> list[dict[str, Any]]:
-        """Every live run a subscriber of ``workspace_id`` would hear about, as the notification names it."""
+        """Every live run a subscriber of ``workspace_id`` (``None``: of all) would hear about, as the notification
+        names it."""
         return [self._change(run) for run in self._active_runs(workspace_id, client_scope, include_owned)]
 
     def view(self, workspace_id: str, run_id: str, *, since_seq: int = 0, limit: int = 100,
@@ -401,7 +404,7 @@ class DiscussionService:
                 for run in self._active_runs(workspace_id, client_scope, include_owned)]
 
     def _active_runs(self, workspace_id, client_scope, include_owned):
-        return [run for run in self.runs.owned() if run["workspace_id"] == workspace_id
+        return [run for run in self.runs.owned() if workspace_id in (None, run["workspace_id"])
                 and include_owned
                 and (client_scope is None or room_client_scope(run) == client_scope)]
 

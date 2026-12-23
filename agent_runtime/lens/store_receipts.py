@@ -74,6 +74,14 @@ class ReceiptRows:
             fold_receipts(self, from_ms(int(rows[0][_RECEIPT_COLUMNS.index("started_ms")])))
         return False
 
+    def forging_receipts(self) -> list[dict[str, Any]]:
+        """Every receipt whose turn's end is not written yet."""
+
+        self.principal.require_operator()
+        with self._db() as conn:
+            rows = conn.execute(f"{_RECEIPT_READ} WHERE r.outcome = ?", (ReceiptOutcome.FORGING.value,)).fetchall()
+        return [_receipt_json(row) for row in rows]
+
     def finish_receipt(self, episode_id: str, *, outcome: str, finished_ms: int, session_id: str | None = None,
                        artifact_handles: list[dict[str, Any]] = (), files: list[dict[str, Any]] = ()) -> dict[str, Any]:
         """Settle a ``forging`` receipt with what the turn left."""

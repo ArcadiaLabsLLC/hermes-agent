@@ -14,7 +14,10 @@ from typing import Any, Callable, Mapping
 
 __layer__ = "models"
 
-__all__ = ["Accepts", "WorkspaceSubscriptions"]
+__all__ = ["Accepts", "ACCOUNT_WATCH", "WorkspaceSubscriptions"]
+
+#: The key of a subscription to every workspace its account reads: a publisher that serves one tells it here too.
+ACCOUNT_WATCH = ""
 
 #: A subscription's own test of one change's facts (e.g. a run's account scope); ``None`` takes all.
 Accepts = Callable[[Mapping[str, Any]], bool]

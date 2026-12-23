@@ -57,6 +57,7 @@ class _Link:
                                          device_kind=DEVICE_KIND_DEVICE, transport="gateway"),
                                AuthorityClient(authority.held["runner"], authority.loop))
         self.authority, self.transport, self._owner = authority, _Transport(), None
+        self.transport.client_identity = self.gate.label  # as the relay's first frame has it
 
     def ask(self, verb, **params):
         """The device's answer: the result, or the refusal's reason."""
@@ -538,10 +539,10 @@ class _Owner:
     """The session owner's socket: whom it acts for, and what it says."""
 
     def __init__(self, subject):
-        self.subject, self._says = subject, queue.Queue()
+        self.subject, self._says, self.sent = subject, queue.Queue(), []
 
     def send(self, line):
-        pass
+        self.sent.append(json.loads(line))
 
     def say(self, frame):
         self._says.put(json.dumps(frame))
@@ -591,6 +592,8 @@ def test_unpairing_access_off_and_a_gone_owner_each_end_a_live_link(gateway_on, 
             assert _until(connection, "gw")["gw"]["error"]["data"]["reason"] == "profile_not_available"
             owner = dialed.get(timeout=20)
             assert json.loads(owner.subject.removeprefix("auth:v1:"))[::2] == ["eternia-device", MINE]
+            # MUTATION: leave it out of the relay and no message says which device sent it.
+            assert owner.sent[0]["params"] == {"client": {"name": "eternia-device", "version": phone.device_id}}
             owner.close()
             assert _until(connection, "gw_end") == {"gw_end": "owner_gone"}
             _ask(connection)  # the next line opens a new one
@@ -642,3 +645,43 @@ def test_a_device_is_told_of_no_agent_it_may_not_read(persona_turns, seat, monke
                                           "params": {"profile": authority.home.name, "session_id": chat}})
         shown = phone.gate.tell({"jsonrpc": "2.0", "id": asked["id"], "result": result})["result"][key]
         assert [row.get("payload", row) for row in shown] == seen, verb
+
+
+@pytest.mark.timeout(90)  # a real gateway start and three turns
+def test_what_a_removed_device_left_waiting_starts_when_a_person_says_so(persona_turns, seat):  # noqa: F811
+    from agent_runtime.devices import remove_device
+    from tests.agent_runtime.session_owner import _Transport
+
+    authority, model, _persona = persona_turns
+    phone, answer = _Link(authority, MINE), threading.Event()
+    chat, screen = phone.chat(seat), _Transport()
+    model.script = [{"text": "first", "held": answer}]
+    assert "admission_id" in phone.ask("prompt.submit", session_id=chat, text="one", submission_id="p1")
+    wait_until(lambda: model.requests, what="the first message's turn", timeout=30)
+    for text in ("walnut", "copper"):
+        phone.ask("prompt.submit", session_id=chat, text=text, submission_id=text)
+
+    async def opened():
+        rpc, _ = await authority.client(screen)
+        return rpc, await rpc("session.resume", session_id=chat)
+
+    here, _shown = authority.run(opened())
+
+    def shown():
+        told = [event["params"]["payload"] for event in list(screen.events) if event["params"].get("type") == "session.info"]
+        return next(((now["queue_held"], now["running"], [row["text"] for row in now["pending"]])
+                     for now in reversed(told) if "queue_held" in now), None)
+
+    assert remove_device(_store_root(), phone.gate._caller.device_id).devices == 1
+    answer.set()
+    wait_until(lambda: shown() == (True, False, ["walnut", "copper"]), what="the list to be held", timeout=30)
+    # A person's own message waits behind it.
+    authority.run(here("prompt.submit", session_id=chat, text="lantern", submission_id="m1"))
+    wait_until(lambda: shown() == (True, False, ["walnut", "copper", "lantern"]), what="the person's message", timeout=30)
+    waiting = authority.run(here("session.resume", session_id=chat))["pending"]
+    authority.run(here("prompt.cancel", session_id=chat, admission_id=waiting[1]["admission_id"]))
+    assert len(model.requests) == 1
+    authority.run(here("prompt.resume_queue", session_id=chat))
+    wait_until(lambda: shown() == (False, False, []), what="the end of the list", timeout=30)
+    asked = json.dumps([body["messages"] for body in model.requests[1:]])
+    assert "walnut" in asked and "lantern" in asked and "copper" not in asked

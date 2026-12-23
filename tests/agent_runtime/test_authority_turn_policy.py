@@ -198,6 +198,33 @@ def test_a_persona_turn_past_its_budget_or_wall_fails_and_a_lent_run_keeps_its_f
     assert "api_calls=2/1" in caplog.text and "wall_seconds=2" in caplog.text
 
 
+def test_a_message_walks_no_skill_folder(persona_turns, monkeypatch):
+    """The folder is walked after the answer instead. An edited, removed or doubled skill is
+    ``test_persona_skill_selection``'s."""
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.install_roots import get_shared_skills_dir
+    from agent_runtime.skills import root_registry
+    from tests.waiting import wait_until
+
+    authority, model, persona = persona_turns
+    walks, walk = [], root_registry._skill_root_signature
+    for folder in ("harness-runtime-model", "tides", "sea/winds"):
+        manifest = get_shared_skills_dir() / folder / "SKILL.md"
+        manifest.parent.mkdir(parents=True)
+        manifest.write_text(f"---\nname: {manifest.parent.name}\ndescription: Reads.\n---\nbody\n", encoding="utf-8")
+    AgentStore().save(dataclasses.replace(persona, skills=["local/tides", "local/winds"]))
+    monkeypatch.setattr(root_registry, "_skill_root_signature", lambda root: (walks.append(len(model.requests)), walk(root))[1])
+    chat = authority.turn("hello").session_id
+    wait_until(lambda: max(walks, default=0) > 0)
+    walks.clear()
+    asked = len(model.requests)
+    assert authority.turn("again", session_id=chat).outcome == "completed"
+    # MUTATION: resolve the turn's pointers without ``for_turn`` and the folder is walked before the request is sent.
+    wait_until(lambda: walks)  # the walk after the answer is beside the turn
+    assert asked not in walks
+    assert "winds" in model.requests[-1]["messages"][0]["content"]
+
+
 def test_the_token_limit_is_one_turns_not_the_whole_chats(persona_turns, caplog):
     """Ten tokens in and four out a request here: five turns of a chat pass a limit no one of them does."""
     from agent_runtime.agents import AgentStore

@@ -281,11 +281,9 @@
       },
       "runtime.discussion.subscribe": {
         "tier": "read",
-        "required": [
-          "workspace_id"
-        ],
+        "required": [],
         "optional": [
-          "client_scope"
+          "workspace_id", "client_scope"
         ]
       },
       "runtime.discussion.table.custom": {
