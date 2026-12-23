@@ -174,7 +174,7 @@ def three_installs(_booted, tmp_path_factory):
         code, output = installs[1].python(_SEAT.replace('workspace_id="ws1"', "workspace_id=None"), "dev",
                                           _signed_in(model))
         assert code == 0, output
-        boottogether(installs)
+        boot_together(installs)
         _booted.installs, _booted.model = installs, model
         # B's chat owner takes 10 s to start: it does so while the tests without a chat run.
         _booted.owner = ThreadPoolExecutor(1).submit(installs[1].python, _START_OWNER)
