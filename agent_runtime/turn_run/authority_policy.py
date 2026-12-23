@@ -292,10 +292,19 @@ def _say_what_it_waits_for(turn_runner, servers):
     """In the chat's own status event, as a compaction is; none ends it."""
     from persistence.core.errors import AuthorityRefusal
 
-    named = ", ".join(sorted(servers))
     with contextlib.suppress(AuthorityRefusal):  # its turn is over
         turn_runner._publish_execution("status.update", {
-            "kind": "waiting_for_tools" if named else "", "text": f"Waiting for {named} to start" if named else ""})
+            "kind": "waiting_for_tools" if servers else "", "text": _waiting_words(servers)})
+
+
+def _waiting_words(servers):
+    names = [name if len(name) <= 40 else f"{name[:39]}…" for name in sorted(servers)]
+    if not names:
+        return ""
+    if len(names) > 3:
+        return f"Waiting for {len(names)} tool servers to start"
+    named = " and ".join([*([", ".join(names[:-1])] if names[1:] else []), names[-1]])
+    return f"Waiting for the tool server{'s' if names[1:] else ''} {named} to start"
 
 
 def _leave_an_agent_built_with_other_tools(turn_runner, blocked):

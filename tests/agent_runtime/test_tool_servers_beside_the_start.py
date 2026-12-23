@@ -110,6 +110,14 @@ def test_a_silent_tool_server_holds_up_no_chat(silent, persona_turns):  # noqa: 
     assert [_offered(body) for body in model.requests[1:]] == [{"put"}] * 2
 
 
+def test_the_words_name_what_is_waited_for():
+    from agent_runtime.turn_run.authority_policy import _waiting_words
+
+    assert [_waiting_words(names) for names in ({"b", "a"}, {"a", "b", "c"}, set("abcd"), set())] == [
+        "Waiting for the tool servers a and b to start", "Waiting for the tool servers a, b and c to start",
+        "Waiting for 4 tool servers to start", ""]
+
+
 @pytest.mark.parametrize("sent", ["typed", "delivery:1"])
 def test_only_its_own_agent_waits_and_a_stop_ends_the_wait(mimi, silent, persona_turns, monkeypatch, sent):  # noqa: F811
     """The chat says what is waited for. The other agent, whose profile names no server, answers meanwhile."""
@@ -122,7 +130,7 @@ def test_only_its_own_agent_waits_and_a_stop_ends_the_wait(mimi, silent, persona
     waits = chats.send("neko", sent)
     said = wait_for(lambda: [event["params"]["payload"] for event in list(seen.events)
                              if (event.get("params") or {}).get("type") == "status.update"], 20)
-    assert said == [{"kind": "waiting_for_tools", "text": "Waiting for files to start"}]
+    assert said == [{"kind": "waiting_for_tools", "text": "Waiting for the tool server files to start"}]
     assert chats.ended("mimi", chats.send("mimi", "typed-m")) == "completed" and len(model.requests) == 1
     assert chats.client.stop(chats.homes["neko"], chats.ids["neko"], waits)
     before = time.monotonic()
