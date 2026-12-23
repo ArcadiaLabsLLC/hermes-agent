@@ -1,40 +1,22 @@
 # 03 — Transport and Wire
 
 How a shape leaves this process. The runtime speaks four transports — an argv
-lane, a JSON-RPC method lane, an op lane carrying a push subscription, and MCP —
+lane, a JSON-RPC method lane with push subscriptions, an op lane, and MCP —
 and one warm serve process answers all of them. This is the current,
-code-verified contract for each: the frames, how a consumer negotiates what it
-can fold, and which parts of the wire are pinned byte-for-byte across the repo
-boundary. The old goal/task mission lane remains removed.
-
-## Retired: the profile-scoped conversation methods
-
-`runtime.conversation.*` (a conversation scoped to a profile rather than an agent, with its own turn
-path, model answer and approval mode) is retired (`RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT`,
-owner 2026-11-21 "yea retire the old path"): every chat with an agent is an operator chat
-(`runtime.operator.conversation.*`, `runtime.chat.message`) on the one engine, and no Eternia screen
-called them. The methods are gone from the manifest, as is `runtime.discussion.run.start_group`, and a
-Work `conversation` reference of kind `native` is refused `invalid`.
-
-What those conversations left is no longer adopted, imported or moved (no-legacy rule, 2026-12-10): the
-route adoption, the group adoption, the compare import and the `conversation chat-folder migrate` verb
-are deleted, and a retired conversation's routes and transcripts stay where they were, unread.
-
-`agent_runtime/discussions/rpc.py` exposes the same discussion service to both
-consumers. Non-spatial room admission uses explicit workspace and persona-instance
-identities; spatial placement remains separate.
+code-verified contract for each: the frames, how a consumer learns what a runtime offers, and which parts of the wire are pinned byte-for-byte across the repo
+boundary.
 
 ## Lean, scoped lists and their detail calls
 
-The read-tier methods in `agent_runtime/serve_methods/serve_rpc/` (`agent_reads.py`, `chat_reads.py`, `prompt_reads.py`,
+The read-tier methods in `agent_runtime/rpc_methods/` (`agent_reads.py`, `chat_reads.py`, `prompt_reads.py`,
 `list_watch.py` and `workspace_reads.py`, over the shared `read_frames.py`) ask the owning feature for
 each screen's facts.
 The manifest lists accepted parameters. A bad parameter returns `invalid_params`, an unknown
 detail id returns `not_found` (4001), and a failed read returns `handler_failed` with only `error_class`.
 The table gives each method's default scope. The five most recent rule for unscoped agent instances,
-boards and chats does not apply to workspace inventories (owner 2026-12-15).
+and chats does not apply to workspace inventories (owner 2026-12-15).
 
-**Revision 12** adds these facts to method results.
+**Revision 12.** Method results carry these facts.
 
 - Both profile lists carry `gateway_running`, a boolean from `gateway.status.resolve_gateway_liveness`.
   Hermes checks each home once per call, including profiles served by a multiplexer. Unbound personas
@@ -61,25 +43,19 @@ boards and chats does not apply to workspace inventories (owner 2026-12-15).
 
 | method (params) | result | builder |
 |---|---|---|
-| `runtime.persona.instance.list` (`workspace_id?` or `realm_id?`) | `{persona_instances: [{persona_instance_id, persona_id, display_name, state, effective_model, character_assignment, workspace_id, updated_at}]}`: the workspace's agents, the frame's order; by `realm_id`, the agents of that realm's workspaces (unknown realm: `not_found`); unscoped, the 5 most recently updated. `character_assignment` is the portrait/character block the frame row carries | `agent_views/roster.py::read_persona_instance_list` |
-| `runtime.persona.instance.detail` (`instance_id`) | the tool detail, directory fields and settings, plus `persona_instance`: the frame's full row (null for a stored instance the roster does not offer); a miss is `{found: false, instance_id}` | `agent_views/detail.py::persona_instance_detail_for_id` |
-| `runtime.persona.instance.steering` (`workspace_id`) | `{workspace_id, complete, reason?, steering: [{persona_instance_id, parents: [{persona_instance_id, flow_graph_id}], steers}]}`: the workspace's agents, the frame's order; each one's `steered_by` in fan-in order by canonical id (a record that named only `spawned_by` reads it here, the fallback Hermes'), the saved flow chart that set each edge (`flow_graph_id`, null when none), and the agents it steers in that workspace | `agent_views/roster.py::read_persona_instance_steering` |
-| `runtime.persona.list` | `{agents: [{persona_id, display_name, profile_readiness, home_agent, gateway_running, placements}], available_personas: [{persona_id, display_name, profile_readiness, gateway_running, placements}], unlisted_instances}`: the runtime personas (readiness under the demand rule) and the profile templates. Where each is placed, ids only: `placements: [{persona_instance_id, workspace_id}]` names every offered instance of that profile by its canonical id (the identity map's), `workspace_id` null when placed nowhere; `unlisted_instances: [{persona_instance_id, persona_id, workspace_id}]` the offered instances whose profile neither list names. The workspace is a placement record, never part of an agent's address. An instance's row is `runtime.persona.instance.list`'s. Admits new local profiles first, at most once per discovery window, as a frame build does | `agent_views/template_listing.py::read_persona_list` |
-| `runtime.persona.get` (`persona_id`) | `{persona}`: the frame's `agents` row (missing skills, MCP servers, tool scalars), or a profile template's `available_personas` row | `agent_views/template_listing.py::read_persona_template` |
+| `runtime.persona.instance.list` (`workspace_id?` or `realm_id?`) | `{persona_instances: [{persona_instance_id, persona_id, display_name, state, effective_model, character_assignment, workspace_id, updated_at}]}`: the workspace's agents, roster order; by `realm_id`, the agents of that realm's workspaces (unknown realm: `not_found`); unscoped, the 5 most recently updated. `character_assignment` is the portrait/character block the frame row carries | `agent_views/roster.py::read_persona_instance_list` |
+| `runtime.persona.instance.detail` (`instance_id`) | the tool detail, directory fields and settings, plus `persona_instance`: the full row (null for a stored instance the roster does not offer); a miss is `{found: false, instance_id}` | `agent_views/detail.py::persona_instance_detail_for_id` |
+| `runtime.persona.instance.steering` (`workspace_id`) | `{workspace_id, complete, reason?, steering: [{persona_instance_id, parents: [{persona_instance_id, flow_graph_id}], steers}]}`: the workspace's agents, roster order; each one's `steered_by` in fan-in order by canonical id (a record that named only `spawned_by` reads it here, the fallback Hermes'), the saved flow chart that set each edge (`flow_graph_id`, null when none), and the agents it steers in that workspace | `agent_views/roster.py::read_persona_instance_steering` |
+| `runtime.persona.list` | `{agents: [{persona_id, display_name, profile_readiness, home_agent, gateway_running, placements}], available_personas: [{persona_id, display_name, profile_readiness, gateway_running, placements}], unlisted_instances}`: the runtime personas (readiness under the demand rule) and the profile templates. Where each is placed, ids only: `placements: [{persona_instance_id, workspace_id}]` names every offered instance of that profile by its canonical id (the identity map's), `workspace_id` null when placed nowhere; `unlisted_instances: [{persona_instance_id, persona_id, workspace_id}]` the offered instances whose profile neither list names. The workspace is a placement record, never part of an agent's address. An instance's row is `runtime.persona.instance.list`'s. Admits new local profiles first, at most once per discovery window | `agent_views/template_listing.py::read_persona_list` |
+| `runtime.persona.get` (`persona_id`) | `{persona}`: the `agents` row (missing skills, MCP servers, tool scalars), or a profile template's `available_personas` row | `agent_views/template_listing.py::read_persona_template` |
 | `runtime.workspace.list` (`realm_id?`, `limit?`) | `{workspaces: [{id, name, realm_id, archived, last_activity_at, agents, isolation, repo_slots, actions}], active_workspace_id, scope, complete}`: the realm's workspaces (archived included), most recently used first; unscoped, every workspace (unknown realm: `not_found`) | `workspace_lists.py::read_workspace_list` |
-| `runtime.workspace.get` (`workspace_id`) | `{workspace}`: the frame's workspace row plus `actions` | `workspace_lists.py::read_workspace` |
+| `runtime.workspace.get` (`workspace_id`) | `{workspace}`: the workspace row plus `actions` | `workspace_lists.py::read_workspace` |
 | `runtime.realm.list` (`limit?`) | `{realms: [{id, name, archived, default_workspace_id, slug, server_id, workspaces, sync, actions}], active_realm_id, default_realm_id}` (archived included), most recently updated first | `workspace_lists.py::read_realm_list` |
-| `runtime.lists.subscribe` (`watch?`, `client_scope?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}`, `chats {persona_instance_id, session_id, change}` (`created`, `deleted`, `archived`, `unarchived`, `renamed`, `titled`; every change but `created` is read off the event log, so a command-line process's change is heard too); `missions {install_id, workspace_id}` (revision 15). Re-read only that list. A `chats` or `missions` notice reaches only connections whose account (a paired device's bound one) may read that chat (`serve_workspace_subscriptions.watch_as_account`). `watch: false` stops it | `serve/list_changes.py` |
-| `runtime.prompt_observability.revision` (`instance_id`) | `{revision: {persona_instance_id, session_id, context_id, system_prompt_hash, revision}}`: moves when the agent's chat finishes a turn or its stored system prompt changes; re-read `runtime.prompt_observability.agent` then | `prompt_observability/revision.py` |
+| `runtime.lists.subscribe` (`watch?`, `client_scope?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}`, `chats {persona_instance_id, session_id, change}` (`created`, `deleted`, `archived`, `unarchived`, `renamed`, `titled`; every change but `created` is read off the event log, so a command-line process's change is heard too); `missions {install_id, workspace_id}` (revision 15). Re-read only that list. A `chats` or `missions` notice reaches only connections whose account (a paired device's bound one) may read that chat (`serve_workspace_subscriptions.watch_as_account`). `watch: false` stops it | `serve/socket/list_changes.py` |
 | `runtime.realm.get` (`realm_id`) | `{realm}` with `actions` and `rekeyed_from` null for server realms and remote callers | `workspace_lists.py::read_realm` |
 | `runtime.realm.agent_rekeys.resolve` (`realm_id`, `persona_instance_ids`, `client_scope?`) | Read 1-200 prior placements on this install using their original realm ID. `results` preserves request order and duplicates. Each row has `requested_id` and `status`. Only `rekeyed` adds `realm_id_was`, `realm_id`, `persona_instance_id_was`, `persona_instance_id` and the completion time `at`. The destination is a distinct agent with its own chats. Prefer a restored `original_live`. Never redirect on `unchanged`, `pending`, `ambiguous` or refusal. A remote read requires the live paired account and install bound on fresh adoption. Unattributed history stays local to the operator. A hidden or unknown resource refuses the entire batch with `not_found`. | `realm_rekey_journal.py::resolve_agent_rekeys` |
-| `runtime.board.list` (`workspace_id?`) | `{boards: [{board_id, workspace_id, title, revision, updated_at, orphaned}], boards_unreadable}`: the workspace's boards; unscoped, the 5 most recently updated | `board/summary.py::read_board_list` |
-| `runtime.board.get` (`board_id`) | `{board}`: the frame's board row (columns, at most 500 masked card rows, flags) | `board/summary.py::read_board` |
-| `runtime.persona.chat.list` (`persona_instance_id?`, `client_scope?`) | `{chats: [{session_id, persona_instance_id, title, state, updated_at, clarify_token, holder_retired}]}`, newest first: the agent's chats under the frame's bound (recent ones, every live one pinned); unscoped, the 5 most recent of every agent's. `clarify_token` names a waiting question; `holder_retired` says the copy that held the chat was retired. Whether a remembered chat is still stored is its own `runtime.operator.conversation.read` (`session_not_found` once deleted). One chat's turns: `runtime.persona.chat.history`; one agent's whole paged list: `runtime.operator.conversation.list`. Its rows (the account chat list Eternia keeps) carry the same `clarify_token` from the same ticket read, beside `runtime_state`; both creates (`runtime.agent.conversation.create`, `open_chat` with `new_session`) answer `chat_row`, the new chat's row exactly as that list shows the asker (`None` without `install_id` and `client_scope`). An account (a paired device's checked one) lists only its own and untagged chats | `persona_chat_history/chat_list.py::read_persona_chat_list` |
-| `runtime.persona.chat.get` (`session_id`, `client_scope?`) | `{chat: {session_id, persona_instance_id, title, state, updated_at, clarify_token, holder_retired, persona_id, workspace_id}}`: one chat by its id alone, its list row plus the agent and workspace that hold it (`workspace_id` null for a retired or unplaced holder); `session_not_found` (4001) when no chat has that id or the asking account may not open it, answered alike | `persona_chat_history/chat_list.py::read_persona_chat` |
-| `runtime.operator.channel.list` | `{channels: [{channel_id, persona_instance_id, persona_id, session_id, display_name, state, conversation_status}]}`, the frame's order (one per agent, so unscoped) | `operator_channels/listing.py::read_operator_channel_list` |
-| `runtime.operator.channel.get` (`channel_id`) | `{channel}`: the frame's channel row (conversation titles only, trace, warnings) | `operator_channels/listing.py::read_operator_channel` |
-| `runtime.persona.instance.resolve` (`persona_instance_ids`, 1-200) | `{canonical: {id: canonical_id}}`: each id looked up in the frame's `identity_map`, itself when it has no alias | `persona_assignments/identity_lookup.py::resolve_persona_instance_ids` |
+| `runtime.persona.chat.get` (`session_id`, `client_scope?`) | `{chat: {session_id, persona_instance_id, title, state, updated_at, clarify_token, holder_retired, persona_id, workspace_id}}`: one chat by its id alone, its list row plus the agent and workspace that hold it (`workspace_id` null for a retired or unplaced holder); `session_not_found` (4001) when no chat has that id or the asking account may not open it, answered alike | `chat_history/instance_history.py::read_persona_chat` |
+| `runtime.persona.instance.resolve` (`persona_instance_ids`, 1-200) | `{canonical: {id: canonical_id}}`: each id looked up in the `identity_map`, itself when it has no alias | `persona_assignments/identity_lookup.py::resolve_persona_instance_ids` |
 | `runtime.skills.installed.list` | `{skills: [{name, category, description, source_kind, loadable}]}` by name: every installed skill, every skill root (install-wide and not ordered by recency, so unscoped; the catalog's cap of 160); `tests/agent_runtime/test_installed_skills_reads.py` pins each row to the `available_skills` an agent's `available_skills_ref` resolves to | `prompt_observability/installed_skills.py::read_installed_skill_list` |
 
 A workspace's own skills (`agent_runtime/rpc_methods/skill_grants.py`, the `skills` feature's door
@@ -161,6 +137,10 @@ tail (no newline yet) ends a page for the next read to take whole. Plan: [launch
 
 ## Discussion presentation and change notifications
 
+`agent_runtime/discussions/rpc.py` exposes the discussion service. Non-spatial
+room admission uses explicit workspace and persona-instance identities; spatial
+placement remains separate.
+
 The dispatcher binds the authenticated principal. Every private record belongs
 to one canonical Eternia account digest. A local console can assert that digest.
 Pairing or a computer grant binds remote calls. An active local workspace needs
@@ -171,16 +151,7 @@ An inaccessible run or definition looks missing within the caller’s workspace.
 At the next turn boundary the worker checks the stored owner's permission and
 requests a hosted stop on revocation. See
 `agent_runtime/discussions/definition_rpc.py::workspace_access` and
-`agent_runtime/discussions/native.py::NativeTurns._execute`.
-
-The first open of a v1 development database discards discussion definitions,
-runs, edit receipts, claims, member links and commands. Each lost count is logged.
-The cutover in `agent_runtime/discussions/run_schema.py::initialize_runs` builds
-schema 2 under one immediate transaction in `state.db`. The run marker also
-advances to 5 to fence pinned clients. Future versions refuse to open. No owner
-is inferred. SessionDB, hosted rooms and native execution receipts survive.
-New run identities use a distinct namespace so an old start key cannot attach
-to an orphaned hosted room.
+`agent_runtime/discussions/service.py::DiscussionService._stop_revoked`.
 
 Every table and preset mutation takes `expect_revision` and `idempotency_key`.
 Creation uses revision zero. Loading a preset also checks `expect_preset_revision`.
@@ -189,8 +160,7 @@ answer is replayed. Changed intent yields `idempotency_conflict`. A stale fresh
 write yields `stale_revision` with `current_revision`. Deletes return `deleted`
 with `kind`, `workspace_id`, `definition_id` and the committed `revision`.
 Branch on `error.data.reason` and, where supplied, `field`. See
-`agent_runtime/discussions/definition_store.py::DefinitionStore.edit` and
-`agent_runtime/discussions/run_values.py::discussion_refusal`.
+`agent_runtime/discussions/definition_store.py::DefinitionStore.edit`.
 
 The subscription baseline and each definition list carry `definition_seq`.
 Subscribe before loading. Refresh both lists on reconnect or a sequence gap.
@@ -212,7 +182,7 @@ The command receipt records `done` or `unknown`. A failure across the write
 boundary leaves the key reserved. Read the exact receipt and refresh facts.
 An uncertain change blocks additional edits while stop and end remain available.
 See `agent_runtime/discussions/member_models.py::member_models` and
-`agent_runtime/chat_verbs/operator_session_models.py::select_member_model`.
+`agent_runtime/discussions/authority_members.py`.
 
 `runtime.discussion.run.list` reads one account, optionally narrowed by `workspace_id`.
 A scoped principal sees only its own rows. An unscoped machine operator can
@@ -258,21 +228,13 @@ See `agent_runtime/discussions/run_store.py::RunStore.detail`.
 generation, native turn, approval request and choice. A matching replay reads
 the existing result even after the card has expired. Changed intent conflicts
 and a new key must match the current revision. Stop and end cancel pending
-responses. Before touching the native queue, the dispatch winner commits
-`unknown`. If the process loses the result it cannot replay the attempt or
-infer success from a missing card. See
+responses. See
 `agent_runtime/discussions/room_commands.py::RoomCommands._respond`.
 
-Each detail task's `recovery_actions` contains only the offered operations.
-An offer carries `operation` (`retry` or `abandon`), `label`, `task_id`,
-`generation`, and `confirm: true`. Abandon also carries `native_id`. Commands
-revalidate the exact attempt and require positive evidence the execution is
-absent. A journal-confirmed terminal result is never offered for replay or
-abandon. `runtime.discussion.run.active` returns a scoped summary with the same
-member and progress facts, live task rows and no transcript or recovery
-descriptors. Both reads fold evidence without persisting it.
-See `agent_runtime/discussions/room_state.py::RoomState.presentation` and
-`agent_runtime/discussions/executions.py::SessionExecution.recovery_actions`.
+`runtime.discussion.run.active` returns a scoped summary with the same
+member and progress facts, live task rows and no transcript. Both reads fold
+evidence without persisting it.
+See `agent_runtime/discussions/room_state.py::RoomState.presentation`.
 
 `runtime.discussion.subscribe` registers the connection for a workspace and
 returns the current scoped run marks. It then emits `runtime.discussion.changed`
@@ -296,12 +258,9 @@ it counts (`unicode_code_point`, Python `len`). A composer resolves its own limi
 from that value and product entitlements and refuses before send; the server refusal
 (`message_invalid`) stays final. No client copies the number.
 
-`rpc.limits.files` (RT-MISSION-CHAT-MESSAGE-TAKES) is
-the native conversation lane's
-`conversations/prompt.py::files_capability()` — `{max_count, max_file_bytes,
-max_total_bytes, media_types}`, one owner of the number (D2.01). It bounds the `files`
-param of `runtime.chat.message` below; the console reads it the way the native lane reads
-`capabilities.files`.
+`rpc.limits.files` is
+`agent_runtime/chats/sessions/conversations/prompt.py::files_capability()` — `{max_count,
+max_file_bytes, max_total_bytes, media_types}`, one owner of the number (D2.01).
 
 ## Operator model selection
 
@@ -334,10 +293,9 @@ precedence when another credential kind is benched. Unproven causes and stale
 choices give `model_unavailable`. If the full answer exceeds the inspection
 limit, `response_too_large` can follow a committed pick.
 
-`_chat_effective_model_payload` projects `reasoning_capabilities` for the same
-profile-scoped provider/model cascade as the next turn. The operator model
-RPC read carries it in `facts`; persona-instance summaries and model/provider/
-API-mode patches carry the same value. It records provider, model, API mode,
+`reasoning_capabilities` follows the same profile-scoped provider/model cascade
+as the next turn. The operator model RPC read carries it in `facts`;
+persona-instance summaries carry the same value. It records provider, model, API mode,
 supported/unsupported/unknown state, nullable exact levels, inherited default,
 provider default, descriptions, source and unmapped provider levels.
 Missing information stays missing; the legacy boolean is a compatibility
@@ -358,35 +316,18 @@ or default is required. [Verification](../downstream/reasoning-capabilities-2026
 `LauncherLink.request` in `agent_runtime/app_functions/launcher_app_functions.py` stamps them
 as `params._meta.invocation`, after stripping model-supplied metadata. For an operator turn the
 invocation contains all six origin fields below and may also include `persona_instance_id` and
-`profile`. Without verified execution evidence the operator invocation is omitted. Internal tool
-context still knows the session. `params._meta.origin` remains the separate reach classification
+`profile`. Without verified execution evidence the origin fields `install_id` and
+`turn_request_id` are absent. `params._meta.origin` remains the separate reach classification
 `local` or `paired_device`.
 
 `agent_runtime.chat_turn.operator_origin` binds `{install_id, client_scope, channel: "operator",
 session_id, turn_id, turn_request_id}`. The session is the stable root. The journal key is the raw
 request ID. A token such as `k_0` can describe both `k:0` and `k_0`, so neither it nor the transport
-request ID identifies a reply. Send rejects a request ID that journal encoding would change.
-
-- `_RunPhases._write_ahead` records only the executing install and verified account alongside the
-  existing root, turn and request key. A successful write precedes `turn.start`. Deltas belong
-  to that stream. The verified object travels as `origin` on start, on the visible bound output
-  in `turn.end`, `chat.final` and buffered delivery, and on a matching projected replay.
-- `_SettlePhases._commit_native` pins `native_assistant_message_id` to one stored reply. A tool step,
-  a failed boundary, an unrelated prefix or ambiguous outputs cannot supply that pin.
-  `persona_chat_history.messages._page_with_evidence` decorates only the matching row after
-  paging on `runtime.persona.chat.history` and `runtime.operator.conversation.read`. It leaves
-  curation, history revisions and cursors alone. A branch inherits no source placement.
-- `runtime.operator.conversation.status` returns `read_revision`, `receipt_state` (accepted,
-  settled or not_recorded) and `journal_state` (null without exact evidence). Only the exact
-  admission and journal can supply `origin` and `reply_row_id`. An admitted or finished turn
-  alone does not prove delivery. Status reads no transcript. Reader projections require
-  current ownership, matching execution audience and install. They never infer the sender
-  from a viewer or confer write authority through a share.
+request ID identifies a reply. A request ID that journal encoding would change gets no origin.
 
 The wire lane itself (`agent_runtime/vocabulary/client_requests.py`) asks
 `launcher.app_functions.list` ONCE per admitted connection: the catalog is
-cached by sink and forgotten on the serve's one disconnect path
-(`_on_connection_closed` → `forget_launcher_connection`) and on a
+cached by sink and forgotten on disconnect (`forget_launcher_connection`) and on a
 `runtime.client.capabilities` re-declaration, so a reconnect lists afresh. A
 connection that closes with requests open has them failed at once with
 `data.refusal: connection_closed`; nothing is resent on the next connection.
@@ -397,19 +338,15 @@ session held at `read_only` blocks every entry the Launcher marks
 `requires_confirmation` through the same `permission_options_for_chat`
 chokepoint that blocks `READ_ONLY_BLOCKS`.
 
-- `operator` uses the verified address above in `GPTPersonaRuntime._execute`.
+- `operator` uses the verified address above (`agent_runtime/turn_run/authority_policy.py`).
 - `discussion`: `discussions/app_functions.py` binds the admitted Launcher
-  connection; `room_commands.py` activates a queued message's connection only
-  after preceding work settles. `profile_turns.py` and `native.py` stamp the run
-  and logical public task ID. Read/replay cannot retarget pending work. End and
-  shutdown release connection references; source restarts do not replay effects.
+  connection and stamps the run and task ID.
 
 The optional metadata is a reference, not generated content or another history.
 Launcher persists it beside its existing document record and mounts its one
 GenUI editor. Calls outside a bound invocation remain valid library operations.
-`test_launcher_app_functions`, `test_native_app_functions`,
-`test_discussion_app_functions` and `test_persona_runtime_fake` prove wire
-provenance, native relay, logical task identity and operator context.
+`test_launcher_app_functions`, `test_discussion_app_functions` and
+`test_persona_runtime_fake` prove wire provenance and operator context.
 
 ## 1. The serve process model
 
@@ -417,28 +354,25 @@ provenance, native relay, logical task identity and operator context.
 spawns the Launcher bridge otherwise pays a ~3s import tax on
 (agent_runtime/serve_process/__init__.py:1-7). Requests arrive as NDJSON, one frame
 per line, and dispatch into the **existing** harness argparse tree unchanged:
-`ArgvLane.dispatch` (agent_runtime/serve_process/argv_lane.py:231) builds a fresh parser per request
-(`ArgvLane.parser`, agent_runtime/serve_process/argv_lane.py:216, over the tree the serve's entry
+`ArgvLane.dispatch` (`agent_runtime/serve_process/argv_lane.py`) builds a fresh parser per request
+(`ArgvLane.parser`, over the tree the serve's entry
 handed in: the `serve` trampoline's whole tree, the phone's two turn verbs) and calls the same `_cmd_*` handler the CLI
 would, including the harness error-envelope contract — argv arrives verbatim as
 the bridge already builds it, which keeps the per-call CLI fallback
 byte-identical to the served path. **`ready` is a BOOT frame, not a request
-frame** — classified as boot in the protocol block (`serve.py`) and emitted
-exactly once per process, at its single emit site. What rides a REQUEST is `line` × N,
-`exit` and `stderr` (`:31-37`), plus a typed `error` frame when argv parsing or
-dispatch fails (`:1346`, `:1355`). Handlers `print()` directly and streaming
+frame** — classified as boot in the protocol block (`serve_process/constants.py`) and emitted
+exactly once per process (`serve_process/ready_frame.py`). What rides a REQUEST is `line` × N,
+`exit` and `stderr`, plus a typed `error` frame when argv parsing or
+dispatch fails. Handlers `print()` directly and streaming
 turns emit deltas live, so stdout/stderr are swapped once for contextvar-dispatching
-proxies (`_LineFrameProxy`, `:706`), one write lock keeps frames atomic, and
+proxies (`_LineFrameProxy`, `serve_process/frames.py`), one write lock keeps frames atomic, and
 writes from handler-spawned threads carry `"id": null`.
 
 **A parse failure is raised from the parser and nowhere else** (RL-24,
 2026-09-06). `argv_parse_failed` is a word the LAUNCHER acts on — its
 stale-child fallback re-runs that argv on a fresh CLI, which is safe only
-because the frame is supposed to mean "the parser refused this before a handler
-was bound". Until this stage `parser.parse_args(argv)` and `func(args)` shared
-one `SystemExit` path in the argv dispatch, so a handler calling `sys.exit()`
-AFTER its effect landed reported the parser's word and had the effect replayed.
-Three exits now, three frames, all on the request's own sink and all followed by
+because the frame means "the parser refused this before a handler
+was bound". Three exits, three frames, all on the request's own sink and all followed by
 the usual `exit` frame with the same code:
 
 | escape | frame | means |
@@ -447,7 +381,7 @@ the usual `exit` frame with the same code:
 | `SystemExit` from `parse_args` | `error: argv_parse_failed` (unchanged bytes) | nothing ran; replay is safe |
 | `SystemExit` from the handler | `error: handler_exit`, `code: <int>` | it ran; terminal for this attempt |
 
-`HandlerExit` and `ArgvRootUnsupported` (`serve.py`) are `SystemExit`
+`HandlerExit` and `ArgvRootUnsupported` (`serve_process/argv_lane.py`) are `SystemExit`
 subclasses, so every non-serve caller of `ArgvLane.dispatch` keeps the process
 behaviour it had; the request loop orders their `except` arms above the generic
 one. The root refusal is R-C11's runtime half: `hermes profile delete <p> --yes`
@@ -458,34 +392,23 @@ never heard of the two new words decodes them as it does today (an unknown
 `error` kind is ignored and the `exit` frame settles the request); only
 `argv_parse_failed` may be replayed.
 
-**Chat turns AND long runs are marked at the argv boundary, and the mark is a
-safety contract.** Two tuples, one derivation: `_CHAT_TURN_COMMANDS` is
-`mission-chat message|steer` and `_LONG_RUN_COMMANDS` is
-`characters turnaround|rows|auto` (both in `serve.py`, beside each other);
-`_ArgvRequest.__init__` matches the argv tail against each and sets
-`is_chat_turn` / `is_long_run`. The `ping` reply counts both (`_busy_frame`:
-`chat_turns` and `long_runs`) because the Launcher supervisor must never recycle
-serve while either is in flight, and a drain deadline expiring with
-`held_by_chat_turns > 0` **or** `held_by_long_runs > 0` emits a NON-terminal
-`drain_timeout`, keeps serving, and re-arms (`_drain_monitor`: the `expiry`
-frame's `held_by_chat_turns` / `held_by_long_runs`, `"terminal": not
-(chat_turn_ids or long_run_ids)`, and the keep-serving re-arm on the branch
-below it; contract in the `drain` block of the module docstring).
-Recording safety outranks restart latency.
+**Long runs are marked at the argv boundary, and the mark is a safety contract.**
+`_LONG_RUN_COMMANDS` (`serve_process/constants.py`) is `characters turnaround|rows|auto`;
+`_ArgvRequest.__init__` matches the argv tail against it and sets `is_long_run`. The
+`ping` reply counts them (`busy_frame`: `long_runs`) because the Launcher supervisor must
+never recycle serve while one is in flight, and a drain deadline expiring with
+`held_by_long_runs > 0` emits a NON-terminal `drain_timeout`, keeps serving, and re-arms
+(`_drain_monitor`, `serve_process/drain.py`). Recording safety outranks restart latency.
 
-Both counts are reported, never merged: `held_by_chat_turns` keeps its exact
-name and meaning (the launcher decodes the sibling `chat_turns` off the `busy`
-frame by name), and `held_by_long_runs` is additive beside it because the WAIT
-differs — a chat turn ends in seconds, a `characters rows` batch may be fifteen
-minutes from done. The long-run hold is only bounded because the generation is:
-`agent_runtime/characters/charsheet/pipeline.py::PROVIDER_TIMEOUT_SECONDS` puts a deadline on every
+The long-run hold is only bounded because the generation is:
+`agent_runtime/characters/charsheet/pipeline/`'s `PROVIDER_TIMEOUT_SECONDS` puts a deadline on every
 provider call, which is what stops one wedged image backend from holding a drain
-open forever. A long run being a generation is also why a sandboxed
-proof of this lane needs the draftsman seam: `HERMES_CHARSHEET_DRAFTSMAN=fake`
+open forever. A sandboxed proof of this lane needs the draftsman seam:
+`HERMES_CHARSHEET_DRAFTSMAN=fake`
 (RL-26, `agent_runtime/characters/charsheet/fake_draftsman.py`) is the declared, default-off way a
 SPAWNED serve runs `characters turnaround|rows|auto` to real, committed
 revisions with no provider call, and every `characters` `--json` result it draws
-says `"draftsman": "fake"`. Cancel semantics are unchanged — a RUNNING generation still
+says `"draftsman": "fake"`. A RUNNING generation still
 answers `cancel_denied`.
 
 
@@ -510,7 +433,7 @@ replacement stdio-only for a whole session, and therefore with no LAN listener.
 (RS-3/RS-4, 2026-09-07). R-L2 with the pid ALIVE: a build-behind restart drained
 the runtime, the replacement asked for the lock 14 s into that drain, and was
 refused by a process whose listener had already closed. The order is not the
-defect — `_finish_drain` in `hermes_cli/harness_parts/serve.py` releases the
+defect — `_finish_drain` in `agent_runtime/serve_process/drain.py` releases the
 socket lock and only then unregisters its row — but the release is the last act
 of a shutdown that first waits out every in-flight request, so for that whole
 window the holder is alive, holding, and finished. Two facts now let a contender
@@ -527,7 +450,7 @@ live owner with no `serve_instances/<pid>.json` — `SocketOwnerLock.acquire`
 polls the lock every `SOCKET_LOCK_DRAIN_POLL_SECONDS` (250 ms) for at most
 `SOCKET_LOCK_DRAIN_WAIT_SECONDS` (25 s, derived from the launcher's 20 s
 `drainDeadline` in
-`EterniaLauncher/lib/features/mission_control/data/mission_control_serve_session_io.dart`
+`EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/src/serve/mission_control_serve_session_io.dart`
 plus margin, and named once so the two repos cannot drift) and takes the lane
 when it frees: `acquired`, `took_over_from`, `waited_for_drain_ms`. An owner
 that is alive and SERVING is refused on the first attempt without a poll, as
@@ -542,11 +465,7 @@ answers `HMAC-SHA256(key=<per-root token>, msg="v3|<the port it DIALLED>|<nonce>
 transcript is unreplayable. **The proof is bound to the port**, which is what
 makes it un-RELAYABLE — a fresh nonce stops replay but not a live relay, and the
 port is the one value each end takes from its own socket rather than from
-anything the other one claims. `serve_socket.hello_proof` is the authority;
-prose that disagrees with it has been wrong before (this file and two module
-docstrings all said `msg=<nonce>` and contract 2 until 2026-08-27 — which costs a
-client author an afternoon, because a proof over the wrong message is refused
-`bad_proof`, byte-identical to holding a bad credential).
+anything the other one claims. `serve_socket.hello_proof` is the authority.
 Only authentication failures (`bad_proof`, `hello_required`, `hello_malformed`)
 charge the rate limiter; server-state reasons never do, because charging them
 made a blocked window extend itself forever.
@@ -554,7 +473,7 @@ made a blocked window extend itself forever.
 **Discovery reads rows, and rows only** (RL-16, 2026-09-05). Since the
 end-reason sidecar joined `serve_instances/`, that directory holds two file
 shapes — `<pid>.json` (the row) and `<pid>.ended.json` (why the runtime that
-wore that pid ended). `listing.list_serve_instances` filters the suffix,
+wore that pid ended). `serve_listing.list_serve_instances` (`agent_runtime/serve/registry/`) filters the suffix,
 and it is the ONE scan every consumer on this lane is built on:
 `resolve_socket_target` (hence `harness serve connect` and the launcher's
 `local_serve_attach`), `prune_stale_serve_instances`, and `harness status`'s
@@ -621,7 +540,7 @@ preserving its paired trust record.
 | credential | the per-root `serve_auth` token | a per-DEVICE token (`gateway/devices.json`) or a per-INSTALL secret (`gateway/peers.json`) |
 | `connection.transport` | `socket` | `gateway` |
 | caller kind | `local_console` | `device`, carrying its stored tier — or `peer`, carrying an allowlist |
-| ops | every op minus `shutdown` | that, minus `drain` |
+| ops | every op minus `shutdown` | that, minus `OPS_GATEWAY_DENIED` (`drain` among them) |
 | argv lane | yes | **no** |
 
 The device hello names `device_id` and proves
@@ -647,7 +566,7 @@ or any other value = off), written only by the local-console verb `runtime.gatew
 (`allow`: bool → `{access, changed, closed}`) and read on every call (`agent_runtime/devices/gateway_access.py`),
 so it needs no respawn. While off, `authorize_call` refuses a `device` (either kind) or `peer` caller
 `access_off` for every verb outside `ACCESS_OFF_ANSWERS` (`runtime.gateway.reverse.offer` / `.withdraw`,
-`peer.ping`, `peer.announce`), and the `stream` subscribe op refuses it `access_off`; console kinds and a
+`peer.ping`, `peer.announce`); console kinds and a
 `computer` caller are untouched. The hello is unchanged — admission, code redemption and the reverse-lane
 park still run — and a device's or peer's `hello_ok` carries `access` (bool). A change closes every open
 device, peer and channel connection on both listeners (a parked or attached reverse lane is not in a
@@ -657,25 +576,11 @@ If persistence cannot confirm a denial, the owner withdraws the gateway and bloc
 remote use until a subsequent access write succeeds.
 Acceptance: `tests/agent_runtime/test_serve_rpc_gateway_access_set.py`.
 
-**One live row per account device** (RL-23, 2026-09-06). A redeem used to write
-a row and revoke nothing, so a launcher re-pairing on a backoff left a live
-credential per attempt — five rows on this machine for one Mac, fourteen on the
-Mac for this one, every one of them able to open the door. A redeem whose
-pending entry named an `account_device_id` now revokes every non-revoked row
-carrying that same label IN THE SAME WRITE, stamping `revoked_reason:
-"superseded"` and `superseded_by: <the new device id>` (both additive; absent on
-every earlier row and on every hand-run `harness gateway revoke`, and absent
-reads as "nobody said"). No reader ever observes two live rows for one device.
-An UNLABELLED row supersedes nothing — `harness gateway pair` names no device,
-because a phone has no id until it redeems, so treating the absent label as a
-key would collapse every manually paired device into one. The far side's old
-credential still verifies as a signature and its row is revoked, so the door
-answers `device_revoked` — the honest word, and a different sentence from
-`unknown_device`, though the WIRE still collapses both into one `bad_proof`.
-`note_device_seen` and the verifier path are untouched.
-`serve_gateway_auth.prune_revoked_devices` deletes revoked rows thirty days past
-their `revoked_at` at serve boot, beside the two `serve_instances` prunes; a live
-row is never a candidate at any age, and an unreadable `revoked_at` is kept.
+**One live row per account device** (RL-23). A redeem whose pending entry named an
+`account_device_id` replaces every row carrying that label in the same write, so no reader
+observes two live rows for one device. An UNLABELLED row replaces nothing —
+`harness gateway pair` names no device, because a phone has no id until it redeems.
+`harness gateway revoke` deletes the row.
 
 **The argv lane is unreachable from a device**, and that refusal is what makes
 the tier gate real rather than decorative: `authorize_call` gates the METHOD
@@ -734,13 +639,9 @@ is unreachable from every other machine — `ready` will say `listening` and be
 telling the truth, which is why the firewall is named here rather than inferred
 from a connection failure. A pinned `remote_gateway.port` is what makes a
 `netsh advfirewall` rule writable in advance; an ephemeral port cannot have one.
-**Undriven by any test in this repo.** It is driven from the product side
-since S3-FW (2026-09-03): the launcher's host-firewall lane probes the rule,
-escalates once, confirms it and retries (`EterniaLauncher/lib/core/services/host_firewall/`),
-and the sentence this paragraph carried until 2026-09-06 — "and by nothing
-else either" — is false. What is still honest is the Stage 1 gap in
-[archive/remote-gateway.md](archive/remote-gateway.md): no test on THIS side
-binds beyond loopback. The whole lane is drawn in
+The launcher's host-firewall lane probes the rule
+(`EterniaLauncher/packages/eternia_device_pairing/lib/src/host_firewall/`). No test on THIS side binds
+beyond loopback. The whole lane is drawn in
 [09 — Multi-device runtime](09-multi-device-runtime.md).
 
 ### 1.2 The peer hello — the same door, a second kind of caller
@@ -771,7 +672,7 @@ verify as a peer proof even at equal contract numbers.
 
 **Exactly one credential per hello, counted rather than ranked.** A frame naming
 two of `pairing_code` / `peer_code` / `peer_install_id` / `device_id` is refused
-(`serve.py::_credential_kind`); the sole exception is a join's `peer_code` plus
+(`serve/socket/serve_socket/client.py::_credential_kind`); the sole exception is a join's `peer_code` plus
 `peer_install_id`, where the code is the credential and the id is the name being
 claimed under it. Counting rather than a precedence, because a rule like "a peer
 beats a device" is one refactor away from picking the more privileged one.
@@ -780,7 +681,7 @@ refused on the gateway lane, a pairing code on loopback, a device credential on
 the peer field, a peer credential on the device field, and each code in the
 other ceremony's verb.
 
-**A peer holds an ALLOWLIST, not a tier** (`call_authorization.PEER_METHOD_ALLOWLIST`
+**A peer holds an ALLOWLIST, not a tier** (`serve_methods/authorization/method_tables.py::PEER_METHOD_ALLOWLIST`
 — `{peer.ping, peer.agent_chat.execute}` since gateway Stage 7, seven at HEAD
 with `peer.media.get` (P4), `peer.roster.list` / `peer.thread.read` (S2b,
 read-only by R-IP9), `peer.announce` (S2c) and `peer.agent_chat.cancel` (D1.07,
@@ -842,7 +743,7 @@ w1118a.79). `agent_runtime/peer_calls/reverse_lane/`:
   which runs this section's hello with the proof bound to the lane id instead of a port:
   `HMAC(sha256(token) hex, "gwvr<contract>|<lane id>|<computer id>|<nonce>")`
   (`serve_gateway_auth/proof.py::reverse_lane_proof`), verified against the phone's grant
-  (`reverse_lane/grants.py`). The caller is `computer` with the grant level `account`, the one
+  (`peer_calls/grants.py`). The caller is `computer` with the grant level `account`, the one
   level: a computer the phone's own signed-in Eternia proved is on the phone's account (hermes
   never sees accounts; only that Eternia calls the local-console grant verb). `call_authorization`'s
   computer arm, placed like the peer arm before the read opening, answers it by the paired-device
@@ -946,46 +847,38 @@ local, always** (owner 2026-12-04): one not found here refuses `not_here` and ne
 reaches a peer. No request crosses accounts, and the workspace is not part of the
 address.
 
-**The dispatch row lives on the SENDER install.** `agent_chat_send`
-records it exactly as it does for a local target, and the supervisor
-(`agent_runtime/agent_requests/agent_chat_dispatch`) substitutes a peer-tier call for the native
-turn it would otherwise run here — `peer.agent_chat.execute`, whose ack is an
-ACCEPT and whose turn's frames ride the per-request lane the local launcher
-already reads. B records the executed turn in its own chat store like any
+**The request is noted on the SENDER install** (`agent_runtime/agent_requests/on_owner.py`),
+and the serve, which holds that install's connection, sends `peer.agent_chat.execute`
+(`agent_chat_dispatch/remote.py`), whose ack is an ACCEPT. B runs the turn
+(`agent_requests/from_peer.py`) and records it in its own chat store like any
 inbound agent message. There is no distributed row and no two-phase state.
 Every send returns its handle at once and the far answer arrives as its own
 message (owner 2026-12-04: no sender waits).
 
-**A local dispatch ends with its serve.** Its turn rides the chat send queue
-(`agent_runtime/agent_requests/agent_chat_dispatch/local.py`, row
-`RT-SM-A-DISPATCH-RUNS-ITS-TARGET-TURN-ON-THE-NORMAL-SEND-RUNNER`), so a serve that stops mid-dispatch takes
-the turn with it, as it takes an operator's own turn; the next boot's queued-send runner finds the entry
-left running and settles the row `unknown`, pointing the sender at the target's thread. (Until 2026-11-21 a dispatch ran in a child process that could outlive its serve, with a result
-file, a re-adoption pass and a Windows Job Object per dispatch; all three retired with the child.)
+**A local request is one lent turn on its target's chat**, run by the chat's session owner. What is
+owed is one note per request, written before the request is sent and dropped once its answer is in the
+sender's chat, so a killed owner or serve loses none. A turn lost with its owner is told as "may have
+run" and never sent again.
 
 **Who asked comes off the CONNECTION.** B derives the calling install from
 `context.caller.peer_install_id` — set only for a connection whose peer HMAC
-verified — and lowers it to `--requested-by peer:<install_id>`. There is no
-params key by which a peer names a different install; a correlation token
-arrives by the other route precisely because a token is correlation and never
-identity.
+verified. There is no params key by which a peer names a different install; a
+correlation token arrives by the other route precisely because a token is
+correlation and never identity.
 
-**Transport retries, an answer settles** (R8). A failed dial costs one of
-`MAX_DELIVERY_ATTEMPTS` with a bounded per-attempt dial timeout; an install that
-ANSWERED with a refusal settles the row immediately. The cap converges to a
-terminal `error` completion carrying `peer_unreachable` — delivered, not
-`dropped`, because "the other machine is not answering" is the fact the sender
-most needs. Retrying is safe because `turn_request_id` is derived from the
-dispatch id: B's reservation replays rather than running the agent twice.
+**A failed dial settles the request** as an error carrying `peer_unreachable`: "the other machine is not
+answering" is the fact the sender most needs. A call that ends before it was answered is asked again;
+`turn_request_id` is derived from the dispatch id, so B answers a repeat from its own record rather than
+running the agent twice.
 Acceptance: `tests/agent_runtime/test_gateway_peer_two_roots_e2e.py`.
 
 **Known gap:** the relay chain does not cross an install boundary (it would be
 an assertion the far side cannot check), so a cross-install dispatch is a fresh
 chain root on B and **A→B→A across two installs is not detected as a cycle**.
 
-### 1.4 The socket lane — the protocol, as `serve_socket.py`'s module docstring stated it
+### 1.4 The socket lane — the protocol
 
-Relocated verbatim by lane R3's MOVE (the single-file module became the `agent_runtime/serve/socket/serve_socket/` package; ruling Q3: prose relocates, it is never a reason to split). The package map is `agent_runtime/serve/socket/serve_socket/__init__.py`; `hello_proof` in `agent_runtime/serve/socket/serve_socket/hello.py` stays the authority for the proof this prose describes.
+The package map is `agent_runtime/serve/socket/serve_socket/__init__.py`; `hello_proof` in `agent_runtime/serve/socket/serve_socket/hello.py` stays the authority for the proof this prose describes.
 
 The socket lane: one durable, multi-client serve per runtime root.
 
@@ -1022,14 +915,7 @@ and the client answers::
     {"op":"hello","client":…,"client_build":…,
      "proof":"<hex HMAC-SHA256(key=token, msg="v3|<dialled port>|<nonce>")>"}
 
-**The message is not the bare nonce**, and the two spellings above were wrong in
-both halves until 2026-08-27: this block said ``hello_contract`` 2 and
-``msg=nonce`` while :data:`HELLO_CONTRACT_VERSION` has been 3 and
-:func:`hello_proof` has bound the PORT since the relay defence landed. A client
-written against the prose computes a proof over the wrong message and is refused
-with ``bad_proof``, which is the least debuggable possible failure — it looks
-exactly like a wrong credential. Found by the launcher's socket client actually
-being built against it (launcher `527940a0e`). :func:`hello_proof` is the
+**The message is not the bare nonce**: it binds the dialled port. :func:`hello_proof` is the
 authority; this paragraph is a description of it and must be re-read against it,
 never trusted over it.
 
@@ -1114,18 +1000,13 @@ its replacement; a QA lane spawns its own). Only one may own the socket, or
 "connect to the service for root X" has two answers. The winner is decided by
 an OS-held exclusive lock on ``<store_root>/serve_socket.lock``, held for the
 process's lifetime, following the same ``msvcrt.locking`` / ``fcntl.flock``
-pattern as ``agent_runtime/locks.py``. The loser does not fail: it runs
+pattern as ``agent_runtime/store/locks.py``. The loser does not fail: it runs
 stdio-only and SAYS SO on its ready frame
 (``socket: {"outcome": "lock_held_by", "pid": …}``). A silent degrade here
 would be indistinguishable from a socket that never worked.
 
-**It retries in exactly one case, and the case is written down** (RS-4,
-2026-09-07). This paragraph used to end "and does not retry", and that was the
-rule the operator's restart broke: a build-behind restart drained the old
-runtime, the replacement asked for the lock 14 s into that drain, and the old
-owner was alive and holding it — because the lock is released at the END of a
-drain, after the in-flight work. The replacement degraded permanently against a
-process that was about to let go. So a contender that can PROVE the holder is
+**It retries in exactly one case** (RS-4). A drain releases the lock only at its END,
+after the in-flight work. So a contender that can PROVE the holder is
 leaving — ``draining_at`` on the sidecar, or a holder with no registry row —
 polls the lock every :data:`SOCKET_LOCK_DRAIN_POLL_SECONDS` for up to
 :data:`SOCKET_LOCK_DRAIN_WAIT_SECONDS` and takes the lane when it frees,
@@ -1170,8 +1051,8 @@ answering from another — silently, because both answers would be well-formed.
 A durable service outlives the install it was started from, so "what does the
 thing I am attached to carry" must be answerable at any time. Two manifests ride
 `ready` (stdio), `hello_ok` (socket), and the re-askable `version` reply:
-`"rpc"` from `serve_rpc.manifest()` (`agent_runtime/serve_methods/serve_rpc/`) and `"ops"`
-from `ops_manifest(transport=…)` (`serve.py::ops_manifest`),
+`"rpc"` from `agent_runtime/serve_methods/serve_rpc/method_manifest.py::manifest` and `"ops"`
+from `ops_manifest(transport=…)` (`agent_runtime/serve_process/manifest.py`),
 `{"contract", "transport", "ops", "service"}`.
 
 `service` is read two ways and both are deliberate (L-h, 2026-09-05). Its
@@ -1192,8 +1073,8 @@ now three answers rather than two: `shutdown` is stdio-only (it is the verb of
 the process that owns the pipe), and `drain` is additionally absent from the
 `gateway` answer — it ends the runtime for every other attached client, which a
 paired device does not get to decide even at `console` tier. `launcher_beat` (and
-`drain_if_idle`, `settle_ack` and the play-session handback's `play_sessions_pending` /
-`play_sessions_ack`) are absent from it too: a beat steers which pid this
+`drain_if_idle`, `drain_for_restart` and the play-session handback's `play_sessions_pending` /
+`play_sessions_ack`, among others) are absent from it too: a beat steers which pid this
 runtime watches as its launcher (09 § The runtime outlives the launcher), which is the
 local launcher's word and never a device's. A device learns
 what it may ask by MEMBERSHIP; the manifest and the dispatcher cannot disagree,
@@ -1228,34 +1109,20 @@ Office and chat operations. Agent Identity clients require contract 1 at revisio
 | `runtime.agent.create` | `_runtime_agent_create` | new template, plus one seat, chat root and actor when scoped |
 | `runtime.agent.place` | `_runtime_agent_place` | one more instance of an EXISTING agent + chat root + actor (no persona or profile) |
 | `runtime.agent.retire` | `_runtime_agent_retire` | the inverse of the above |
-| `runtime.chat.message` | `_runtime_chat_message` | send one mission-chat turn |
-| `runtime.chat.steer` | `_runtime_chat_steer` | steer the running turn |
 | `runtime.media.index` | `_runtime_media_index` | what media this install can hand over |
 | `runtime.media.get` | `_runtime_media_get` | one artifact's bytes, by content handle |
 | `peer.ping` | `_peer_ping` | is the install⇄install edge alive |
 | `peer.agent_chat.execute` | `_peer_agent_chat_execute` | run one chat turn for a paired install |
 | `peer.agent_chat.cancel` | `_peer_agent_chat_cancel` | stop the turn a paired install's execute started |
 
-**Row count corrected 2026-08-27 (gateway Stage 6).** This table said TEN and
-listed ten while the runtime had twelve: Stage 3's `runtime.chat.*` pair landed
-in the manifest and in four literal pins but not here. The two rows above are
-that correction, made while adding the thirteenth rather than filed for later.
-**Fourteen since gateway Stage 7** added `peer.agent_chat.execute` (§1.3), and
-**SIXTEEN since gateway Stage 8** added the two `runtime.media.*` verbs
-(§2.1).
-
 **`peer.agent_chat.cancel` (D1.07).** Cancel is owned by the process that
 supervises the work; for a cross-install dispatch that is the install running
-the turn. The sender (`agent_runtime/agent_requests/agent_chat_dispatch/remote.request_remote_cancel`,
-reached from `running_work.cancel_work("dispatch:…")`) dials ONCE at the dial timeout and sends
-`{dispatch_id, reason}`. The owner (`agent_runtime/devices/peer_chat_cancel.cancel_peer_turn`)
-re-derives the execute's `turn_request_id` (`agent-dispatch-<id>` — a wire literal between builds), refuses to see a receipt
-whose replay scope names another install, and answers `stopping` (the receipt's
-`stop_requested` made durable for a queued turn, then the serve's
-`interrupt_operator` seam), `already_finished` (with `exit_code`) or
-`not_running`. A stopped turn keeps the partial output it wrote (owner ruling
-2026-10-10). An install that cannot be
-reached answers `peer_unreachable`; one without the verb, `peer_refused`.
+the turn. The sender (`agent_requests/agent_chat_dispatch/remote.request_remote_cancel`)
+dials ONCE at the dial timeout and sends `{dispatch_id, reason}`. The owner
+(`agent_requests.stop_peer_request`) checks the request came FROM THE CALLER and answers
+`stopping`, `already_finished` (with `exit_code`) or `not_running`. A stopped turn keeps
+the partial output it wrote (owner ruling 2026-10-10). An install that cannot be
+reached answers `peer_unreachable`.
 
 `peer.ping` is the first name outside the `runtime.*` family, and the prefix is
 a declaration: `runtime.*` verbs act on this install's level — read it, mutate
@@ -1264,115 +1131,20 @@ installs and touch no level at all. A client can tell them apart without
 consulting a table, which matters most for the one surface an operator on
 another machine is asked to trust.
 
-**Each method also declares a TIER, and the map rides `rpc` beside `methods`**
-(`"tiers": {"runtime.office.get": "read", …}`, hermes `8d69f8858b`). The
-classification rule is one line: a level MUTATION is `console`, everything else
-is `read` — so the four office writes and both agent verbs are `console`, and
-`get` / `subscribe` / `unsubscribe` / `prewarm` are `read`. `prewarm` sits with
-the reads because its own contract is that it writes no store state, emits no
-event and mints no id; spending CPU is a rate-limiting question, and rate
-limiting is not a tier.
+**Each method also declares a TIER.** The classification rule is one line: a level MUTATION is
+`console`, everything else is `read` — so the four office writes and both agent verbs are
+`console`, and `get` / `subscribe` / `unsubscribe` are `read`.
 
 The tier is REQUIRED at the registration — `@method(name, tier=…)` has no
 default, so a tierless method is unrepresentable rather than merely untested,
-and an unknown tier raises at import. Adding the block moved no contract
-integer: it is a key beside `methods`, not a shape change to any existing
-method's request or result, which is exactly what the set-plus-integer rule
-below permits. The launcher reads it (`MissionRuntimeRpcManifest.tiers`) and
-branches on nothing — a manifest says what a call WANTS, never what a connection
-HOLDS. The enforcement is `serve_rpc.handle_request`'s gate; see
+and an unknown tier raises at import. The enforcement is `serve_rpc`'s `handle_request` gate; see
 [06 §authorization](06-office-and-board.md).
 
-**A third map rides beside them: `params`, which says which KEYS a method
-honours** (`"params": {"runtime.chat.message": [...], "runtime.chat.steer":
-[...]}`, R-C8). The method lane ignores an unknown param rather than refusing it
-— a client cannot be refused for a key a runtime has never heard of — and that
-kindness is exactly what made a client unable to trust the lane: on 2026-09-06 a
-console send from Windows to a Mac never left the launcher, because the
-launcher's lowering could see that `runtime.chat.message` EXISTS and not that it
-silently dropped `workspace_name`, so it fell back to argv and argv to a remote
-install is a designed wall. Publishing what is heard is what makes ignoring the
-rest safe. The block covers the two chat verbs and only those — they are the
-ones whose surface an operator types into, and a block claiming to be exhaustive
-over twenty-six methods would be a promise `manifest()` cannot keep. The lists
-are derived from `chat_turn`'s own `CHAT_MESSAGE_PARAMS` / `CHAT_STEER_PARAMS`
-tuples, which the normalisers read, and a test drives each normaliser through a
-recording mapping to assert the advertisement equals the keys actually asked
-for. Additive under the same rule as `tiers`: no existing request or result
-shape moved, so the integer holds, and a manifest with NO `params` block reads
-as "a runtime that predates R-C8" — the launcher falls back to the eleven keys
-it knew — rather than as "no params".
-
-**`input_mode` on `runtime.chat.message` (RT-CHAT-TURN-INPUT-MODE, 2026-11-03).** `typed` | `voice`, how the operator
-made the message; any other word refuses `input_mode_invalid` at the door. Absent means typed and lowers to no flag;
-given, it lowers to `--input-mode <mode>`, the write-ahead turn record stores `input_mode`, and the operator's row in
-`persona chat history` and the operator conversation history carries it, so a spoken turn stays spoken across a
-restart (`agent_runtime/chat_turn/engine/chat_turn.py::_input_mode`).
-
-**`interrupted` on `runtime.chat.message` (RT-FU-ETERNIAS-AGENT-CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES, 2026-11-27).**
-A boolean: this message cut off the agent's previous spoken reply (a voice call's talk-over). Anything but a
-boolean refuses `interrupted_invalid`; absent or `false` lowers to no flag. `true` lowers to `--interrupted`, and the
-turn stages hermes's own `SPEECH_INTERRUPTED_NOTE` (`tools/tts_streaming.py`) on the one-shot note channel, ahead of
-any surface note, so the model reads it on that turn only and the operator's visible row stays their words
-(`agent_runtime/chat_turn/engine/turn_interruption_note.py`). It is the serve's form of the gateway's per-turn `prompt.submit`
-`interrupted`; the CLI's process-wide `mark_speech_interrupted` is never used by a serve turn, which shares its
-process with other chats. The flag tells the model; it stops nothing: a client that talks over a running turn
-stops that turn itself first (`runtime.operator.conversation.stop`, what a Stop button sends), else the send queues behind the chat and runs once the
-cut-off reply has finished. It is a fact of the send, not of the turn record: a `retry_of` or `turn_model`
-re-run of an interrupting turn sends `interrupted` again when it still applies.
-
-**`steer_of` on a late steer's own turn (RT-STEER-NEXT-TURN-NAMES-THE-STEER-IT-DELIVERS, 2026-11-12).** A steer
-accepted too late to land inside its turn runs as the conversation's next turn, `steer-next-<id>`. That turn's
-queued send states `steer_of`: a list of the client message ids of the operator steers it delivers, oldest first
-(one id from the settle's or the serve boot's ledger sweep; every addressed operator steer of a hand-back, which
-can be several in one turn; never a background notice's id). The write-ahead turn record stores it, and the
-turn's operator row in `persona chat history` and its operator-conversation message carry it. Absent on every
-other turn, and on a `steer-next-…` turn whose hand-back kept no ids — that turn's id is `steer-next-<the turn
-the steer was typed at>`, which names no steer. A client links the steer it echoed to the turn that delivers it
-by this field, never by taking the `steer-next-` prefix off a turn id.
-
-**What a late steer's own turn runs as (RT-LATE-STEER-TURN-RUNS-AS-THE-WORK-REQUEST-IT-WAS-TYPED-AT, owner
-ruling 2026-11-12: "it should be an ordinary chat message").** Every `steer-next-…` send is written by one
-function (`chat_turn_commit/leftover_steer.py::_next_turn_send`), from the persisted send of the turn the
-steer was typed at. Typed at an operator's own send, or at a pass of an until-done run, it keeps that send
-(requester, budget, origin) with only the message and its ids replaced — an until-done run's late steer is a
-turn of the run. Typed at a single Work pass or a wave lane's turn, it is the OPERATOR'S OWN send on that
-chat, what `runtime.chat.message` would have queued: `requested_by` `gateway_device`, no `max_seconds` (a turn
-a person sent has no wall clock), no `run_workdir` (the agent's own folder, never the lane's worktree), and
-the origin `{owner: null, gateway: false}` — no `kind: work`, request, rows, lane or lent skills. So its
-`chat_turn` running-work row carries no `work_request`, its settle goes to the chat (not to the Work
-executor's listeners), and the run is reported ended once, on its own turn's reply: `work.exec_settle` is
-emitted once per run and the board card shows the run as it ended. A steer too late for THAT turn is again
-the operator's own message. `steer_of` is stated the same way in every case.
-
-**`images` on `runtime.chat.message` (RT-OPERATOR-CHAT-SEND-PERSONA, 2026-10-18).**
-`[{media_type: image/png|image/jpeg, data_b64}]`, at most 4, each at most 5 MiB
-decoded, magic bytes matching the declared type; refusals `image_invalid` /
-`image_too_large` at the door. The authenticated socket admits the base64 in
-those picture fields and any accompanying `files[].data` under their published
-limits. The handshake, ordinary requests, and the remainder of a picture send
-each keep the 1 MiB wire budget. The bytes are stored content-addressed under
-`<store root>/operator_images/` and the argv names each as `--image
-sha256:<hex>.png|.jpg` (never a path, never bytes), so the accept fingerprint
-covers them. The turn refuses `vision_unsupported` (admission family) when
-upstream's `agent.image_routing.decide_image_input_mode` answers `text` for the
-model it runs on; otherwise the provider gets upstream's
-`build_native_content_parts` and the transcript row carries one `MEDIA:<path>`
-line per image (the bubble, and `runtime.media.get`'s derived scope).
-
-**`files` on `runtime.chat.message` (RT-MISSION-CHAT-MESSAGE-TAKES, 2026-10-19).**
-`[{name ≤200, media_type, data (base64)}]` — the native lane's `prompt.files` item shape —
-bounded by `rpc.limits.files` (8 files, 256 KiB each, 512 KiB together, `text/*`, json,
-xml, yaml, csv, pdf). Refusals at the door are the native spellings, `file_unsupported` /
-`file_oversize` / `file_invalid` (`ChatTurnInvalid.reason`). The bytes are stored
-content-addressed under `<store root>/operator_files/<sha256>.<ext>` with a
-`<sha256>.name.json` sidecar, and the argv names each as `--file sha256:<hex>.<ext>`. A
-file is STAGED, never inlined (owner ruling 2026-10-19): the turn's request text and its
-user row gain one guidance sentence and one `FILE:<path>` line per file, before any
-`MEDIA:` lines, and the agent reads what it needs with `read_file`. A `FILE:` line joins
-`runtime.media.get`'s derived scope only when its path sits directly in that store
-(`media_handles.declarations.DECLARATION_ADMITS`). `RPC_CONTRACT_VERSION` does not move. Module:
-`agent_runtime/chat_turn/engine/operator_files.py`.
+**`params` rides beside `methods`: which KEYS a method honours.** The method lane ignores an
+unknown param rather than refusing it — a client cannot be refused for a key a runtime has never
+heard of — so publishing what is heard is what makes ignoring the rest safe. The block does not cover
+every method, and a manifest with NO `params` block reads as "a runtime that predates it",
+never as "no params".
 
 **A paired device has full control** (Stage A5, landed with the gateway's
 Stage 1; the view-only level was removed 2026-11-23, owner "No, remove it",
@@ -1392,10 +1164,7 @@ included; no transport produces one today
 (`tests/agent_runtime/test_no_transport_hands_the_dispatcher_an_unplaced_caller.py`).
 
 **A PEER is refused by an allowlist rather than by a tier** (Stage 6, §1.2).
-`PEER_METHOD_ALLOWLIST` was `{peer.ping, peer.agent_chat.execute}` (Stage 7
-widened it by one, §1.3, with the reason in a comment beside the set; the
-same-account pairing lane and P4 took it to six — §1.2 names them — and D1.07's
-`peer.agent_chat.cancel` to seven) and the
+`PEER_METHOD_ALLOWLIST` holds seven names (§1.2 lists them) and the
 arm runs before the read-tier
 arm — which is open to every placed caller, so a peer evaluated after it would hold
 this runtime's entire read surface including verbs nobody has written yet. The
@@ -1417,7 +1186,7 @@ be taught to ignore.
 
 `peer.agent_chat.execute` declares `console` by the same rule read the other
 way: a chat turn runs an agent with tools, so anything softer would be a door
-around `console` — the same answer `runtime.chat.message` gives. The tier is
+around `console`. The tier is
 still not what admits a peer, and the verb refuses a non-peer caller with its
 own `peer_identity_required` rather than `scope_denied`: the chokepoint DID
 admit a console caller, and it is the VERB that has no provenance to run under.
@@ -1431,22 +1200,11 @@ would hand the bytes to every caller a read verb answers — a peer's allowlist
 aside, the gate would no longer be the place that says who may pull files off
 the disk.
 
-This table used to be a list of ten LINE NUMBERS. Two of them (`2055`, `2115`)
-had already rotted by 2026-08-27 — a slice landing above them moved both — while
-the sentence around them still read as verified. A method name is what a client
-sends and a handler name is what `@method` binds it to; neither moves when
-somebody edits the function above.
-
 Both follow one discipline: **a set plus an integer.** The set grows when a verb
 is added — a client only ever sends a verb it FOUND — and the integer moves only
-when an existing verb's shape changes incompatibly. Beside them the `rpc` block
-carries `revision` (`RPC_REVISION`, `serve_rpc/protocol.py`, ledger there): it
-rises by one whenever an answer gains something a client is built to rely on or
-changes shape in place, and never falls. A client keeps one floor and tells its
-user to update the harness below it; a manifest without `revision` is revision
-0. `ops` is answered **per
+when an existing verb's shape changes incompatibly. `ops` is answered **per
 transport** because the answer genuinely differs: `shutdown` is the stdio
-owner's verb and is refused on the socket, so `OPS_STDIO_ONLY` (`:289`) is
+owner's verb and is refused on the socket, so `OPS_STDIO_ONLY` is
 unioned in only for stdio, and the block names the transport it describes so a
 cached copy cannot be mis-applied.
 
@@ -1478,29 +1236,6 @@ Clearing is local. A later pull can restore a still-published document.
 `runtime.prompt_context.show {context_id}` answers the row such a turn stored about its prompt, whole, an archived
 one included (`agent_runtime/prompt_observability/context_store.py`), up to 900 KiB. Nothing writes one any more. A
 missing row and a chat the caller may not read are the same answer: `{found: false, context_id}`.
-
-#### Retry decisions on saved chat pages
-
-`runtime.persona.chat.history` and `runtime.operator.conversation.read` return a
-serve-local `read_revision` and one `retry_offer` on the decision row of a turn.
-Compare the read stamp only within one connection and query. The history
-digest and pagination cursor remain independent. Refresh the affected page
-on the chat's turn settlement notice.
-
-The offer carries `action`, `retry_of` and `reason`. A positive offer names the
-logical request ID and has a null reason. `retry` applies to an interrupted,
-provider-refused or budget-exhausted marker without a successor. An explicit
-`turn_model` is required for `redo_on_model` on the latest delivered reply.
-A failed redo leaves its original eligible. A delivered replacement supersedes
-it. Send either action with a fresh request ID. A negative offer has action
-`none`, null target and a reason such as `wrong_root`, `in_flight`,
-`attachment_missing`, `not_latest` or `superseded`.
-
-`agent_runtime/chat_history/messages.py::RetryAdmission`
-checks lineage beyond the page and resolves stored attachments again. The
-send path repeats the decision under the root lease in
-`agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/admit.py::_admit_retry`,
-including queued sends. Only the successor stores `retry_of`.
 
 #### Root chat missions at revision 15
 
@@ -1551,8 +1286,8 @@ root. Refresh the list on subscription and on a matching notice. The notice cont
 
 #### Realms at revision 14
 
-Require contract 1, revision at least 14 and membership in the advertised method set. The sole added
-method is console-tier `runtime.realm.sync.history`. Revision 14 clients must refresh after a stale
+Require contract 1 and membership in the advertised method set.
+`runtime.realm.sync.history` is console-tier. Clients refresh after a stale
 comparison and obtain a new decision from the user. Missing comparisons fail with `invalid_request`.
 The method manifest and `agent_runtime/realms/membership/requests.py` enumerate the accepted fields.
 
@@ -1592,7 +1327,7 @@ The method manifest and `agent_runtime/realms/membership/requests.py` enumerate 
 
 #### A realm member who may only pull runs nothing, at revision 25
 
-Contract 1 keeps the same 473 methods. The names here omit `runtime.`. Owner ruling 2026-12-18 ("in a shared
+The names here omit `runtime.`. Owner ruling 2026-12-18 ("in a shared
 realm read only means read only"; row
 `RT-PKG-A-REALM-MEMBER-WHO-MAY-ONLY-PULL-STARTS-NO-DISCUSSION-RUN-ON-THE-REALMS-AGENTS`).
 
@@ -1608,14 +1343,8 @@ realm read only means read only"; row
 
 #### Account chats on a channel, and operator-only local writes, at revision 24
 
-Contract 1 keeps the same 473 methods. The names here omit `runtime.`.
+The names here omit `runtime.`.
 
-* `operator.channel.list` and `.get`, read by an account, carry only the chats the chats'
-  one owner rule opens to it (its own and untagged ones, as `persona.chat.list`). An agent whose bound chat is
-  another account's answers with no chat: `session_id` null, a conversation with no chat's title, no `history`,
-  `trace` or `dispatch_deliveries`, and the channel id `<persona>::<instance>` instead of
-  `<persona>::<session>`. Take the channel id from the list the reader was answered, never from another
-  account's. A delivery into another account's chat is not pushed. The operator's channels are unchanged.
 * Owner ruling 2026-12-18: a workspace no account owns (no realm, or a realm with no server) and an agent or
   chart placed in no workspace are changed only by this install's operator. A write by an account on any
   other connection is refused exactly as for a missing one: an agent's context file in such a workspace is
@@ -1626,7 +1355,7 @@ Contract 1 keeps the same 473 methods. The names here omit `runtime.`.
   hello) and pipe, whether or not the call names `client_scope`. A paired device and a granted computer are
   never the operator, and naming no `client_scope` makes no caller one. The console signed in as an account
   is the operator for the workspaces no account owns (`flow.apply` over a local agent applies), and otherwise
-  answers by that account: its chats, a realm workspace's membership and its channels' chats are that
+  answers by that account: its chats and a realm workspace's membership are that
   account's. Only the console naming no account reads every chat.
 * A discussion sits in its workspace with read intent: its tables, presets, rooms and runs are its owner's
   records, so any account starts one in a local workspace it reads (revision 25 narrows a server realm's). Its records keep their owner rule: no account reads another's. Saving a member's model as
@@ -1636,17 +1365,17 @@ Contract 1 keeps the same 473 methods. The names here omit `runtime.`.
 
 #### Account-scoped workspace reads at revision 23
 
-Contract 1 keeps the same 473 methods. The names here omit `runtime.`. Owner ruling 2026-12-18: a local
+The names here omit `runtime.`. Owner ruling 2026-12-18: a local
 workspace is readable by the operator and every account paired to this install, archived or not; a workspace
 in a server realm needs that account's live membership.
 
-* A read that names a workspace, realm, board, operator channel or agent the asking account may not read is
+* A read that names a workspace, realm or agent the asking account may not read is
   answered exactly as one that does not exist (`not_found`, `found: false`, `agent_not_found`,
   `workspace_not_found` or `instance_not_found`, each method's own). A membership the realm backend could not
   answer is `membership_unavailable`; retry, never treat it as "not yours".
 * Lists built for an account hold only its rows, filtered before `limit` or the 5-newest cut, and say
   `complete` (false when any membership was unknown): `workspace.list` (scope `kind: "account"`),
-  `realm.list`, unscoped `board.list`, `operator.channel.list` and `persona.list` (placements and unlisted
+  `realm.list` and `persona.list` (placements and unlisted
   agents). A decoder that accepts only `kind: "install"` must take `"account"`.
 * Steering names only parents, and charts, the account may read. An agent placed in no workspace is the
   operator's alone. `persona.instance.resolve` answers an alias of an unreadable agent as itself.
@@ -1658,7 +1387,7 @@ in a server realm needs that account's live membership.
 
 #### Agent Identity at revision 20
 
-Contract 1 keeps the same 473 methods. The names here omit `runtime.`.
+The names here omit `runtime.`.
 
 * `persona.instance.list`, `persona.instance.detail` and the `persona.instance.changed`
   notification carry `status`. Use that word directly. It counts live turns, preserves
@@ -1685,7 +1414,7 @@ Contract 1 keeps the same 473 methods. The names here omit `runtime.`.
 
 The two new methods are console-tier `runtime.agent.edit.preview` and
 `runtime.persona.update_profile`. Other changes extend existing methods.
-The frame and parity envelope are unchanged. All names below omit `runtime.`.
+All names below omit `runtime.`.
 Read the registered parameter sets from the install's manifest.
 
 **Resolve before selecting.** The agent rows of `persona.list`, `persona.get`,
@@ -1770,7 +1499,7 @@ state during crash recovery.
 
 **A third block rides the same three frames, and it is not a manifest.**
 `"install"` — `{install_id, display_name, state}`, resolved once per boot from
-`agent_runtime/devices/gateway_identity.py` and echoed on `ready`, `hello_ok` and every
+`agent_runtime/install_roots/install_identity.py` and echoed on `ready`, `hello_ok` and every
 `version` re-ask — answers *which runtime you reached*, where `rpc`/`ops` answer
 *what it can do*. It rides the greeting for the same reason they do: a client
 that must ask a second question has a window in which it does not know, and from
@@ -1863,38 +1592,19 @@ measured on this machine exceeds the cap.
 verbs by construction — the property the iterated registry test asserts about
 the rule rather than about names. Cross-install media is an open row.
 
-**The proxy arm's dial is off the reader loop (2026-09-02).** Stage P4 shipped
-it inline and filed the cost: a handle that resolves to a `RemoteMediaArtifact`
-made this loop wait on another machine's power state — up to
+**The proxy arm's dial is off the reader loop.** A handle that resolves to a
+`RemoteMediaArtifact` waits on another machine — up to
 `media_proxy.PEER_DIAL_TIMEOUT_SECONDS` to give up dialling, up to
-`PEER_READ_TIMEOUT_SECONDS` more if the far install accepted and then went
-quiet — with every other request from that client queued behind it. The fetch
-now goes to the SAME worker pool the chat lane uses, through
+`PEER_READ_TIMEOUT_SECONDS` more. The fetch goes to the worker pool through
 `RpcContext.spawn_reply`, and the finished frame is emitted from the worker on
-this request's own `id`.
-
-The seam is `spawn_chat_turn`'s argument made general: a chat turn hands the
-pool a whole request and acks, this hands it the TAIL of one — a callable
-returning the frame the handler would have returned. A handler that takes it
-returns `serve_rpc.DEFERRED`, and the dispatcher's one job is not to write that
-sentinel (`serve_rpc.is_deferred`). Three things deliberately did not move: the
-frame (byte for byte, refusals included), the bound (`media_proxy`'s two
-timeouts stay the only clock — a watchdog on the reader would be a second one,
-and the long-run lane's rule is that work is bounded at its source), and the
-LOCAL arm, which never dialled. What moved is arrival ORDER, which JSON-RPC
-2.0 §6 already requires a client to tolerate and which this lane's own clients
-already do (`media_proxy._ask` correlates on `id` and skips the rest). The seam
-declines while DRAINING — a drain is waiting for that pool to empty — and a
-handler that finds it absent (a test-built context, a transport with no pool)
+this request's own `id`. A handler that takes it returns `serve_rpc.DEFERRED`, and the
+dispatcher does not write that sentinel (`serve_rpc.is_deferred`). The frame is the same,
+refusals included; arrival ORDER can differ, which JSON-RPC 2.0 §6 requires a client to
+tolerate. The seam declines while DRAINING, and a handler that finds it absent
 answers on its own thread.
 
-**The ten `runtime.realm.*` verbs ride the same seam (2026-10-06, lane h-newchat-t1).**
-`status` fetches the realm remote and walks every store for drift; inline, the launcher's
-periodic poll held the reader loop from 01:25:01 to 01:25:04 local and the operator's first
-chat send of a new chat was accepted only after it (`send_to_admit_ms=2564`, turn
-`5377d205`). `agent_runtime/rpc_methods/realm.py` now offers each verb to `spawn_reply` and
-runs them one at a time among themselves (`_REALM_VERB_LOCK`), which is the serialization the
-inline lane used to give them for free.
+**The `runtime.realm.*` verbs ride the same seam** (`agent_runtime/rpc_methods/realm.py`), and run
+one at a time among themselves (`_REALM_VERB_LOCK`).
 
 **`runtime.realm.publishing.push` publishes a ready-made folder to a realm's publishing repository (2026-11-16, `RT-REALM-PUBLISHING-PUSHES-A-FOLDER`, lane w1115e-ph).** Method-lane only, console tier. Params: `realm_id`, `folder` (an absolute path on the install hermes runs on), `credential` (inline: the backend's `POST /api/realms/{id}/publishing-host/credential` answer, the frozen v1 shape with `realm_id` = `publishing:<realm id>`), `branch` (default `gh-pages`), `dry_run`, `yes`, `paths` (additive, 2026-11-16, `RT-REALM-PUBLISHING-PUSH-SENDS-ONLY-THE-CONFIRMED-LIST`: the dry run's `paths` the player confirmed, a list of strings; required with `yes`, ignored by a dry run). A push goes up only as that list: the folder's list is built again at the push (the same skips and secret check) and, before the clone is touched, `yes` without `paths` is refused `confirmation_required`, and a list that differs is refused `publishing_list_changed` (conflict) with `data.added` (in the folder now, not confirmed) and `data.removed` (confirmed, gone), both sorted; a confirmed file whose content changed since the check still goes up (documented, not worked). It pushes the folder as it is, plus `.nojekyll`, as a fast-forward of the branch from its own clone (`paths.realm_publishing_clone_dir`), never the sync clone, after asking the backend's `sync_permission(…, "publish")` (`realm_membership.ask_backend_permission`). Result: the `realm_publishing_push` envelope `{realm_id, repository, branch, files, paths, changed, commit, dry_run}` — `paths` (additive, 2026-11-16) is the sorted list of the folder's relative POSIX paths that go up, `files` its count, `.nojekyll` (added by the verb) in neither; the dry run answers the same list the push copies (built once, `realm_publishing.push.site_paths`). What goes up (`RT-REALM-PUBLISHING-PUBLISHES-SECRETS-IN-THE-FOLDER`, owner RULED 2026-11-16): every hidden entry — a file or folder whose name starts with `.` (`.env`, `.git`, `.ssh`, …), at any depth — is left out, so a site's `.well-known/` is left out too (documented, not worked); so is anything matched by the folder's own ignore file, `.publishignore` (itself never published): one pattern a line, blank lines and `#` lines skipped, a trailing `/` matches folders only (and all inside them), a pattern holding another `/` is anchored to the folder's top (leading `/` dropped) and one without matches that name at any depth, `*` `?` `[…]` are case-sensitive shell globs, no `!` negation. What is still left and looks like a secret refuses the whole publish, dry run included and before the clone is touched, with `sync_secret_excluded` and `data.paths` naming the files: realm sync's `is_secretish_path` (`SECRET_PATH_MARKERS`) and `file_contains_secret_assignment` (token-shaped text), publishing's `SECRET_NAME_PATTERNS` (`.env*`, `id_rsa*`, `id_dsa*`, `id_ecdsa*`, `id_ed25519*`, `*.pem`, `*.key`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `credentials.*`, `*.credentials`, `service-account*.json`, case-insensitive per path part) and a `-----BEGIN … PRIVATE KEY-----` block. Refusals (`data.reason`): `publishing_not_on_this_device` (conflict, not retryable; additive 2026-11-16, `RT-PHONE-REALM-PUBLISHING-SAYS-NOT-ON-THIS-DEVICE`: the install's realm sync runs the pure-Python git — config `realm_sync.git_backend: dulwich`, a phone — so there is no git program to publish with; answered first, before the folder or any git is touched), `publishing_not_connected` (no credential), `sync_secret_excluded` (the files in `data.paths`), `publishing_list_changed` (`data.added` / `data.removed`), `sync_auth_failed` (a credential for anything but this realm's publishing repository, or expired), the backend's `membership_denied` / `role_insufficient`, `sync_push_rejected`, `sync_remote_unreachable`, `invalid_request`, `confirmation_required` (no `yes`, or `yes` without `paths`). Code: `agent_runtime/realm_publishing/`.
 
@@ -1902,10 +1612,10 @@ inline lane used to give them for free.
 holds no realtime subscription and no credential between calls, so the launcher, which receives
 the durable `personal:` event, forwards `{realm_id, reason}` (the backend's `RealmRevokedReason`).
 `agent_runtime/realm_kit/revocation.py` writes `realm_sync_state/<realm>.revoked.json`: the realm
-and its local data stay, the snapshot's realm `sync.revoked` carries `{reason, revoked_at,
+and its local data stay, the realm row's `sync.revoked` carries `{reason, revoked_at,
 host_state}` (`host_state` true for `git_host_unbound`), and every credentialed sync verb refuses
 `realm_revoked` (not retryable) before any network call — `status` degrades to its local half. A
-re-adopt lifts the mark. Method lane only; it rides `_REALM_VERB_LOCK` with the ten. The credential
+re-adopt lifts the mark. Method lane only; it rides `_REALM_VERB_LOCK` with the other realm verbs. The credential
 mint's permanent `409 realms.git_host_unbound` / `409 realms.git_host_binding_lost` are forwarded
 through the same verb (`reason` may be either `error.code`, `BACKEND_REFUSAL_REASONS`) and become
 host-state marks — never `sync_remote_unreachable`, the retryable 503's word. No `realm.granted`
@@ -1937,7 +1647,7 @@ fresh realm into a second local copy). With no `occurred_at` every notice is tak
 false on every other answer. `rekey` is the state of the re-key the leave owes (`owed` |
 `running` | `done`; null on a git-host reason), `rekeyed_to` the local copy's realm id once it is `done`
 (null before — the copy still answers to `realm_id`), `rekey_waits_on` what it waits for when it could not
-run in this call (`turn` | `work_run` | `build` | `rename_blocked` | `serve`). The snapshot's realm row and the full `realm_row` (`realm show`, the archive verbs) carry `shared_from`
+run in this call (`turn` | `work_run` | `build` | `rename_blocked` | `serve`). The full `realm_row` (`realm show`, the archive verbs) carry `shared_from`
 (null on a server-bound realm and on a realm that never had a server), and beside it `rekeyed_from`
 (2026-11-12, `RT-REKEY-ID-MAP-FOR-ETERNIA`; plan `planned/rejoin-fresh-realm-2026-11-12.md` §8): null until the
 local copy's re-key has run (`agent_runtime/realm_rekey/realm_rekey.py`), then
@@ -2009,7 +1719,7 @@ choice. An expired request gives no evidence of who answered it.
 ## 4. Workspace and realm methods
 
 `runtime.workspace.use` and `runtime.realm.use` move the active pointers. They are gated by
-`call_authorization.LOCAL_CONSOLE_METHODS`, evaluated before every other arm, so a paired device of any tier is refused.
+`serve_methods/authorization`'s `LOCAL_CONSOLE_METHODS`, evaluated before every other arm, so a paired device of any tier is refused.
 Both share one implementation with the CLI (`agent_runtime/workspace_admin/scope_activation.py`), and neither joins
 `PEER_METHOD_ALLOWLIST`.
 
@@ -2138,10 +1848,9 @@ root's socket target, says hello with the root token, sends `{id, argv}` and
 reads that request to its end, returning a typed `RelayOutcome` (`served`,
 `no_serve`, `unreached`, `refused`). Whether a failure may run the verb in the
 asking process is decided once, by `RelayOutcome.runs_locally(FallbackPolicy)`:
-`READ` (`harness query`) falls back on anything; `WRITE` (`harness serve
-settles rearm`) runs locally only with no live serve, and a live serve that is
+`READ` (`harness query`) falls back on anything; `WRITE` runs locally only with no live serve, and a live serve that is
 unreachable or fails the request is a non-zero exit, never a second write;
-`TURN_HANDOFF` (`mission-chat message`) runs locally only while nothing was
+`TURN_HANDOFF` runs locally only while nothing was
 sent. Inside the serve the request id is bound (`current_serve_request_id`),
 so the relayed argv runs store-direct there with no extra flag.
 
@@ -2150,10 +1859,7 @@ is not in upstream at all.** The check that proves it is a path filter, not a
 judgement call — `git diff --name-only <baseline>..HEAD` minus
 `^(agent/|agent_runtime/|hermes_cli/harness)` and minus
 `^tools/(agent_chat_tool|mission_goal_tool)\.py$` — and anything it surfaces
-needs a ledger row. Archived doc 17 carries the rows; doc 18 carries the merge
-rehearsal that priced them — 59 conflicted files in its first table, 63 on the
-same-day re-rehearsal (`:151-153`), and only one named by doc 17 either way, so
-the next sync is not a two-file merge.
+needs a ledger row.
 
 ## 10. MCP transport
 
@@ -2185,9 +1891,7 @@ authority, so in-process tool relay, CLI and serve transport get the same depth
 
 The launcher decodes one wire fact in several files; where those readers disagreed the
 disagreement was a per-file policy with no hermes contract behind it. These rules are that
-contract. Producer halves were pinned in `tests/agent_runtime/test_wire_value_contracts.py`, deleted with the frame's
-patch rows and its `stream_frames` fixtures in `0c0eb2b031`; a rule here that outlived the frame is an
-UNCOVERED SEAM until a test builds its producer again.
+contract.
 
 **11.1 Integers are strict (RT-WIRE-FACT-DECODES-DIFFERENT).** Every integer hermes puts
 on the wire is a JSON integer: never a numeric string, never a float, never a bool. A
@@ -2204,11 +1908,9 @@ envelope. A reply with exit 0 and no payload, or a null payload, is therefore ne
 success, and every reader of the verb treats it as a failure. Gate: a successful adopt
 of nothing still answers the list envelope.
 
-**11.3 An absent status word is `unknown` (RT-MISSIONAGENTLOGSTATUS).** Hermes writes
-a `state` on every persona-instance row (a `WorkerSessionState` value, `idle` by
-default) and does not emit agent-log rows at all (the launcher derives them). So no
-hermes row ever omits its status word, and a reader that finds none has no evidence of
-anything: it reads `unknown` on every door, never `idle`.
+**11.3 An absent status word is `unknown` (RT-MISSIONAGENTLOGSTATUS).** A reader that finds no status
+word on a persona-instance row has no evidence of anything: it reads `unknown` on every door, never
+`idle`.
 
 **11.4 Local llama operation offers and settings.** `runtime.local_llama.status` answers
 `offers` for `start`, `stop` and `config.set`, plus `models[].offers` for `load` and `unload`.
@@ -2251,9 +1953,9 @@ loading and supplies `capabilities.supported_values`. The RPC checks live in
 
 ### Provider sign-in deadline projection
 
-`provider_signin._Session.view` adds nullable `provider_started_at` and
+`providers/signin.py`'s `_Session.view` adds nullable `provider_started_at` and
 `provider_expires_at`, both UNIX seconds, to `runtime.provider.signin.*` results.
-`provider_browser_login.run_browser_login` forwards the same fields in an optional
+`providers/browser_login.py::run_browser_login` forwards the same fields in an optional
 NDJSON `expiry` event. The original registry `started_at` stays session creation;
 its 15-minute cap is not advertised as the provider's code lifetime.
 
@@ -2265,12 +1967,12 @@ deadline through each machine driver and the registry, plus unknown/invalid valu
 
 ### Provider account display projection
 
-`provider_account._usage_view` and `providers/usage_lanes/serialize._serialize_usage_lane` emit
-the same additive `account` block: `email`, `organisation`, and `plan` are each
+`providers/usage_lanes/serialize._serialize_usage_lane` emits
+the additive `account` block: `email`, `organisation`, and `plan` are each
 string or null. Unknown stays null; account IDs and provider labels are never
 substituted for account identity. Legacy `plan` remains available.
 
-`provider_account_metadata.nous_usage_snapshot` reuses the existing portal report's
+`providers/account_metadata.py::nous_usage_snapshot` reuses the existing portal report's
 email/organisation and usage plan. `usage_snapshot` reads existing Codex credentials
 without refresh and uses `upstream_doors.codex_account_claims` only when their
 principal matches the usage snapshot identity. Codex email comes from that JWT's
@@ -2278,7 +1980,7 @@ profile claim; organisation stays null when not reported. The current Anthropic
 OAuth usage reader provides no identity or plan; these remain null until a trusted
 report supplies them. No new account endpoint or auth flow is introduced.
 
-`provider_account_view.account_view` is pure; credential reads remain in fetch
+`providers/account_render.py::account_view` is pure; credential reads remain in fetch
 code. `tests/agent_runtime/test_provider_account_metadata.py` proves transport
 parity, nulls, secret exclusion, existing Nous projection and Codex account matching.
 
@@ -2290,7 +1992,7 @@ means exhausting it exhausts the login, `model` caps one model family only
 (upstream `AccountUsageWindow.scope`). Usage is a percent; no upstream fetcher
 reports an absolute used/limit pair, so none is invented.
 
-- `runtime.provider.usage` (`provider_account._usage_view`): one provider's
+- `runtime.provider.usage` (`providers/usage_lanes/fetch.py::provider_usage`): one provider's
   provider-wide snapshot, fetched on call.
 - The model facts (`session_model_catalog.session_model_facts`, so both
   `runtime.operator.conversation.models` and the native conversation reads) carry
@@ -2310,44 +2012,8 @@ counters of the session lineage, not quota and not per turn.
   `runtime.agent.create` carry the token, the remaining argv capability lanes do
   not, and the one-grep acceptance was never scripted
   ([planned/correlation-id-coverage.md](planned/correlation-id-coverage.md)).
-- **The remote gateway SHIPPED (stages 0–8, 2026-08-27/28), and the live gaps
-  this row carried are CLOSED (re-read 2026-09-06).** The socket lane became
-  the gateway lane: `gateway.listen`, install identity, TLS-only bind beyond
-  loopback, device pairing, the peer ceremony, cross-install
-  `agent_chat_send`, and the two-verb media family. The row said until
-  2026-09-06 that no physical second machine had exercised the LAN bind and
-  that cross-install media was unbuilt; both were stale — the Mac paired both
-  ways on 2026-09-04, the cockpit switched to it with a live stream on
-  2026-09-05, console chat to a Mac agent rode the method lane on
-  2026-09-06, and cross-install media landed as P4 (`ed3c6a11aa`). What is
-  genuinely open is enumerated in
-  [09 — Multi-device runtime](09-multi-device-runtime.md) § Open rows (R12/R13
-  unruled, the broker appendix unstaged, the A→B→A cycle, the `unknown_device`
-  read, D12's launcher half). The staged history stays where it is:
-  `EterniaLauncher/docs/archive/mission_control/universal-remote-gateway.md` and
-  [archive/remote-gateway.md](archive/remote-gateway.md), the hermes-half
-  pointer.
-## Supersedes
-
-`planned/agent-placement-verb.md` — **deleted 2026-08-27 by the S10 fold-in
-commit** (sha `1295212f2e`, in the history folded before the 2026-09-15 `main`, so not
-reachable from `main` or any remote ref). Its wire half is above and in 06: `runtime.agent.create` gained an
-optional `position`, a `skills` param and four ack keys, and
-`runtime.agent.retire` joined the `rpc` roster — all of it additive, with
-`RPC_CONTRACT_VERSION` never moving, which is the set-plus-integer discipline
-§2 states and the reason a set of ten could become a set of ten with one name
-swapped in without a contract bump. Its D12 rollout gate — the launcher reading
-`runtime.agent.retire`'s PRESENCE as "this serve accepts an absent `position`" —
-is the only place in this canon where a method name is used as a capability
-proxy for a PARAMETER; it is recorded as a named risk, not as a pattern to copy.
-
-All others under `archive/2026-08-22-pre-consolidation/`:
-
-| Archived doc | Where it went |
-|---|---|
-| [`harness-serve-design.md`](archive/2026-08-22-pre-consolidation/harness-serve-design.md) | the 2026-07-08 settled design behind §1 |
-| [`17-upstream-boundary-ledger.md`](archive/2026-08-22-pre-consolidation/17-upstream-boundary-ledger.md) · [`18-upstream-merge-rehearsal-20260730.md`](archive/2026-08-22-pre-consolidation/18-upstream-merge-rehearsal-20260730.md) | summarised in §7; still the authority for their own detail |
-| [`CORRELATION_ID_PLAN_2026-08-16.md`](archive/2026-08-22-pre-consolidation/CORRELATION_ID_PLAN_2026-08-16.md) | landed stages → §8; open half → `planned/correlation-id-coverage.md` |
+- **Remote gateway** open rows are in
+  [09 — Multi-device runtime](09-multi-device-runtime.md) § Open rows.
 
 ## Console history: reviewed Redo
 
@@ -2362,9 +2028,9 @@ recovery and pending discovery serve both directions.
 `RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS`). A **Task** is a row of a workspace board: the methods
 of this section (`runtime.work.list`, `.claim`, `.done` …, `agent_runtime/rpc_methods/work_tasks.py`), keyed
 `(slot, ID)`. What is **running now** — a terminal process, a build, a sub-agent, an agent request, a chat turn, a tool
-call — is the `running_work` projection: `runtime.work.cancel`, `runtime.work.restart`,
+call — is the `running_work` projection: `runtime.work.cancel`,
 `runtime.work.background.promote` (`agent_runtime/rpc_methods/work.py`) and the argv family
-`harness work list|peek|cancel|restart`, keyed by a `<kind>:<id>` running-now id. The id spaces are
+`harness work list|peek|cancel`, keyed by a `<kind>:<id>` running-now id. The id spaces are
 disjoint and each method takes only its own kind, so nothing misroutes; the method names stay for wire
 compatibility, and fork-owned text says "task" for the first and "running now" for the second. A
 promoted tool call's `bg:<id>` handle is a running-now handle too: not a process session id
@@ -2434,7 +2100,7 @@ month coverage and per-board sync evidence. A row's `board` contains its exact r
 progress, holder, question, hosts, action offers, drop choices and verified running-work IDs.
 Inspect gives the expanded subtasks and drop targets. Partial coverage is marked incomplete.
 Archived rows carry an ending and refuse writes. An offer is `{offered, reason, detail}`.
-Use the returned running-work ID for Stop. A chat turn refuses restart.
+Use the returned running-work ID for Stop.
 
 Guarded edits include the exact note and guard. A drop supplies `drop_id` and `revision` instead
 of `to`, plus the requested persona instance or question. A close can use `intent: complete_children`.
@@ -2470,13 +2136,12 @@ A session that races the writer on the same queue note re-applies its op by ID w
 A row's `skills: `<slug>`[, `<slug>`]` segment (ADR 0011 amendment 2026-10-19) lends skills to whoever
 works it: every projected task carries `skills: [..]`; the engine's and the batch planner's `Assignment.skills`
 are DERIVED from it (a batch lane takes its rows' union, `Lane.skills` on the wire), and the persona-turn
-executor queues them for the run's turn through `queue_skills_for_next_turn` before it queues the turn (an
-unloadable skill refuses the run `skills_not_loadable`); an `UNTIL_DONE` continuation re-queues them.
+executor sends them with the run's turn (an unloadable skill refuses the run `skills_not_loadable`).
 
 ### Chat goal methods and `UNTIL_DONE` Work runs
 
 `runtime.chat.goal.set | status | pause | resume | clear` (`agent_runtime/rpc_methods/chat_goal.py` over
-`agent_runtime/chat_settings/chat_goal.py::OPS`) drive upstream's goal engine, `hermes_cli/goals.py::GoalManager`, on a
+`agent_runtime/chat_settings/chat_goal.py::OPS`) drive upstream's goal engine, `hermes_cli/goals/manager.py::GoalManager`, on a
 chat root named by `session_id` (dispatcher plan
 [dispatcher-and-libraries-2026-10-18.md](archive/dispatcher-and-libraries-2026-10-18.md) §5). `set` takes
 `goal`, `max_turns?`, `contract?` (`outcome`, `verification`, `constraints`, `boundaries`, `stop_when`) and
@@ -2485,83 +2150,22 @@ gates[], paused_reason, last_verdict, last_reason, status_line, run}}` (`status:
 none; `run` the Work request that owns it). Console tier, deferred through `spawn_reply`. Refusals:
 `invalid_request` (-32602), `no_goal` (4001).
 
-A Work assignment with `goal_mode: until_done` (`work_store/goal_turns.py`) sets the root's goal from the
-brief (objective; acceptance as the contract's outcome; one gate per `Brief.tests` command, on by default)
-and binds the root to the run (`<store_root>/chat_goal_bindings/<root>.json`). Every terminal QUEUED turn
-on a bound root reaches the after-turn hook (the queued-send runner's `on_settle`): gates then judge run
-in the persona's workdir; a continuation is forged as the run's next queued send, never a direct turn; an
-operator send already waiting wins the slot (the run holds and is judged again after it). A `work_report`
-of `blocked`/`stopped`, a failed turn, or a judge decision other than continue ends the run; the goal is
-paused and the root unbound. Receipts: `work.goal_arm | goal_continue | goal_hold | goal_end`. A judge `wait` parks the goal on upstream's barrier; the Work engine's tick
-(`goal_turns.wake_parked`) continues it when the barrier lifts — a bound run from its binding, a chat goal
-no run owns from the settled turn's arguments its `wait` recorded (`<store_root>/chat_goal_parks/<root>.json`).
+A Work assignment with `goal_mode: until_done` sets the root's goal before its first turn is sent
+(`work_store/persona_turn.py`, over `chat_goal.arm`: the brief's objective; acceptance as the contract's
+outcome; one gate per `Brief.tests` command). Upstream's goal manager on the chat's session owner judges
+each turn and sends the next one.
 
 A persona claim starts such a run: `runtime.work.claim` with `goal_mode: "until_done"` (an unknown word is
-`goal_mode_unsupported`; the reply echoes `goal_mode`) keeps the mode BESIDE the claim
-(`work_store/until_done.py`, `<store_root>/work/<ws>/claim_goals/`, honoured only for that claimant, forgotten
-on release and when the run closes) — kept BEFORE the claim is written and put back if the claim is refused,
-because the engine starts a TAKEN row the moment it reads it (RT-RUN-UNTIL-DONE-RUNS-ONE-PASS, 2026-11-12) — and the engine's run of that row is `UNTIL_DONE`; a `run_task`
-schedule's `goal_mode` takes the same path. Done is judged against the task's text — title and body are the
-objective — and its tests: every code span on a `Test:` / `Tests:` line of the body is a goal gate. A run
-takes at most `chat_goal.MAX_PASSES` (20) passes of 30 minutes each. `runtime.work.capabilities` answers
-`until_done_runs: true` and `until_done_max_passes: 20`. While a pass runs, its `chat_turn` running-work row
-carries `work_request` and `goal: {pass, max_passes}` and is `cancellable`: `runtime.work.cancel` on it marks
-the run stopping and interrupts the pass (`{status: cancelled, ends: now, stopped: work_run}`; `cancel_requested`
-/ `ends: after_pass` when the pass runs in another process), and the run's own pass settling `stopped: true`
-ends the WHOLE run `STOPPED — operator stop`, never one pass. The conversation's own Stop
-(`runtime.operator.conversation.stop` naming a pass by its client message id or its turn id — the running one
-or an earlier one of the same run) does the same thing through the same mark: a pass holds no admission
-receipt, so the door answers for it itself — `{turn_request_id, outcome: stop_requested, admitted: false,
-stop_requested: true, owner_observed: <the pass's agent was interrupted>, stopped: work_run, work_request,
-ends: now | after_pass, dependent_dispatches}` — and the run ends `STOPPED` however that pass then settles
-(a plain reply included); a pass queued but not begun is taken off the root and the run ends at the engine's
-next tick. `runtime.operator.conversation.status` on such a pass reads `stop_requested` until it settles.
-Until 2026-11-12 the door refused a pass's Stop `execution_not_admitted` and the run went on
-(RT-UNTIL-DONE-CHAT-STOP-DOES-NOT-END-RUN).
+`goal_mode_unsupported`); a `run_task` schedule's `goal_mode` takes the same path. Done is judged against
+the task's text — title and body are the objective — and its tests: every code span on a `Test:` / `Tests:`
+line of the body is a goal gate (`work_store/until_done.py`). A run takes at most
+`chat_goal.MAX_PASSES` (20) passes. `runtime.work.capabilities` answers `until_done_runs: true` and
+`until_done_max_passes: 20`.
 
-Every other turn the runtime starts for itself is stopped by the same door (RT-STOP-ON-RUNTIME-STARTED-TURN-IS-REFUSED,
-2026-11-12): a helper's or background command's result coming back (`bg-completion-…`), a dispatch reply
-delivered, a schedule's fire, a single Work pass, a goal's next turn, a leftover steer, a platform message. None
-holds an admission receipt, so `runtime.operator.conversation.stop` naming one — by its client message id or by
-its turn id, the spelling its `chat_turn:<turn id>` running-work row carries — is answered from the live-turn
-table: a turn running in this serve FOR THAT CONVERSATION is interrupted and the door answers
-`{turn_request_id, outcome: stop_requested, admitted: false, stop_requested: true, owner_observed: true,
-dependent_dispatches}`; `runtime.operator.conversation.status` then reads `stopped` (or `finished`) off the turn
-journal under either spelling. A stopped delivery turn settles `ok` with `execution_state: stopped`, so its
-result counts as delivered and is not forged again. An id that names no running turn of that conversation keeps
-`execution_not_admitted`. An ADMITTED send that waited for its busy root is run by the queued-send runner, not a
-serve request; its Stop now reaches it the same way (`owner_observed: true`) instead of only setting the receipt's
-`stop_requested`.
-
-Every running `chat_turn` row says whether a steer sent now lands in that turn: `steerable`, true or false
-(RT-CHAT-TURN-ROW-SAYS-WHETHER-IT-TAKES-A-STEER, 2026-11-12). It is true exactly while that turn's steer
-watcher is up — an operator's streaming send and a Work turn (a wave lane's, a single pass, an until-done
-pass) from the moment the agent is built until the turn's cleanup — and false for a turn that starts none
-(a forged result delivery, a dispatch reply, a relay, a schedule's fire, a platform message), for a turn
-written ahead whose agent is still being built, and for a crashed turn still listed in flight. A late
-steer's own turn (`steer-next-…`) typed at an until-done pass is queued with the send of that pass, so it
-takes a steer when that pass did; any other is the operator's own ordinary message (below), so it takes a steer
-exactly when an operator's send does — while it streams.
-
-An until-done run checking a pass that ended (its goal judge's model call, made before the pass's queue entry
-is removed, so the chat stays held) is listed as a running `chat_turn` row of the run: the ended pass's id,
-`phase: "checking"`, `title` "Checking whether the task is done", `work_request` and `goal`, `steerable` false,
-`cancellable` true — its Stop ends the whole run, as a pass's does (`running_work/running/lanes_chat_turn.py::checking_row`
-over `chat_goal.GoalBinding.checking_since`; RT-CHAT-HELD-BETWEEN-UNTIL-DONE-PASSES-LISTS-NOTHING-RUNNING,
-2026-11-12). A turn's row carries no `phase`; a client that does not read it shows the run's pass as running.
-The row and `runtime.chat.steer` read ONE record
-(`agent_runtime/chat_turn/engine/mission_chat_steer.py::steer_taking_turn`), so a steer sent while the row says true is
-admitted and one sent while every row of the conversation says false is refused `no_active_turn`; a client
-never infers it from the turn's kind or its id. A turn can still end between the read and the steer: the
-refusal is then `no_active_turn` and the client's fall-back to a new message stands.
-
-Every `dispatch` row (an agent request) says where it runs: `target_address`, the target instance's
-address as the send routed it (`machine:…/namespace:…/persona-instance:…`; null when the send named a
-persona and no instance), and `target_machine_name`, the paired machine's announced name (null on this
-machine). Both are recorded on the dispatch store row at send time (`agent_runtime/agent_requests/agent_chat/detached.py::_where_it_runs`)
-and ride the lean row of `runtime.work.running.scoped` (`running_work/scoped.py::KIND_LEAN_KEYS`), so they
-count in its `revision`; neither ticks (RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-REQUEST-RUNS-AND-WHETHER-ITS-SENDER-WAITS,
-2026-12-04; no sender waits, so there is no `waited`).
+A running `chat_turn` row from the session owner is `cancellable` and `steerable` when the turn has an
+admission id, and says `waiting` when it waits on a person
+(`running_work/running/lanes_chat_turn.py`). `runtime.work.cancel` on it ends the turn and cancels every
+request it sent that is still in flight (`running_work/running/cancel.py`).
 
 ### Batch methods
 
@@ -2660,7 +2264,8 @@ The checkout probe behind `slots.report` and every bind reads `origin` through t
 ### Schedule methods — the serve's scheduler
 
 `runtime.schedule.arm | disarm | list | pause | resume` (`agent_runtime/rpc_methods/schedule.py` over
-`work_store/schedule_ops.py::OPS`) drive `work_store/serve_scheduler.py::ServeTickScheduler`, the desktop
+`agent_runtime/work_schedules/schedule_ops.py::OPS`) drive
+`agent_runtime/work_schedules/serve_scheduler.py::ServeTickScheduler`, the desktop
 runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run or loaded: `work_store/schedule_clock.py`
 reads `every` minutes and a five-field `cron` spec in its `tz`, the same on every platform). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
 at, minutes, expr, tz, root, settle_ticks}`) and `action` (`{type: persona_prompt,
@@ -2674,16 +2279,15 @@ nothing is armed under is `schedule_not_found`, 4001). `arm` also takes `ends` (
 null, until: <aware ISO time> | null}`) and `skip_while_running` (default true for a `run_task`). A record is `store/schedules/<key>.json` (`{key, trigger, action,
 next_fire, last_fire, enabled, owner_machine, armed_at, armed_by, idle_ticks, held_since, ends, fires,
 skip_while_running, missed}`) — the files are the whole state; every answered record also carries `last_result`
-(`{verdict: done|blocked|stopped|failed|skipped|refused, at, detail, run_id, missed}` or `null`), kept in its own
-file `store/schedules/results/<key>.json` because the scheduler (a skipped or refused fire) and the Work
-engine (the fire's run settling) both write it. `fires` counts fires that started a run; a schedule whose
+(`{verdict: skipped|refused, at, detail, run_id, missed}` or `null`, written for a fire that started no run), kept
+in its own file `store/schedules/results/<key>.json`. `fires` counts fires that started a run; a schedule whose
 `fires` reached `ends.after_fires`, or whose next fire falls after `ends.until`, is removed with a
 `schedule.ended` receipt; an edit (`replace`) keeps `fires` and `last_result`. Console tier, deferred through `spawn_reply`. Refusals: `invalid_request` /
 `schedule_invalid` (-32602) and `machine_identity_unavailable` (4090).
 
 The serve ticks it every 60 s beside the Work engine (`work_engine.start_serve_scheduler`); nothing fires
-during a drain, and only the owning machine fires a record. A fire is a QUEUED send on the instance's
-chat root (`PersonaTurnExecutor.queue_prompt` / `start_from`), its origin naming `schedule: <key>`; at most
+during a drain, and only the owning machine fires a record. A fire is one lent turn of the agent's home
+chat on its session owner, held behind a running reply, its origin naming the schedule; at most
 `agent_runtime.scheduler.max_parallel` (root config, read each tick; default 4, `0` unlimited) scheduled turns are in flight (an over-cap fire stays due and logs `schedule.queued`, its fire carries
 `waited_s`); an `every` / `cron` record due while no serve ran fires ONCE and counts its next fire from now,
 and the slots that fire stood in for (up to 1000) are its `missed`, which that fire's `last_result.missed` carries
@@ -2709,8 +2313,8 @@ live is SKIPPED when `skip_while_running` (advances `next_fire`, counts nothing,
 skipped`, receipt `schedule.skipped`) and refused `already_taken` when not, and a board that cannot be read
 just then refuses that one fire. A repeating `run_task` whose row asks the owner a question (`DECISION`, or
 `BLOCKED … owner decision` — an earlier run's) is skipped the same way until it is answered (`last_result.detail:
-"the task is waiting on your answer"`, `run_id: null`, receipt `schedule.skipped` `reason: waits_on_owner`). A refused fire writes `last_result.verdict: refused`; a run's ending writes
-its verdict when it settles (a `persona_prompt` fire starts no run and writes none).
+"the task is waiting on your answer"`, `run_id: null`, receipt `schedule.skipped` `reason: waits_on_owner`). A refused fire writes `last_result.verdict: refused`; a started run writes none (its ending is the row
+and the chat).
 The persona tool arms a `run_task` as well (`run_task: {…}` in place of `prompt`), the same record.
 The persona tool is `schedule_manage`, in the opt-in `schedule` toolset (never `harness_core`). Receipts:
 `schedule.arm | disarm | fire | queued | abandoned | pause | resume | ended | skipped`.
@@ -2725,7 +2329,7 @@ itself is never on a reply, a receipt or a log. Console: `binding.set|clear|list
 persona instance; the session is always the instance's current chat root), `operator.allow|revoke|list`
 (unknown platform users are dropped fail-closed), `refused.recent` (`{platform?}` → `{refused: {<platform>:
 [{user_id, display, chat_id, at}]}}` — the last ≤10 strangers the bridge dropped as `unknown_operator`,
-newest first, one row per user, a user allowed since left out; `messaging/refused.py`), `credential.set|clear` (also `LOCAL_CONSOLE_METHODS`: a
+newest first, one row per user, a user allowed since left out; `messaging/platforms/refused.py`), `credential.set|clear` (also `LOCAL_CONSOLE_METHODS`: a
 paired device never writes the bot token), and `platform.enable|disable` (`{platform?}` → `{platform,
 enabled, lane}`), which write `plugins.entries.eternia-harness.settings.messaging_enabled` through
 `hermes_cli.config.save_config` and wake the running serve's lane, which converges within one tick — read
@@ -2747,10 +2351,10 @@ The bridge is a serve lane (`agent_runtime/messaging/platforms/serve_lane.py::st
 `work_engine.start_serve_work_engine` after the scheduler, on the same executor): a platform runs while the
 setting is true, its token is present and no drain has begun, else it is `off` with a typed `LaneReason`
 (`disabled`, `credential_absent`, `start_failed`, `not_serving`) — a missing token is reported, never raised.
-An inbound message is a QUEUED send (`chat_turn.queue_turn`, cmid `msg-<platform>-<update_id>`,
-origin kind `messaging`), so it shows as a `running_work` row of kind `messaging_turn` and its settle carries
-the reply; an exec approval on any bound root becomes a platform card answered through
-`respond_operator_approval`, the launcher's own resolve. Receipts: `messaging.inbound | queued | replied |
+An inbound message is one lent turn of the bound agent's home chat on its session owner, submitted as
+`msg:<platform>:<update_id>` (`messaging/platforms/owner_turns.py`); it shows as a `running_work` row of kind
+`messaging_turn`, and its reply is sent back once. An exec approval on any bound root becomes a platform card
+(`messaging/platforms/approvals.py`). Receipts: `messaging.inbound | queued | replied |
 refused | bound | lane | approval_card | approval_answered`. Plan and remaining stages:
 [p10-messaging](planned/p10-messaging-2026-10-19.md).
 
@@ -2797,7 +2401,7 @@ kind, mapping?, auth?}`:
   by a timestamp-free ring of body digests (`BEARER_REPLAY_WINDOW`, 5 minutes, at most `NONCE_RING`
   entries): the same body to the same route within the window answers 409 `replay`. The ring is listener
   memory and **survives nothing**: a restart or a rebind forgets it, so a body replayed across a restart is
-  accepted once more. Only `kind: alertmanager` may take bearer (`BEARER_KINDS`; `bearer_not_for_kind`),
+  accepted once more. Only `kind: alertmanager` may take bearer (`bearer_not_for_kind`),
   and only while the bind is loopback or private (`is_local_bind`): register refuses
   `bearer_needs_local_bind`, `ingress.bind` refuses every public or unspecified host for every route
   (`bind_host_not_local`), a hand-edited `lens/ingress.json` naming a host that is not local (or a port
@@ -2814,78 +2418,28 @@ route=… auth=… reason=…`. Stores written before `auth` existed gain the co
 ### Conversation-scoped Work
 
 `agent_runtime/work/boards/context.py` resolves optional `conversation` references through the operator
-conversation authority (a `native` reference named a retired profile-scoped conversation and is refused
-`invalid`). An operator reference is `{kind: operator, workspace_id, persona_id,
+conversation authority. An operator reference is `{kind: operator, workspace_id, persona_id,
 persona_instance_id, session_id}`; it passes `validate_operator_conversation`, and its persona instance
 IS the assignee: `context.assignee = persona:<persona_instance_id>`, the default `who` of a claim, the
 default `assignee` of a `start` (a row started there for that instance is written `TAKEN` by it), and the
 `conversation` view lists the rows that instance holds (`in_conversation`).
 
-**Lending skills to a worker (p10-work S2).** The gateway worker's `eternia.skills.{list,detail,history}`
-(`conversations/worker_skills.py`) take the `eternia.subagents.*` child address — `owner_scope`,
-`worker_generation`, `child_ref`, all three or none (a partial address is 4090 `invalid_request`). With it,
-the read is the CHILD's (`subagents/native.py::child_record`: its agent's cwd, its own `valid_tool_names` for
-`can_load`, its own `session_id` for history) and `list` adds `lent: [..]`; a stale generation or a replaced
-worker is the subagent refusal (4602 `subagent_reference_stale`), never a parent read.
-`eternia.skills.lend` `{session_id, owner_scope, worker_generation, child_ref, skills, mode: lend | revoke,
-request_id}` is the worker half of lending (a write verb, RULED 2026-10-18; a task's half is
-`runtime.work.lend_skills`, and `lend` without a child says so): every lent skill is resolved first
-(`skills_not_loadable` + `rejected_skills`, nothing written), then the record
-`<store_root>/skill_lends/child_<subagent_id>.json` `{target, owner_session, skills, lent_at, lent_by, pid}`
-(`agent_runtime/subagents/skill_lends.py`), then the child's `_chat_lane_compact_skill_categories` = the parent's
-compact set ∩ compact(lent) (an unscoped parent stays unscoped; nothing lent restores the unscoped child),
-then a steer (`Skills lent: …` / `Skills no longer lent: …`). Reply `{target, skills_lent, effective:
-"next_turn", steered}` — a body already loaded is not unloaded mid-turn. The `eternia.subagents.list` roster
-row carries `skills_lent`. The record lives as long as its child: every lend drops a record whose child this process no
-longer registers, and another process's record once that process is dead.
-
 ## Optional Console follow-up suggestions
 
-`agent_runtime/rpc_methods/console_suggestions.py` advertises contract 1 through the
-existing authenticated Console method lane. `runtime.console_suggestions.settings`
-owns `get`, `set`, `subscribe`, `unsubscribe`; `runtime.operator.conversation.suggestions`
-owns `read`, `subscribe`, `unsubscribe`, `dismiss`, `request`. Each family pushes `.changed`
-notifications through the existing connection. The Launcher uses the same notification
-dispatcher on local serve and paired LAN routes; an older manifest has no capability.
+`agent_runtime/rpc_methods/console_suggestions.py` owns
+`runtime.console_suggestions.settings.get`, `.set`, `.subscribe` and `.unsubscribe` through the
+authenticated Console method lane.
 
 Settings require `install_id`; writes use `expected_revision` and only changed fields:
-`mode` (`off`, `manual`, `auto`), legacy `enabled` and `cooldown_seconds`; the draft runs on the
-chat's own model (upstream's next-prompt prediction), so there is no route or context-window field. The sole writer
+`mode` (`off`, `manual`, `auto`) and `cooldown_seconds`. The sole writer
 is `agent_runtime.console.drafts.settings._write_plugin_configuration`, with managed-key
-enforcement and upstream's plugin-state and config locks (`upstream_doors.plugin_config_write_lock`). Defaults are off / 3. Missing, malformed or invalid
-configuration never enables generation; invalid optional tuning remains repairable.
-With no saved mode, legacy enabled false/absent maps to Off and true maps to Auto,
-without writing on read. A mode write also sets the legacy flag true only for Auto,
-so an older runtime cannot turn Manual into background generation. The response's
-`enabled` projects any non-Off mode for observation and guarded insertion.
+enforcement and upstream's plugin-state and config locks (`upstream_doors.plugin_config_write_lock`).
+Defaults are off / 3. Missing, malformed or invalid configuration never enables generation; invalid
+optional tuning remains repairable. The response's `enabled` is true for any non-Off mode.
 
-Manual observation and source/turn notifications invalidate display state but never
-enqueue generation or read suggestion context. `request` requires the exact subject,
-`expected_policy_epoch`, Manual policy and this connection's live chat subscription.
-It returns contract 1, `accepted` and `policy_epoch`; normal `.changed` snapshots carry
-generating (queued or running) and terminal results. The existing bounded scheduler, cooldown
-and durable per-source attempt receipt own the work. Duplicate clicks
-share the existing pending/running work or receipt. Queue tickets capture the policy
-epoch and trigger kind; changing mode before dispatch refuses that ticket, and changing
-policy during inference discards the result through the existing epoch fence.
-
-Chat methods use the existing exact operator subject: install, workspace (nullable),
-persona, instance, session and client_scope. Native membership and account ownership
-are checked before context/inference. Disabled read/subscribe returns without history,
-cache initialization or worker startup. Settings metadata subscriptions survive disable.
-Invalid arguments use -32602; stale identity/revision uses 4090 with a sanitized reason.
-
-Responses carry `contract`, exact subject, `policy_epoch` and state. A ready entry has
-`entry_id`, `entry_revision`, `source_turn_id`, `source_revision`, and free-form `text`.
-A durable generation failure uses `unavailable`, the same identity, and a sanitized
-auth/rate_limit/timeout/storage/provider reason without draft text. Usage includes the
-actual resolved provider/model and token/cost facts from the host facade, separately
-from the primary turn. Dismiss compares entry id/revision, and is idempotent.
-
-Subscription replies establish sequence zero; client buffers pre-ack pushes and applies
-the newest complete snapshot. Coalesced notifications intentionally permit sequence gaps:
-each is a complete state, not a delta. Reconnect creates a fresh authorized subscription.
-Use always performs a fresh exact-source read before the existing draft owner inserts.
+The suggestion itself is made by the chat's session owner (upstream's next-prompt prediction, on the chat's
+own model), held to this setting (`agent_runtime/turn_run/owner_suggestions.py`): under Manual it waits
+until the person asks.
 
 ### Work completion archive
 

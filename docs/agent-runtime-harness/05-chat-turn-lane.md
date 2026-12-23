@@ -4,17 +4,6 @@ Every chat's turn runs on upstream's session owner, one per profile home. Hermes
 seam: `gateway/run_turn_runner.py` enters `agent_runtime/turn_run/authority_policy.py::authority_turn`, which
 binds the persona's tools, MCP servers, approvals, prompt, folders and limits, or refuses the turn before a model call.
 What a turn leaves beside its history rows is one line of facts, `agent_runtime/turn_run/authority_turn_facts.py`.
-Phases, traces, a turn journal and a timing block are gone with the engine that wrote them.
-Anything the code could not be made to say sits under `## Open rows` or is gone.
-
-## Message-local skill selection
-
-`runtime.chat.message.skills` carries a list
-of explicit preload names, lowered to repeatable `mission-chat message --skill`.
-It remains part of that message through the existing journal/replay path and
-joins the existing preload resolver, rather than writing the session's
-next-turn queue. Invalid selection refuses before queue consumption.
-Implementation and validation: [message-bound skills](../downstream/message-bound-skills-2026-10-31.md).
 
 ## Native result delivery
 
@@ -103,10 +92,7 @@ is opened; a valid but stale revision remains `content_changed`.
 ## Discussion participants
 
 A discussion runs in rooms of its own (`agent_runtime/discussions/`), apart from an agent's operator chat. An Intelligence conversation with one agent is that
-agent's operator chat (the shared Agent Console); there is no second, profile-scoped
-conversation engine — `ConversationService` and `runtime.conversation.*` are retired
-(`RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT`, owner 2026-11-21 "yea retire the old
-path"); saved profile groups are not kept working.
+agent's operator chat (the shared Agent Console).
 
 ## Existing operator conversations
 
@@ -131,8 +117,7 @@ their injected envelopes. `chat_history.operator_envelopes` separates
 the suffix before applying the strict envelope readers. It uses Hermes's native
 image-note reader and the operator upload store's reference shape to project
 uploads as the same `MEDIA:` declarations written by the live mirror. The saved
-model history keeps its native representation. `test_operator_attachment_history`
-covers multiple uploads, canonical media lines and ordinary prose.
+model history keeps its native representation.
 
 ## 1. A request from a paired install
 
@@ -170,28 +155,25 @@ the compressor's own `ratio × window` derivation.
 
 ## 4. Tool access posture — unbounded by default, restriction by exception
 
-The 2026-08-09 ruling inverted this lane. `agent_runtime/chat_tools/tool_permissions.py` answers two questions
-that used to be one (`:1-21`). **Standing posture**: `default_permission_mode()` (`:221-251`) reads
+The 2026-08-09 ruling inverted this lane. The runtime answers two separate
+questions. **Standing posture**: `default_permission_mode()` (`agent_runtime/chat_tools/permission_default.py`) reads
 `agent_runtime.tool_permissions.default_mode` from the ROOT config, shipping as `unbounded`
-(`permission_modes.py:69`). It loads through `load_root_runtime_config` so a sticky-active profile
+(`permission_default.py`). It loads through `load_root_runtime_config` so a sticky-active profile
 cannot widen the runtime, and any config fault resolves to the *bounded* fallback
-(`permission_modes.py:75`) — the shipped default is wide, but nothing the runtime failed to read
+(`permission_default.py`) — the shipped default is wide, but nothing the runtime failed to read
 hands out capability. **Did the operator narrow THIS session?**: the `ChatToolPermissionStore`
-record (`:79-130`), which survives the ruling **inverted** — once the escalation lane, now the
-RESTRICTION lane. A stored `profile_default` is the no-opinion sentinel the expiry writeback has
-written for months and is explicitly not read as a pin (`:269-282`); reading it as one would have
-frozen every session that ever held a lapsed grant into the old bounded tier. An unrecognised stored
-mode clamps to `bounded`, not to the wide default (`:91-103`).
+record (`agent_runtime/chat_tools/tool_permissions.py`), the RESTRICTION lane. A stored `profile_default` is the no-opinion sentinel the expiry writeback writes and is explicitly not read as a pin.
+An unrecognised stored
+mode clamps to `bounded`, not to the wide default.
 
-Every consumer reads one answer, from `permission_options_for_chat` (`:285-301`). What unbounded
-does on the lane (`agent_runtime/chat_tools/chat_lane_bundle.py`, where the chat-lane scope family lives since lane L5):
+Every consumer reads one answer, from `permission_options_for_chat`. What unbounded
+does on the lane (`agent_runtime/chat_tools/chat_lane_scope.py`):
 
-- `_blocked_tool_names_for_chat` returns `[]` outright (`:583-586`), so the pre-ruling
+- `_blocked_tool_names_for_chat` returns `[]` outright, so the
   `PERSONA_BLOCKED_TOOLS` set (`agent_runtime/chat_tools/personas.py::persona_blocked_tools`: `delegate_task`, `clarify`,
   `memory`, `send_message`, `cronjob`, plus registry hygiene) does not apply to the default posture. Registry-hygiene names are still
-  unioned at agent construction on every lane — hygiene is junk removal, not a permission tier
-  (`:594-597`).
-- `_enabled_toolsets_for_chat` (`:684`) runs the DECLARATION (§4c) → chat capability augmentation →
+  unioned at agent construction on every lane — hygiene is junk removal, not a permission tier.
+- `_enabled_toolsets_for_chat` runs the DECLARATION (§4c) → chat capability augmentation →
   the T3/T6a cost policy → the MCP admission scope, and `unbounded` bypasses the cost policy, never
   the declaration. `file` / `terminal` / `code_execution` / `browser` / `vision` are
   therefore present on a default turn because `harness_core` names them; a *bounded* persona
@@ -201,9 +183,7 @@ does on the lane (`agent_runtime/chat_tools/chat_lane_bundle.py`, where the chat
   `agent_runtime/chat_tools/chat_lane_defer.py`) is posture-independent: the listed tools leave the eager array
   for the `tool_search` listing on every posture, `unbounded` included, and stay callable through
   `tool_call` (the turn binds the list for the bridge's config reads,
-  `agent_runtime/chat_tools/turn_defer.py::scoped_turn_defer`). Deferring is never a grant. Each turn's
-  model-input record carries `tool_schema.per_tool_chars` and `prompt_surface` (chars of the wire
-  form, by part), and a first turn logs one `prompt_surface …` line.
+  `agent_runtime/chat_tools/turn_defer.py::scoped_turn_defer`). Deferring is never a grant.
 - The turn's tool form has ONE owner, `agent_runtime/chat_tools/chat_lane_tool_form.py::settle_turn_tool_form`
   (plan `archive/tool-form-one-owner-2026-10-08.md`): at construction (`apply_chat_lane_defer`,
   from the runner's factory, no pin) and in the eternia-harness `pre_llm_call` hook before the
@@ -223,8 +203,8 @@ does on the lane (`agent_runtime/chat_tools/chat_lane_bundle.py`, where the chat
   `persist_tools=True` write and the rebuilt actor's `restore_agent_tool_prefix` are left as they
   are — the restore folds a rebuilt actor onto the wire form, which the owner then leaves alone.
 - `agent_chat`, `board` and `clarify` are unconditional chat capabilities
-  (`_CHAT_CAPABILITY_TOOLSETS`, `:902`) regardless of the persona's configured list; `clarify` is
-  additionally un-blocked by name on the bounded lane (`:603`), which has a clarify bridge.
+  (`_CHAT_CAPABILITY_TOOLSETS`) regardless of the persona's configured list; `clarify` is
+  additionally un-blocked by name on the bounded lane, which has a clarify bridge.
 - The Launcher's app functions (`launcher_app_functions`, Stage 7) join the augmentation once a
   Launcher has listed them; under `read_only` the same chokepoint blocks every entry the Launcher
   marks `requires_confirmation` (`extra_blocked_tools_for_permission_mode`) beside `READ_ONLY_BLOCKS`.
@@ -239,7 +219,7 @@ an out-of-reach origin cannot inherit the promotion. Older Launchers omit the ma
 
 With several Launchers attached, the registry holds the UNION of their catalogs and each turn sees
 only its bound link's entries, with that link's schema for a name two Launchers declare differently
-(`_offered_to_bound_link`, `_bound_schema`); a switch between them moves no `registry.generation`.
+(`offered_to_bound_link`, `_bound_schema`); a switch between them moves no `registry.generation`.
 There is no per-connection registry scope: the profile-home scope stays.
 
 One door for a name the session already has (lane bridge-direct, 2026-10-08). A `tool_call`
@@ -262,27 +242,12 @@ brief, the prompt line and any skill derive from one host-owned text (lane host-
 full description, and `launcher.generated.list` returns the full component catalog and examples.
 Only `launcher.generated.list` and `launcher.generated.create` currently request this exposure.
 New component kinds belong in that catalog rather than growing the always-loaded tool schema.
-There is no additional prompt section or per-turn catalog fetch. Intelligence's native worker
-retains a typed `SessionBinding` on the gateway's existing session record
-(`agent_runtime/chats/sessions/conversations/worker_app_functions.py`) so continued turns and agent replacement
-use the same discovery boundary. The worker adds no attributes to the upstream agent. The gateway's
-teardown chokepoint releases that record's exact catalog and open app-function requests; closed
-records cannot reacquire the link. A failed initial construction releases its binding, while a
-failed replacement retains the still-live agent's connection. Discovery and construction hold no
-session lock across network or factory work, and a late result cannot revive a closed catalog.
-Eager resume, branch creation and compute-host construction use a fork-owned construction scope
-until registration attaches the same binding under the session lock, before I/O or publication.
-Duplicate resumes and failed registration release the abandoned catalog, including errors after
-the transfer; a failed registered record cannot rediscover. Compute-host fallback migrates the
-same binding to its minimal record. The scope is context-local and transient,
-not a second session registry; no additional discovery request or model-schema change is introduced.
+There is no additional prompt section or per-turn catalog fetch.
 
-`apply_chat_lane_tool_scope` (`:890`) is the display-parity door: it threads the REAL chat-lane
+`apply_chat_lane_tool_scope` is the display-parity door: it threads the REAL chat-lane
 resolution onto the operator preview, so `persona tool-diff` reports what the turn ships. It sets
-`configured_toolsets` from the same declaration on BOTH modes since S0a; the
-`all_registered_toolsets()` arm it used to take under `unbounded` is what made every persona's
-preview read 32 toolsets / 79 tools. It also carries the typed account of what the scoping removed
-(`chat_lane_capability_drops`, `:744`) — survivors alone were never an account of removals.
+`configured_toolsets` from the same declaration on BOTH permission modes. It also carries the typed account of what the scoping removed
+(`chat_lane_capability_drops`) — survivors alone were never an account of removals.
 
 ### 4c. The declared toolset (S0a, 2026-09-03)
 
@@ -294,16 +259,13 @@ The harness lane admits by the persona's BOUND PROFILE `toolsets:` key, read by
 `toolset_declaration.source: lane_default`; any other list is honored verbatim as `profile_config`;
 an unresolvable profile home resolves the same default as `profile_unresolved`. A YAML fault
 resolves narrow, never wide. `harness_core` (`agent_runtime/chat_tools/harness_toolset.py::HARNESS_CORE_INCLUDES`, registered into
-upstream's `TOOLSETS` by `ensure_harness_core`) is a composite of 16 member
+upstream's `TOOLSETS` by `ensure_harness_core`) is a composite of 17 member
 toolsets — `agent_chat`, `board`, `clarify`, `delegation`, `terminal`, `file`, `web`, `browser`,
-`browser-cdp`, `skills`, `memory`, `todo`, `session_search`, `vision`, `code_execution`, `course` (the
-course persona tools, `agent_runtime/course/course_tool.py`, since 2026-10-26) — expanded
+`browser-cdp`, `browser-use`, `skills`, `memory`, `todo`, `session_search`, `vision`, `code_execution`, `course` (the
+course persona tools, `agent_runtime/course/course_tool.py`) — expanded
 to those NAMES by `agent_runtime/chat_tools/toolset_names.py::expand_toolset_names` so the cost policy, which drops by name, still
-sees them. Measured 2026-09-03 on all four mission personas: **43 callable tools, 0 withheld**
-(was 79 / 17). `model_tool_tokens` read 1149 then, a names-only envelope (~12 tokens a tool); since
-lane h-prompt-tools (2026-10-05) it is measured from each registered schema as the wire carries it,
-chars/4 (`tool_visibility._estimate_model_tool_tokens`): 13,372 for today's 45, every tool eager; 10,183 since lane
-h-prompt-brief collapsed every wire description to one line (parameters whole, the full text served by `tool_describe`). The per-persona `AgentPersona.toolsets` list is
+sees them. `model_tool_tokens` is measured from each registered schema as the wire carries it,
+chars/4 (`agent_runtime/chat_tools/tool_names.py::estimate_model_tool_tokens`). The per-persona `AgentPersona.toolsets` list is
 LEGACY DISPLAY: it is reported as `persona_toolsets` / `toolset_declaration.persona_list` with
 `persona_toolsets_in_force: false` and admits nothing.
 
@@ -322,9 +284,7 @@ hatch. A bundle whose best-effort components faulted is served to that turn and 
 
 ### 4d. Repo-slot context reaches the prompt once (D1.12, 2026-10-11)
 
-The turn's workdir is resolved ONCE, in `build_mission_chat_turn_context` (its three inputs — the
-persona, the loaded `AGENTS.md` pointer, the primary slot's path — are first in hand there), and
-handed to `mission_chat_reply(workdir=)`; the reply resolves only for a caller that hands none.
+The turn's workdir is resolved ONCE, in `build_mission_chat_turn_context` (`_turn_workspace`).
 Under a slot assignment each assigned slot's declared `context.files` load, each as its own section
 (`agent_runtime/workspaces/slots/persona_slots.py::load_slot_context`); a declaration that names none loads ONE file —
 `AGENTS.md` when it has content of its own, else `CLAUDE.md`, never one that only points at the other
@@ -336,8 +296,7 @@ carries the whole workspace receipt, slot receipts included, as `workspace_conte
 turn — because under an assignment `context_files` has no workspace row, RT-SLOT-RECEIPTS-IN-PROMPT-CONTEXT). The sections ride the `context` tier of
 the system prompt — after the static-prefix cache breakpoint, before the end-of-system one — so on a
 five-turn, two-slot chat turns 2–5 read them from cache and a changed file re-writes only that turn's
-tail; the resident actor's reuse key carries each file's `sha256`, so unchanged files keep one cached
-prompt (`tests/agent_runtime/test_slot_context_cache_prefix.py`, RT-SLOT-CONTEXT-IN-CACHED-PREFIX). When the persona sets
+tail (`tests/agent_runtime/test_slot_context_cache_prefix.py`, RT-SLOT-CONTEXT-IN-CACHED-PREFIX). When the persona sets
 `include_core_context_files` AND the workdir is grounded, upstream's prompt builder also injects the
 cwd chain for that workdir, so `persona_slots.slot_context_for_prompt` drops every slot section whose
 content (BOM, newlines and outer whitespace normalised) the chain carries WHOLE — found through
@@ -345,66 +304,53 @@ upstream's public `discover_context_files`, clean of the injection scan, inside 
 floor (per file and for the merged `AGENTS.md` chain). Every other section is kept: an
 `AGENTS.override.md` that replaced the slot's `AGENTS.md`, a non-primary slot, a config workdir
 elsewhere, an oversized or scan-blocked file. The workspace receipt carries
-`dedup = {"against": <cwd>, "dropped": [[slot, file], …]}`, and the prewarm builds its system message
-and receipt through the same `_turn_workspace`, so a warmed actor still matches its first turn.
-Measured on a one-slot persona carrying this repository's own `CLAUDE.md` + `AGENTS.md`: prompt
-59,503 → 34,669 chars, turn-context build median 4.6 → 9.5 ms (the discovery walk).
+`dedup = {"against": <cwd>, "dropped": [[slot, file], …]}`.
 
 ## 5. MCP admission — the profile declares the server
 
 `agent_runtime/mcp/admission/` turns the lane's honest refusal into a per-run, per-persona
-admission. The invariants it holds (`:19-63`):
+admission. The invariants it holds:
 
 1. **The lane blanket never flips.** `discover_mcp_tools()` is never called from here; admission is
    `register_mcp_servers({name: cfg})` over an explicitly resolved subset.
 2. **The profile declaration is the admission authority.** `_requested_servers` =
-   `declared_mcp_server_names` ∪ `effective_required_mcp_servers` (`:786-812`). **There is no role
-   lane.** S64 made declaration the sole authority; S66 removed the residual `task`/`stage`
-   parameters and the "role-admitted" wire text (`:130-132`, `:707-712`, `:789-791`). The `role` on
-   the decision record (`:352`, `:382`) is REPORTING only.
-3. **`unbounded` never crosses the declared set.** `scope_toolsets_to_admission` (`:956`) runs AFTER
-   permission-mode resolution and strips every `mcp-*` toolset this run was not admitted. It was
-   load-bearing while `unbounded` resolved `all_registered_toolsets()` in a multi-persona serve
-   process (that set includes another persona's admitted surface); since S0a §4c the resolved set is
-   the profile's declaration, so the scope is DEFENSIVE — it keeps the property true by construction
-   rather than by the shape of today's declarations, and it stays.
+   `declared_mcp_server_names` ∪ `effective_required_mcp_servers`. **There is no role
+   lane.** The `role` on the decision record is REPORTING only.
+3. **`unbounded` never crosses the declared set.** `scope_toolsets_to_admission` runs AFTER
+   permission-mode resolution and strips every `mcp-*` toolset this run was not admitted, so the
+   property is true by construction rather than by the shape of today's declarations.
 4. **Single-flight and bounded in time.** An interleaved second admission is refused as
-   `mcp_admission_lane_busy` (`:123`); an over-budget registration degrades to
-   `mcp_admission_timeout` (`:124`) and the turn continues without those tools.
+   `mcp_admission_lane_busy`; an over-budget registration degrades to
+   `mcp_admission_timeout` and the turn continues without those tools.
 
 Since D1.01 (owner ruling 2026-10-10) the admitted registry scope is RESIDENT
-(`mcp_admission/resident.py`): it lives while the server's transport session, its listed tools and
+(`agent_runtime/mcp/admission/resident.py`): it lives while the server's transport session, its listed tools and
 the admitted config are unchanged, and isolation is `scope_toolsets_to_admission`. `release_mcp_admission` keeps it at the end of every
 admitted run, so `registry.generation` does not move and a reused
 actor's `get_tool_definitions` hits upstream's memo. A release fault
 is a typed `mcp_admission_teardown_failed` row and never fails a finished turn. `read_only` admits from a
 **positive** allowlist — the `reviewer` row of the launcher's own per-profile allowlist, pinned as a
-26-tool snapshot (`:190-258`) — so a tool the server grows later is denied by default rather than
+26-tool snapshot (`agent_runtime/mcp/vocabulary.py::READ_ONLY_INCLUDED_TOOLS`) — so a tool the server grows later is denied by default rather than
 silently inherited; a server whose mutating tools cannot be named admits nothing
-(`mcp_read_only_subset_unknown`, `:137`). A runtime with **no MCP client at all** —
+(`mcp_read_only_subset_unknown`). A runtime with **no MCP client at all** —
 `tools/mcp_tool._MCP_AVAILABLE` false because the optional `mcp` pip extra is absent — is its
 own code, `mcp_sdk_unavailable` (`MCP_SDK_UNAVAILABLE`, read through
 `mcp_admission.mcp_sdk_available`), because every such turn used to land on
 `mcp_not_registered_on_lane`, whose hint sends the operator at the server and the command —
-the two halves that are already healthy. That sentence cost weeks once
-(root cause 2026-08-26; `harness-skills/harness-runtime-model/references/proof.md` lists it as
+the two halves that are already healthy (`harness-skills/harness-runtime-model/references/proof.md` lists it as
 the hazard to check FIRST). Its hint names the extra and the required runtime RESTART, because
-availability is read once at import. Warm-vs-cold transport is recorded, not inferred
-(`TRANSPORT_WARM` / `TRANSPORT_COLD`) — and **the recorded milliseconds are not a spawn
-discriminator**: the honest one is a non-empty admitted SET
-(`registered_mcp_server_names()`, `mcp_admitted_servers`), never the clock. And the agent is told when it does not get what it declared:
-`render_mcp_admission_line` (`:1713`) puts one compact line on the volatile tail, kept a SEPARATE
+availability is read once at import. And the agent is told when it does not get what it declared:
+`render_mcp_admission_line` puts one compact line on the volatile tail, kept a SEPARATE
 voice from the capability block — its denials resolve at a different lifecycle point and it has its
 own kill switch, and folding them would give one fact two voices. `MCP_OPERATING_SKILLS`
-(`agent_runtime/mcp/admission/vocabulary.py`) also names the surface's operating manuals —
+(`agent_runtime/mcp/vocabulary.py`) also names the surface's operating manuals —
 `launcher_qa`: `launcher-mcp-operations` and `eternia-level-editing` (RT-LEVEL-SKILL-PRELOAD) — which a
 run admitted the server AND granted the skill gets in its skill index (read on demand since L1.13), each
-named on the admission line when it is behind its shipped source (RT-SKILL-FRESHNESS-CHECK); admitting
-a tool surface without its manual burned the live 2026-07-29 QA turn.
+named on the admission line when it is behind its shipped source (RT-SKILL-FRESHNESS-CHECK).
 
-### 5a. MCP progress (2026-12-20)
+### 5a. MCP progress
 
-The fork no longer relays MCP progress itself (lane w1220zr-hmwholeB). Upstream's MCP handler sends
+Upstream's MCP handler sends
 `_meta.progressToken` and turns each `notifications/progress` into its own throttled `tool.progress`
 event (`tools/mcp/handlers.py`, `tools/context.py`). An MCP call is bounded by its configured timeout alone (no reset-on-progress).
 
@@ -431,22 +377,22 @@ this lane?". It exists because the same lane behaved two opposite ways on 2026-0
 a profile-bound persona (the legacy envelope fires on the mere presence of
 `HERMES_AGENT_RUNTIME_ROOT`, with no channel to obtain the demanded approval) and fail-OPEN for one
 binding no profile (the variable never exported, the envelope inert, `git push origin main`
-ungated). A bound `TerminalEnvelopeScope` closes the fail-open branch (`:1-58`).
+ungated). A bound `TerminalEnvelopeScope` closes the fail-open branch.
 
-Four classes (`:156-163`): `git_push`, `destructive_git`, `recursive_delete`, `network_egress`.
-**Two independent grant doors** (`:56-70`): the **grants table**, deny-by-default, keyed
-`agent_runtime.terminal_envelope.grants.<role>.<lane>` (`:486`) and read from ROOT config so a
-profile cannot grant itself the right to push (`:489-497`); and the **permission mode**, where
+Four classes: `git_push`, `destructive_git`, `recursive_delete`, `network_egress`.
+**Two independent grant doors**: the **grants table**, deny-by-default, keyed
+`agent_runtime.terminal_envelope.grants.<role>.<lane>` and read from ROOT config so a
+profile cannot grant itself the right to push; and the **permission mode**, where
 `resolve` grants any class in `GRANTABLE_COMMAND_CLASSES` on `resolved.unbounded` alone, without
-consulting the table (`:687`).
+consulting the table.
 
 Ruling R-2 removed the last hard floors, so `GRANTABLE_COMMAND_CLASSES` **is** `COMMAND_CLASSES`
-(`:168`) and `hard_floor_command_classes()` returns empty (`:1196-1207`). With `unbounded` shipping
+(`:168`) and `hard_floor_command_classes()` returns empty. With `unbounded` shipping
 as the default, **every envelope class runs on a governed lane today with no stanza written
 anywhere.** That is deliberate: R-2 traded a preventive control for a detective one, and the
 compensating control is that a mode grant is receipted through `record_envelope_decision`
 (`:908-920`) with its provenance. `envelope_decision` returning `None` means "not governed, keep
-legacy behavior byte-for-byte" (`:616-628`) — callers must treat it as fall-through, never allow.
+legacy behavior byte-for-byte" — callers must treat it as fall-through, never allow.
 
 ## 7. Turn durability and the run budget
 
@@ -489,8 +435,7 @@ to the agent like any other, and an MCP job whose process died is told the same 
 operator-visible. It exists because the persona-instance store deliberately collapses per-profile
 homes onto the shared runtime root while the chat SessionDB did not — so a CLI-lane turn minted its
 transcript into `profiles/<active>/state.db` while writing the binding into the shared store, and
-the cockpit dropped the row as `session_not_in_db` (`:1-38`). Ladder, highest first — six rungs
-(`:43-75`):
+the cockpit dropped the row as `session_not_in_db`. Ladder, highest first — six rungs:
 
 | rung | source |
 | --- | --- |
@@ -499,16 +444,16 @@ the cockpit dropped the row as `session_not_in_db` (`:1-38`). Ladder, highest fi
 | `INSTANCE_RECORDED` | `PersonaInstance.chat_head_home` — only when the caller names a `session_id`, because the chat head is a per-CONVERSATION fact |
 | `SHARED_ROOT_POINTER` | `<store_root>/chat_head_home.json`, published by an explicitly-headed process |
 | `CONFIG_DECLARED` | `agent_runtime.head_home` in `config.yaml`, written by the operator |
-| `AMBIENT_HOME` | degraded: `get_hermes_home()` (`:72-74`). **NOT authoritative** — this is the rung the 2026-07-25 binding massacre and the 2026-07-27 read-lane gap were both computed in |
+| `AMBIENT_HOME` | degraded: `get_hermes_home()`. **NOT authoritative** |
 
 Env and relay context always win over the pointer, so a recorded head can only ever narrow the
-ambient fallback (`:37-39`). One exception, since `RT-CHAT-HEAD-CH2-LADDER` (2026-10-27): a record
+ambient fallback. One exception, since `RT-CHAT-HEAD-CH2-LADDER` (2026-10-27): a record
 stamped `PersonaInstance.chat_head_kind == "per_profile"` is the instance's own agent profile home
 and outranks `ENV_HEAD_HOME` for its conversation, with no `ChatScopeMismatch`; a `per_profile`
 home that is gone carries `refusal == "chat_head_missing"` and opens no store, never `base`.
 `resolve_instance_chat_scope(instance)` is the same answer for a caller holding the instance.
-Nothing stamps `per_profile` in production yet (plan
-[chat-head-per-profile §7.2 decision 9](planned/chat-head-per-profile-2026-10-26.md)). Public surface: `resolve_chat_session_scope`
+Plan
+[chat-head-per-profile](planned/chat-head-per-profile-2026-10-26.md). Public surface: `resolve_chat_session_scope`
 and `publish_chat_head_home` here; its siblings hold the rest by job: `chat_scope_model.py` (the scope's
 types), `chat_head_records.py` (the pointer and `declared_chat_head_home`), `chat_session_db.py`
 (`open_chat_session_db`) and `chat_session_policy.py` (`is_canonical_session_persistence`, the predicate
@@ -529,7 +474,7 @@ means the same thing on both machines. A clarify token is a ticket the FAR insta
 minted when its agent asked a question in a turn this install sent. The far serve takes it only when its ticket's question was asked
 in a turn that same peer sent — the ticket records the turn's `requested_by`
 (`peer:<install id>`), and the caller's install id comes off the authenticated
-edge, never a param (`chat_turn.peer_clarify_token`). The token is a 48-bit lookup
+edge, never a param (`agent_runtime/agent_requests/from_peer.py`). The token is a 48-bit lookup
 key, not a secret, so it is the binding that grants the answer: an unknown token
 and another peer's both refuse `clarify_token_foreign`, one kind, so a peer learns
 nothing of tickets that are not its own; a peer reseeded since it asked has a new
@@ -546,33 +491,29 @@ the same source for the id.
 **The far read is a real read.** `agent_chat_open` with an `@install/` target
 calls `peer.thread.read`, which requires the `target` as well as the
 `session_id` and applies the SAME lane guard the local read applies
-(`_session_belongs_to_chat_lane`, through the shared
+(`chat_history.chat_in_lane`, through the shared
 `peer_directory.read_chat_lane_tail`). So a session id that is not part of that
 teammate's chat lane is `foreign_session` on either machine, and a paired
-install can spend a pointer it was given and discover nothing else. Until S2b
-that pointer — printed on every cross-install delivery since Stage 7 — resolved
-to nothing on the machine that received it.
+install can spend a pointer it was given and discover nothing else.
 
 ## 9. The agent create path
 
 `runtime.agent.create` (`rpc_methods/agent.py::_runtime_agent_create`) performs roster row + chat root +
 office placement in ONE handler with one receipt per retry key
 (`agent_runtime/agent_lifecycle/agent_create_reservations.py`), replacing the launcher's
-two sequenced writes over two transports. The service (`agent_create.perform_agent_create`) runs
+two sequenced writes over two transports. The service (`agent_runtime/agent_lifecycle/perform.py::perform_agent_create`) runs
 with no `harness serve` because every lock in the path is a cross-process file lock. The argv
 `harness agent create` / `harness agent retire` doors were deleted 2026-10-02 (owner ruling: the
 launcher calls both only as methods). `runtime.agent.retire` is the same arrangement for the inverse
-(`agent_retire.perform_agent_retire`), and `harness persona instance retire` is the argv door onto
+(`agent_lifecycle/agent_retire.py::perform_agent_retire`), and `harness persona instance retire` is the argv door onto
 it; see [06 — The inverse](06-office-and-board.md#the-inverse--one-call-takes-an-agent-off-the-level-and-says-what-left).
-An unknown persona is refused with `persona_not_found` (`agent_create.PERSONA_NOT_FOUND_REASON`,
+An unknown persona is refused with `persona_not_found` (`agents/create/agent_create` `PERSONA_NOT_FOUND_REASON`,
 message built by `persona_not_found_message`), kept a separate reason from
-`persona_roster_unavailable` because the two need opposite responses. Anchors here are symbols
-rather than lines because this paragraph's `serve_rpc.py` line number (1960) was pointing thirty lines short of
-its handler by 2026-08-27, and read as verified the whole time.
+`persona_roster_unavailable` because the two need opposite responses.
 
 **One press makes one agent, and nothing is undone.** The receipt says what the key asked for, which
 chat its seat starts on, and then the answer. It does not say how far the create got: the stores do.
-In order, under the key's file lock (`agent_create/perform.py`):
+In order, under the key's file lock (`agent_runtime/agent_lifecycle/perform.py`):
 
 1. the same key with another request is refused (`idempotency_conflict`);
 2. a recorded answer is given again, with the desk re-read;
@@ -590,39 +531,16 @@ made twice.
 **Create does not set skills.** A new agent follows its persona's skills; its own set is written
 afterwards with `update-profile`.
 
-**The `None -> []` collapse in `persona instance update-profile` is fixed.** `_cmd_persona_instance_update_profile` passed
-`skills=list(getattr(args, "skills", None) or [])`, so an omitted `--skill`
-reached the store as an empty LIST and the store's correct
-`if skills is not None or clear_skills:` contract then wrote
-`skill_overrides = []`: a `--display-name`-only call silently cleared every
-skill override on that instance. The store was never wrong — the collapse was in
-the layer whose job is to translate absent into absent.
-
-**`correlation_id` rides the create and echoes on its ack** (`agent_create` reads
-`params["correlation_id"]`, threads it into the placement write and copies it onto the result), so
-one gesture's create is joinable with its patches. Since S8b (`d107d132e0`) the RETIRE reads and
-threads the SAME normalisation, and since S8b-b (2026-08-27) BOTH argv doors onto it publish the
-flag, so a gesture's create half and delete half share one correlation space on the degraded lane
-as well as the RPC one — 06's inverse section has the thread. Nothing else on this lane mints or
+**`correlation_id` rides the create and echoes on its ack**: it is read from `params`, threaded into the
+placement write and copied onto the result, so one gesture's create is joinable with its patches. The
+retire reads and threads it too (06's inverse section). Nothing else on this lane mints or
 rewrites the token: it is the caller's, end to end.
 
-**The create's cost is now attributed.** `agent_runtime/agent_lifecycle/agent_create_phases.py` splits the single
+**The create's cost is attributed.** `agent_runtime/agent_lifecycle/agent_create_phases.py` splits the single
 `phases.instance_ms` into named spans as an INFO log receipt rather than new wire fields — `phases`
-rides the RPC result and a launcher parser reads it, so nothing there was touched (`:14-21`). It
-inherits the same honesty rules with one addition: **accumulate, never overwrite** (`:34-36`). The
-nesting is deliberate and encoded in `PHASE_ORDER`: `create_patch_ms` ⊃ `wire_row_ms` ⊃
-{`permission_options_ms`, `chat_lane_scope_ms`, `tool_visibility_ms`} — summing the printed keys
-over-counts, and that is the correct trade (`:40-52`). Instrumentation is free when nobody records
-— one `ContextVar` read, and only `perform_agent_create` installs a recorder.
-
-**The verdict the split produced is not the suspect it opened with.** Measured in a hermetic home
-with the `check_fn` cache holed: an
-unwarmed create bills `instance_ms` 2,781 ms, of which `chat_lane_scope_ms` alone is **2,421** —
-`apply_chat_lane_tool_scope`, not `resolve_tool_visibility`, which measures **0** because the scope
-application already filled every shared cache it would have reached. The same create after
-`warm_persona_memos` bills 281 ms with `chat_lane_scope_ms` at 15 and zero probe rounds; the
-neighbouring-memo-key suspicion is ACQUITTED at HEAD. No test asserts a millisecond; the gate is the
-counted mechanism — the registry's probe-round counter (`tools/registry.py`).
+rides the RPC result and a launcher parser reads it. A key timed across more than one span
+**accumulates, never overwrites**. Instrumentation is free when nobody records
+— one `ContextVar` read, and only `perform_agent_create` installs a recorder. No test asserts a millisecond.
 
 ## Invariants
 
@@ -641,31 +559,6 @@ counted mechanism — the registry's probe-round counter (`tools/registry.py`).
   operator surface, no shell hooks, no slash commands, no attachment *input*, no per-turn worktree
   isolation, skill surface filter → [plan](planned/chat-lane-context-and-memory-gaps.md).
 
-## Supersedes
-
-`planned/agent-placement-verb.md` — **deleted 2026-08-27 by the S10 fold-in
-commit** (sha `1295212f2e`, in the history folded before the 2026-09-15 `main`, so not
-reachable from `main` or any remote ref). Its chat-lane half is §9 above: the third phase, its two gates,
-the order they actually run in, and the `None -> []` `update-profile` fix.
-
-The rest are archived under [`archive/2026-08-22-pre-consolidation/`](archive/2026-08-22-pre-consolidation/),
-superseded for the chat-turn lane by this document.
-
-| archived doc | disposition |
-| --- | --- |
-| `mission-chat-turn-context.md` | §7 (tail roster, budgets, HUD field contract) |
-| `mission-chat-mcp-admission.md` | §5. **Its role-lane language (`qa` at R1, `qa`+`dev` from the 2026-07-29 R4 widening) is STALE** — S64/S66 removed role admission entirely |
-| `mission-chat-terminal-envelope-grants.md` | §6 |
-| `UNBOUNDED_DEFAULT_PLAN_2026-08-09.md` | shipped; §4 is the as-built |
-| `mission-chat-lane-gap-audit.md` | G3/G4/G5/G5b/G6/G7/G10 landed; G1/G2/G9/G11/G12/G13 resolved *for the default posture* by the unbounded ruling (§4); remainder → `planned/chat-lane-context-and-memory-gaps.md` |
-| `chat-session-presence-authority.md` | §8 |
-| `turn-durability-design.md`, `run-budget-accounting.md` | §7 |
-| `send-policy-decisions-2026-08-09.md` | T5 shipped (§3); T2 and T7 are recorded decisions **not** to build (T7's registry census — 62 core tools / 93,075 bytes vs 34 deferrable / 32,182, 74% core — is that date's number; the decision, no chat-lane schema budget because deferral is maxed and the only other lever was the removed tool restriction, does not rest on it) |
-| `AGENT_CREATE_ONE_CALL_PLAN_2026-08-16.md`, `UNIFIED_AGENT_CREATE_CALL_PLAN_2026-08-16.md` | both shipped on the hermes side; §9 |
-| `PROVIDER_LOGIN_FIRST_CLASS_PLAN_2026-08-16.md` | PL-1 (`_provider_visibility_catalog` in `hermes_cli/harness.py`) and PL-2 (`agent_runtime/providers/auth_noninteractive.py`) shipped; PL-3/4/5/6 are launcher-repo work, not tracked here |
-| `PERSONA_PROFILE_BINDING_AUTHORITY_PLAN_2026-08-16.md` | B-1 shipped; remainder → `planned/persona-binding-env-authority.md` |
-| `eager-tool-discovery-audit-2026-08-09.md` | Fix B and Fix C shipped same-night; the lazy-builtin-discovery half is a startup-perf item, not a chat-lane one |
-
 ## Opt-in follow-up drafts
 
 A draft is upstream's next-prompt prediction (`agent/prompt_suggestion.py::predict`): one text-only request
@@ -673,7 +566,7 @@ on the chat's own model, with the finished turn's system prompt, tools and trans
 warm prompt cache (row `RT-PKG-FORK-JOBS-UPSTREAM-V1-NOW-DOES-ARE-BUILT-ON-UPSTREAMS`, owner 2026-12-19).
 Upstream's own `capture_after_turn` skips persona-chat turns (platform `tool`), so the Eternia Harness plugin's
 `post_llm_call` hook keeps a watched chat's turn with upstream's `capture_turn`
-(`agent_runtime/console/drafts/turn_captures.py`). There is no separate model route and no context window.
+(`agent_runtime/turn_run/owner_suggestions.py::keep_owner_capture`). There is no separate model route and no context window.
 `plugins.entries.eternia-harness.settings.console_suggestions_mode` defaults to off.
 
 The service binds the head home for its settings and chat reads and never starts a persona to make a draft.
