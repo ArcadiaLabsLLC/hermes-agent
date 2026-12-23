@@ -1708,17 +1708,6 @@ choice. An expired request gives no evidence of who answered it.
 Both share one implementation with the CLI (`agent_runtime/workspace_admin/scope_activation.py`), and neither joins
 `PEER_METHOD_ALLOWLIST`.
 
-`runtime.workspace.assign_realm` (`console` tier; RT-WORKSPACE-REALM-ASSIGN-VERB) homes a realm-less
-workspace: params exactly `workspace_id`, `realm_id`; the answer is the workspace row (`realm_id` now set)
-plus `assigned` (false when that realm already owned it whole; a missing forward entry is healed and
-answers true). It writes the workspace's `realm_id` back-reference, then the realm's `workspace_ids`
-forward entry (lifting a delete-ledger entry for it), under one lock
-(`agent_runtime/workspace_admin/workspace_create.py::assign_workspace_realm`). Refusals ride `error.data.reason`:
-`invalid_request` (-32602), `workspace_not_found` / `realm_not_found` (4001), and `workspace_archived`,
-`realm_archived`, or `workspace_owned_by_other_realm` (4090). An archived destination leaves both ownership
-records unchanged. An ownership conflict carries `owner_realm_id`: the workspace’s `realm_id` or another
-realm’s `workspace_ids` already identifies its owner.
-
 `runtime.realm.set_default` (`console` tier; RT-ACCOUNT-DEFAULT-REALM; argv twin `harness realm default <id>`)
 chooses the account's default realm — where a workspace created with no realm lands. Params exactly `realm_id`;
 the answer is the realm row plus `default_realm_id` (the resolved default after the write) and `changed` (false
@@ -1755,8 +1744,7 @@ ride `error.data.reason`: `invalid_request` (-32602), `workspace_not_found` (400
 
 `runtime.workspace.move_realm` (`console` tier; RT-WORKSPACE-MOVE-REALM, RT-WORKSPACE-MOVE-OUT-OF-SERVER-REALM;
 argv twin `harness workspace move-realm <workspace_id> <realm_id> [--confirm-leave-realm <id or name>]
-[--credential-file <path>]`) moves a workspace into another realm — what `assign_realm` refuses as
-`workspace_owned_by_other_realm`. Params `workspace_id`, `realm_id`, and optionally `confirm_leave_realm` (a
+[--credential-file <path>]`) moves a workspace into another realm. Params `workspace_id`, `realm_id`, and optionally `confirm_leave_realm` (a
 string) and `credential` (the launcher-brokered object the `runtime.realm.*` verbs take); the answer is the
 workspace row (`realm_id` now the target) plus `moved` (false when that realm already owned it whole),
 `from_realm_id` (the realm it left, null for a realm-less one), `active_workspace_id` (the pointer after the

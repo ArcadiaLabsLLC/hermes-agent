@@ -60,25 +60,6 @@ class WorkspaceCreationRefused(Refusal, ValueError):
         return "Workspace creation needs review."
 
 
-class WorkspaceRealmReason(StrEnum):
-    """``runtime.workspace.assign_realm``'s refusals (RT-WORKSPACE-REALM-ASSIGN-VERB)."""
-
-    INVALID = "invalid_request"
-    WORKSPACE_NOT_FOUND = "workspace_not_found"
-    REALM_NOT_FOUND = "realm_not_found"
-    ARCHIVED = "workspace_archived"
-    REALM_ARCHIVED = "realm_archived"
-    OWNED = "workspace_owned_by_other_realm"
-
-
-class WorkspaceRealmRefused(Refusal, ValueError):
-    def __init__(self, reason: WorkspaceRealmReason, *, owner_realm_id: str | None = None):
-        self.reason = reason
-        self.owner_realm_id = owner_realm_id
-        self.data = {} if owner_realm_id is None else {"owner_realm_id": owner_realm_id}
-        super().__init__(reason.value)
-
-
 class TemplateWorkspaceNotFound(NotFound):
     """The ``--from-workspace`` / ``template_workspace_id`` does not resolve."""
 
@@ -306,48 +287,3 @@ def create_workspace(
         )
         OfficeStore().ensure_surface(identity)
         return created, row, warnings
-
-
-def assign_workspace_realm(workspace_id: Any, realm_id: Any) -> tuple[dict, bool]:
-    """Home a realm-less workspace in ``realm_id``: the workspace's ``realm_id`` back-reference and the
-    realm's ``workspace_ids`` forward entry, under one lock (RT-WORKSPACE-REALM-ASSIGN-VERB).
-
-    A workspace already owned by ANOTHER realm (its ``realm_id``, or any realm listing it) is refused,
-    never moved. Assigning the realm that already owns it heals a missing half and answers
-    ``assigned: false``. The back-reference is written first, so a crash between the two writes leaves a
-    workspace whose replay heals the forward list. Returns ``(workspace_row, assigned)``.
-    """
-
-    for value in (workspace_id, realm_id):
-        if not isinstance(value, str) or not value.strip() or len(value) > 256 or any(ord(c) < 32 for c in value):
-            raise WorkspaceRealmRefused(WorkspaceRealmReason.INVALID)
-    workspaces, realms = WorkspaceStore(), RealmStore()
-    with workspace_realm_assign_lock():
-        try:
-            workspace = workspaces.get(workspace_id)
-        except NotFound:
-            raise WorkspaceRealmRefused(WorkspaceRealmReason.WORKSPACE_NOT_FOUND) from None
-        try:
-            realm = realms.get(realm_id)
-        except NotFound:
-            raise WorkspaceRealmRefused(WorkspaceRealmReason.REALM_NOT_FOUND) from None
-        if workspace.archived:
-            raise WorkspaceRealmRefused(WorkspaceRealmReason.ARCHIVED)
-        if realm.archived:
-            raise WorkspaceRealmRefused(WorkspaceRealmReason.REALM_ARCHIVED)
-        owners = {workspace.realm_id} if workspace.realm_id else set()
-        owners |= {item.id for item in realms.list_all(include_archived=True) if workspace.id in item.workspace_ids}
-        other = sorted(owners - {realm.id})
-        if other:
-            raise WorkspaceRealmRefused(WorkspaceRealmReason.OWNED, owner_realm_id=other[0])
-        assigned = workspace.realm_id != realm.id
-        if assigned:
-            workspace.realm_id = realm.id
-            workspace = workspaces.save(workspace)
-        realm_changed = lift_deleted_workspace(realm, workspace.id)
-        if workspace.id not in realm.workspace_ids:
-            realm.workspace_ids.append(workspace.id)
-            realm_changed = True
-        if realm_changed:
-            realms.save(realm)
-    return workspace_row(workspace), assigned or realm_changed

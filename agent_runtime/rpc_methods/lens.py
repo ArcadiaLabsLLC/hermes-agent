@@ -300,17 +300,6 @@ def _runtime_lens_range(store, params: dict) -> dict:
                            start_ms=bounded_int(params_.get("start_ms")), end_ms=bounded_int(params_.get("end_ms")))
 
 
-@method("runtime.lens.episodes", tier=TIER_CONSOLE)
-@_scoped
-def _runtime_lens_episodes(store, params: dict) -> dict:
-    from agent_runtime.lens import enum_value, episode_page, EpisodeState, workspace_param
-
-    params_ = params or {}
-    monitor_id = None if params_.get("monitor_id") is None else _monitor_id(params_)
-    state = None if params_.get("state") is None else enum_value(params_["state"], EpisodeState)
-    return episode_page(store, monitor_id, state, workspace_param(params_))
-
-
 @method("runtime.lens.episodes.close_orphans", tier=TIER_CONSOLE)
 @_scoped
 def _runtime_lens_episodes_close_orphans(store, params: dict) -> dict:

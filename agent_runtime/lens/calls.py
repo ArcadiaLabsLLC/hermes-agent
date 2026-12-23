@@ -14,7 +14,6 @@ from typing import Any
 from .act_tools import act_tools
 from .credentials import (CredentialScheme, SignInRevision, credential_status, feed_host, named_hosts,
                           revision_manifest, set_credential, sign_in_host)
-from .episode import EpisodeState
 from .feed import AVAILABLE_FEED_KINDS, FeedKind
 from .guidance import monitor_guidance
 from .manifest import read_manifest
@@ -34,7 +33,6 @@ __layer__ = "lanes"
 __all__ = [
     "add_recipe",
     "answer_action",
-    "episode_page",
     "monitor_detail",
     "monitor_list",
     "preview_monitor",
@@ -116,14 +114,6 @@ def sign_in(store: LensStore, ref: str, *, scheme: CredentialScheme, secret: str
         chosen = live if target is None else [revision_manifest(store.get(target[0]), target[1])]
         return set_credential(ref, owner=owner, scheme=scheme.value, secret=secret, username=username,
                               host=sign_in_host(ref, chosen), live_hosts=named_hosts(ref, live))
-
-
-def episode_page(store: LensStore, monitor_id: str | None, state: EpisodeState | None, workspace_id: str | None) -> dict[str, Any]:
-    """``runtime.lens.episodes``: the Episodes asked for, each with its scope."""
-
-    rows = store.episodes(monitor_id=monitor_id, states=None if state is None else (state.value,),
-                          workspace_id=workspace_id)
-    return {"episodes": with_scope(store, rows)}
 
 
 def receipt_page(store: LensStore, monitor_id: str | None, limit: int, workspace_id: str | None) -> dict[str, Any]:

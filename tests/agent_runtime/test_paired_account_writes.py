@@ -47,7 +47,6 @@ WRITES = {
     "runtime.workspace.create": {**R, "name": "in", "idempotency_key": "k"},
     "runtime.workspace.rename": {**W, "name": "taken"},
     "runtime.workspace.unarchive": W,
-    "runtime.workspace.assign_realm": {"workspace_id": WORKSPACE, **R},
     "runtime.workspace.move_realm": {"workspace_id": WORKSPACE, **R},
     "runtime.workspace.slots.declare": W,
     "runtime.workspace.category.set": W,

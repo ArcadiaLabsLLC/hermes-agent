@@ -1206,7 +1206,6 @@ features:
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES]
     calls:
       - runtime.workspace.archive
-      - runtime.workspace.assign_realm
       - runtime.workspace.create
       - runtime.workspace.delete
       - runtime.workspace.get
