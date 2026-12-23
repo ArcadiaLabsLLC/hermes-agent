@@ -16,21 +16,23 @@ tags: [adr, tests, gate]
 > source or conftest never selects it). A session-chain edit runs the chain contract + one sample per folder at a release merge
 > too. `--scope full` is retired.
 
+> [!note] One later ruling runs more (owner 2026-11-08)
+> The once-a-day run, `scripts/daily_full_run.sh`, runs every test file `scripts/run_tests.sh` finds except the skip list's (`scripts/daily_suite_files.py`): upstream's files too. It is no landing gate and pushes nothing.
+
 ## Context
 
 The last whole-tree run (v0.22.2 release gate, 2026-10-16) took 9,657 s at 8 workers; upstream test
 files are 31,504 of the gate store's 38,887 serial seconds. The fork does not ship much of what those
 files test ([[0015 — Upstream features the fork does not ship leave the suite and the boot path]]),
-and a whole-tree pass re-proves upstream code the change did not touch. Upstream tests its own code at every release; the fork proves only what it changes and what it ships (owner). Evidence: [[r-perf-2026-10-17]].
+and a whole-tree pass re-proves upstream code the change did not touch. Upstream tests its own code at every release; the fork proves only what it changes and what it ships (owner).
 
 ## Consequences
 
 - A gap a whole-tree backstop used to catch is closed by a new chain-contract promise or a reach rule,
   added when it is found, with its killing mutation.
-- The runner stops offering `--scope full` and stops widening `--since-merge` to every file on a chain
-  path (fork-hygiene row, lane q-runner).
+- `scripts/run_tests_bundled.sh` holds this: `--scope full` exits 2 unless every path given is a file, and
+  `--since-merge` never widens to every file on a chain path (`scripts/run_tests_bundled_scope.py`).
 - Upstream files still run when a change reaches them, and when named on the command line.
 - `--scope features` runs every fork file plus every upstream file not on the skip list (so
   [[0015 — Upstream features the fork does not ship leave the suite and the boot path]]'s unused files
-  stay out): an on-demand measurement on a quiet box, never a gate; `--scope full` still refuses
-  (owner 2026-10-17).
+  stay out): an on-demand measurement on a quiet box, never a gate (owner 2026-10-17).

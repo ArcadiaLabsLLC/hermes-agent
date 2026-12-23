@@ -18,7 +18,7 @@ tags: [adr, tests, boot, upstream]
 > **upstream's gateway as a system service** (systemd/launchd/s6): it only works as upstream's product,
 > without Mission Control; the owner's headless gateway for the persona system will be the fork's own.
 > Platform adapters not named above (webhook, A2A, IRC, Buzz, Photon, Teams, ntfy, SimpleX…) count as
-> messaging adapters; `bundled-phone.yaml` lists the ones the fork's phone build leaves out.
+> messaging adapters.
 > Their upstream test files leave the regular suite (an `unused` reason on the upstream skip list;
 > they run only when named), and, except for the relay, the fork's serve and CLI stop importing
 > or discovering them (bundle profiles; an import-graph check first). **Cron stays**: standard cron is
@@ -28,10 +28,9 @@ tags: [adr, tests, boot, upstream]
 
 A whole-tree gate (v0.22.2, 2026-10-16) took 9,657 s at 8 workers; upstream test files are 31,504 of
 the 38,887 serial seconds in the gate store. The owner is cutting whole-tree cost by refining the
-downstream suite, and asked that production never run features the fork does not ship. Sizing from
-`durations.json` by file name (overlapping): desktop ~737 s, update/install/release ~3,050 s,
-kanban ~1,300 s, messaging adapters ~610 s. Evidence for the wider suite timing:
-[[r-perf-2026-10-17]].
+downstream suite, and asked that production never run features the fork does not ship. By file name
+(overlapping): desktop ~737 s, update/install/release ~3,050 s, kanban ~1,300 s, messaging adapters
+~610 s.
 
 ## Rules
 
@@ -44,12 +43,24 @@ kanban ~1,300 s, messaging adapters ~610 s. Evidence for the wider suite timing:
   match.
 - Adding a feature to this list, or taking one off (cron when the launcher-clock cron lands), is an
   owner ruling recorded here.
-- Cron, 2026-10-18 (`RT-DISPATCH-B4-SCHEDULER`, owner RULED: scrap upstream cron for the fork's own
-  scheduler): the "launcher-clock cron" this ADR anticipated is `agent_runtime/work_store/serve_scheduler.py::ServeTickScheduler`
-  (dispatcher plan §2.3, §4). The serve imports nothing of upstream's cron runner and `cronjob` stays out of
-  `harness_core`; the scheduler borrows only upstream's schedule maths (`parse_schedule`, `compute_next_run`)
-  through `_upstream_doors.schedule_next_run`, imported at call time (owner 2026-12-11: the ruling stands,
-  `RT-PKG-THE-SCHEDULER-READS-SCHEDULES-WITH-UPSTREAMS-MATHS-AND-CATCHES-UP-A-MISSED-SLOT-ONCE`); on a phone a schedule rides the OS
-  (`MC-MOBILE-SCHEDULES-OS`). Cron stays on this list as a feature the fork does not run; moving its test
-  files to the skip list is a separate ruling.
-- Kanban is unused for fork code too (2026-10-18, Work W5): the fork's kanban modules (`hermes_cli/kanban_blocked_pm.py`, `kanban_blocked_pm_tick.py`, `kanban_crash_evidence.py`) and the plugin's two `on_kanban_*` hooks are deleted; Work is the markdown todo board (`docs/agent-runtime-harness/archive/work-on-markdown-2026-10-18.md`), guarded by `tests/plugins/test_eternia_harness_registers_no_kanban_hook.py` and `tests/agent_runtime/test_no_kanban_dependency.py`.
+- **Cron, ruled 2026-10-18** (owner: scrap upstream cron for the fork's own scheduler; 2026-12-11: the
+  ruling stands, and a schedule reads the same on every platform with no upstream cron loaded): the
+  "launcher-clock cron" this ADR anticipated is `agent_runtime/work_schedules/serve_scheduler.py::ServeTickScheduler`,
+  its schedule maths the fork's own `agent_runtime/work/boards/work_store/schedule_clock.py`. On a phone a schedule
+  rides the OS. Cron stays on this list as a feature the fork does not run; moving its test files to the
+  skip list is a separate ruling (only its two relay tests are there).
+- **Kanban is unused for fork code too** (2026-10-18): the fork's kanban modules and the plugin's kanban hooks are
+  deleted; Work is the markdown board (`agent_runtime/work/boards/`). An agent is never offered upstream's kanban
+  tools (`agent_runtime/chat_tools/personas.py::REGISTRY_HYGIENE_BLOCKED_TOOLSETS`). No test guards the absence.
+- **Messaging, built after this ruling:** the fork's own bridge (`agent_runtime/messaging/platforms/`, plan ruled
+  2026-10-19) carries a platform chat to an agent and uses upstream's adapter as a plain pipe
+  (`upstream_adapter_transport.py`), without upstream's gateway runner. It is off unless the harness setting
+  `messaging_enabled` is on, and both bundles leave it out.
+
+## What each bundle leaves out today
+
+`agent_runtime/install_roots/bundle_profiles/`:
+
+- `bundled-desktop.yaml`: the platform adapters (`gateway.platforms`, `plugins.platforms`), the messaging bridge and
+  upstream's updater modules. The kanban plugin still ships.
+- `bundled-phone.yaml`: the platform adapters and the messaging bridge, and also kanban and cron with their tools.

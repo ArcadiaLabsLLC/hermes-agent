@@ -9,11 +9,11 @@ tags: [adr, process, gates]
 # 0010 — Stale sweep and ratchets first, never baseline
 
 > [!summary]
-> After a swarm lands: (1) re-derive every open queue row against the tree — delete a row only with the check named that proves it closed; (2) burn the ratchet lists (frozen-home ledger, tombstone census, duplicate-body baseline, size grandfather list) BEFORE new feature rows; (3) **never baseline to pass** — a red gate is fixed or its row is filed, not added to an allowlist.
+> After a swarm lands: (1) re-derive every open queue row against the tree — delete a row only with the check named that proves it closed; (2) burn the ratchet lists BEFORE new feature rows; (3) **never baseline to pass** — a red gate is fixed or its row is filed, not added to an allowlist.
 
 ## Context
 
-The queue waves of 2026-09-02 → 06 (18 waves, hundreds of rows, both repos) showed the failure modes: rows closed by a lane that never checked the tree, a Mission Control queue that drifted to 137 stale rows before a sweep took it to 78, and a hermes CI that had run zero tests since 08-04 while everyone assumed green. The "claim-before-start" rule (`TAKEN <date> <who>`) came from two lanes picking the same row in one day (2026-09-03).
+Early queue waves showed the failure modes: rows closed by a lane that never checked the tree, a queue that drifted to 137 stale rows before a sweep took it to 78, a CI that ran no tests while everyone assumed green, and two lanes picking the same row in one day (hence claim before start).
 
 ## Decision
 
@@ -21,7 +21,8 @@ The sweep is a lane of its own after every wave. Ratchets only shrink; the commi
 
 ## Consequences
 
-- Every gate in this repo carries a "list only shrinks" arm (`test_no_frozen_hermes_home.py` fails on a stale entry; `_GRANDFATHERED` in the duplicate gate; the refactor's size ceiling).
+- The lists that only shrink today: the frozen-home ledger (`tests/test_no_frozen_hermes_home.py`), the import layers (`tests/fixtures/import_layers_grandfathered.json`), the upstream footprint (`tests/fixtures/upstream_footprint.json`; a rise needs an owner ruling in its `reasons`), the queue ceilings in `tests/tooling/test_work_queue_row_grammar.py`, and the `god_file_probe.py --check` lists ([[0007 — Flat 800-line ceiling and bulk mode]]), which no test holds.
+- The one list of tests that are not run, `tests/fixtures/upstream_skip_list.txt`, takes upstream files only: a red of ours is fixed, never skipped (`tests/scripts/test_upstream_skip_list.py`).
 - Re-measure before re-design: a filed row is often right that something is wrong and wrong about why.
 
 ## Alternatives

@@ -11,14 +11,17 @@ tags: [adr, fork, upstream, refactor, process]
 > [!summary]
 > Two staged plans are ready. They run in this order: (0) classify `main`'s 194 pre-existing validated-scope reds so a landing can tell its own reds from the noise; (1) the seam plan's Stage 0b (the `[up-fp]` ratchet) and Stage 1 (the harness CLI registered as a plugin, measured first); (2) the god-file refactor from Wave 0 through H4; (3) the seam plan's Stage 2 onward. Owner ruling 2026-09-22.
 
+> [!note] Carried out
+> The ratchet (`scripts/upstream_footprint.py`), the harness CLI registered as a plugin (`plugins/eternia-harness/`) and the refactor are on `main`: no fork-owned production file is over 800 code lines ([[0007 — Flat 800-line ceiling and bulk mode]]). What still holds from this page is the rule in point 1: reds are classified, never baselined. The seam plan's later stages are its own page's and [[Upstream Sync]]'s.
+
 ## Context
 
-The 2026-09-21 upstream merge landed ([[upstream-merge-2026-09-21]]). Two implementation-ready plans wait on it:
+Two implementation-ready plans waited on the 2026-09-21 upstream merge:
 
 - `docs/agent-runtime-harness/planned/harness-plugin-and-upstream-seams.md` — shrink the fork's footprint in upstream files so weekly merges stop hurting; optionally detach. Program cursor: [[Upstream Sync]].
-- `docs/agent-runtime-harness/archive/downstream-god-file-refactor.md` — 41 fork-owned files over 800 code lines, 13 lanes. Program cursor: [[Downstream Refactor]].
+- `docs/agent-runtime-harness/archive/downstream-god-file-refactor.md` — 41 fork-owned files over 800 code lines, 13 lanes.
 
-The refactor touches fork-owned files only, so it never changes the upstream footprint. The two programs share exactly one file: refactor lane H2 splits `hermes_cli/harness.py`, and seam Stage 1 changes how that file's parser is registered. And both programs land through the validated suite, which today reads 194 reds on `main` that predate the merge (row in [[fork-hygiene-queue]]).
+The refactor touches fork-owned files only, so it never changes the upstream footprint. The two programs shared exactly one file, `hermes_cli/harness.py` (now the package `hermes_cli/harness_parts/`): refactor lane H2 split it, and seam Stage 1 changed how its parser is registered. And both programs landed through the validated suite, which then read 194 reds on `main` that predated the merge.
 
 ## Decision
 
@@ -29,7 +32,5 @@ The refactor touches fork-owned files only, so it never changes the upstream foo
 
 ## Consequences
 
-- The queue rows for the two dispatches carry their order in the row text; a lane that claims the refactor's Wave 0 before seam Stage 1 has landed is out of order.
-- The seam plan's Stage 0 gains the classification read as its first act.
 - This ADR is the pointer [[TODO]] carries for program order; the queues carry the rows.
 - 2026-09-23 owner: every seam stage precedes the refactor, not only 0b+1; the refactor's start is decided after the ratchet is re-measured.

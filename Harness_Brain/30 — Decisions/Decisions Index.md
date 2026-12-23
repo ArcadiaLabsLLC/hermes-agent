@@ -5,10 +5,10 @@ tags: [moc, adr]
 
 # Decisions — Index
 
-ADR-style notes for load-bearing fork rulings whose **WHY** is not recoverable from `docs/` or `git log` (and, since the 2026-09-15 history reconstruction, often not from `git log` at all). Backfilled 2026-09-21 from the operator's session memory and the canon's ruling stamps; each names its date and the evidence that bought it.
+ADR-style notes for load-bearing fork rulings whose **WHY** is not recoverable from `docs/` or `git log` (and, since the 2026-09-15 history reconstruction, often not from `git log` at all). Each names its date and the evidence that bought it.
 
 > [!example] ADR shape
-> Frontmatter `type: adr`, `id`, `status` (proposed | accepted | superseded-by-NNNN), `date`, `tags`. Body: **Context** · **Decision** · **Consequences** · **Alternatives**.
+> Frontmatter `type: adr`, `id`, `status` (proposed | accepted | amended-by-NNNN | superseded-by-NNNN), `date`, `tags`. Body: **Context** · **Decision** · **Consequences** · **Alternatives**.
 
 ## ADRs
 
@@ -29,11 +29,11 @@ Pointers, in case Dataview is off:
 - [[0006 — Upstream sync is a real merge, per-file reconciliation retired]] — 2026-09-21
 - [[0007 — Flat 800-line ceiling and bulk mode]] — 2026-09-21
 - [[0008 — Chat is the only lane]] — 2026-07-30
-- [[0009 — Profile declaration is the sole MCP admission authority]] — 2026-08
+- [[0009 — Profile declaration is the sole MCP admission authority]] — 2026-08-15
 - [[0010 — Stale sweep and ratchets first, never baseline]] — 2026-09-02
 - [[0011 — One brain per repo, one Mission Control queue in the launcher]] — 2026-09-21 (queue clause amended by 0012; § Row grammar added 2026-10-18)
 - [[0012 — The hermes half of Mission Control is queued here, split by ownership]] — 2026-09-22
-- [[0013 — Seams before the god-file refactor, and main's reds classified first]] — 2026-09-22
-- [[0014 — Live chat latency is checked against committed budgets]] — 2026-10-07
+- [[0013 — Seams before the god-file refactor, and main's reds classified first]] — 2026-09-22 (carried out)
+- [[0014 — Live chat latency is checked against committed budgets]] — 2026-10-07 (its check was deleted 2026-12-22)
 - [[0015 — Upstream features the fork does not ship leave the suite and the boot path]] — 2026-10-17
 - [[0016 — No whole-tree run, ever]] — 2026-10-17
