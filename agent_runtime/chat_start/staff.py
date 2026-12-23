@@ -353,7 +353,7 @@ def _staff(persona: Any, workspace_id: str, *, count: int, requested_by: str, se
 
 
 def _place(persona_id: str, workspace_id: str, *, requested_by: str) -> Any:
-    from agent_runtime.agents import place_agent_seat
+    from agent_runtime.agent_lifecycle import place_agent_seat
 
     # No name, no placement id, no position: the runtime numbers the seat, mints the placement and
     # picks the desk. The key is fresh per seat — each loop turn is one more instance by design.

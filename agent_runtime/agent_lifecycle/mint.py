@@ -12,9 +12,11 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any, Final
 
-from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
+from agent_runtime.agents import (
+    AGENT_NAME_TAKEN_REASON, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, PHASE_INSTANCE,
+    AgentCreateNameTaken, AgentCreateOutcome, refused, RetiredPersonaInstanceError,
+)
 from agent_runtime.chats import PersonaChatPersistenceError
-from agent_runtime.agents.create.agent_create.outcome import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, PHASE_INSTANCE, AGENT_NAME_TAKEN_REASON, AgentCreateNameTaken, AgentCreateOutcome, refused
 
 __layer__ = "lanes"
 
@@ -39,9 +41,9 @@ def mint_new_agent(store: Any, **identity: Any) -> Any:
     so no door keeps its own lock-and-create (review w1118a.69).
     """
 
-    from agent_runtime.agents.create.agent_duplicate import AGENT_NAME_LOCK
+    from agent_runtime.agents import AGENT_NAME_LOCK
     from agent_runtime.store import agent_create_lock
-    from agent_runtime.agents.identity.persona_assignments.independent import create_agent_template, create_independent_agent
+    from agent_runtime.agents import create_agent_template, create_independent_agent
 
     with agent_create_lock(AGENT_NAME_LOCK):
         if not identity.get("workspace_id"):
@@ -54,7 +56,7 @@ def mint_new_agent(store: Any, **identity: Any) -> Any:
 def standing_instance(request: Any) -> Any | None:
     """The seat this key already made, or ``None``. A row that cannot be read raises."""
 
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.vocabulary import NotFound
 
     try:
@@ -70,8 +72,9 @@ def mint_seated(request: Any, new_instance: NewInstance, *, requested_by: str) -
     ``phases`` block. Who asked is deliberately NOT ``updated_by``, the author of the office write.
     """
 
-    from agent_runtime.agents.agent_create_phases import CreateSubphases, log_create_subphases, timed_create_subphase, using_create_subphases
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import (
+        CreateSubphases, log_create_subphases, timed_create_subphase, using_create_subphases)
+    from agent_runtime.agents import PersonaInstanceStore
 
     def stamp(row: Any) -> None:
         # MUTATION: stamp "operator" whatever asked and test_the_tool_places_a_numbered_instance_that_names_the_asking_instance reddens.
@@ -90,7 +93,7 @@ def mint_seated(request: Any, new_instance: NewInstance, *, requested_by: str) -
 def mint_template(request: Any) -> Any:
     """The unseated create's agent: its persona and profile, a template with no instance or chat."""
 
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     return mint_new_agent(
         PersonaInstanceStore(),

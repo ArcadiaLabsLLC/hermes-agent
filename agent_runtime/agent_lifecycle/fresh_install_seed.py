@@ -28,13 +28,12 @@ from pathlib import Path
 
 from hermes_cli.profiles import get_profile_dir
 
-from agent_runtime.agents.catalog import shipped_agent
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
+from agent_runtime.agents import (
+    SEED_MARKER, AgentStore, ensure_persisted_personas, shipped_agent, stage_shipped_profile,
+)
 from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.store import agent_create_lock
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents.create.bundled_agents.sort_existing import SEED_MARKER, stage_shipped_profile
-from agent_runtime.agents.identity.agent_store import AgentStore
 
 __layer__ = "stores"
 __all__ = ["BASE_PERSONA_ID", "NEKO_PERSONA_ID", "NEKO_PROFILE", "seed_fresh_install_persona"]
@@ -42,11 +41,10 @@ __all__ = ["BASE_PERSONA_ID", "NEKO_PERSONA_ID", "NEKO_PROFILE", "seed_fresh_ins
 BASE_PERSONA_ID = "base"
 NEKO_PERSONA_ID = "neko_supervisor"
 NEKO_PROFILE = "neko"
-_SOUL_SOURCE = Path(__file__).resolve().parent / "seed_souls" / "neko.md"
 
 
 def _stage_neko_profile(home: Path) -> None:
-    stage_shipped_profile(home, _SOUL_SOURCE.read_text(encoding="utf-8"), NEKO_PERSONA_ID)
+    stage_shipped_profile(home, shipped_agent(NEKO_PERSONA_ID).soul_text(), NEKO_PERSONA_ID)
 
 
 def _seeded_by_us(home: Path) -> bool:
@@ -92,7 +90,7 @@ def _neko_profile_is_ours() -> bool:
 def _place(persona_id: str, store: AgentStore) -> AgentPersona:
     """The shipped reference, through the one door that places it (an unedited discovery over its profile folds in)."""
 
-    from agent_runtime.agents.create.bundled_agents.sort_existing import place_shipped
+    from agent_runtime.agents import place_shipped
 
     place_shipped(shipped_agent(persona_id), store)
     return store.get(persona_id)

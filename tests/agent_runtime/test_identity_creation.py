@@ -4,7 +4,7 @@ from agent_runtime.chats import add_instance
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_path
-from agent_runtime.agents.create.agent_create import perform
+from agent_runtime.agent_lifecycle import perform
 from agent_runtime.agents.identity.persona_assignments import independent
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots

@@ -74,13 +74,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from agent_runtime.agents.create.agent_create.outcome import (
-    ERR_CONFLICT,
-    ERR_HANDLER_FAILED,
-    ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
-)
-from agent_runtime.agents.identity.request_actor import request_actor
+from agent_runtime.agents import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, request_actor
 
 __layer__ = "lanes"
 
@@ -270,7 +264,7 @@ def _already_retired_ack(
 
     from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.office import OfficeStore
-    from agent_runtime.agents.identity.persona_assignments.retire_receipt import read_retire_receipt
+    from agent_runtime.agents import read_retire_receipt
     from agent_runtime.vocabulary import from_jsonable
 
     persona_id: str | None = None
@@ -391,8 +385,8 @@ def perform_agent_retire(
     """
 
     from agent_runtime.vocabulary import TIER_CONSOLE, authority_refusal
-    from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceRetireError
+    from agent_runtime.agents import PersonaInstanceStore
 
     # FIRST — before the id is even normalised. This refusal reads nothing and
     # writes nothing, which is the only honest place for a scope refusal to sit:

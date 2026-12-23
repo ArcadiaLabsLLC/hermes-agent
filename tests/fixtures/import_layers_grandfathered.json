@@ -1,14 +1,13 @@
 {
  "against_order": {
-  "agents|chat-turn": 1,
-  "agents|chats": 19,
+  "agents|chats": 17,
   "chats|chat-turn": 1
  },
  "domain_upward": {},
  "door_only": {},
  "harness_imports": [],
  "inner_cycles": {
-  "agent_runtime/agents|create/|identity/": 40,
+  "agent_runtime/agents|create/|identity/": 16,
   "agent_runtime/agents|identity/|create/": 15,
   "agent_runtime/agents|identity/|profiles/": 2,
   "agent_runtime/agents|profiles/|identity/": 3
@@ -145,8 +144,7 @@
   "agent_runtime/upstream_doors/transcription.py|speech.transcription.local|_join_confident_segments"
  ],
  "sideways_cycles": {
-  "agents|chat-turn": 1,
-  "agents|chats": 19,
+  "agents|chats": 17,
   "chat-turn|chats": 1,
   "chats|agents": 15,
   "chats|chat-turn": 1

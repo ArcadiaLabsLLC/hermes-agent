@@ -10,11 +10,11 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 2 / 410
 
 ## Dependencies
 
-Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, install-roots, runtime-config, store, vocabulary, workspaces.
+- Waits on: agent-lifecycle, agents, install-roots, runtime-config, store, vocabulary, workspaces.
 - Waited on by: agent-requests, harness-cli, rpc-methods, serve-process, turn-run.
-- Uses (links): agents (9), vocabulary (9), store (4), install-roots (2), runtime-config (1), workspaces (1).
+- Uses (links): vocabulary (9), agents (8), store (4), install-roots (2), agent-lifecycle (1), runtime-config (1), workspaces (1).
 - Used by (links): agent-requests (3), harness-cli (3), rpc-methods (3), serve-process (1), turn-run (1).
 
 ### Upward edges it owns

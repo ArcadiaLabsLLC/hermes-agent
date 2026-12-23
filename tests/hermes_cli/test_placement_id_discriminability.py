@@ -83,7 +83,7 @@ def _agent_create(capsys, *, idempotency_key: str, placement_id: str | None = No
     """``(0, result)`` or ``(1, refusal)`` from the create service — the
     ``runtime.agent.create`` door with the JSON-RPC envelope peeled off."""
 
-    from agent_runtime.agents import perform_agent_create
+    from agent_runtime.agent_lifecycle import perform_agent_create
     from tests.serve_authority import authorized_verb
     perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 

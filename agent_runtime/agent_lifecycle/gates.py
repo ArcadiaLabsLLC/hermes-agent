@@ -11,8 +11,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.agents.create.agent_create.outcome import _RESERVATION_ROLLED_BACK, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, PHASE_INSTANCE, AGENT_NAME_REQUIRED_MESSAGE, AGENT_NAME_REQUIRED_REASON, AgentCreateInvalid, AgentCreateOutcome, refused
-from agent_runtime.agents.create.agent_create.request import AgentCreateRequest, normalize_agent_create
+from agent_runtime.agents import (
+    _RESERVATION_ROLLED_BACK, AGENT_NAME_REQUIRED_MESSAGE, AGENT_NAME_REQUIRED_REASON, ERR_CONFLICT,
+    ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, PHASE_INSTANCE, AgentCreateInvalid, AgentCreateOutcome,
+    AgentCreateRequest, normalize_agent_create, refused,
+)
 
 __layer__ = "lanes"
 
@@ -112,7 +115,7 @@ def refuse_standing(
 
     from hermes_cli.profiles import get_profile_dir
 
-    from agent_runtime.agents.locations import agent_path
+    from agent_runtime.agents import agent_path
 
     if request.seated:
         reason = _seat_taken(office, request, receipt)
@@ -135,9 +138,9 @@ def _taken(reason: str) -> AgentCreateOutcome:
 
 
 def _seat_taken(office: Any, request: AgentCreateRequest, receipt: Any) -> str | None:
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-    from agent_runtime.agents.identity.targets import ExactInstances
-    from agent_runtime.agents.locations import persona_instance_path
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import ExactInstances
+    from agent_runtime.agents import persona_instance_path
 
     instance_id = request.persona_instance_id
     if PersonaInstanceStore().retired_instance_archive_path(instance_id) is not None:

@@ -140,12 +140,6 @@
     "runtime.admission.release",
     "runtime.admission.reserve",
     "runtime.admission.status",
-    "runtime.agent.create",
-    "runtime.agent.delete",
-    "runtime.agent.duplicate",
-    "runtime.agent.place",
-    "runtime.agent.retire",
-    "runtime.agent.templates",
     "runtime.character.appearance.set",
     "runtime.character.assignment.get",
     "runtime.character.assignment.restore_previous",
@@ -161,8 +155,6 @@
    ],
    "commands": [
     "harness agent list",
-    "harness persona instance create",
-    "harness persona instance retire",
     "harness persona instance return-summary",
     "harness persona instance steer",
     "harness persona list",
@@ -172,8 +164,7 @@
     "harness persona tool-diff"
    ],
    "pushes": [
-    "runtime.persona.instance.create",
-    "runtime.persona.prewarm"
+    "runtime.persona.instance.create"
    ]
   },
   "agent-views": {
@@ -200,6 +191,26 @@
    ],
    "pushes": [
     "runtime.persona.instance.changed"
+   ]
+  },
+  "agent-lifecycle": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.agent_lifecycle",
+   "door": "agent_runtime/agent_lifecycle/__init__.py",
+   "calls": [
+    "runtime.agent.create",
+    "runtime.agent.delete",
+    "runtime.agent.duplicate",
+    "runtime.agent.place",
+    "runtime.agent.retire",
+    "runtime.agent.templates"
+   ],
+   "commands": [
+    "harness persona instance create",
+    "harness persona instance retire"
+   ],
+   "pushes": [
+    "runtime.persona.prewarm"
    ]
   },
   "agent-edits": {

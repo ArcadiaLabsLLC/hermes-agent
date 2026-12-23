@@ -54,7 +54,7 @@ def _run(argv: list[str], capsys) -> tuple[int, dict]:
 def _lead(dev_persona, autonomy: AutonomyLevel) -> dict:
     """A seated ``dev`` instance with ``autonomy``: the agent whose terminal runs the verbs."""
 
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.agents import AgentStore
@@ -129,7 +129,7 @@ def test_an_agents_terminal_retire_grants_itself_no_kill_rights(qa_persona, dev_
     # Mutation: read may-kill rights off args again in ``_cmd_persona_instance_retire``
     # (``scope.may_kill_others = getattr(args, "coordinator_may_kill_others")``) -> the seat is
     # retired and the asserts red.
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from hermes_cli.harness_parts.persona import instance_commands
@@ -156,7 +156,7 @@ def test_an_agents_terminal_retire_of_a_seat_you_placed_asks_you(qa_persona, dev
     # Before D1 an agent's terminal retire ran no coordinator review at all unless the agent declared
     # itself ``--requested-by coordinator``. Mutation: drop the session read in
     # ``_coordinator_actor_id`` -> the operator-placed seat is retired (exit 0) and this reds.
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
@@ -179,7 +179,7 @@ def test_steer_and_update_profile_review_the_terminals_agent_against_the_stores_
         verb, qa_persona, dev_persona, monkeypatch):
     # Mutation: drop the session read in ``_coordinator_actor_id`` -> the review is never asked (the
     # agent named itself the operator) and ``seen`` stays empty.
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from hermes_cli.harness_parts.persona import chat_coordinator, instance_commands
@@ -241,7 +241,7 @@ def test_an_agents_terminal_office_remove_of_a_seat_you_placed_asks_you(local_on
     # the desk with no coordinator review; ``--local-only`` is a removal too.
     # Mutation: return None at the top of ``chat_coordinator._coordinator_removal_refusal`` (the one
     # removal review, review w1118a.64 D8) -> the desk is archived (exit 0) and every assert reds.
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
@@ -266,7 +266,7 @@ def test_an_agents_terminal_office_remove_of_anothers_seat_is_a_kill(qa_persona,
     # The office verb is a KILL in the one review, not a non-restructure action it waves through.
     # Mutation: drop ``OFFICE_ACTOR_REMOVE_ACTION`` from ``coordinator_permissions.KILL_ACTIONS`` -> the
     # review answers ``non_restructure_action``, the desk is archived and the asserts red.
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
@@ -288,7 +288,7 @@ def test_the_operators_shell_office_remove_is_not_asked(qa_persona, dev_persona,
     # No agent session in the operator's shell: the verb archives the desk as before.
     # Mutation: in ``chat_coordinator._coordinator_removal_refusal`` replace the ``if not coordinator_id``
     # return with ``coordinator_id = coordinator_id or "neko"`` (the shell judged as an agent) -> refused, red.
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
@@ -338,7 +338,7 @@ def _realm_over_workspace(tmp_path) -> str:
 def _place_local_seat(tmp_path) -> tuple[str, str, str]:
     """``(realm_id, desk, instance)``: an operator-placed qa seat the realm's pulled copy lacks."""
 
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.agents import perform_agent_place
+from agent_runtime.agent_lifecycle import perform_agent_place
 from agent_runtime.serve.lifecycle.gateway_attach import attach_session_owner
 from tests.agent_runtime.test_agent_create_service import _params, _seed_workspace
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401  (fixture)

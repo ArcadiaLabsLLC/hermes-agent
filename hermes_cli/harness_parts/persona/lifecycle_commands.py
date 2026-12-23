@@ -109,8 +109,8 @@ def _agent_retire_outcome(args):
     the only join an operator has.
     """
 
-    from agent_runtime.agents import AgentRetireOutcome, AgentRetireRefusal
-    from agent_runtime.agents import perform_agent_retire
+    from agent_runtime.agent_lifecycle import AgentRetireOutcome, AgentRetireRefusal
+    from agent_runtime.agent_lifecycle import perform_agent_retire
 
     # MUTATION: pass None instead of the minted authority and test_the_delete_spelling_actually_retires_an_agent
     # sees the operator's own retire refused.
@@ -313,7 +313,7 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
     retry converges on one agent); without one, every call is its own key.
     """
 
-    from agent_runtime.agents import perform_agent_create, perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_create, perform_agent_place
     from agent_runtime.chat_turn import ChatErrorKind
 
     if safe_assignment_text(getattr(args, "session_id", None), limit=200):

@@ -31,7 +31,7 @@ def _no_seats(_install_id):
 def lead(qa_persona, dev_persona):
     """A seated ``dev`` instance whose agent may spawn (autonomous), and its chat session."""
 
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.agents import AgentStore
@@ -79,7 +79,7 @@ def test_the_tool_places_a_numbered_instance_that_names_the_asking_instance(lead
 def test_an_idle_instance_is_reused_before_a_new_one_is_placed(lead, monkeypatch):
     # Mutation: skip ``idle_instances`` in ``staff_agent_instances`` -> a second seat is placed
     # and the store holds two qa seats.
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.chat_start import staff
@@ -98,7 +98,7 @@ def test_an_idle_instance_is_reused_before_a_new_one_is_placed(lead, monkeypatch
 def test_a_busy_instance_is_never_reused(lead, monkeypatch):
     # Mutation: drop the busy test in ``idle_instances`` -> the busy seat is handed back as
     # reused and no second seat is placed.
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.chat_start import staff
@@ -149,7 +149,7 @@ def test_a_shipped_leads_refusal_names_the_setting_and_what_was_left(lead, dev_p
     # stays; the refusal says which settings grant one and how many seats are still wanted.
     # Mutation: answer the old fixed sentence from ``staff_agent_instances`` -> no ``settings`` or
     # ``still_wanted`` and the message names neither setting; the asserts red.
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
     from agent_runtime.chat_start import staff

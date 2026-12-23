@@ -11,7 +11,7 @@ import os
 import pytest
 
 from agent_runtime.install_roots import roots
-from agent_runtime.agents import perform_agent_place
+from agent_runtime.agent_lifecycle import perform_agent_place
 from tests.serve_authority import authorized_verb
 perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 from agent_runtime.chats import session_client_scope
