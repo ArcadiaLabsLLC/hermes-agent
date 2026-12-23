@@ -1602,7 +1602,6 @@ The launcher's realm History sheet landed at `EterniaLauncher` `4f77ddfc8`; its 
 
 ## Filed on arrival — 2026-12-04 (lane w1127m-hmlive: owed live reads after the hermes primary fast-forward)
 
-- **`RT-FU-A-BOARD-CLOSE-KEEPS-A-ROW-BLOCKED-WHILE-A-LISTED-WAIT-IS-LIVE` — A board close keeps a dependent blocked until its last live prerequisite closes** · group: runtime-followups · from: `TASK-RUNTIME-FOLLOWUPS`; Hermes twin of Eternia `QA-FU-A-CLOSE-WAKES-A-ROW-ITS-WAITS-FIELD-STILL-HOLDS` · observed 2026-12-09 at 384622414d: `row_defects` accepted a BLOCKED status naming RT-FIRST with RT-FIRST and RT-SECOND in its waits field; `wake_dependents` woke the dependent on closing RT-FIRST with RT-SECOND still live · done when: the queue grammar and the close path reject an omitted live, brain-qualified row wait before changing the board; keep the status blocker list authoritative, preserve historical and event waits, and prove valid two-close progression · reviewed 2026-12-21 w1224.1 (wake.py reads the status list only, never the waits field) · reviewed 2026-12-23 w1258.1 (kept, smaller: a row named in the status prose already holds it since 2026-11-14; what is left is a row named only in the waits field, held by the same arm instead of a refused close) · READY 2026-12-23 · **TAKEN 2026-12-23 w1258-hmrealm on nekwo-ubuntu24 as nekwo in w1258-hmrealm**
 
 ## Filed on arrival — 2026-12-10 (workspace slots audit)
 
