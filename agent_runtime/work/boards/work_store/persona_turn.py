@@ -162,10 +162,12 @@ class PersonaTurnExecutor:
                 settle_lent_runs(client, lambda _note: None, session_id=root)
         raise WorkRefused(Reason.EXECUTOR_BUSY, f"chat root {root} already works a goal")
 
-    def _ready_on(self, client: AuthorityClient, persona_instance_id: str, key: str) -> tuple[Path, str]:
+    def _ready_on(self, client: AuthorityClient, persona_instance_id: str, key: str,
+                  client_scope: str | None = None) -> tuple[Path, str]:
         """The agent's profile home and its home chat there, an older chat moved in first: nobody may have opened it
         since the switch. An agent whose chat is in no store, or that never chatted, gets one made by the chat's
-        owner, stamped as its own and selected as its default."""
+        owner, stamped as its own and selected as its default. With a ``client_scope`` it is that account's chat, or
+        the run is refused."""
 
         from agent_runtime.agents import resolve_default_chat_session_id_for_instance
         from agent_runtime.chats import PersonaChatBusyError
@@ -187,9 +189,11 @@ class PersonaTurnExecutor:
             raise WorkRefused(Reason.UNAVAILABLE, f"the agent's older chat is not moved yet: {busy}") from busy
         if not held:
             root = client.create_chat(home, instance.id, title=f"{instance.display_name} chat",
-                                      request_id=f"work-open-{key}")
+                                      request_id=f"work-open-{key}", client_scope=client_scope)
             bind_chat(self._instances, persona_id=instance.persona_id, session_id=root,
                       persona_instance_id=instance.id)
+        elif client_scope is not None and not _is_accounts_chat(root, client_scope):
+            raise WorkRefused(Reason.MONITOR_UNREADABLE, "the agent's chat is not the monitor's account's")
         return home, root
 
     def profile_home(self, persona_instance_id: str) -> Path | None:
@@ -235,13 +239,27 @@ class PersonaTurnExecutor:
             raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, str(exc)) from exc
 
     def submit_message(self, client: AuthorityClient, persona_instance_id: str, message: str, *, key: str,
-                       fire_id: str, origin: Mapping[str, Any]) -> LentRun:
+                       fire_id: str, origin: Mapping[str, Any], client_scope: str | None = None) -> LentRun:
         """A schedule's prompt on the session authority: ``message`` verbatim as one lent turn of the agent's home
-        chat, one admission per ``fire_id``."""
+        chat, one admission per ``fire_id``. A ``client_scope`` is the account whose words ``message`` holds: no other
+        chat is sent them."""
 
         with _answered():
-            home, root = self._ready_on(client, persona_instance_id, fire_id)
+            home, root = self._ready_on(client, persona_instance_id, fire_id, client_scope)
             return _submit(client, home, root, message, f"sched:{fire_id}", f"schedule:{fire_id}", key, origin)
+
+
+def _is_accounts_chat(session_id: str, client_scope: str) -> bool:
+    """Whether the chat records this account and no other: an untagged chat is open to every account here."""
+
+    from agent_runtime.chat_history import ChatSessionReadRefused, existing_chat_session
+
+    try:
+        # MUTATION: answer True and test_monitor_look's untagged chat is sent the readings.
+        with existing_chat_session(session_id=session_id, client_scope=client_scope) as chat:
+            return chat.owner == client_scope
+    except ChatSessionReadRefused:
+        return False
 
 
 #: An owner's refusals that pass by themselves: it is stopping, or its store is busy.

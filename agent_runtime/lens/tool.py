@@ -135,7 +135,7 @@ def opening_block(manifest: dict[str, Any], episode: Episode, evidence: Evidence
     typed = {
         "episode": episode.to_json(),
         "rule": rule,
-        "feeds": _typed_feeds(feeds),
+        "feeds": typed_feeds(feeds),
         "evidence": evidence.to_json(),
     }
     if offline is not None:
@@ -169,7 +169,7 @@ def digest_opening_block(manifest: dict[str, Any], windows: list[tuple[Episode, 
             missed.append(" " + _opening_sentence(rule, episode, offline).replace(
                 "Eternia Lens opened this Episode: ", f"Episode #{episode.ordinal}: ", 1))
         members.append(member)
-    typed = {"episodes": members, "feeds": _typed_feeds(feeds)}
+    typed = {"episodes": members, "feeds": typed_feeds(feeds)}
     shapes = {manifest_rule(manifest, episode.rule_id)["feed_id"]: notes[episode.id]["shapes"]
               for episode, _ in windows if (notes.get(episode.id) or {}).get("shapes") is not None}
     monitor_id = windows[0][0].monitor_id
@@ -181,22 +181,21 @@ def digest_opening_block(manifest: dict[str, Any], windows: list[tuple[Episode, 
         typed, feeds, folder, shapes=shapes or None)
 
 
-def _typed_feeds(feeds: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def typed_feeds(feeds: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Each feed's typed identity; ``product`` (W5, the sealed labels a ``best_of`` claimed equal) when present."""
 
     return [{key: feed[key] for key in ("id", "kind", "interval_ms", "product") if key in feed} for feed in feeds]
 
 
-def _block(header: str, intro: str, typed: dict[str, Any], feeds: list[dict[str, Any]], folder: Path, *,
-           shapes: dict[str, Any] | None = None) -> str:
+def evidence_lines(typed: dict[str, Any], feeds: list[dict[str, Any]], *,
+                   shapes: dict[str, Any] | None = None) -> list[str]:
+    """What Lens read, for a persona's eyes: the typed data, then a source's own words inside the fence."""
+
     sources = {feed["id"]: feed["source"] for feed in feeds}
     shaped = [] if shapes is None else [
         "Source shapes by feed (the last known-good skeleton and the newest different one; key paths and "
         "types a source controls, every value removed):", _fenced(shapes), ""]
-    return "\n".join([
-        header,
-        intro,
-        "",
+    return [
         "Typed data (numbers and recorded gaps; a gap is a read that did not answer, never a healthy value):",
         canonical_json(typed),
         "",
@@ -205,6 +204,16 @@ def _block(header: str, intro: str, typed: dict[str, Any], feeds: list[dict[str,
         _fenced(sources),
         "",
         *shaped,
+    ]
+
+
+def _block(header: str, intro: str, typed: dict[str, Any], feeds: list[dict[str, Any]], folder: Path, *,
+           shapes: dict[str, Any] | None = None) -> str:
+    return "\n".join([
+        header,
+        intro,
+        "",
+        *evidence_lines(typed, feeds, shapes=shapes),
         f"Your reply is saved as report.md in this Episode's folder ({folder}) and listed on the receipt; "
         + READ_ONLY_CLOSING,
     ])

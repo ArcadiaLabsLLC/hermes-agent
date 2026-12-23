@@ -34,8 +34,10 @@ __all__ = ["OPS", "SUPPORTS", "execute"]
 
 #: What this scheduler serves, as ``runtime.schedule.list`` says it: ``run_task`` (the action), ``replace``
 #: (``arm``'s overwrite), ``pause`` (the pause and resume verbs), ``ends`` and ``skip_while_running`` (``arm``'s
-#: fields), ``last_result`` (on every record).
-SUPPORTS: tuple[str, ...] = ("run_task", "replace", "pause", "ends", "skip_while_running", "last_result")
+#: fields), ``last_result`` (on every record), ``monitor_readings`` (a ``persona_prompt``'s ``monitor_id``: that Lens
+#: monitor's readings are written into the message at each fire).
+SUPPORTS: tuple[str, ...] = ("run_task", "replace", "pause", "ends", "skip_while_running", "last_result",
+                            "monitor_readings")
 
 
 def _schedule_key(params: Mapping[str, Any]) -> str:

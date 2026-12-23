@@ -87,8 +87,8 @@ from agent_runtime.chat_turn import TurnTokenBudget, armed_turn_budget
 
 from .artifacts import collect, episode_folder, write_reply_report
 from .episode import ADMITTED_STATES, Episode, needs_admission
-from .evidence import DEFAULT_MAXIMUM_BYTES, MAXIMUM_SPAN, EvidenceRefused, build_evidence
-from .feed import Observation
+from .evidence import DEFAULT_MAXIMUM_BYTES
+from .evidence_read import read_evidence
 from .manifest import TURN_LEVELS, AutomationLevel, AutomationWhen
 from .provenance import lens_client_message_id
 from .rules_check import RulesCheck, RulesVerdict, check_investigate, fired_values
@@ -109,8 +109,6 @@ TOOL_ADMISSION_READ_ONLY = "read_only"
 TOOL_ADMISSION_BOUNDED = "bounded"
 #: A receipt that forged no turn (notified, capped, skipped, refused before the turn).
 TOOL_ADMISSION_NONE = "none"
-#: The evidence window is halved this many times before the turn goes without it.
-_EVIDENCE_SHRINKS = 12
 
 Clock = Callable[[], datetime]
 #: ``(manifest, episode, message) -> (ok, payload)`` — the turn, injectable for tests.
@@ -134,25 +132,9 @@ def _evidence(store: LensStore, manifest: dict[str, Any], rule: dict[str, Any], 
     feeds = {feed["id"]: feed for feed in manifest["feeds"]}
     feed_ids = rule_feed_ids(rule)
     interval = max(timedelta(milliseconds=feeds[f]["interval_ms"]) for f in feed_ids)
-    end = now + timedelta(milliseconds=1)
-    span = min(MAXIMUM_SPAN, (now - episode.first_seen) + timedelta(milliseconds=rule["window_ms"])
-               + interval * (rule["samples"] + 3))
-    observations = [
-        Observation(monitor_id=episode.monitor_id, feed_id=feed_id, sequence=row["sequence"],
-                    observed_at=from_ms(row["observed_ms"]), received_at=from_ms(row["received_ms"]),
-                    value=row["value"], gap=row["gap"])
-        for feed_id in feed_ids
-        for row in store.observations(episode.monitor_id, feed_id, start=end - span, end=end)
-    ]
-    for _ in range(_EVIDENCE_SHRINKS):
-        try:
-            return build_evidence(observations, monitor_id=episode.monitor_id, feed_ids=feed_ids,
-                                  start=end - span, end=end, maximum_bytes=maximum_bytes)
-        except EvidenceRefused as refused:
-            if refused.code != "byte_budget":
-                return None
-            span /= 2
-    return None
+    span = ((now - episode.first_seen) + timedelta(milliseconds=rule["window_ms"])
+            + interval * (rule["samples"] + 3))
+    return read_evidence(store, episode.monitor_id, feed_ids, now=now, span=span, maximum_bytes=maximum_bytes)
 
 
 def _offline(store: LensStore, rule: dict[str, Any], episode: Episode) -> tuple[int, int] | None:
