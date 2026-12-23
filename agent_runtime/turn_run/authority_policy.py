@@ -71,7 +71,8 @@ def authority_turn(turn_runner):
     finally:  # a refused turn's line too, before message.complete; it never raises: the turn's outcome stands
         if not seen.get("plain"):
             owner_turn_refused(seen.get("notice"))
-            record_turn_facts(ctx, seen.get("turn"), seen.get("notice"))
+            record_turn_facts(ctx, seen.get("turn"), seen.get("notice"),
+                              unread_steers=seen.get("unread_steers") or _latched_steers(turn_runner))
         if record is not None:
             record.unlink(missing_ok=True)  # read once: the run it lent is over, or was refused
 
@@ -95,7 +96,13 @@ def _plain_profile(record, seen):
     from agent_runtime.install_roots import launcher_spawned
     from hermes_constants import get_hermes_home
 
-    if profile_personas(get_hermes_home()):
+    if personas := profile_personas(get_hermes_home()):
+        if len(personas) > 1:
+            # MUTATION: leave it to the composing and the chat says that some actions may already have run.
+            names = " and ".join(sorted(persona.display_name or persona.id for persona in personas))
+            _refuse(seen, "profile_shared_by_agents", f"{names} share one profile, so it is not clear whose rules this "
+                    "chat runs under, and nothing was sent. Give each agent a profile of its own, then send the message "
+                    "again.")
         return False
     # MUTATION: drop the record and test_a_turn_no_one_persona_governs' Work run is run without its agent's rules.
     if launcher_spawned(os.environ) or record is not None:
@@ -285,7 +292,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
         run_conversation = turn_runner._run_conversation_with_approval
 
         def with_policy(agent, *args):
-            with (_door(turn, agent, ctx), _run_folder(
+            with (_keeping_unread_steers(agent, seen), _door(turn, agent, ctx), _run_folder(
                     agent, ctx.session_key, request.workdir, chat_folder_path_for(request.persona_instance_id, root),
                     lent=bool(run.get("workdir"))),
                   _slot_env(given.slot_bindings, ctx.session_key), _slot_worktrees(ctx, given.workspace_id, request),
@@ -294,6 +301,24 @@ def _policy(turn_runner, run, record, lent, seen, held):
 
         with _swapped(turn_runner, "_run_conversation_with_approval", with_policy):
             yield
+
+
+def _latched_steers(turn_runner):
+    """What a person added to a turn that ended before it had an agent: the authority still holds it, for that agent."""
+    if (owner := turn_runner._approval_owner) is None:
+        return []
+    authority, session_id, generation = owner
+    latched, texts = authority.pending_steers.get(session_id, (None, ()))
+    return [str(text) for text, _voice in texts] if latched == generation else []
+
+
+@contextmanager
+def _keeping_unread_steers(agent, seen):
+    """What a person added to a turn and nobody read is kept for the turn's facts (``upstream_doors.keep_unread_steers``)."""
+    from agent_runtime.upstream_doors import keep_unread_steers
+
+    with keep_unread_steers(agent, lambda texts: seen.update(unread_steers=texts)):
+        yield
 
 
 def _stopped_before_its_agent(turn_runner):

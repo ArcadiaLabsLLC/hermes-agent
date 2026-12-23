@@ -136,6 +136,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_session_store": "agent_runtime.upstream_doors.sessions",
     "join_pending_steer": "agent_runtime.upstream_doors.steering",
     "join_steer_texts": "agent_runtime.upstream_doors.steering",
+    "keep_unread_steers": "agent_runtime.upstream_doors.steering",
     "kept_launcher_interpreter": "agent_runtime.upstream_doors.install_and_update",
     "launcher_bootstrap_script": "agent_runtime.upstream_doors.install_and_update",
     "load_auth_store": "agent_runtime.upstream_doors.credentials",

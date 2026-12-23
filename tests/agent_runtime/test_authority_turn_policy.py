@@ -253,13 +253,15 @@ def test_a_turn_no_one_persona_governs_is_refused_before_the_model(persona_turns
 
     assert authority.turn(submission_id="work:row:9").outcome == "failed"  # a lent run with no record
     AgentStore().save(AgentPersona(id="mimi", display_name="Mimi", role="agent", hermes_profile="neko"))
-    assert authority.turn().outcome == "failed"  # two personas share the profile
+    shared = authority.turn()  # two personas share the profile
+    assert shared.outcome == "failed" and "profile_shared_by_agents" in str(shared.events)
+    assert "Mimi and Neko share one profile" in str(shared.events)
     for agent in ("mimi", "neko"):
         AgentStore().save(AgentPersona(id=agent, display_name=agent, role="agent", hermes_profile=None))
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
     assert authority.turn().outcome == "failed"  # no persona owns it, under the launcher
     assert model.requests == []
-    for refused in ("work:row:9 lent no record", "mimi, neko share this profile", "No agent owns this profile"):
+    for refused in ("work:row:9 lent no record", "Mimi and Neko share one profile", "No agent owns this profile"):
         assert refused in caplog.text
     monkeypatch.delenv("HERMES_LAUNCHER_SPAWNED")
     lent = run_record_path("work:row:10")
