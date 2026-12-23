@@ -7,19 +7,22 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from agent_runtime.chat_turn import AuthorityClient
 from gateway.owner_identity import host_owner_subject
+from tests.agent_runtime import test_authority_turn_policy as policy
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER
-from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
+from tests.agent_runtime.test_authority_client import owner_process, start_owner  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_authority_turn_policy import _signed_in
 
-pytestmark = pytest.mark.timeout(240)
+pytestmark = pytest.mark.timeout(120)  # an owner process starts in 12 to 30 s
 
 ASK, REPLY = "How many rows?", "Forty-two rows."
 
@@ -50,154 +53,52 @@ def _send(**args):
     return {"tool": "agent_chat_send", "args": {"target": "personainst_mika_1", "message": ASK, **args}}
 
 
-@pytest.fixture
-def two(start_owner, persona_turns, monkeypatch):  # noqa: F811
-    """``(script, chat, tell, homes)``: agents of ``neko`` and ``mika``, whose chats an owner process runs."""
+def _with_mika(model, home):
+    """Agent ``mika`` beside the ``neko`` whose profile is at ``home``, and a copy of each; their homes."""
     from hermes_cli.profiles import create_profile, get_profile_dir
 
-    from agent_runtime import agent_requests
     from agent_runtime.agents import AgentStore, PersonaInstanceStore
-    from agent_runtime.agent_requests import install_owner_route
     from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 
-    install_owner_route(agent_requests)
-    held, model, _persona = persona_turns
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
-    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
     create_profile("mika", no_alias=True, no_skills=True)
-    homes = {"neko": held.home, "mika": get_profile_dir("mika")}
+    homes = {"neko": home, "mika": get_profile_dir("mika")}
     (homes["mika"] / "config.yaml").write_text(_signed_in(model), encoding="utf-8")
     AgentStore().save(AgentPersona(id="mika", display_name="Mika", role="agent", hermes_profile="mika"))
     for name in homes:
         PersonaInstanceStore().write(PersonaInstance(id=f"personainst_{name}_1", persona_id=name, role="agent",
                                                      display_name=name.title(), runtime_root="", workspace_id="ws1"))
+    return homes
+
+
+def _talk(model, homes, test=""):
+    """``(script, chat, tell, homes)``; the chats of another ``test`` are others."""
     client = AuthorityClient()
 
     def chat(name, account=None):
-        return client.create_chat(homes[name], f"personainst_{name}_1", title=name, request_id=f"{name}-{account}",
+        return client.create_chat(homes[name], f"personainst_{name}_1", title=name, request_id=f"{name}-{account}{test}",
                                   client_scope=account)
 
-    def tell(name, session_id, text, submission_id="typed"):
+    def tell(name, session_id, text, submission_id=f"typed{test}"):
         return client.submit(homes[name], session_id, text, subject=host_owner_subject(), submission_id=submission_id,
                              turn_author={"id": "you", "name": "You"})["admission_id"]
 
     return _Script(model), chat, tell, homes
 
 
-def _serve(until, script, seconds=60):
-    """The serve's pass, about as often as the serve makes it, until ``until()``."""
-    from agent_runtime.agent_requests import settle_requests
-    from agent_runtime.running_work import build_running_work
+def _switched_on(monkeypatch):
+    from agent_runtime import agent_requests
 
-    def a_pass():
-        if found := until():
-            return found
-        settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs), build_running_work)
-        return None
-
-    try:
-        return wait_for(a_pass, seconds, interval=0.3)
-    except AssertionError as late:
-        said = [m.get("content") for body in script.model.requests for m in body["messages"][1:]][-6:]
-        raise AssertionError(f"{late}; the model last read {said}") from None
+    agent_requests.install_owner_route(agent_requests)
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
 
 
-def _admitted(home, submission_id):
-    from persistence_assembly import open_persistence_reader
-
-    with open_persistence_reader(home) as db:
-        return db.admissions.match(request_id=submission_id)
-
-
-def test_a_request_and_its_reply_are_each_one_message_by_the_agent_that_wrote_it(start_owner, two):  # noqa: F811
-    from agent_runtime.agents import install_id
-    from agent_runtime.running_work import build_running_work
-    from agent_runtime.agent_requests import in_flight_requests, request_of
-
-    start_owner()
-    script, chat, tell, homes = two
-    script.on("ask Mika", **_send())
-    script.on(ASK, sleep=4, text=REPLY)
-    asker = chat("neko", MINE)
-    tell("neko", asker, "ask Mika")
-
-    _serve(lambda: script.heard(ASK), script)
-    [entry] = in_flight_requests()
-    request = request_of(entry)
-    rows = {(row["kind"], row["owner"]["persona_instance_id"]): row for row in build_running_work()["rows"]}
-    asked, works = rows["dispatch", "personainst_mika_1"], rows["chat_turn", "personainst_mika_1"]
-    assert asked["asked_by"]["persona_instance_id"] == works["asked_by"]["persona_instance_id"] == "personainst_neko_1"
-    assert works["parent_work_id"] == asked["work_id"]
-
-    _serve(lambda: script.heard(REPLY), script)
-    _serve(lambda: not in_flight_requests(), script)
-    dispatch = request["dispatch_id"]
-    _serve(lambda: _admitted(homes["neko"], f"delivery:{dispatch}")[0].status == "terminal", script)
-    [sent], [answered] = _admitted(homes["mika"], f"dispatch:{dispatch}"), _admitted(homes["neko"], f"delivery:{dispatch}")
-    names = [json.loads(row.principal_id.removeprefix("auth:v1:")) for row in (sent, answered)]
-    assert names == [["eternia-agent", install_id(), "personainst_neko_1"],
-                     ["eternia-agent", install_id(), "personainst_mika_1"]]
-    assert answered.target_session_id == asker
-    assert len(script.heard(ASK)) == 2 and len(script.heard(REPLY)) == 1  # the reply block names the ask once more
-    for name, submission, kind, by in (("mika", sent, "agent", "neko"), ("neko", answered, "delivery", "mika")):
-        lines = (homes[name] / "turn_facts" / f"{submission.target_session_id}.jsonl").read_text().splitlines()
-        origin = json.loads(lines[-1])["origin"]
-        assert (origin["kind"], origin["sender"]["id"]) == (kind, f"agent:personainst_{by}_1")
-    assert origin["session_id"] == sent.target_session_id  # where the reply's card opens
-
-
-def test_a_request_never_loops_reaches_only_its_accounts_chats_and_waits_its_turn(start_owner, two):  # noqa: F811
-    start_owner()
-    script, chat, tell, homes = two
-    mine, theirs = chat("mika", MINE), chat("mika", OTHER)
-    script.on("ask in theirs", **_send(session_id=theirs))
-    script.on("ask in mine", **_send(session_id=mine))
-    script.on("foreign_session", text="refused")
-    script.on(ASK, tool="agent_chat_send", args={"target": "personainst_neko_1", "message": "back at you"})
-    script.on("relay_cycle", text=REPLY)
-    asker = chat("neko", MINE)
-    tell("neko", asker, "ask in theirs", "1")
-    # MUTATION: skip the reader in send_request and the request lands in the other account's chat.
-    _serve(lambda: any("no thread of yours" in said for said in script.model.tool_results()), script)
-    assert not script.heard(ASK)
-
-    script.on("you are busy", sleep=6, text="done with that")
-    tell("mika", mine, "you are busy")  # the target works on something else: the request waits behind it
-    tell("neko", asker, "ask in mine", "2")
-    script.on("and now this", sleep=6, text="done with this")
-    tell("neko", asker, "and now this", "3")  # so does the reply
-    _serve(lambda: script.heard(REPLY), script, 90)
-    asked = [json.dumps(body["messages"][-1]["content"]) for body in script.model.requests
-             if body["messages"][-1]["role"] == "user"]
-    order = [next(at for at, said in enumerate(asked) if words in said) for words in ("you are busy", ASK, REPLY)]
-    assert order == sorted(order)
-    assert any("relay cycle detected" in said for said in script.model.tool_results())
-    assert _admitted(homes["mika"], "1") == []
-
-
-def test_a_killed_owner_runs_no_request_twice_and_the_asker_is_told_it_may_have_run(start_owner, two):  # noqa: F811
-    from agent_runtime.agent_requests import in_flight_requests, request_of
-    from agent_runtime.agent_requests import settle_requests
-    from agent_runtime.running_work import build_running_work
-
-    owner = start_owner()
-    script, chat, tell, homes = two
-    script.on("ask Mika", **_send())
-    script.on(ASK, sleep=60, text=REPLY)
-    asker = chat("neko")
-    tell("neko", asker, "ask Mika")
-    _serve(lambda: script.heard(ASK), script)
-    dispatch = request_of(in_flight_requests()[0])["dispatch_id"]
-    owner.kill()
-    owner.wait()
-    settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs), build_running_work)  # no owner: nothing is lost, nothing is said
-    assert len(in_flight_requests()) == 1
-
-    start_owner()
-    _serve(lambda: script.heard("may have run"), script)
-    _serve(lambda: not in_flight_requests(), script)
-    assert len([body for body in script.heard(ASK) if "You dispatched" not in json.dumps(body["messages"][-1])]) == 1
-    assert len(_admitted(homes["neko"], f"delivery:{dispatch}")) == 1
+@pytest.fixture
+def two(start_owner, persona_turns, monkeypatch):  # noqa: F811
+    """``(script, chat, tell, homes)``: agents of ``neko`` and ``mika``, whose chats an owner process runs."""
+    held, model, _persona = persona_turns
+    _switched_on(monkeypatch)
+    return _talk(model, _with_mika(model, held.home))
 
 
 def _older_chat(name):
@@ -216,12 +117,173 @@ def _older_chat(name):
     return chat
 
 
-def test_what_the_askers_profile_denies_is_denied_to_the_agent_it_asks(start_owner, two, tmp_path):  # noqa: F811
-    script, chat, tell, homes = two
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    """What the tests with ``both`` share: an install with the two agents, their model and the owner process."""
+    held = SimpleNamespace(base=tmp_path_factory.mktemp("both"), model=None, homes=None, owner=None, older=None, tests=0)
+    yield held
+    if held.owner is not None:
+        held.owner.kill()
+        held.owner.wait()
+        held.model.close()
+
+
+@pytest.fixture
+def both(world, monkeypatch):
+    """``two`` on one owner process for the file's tests, started by the first: its start is most of a test's time. Each
+    test has chats of its own; it ends when no request is on its way."""
+    from agent_runtime.agent_requests import in_flight_requests
+
+    (world.base / "install").mkdir(exist_ok=True)
+    policy._environment(monkeypatch, world.base / "install", world.base / "store")
+    _switched_on(monkeypatch)
+    if world.owner is None:
+        world.model = policy._Model()
+        world.homes = _with_mika(world.model, policy._neko(world.model)[0])
+        world.older = _older_chat("mika")  # as before the switch: an owner looks for them once
+        world.owner = owner_process(world.base)
+    world.tests += 1
+    world.model.requests.clear()
+    talk = _talk(world.model, world.homes, f"-{world.tests}")
+    configs = {home / "config.yaml": (home / "config.yaml").read_text(encoding="utf-8") for home in world.homes.values()}
+    yield talk
+    for config, before in configs.items():
+        config.write_text(before, encoding="utf-8")
+    for _words, step in talk[0].says:
+        if "held" in step:
+            step["held"].set()
+    _serve(lambda: not in_flight_requests(), talk[0])
+
+
+def _serve(until, script, seconds=60):
+    """The serve's pass, about as often as the serve makes it, until ``until()``."""
+    from agent_runtime.agent_requests import settle_requests
+    from agent_runtime.running_work import build_running_work
+
+    def a_pass():
+        if found := until():
+            return found
+        settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs), build_running_work)
+        return None
+
+    try:
+        return wait_for(a_pass, seconds, interval=0.1)
+    except AssertionError as late:
+        said = [m.get("content") for body in script.model.requests for m in body["messages"][1:]][-6:]
+        raise AssertionError(f"{late}; the model last read {said}") from None
+
+
+def _admitted(home, submission_id):
+    from persistence_assembly import open_persistence_reader
+
+    with open_persistence_reader(home) as db:
+        return db.admissions.match(request_id=submission_id)
+
+
+def test_a_request_and_its_reply_are_each_one_message_by_the_agent_that_wrote_it(both):  # noqa: F811
+    from agent_runtime.agents import install_id
+    from agent_runtime.running_work import build_running_work
+    from agent_runtime.agent_requests import in_flight_requests, request_of
+
+    script, chat, tell, homes = both
+    script.on("ask Mika", **_send())
+    looked = threading.Event()
+    script.on(ASK, held=looked, text=REPLY)
+    asker = chat("neko", MINE)
+    tell("neko", asker, "ask Mika")
+
+    _serve(lambda: script.heard(ASK), script)
+    [entry] = in_flight_requests()
+    request = request_of(entry)
+    rows = {(row["kind"], row["owner"]["persona_instance_id"]): row for row in build_running_work()["rows"]}
+    asked, works = rows["dispatch", "personainst_mika_1"], rows["chat_turn", "personainst_mika_1"]
+    assert asked["asked_by"]["persona_instance_id"] == works["asked_by"]["persona_instance_id"] == "personainst_neko_1"
+    assert works["parent_work_id"] == asked["work_id"]
+    looked.set()
+
+    _serve(lambda: script.heard(REPLY), script)
+    _serve(lambda: not in_flight_requests(), script)
+    dispatch = request["dispatch_id"]
+    _serve(lambda: _admitted(homes["neko"], f"delivery:{dispatch}")[0].status == "terminal", script)
+    [sent], [answered] = _admitted(homes["mika"], f"dispatch:{dispatch}"), _admitted(homes["neko"], f"delivery:{dispatch}")
+    names = [json.loads(row.principal_id.removeprefix("auth:v1:")) for row in (sent, answered)]
+    assert names == [["eternia-agent", install_id(), "personainst_neko_1"],
+                     ["eternia-agent", install_id(), "personainst_mika_1"]]
+    assert answered.target_session_id == asker
+    assert len(script.heard(ASK)) == 2 and len(script.heard(REPLY)) == 1  # the reply block names the ask once more
+    for name, submission, kind, by in (("mika", sent, "agent", "neko"), ("neko", answered, "delivery", "mika")):
+        lines = (homes[name] / "turn_facts" / f"{submission.target_session_id}.jsonl").read_text().splitlines()
+        origin = json.loads(lines[-1])["origin"]
+        assert (origin["kind"], origin["sender"]["id"]) == (kind, f"agent:personainst_{by}_1")
+    assert origin["session_id"] == sent.target_session_id  # where the reply's card opens
+
+
+def test_a_request_never_loops_reaches_only_its_accounts_chats_and_waits_its_turn(both):  # noqa: F811
+    from agent_runtime.agent_requests import in_flight_requests, request_of
+
+    script, chat, tell, homes = both
+    mine, theirs = chat("mika", MINE), chat("mika", OTHER)
+    script.on("ask in theirs", **_send(session_id=theirs))
+    script.on("ask in mine", **_send(session_id=mine))
+    script.on("foreign_session", text="refused")
+    script.on(ASK, tool="agent_chat_send", args={"target": "personainst_neko_1", "message": "back at you"})
+    script.on("relay_cycle", text=REPLY)
+    asker = chat("neko", MINE)
+    tell("neko", asker, "ask in theirs", "1")
+    # MUTATION: skip the reader in send_request and the request lands in the other account's chat.
+    _serve(lambda: any("no thread of yours" in said for said in script.model.tool_results()), script)
+    assert not script.heard(ASK)
+
+    busy, now = threading.Event(), threading.Event()
+    script.on("you are busy", held=busy, text="done with that")
+    tell("mika", mine, "you are busy")  # the target works on something else: the request waits behind it
+    tell("neko", asker, "ask in mine", "2")
+    [request] = _serve(in_flight_requests, script)
+    script.on("and now this", held=now, text="done with this")
+    tell("neko", asker, "and now this", "3")  # so does the reply
+    _serve(lambda: script.heard("and now this"), script)
+    busy.set()
+    sent = f"dispatch:{request_of(request)['dispatch_id']}"
+    _serve(lambda: any(row.status == "terminal" for row in _admitted(homes["mika"], sent)), script)
+    now.set()
+    _serve(lambda: script.heard(REPLY), script)
+    asked = [json.dumps(body["messages"][-1]["content"]) for body in script.model.requests
+             if body["messages"][-1]["role"] == "user"]
+    order = [next(at for at, said in enumerate(asked) if words in said) for words in ("you are busy", ASK, REPLY)]
+    assert order == sorted(order)
+    assert any("relay cycle detected" in said for said in script.model.tool_results())
+    assert _admitted(homes["mika"], "1") == []
+
+
+def test_a_killed_owner_runs_no_request_twice_and_the_asker_is_told_it_may_have_run(both, world):  # noqa: F811
+    from agent_runtime.agent_requests import in_flight_requests, request_of
+    from agent_runtime.agent_requests import settle_requests
+    from agent_runtime.running_work import build_running_work
+
+    script, chat, tell, homes = both
+    script.on("ask Mika", **_send())
+    script.on(ASK, sleep=60, text=REPLY)
+    asker = chat("neko")
+    tell("neko", asker, "ask Mika")
+    _serve(lambda: script.heard(ASK), script)
+    dispatch = request_of(in_flight_requests()[0])["dispatch_id"]
+    world.owner.kill()
+    world.owner.wait()
+    settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs), build_running_work)  # no owner: nothing is lost, nothing is said
+    assert len(in_flight_requests()) == 1
+
+    world.owner = owner_process(world.base)
+    _serve(lambda: script.heard("may have run"), script)
+    _serve(lambda: not in_flight_requests(), script)
+    assert len([body for body in script.heard(ASK) if "You dispatched" not in json.dumps(body["messages"][-1])]) == 1
+    assert len(_admitted(homes["neko"], f"delivery:{dispatch}")) == 1
+
+
+def test_what_the_askers_profile_denies_is_denied_to_the_agent_it_asks(both, tmp_path):  # noqa: F811
+    script, chat, tell, homes = both
     for name, deny in (("neko", "  deny: ['rm -rf *']\n"), ("mika", "")):
         config = homes[name] / "config.yaml"
         config.write_text(config.read_text(encoding="utf-8") + "approvals:\n  mode: 'off'\n" + deny, encoding="utf-8")
-    start_owner()
     kept, own = tmp_path / "kept", tmp_path / "own"
     for folder, words in ((kept, ASK), (own, "yours alone")):
         folder.mkdir()
@@ -234,23 +296,24 @@ def test_what_the_askers_profile_denies_is_denied_to_the_agent_it_asks(start_own
     _serve(lambda: not own.exists(), script)
 
 
-def test_a_question_asked_back_is_answered_in_its_thread_by_the_one_it_was_put_to(start_owner, two):  # noqa: F811
+def test_a_question_asked_back_is_answered_in_its_thread_by_the_one_it_was_put_to(both):  # noqa: F811
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.agent_requests import in_flight_requests, request_of
     from agent_runtime.vocabulary import PersonaInstance
 
     PersonaInstanceStore().write(PersonaInstance(id="personainst_neko_2", persona_id="neko", role="agent",
                                                  display_name="Other", runtime_root="", workspace_id="ws1"))
-    start_owner()
-    script, chat, tell, homes = two
+    script, chat, tell, homes = both
     script.on("ask Mika", **_send(new_session=True))
-    script.on(ASK, tool="clarify", sleep=3, args={"questions": [{"question": "Which lamp?", "choices": ["red", "blue"]}]})
+    asking = threading.Event()
+    script.on(ASK, tool="clarify", held=asking, args={"questions": [{"question": "Which lamp?", "choices": ["red", "blue"]}]})
     asker = chat("neko")
     tell("neko", asker, "ask Mika")
     _serve(in_flight_requests, script)
     token = f"dispatch:{request_of(in_flight_requests()[0])['dispatch_id']}"
     script.on("Which lamp?", **_send(message="the red one", clarify_token=token))
     script.on("the red one", text="lit")
+    asking.set()
     [asked] = _serve(lambda: script.heard("THEY ASKED YOU A QUESTION"), script)
     assert "  - red" in json.dumps(asked["messages"][-1]) and token in json.dumps(asked["messages"][-1])
     [answered] = _serve(lambda: script.heard("the red one"), script)[:1]
@@ -264,27 +327,26 @@ def test_a_question_asked_back_is_answered_in_its_thread_by_the_one_it_was_put_t
     assert not script.heard("the blue one") and not in_flight_requests()
 
 
-def test_a_stop_of_either_turn_ends_the_request_and_says_so(start_owner, two):  # noqa: F811
+def test_a_stop_of_either_turn_ends_the_request_and_says_so(both, world):  # noqa: F811
     from agent_runtime.agent_requests import agent_chat_dispatch, in_flight_requests, request_of
 
-    older = _older_chat("mika")
-    start_owner()
-    script, chat, tell, homes = two
-    script.on("ask Mika", **_send(session_id=older))
-    script.on(ASK, sleep=20, text=REPLY)
+    script, chat, tell, homes = both
+    script.on("ask Mika", **_send(session_id=world.older))
+    never = threading.Event()  # not before the test is over
+    script.on(ASK, held=never, text=REPLY)
     first = chat("neko")
     tell("neko", first, "ask Mika")
     _serve(lambda: script.heard(ASK), script)
     assert "remember the lighthouse" in json.dumps(script.heard(ASK)[0]["messages"])  # moved in whole, then asked
     dispatch = request_of(in_flight_requests()[0])["dispatch_id"]
-    assert _admitted(homes["mika"], f"dispatch:{dispatch}")[0].target_session_id == older
+    assert _admitted(homes["mika"], f"dispatch:{dispatch}")[0].target_session_id == world.older
     assert agent_chat_dispatch.request_cancel(dispatch)["outcome"] == "stopping"
     _serve(lambda: script.heard("stopped before it replied"), script)
 
     # The person stops the asker while it goes on after its request.
     script.model.requests.clear()
     script.on("ask Mika", **_send())
-    script.on("dispatch_id", sleep=20, text="still here")
+    script.on("dispatch_id", held=never, text="still here")
     second = chat("neko", MINE)
     turn = tell("neko", second, "ask Mika")
     _serve(lambda: script.heard(ASK), script)
@@ -294,13 +356,13 @@ def test_a_stop_of_either_turn_ends_the_request_and_says_so(start_owner, two):  
     assert _admitted(homes["mika"], f"dispatch:{dispatch}")[0].outcome in ("interrupted", "cancelled")
 
 
-def test_a_request_and_two_answers_of_one_agent_that_wait_together_are_three_messages(start_owner, two):  # noqa: F811
+def test_a_request_and_two_answers_of_one_agent_that_wait_together_are_three_messages(both):  # noqa: F811
     from agent_runtime.agent_requests.on_owner import _here
     from agent_runtime.chat_turn import submit_lent_run
 
-    start_owner()
-    script, chat, tell, homes = two
-    script.on("take your time", sleep=5, text="done")
+    script, chat, tell, homes = both
+    sent = threading.Event()
+    script.on("take your time", held=sent, text="done")
     root = chat("neko", MINE)
     tell("neko", root, "take your time")
     subject, author = _here("personainst_mika_1")
@@ -309,6 +371,7 @@ def test_a_request_and_two_answers_of_one_agent_that_wait_together_are_three_mes
     for number, text in enumerate(("I counted", "and again")):
         AuthorityClient().submit(homes["neko"], root, text, subject=subject, submission_id=f"delivery:{number}",
                                  turn_author=author)
+    sent.set()
 
     _serve(lambda: script.heard("and again"), script)
     said = [json.dumps(body["messages"][-1]) for words in ("please count", "I counted", "and again")

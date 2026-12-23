@@ -88,27 +88,34 @@ def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(p
     assert reach == [LOCAL_CONSOLE, LOCAL_CONSOLE, UNKNOWN_CALLER]
 
 
-@pytest.fixture
-def start_owner(tmp_path, monkeypatch):
-    """``start_owner()`` runs the test root's gateway in a disposable child of its own (its Hermes home and its HOME
-    are both under ``tmp_path``) and returns it once it answers; the child is killed at the end."""
+def owner_process(base):
+    """The gateway of this process's install root in a disposable child of its own, once it answers. Its Hermes home and
+    its HOME are both under ``base``; whoever started it kills it."""
     from hermes_cli.gateway_runtime import attachable, discover_gateway_endpoint
     from hermes_constants import get_hermes_home
 
+    (base / "home").mkdir(exist_ok=True)
+    with (base / "owner.log").open("ab") as log:
+        child = subprocess.Popen([sys.executable, "-m", "gateway.run"], stdout=log, stderr=log,
+                                 env={**os.environ, "HOME": str(base / "home")})
+    for _ in range(600):
+        if attachable(discover_gateway_endpoint(get_hermes_home())):
+            return child
+        assert child.poll() is None, (base / "owner.log").read_text(encoding="utf-8")[-3000:]
+        time.sleep(0.1)
+    child.kill()
+    raise AssertionError("the owner never answered")
+
+
+@pytest.fixture
+def start_owner(tmp_path, monkeypatch):
+    """``start_owner()`` runs :func:`owner_process` for this test; the child is killed at the end."""
     monkeypatch.setattr(policy, "_Authority", lambda home: types.SimpleNamespace(home=home, close=lambda: None))
     children = []
 
     def start():
-        (tmp_path / "home").mkdir(exist_ok=True)
-        with (tmp_path / "owner.log").open("ab") as log:
-            children.append(subprocess.Popen([sys.executable, "-m", "gateway.run"], stdout=log, stderr=log,
-                                             env={**os.environ, "HOME": str(tmp_path / "home")}))
-        for _ in range(600):
-            if attachable(discover_gateway_endpoint(get_hermes_home())):
-                return children[-1]
-            assert children[-1].poll() is None, (tmp_path / "owner.log").read_text(encoding="utf-8")[-3000:]
-            time.sleep(0.1)
-        raise AssertionError("the owner never answered")
+        children.append(owner_process(tmp_path))
+        return children[-1]
 
     yield start
     for child in children:
