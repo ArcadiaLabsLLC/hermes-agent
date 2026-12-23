@@ -194,7 +194,7 @@ and `harness office` read it, under the office lock. A list can be short in two 
 
 `runtime.office.subscribe` sets its watch before it reads the baseline, so no write is missed. Every
 office write in the workspace pushes `runtime.office.patch {workspace_id}`, with no content: read again
-([03](03-transport-and-wire.md#agent-map-at-revision-17)). A workspace with no surface answers "unknown
+([03](03-transport-and-wire.md#agent-map-and-documents)). A workspace with no surface answers "unknown
 workspace", never an empty map. Copying a workspace warns `office_actors_unreadable` for the actors it had
 to skip.
 
