@@ -136,6 +136,7 @@ child_startup.install()
 server_shutdown_poll.install()
 # Process-wide, at import: the threads and children a test starts are counted (FH-ONE-TEST-SEAL).
 seal.install()
+child_startup.reach_gateways()  # after the seal, which puts its own start of a child in place
 
 
 # ── Opt-in test-temp root (suite-perf Stage 7, ruled 2026-09-01) ─────────────

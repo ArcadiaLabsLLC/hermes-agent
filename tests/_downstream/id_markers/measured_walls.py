@@ -34,6 +34,9 @@ __layer__ = "models"
 # real gateway daemon boots around two restores (32 s), two daemon boots and a paused-queue resume (31 s), four
 # 6 s idle windows of a real launcher.sh (34 s); six 5 s store-lock waits in one reader-patience test (30 s,
 # fork and tag alike).
+# Ten more that start a real gateway once or twice, measured 2026-12-23 on base 364f658202 (lane w1222z-hmchatid),
+# each file alone under --timeout=600 at a load of 14 to 25 on 52 threads, with the start-up shortcut of
+# ``child_startup``: up to "ready" one start is 6.1 to 6.6 CPU seconds, 3.3 to 3.6 with the shortcut.
 _MEASURED_E2E_WALLS: dict[str, tuple[int, str]] = {
     "tests/gateway/test_config_platform_blocks_property.py": (63, "a04efe6b2381"),
     "tests/hermes_cli/test_runtime_maintenance_exclusion.py": (32, "428c3e755ad9"),
@@ -62,11 +65,14 @@ _MEASURED_E2E_WALLS: dict[str, tuple[int, str]] = {
     "tests/gateway/test_command_discovery.py": (27, "766eb6971e4b"),
     "tests/gateway/test_config_policy_daemon.py": (32, "5070e4e855c8"),
     "tests/gateway/test_failure_writer_ownership.py": (42, "6eea1102bc4d"),
+    "tests/gateway/test_goal_single_pending_continuation.py": (33, "5a222c6c9f2f"),
     "tests/gateway/test_handoff_completion_parent_context.py": (26, "257e552b4e6c"),
     "tests/gateway/test_hosted_room_auth_daemon.py": (25, "e7ebeaec43e3"),
+    "tests/gateway/test_journey_compress_restart_fifo.py": (34, "f68fafec96c4"),
     "tests/gateway/test_journey_restart_open_prompts.py": (27, "7f6c8e8ee6fa"),
     "tests/gateway/test_kanban_recovery.py": (48, "508509652ba0"),
     "tests/gateway/test_local_automation.py": (27, "59131a0ea907"),
+    "tests/gateway/test_local_automation_gui.py": (52, "20970f8fa56e"),
     "tests/gateway/test_local_automation_restart.py": (68, "83c4af07f56a"),
     "tests/gateway/test_local_review_without_cached_agent.py": (38, "42eabe245d8a"),
     "tests/gateway/test_local_session.py": (32, "01d170cb8dfa"),
@@ -79,8 +85,11 @@ _MEASURED_E2E_WALLS: dict[str, tuple[int, str]] = {
     "tests/gateway/test_managed_worker_frozen_config.py": (26, "35148459e458"),
     "tests/gateway/test_managed_worker_images.py": (24, "c65f0f000ed3"),
     "tests/gateway/test_managed_worker_launch.py": (21, "3d14aab3423d"),
+    "tests/gateway/test_managed_worker_launch_lifecycle.py": (51, "16e29e9ec2c0"),
     "tests/gateway/test_managed_worker_lineage.py": (13, "930199f35766"),
     "tests/gateway/test_managed_worker_turn_flags.py": (39, "2645263bdba6"),
+    "tests/gateway/test_managed_worker_lineage_managed.py": (37, "d1a7f301eb27"),
+    "tests/gateway/test_messaging_refine_without_cached_agent.py": (32, "893f6301e3ef"),
     "tests/gateway/test_multiplex_hot_serve_live.py": (36, "d1e99a50c4f0"),
     "tests/gateway/test_multiplex_hot_serve_stop_live.py": (68, "9741ee6aab9e"),
     "tests/gateway/test_native_fifo_compression_identity.py": (29, "3462504e0a63"),
@@ -93,6 +102,7 @@ _MEASURED_E2E_WALLS: dict[str, tuple[int, str]] = {
     "tests/gateway/test_native_telegram_startup_recovery.py": (42, "b5427423905a"),
     "tests/gateway/test_platform_hot_start.py": (81, "4d24e25f8e61"),  # v1.0.7: MCP connect_timeout 60 s inside
     "tests/gateway/test_plugin_keyless_inject.py": (31, "241247d4e779"),
+    "tests/gateway/test_pool_claim_lifecycle.py": (40, "b763cd170a0f"),
     "tests/gateway/test_pre_command_in_gateway.py": (16, "1107174ff66f"),
     "tests/gateway/test_session_approval_commands.py": (17, "29f36b37f4ce"),
     "tests/gateway/test_session_authoring_commands.py": (16, "19f92d197663"),
@@ -125,6 +135,7 @@ _MEASURED_E2E_WALLS: dict[str, tuple[int, str]] = {
     "tests/gateway/test_session_read_commands.py": (21, "df568a8b4f74"),
     "tests/gateway/test_session_setting_commands.py": (22, "bd999bfb0151"),
     "tests/gateway/test_session_subagent_live.py": (14, "ea22d05cc201"),
+    "tests/gateway/test_session_terminal_cwd_restart.py": (34, "0c13bca56537"),
     "tests/gateway/test_session_transcript_handoff_owner.py": (8, "1e24d69c7287"),
     "tests/gateway/test_session_tui_config.py": (18, "af84cd613878"),
     "tests/gateway/test_session_tui_ops.py": (13, "34ecfd43e24a"),
@@ -138,6 +149,8 @@ _MEASURED_E2E_WALLS: dict[str, tuple[int, str]] = {
     "tests/gateway/test_worker_rotation_adoption.py": (38, "9febd61d9539"),
     "tests/hermes_cli/test_gateway_chat_flags_live.py": (43, "4373f597e79a"),
     "tests/hermes_cli/test_oneshot_streamed_live.py": (25, "d22d5f2daf7f"),
+    "tests/hermes_cli/test_gateway_chat_title_live.py": (38, "fbe04eba0474"),
+    "tests/hermes_cli/test_gateway_snapshot_restore_live.py": (36, "b7329d1a90b9"),
     "tests/hermes_cli/test_update_restore_authority.py": (38, "e9a346c1343a"),
     "tests/pm/test_cold_runtime_e2e.py": (15, "a544e1acf187"),
     "tests/pm/test_pip_check.py": (16, "cd41a39ea7a8"),

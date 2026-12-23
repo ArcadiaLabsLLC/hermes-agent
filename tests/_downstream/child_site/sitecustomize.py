@@ -14,6 +14,8 @@ In a test child it installs post-import hooks on these modules:
 * ``utils``: ``fast_safe_load`` of a file under this checkout's ``plugins/`` tree (the bundled
   provider/platform manifests every child parses while importing ``hermes_cli.config``) is
   answered from the snapshot while the file's ``(mtime_ns, size)`` is unchanged.
+* ``hermes_cli.plugin_catalog``: ``load_catalog`` of THIS checkout's ``plugin-catalog/`` (3,171 files, all read on
+  every start of a full gateway without network) is answered from the snapshot while no file of it changed.
 * ``hermes_cli.banner``: the background update check and banner prefetch stay off, as they are
   under pytest (``_skip_background_prefetch``); in a child they spawned eight git processes.
 
@@ -38,11 +40,14 @@ import threading
 ENV = "HERMES_TEST_CHILD_STARTUP"
 VERSION_FILE = "version.json"
 MANIFEST_FILE = "manifests.json"
+CATALOG_FILE = "catalog.pickle"
 _REPO = os.path.normcase(os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")))
+_CATALOG = os.path.join(_REPO, os.path.normcase("plugin-catalog"))
 _PLUGINS = os.path.join(_REPO, os.path.normcase("plugins")) + os.sep
 
 # What this process did, for the contract test: names of the shortcut paths taken.
-stats = {"version_hit": 0, "version_miss": 0, "manifest_hit": 0, "manifest_miss": 0, "prefetch_off": 0}
+stats = {"version_hit": 0, "version_miss": 0, "manifest_hit": 0, "manifest_miss": 0, "prefetch_off": 0,
+         "catalog_hit": 0, "catalog_miss": 0}
 
 
 def _active() -> bool:
@@ -150,6 +155,45 @@ def _flush_manifests(_module=None) -> None:
     if _manifests_dirty:
         _manifests_dirty = False
         _write_snapshot(MANIFEST_FILE, _manifests)
+
+
+# ── hermes_cli.plugin_catalog ────────────────────────────────────────────────
+
+def _hook_plugin_catalog(module) -> None:
+    import pickle
+
+    real = module.load_catalog
+
+    def load_catalog(catalog_dir=None):
+        root = catalog_dir or module.get_catalog_dir()
+        if not _active() or os.path.normcase(os.path.realpath(root)) != _CATALOG:
+            return real(catalog_dir)
+        with os.scandir(root) as found:
+            files = [entry.stat() for entry in found]
+        signature = (len(files), max(st.st_mtime_ns for st in files), sum(st.st_size for st in files))
+        path = os.path.join(os.environ[ENV], CATALOG_FILE)
+        try:
+            with open(path, "rb") as handle:
+                recorded, entries = pickle.load(handle)  # written by a child of this checkout, below
+            if recorded == signature:
+                stats["catalog_hit"] += 1
+                return entries
+        except Exception:  # none yet, or an entry has other fields now
+            pass
+        entries = real(catalog_dir)
+        stats["catalog_miss"] += 1
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            tmp = f"{path}.{os.getpid()}.tmp"
+            with open(tmp, "wb") as handle:
+                pickle.dump((signature, entries), handle)
+            os.replace(tmp, path)
+        except Exception:  # the next child reads the files again
+            pass
+        return entries
+
+    load_catalog.__wrapped__ = real
+    module.load_catalog = load_catalog
 
 
 # ── hermes_cli.banner ────────────────────────────────────────────────────────
@@ -269,6 +313,7 @@ HOOKS = {
     "utils": _hook_utils,
     "hermes_cli.config": _flush_manifests,
     "hermes_cli.banner": _hook_banner,
+    "hermes_cli.plugin_catalog": _hook_plugin_catalog,
 }
 if sys.platform.startswith("linux"):  # macOS keeps its own floor
     HOOKS |= {"persistence.sqlite._holder": _hook_holder, "sqlite_support": _hook_sqlite_support}

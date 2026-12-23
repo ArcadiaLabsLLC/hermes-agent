@@ -400,6 +400,34 @@ def test_a_spawned_child_gets_the_start_up_shortcut():
     assert no_bytecode == "False"
 
 
+@pytest.mark.spawns_gateway_lookalike  # stand-ins under the gateway's own names
+def test_a_gateway_started_with_an_env_of_its_own_gets_the_shortcut_and_nothing_else(tmp_path, monkeypatch):
+    """Mutations: drop ``child_startup.reach_gateways()`` from ``conftest_plugin``, or call it before
+    ``seal.install()``; hand the child this process's environment."""
+
+    import json
+    import subprocess
+
+    from tests._downstream import child_startup
+
+    monkeypatch.setenv("HERMES_FROM_THE_TEST", "stays here")
+    for name in ("gateway", "hermes_cli"):
+        (tmp_path / name).mkdir()
+    for module in ("gateway/run.py", "hermes_cli/main.py"):  # a stand-in that says what it was given
+        (tmp_path / module).write_text("import json, os; print(json.dumps(dict(os.environ)))", encoding="utf-8")
+    given = {"PATH": os.environ["PATH"], "PYTHONPATH": str(tmp_path), "HERMES_HOME": str(tmp_path), "HOME": str(tmp_path)}
+    for way in (["gateway.run"], ["hermes_cli.main", "gateway", "run"]):
+        done = subprocess.run([sys.executable, "-m", *way], env=given, cwd=tmp_path, capture_output=True,
+                              text=True, timeout=30, check=True)
+        got = json.loads(done.stdout)
+        # A ``sitecustomize`` the test brings itself comes first.
+        assert got["PYTHONPATH"].split(os.pathsep) == [str(tmp_path), str(child_startup.CHILD_SITE)]
+        assert got[child_startup.ENV] == str(child_startup.SNAPSHOT_DIR)
+        assert {name for name in got if name.startswith("HERMES_")} - set(given) <= {
+            child_startup.ENV, "HERMES_DISABLE_LAZY_INSTALLS"}  # the second is upstream's own kill switch
+    assert given["PYTHONPATH"] == str(tmp_path)
+
+
 @pytest.mark.skipif(not sys.platform.startswith("linux"), reason="only there is the disk not waited for")
 def test_neither_a_test_nor_its_child_waits_for_the_disk(tmp_path):
     """``tests/_downstream/no_disk_flush.py`` and ``child_site/sitecustomize``. Mutations: drop

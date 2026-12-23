@@ -27,12 +27,19 @@ Pinned by the chain contract
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 
 ENV = "HERMES_TEST_CHILD_STARTUP"
 CHILD_SITE = Path(__file__).resolve().parent / "child_site"
 SNAPSHOT_DIR = Path(__file__).resolve().parents[2] / ".pytest_cache" / "hermes-child-startup"
+
+
+#: The ways a test starts a real gateway, after the interpreter's name.
+_GATEWAY = (["-m", "gateway.run"], ["-m", "hermes_cli.main", "gateway", "run"])
+#: ... and the third: a ``*_daemon.py`` here, which plants its fault and then runs the gateway.
+_GATEWAY_SCRIPTS = str(Path(__file__).resolve().parents[1] / "gateway" / "fixtures") + os.sep
 
 
 def install(environ=os.environ, snapshot_dir: Path = SNAPSHOT_DIR) -> None:
@@ -43,3 +50,22 @@ def install(environ=os.environ, snapshot_dir: Path = SNAPSHOT_DIR) -> None:
     environ.pop("PYTHONDONTWRITEBYTECODE", None)
     if environ is os.environ:
         sys.dont_write_bytecode = False
+
+
+def reach_gateways() -> None:
+    """Upstream's real-gateway tests build the child's whole environment, ``PYTHONPATH`` included, and so left the
+    slowest children of all without the shortcut: git, every manifest and the plugin catalog on each start. Such a
+    child gets the two names above, and nothing else of this process."""
+    real = subprocess.Popen.__init__
+
+    def started(self, args, *rest, **kwargs):
+        env, words = kwargs.get("env"), [*args[1:5]] if isinstance(args, (list, tuple)) else []
+        gateway = any(words[:len(way)] == way for way in _GATEWAY) or any(
+            str(word).startswith(_GATEWAY_SCRIPTS) and str(word).endswith("_daemon.py") for word in words[:1])
+        if env and ENV not in env and gateway:
+            # Last on the path: a ``sitecustomize`` the test brings itself is the one that runs.
+            path = os.pathsep.join([*filter(None, [env.get("PYTHONPATH")]), str(CHILD_SITE)])
+            kwargs["env"] = {**env, "PYTHONPATH": path, ENV: str(SNAPSHOT_DIR)}
+        real(self, args, *rest, **kwargs)
+
+    subprocess.Popen.__init__ = started
