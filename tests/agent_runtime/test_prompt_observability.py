@@ -13,7 +13,6 @@ from agent_runtime.prompt_observability.context_files import (
     _mission_chat_identity_prompt_chars,
     _mission_chat_operative_rules_chars,
     _set_row_prompt_contribution,
-    _workspace_agents_prompt_chars,
 )
 from agent_runtime.prompt_observability.workspace_agents import MAX_WORKSPACE_AGENTS_BYTES
 
@@ -173,44 +172,6 @@ def test_prompt_observability_invents_no_mission_title_for_a_task_id():
     assert context["chat_id"] == "persona_chat_personainst_dev_live"
     assert context["chat_title"] is None
     assert "source" not in context["chat"]
-
-
-def test_workspace_agents_context_is_loaded_and_reported_from_selected_file(tmp_path):
-    agents_file = tmp_path / "AGENTS.md"
-    agents_file.write_text("# Workspace rules\nKeep this workspace isolated.\n", encoding="utf-8")
-
-    workspace_agents = load_workspace_agents_context(str(agents_file))
-    assert workspace_agents is not None
-    assert workspace_agents.content.startswith("# Workspace rules")
-    assert workspace_agents.receipt["included"] is True
-    assert workspace_agents.receipt["status"] == "loaded"
-
-    context = mission_chat_prompt_observability(
-        persona=SimpleNamespace(
-            id="dev",
-            hermes_profile="dev",
-            display_name="Launcher Dev",
-            role="dev",
-        ),
-        workspace_id="ws_launcher",
-        workspace_name="Launcher",
-        workspace_agents=workspace_agents,
-    )
-
-    receipt = next(item for item in context["context_files"] if item["name"] == "AGENTS.md")
-    assert context["workspace_id"] == "ws_launcher"
-    assert context["workspace_name"] == "Launcher"
-    assert receipt["path"] == str(agents_file.resolve())
-    assert receipt["sha256"]
-    workspace_layer = next(
-        layer for layer in context["prompt_layers"] if layer["kind"] == "workspace_context"
-    )
-    assert workspace_layer["source_path"] == str(agents_file.resolve())
-    assert workspace_layer["source_sha256"] == receipt["sha256"]
-    # Per-item token attribution: the workspace receipt carries bytes // 4.
-    assert receipt["token_estimate"] == receipt["bytes"] // 4
-    layer_kinds = [layer["kind"] for layer in context["prompt_layers"]]
-    assert layer_kinds.index("workspace_context") < layer_kinds.index("surface")
 
 
 def test_context_file_summary_carries_bytes_over_four_token_estimate(tmp_path):
@@ -476,8 +437,7 @@ def test_set_row_prompt_contribution_semantics():
 
 
 def test_attach_context_file_prompt_contributions_reachable_only():
-    # SOUL.md gets the soul chars; the workspace row gets the workspace part
-    # chars; config.yaml is a deliberate 0; MEMORY.md / USER.md /
+    # SOUL.md gets the soul chars; config.yaml is a deliberate 0; MEMORY.md / USER.md /
     # .skills_prompt_snapshot.json are left untouched (unreachable at this seam).
     files = [
         {"name": "SOUL.md", "kind": "soul", "included": True, "token_estimate": 710},
@@ -485,9 +445,8 @@ def test_attach_context_file_prompt_contributions_reachable_only():
         {"name": "USER.md", "kind": "user_memory", "included": True},
         {"name": ".skills_prompt_snapshot.json", "kind": "skills", "included": True},
         {"name": "config.yaml", "kind": "profile_config", "included": True},
-        {"name": "AGENTS.md", "kind": "workspace_context", "included": True},
     ]
-    _attach_context_file_prompt_contributions(files, soul_chars=2823, workspace_chars=1694)
+    _attach_context_file_prompt_contributions(files, soul_chars=2823)
     by_name = {f["name"]: f for f in files}
     # SOUL.md: soul overlay chars (distinct from the loaded-file estimate 710).
     assert by_name["SOUL.md"]["prompt_chars"] == 2823
@@ -495,10 +454,6 @@ def test_attach_context_file_prompt_contributions_reachable_only():
     assert by_name["SOUL.md"]["token_estimate"] == 710  # loaded-file field kept
     assert by_name["SOUL.md"]["prompt_included"] is True
     assert by_name["SOUL.md"]["prompt_status"] == "injected"
-    # Workspace part (preamble + body).
-    assert by_name["AGENTS.md"]["prompt_chars"] == 1694
-    assert by_name["AGENTS.md"]["prompt_token_estimate"] == 423
-    assert by_name["AGENTS.md"]["prompt_status"] == "injected"
     # config.yaml: consumed as configuration, never pasted -> a deliberate 0.
     assert by_name["config.yaml"]["prompt_token_estimate"] == 0
     assert by_name["config.yaml"]["prompt_included"] is False
@@ -511,29 +466,11 @@ def test_attach_context_file_prompt_contributions_reachable_only():
 
 def test_attach_context_file_contributions_none_soul_omits_field():
     files = [{"name": "SOUL.md", "kind": "soul", "included": True}]
-    _attach_context_file_prompt_contributions(files, soul_chars=None, workspace_chars=None)
+    _attach_context_file_prompt_contributions(files, soul_chars=None)
     assert "prompt_chars" not in files[0]
     assert "prompt_token_estimate" not in files[0]
     assert files[0]["prompt_included"] is False
     assert files[0]["prompt_status"] == "not_injected"
-
-
-def test_workspace_agents_prompt_chars_is_preamble_plus_body(tmp_path):
-    from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE
-
-    agents_file = tmp_path / "AGENTS.md"
-    body = "# Workspace rules\nKeep this workspace isolated.\n"
-    agents_file.write_text(body, encoding="utf-8")
-    workspace_agents = load_workspace_agents_context(str(agents_file))
-    chars = _workspace_agents_prompt_chars(workspace_agents)
-    # The pasted part is the fixed preamble + the STRIPPED loaded body (matching
-    # mission_chat_surface_message, which strips the content), never the raw
-    # file bytes. Reconcile against the LOADED content (CRLF-safe) rather than
-    # the source string.
-    assert chars == len(MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE) + len(
-        workspace_agents.content.strip()
-    )
-    assert _workspace_agents_prompt_chars(None) is None
 
 
 def test_config_yaml_row_carries_deliberate_zero_in_prompt():

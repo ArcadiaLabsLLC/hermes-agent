@@ -1,8 +1,7 @@
 """A SOUL.md or AGENTS.md another device opened by handle is saved back through this engine.
 
 Row ``RT-FU-A-CONTEXT-FILE-OPENED-FROM-ANOTHER-DEVICE-IS-SAVED-BACK-THROUGH-THIS-ENGINE-BY-HANDLE``.
-A prompt-context frame (the persisted row ``load_latest_prompt_observability_contexts`` reads) lists
-the context files a turn loaded, ``runtime.media.index`` hands their handles out, and
+Which files an agent loads is told here (found for real in ``test_artifact_authority``), ``runtime.media.index`` hands their handles out, and
 ``runtime.media.context_file.write`` is called through the real dispatcher with the caller the
 transport would stamp. Every test runs in the ``tests/agent_runtime`` conftest's isolated store root.
 
@@ -27,14 +26,13 @@ from __future__ import annotations
 from agent_runtime import rpc_methods  # noqa: E402
 
 import hashlib
-import json
 
 import pytest
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import agent_file_handles
-from agent_runtime.prompt_observability import prompt_observability_dir
+from tests.agent_runtime.chat_seed import agents_load
 
 from agent_runtime.chat_media import digests, grammar
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
@@ -75,8 +73,8 @@ def _handle(data: bytes) -> str:
 
 
 @pytest.fixture
-def loaded(tmp_path):
-    """One turn's context files, listed in a prompt-context frame where the runtime writes it."""
+def loaded(tmp_path, monkeypatch):
+    """One agent's context files."""
 
     digests.MEMO.clear()
     profile = tmp_path / "profile"
@@ -96,13 +94,7 @@ def loaded(tmp_path):
     linked = tmp_path / "linked" / "SOUL.md"
     linked.parent.mkdir()
     linked.symlink_to(elsewhere)
-    listed = [path for path, _ in files.values()] + [linked]
-    frames = prompt_observability_dir()
-    frames.mkdir(parents=True, exist_ok=True)
-    (frames / "ctx_one.json").write_text(json.dumps({
-        "context_id": "ctx_one",
-        "context_files": [{"path": str(path), "name": path.name, "included": True} for path in listed],
-    }), encoding="utf-8")
+    agents_load(monkeypatch, *(path for path, _ in files.values()), linked)
     try:
         yield files, linked, elsewhere
     finally:

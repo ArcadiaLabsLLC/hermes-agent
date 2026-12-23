@@ -2,8 +2,8 @@
 
 Row ``RT-FU-A-DEVICE-DRIVING-THIS-ENGINE-OPENS-THE-DIFFS-AND-CONTEXT-FILES-ITS-AGENT-WROTE``
 (Eternia ``MC-PHONE-FILES-FILES-AN-AGENT-WROTE-OPEN-THROUGH-ITS-ENGINE``). A chat's trace names a
-patch call's diff by its absolute path (``patch_diff_artifacts``), and its prompt-context frame
-names the context files the turn loaded by absolute path (``prompt_observability.context_files``).
+patch call's diff by its absolute path (``patch_diff_artifacts``), and its prompt's details name the
+context files its turns load by absolute path (``prompt_observability.agent_files``).
 A device driving this engine from elsewhere holds those paths and cannot open them. This module
 ENUMERATES the two kinds, ``media_handles.scope.build_media_scope`` mints a content handle for each,
 and ``runtime.media.get`` serves bytes by handle only — the media lane's shape, one handle table.
@@ -15,7 +15,7 @@ What is enumerated, and nothing else:
   writer, the trace boundary, and every file in it is a diff some trace row names; an archived
   diff is no longer at the path its trace row holds, so it is not offered. Each is already capped
   at 256 KiB when written.
-* **context files** — the paths the newest prompt-context frames list as loaded, whose FILE NAME
+* **context files** — the paths each of the asker's agents loads now (the caller's ``context_frames``), whose FILE NAME
   is in :data:`SERVED_CONTEXT_FILE_NAMES` (SOUL, the instruction file, the skills snapshot). The
   name is read off the path, never off the row's own label, so a row cannot relabel a file into
   scope. ``config.yaml`` gets no handle at all (it is not in that set): it can hold

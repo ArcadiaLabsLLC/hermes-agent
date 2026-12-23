@@ -155,6 +155,15 @@ def access_check(params: dict, context: RpcContext | None):
     return AccessCheck(OPERATOR if context is None else artifact_reader(params, context))
 
 
+def readable_agents(params: dict, context: RpcContext | None) -> Callable[[Any], bool]:
+    """Whether this request's reader may read an agent now, each asked once for all it is asked about."""
+
+    from agent_runtime.workspace_access import Access
+
+    check = access_check(params, context)
+    return lambda agent: check.instance(agent) is Access.ALLOWED
+
+
 def refusal(rid: Any, answer, key: str, value: Any, missing: Callable[[], dict] | None = None) -> dict | None:
     """The frame a read answers for a rule answer that is not ALLOWED (``None`` when it is): ``membership_unavailable``
     for UNKNOWN, else exactly the method's own answer for a missing id (*missing*; default ``not_found``)."""

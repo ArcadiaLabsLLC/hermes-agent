@@ -55,6 +55,15 @@ def old_turn(session_id, message_id, *, at="2026-12-01T10:00:00Z", elements=(), 
     path.write_text(json.dumps(held), encoding="utf-8")
 
 
+def agents_load(monkeypatch, *paths, **frame):
+    """The media calls find these files as the ones an agent loads, instead of asking the roster; ``frame``: whose."""
+    from agent_runtime import prompt_observability
+
+    rows = [{"path": str(path), "name": path.name, "included": True} for path in paths]
+    monkeypatch.setattr(prompt_observability, "live_context_frames",
+                        lambda reader, readable: [{"context_files": rows, **frame}])
+
+
 def old_prompt_row(row, *, at=None):
     """What a turn of before the session owner stored about its prompt: the row's file, its skill lists by their hash,
     and its place, the newest, in its chat's index. ``at``: the file's time."""
