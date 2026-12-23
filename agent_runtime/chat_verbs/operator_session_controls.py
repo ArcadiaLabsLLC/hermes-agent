@@ -8,7 +8,7 @@ from agent_runtime.chat_history import (
 from agent_runtime.chats import reserve_chat_read_revision
 from agent_runtime.chats import ConversationOwnerError, request_client_scope
 from agent_runtime.chat_settings import chat_standing_rule
-from agent_runtime.chats import ChatSessionReadRefused, existing_chat_session
+from agent_runtime.chat_history import ChatSessionReadRefused, existing_chat_session
 from agent_runtime.chats import persona_chat_session_owner
 from agent_runtime.install_roots import read_install_identity
 from agent_runtime.running_work import collect_pending_approvals
@@ -22,7 +22,7 @@ from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chat_settings import SessionControlStore
 from agent_runtime.chat_settings import (
     APPROVAL_CHOICES, approval_row, pending_session_approvals, resolved_session_controls)
-from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.turn_requests import AuthorityClient
 from agent_runtime.store import OwnerChat, owner_work
 
 __layer__ = "lanes"

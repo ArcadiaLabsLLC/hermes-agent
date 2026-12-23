@@ -19,7 +19,7 @@ from tests.agent_runtime.test_chat_owner_move import MINE, MOVE, STAMP, _copies
 def test_a_removed_copys_chat_runs_nothing(persona_turns, seat, monkeypatch):  # noqa: F811
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.agents.locations import persona_instance_path
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.turn_requests import submit_lent_run
     from gateway.owner_identity import host_owner_subject
 

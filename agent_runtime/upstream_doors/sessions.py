@@ -98,7 +98,7 @@ def is_session_store(store: object) -> bool:
 def session_db_read_all(session_db: object, sql: str, params: object = ()) -> list:
     """``StoreHolder._read_all`` — upstream's pooled read connection, for a fork read
     upstream has no public door for. Read by
-    ``persona_chat_history/history_rows.py::_session_rows_by_id``."""
+    ``chat_history/history_rows.py::_session_rows_by_id``."""
     return session_store_holder(session_db)._read_all(sql, params)
 
 

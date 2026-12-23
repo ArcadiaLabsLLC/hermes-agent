@@ -17,10 +17,11 @@ import logging
 from types import SimpleNamespace
 from typing import Any
 
-from agent_runtime.chats.sessions.chat_record import ChatNotFound, ChatRecord, chat_in, open_chat, open_chat_stores, row_metadata
-from agent_runtime.chats.sessions.continuation_owner import nobodys_id
-from agent_runtime.chats.sessions.conversation_owner import (
-    UNSTAMPED, ConversationOwnerError, current_chat_principal, owner_admits, recorded_client_scope, session_client_scope)
+from agent_runtime.chats import ChatNotFound, ChatRecord, chat_in, open_chat, open_chat_stores, row_metadata
+from agent_runtime.chats import nobodys_id
+from agent_runtime.chats import (
+    UNSTAMPED, ConversationOwnerError, current_chat_principal, owner_admits, recorded_client_scope,
+    session_client_scope)
 from agent_runtime.upstream_doors import session_db_read_all
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER
 

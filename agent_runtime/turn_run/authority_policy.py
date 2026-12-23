@@ -331,7 +331,7 @@ def _turn_account(store, session_id, run):
     from types import SimpleNamespace
 
     from agent_runtime.chat_turn import turn_requester
-    from agent_runtime.chats import verified_turn_account
+    from agent_runtime.chat_history import verified_turn_account
     from agent_runtime.vocabulary import LOCAL_CONSOLE
 
     requester = turn_requester()

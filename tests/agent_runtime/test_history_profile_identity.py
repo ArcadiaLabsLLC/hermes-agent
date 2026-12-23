@@ -4,7 +4,7 @@ from agent_runtime.upstream_doors import transcript_rows
 from contextlib import closing
 
 from tests._downstream.state_db_scope import open_test_store
-from agent_runtime.chats import canonical_chat_persona_id
+from agent_runtime.chat_history import canonical_chat_persona_id
 from tests.agent_runtime.chat_seed import call, fixture
 
 

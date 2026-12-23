@@ -13,7 +13,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-INSTALL-AND-UPDATE-SPLITS-INTO-COMMAND-START-HERMES-INSTALL-AND-HERMES-UPDATE`); wave 20 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-INSTALL-AND-UPDATE-SPLITS-INTO-COMMAND-START-HERMES-INSTALL-AND-HERMES-UPDATE`); wave 23 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, messaging, upstream-doors, vocabulary.
 - Waited on by: harness-cli.

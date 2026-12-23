@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.turn_requests import AuthorityClient
 from agent_runtime.lens.trigger import LensForge
 from tests.agent_runtime.lens.test_lens_exit_door import T0, _armed, _episode, _monitor
 from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401  (fixtures)
@@ -37,7 +37,7 @@ def _tick(persona_turns, monkeypatch, tmp_path, *, script, **automation):  # noq
 
 @its_tools
 def test_an_episode_runs_once_in_a_private_read_only_chat_and_lands_on_its_budget(persona_turns, monkeypatch, tmp_path):  # noqa: F811
-    from agent_runtime import chats
+    from agent_runtime import chat_history
     from agent_runtime.install_roots import roots
     from agent_runtime.lens.budget import set_limits, spend_today
 
@@ -57,8 +57,8 @@ def test_an_episode_runs_once_in_a_private_read_only_chat_and_lands_on_its_budge
     # The rules check, the reading call and the landing: counted in the owner, written here.
     # MUTATION: match the closing call by its whole message again and the landing goes uncounted: 2 calls.
     assert receipt["budget"]["calls_used"] == 3 and spend_today(store, T0) > 212
-    assert chats.episode_chat_matches(session_id, "status", None)
-    assert chats.chat_owner_refusal(session_id, SCOPE)  # no account's: the operator's alone
+    assert chat_history.episode_chat_matches(session_id, "status", None)
+    assert chat_history.chat_owner_refusal(session_id, SCOPE)  # no account's: the operator's alone
     assert list((roots.store_root() / "run_records").iterdir()) == []
 
 

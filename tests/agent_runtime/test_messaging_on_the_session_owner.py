@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.turn_requests import AuthorityClient
 from agent_runtime.messaging import (ApprovalCards, Binding, BindingStore, MessagingBridge, Operator, OperatorStore,
                                      OwnerTurns, Platform, SendResult)
 from hermes_cli.gateway_client import GatewayUnavailableError

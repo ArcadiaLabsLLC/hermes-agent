@@ -7,7 +7,7 @@ import threading
 
 import pytest
 
-from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.turn_requests import AuthorityClient
 
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import MINE, _Script, _send, _serve, two  # noqa: F401

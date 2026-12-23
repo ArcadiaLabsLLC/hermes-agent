@@ -65,7 +65,7 @@ def live_context_frames(reader: Any, *, readable: Any) -> list[dict[str, Any]]:
     naming no account: every agent), of which ``readable`` says it may read them now."""
     from agent_runtime.agent_views import offered_persona_instances
     from agent_runtime.agents import AgentStore
-    from agent_runtime.chats import chats_with
+    from agent_runtime.chat_history import chats_with
 
     roster, own = offered_persona_instances(), {}
     if not reader.unbounded:

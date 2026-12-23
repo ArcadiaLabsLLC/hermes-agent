@@ -26,7 +26,7 @@ from agent_runtime.turn_requests.chat_verb_names import MESSAGING_ORIGIN_KEY, SC
 from agent_runtime.vocabulary import register_process_state
 
 if TYPE_CHECKING:
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests.authority_client import AuthorityClient
 
 __layer__ = "lanes"
 __all__ = ["LentRun", "drop_run", "lead_of", "lent_runs", "lent_skills_prompt", "messaging_sends", "note_run", "relay_chain_of",

@@ -26,7 +26,8 @@ def seat(persona_turns):  # noqa: F811
 @pytest.mark.timeout(90)  # a real gateway start and two turns
 def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_turns, seat):  # noqa: F811
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import chat_in, chat_owner_refusal
+    from agent_runtime.chats import chat_in
+    from agent_runtime.chat_history import chat_owner_refusal
     from agent_runtime.chat_binding import readable_profile_chats
     from persistence_assembly import open_persistence_reader
 
@@ -174,7 +175,7 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
 @pytest.mark.parametrize("persona_turns", ["compression:\n  in_place: false\n"], indirect=True)
 def test_a_continuation_stays_its_accounts(persona_turns, seat):  # noqa: F811
     """A branch, a compressed continuation and a reset write no owner of their own."""
-    from agent_runtime.chats import chat_owner_refusal
+    from agent_runtime.chat_history import chat_owner_refusal
     from agent_runtime.chat_binding import readable_profile_chats
     from persistence_assembly import open_persistence_reader
 
@@ -269,7 +270,7 @@ def test_an_archived_chat_is_listed_to_its_account_and_keeps_its_turn_facts(pers
 @pytest.mark.timeout(90)
 @pytest.mark.parametrize("persona_turns", ["compression:\n  in_place: false\n"], indirect=True)
 def test_a_chat_compressed_in_the_middle_of_a_reply_stays_its_accounts(persona_turns, seat):  # noqa: F811
-    from agent_runtime.chats import chat_owner_refusal
+    from agent_runtime.chat_history import chat_owner_refusal
     from agent_runtime.chat_binding import readable_profile_chats
     from persistence_assembly import open_persistence_reader
 

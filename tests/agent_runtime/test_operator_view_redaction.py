@@ -64,7 +64,7 @@ def _device_reload() -> list[dict]:
 
 
 def test_no_secret_in_a_decisions_line():
-    from agent_runtime.chats.sessions.persona_chat_history.text import _curate_chat_message_text
+    from agent_runtime.chat_history.text import _curate_chat_message_text
 
     said = _curate_chat_message_text("agent", json.dumps({"type": "propose_acceptance", "summary": f"Use {_BARE_KEY} now."}))
 

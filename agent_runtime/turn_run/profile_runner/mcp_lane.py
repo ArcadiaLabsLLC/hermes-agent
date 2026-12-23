@@ -41,7 +41,7 @@ def _steer_mcp_admission_notice(agent: Any, request: AgentRunRequest, outcome: A
     line = render_mcp_admission_line(None, outcome=outcome)
     if not line:
         return False
-    from agent_runtime.chats import RUNTIME_NOTICE_TOOL_AVAILABILITY, steer_runtime_notice
+    from agent_runtime.chat_turn import RUNTIME_NOTICE_TOOL_AVAILABILITY, steer_runtime_notice
 
     return steer_runtime_notice(agent, f"[harness] {line.removeprefix('- ')}", title="Tool availability update",
                                 code=RUNTIME_NOTICE_TOOL_AVAILABILITY)

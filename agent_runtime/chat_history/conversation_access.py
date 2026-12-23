@@ -8,7 +8,7 @@ __layer__ = "lanes"
 
 def require_peer_chat(session_id: str, peer_install_id: str) -> None:
     """Open the canonical head read-only. All unavailable and foreign roots look alike."""
-    from agent_runtime.chats import existing_chat_session
+    from agent_runtime.chat_history.messages import existing_chat_session
 
     try:
         with existing_chat_session(session_id=session_id) as session:

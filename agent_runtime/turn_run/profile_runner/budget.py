@@ -112,7 +112,7 @@ class WallBudgetCheckpoint:
             self._remaining_at_engage = self.budget.remaining_seconds(now=self._clock())
             agent = self._agent
         nudge = turn_budget.checkpoint_nudge_text(self.budget, now=self._clock())
-        from agent_runtime.chats import RUNTIME_NOTICE_WALL_CHECKPOINT, steer_runtime_notice
+        from agent_runtime.chat_turn import RUNTIME_NOTICE_WALL_CHECKPOINT, steer_runtime_notice
 
         steer_runtime_notice(agent, nudge, title="Time budget checkpoint", code=RUNTIME_NOTICE_WALL_CHECKPOINT)
         drained = drain_iteration_budget(agent)

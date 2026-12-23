@@ -148,7 +148,7 @@ def test_a_stored_message_is_not_read_for_files_again(owner_chat):
 
 
 def test_a_platform_message_opens_nothing_in_an_owner_of_its_own(start_owner, chat):  # noqa: F811
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
 
     chat.bridge.stop()
     marks = _marks(chat.home)

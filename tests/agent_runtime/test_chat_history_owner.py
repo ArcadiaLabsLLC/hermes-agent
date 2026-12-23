@@ -3,7 +3,7 @@
 
 Driven through ``serve_rpc.handle_request`` as a paired device: the dispatcher hands the device's
 checked account down (``conversation_owner.checked_client_scope``) and every transcript read takes the
-one owner rule (``persona_chat_history.messages.chat_owner_refusal``). Same-install callers naming no
+one owner rule (``chat_history.messages.chat_owner_refusal``). Same-install callers naming no
 account keep their authority.
 """
 

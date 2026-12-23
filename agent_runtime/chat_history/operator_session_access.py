@@ -22,7 +22,7 @@ from agent_runtime.vocabulary import (
 from agent_runtime.chats import chat_session_db
 from agent_runtime.chats import ChatNotFound, open_chat
 from agent_runtime.chats import ConversationOwnerError, request_client_scope, require_session_owner
-from agent_runtime.chats import ChatSessionReadRefused, ExistingChatSession, existing_chat_session
+from agent_runtime.chat_history.messages import ChatSessionReadRefused, ExistingChatSession, existing_chat_session
 
 __layer__ = "lanes"
 

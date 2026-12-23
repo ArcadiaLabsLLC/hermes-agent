@@ -76,7 +76,7 @@ def build_media_scope(
 
     ``chat_admits`` (row ``RT-PKG-A-CHATS-PICTURES-AND-FILES-BY-HANDLE-CHECK-WHICH-ACCOUNT-ASKS``) is
     the asking account's owner rule over a chat's session id, built by the caller from
-    ``persona_chat_history.messages.chat_owner_refusal`` (``None``: an unscoped caller, every chat). A
+    ``chat_history.messages.chat_owner_refusal`` (``None``: an unscoped caller, every chat). A
     picture only refused chats declare is ``withheld``, and one an admitted chat also declares stays
     in scope. A paired install's picture is the chat its reply was forged into (the completion's
     ``sender_session_id``). Sensitive artifacts use the stricter chat reader separately.

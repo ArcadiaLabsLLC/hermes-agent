@@ -446,7 +446,7 @@ class ServeTickScheduler:
 
     def _fire_prompt(self, record: ScheduleRecord, action: PersonaPrompt, fire_id: str, origin: dict[str, Any]) -> dict[str, Any]:
         origin = {"owner": None, "gateway": False, **origin}
-        from agent_runtime.chat_turn import AuthorityClient
+        from agent_runtime.turn_requests import AuthorityClient
 
         run = self._turns().submit_message(AuthorityClient(), action.persona_instance_id, action.prompt,
                                            key=record.key, fire_id=fire_id, origin=origin)

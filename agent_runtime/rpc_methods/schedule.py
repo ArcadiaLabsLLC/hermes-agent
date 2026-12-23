@@ -26,7 +26,7 @@ SCHEDULE_OPS = tuple(OPS)
 
 
 def _schedule_reply(rid: Any, op: str, params: dict) -> dict:
-    from agent_runtime.chats import chat_owner_refusal
+    from agent_runtime.chat_history import chat_owner_refusal
     from agent_runtime.work import scheduler_hooks
     from agent_runtime.work_schedules import ServeTickScheduler, execute
 

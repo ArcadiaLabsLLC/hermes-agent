@@ -15,7 +15,8 @@ from concurrent.futures import Future
 from contextvars import copy_context
 from typing import Any, Mapping
 
-from agent_runtime.chat_turn import redact_persona_chat_text, submit_alone
+from agent_runtime.chat_turn import redact_persona_chat_text
+from agent_runtime.turn_requests import submit_alone
 
 from .room_definition import execution_spec
 from .run_values import DiscussionError, digest

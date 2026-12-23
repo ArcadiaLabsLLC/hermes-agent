@@ -12,7 +12,7 @@ from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read
-from agent_runtime.chats import chat_lineage_aggregate, token_usage_fields
+from agent_runtime.chat_history import chat_lineage_aggregate, token_usage_fields
 from agent_runtime.chats import persona_chat_native_history, next_turn_model_selection
 from agent_runtime.chats import persona_chat_native_tip
 from agent_runtime.install_roots import resolve_persona_profile

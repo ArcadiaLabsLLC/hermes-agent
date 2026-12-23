@@ -128,9 +128,11 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
 
-    from agent_runtime.chat_turn import AuthorityClient, no_person_sends
+    from agent_runtime.chat_turn import no_person_sends
+    from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.turn_requests import submit_lent_run
-    from agent_runtime.chats import bind_chat, chat_in_lane, recall_reader
+    from agent_runtime.chats import bind_chat
+    from agent_runtime.chat_history import chat_in_lane, recall_reader
     from agent_runtime.agent_requests.dispatch_session_policy import (
         derive_dispatch_title, resolve_dispatch_session_decision)
 
@@ -275,7 +277,7 @@ def settle_requests(in_background: Callable[..., Any], running_work: Callable[[]
 
 
 def _settle_here(note: dict[str, Any], request: dict[str, Any], running_work: Callable[[], dict[str, Any]]) -> None:
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
 
     dispatch_id = request["dispatch_id"]
     status, result = _standing(note["home"], note["submission_id"], request["subject"])
@@ -368,7 +370,7 @@ def _deliver_answer(note: dict[str, Any], request: dict[str, Any], result: dict[
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
 
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.turn_requests import drop_run, submit_lent_run
     from agent_runtime.turn_run import keep_far_pictures
     from agent_runtime.chats import chat_store_home
@@ -412,7 +414,8 @@ def _deliver_answer(note: dict[str, Any], request: dict[str, Any], result: dict[
 def _admitted_words(request: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
     """The answer without its words when the thread they are from is another account's now."""
 
-    from agent_runtime.chats import ChatNotFound, open_chat, recall_reader
+    from agent_runtime.chats import ChatNotFound, open_chat
+    from agent_runtime.chat_history import recall_reader
 
     if request.get("far") or not (result.get("reply") or result.get("background_jobs")):
         return result
@@ -429,7 +432,7 @@ def stop_request(dispatch_id: str, *, reason: str = "operator_cancel") -> str | 
     """Stop a request and no other work of its target; ``cancelled``, ``stopping`` or ``already_finished``, None when none
     of that id is owed an answer. Its answer still comes, and says it was stopped."""
 
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
 
     note, request = next((pair for pair in _notes() if pair[1]["dispatch_id"] == dispatch_id), (None, None))
     if note is None:

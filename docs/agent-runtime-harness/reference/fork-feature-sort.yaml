@@ -1037,7 +1037,7 @@ sorts:
     why: 'The workspace-shared part''s package: a docstring naming its modules, no behaviour.'
     by: lane w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/sessions/persona_chat_history/text.py
+      - agent_runtime/chat_history/text.py
     kind: good
     why: 'Curates a chat message''s display text through one redaction verdict and one presentable-body filter; no copy.'
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
@@ -1069,14 +1069,13 @@ sorts:
       - agent_runtime/chats/sessions/persona_chat_continuity/content.py
       - agent_runtime/chats/sessions/persona_chat_continuity/lease.py
       - agent_runtime/chats/sessions/persona_chat_continuity/wire.py
-      - agent_runtime/chats/sessions/persona_chat_history/__init__.py
-      - agent_runtime/chats/sessions/persona_chat_history/chat_list.py
-      - agent_runtime/chats/sessions/persona_chat_history/history_rows.py
-      - agent_runtime/chats/sessions/persona_chat_history/messages.py
-      - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
+      - agent_runtime/chat_history/chat_list.py
+      - agent_runtime/chat_history/history_rows.py
+      - agent_runtime/chat_history/messages.py
+      - agent_runtime/chat_history/operator_envelopes.py
       - agent_runtime/chat_history/media_messages.py
-      - agent_runtime/chats/sessions/persona_chat_history/summary.py
-      - agent_runtime/chats/sessions/persona_chat_history/vocabulary.py
+      - agent_runtime/chat_history/live_chats.py
+      - agent_runtime/chat_turn/record/runtime_notices.py
       - agent_runtime/shared_chats/workspace_chat_export.py
       - agent_runtime/shared_chats/workspace_chat_fold.py
       - agent_runtime/shared_chats/workspace_chat_recall.py
@@ -1084,8 +1083,8 @@ sorts:
       - agent_runtime/chats/sessions/chat_record.py
       - agent_runtime/chats/sessions/stored_chat_row.py
       - agent_runtime/chat_history/compaction_marks.py
-      - agent_runtime/chats/sessions/agent_chat_list.py
-      - agent_runtime/chats/sessions/agent_recall.py
+      - agent_runtime/chat_history/agent_chat_list.py
+      - agent_runtime/chat_history/agent_recall.py
       - agent_runtime/old_chats/__init__.py
       - agent_runtime/old_chats/legacy_adoption.py
       - agent_runtime/old_chats/old_chat_parts.py
@@ -1096,7 +1095,7 @@ sorts:
       - agent_runtime/chats/sessions/compression_metadata.py
       - agent_runtime/chat_history/conversation_access.py
       - agent_runtime/chats/sessions/conversation_owner.py
-      - agent_runtime/chats/sessions/instance_history.py
+      - agent_runtime/chat_history/instance_history.py
       - agent_runtime/chats/sessions/instance_sessions.py
       - agent_runtime/chats/sessions/native_persistence.py
       - agent_runtime/chats/sessions/persona_chat_durability.py
@@ -1163,7 +1162,7 @@ sorts:
       - agent_runtime/turn_run/background_completion.py
       - agent_runtime/chat_turn/engine/chat_goal.py
       - agent_runtime/chat_turn/engine/chat_turn_redo.py
-      - agent_runtime/chat_turn/engine/clarify_waiting.py
+      - agent_runtime/turn_requests/clarify_waiting.py
       - agent_runtime/turn_run/mission_chat_clarify.py
       - agent_runtime/agents/identity/mission_chat_persona.py
       - agent_runtime/turn_context/mission_chat_prompts.py

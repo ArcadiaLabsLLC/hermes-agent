@@ -41,7 +41,7 @@ def live_chats() -> LiveChats:
     roots: set[str] = set()
     waiting: dict[str, str] = {}
     try:
-        from agent_runtime.chat_turn import open_clarify_tickets
+        from agent_runtime.turn_requests import open_clarify_tickets
 
         for ticket in open_clarify_tickets():
             roots.add(ticket["chat_session_id"])

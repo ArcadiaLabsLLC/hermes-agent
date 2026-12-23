@@ -1498,7 +1498,7 @@ it. Send either action with a fresh request ID. A negative offer has action
 `none`, null target and a reason such as `wrong_root`, `in_flight`,
 `attachment_missing`, `not_latest` or `superseded`.
 
-`agent_runtime/chats/sessions/persona_chat_history/messages.py::RetryAdmission`
+`agent_runtime/chat_history/messages.py::RetryAdmission`
 checks lineage beyond the page and resolves stored attachments again. The
 send path repeats the decision under the root lease in
 `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/admit.py::_admit_retry`,

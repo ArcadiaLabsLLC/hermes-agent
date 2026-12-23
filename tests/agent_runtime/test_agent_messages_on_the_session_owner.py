@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.turn_requests import AuthorityClient
 from gateway.owner_identity import host_owner_subject
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner, world  # noqa: F401  (fixtures)

@@ -36,7 +36,7 @@ def _owner_tickets(session_id: str | None = None) -> list[dict[str, Any]]:
     chat waits for a person. The token is the prompt id ``clarify.respond`` takes. And those its last unwatched turns
     ended with (a schedule, Work), whose token is the turn's submission id: the chat's next message answers one."""
 
-    from agent_runtime.chat_turn.engine import authority_client
+    from agent_runtime.turn_requests import authority_client
     from agent_runtime.store import owner_work
 
     work = owner_work()

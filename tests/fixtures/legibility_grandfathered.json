@@ -56,6 +56,11 @@
    "unit": "agent_runtime/chat_binding/persona_chat_move.py|move_chat"
   },
   {
+   "depth": 1,
+   "lines": 119,
+   "unit": "agent_runtime/chat_history/history_rows.py|chat_history_row"
+  },
+  {
    "depth": 2,
    "lines": 127,
    "unit": "agent_runtime/chat_tools/persona_profiles.py|declared_lane_toolsets"
@@ -69,11 +74,6 @@
    "depth": 3,
    "lines": 111,
    "unit": "agent_runtime/chats/sessions/chat_session_scope.py|_resolve_chat_scope"
-  },
-  {
-   "depth": 1,
-   "lines": 119,
-   "unit": "agent_runtime/chats/sessions/persona_chat_history/history_rows.py|chat_history_row"
   },
   {
    "depth": 4,

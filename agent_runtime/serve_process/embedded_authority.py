@@ -9,7 +9,7 @@ agent of the store.
 
 A computer the phone granted chats through the same gateway: its connection's relay (``gateway_relay``) holds an
 :class:`OwnerLink` here where a computer's relay holds a socket to its owner, and the serve's own senders call it
-in-process (``chat_turn.AuthorityClient``). They find it by ``store.owner_in_this_process``.
+in-process (``turn_requests.AuthorityClient``). They find it by ``store.owner_in_this_process``.
 
 The first chat line starts it (owner 2026-12-21: when the AI page opens), so an app nobody chats in pays nothing.
 While it starts, lines wait in order. If it cannot start or ends, every unanswered line is refused with its reason and

@@ -4,13 +4,28 @@ The door of the fork feature ``chat-history``: upstream code, the serve's RPC me
 import only the names in ``__all__``; the modules here import one another, never this door. Which store holds a chat
 and whose it is are ``chats``', below; undoing a chat is ``chat-undo``, above. Its modules:
 
+- ``agent_chat_list``: lists an agent's chats for the agent tools and a paired install's roster.
+- ``agent_recall``: says which saved chats an agent's own tools may read in the turn it runs.
+- ``chat_list``: one chat's lean list row.
 - ``harness_query/``: the one read-only core answering roster, instance, sessions and live QA questions for the
   in-turn ``harness_query`` tool and the ``hermes harness query`` verb.
 - ``compaction_marks``: says in each row a compression rewrote what a person is shown of it.
 - ``conversation_access``: checks a console caller may read a peer chat through the native transcript reader.
+- ``history_rows``: reads the roster's SessionDB rows: the chat session list, one session's row and the fields it
+  shows.
+- ``instance_history``: answers account-scoped pages of an instance's past conversations from native history.
+- ``live_chats``: which chats are live: a turn running, or a question waiting.
 - ``media_messages``: reads the saved chats' messages that declare media, newest first, from every chat head.
+- ``messages``: opens one saved chat for a caller, after checking the caller owns it.
+- ``operator_envelopes``: strips the composed runtime and skill envelopes from operator text for display, keeping
+  its media markers.
 - ``operator_session_access``: resolves which operator chat a console call addresses and opens the checked read
   and owner-checked write handles on it, refusing with ``OperatorConversationRefused``.
+- ``read_words``: the words of a read: a row's persona and message ids, why there is no transcript, the page size.
+- ``text``: curates one message's text for display: strips scaffolding, summarizes decisions, masks secrets and
+  makes the preview.
+- ``thread_reader``: reads what was said in a chat as text, a page or the messages that hold some words, for the
+  agents that read a thread and a chat row's last line.
 """
 
 from agent_runtime.vocabulary import lazy_door
@@ -33,6 +48,36 @@ _LAZY_EXPORTS: dict[str, str] = {
     "QUESTIONS": "agent_runtime.chat_history.harness_query.core",
     "require_peer_chat": "agent_runtime.chat_history.conversation_access",
     "resolve_instance": "agent_runtime.chat_history.harness_query.core",
+    "agent_recall_store": "agent_runtime.chat_history.agent_recall",
+    "ArtifactReader": "agent_runtime.chat_history.messages",
+    "canonical_chat_persona_id": "agent_runtime.chat_history.read_words",
+    "chat_history_row": "agent_runtime.chat_history.history_rows",
+    "chat_in_lane": "agent_runtime.chat_history.agent_recall",
+    "chat_lineage_aggregate": "agent_runtime.chat_history.history_rows",
+    "chat_owner_refusal": "agent_runtime.chat_history.messages",
+    "chats_with": "agent_runtime.chat_history.instance_history",
+    "ChatSessionReadRefused": "agent_runtime.chat_history.messages",
+    "CONVERSATION_LIST_METHOD": "agent_runtime.chat_history.instance_history",
+    "CONVERSATION_LIST_METHOD_PARAMS": "agent_runtime.chat_history.instance_history",
+    "episode_chat_matches": "agent_runtime.chat_history.messages",
+    "existing_chat": "agent_runtime.chat_history.messages",
+    "existing_chat_session": "agent_runtime.chat_history.messages",
+    "history_rows": "agent_runtime.chat_history.history_rows",
+    "InstanceHistoryRefused": "agent_runtime.chat_history.instance_history",
+    "INTERNAL_SCAFFOLDING_MARKERS": "agent_runtime.chat_history.text",
+    "list_instance_conversations": "agent_runtime.chat_history.instance_history",
+    "logical_persona_chat_client_message_id": "agent_runtime.chat_history.read_words",
+    "newest_chat": "agent_runtime.chat_history.instance_history",
+    "operator_envelopes": "agent_runtime.chat_history.operator_envelopes",
+    "read_persona_chat": "agent_runtime.chat_history.instance_history",
+    "read_thread": "agent_runtime.chat_history.thread_reader",
+    "recall_reader": "agent_runtime.chat_history.agent_recall",
+    "recall_scope": "agent_runtime.chat_history.agent_recall",
+    "safe_display_body_text": "agent_runtime.chat_history.text",
+    "saved_chat_rows": "agent_runtime.chat_history.agent_chat_list",
+    "share_owned_chat": "agent_runtime.chat_history.messages",
+    "token_usage_fields": "agent_runtime.chat_history.history_rows",
+    "verified_turn_account": "agent_runtime.chat_history.messages",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

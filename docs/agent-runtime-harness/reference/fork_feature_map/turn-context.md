@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 16 / 2,
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, chat-tools, chat-turn, devices, install-roots, runtime-config, skills, store, tool-guards, upstream-doors, vocabulary, workspaces.
 - Waited on by: harness-cli, prompt-observability, running-work, turn-run.

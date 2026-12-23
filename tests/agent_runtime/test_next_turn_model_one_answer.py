@@ -22,7 +22,7 @@ from agent_runtime.chats import (
     next_turn_model_selection,
 )
 from agent_runtime.chats.sessions.persona_chat_session import (
-    _CHAT_MODEL_OVERRIDE_CONFIG_KEY,
+    CHAT_MODEL_OVERRIDE_CONFIG_KEY,
 )
 
 CONFIG = SimpleNamespace(default_provider=None, default_model=None)
@@ -53,7 +53,7 @@ class Sessions:
 
 
 def chose(provider: str, model: str) -> dict:
-    return {_CHAT_MODEL_OVERRIDE_CONFIG_KEY: {"provider": provider, "model": model}}
+    return {CHAT_MODEL_OVERRIDE_CONFIG_KEY: {"provider": provider, "model": model}}
 
 
 #: The helper as seen live: its instance carries luna, its console chat was switched to sol.

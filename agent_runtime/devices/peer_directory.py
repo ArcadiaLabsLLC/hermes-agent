@@ -162,7 +162,7 @@ def peer_roster_projection(*, scope_workspace_id: str | None, resolve_persona: C
     from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
     from agent_runtime.vocabulary import is_machine_local_instance
     from agent_runtime.vocabulary import safe_assignment_text
-    from agent_runtime.chats import saved_chat_rows
+    from agent_runtime.chat_history import saved_chat_rows
     from agent_runtime.agents import addressable_roster
 
     store = PersonaInstanceStore()
@@ -276,7 +276,7 @@ def read_chat_lane_tail(
     (``thread_unreadable`` at the peer door, carrying the reader's own word).
     """
 
-    from agent_runtime.chats import chat_in_lane, read_thread
+    from agent_runtime.chat_history import chat_in_lane, existing_chat_session, read_thread
     target, refusal = resolve_target(
         persona_id, requested_by_session=requested_by_session, verb="agent_chat_open"
     )
@@ -331,7 +331,7 @@ def read_chat_lane_tail(
         }
 
     if peer:
-        from agent_runtime.chats import existing_chat_session, require_peer_owner
+        from agent_runtime.chats import require_peer_owner
         from agent_runtime.upstream_doors import session_record_row
 
         try:

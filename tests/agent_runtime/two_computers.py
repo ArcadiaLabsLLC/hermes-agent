@@ -30,7 +30,7 @@ _TELL = """
 import json, sys
 from hermes_cli.profiles import get_profile_dir
 from gateway.owner_identity import host_owner_subject
-from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.turn_requests import AuthorityClient
 name, text = sys.argv[1:]
 client, home = AuthorityClient(), get_profile_dir(name)
 chat = client.create_chat(home, f"personainst_{name}_1", title="t", request_id=text)
@@ -40,7 +40,7 @@ print(json.dumps({"chat": chat}))
 #: What the chats of this install wait on a person for.
 _WAITING = """
 import json
-from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.turn_requests import AuthorityClient
 from agent_runtime.store import owner_work
 print(json.dumps({"asked": [prompt["kind"] for chat in owner_work().chats if chat.waiting
                             for prompt in AuthorityClient().prompts(chat.home, chat.session_id)]}))

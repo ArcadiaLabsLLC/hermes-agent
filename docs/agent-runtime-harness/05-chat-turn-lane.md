@@ -140,7 +140,7 @@ the existing permission writer remains the sole mutation path.
 owner/install refusals, and unchanged grants, transcript and default pointer.
 
 Restored image turns can carry native image hints and screenshot markers after
-their injected envelopes. `persona_chat_history.operator_envelopes` separates
+their injected envelopes. `chat_history.operator_envelopes` separates
 the suffix before applying the strict envelope readers. It uses Hermes's native
 image-note reader and the operator upload store's reference shape to project
 uploads as the same `MEDIA:` declarations written by the live mirror. The saved

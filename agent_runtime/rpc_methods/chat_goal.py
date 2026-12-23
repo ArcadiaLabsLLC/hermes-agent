@@ -5,7 +5,7 @@ Dispatcher plan ``docs/agent-runtime-harness/archive/dispatcher-and-libraries-20
 ``GoalManager(params["session_id"])`` and answers ``{"goal": <state>}``. ``console`` tier: a goal
 drives an agent with tools turn after turn. The SessionDB read runs off the reader lane
 (``spawn_reply``), as every Work verb does. Refusals: ``invalid_request`` (-32602), ``no_goal`` (4001),
-and the one owner rule's (``persona_chat_history.messages.existing_chat_session``): a scoped caller (a paired
+and the one owner rule's (``chat_history.messages.existing_chat_session``): a scoped caller (a paired
 device's checked ``client_scope``) acts on its account's chat or an untagged one and is refused another
 account's ``conversation_owner_changed`` (4090) with nothing written. A chat no saved row places is refused to
 every caller (``session_not_found``): its goal would land in a store that chat is not in.
@@ -29,7 +29,8 @@ GOAL_METHOD_PREFIX = "runtime.chat.goal."
 
 def _goal_reply(rid: Any, op: str, params: dict) -> dict:
     from agent_runtime.chat_turn import execute
-    from agent_runtime.chats import chat_refusal_code, existing_chat, request_client_scope
+    from agent_runtime.chats import chat_refusal_code, request_client_scope
+    from agent_runtime.chat_history import existing_chat
 
     session_id = str(params.get("session_id") or "").strip()
     # MUTATION: skip this check and test_chat_owner_reach's other-account goal verbs answer, red.

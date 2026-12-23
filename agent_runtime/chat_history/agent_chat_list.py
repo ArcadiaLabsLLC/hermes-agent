@@ -6,10 +6,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from agent_runtime.chats.sessions.agent_recall import RecallReader
-from agent_runtime.chats.sessions.chat_record import ChatNotFound, open_chat, row_metadata
-from agent_runtime.chats.sessions.instance_history import read_instance_chats
-from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row
+from agent_runtime.chat_history.agent_recall import RecallReader
+from agent_runtime.chats import ChatNotFound, open_chat, row_metadata
+from agent_runtime.chat_history.instance_history import read_instance_chats
+from agent_runtime.chat_history.history_rows import chat_history_row
 
 __layer__ = "lanes"
 __all__ = ["agent_chat_rows", "saved_chat_rows"]

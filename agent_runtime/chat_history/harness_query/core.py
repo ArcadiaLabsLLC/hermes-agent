@@ -220,7 +220,7 @@ def _next_models(instance: Any, *, withheld: bool = False) -> dict[str, Any]:
 
 
 def _session_rows(instance: Any, limit: int, reader: Any) -> list[dict[str, Any]]:
-    from agent_runtime.chats import agent_chat_rows
+    from agent_runtime.chat_history.agent_chat_list import agent_chat_rows
 
     rows = agent_chat_rows(instance.id, limit=limit, default_chat=instance.default_chat_session_id or None, reader=reader)
     return [{"persona_instance_id": instance.id, **{key: row.get(key) for key in (
@@ -254,7 +254,7 @@ def _live_qa(args: dict[str, Any]) -> dict[str, Any]:
     """
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import canonical_chat_persona_id
+    from agent_runtime.chat_history.read_words import canonical_chat_persona_id
 
     limit = _limit(args)
     qa = [instance for instance in PersonaInstanceStore().list_all()

@@ -5554,7 +5554,7 @@
     },
     {
       "id": "acctwrites-admits-the-connection",
-      "path": "agent_runtime/chats/sessions/persona_chat_history/messages.py",
+      "path": "agent_runtime/chat_history/messages.py",
       "symbol": "ArtifactReader.admits",
       "operator": "admit-the-operators-connection",
       "find": "        if self.unbounded:\n            return True\n        if not self.scope or not isinstance(session_id, str)",

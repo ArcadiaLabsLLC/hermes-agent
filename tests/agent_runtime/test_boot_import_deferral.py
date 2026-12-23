@@ -5,7 +5,7 @@ session has the deferred modules in ``sys.modules`` many times over.
 
 * ``httpx`` (~120 ms with its CLI extras: click, rich, pygments) was imported at module
   scope by ``agent_runtime/observability/stream_gap_receipt.py`` to subclass ``httpx.SyncByteStream``.
-  ``persona_chat_history`` imports that module only for
+  The chat history imported that module only for
   ``REASONING_USAGE_STEP``, so ``hermes harness status`` and the serve's import-to-ready
   paid it. The subclass is now built on the first response
   (``_timed_byte_stream_class``). Killing mutation: restore the module-scope
@@ -44,7 +44,7 @@ def _imported(modules: list[str], probe: list[str], tmp_path: Path) -> dict[str,
 
 def test_receipt_readers_do_not_import_httpx(tmp_path):
     seen = _imported(
-        ["agent_runtime.observability.stream_gap_receipt", "agent_runtime.chats.sessions.persona_chat_history"],
+        ["agent_runtime.observability.stream_gap_receipt", "agent_runtime.chat_history.messages"],
         ["httpx", "agent_runtime.observability.stream_gap_receipt"],
         tmp_path,
     )

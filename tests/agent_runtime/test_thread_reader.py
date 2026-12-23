@@ -43,7 +43,7 @@ def chat():
 
 @pytest.mark.parametrize("mode", ["strict", "observe"])  # an install is set up in observe
 def test_a_thread_is_read_as_its_words(chat, mode, monkeypatch):
-    from agent_runtime.chats import read_thread
+    from agent_runtime.chat_history import read_thread
 
     monkeypatch.setenv("HERMES_REDACTION_MODE", mode)
 
@@ -69,7 +69,7 @@ def test_a_thread_is_read_as_its_words(chat, mode, monkeypatch):
 
 
 def test_words_that_only_name_the_attached_block_stay_whole(chat):
-    from agent_runtime.chats import read_thread
+    from agent_runtime.chat_history import read_thread
     from persistence.conversation.messages import NewMessage
 
     root, db = chat
@@ -79,7 +79,7 @@ def test_words_that_only_name_the_attached_block_stay_whole(chat):
 
 
 def test_a_thread_that_was_not_read_never_reads_as_an_empty_one(chat):
-    from agent_runtime.chats import read_thread
+    from agent_runtime.chat_history import read_thread
 
     root, db = chat
     assert read_thread("persona_chat_gone")["error_kind"] == "session_not_found"

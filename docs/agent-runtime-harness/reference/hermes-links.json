@@ -227,9 +227,7 @@
    ],
    "commands": [],
    "pushes": [
-    "runtime.conversation.send",
-    "runtime.persona.chat.archive",
-    "runtime.persona.chat.history"
+    "runtime.conversation.send"
    ]
   },
   "chat-history": {
@@ -238,7 +236,10 @@
    "door": "agent_runtime/chat_history/__init__.py",
    "calls": [],
    "commands": [],
-   "pushes": []
+   "pushes": [
+    "runtime.persona.chat.archive",
+    "runtime.persona.chat.history"
+   ]
   },
   "chat-binding": {
    "package": "agent_runtime",

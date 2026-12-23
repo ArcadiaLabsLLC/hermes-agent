@@ -12,7 +12,7 @@ import pytest
 
 from agent_runtime.workspaces import ensure_default_scope
 
-from agent_runtime import chats
+from agent_runtime import chat_history
 from tests.agent_runtime.lens.test_lens_exit_door import door  # noqa: F401  (a fixture: a recorded session owner)
 from tests.agent_runtime.test_instance_history import create, read_history
 from tests.agent_runtime.placed_agent import PERSONA
@@ -94,10 +94,10 @@ def test_episode_never_borrows_the_personas_current_chat_owner(door, placed_agen
     selected = create(placed_agent, "other-chat", owner=OTHER)
     assert placed_instance_for(PERSONA).default_chat_session_id == selected
     session = _mint(door, owner)
-    assert chats.episode_chat_matches(session, "status", owner)
-    assert not chats.episode_chat_matches(session, "status", OTHER)
-    assert not chats.episode_chat_matches(session, "another-monitor", owner)
-    with chats.existing_chat_session(session_id=session) as stored:
+    assert chat_history.episode_chat_matches(session, "status", owner)
+    assert not chat_history.episode_chat_matches(session, "status", OTHER)
+    assert not chat_history.episode_chat_matches(session, "another-monitor", owner)
+    with chat_history.existing_chat_session(session_id=session) as stored:
         assert stored.owner == owner
 
 
@@ -118,11 +118,11 @@ def test_episode_directory_reads_and_pushes_follow_the_monitor(door, placed_agen
     assert all("client_scope" not in frame and "lens_monitor_id" not in frame for frame in heard("operator"))
     assert bool(heard("a")) is (owner == SCOPE)
     assert not heard("b")
-    assert chats.read_persona_chat(session) is not None
+    assert chat_history.read_persona_chat(session) is not None
     for account in (SCOPE, OTHER):
         allowed = account == owner
-        assert (chats.chat_owner_refusal(session, account) is None) is allowed
-        assert (chats.read_persona_chat(session, client_scope=account) is not None) is allowed
+        assert (chat_history.chat_owner_refusal(session, account) is None) is allowed
+        assert (chat_history.read_persona_chat(session, client_scope=account) is not None) is allowed
         page = read_history(client_scope=account, all_accounts=True)["result"]["conversations"]
         assert (session in {row["session_id"] for row in page}) is allowed
 
@@ -153,8 +153,8 @@ def test_live_tool_identity_requires_a_verified_sender_and_private_transcript(do
     from agent_runtime.vocabulary import bind_persona_turn_agent
 
     def scope_for(session, **args):
-        with chats.existing_chat_session(session_id=session) as stored:
-            account = chats.verified_turn_account(stored.db, session, SimpleNamespace(**args))
+        with chat_history.existing_chat_session(session_id=session) as stored:
+            account = chat_history.verified_turn_account(stored.db, session, SimpleNamespace(**args))
         request, seat = AgentRunRequest(profile=None, turn_account=account), placed_agent["persona_instance_id"]
         agent = SimpleNamespace(_persona_chat_root_session_id=session, _persona_chat_turn_id="live")
         with bind_persona_turn_agent(agent):
@@ -187,10 +187,10 @@ def test_live_tool_identity_requires_a_verified_sender_and_private_transcript(do
 
 def test_scoped_automated_turn_cannot_write_operator_tool_results(door, placed_agent):
     episode = _mint(door, SCOPE)
-    with chats.existing_chat_session(session_id=episode) as stored:
-        assert chats.verified_turn_account(stored.db, episode, SimpleNamespace()) is None
+    with chat_history.existing_chat_session(session_id=episode) as stored:
+        assert chat_history.verified_turn_account(stored.db, episode, SimpleNamespace()) is None
         forge = SimpleNamespace(_lens_monitor_id="status")
-        assert chats.verified_turn_account(stored.db, episode, forge) == (SCOPE,)
+        assert chat_history.verified_turn_account(stored.db, episode, forge) == (SCOPE,)
 
 
 def test_an_old_owner_less_episode_chat_is_operator_only_and_an_ordinary_untagged_chat_stays_open(placed_agent):
@@ -213,10 +213,10 @@ def test_an_old_owner_less_episode_chat_is_operator_only_and_an_ordinary_untagge
                                       parent_session_id=episode, model_config={"mission_chat_root_id": episode}))
         assert "client_scope" not in str(session_record_row(db, episode)["model_config"])
     for scope in (SCOPE, OTHER):
-        assert chats.chat_owner_refusal(ordinary, scope) is None
+        assert chat_history.chat_owner_refusal(ordinary, scope) is None
         for sid in (episode, "old-compression-tip"):
-            assert chats.chat_owner_refusal(sid, scope) is not None, (sid, scope)
-    assert chats.chat_owner_refusal(episode, None) is None  # the operator keeps it
+            assert chat_history.chat_owner_refusal(sid, scope) is not None, (sid, scope)
+    assert chat_history.chat_owner_refusal(episode, None) is None  # the operator keeps it
     rows = read_history(client_scope=SCOPE, all_accounts=True)["result"]["conversations"]
     assert {row["session_id"]: row["openable"] for row in rows if row["session_id"] in (episode, ordinary)} == {
         episode: False, ordinary: True}

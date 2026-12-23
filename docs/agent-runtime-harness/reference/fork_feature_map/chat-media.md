@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 10 / 1,
 Extraction: done; wave 4 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, vocabulary.
-- Waited on by: agent-requests, agent-views, agents, characters, chat-history, chats, device-media, lens, old-chats, prompt-observability, realm-families, realm-sync, rpc-methods, serve-methods, serve-process, shared-chats, turn-run.
+- Waited on by: agent-requests, agent-views, agents, characters, chat-history, device-media, lens, old-chats, prompt-observability, realm-families, realm-sync, rpc-methods, serve-methods, serve-process, shared-chats, turn-run.
 - Uses (links): install-roots (2), vocabulary (2).
-- Used by (links): device-media (33), rpc-methods (20), shared-chats (6), serve-process (5), agents (3), turn-run (3), chat-history (2), chats (2), agent-requests (1), agent-views (1), characters (1), lens (1), old-chats (1), prompt-observability (1), realm-families (1), realm-sync (1), serve-methods (1).
+- Used by (links): device-media (33), rpc-methods (20), shared-chats (6), serve-process (5), chat-history (4), agents (3), turn-run (3), agent-requests (1), agent-views (1), characters (1), lens (1), old-chats (1), prompt-observability (1), realm-families (1), realm-sync (1), serve-methods (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_media/__init__.py` |  |  | 85 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | agent-requests, agent-views, agents, characters, chat-history, chats, device-media, lens, old-chats, prompt-observability, realm-families, realm-sync, rpc-methods, serve-methods, serve-process, shared-chats, turn-run |  |
+| `agent_runtime/chat_media/__init__.py` |  |  | 85 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. | agent-requests, agent-views, agents, characters, chat-history, device-media, lens, old-chats, prompt-observability, realm-families, realm-sync, rpc-methods, serve-methods, serve-process, shared-chats, turn-run |  |
 | `agent_runtime/chat_media/artifacts.py` | a local artifact, a paired install's artifact, a refusal, and a scope of them. |  | 171 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. |  |  |
 | `agent_runtime/chat_media/declarations.py` | which ``MEDIA:`` / ``FILE:`` lines in a message body declare a file. |  | 88 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. |  |  |
 | `agent_runtime/chat_media/digests.py` | the per-file digest memo, keyed on the stat triple (the process's one memo). |  | 64 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. |  |  |

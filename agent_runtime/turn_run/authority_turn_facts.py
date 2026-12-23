@@ -60,7 +60,7 @@ _FACTS_EVENT = "turn.facts"
 #: Beside a chat's facts: the pictures in it that lie on a paired computer.
 _FAR_PICTURES = ".pictures"
 #: The agent attribute the turn's steered notices wait on, the latest per code: the one
-#: ``agent_runtime.chats.steer_runtime_notice`` writes.
+#: ``agent_runtime.chat_turn.steer_runtime_notice`` writes.
 _NOTICES_ATTR = "_turn_runtime_notices"
 #: The agent attribute that says its running turn called ``todo_list``.
 _PLAN_ATTR = "_turn_called_todo_list"

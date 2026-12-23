@@ -17,11 +17,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 22 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: chat-turn, observability, runtime-config, store, turn-requests, vocabulary, work.
+- Waits on: observability, runtime-config, store, turn-requests, vocabulary, work.
 - Waited on by: rpc-methods, serve-process.
-- Uses (links): work (24), turn-requests (2), chat-turn (1), observability (1), runtime-config (1), store (1), vocabulary (1).
+- Uses (links): work (24), turn-requests (3), observability (1), runtime-config (1), store (1), vocabulary (1).
 - Used by (links): rpc-methods (3), serve-process (2).
 
 ### Upward edges it owns

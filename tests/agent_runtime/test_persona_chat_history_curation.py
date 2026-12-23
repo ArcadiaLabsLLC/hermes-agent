@@ -48,7 +48,7 @@ class ExplodingSessionDB:
 
 
 def test_snapshot_chat_row_marks_an_unread_tail_instead_of_certifying_it_safe():
-    from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row
+    from agent_runtime.chat_history.history_rows import chat_history_row
 
     instance = PersonaInstance(
         id="personainst_dev",
@@ -73,7 +73,7 @@ def test_snapshot_chat_row_marks_an_unread_tail_instead_of_certifying_it_safe():
 
 
 def test_snapshot_chat_row_omits_the_marker_when_the_tail_was_read():
-    from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row
+    from agent_runtime.chat_history.history_rows import chat_history_row
 
     instance = PersonaInstance(
         id="personainst_dev",

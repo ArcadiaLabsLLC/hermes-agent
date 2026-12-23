@@ -14,7 +14,8 @@ from agent_runtime.install_roots import roots
 from agent_runtime.agents import perform_agent_place
 from tests.serve_authority import authorized_verb
 perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
-from agent_runtime.chats import chat_owner_refusal, session_client_scope
+from agent_runtime.chats import session_client_scope
+from agent_runtime.chat_history import chat_owner_refusal
 from agent_runtime.install_roots import ensure_install_identity
 from tests.agent_runtime.chat_seed import chat_store
 from tests.agent_runtime.test_agent_create_service import qa_persona, _seed_workspace, _params, _reservation_record  # noqa: F401  (fixture)

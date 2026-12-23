@@ -17,7 +17,8 @@ def artifact_reader(params: dict, context: RpcContext | None):
     is the proof that this is the namespace's own account (``devices.on_own_account``)."""
     from agent_runtime.devices import on_own_account
     from agent_runtime.serve_methods import is_machine_owner
-    from agent_runtime.chats import ArtifactReader, ConversationOwnerError, request_client_scope
+    from agent_runtime.chats import ConversationOwnerError, request_client_scope
+    from agent_runtime.chat_history import ArtifactReader
     from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE
 
     caller = context.caller if context else None

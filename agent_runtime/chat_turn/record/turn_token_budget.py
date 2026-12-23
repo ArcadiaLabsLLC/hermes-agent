@@ -195,7 +195,7 @@ def on_provider_call(usage: Any) -> None:
 
 
 def _steer(agent: Any, text: str, *, title: str) -> None:
-    from agent_runtime.chats import RUNTIME_NOTICE_TOKEN_BUDGET, steer_runtime_notice
+    from agent_runtime.chat_turn.record.runtime_notices import RUNTIME_NOTICE_TOKEN_BUDGET, steer_runtime_notice
 
     steer_runtime_notice(agent, text, title=title, code=RUNTIME_NOTICE_TOKEN_BUDGET)
 

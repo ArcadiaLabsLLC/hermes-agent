@@ -118,13 +118,13 @@ def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, c
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 60\n"], indirect=True)
 def test_a_turn_the_session_owner_runs_is_running_work_its_account_sees_and_stops(
         persona_turns, chat, monkeypatch, tmp_path):  # noqa: F811
-    import agent_runtime.chat_turn as chat_turn
+    from agent_runtime import turn_requests
     from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_CONSOLE, RpcCaller
     from tests.agent_runtime.test_device_chat_link import _pair
 
     authority, model, _persona = persona_turns
-    client = chat_turn.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
-    monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: client, raising=False)
+    client = turn_requests.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
+    monkeypatch.setattr(turn_requests, "AuthorityClient", lambda: client, raising=False)
     callers = {scope: RpcCaller(kind=CALLER_DEVICE, device_id=_pair(scope).device_id, device_tier=TIER_CONSOLE,
                                 device_kind=DEVICE_KIND_DEVICE, transport="gateway") for scope in (MINE, OTHER)}
 
@@ -227,7 +227,7 @@ def test_a_secret_in_a_reply_is_masked_where_it_is_spoken_saved_and_listed(perso
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 60\n"], indirect=True)
 def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
         persona_turns, chat, monkeypatch, tmp_path):  # noqa: F811
-    from agent_runtime.chat_turn.engine import authority_client
+    from agent_runtime.turn_requests import authority_client
     from agent_runtime.chat_verbs import operator_session_controls
     from agent_runtime.store import owner_work
 

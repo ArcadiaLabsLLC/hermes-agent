@@ -47,7 +47,7 @@ class _Link:
     """A device's link with the owner in this process: the gate, over an ``AuthorityConnection``."""
 
     def __init__(self, authority, scope):
-        from agent_runtime.chat_turn import AuthorityClient
+        from agent_runtime.turn_requests import AuthorityClient
         from agent_runtime.serve_process.gateway_gate import DeviceGate
         from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_CONSOLE, RpcCaller
         from tests.agent_runtime.session_owner import _Transport
@@ -206,7 +206,7 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
 def test_a_device_is_shown_how_a_call_ended_and_opens_its_diff(persona_turns, seat, tmp_path):  # noqa: F811
     """Live, replayed and reopened alike: the exit code, the time limit, the failure, the files and the diff."""
     from agent_runtime.device_media import build_media_scope
-    from agent_runtime.chats import ArtifactReader
+    from agent_runtime.chat_history import ArtifactReader
 
     authority, model, _persona = persona_turns
     phone, code = _Link(authority, MINE), tmp_path / "code.py"

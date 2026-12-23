@@ -267,7 +267,7 @@ def _chat_share(params):
     copies the transcript out, so another account's chat is refused ``conversation_owner_changed``."""
 
     from agent_runtime.chats import request_client_scope
-    from agent_runtime.chats import share_owned_chat
+    from agent_runtime.chat_history import share_owned_chat
     from agent_runtime.shared_chats import workspace_chat_export as export
     workspace_id = _workspace(params)
     credential = _inline_credential(params)

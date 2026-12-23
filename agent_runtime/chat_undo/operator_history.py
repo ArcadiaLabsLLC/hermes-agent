@@ -80,7 +80,7 @@ def history_write_scope(params):
 def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
     """Locate one completed turn in the same visible history that branch copies."""
     from session_rules.turns import user_originated_turn_view
-    from agent_runtime.chats import logical_persona_chat_client_message_id
+    from agent_runtime.chat_history import logical_persona_chat_client_message_id
     from agent_runtime.chat_turn import persisted_row_is_reply
 
     rows = conversation_messages(
@@ -116,8 +116,8 @@ def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
 def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=False, branch=False):
     from session_rules.turns import retryable_user_text, user_originated_turn_view
     from agent_runtime.vocabulary import extract_runtime_context_envelope, extract_skill_preload_envelope
-    from agent_runtime.chats import safe_display_body_text, INTERNAL_SCAFFOLDING_MARKERS
-    from agent_runtime.chats import logical_persona_chat_client_message_id
+    from agent_runtime.chat_history import safe_display_body_text, INTERNAL_SCAFFOLDING_MARKERS
+    from agent_runtime.chat_history import logical_persona_chat_client_message_id
 
     tip = resume_tip(db, session_id)
     # A branch copies the whole visible history across native compressed ancestry
@@ -229,7 +229,7 @@ def operator_history_status(params):
 def _with_branch_entry(db, result):
     if result["action"] != HistoryAction.BRANCH:
         return result
-    from agent_runtime.chats import chat_history_row
+    from agent_runtime.chat_history import chat_history_row
     child = result["result_session_id"]
     row = session_record_row(db, child)
     if row is None:
@@ -240,7 +240,7 @@ def _with_branch_entry(db, result):
 
 
 def operator_history_origin(params):
-    from agent_runtime.chats import chat_history_row
+    from agent_runtime.chat_history import chat_history_row
     with operator_session_read(params) as (_, session):
         config = json.loads(session.row.get("model_config") or "{}")
         source = config.get("_branched_from")

@@ -11,7 +11,7 @@ than the app's is a root fault, not a missing row.
 Divergence classes that have actually bitten (history + closeouts in
 `Launcher_Brain/20 — Active Initiatives/mission-control-parity-audit.md`):
 
-- **Identity mismatch** — canonicalize persona identity with `persona_chat_history.vocabulary.canonical_chat_persona_id`
+- **Identity mismatch** — canonicalize persona identity with `chat_history.read_words.canonical_chat_persona_id`
   (preserves `profile:alice`), NEVER `safe_assignment_token` (mangles →
   `profile_alice`). Mismatched keys silently orphan trace/history rows.
 - **Displayed chat switched with no operator action** — bug by contract: every implicit
