@@ -13,16 +13,14 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
+from agent_runtime.agents import (
+    AgentStore, agents_in_turn, ensure_persisted_personas, instances_by_identity, is_runtime_persona, offered,
+    persona_profiles, resolve_persona_instance_ids,
+)
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
-from agent_runtime.agents.identity.persona_assignments.identity_lookup import instances_by_identity, resolve_persona_instance_ids
-from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_list_row
-from agent_runtime.agents.identity.persona_assignments.in_turn import agents_in_turn
-from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
-from agent_runtime.agents.identity.roster_reach import offered
+from agent_runtime.agent_views.summary import persona_instance_list_row
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.agents.identity.agent_store import AgentStore
 
 __layer__ = "stores"
 
@@ -42,7 +40,7 @@ UNSCOPED_RECENT_INSTANCES = 5
 def offered_persona_instances(store: Any | None = None) -> list[PersonaInstance]:
     """Every stored instance the roster offers (``roster_reach.offered``: its persona and profile still exist)."""
 
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     return offered((store or PersonaInstanceStore()).list_all(), persona_profiles())
 
@@ -125,7 +123,7 @@ def read_persona_instance_steering(workspace_id: str, *, check: Any = None) -> d
 
     from agent_runtime.flow_charts import flow_chart_edge_origins
 
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     try:

@@ -46,7 +46,8 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
         return bad_param(rid, "client_scope")
 
     def read() -> dict | None:
-        from agent_runtime.agents import enrich_agent_read, read_persona_instance_list
+        from agent_runtime.agent_views import read_persona_instance_list
+        from agent_runtime.agents import enrich_agent_read
         from agent_runtime.workspace_admin import realm_exists
 
         # MUTATION: skip this check and test_an_unknown_realm_scope_is_not_found reddens (an empty list).
@@ -96,7 +97,8 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     list_changes.follow_chat_moves()
 
     def read() -> dict:
-        from agent_runtime.agents import enrich_agent_read, read_persona_instance_list
+        from agent_runtime.agent_views import read_persona_instance_list
+        from agent_runtime.agents import enrich_agent_read
 
         frame = refusal(rid, access_check(params, context).workspace(workspace_id), "workspace_id", workspace_id)
         if frame is not None:
@@ -117,7 +119,7 @@ def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = N
     build does, so the list names a profile made since the last frame."""
 
     def read() -> dict:
-        from agent_runtime.agents import read_persona_list_with_new_profiles
+        from agent_runtime.agent_views import read_persona_list_with_new_profiles
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
         return readable_placements(read_persona_list_with_new_profiles(
@@ -135,7 +137,7 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
     """One template's detail: the frame's row for it (missing skills and MCP servers included)."""
 
     def read(persona_id: str) -> dict | None:
-        from agent_runtime.agents import read_persona_template
+        from agent_runtime.agent_views import read_persona_template
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
         from agent_runtime.workspace_access import Access, WorkspaceAccessUnknown
@@ -190,7 +192,8 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
                    {"reason": "invalid_params", "param": "persona_instance_ids"})
 
     def read() -> dict:
-        from agent_runtime.agents import offered_persona_instances, resolve_persona_instance_ids
+        from agent_runtime.agent_views import offered_persona_instances
+        from agent_runtime.agents import resolve_persona_instance_ids
         from agent_runtime.workspace_access import Access
 
         canonical = resolve_persona_instance_ids(ids, instances=offered_persona_instances())

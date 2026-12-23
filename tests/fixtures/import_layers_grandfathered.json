@@ -1,7 +1,7 @@
 {
  "against_order": {
   "agents|chat-turn": 12,
-  "agents|chats": 26,
+  "agents|chats": 24,
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,
@@ -13,11 +13,8 @@
  "harness_imports": [],
  "inner_cycles": {
   "agent_runtime/agents|create/|identity/": 45,
-  "agent_runtime/agents|identity/|create/": 17,
-  "agent_runtime/agents|identity/|look/": 1,
-  "agent_runtime/agents|identity/|profiles/": 9,
-  "agent_runtime/agents|look/|identity/": 4,
-  "agent_runtime/agents|look/|profiles/": 5,
+  "agent_runtime/agents|identity/|create/": 15,
+  "agent_runtime/agents|identity/|profiles/": 3,
   "agent_runtime/agents|profiles/|identity/": 4
  },
  "layers": [
@@ -158,9 +155,9 @@
   "agent_runtime/upstream_doors/transcription.py|speech.transcription.local|_join_confident_segments"
  ],
  "sideways_cycles": {
-  "agents|chat-tools": 20,
+  "agents|chat-tools": 5,
   "agents|chat-turn": 12,
-  "agents|chats": 26,
+  "agents|chats": 24,
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,

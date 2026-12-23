@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable
 from typing import Any
 
 from agent_runtime.install_roots import persona_instance_address_field
-from agent_runtime.agents.look.character_assignment import resolve_character_assignment
+from agent_runtime.agents import resolve_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.chat_tools import declared_lane_toolsets, effective_toolsets
 from agent_runtime.vocabulary import safe_assignment_token, skill_pointer_row
@@ -81,7 +81,7 @@ def persona_instance_mission_fields(instance: PersonaInstance) -> dict[str, Any]
 def _model_selection(instance: PersonaInstance, visibility_persona: AgentPersona | None) -> dict[str, Any]:
     """The agent's own model answer with no chat override (a draft), through the cascade every chat folds."""
 
-    from agent_runtime.agents.profiles.profile_model import effective_model_payload
+    from agent_runtime.agents import effective_model_payload
     from agent_runtime.runtime_config import load_agent_runtime_config
 
     return effective_model_payload(

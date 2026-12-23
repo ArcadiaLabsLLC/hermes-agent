@@ -12,7 +12,8 @@ from agent_runtime.chats import add_instance, bind_chat
 import pytest
 
 from agent_runtime.agents import persona_instances_archive_dir
-from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
+from agent_runtime.agent_views import persona_instance_summary
+from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.persona_samples import save_discovered_profile_persona
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")

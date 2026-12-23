@@ -28,7 +28,7 @@ and skipped entirely under ``unbounded``.
 There is no second execution lane to keep in step: every agent turn is a chat
 turn (``persona_runtime.profile_persona_request``) and reaches the chokepoint. The other
 readers of ``effective_toolsets(persona)`` — the snapshot's persona summaries
-(``persona_templates.rows``, ``persona_assignments.summary``) and the visibility
+(``agent_views.template_rows``, ``agent_views.summary``) and the visibility
 preview (``tool_visibility``) — are projections that report the DECLARED set; the
 preview carries this module's drops as typed rows (``chat_lane_drop_rows``).
 

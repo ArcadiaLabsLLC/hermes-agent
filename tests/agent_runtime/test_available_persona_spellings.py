@@ -5,7 +5,7 @@ The launcher's Presets lane carries a row's ``persona_id`` verbatim into
 profile: so a row is one stored persona that owns a profile template.
 """
 
-from agent_runtime.agents.identity.persona_templates import rows as template_rows
+from agent_runtime.agent_views import template_rows
 
 
 class _Template:

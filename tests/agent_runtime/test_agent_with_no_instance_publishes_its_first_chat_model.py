@@ -1,7 +1,7 @@
 """An agent with no instance yet publishes the model its first chat runs on, as Hermes works it out.
 
 RT-AN-AGENT-WITH-NO-INSTANCE-YET-PUBLISHES-THE-MODEL-ITS-FIRST-CHAT-RUNS-ON (review w1118a.71). The persona row
-(``persona_templates/rows.py::_agent_summary``, the one builder of the snapshot's agents section and the persona state
+(``agent_views/template_rows.py::_agent_summary``, the one builder of the snapshot's agents section and the persona state
 patch) published only the persona's own ``default_model`` / ``default_provider``, so for an agent with no instance
 Eternia guessed the tiers itself and skipped the profile-config tier. The row now carries ``effective_model`` /
 ``effective_provider`` from ``next_turn_model_selection(instance=None)``, the resolver every turn folds.
@@ -59,7 +59,7 @@ def test_an_agent_with_no_model_of_its_own_publishes_its_profiles_model(two_prof
     runtime default (Eternia's no-instance guess, the profile tier skipped) -> ``None`` is published where
     the resolver says ``profile-model-7``, red."""
 
-    from agent_runtime.agents import _agent_summary
+    from agent_runtime.agent_views import _agent_summary
 
     persona = _persona()
     answer = _resolver_answer(persona)
@@ -76,7 +76,7 @@ def test_the_serves_own_default_does_not_outrank_the_agents_profile_model(two_pr
     """One variable changed: the serve's config names a default too; the profile's model still wins, as a turn
     ranks it (the model is held once, by the agent's profile)."""
 
-    from agent_runtime.agents import _agent_summary
+    from agent_runtime.agent_views import _agent_summary
 
     (two_profiles.base / "config.yaml").write_text("model:\n  default: serve-default\n  provider: serve-provider\n",
                                                    encoding="utf-8")

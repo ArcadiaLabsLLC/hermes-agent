@@ -35,7 +35,8 @@ from agent_runtime.agents import persona_instance_path
 from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, apply_instance_model_overrides
-from agent_runtime.agents import PersonaInstanceStore, StaleModelOverrideWrite, persona_instance_summary
+from agent_runtime.agent_views import persona_instance_summary
+from agent_runtime.agents import PersonaInstanceStore, StaleModelOverrideWrite
 from agent_runtime.agents import AgentStore
 from agent_runtime.agents.profiles.profile_model import effective_model_payload
 

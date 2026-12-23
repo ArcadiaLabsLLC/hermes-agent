@@ -15,7 +15,7 @@ import json
 import pytest
 
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from agent_runtime.agents import persona_instance_summary, persona_instance_tool_detail
+from agent_runtime.agent_views import persona_instance_summary, persona_instance_tool_detail
 from agent_runtime.chat_tools.permission_default import default_permission_mode
 from tests.agent_runtime.persona_assignments_helpers import (
     REPO_ROOT,

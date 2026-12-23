@@ -920,7 +920,7 @@ sorts:
       - agent_runtime/agents/look/agent_portrait.py
       - agent_runtime/agents/create/agent_profile_create.py
       - agent_runtime/agents/create/agent_retire.py
-      - agent_runtime/agents/profiles/agent_settings_summary.py
+      - agent_runtime/agent_views/agent_settings_summary.py
       - agent_runtime/agents/create/bundled_agents/__init__.py
       - agent_runtime/agents/catalog.py
       - agent_runtime/agents/create/bundled_agents/realm.py
@@ -947,18 +947,17 @@ sorts:
       - agent_runtime/agents/identity/persona_assignments/lookups.py
       - agent_runtime/agents/identity/persona_assignments/profile.py
       - agent_runtime/agents/identity/persona_assignments/profile_writes.py
-      - agent_runtime/agents/identity/persona_assignments/roster.py
+      - agent_runtime/agent_views/roster.py
       - agent_runtime/agents/identity/persona_assignments/scan.py
       - agent_runtime/agents/identity/persona_assignments/visibility.py
       - agent_runtime/agents/identity/persona_assignments/steering.py
-      - agent_runtime/agents/identity/persona_assignments/summary.py
+      - agent_runtime/agent_views/summary.py
       - agent_runtime/agents/identity/persona_assignments/vocabulary.py
       - agent_runtime/agents/instance_write_spans.py
       - agent_runtime/agents/identity/persona_instance_changes.py
       - agent_runtime/agents/identity/persona_lifecycle.py
       - agent_runtime/chat_tools/persona_profiles.py
-      - agent_runtime/agents/identity/persona_templates/__init__.py
-      - agent_runtime/agents/identity/persona_templates/listing.py
+      - agent_runtime/agent_views/template_listing.py
       - agent_runtime/chat_tools/personas.py
       - agent_runtime/agents/profiles/profile_avatar.py
       - agent_runtime/agents/profiles/profile_context.py
@@ -2330,7 +2329,7 @@ sorts:
       - agent_runtime/agents/identity/progress.py
       - agent_runtime/agents/identity/progress_payload.py
       - agent_runtime/agents/identity/persona_assignments/retire.py
-      - agent_runtime/agents/identity/persona_templates/rows.py
+      - agent_runtime/agent_views/template_rows.py
       - agent_runtime/agents/identity/persona_assignments/retire_archive.py
       - agent_runtime/agents/identity/persona_assignments/retire_receipt.py
       - agent_runtime/agents/identity/persona_assignments/retire_office.py

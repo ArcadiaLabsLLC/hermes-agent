@@ -8,9 +8,11 @@ from __future__ import annotations
 
 from typing import Any
 
+from agent_runtime.agent_views.roster import read_persona_instance_steering
+from agent_runtime.agent_views.summary import persona_instance_list_row
 from agent_runtime.agents import (
     ExactInstances, MAX_RESOLVE_IDS, PersonaInstanceStore, TargetRefused, TargetStatus, ensure_persisted_personas,
-    install_id, persona_instance_list_row, persona_profiles, read_persona_instance_steering, target_for,
+    install_id, persona_profiles, target_for,
 )
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.store import WorkspaceStore

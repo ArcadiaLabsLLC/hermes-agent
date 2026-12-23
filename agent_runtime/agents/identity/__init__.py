@@ -1,6 +1,5 @@
 """The identity part of the agents feature: the agent templates, the agent instances and their aliases, which agent is working, and who asked for a change.
 
-- ``persona_templates/``: the persona (agent template) rows and their listing.
 - ``persona_assignments/``: the persona-assignment package: instance rows, identity, roster, profile writes, retire, repair, replicate, chat binding and steering.
 - ``harness_query/``: the one read-only core answering roster, instance, sessions and live QA questions for the
   in-turn ``harness_query`` tool and the ``hermes harness query`` verb.

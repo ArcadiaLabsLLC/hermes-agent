@@ -23,9 +23,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, store, vocabulary, workspace-access.
-- Waited on by: agents, harness-cli, realm-families, realm-revert, realm-sync, rpc-methods.
+- Waited on by: agent-views, harness-cli, realm-families, realm-revert, realm-sync, rpc-methods.
 - Uses (links): workspace-access (7), store (4), vocabulary (3), install-roots (1).
-- Used by (links): realm-revert (6), rpc-methods (5), harness-cli (4), realm-families (4), realm-sync (3), agents (2).
+- Used by (links): realm-revert (6), rpc-methods (5), harness-cli (4), realm-families (4), realm-sync (3), agent-views (2).
 
 ### Upward edges it owns
 
@@ -37,6 +37,6 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/flow_charts/__init__.py` |  |  | 41 | good | move whole | w1220za-hmcutc3, the lower features stop reaching up: the realm reads lower features make (where a realm's clone is, the sync sidecar and board baseline, the re-key journal) split down into realm-kit; an instance's slot assignment, a write on the agents' own store, splits into agents; a workspace's slot show (which reads its shared chats) splits into workspace-admin; and the two new features' doors; each one job, read in full | agents, harness-cli, realm-families, realm-revert, realm-sync, rpc-methods |  |
+| `agent_runtime/flow_charts/__init__.py` |  |  | 41 | good | move whole | w1220za-hmcutc3, the lower features stop reaching up: the realm reads lower features make (where a realm's clone is, the sync sidecar and board baseline, the re-key journal) split down into realm-kit; an instance's slot assignment, a write on the agents' own store, splits into agents; a workspace's slot show (which reads its shared chats) splits into workspace-admin; and the two new features' doors; each one job, read in full | agent-views, harness-cli, realm-families, realm-revert, realm-sync, rpc-methods |  |
 | `agent_runtime/flow_charts/flow_graph.py` | the authored agent map, ingested whole: the stored document, the owner's steering edges it asserts, and who may read or write a chart. |  | 636 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/flow_charts/flow_graph_reads.py` | the saved charts as Eternia reads them back: one chart, the charts holding an agent, and which chart drew each steering edge. |  | 105 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |

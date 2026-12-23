@@ -153,14 +153,9 @@
     "runtime.character.portrait",
     "runtime.files.diff",
     "runtime.files.status",
-    "runtime.persona.get",
-    "runtime.persona.instance.list",
     "runtime.persona.instance.recall.set",
     "runtime.persona.instance.slots.set",
     "runtime.persona.instance.slots.show",
-    "runtime.persona.instance.steering",
-    "runtime.persona.instance.subscribe",
-    "runtime.persona.list",
     "runtime.profiles.avatar",
     "runtime.profiles.avatar.set"
    ],
@@ -174,8 +169,7 @@
     "harness persona show",
     "harness persona slots set",
     "harness persona slots show",
-    "harness persona tool-diff",
-    "harness persona-instance detail"
+    "harness persona tool-diff"
    ],
    "pushes": [
     "runtime.persona.instance.create",
@@ -193,10 +187,17 @@
     "runtime.agent.files.tree",
     "runtime.agent.files.virtual",
     "runtime.agent.files.virtual.write",
+    "runtime.persona.get",
     "runtime.persona.instance.detail",
-    "runtime.persona.instance.resolve"
+    "runtime.persona.instance.list",
+    "runtime.persona.instance.resolve",
+    "runtime.persona.instance.steering",
+    "runtime.persona.instance.subscribe",
+    "runtime.persona.list"
    ],
-   "commands": [],
+   "commands": [
+    "harness persona-instance detail"
+   ],
    "pushes": [
     "runtime.persona.instance.changed"
    ]

@@ -14,9 +14,10 @@ from collections.abc import Callable
 
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import Refusal
+from agent_runtime.agent_views.summary import persona_instance_mission_fields
 from agent_runtime.agents import (
-    PersonaInstanceStore, directory_fields, ensure_persisted_personas, is_runtime_persona,
-    persona_instance_mission_fields, reconcile_profile_personas, sync_shipped_agents,
+    PersonaInstanceStore, directory_fields, ensure_persisted_personas, is_runtime_persona, reconcile_profile_personas,
+    sync_shipped_agents,
 )
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.install_roots import read_install_identity

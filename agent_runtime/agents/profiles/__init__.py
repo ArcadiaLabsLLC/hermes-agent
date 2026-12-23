@@ -9,7 +9,6 @@
 - ``readiness_words.py``: the readiness codes a readiness row carries and the issue that pairs one with its line.
 - ``provider_readiness.py``: whether a persona's provider and runtime packages are ready here, the provider verdict memoised 60 s.
 - ``skill_readiness.py``: whether a persona's skills resolve here: the resolution rows, the missing ids and the hash halves.
-- ``agent_settings_summary.py``: an agent's safe settings: the short, fixed list of fields a device driving this engine may read.
 
 Outside code imports ``agent_runtime.agents``, never this folder.
 """

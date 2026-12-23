@@ -3,7 +3,7 @@
 Map: ``agent_runtime/agents/identity/``. This is the one module of the persona roster that reads the agent store,
 which is why it sits at ``stores`` and the pure merge it calls (``persona_records``) stays at ``policy``. A ``policy`` module
 that needs the roster takes it as an argument from its ``stores``-layer caller
-(``persona_assignments.summary``'s ``roster=``) rather than importing this.
+(``agent_views.summary``'s ``roster=``) rather than importing this.
 """
 
 from __future__ import annotations

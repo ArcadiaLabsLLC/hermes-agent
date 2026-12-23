@@ -484,7 +484,6 @@ features:
           - agent_runtime/agents/identity/edit_contracts.py
           - agent_runtime/agents/identity/edit_preimage.py
           - agent_runtime/agents/identity/edits/
-          - agent_runtime/agents/identity/persona_templates/
           - agent_runtime/agents/identity/persona_assignments/
           - agent_runtime/agents/identity/roster.py
           - agent_runtime/agents/identity/profile_owners.py
@@ -576,14 +575,12 @@ features:
           - agent_runtime/agents/identity/edits/profile.py
           - agent_runtime/agents/identity/impact.py
           - agent_runtime/agents/identity/persona_assignments/independent.py
-          - agent_runtime/agents/identity/persona_templates/listing.py
-          - agent_runtime/agents/identity/persona_templates/rows.py
 
   - id: agent-views
     name: What Eternia reads of an agent
     does: >-
-      Builds an agent's rows as Eternia reads them: the directory, one agent's detail, whether it works, a target's
-      proven row, its files.
+      Builds an agent's rows as Eternia reads them: the directory, the agent and template lists, one agent's
+      detail, whether it works, a target's proven row, its files.
     layer: L2
     home: agent_runtime/agent_views/
     door: agent_runtime/agent_views/__init__.py
@@ -592,9 +589,15 @@ features:
     calls:
       - runtime.agent.directory
       - runtime.agent.files.*
+      - runtime.persona.get
+      - runtime.persona.list
       - runtime.persona.instance.detail
+      - runtime.persona.instance.list
       - runtime.persona.instance.resolve
+      - runtime.persona.instance.steering
+      - runtime.persona.instance.subscribe
     commands:
+      - harness persona-instance detail
     paths:
       - agent_runtime/agent_views/
 

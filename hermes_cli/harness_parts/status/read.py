@@ -8,7 +8,8 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import CONTRACT_SCHEMA_VERSION, contract_hash
 from hermes_cli.harness_parts.status.dirty import build_dirty_state
 from agent_runtime.store import CachedEventLog, EventLog
-from agent_runtime.agents import PersonaInstanceStore, active_persona_instance_agent_summaries, persona_instance_summary
+from agent_runtime.agent_views import active_persona_instance_agent_summaries, persona_instance_summary
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import is_runtime_persona
 from agent_runtime.agents import persona_profile_model, profile_readiness_for_persona
 from agent_runtime.providers import provider_health_for_models

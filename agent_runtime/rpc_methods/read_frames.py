@@ -20,7 +20,7 @@ The workspace inventory defaults to every row. Other defaults appear below.
 ================================ ============================================ ==========================================
 method (params)                  result                                       builder
 ================================ ============================================ ==========================================
-runtime.persona.instance.list    ``{persona_instances: [{                     ``persona_assignments.roster.
+runtime.persona.instance.list    ``{persona_instances: [{                     ``agent_views.roster.
 (``workspace_id?`` or            persona_instance_id, persona_id, role,       read_persona_instance_list``
 ``realm_id?``,                   profile_id, loaded_chat_session_id,
 ``client_scope?``)               display_name, state,
@@ -44,7 +44,7 @@ runtime.persona.instance.list    ``{persona_instances: [{                     ``
                                  the full row is ``runtime.persona.instance.detail``
                                  ``{instance_id}``'s ``persona_instance`` (the
                                  canonical id or an alias of it)
-runtime.persona.list             ``{agents: [{persona_id, display_name,       ``persona_templates.listing.
+runtime.persona.list             ``{agents: [{persona_id, display_name,       ``agent_views.template_listing.
                                  profile_readiness, home_agent,               read_persona_list_with_new_profiles``
                                  gateway_running, placements}],
                                  available_personas: [{persona_id,
@@ -56,7 +56,7 @@ runtime.persona.list             ``{agents: [{persona_id, display_name,       ``
                                  (canonical id; workspace null: placed
                                  nowhere), an unlisted instance adds
                                  ``persona_id``
-runtime.persona.get              ``{persona}`` — the frame's template row     ``persona_templates.listing.
+runtime.persona.get              ``{persona}`` — the frame's template row     ``agent_views.template_listing.
 (``persona_id``)                 (missing skills / MCP servers, tool scalars) read_persona_template``
 runtime.workspace.list           ``{workspaces: [{id, name, realm_id,         ``workspace_lists.read_workspace_list``
 (``realm_id?``, ``limit?``)      archived, last_activity_at, agents,
@@ -90,7 +90,7 @@ runtime.skills.installed.get     ``{skill}`` — the installed catalog's row an 
 
 ``runtime.persona.instance.steering`` (``workspace_id``) answers ``{workspace_id, complete, reason?, steering:
 [{persona_instance_id, parents: [{persona_instance_id, flow_graph_id}], steers}]}`` from
-``persona_assignments.roster.read_persona_instance_steering``: the workspace's agents, each one's
+``agent_views.roster.read_persona_instance_steering``: the workspace's agents, each one's
 ``steered_by`` in fan-in order, the saved flow chart that set each
 edge (null: none) and the agents it steers in that workspace.
 

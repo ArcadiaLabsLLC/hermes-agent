@@ -1,6 +1,11 @@
 {
  "functions": [
   {
+   "depth": 1,
+   "lines": 127,
+   "unit": "agent_runtime/agent_views/summary.py|persona_instance_summary"
+  },
+  {
    "depth": 0,
    "lines": 112,
    "unit": "agent_runtime/agents/create/agent_create/perform.py|perform_agent_create"
@@ -14,11 +19,6 @@
    "depth": 1,
    "lines": 116,
    "unit": "agent_runtime/agents/identity/persona_assignments/retire.py|retire"
-  },
-  {
-   "depth": 1,
-   "lines": 127,
-   "unit": "agent_runtime/agents/identity/persona_assignments/summary.py|persona_instance_summary"
   },
   {
    "depth": 1,

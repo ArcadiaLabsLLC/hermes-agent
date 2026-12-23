@@ -13,7 +13,8 @@ import json
 
 import pytest
 
-from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
+from agent_runtime.agent_views import persona_instance_summary
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import (
     persona_chat_session_id_for,
     persona_instance_id_for,

@@ -26,17 +26,13 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.agents.create.bundled_agents import directory_fields
-from agent_runtime.agents.identity.actions import action_inventory, project_agent_read
-from agent_runtime.agents.identity.roster_reach import offered
+from agent_runtime.agents import (
+    PersonaInstanceStore, action_inventory, admit_new_profile_personas, directory_fields, home_agent_persona_id,
+    instances_by_identity, not_checked_readiness, offered, persona_profiles, project_agent_read, readied_persona_ids,
+)
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from agent_runtime.agents.identity.persona_assignments.identity_lookup import instances_by_identity
-from agent_runtime.agents.identity.persona_assignments.roster import runtime_personas_by_id
-from agent_runtime.agents.identity.roster import persona_profiles
-from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_templates import rows
-from agent_runtime.agents.profiles.profile_persona_discovery import admit_new_profile_personas
-from agent_runtime.agents.readiness_demand import home_agent_persona_id, not_checked_readiness, readied_persona_ids
+from agent_runtime.agent_views.roster import runtime_personas_by_id
+import agent_runtime.agent_views.template_rows as rows
 
 __layer__ = "lanes"
 
@@ -79,7 +75,7 @@ def persona_readiness(
 
     from agent_runtime.chat_tools import effective_toolsets
     from agent_runtime.chat_tools import admit_for_toolsets
-    from agent_runtime.agents.profiles.profile_readiness import profile_readiness_for_persona, readiness_walk_scope
+    from agent_runtime.agents import profile_readiness_for_persona, readiness_walk_scope
 
     home = home_agent_persona_id(agents)
     wanted = {home, *readied_persona_ids()}

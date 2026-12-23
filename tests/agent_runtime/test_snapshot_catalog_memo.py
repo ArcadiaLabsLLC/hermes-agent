@@ -11,7 +11,7 @@ need no memo since their read stopped parsing each profile's config (its
 per-profile meta read is mtime-cached upstream).
 """
 
-from agent_runtime.agents.identity.persona_templates import rows as template_rows
+from agent_runtime.agent_views import template_rows
 
 
 def test_the_template_rows_read_the_profiles_as_they_are_now(monkeypatch):

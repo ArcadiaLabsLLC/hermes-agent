@@ -277,7 +277,7 @@ groups:
       (native history, tool arguments, skill preloads). One chat redactor: the secret-field JSON pass, then
       mask_known_key_shapes, then upstream's assignment pass, then the assignment regex on non-JSON text or JSON
       string values only, sparing clarify tickets; the four inline TEXT_SECRET_ASSIGNMENT_RE copies
-      (running/rows.py, builds/unknowns.py, board/summary.py, persona_templates/rows.py) then call it.
+      (running/rows.py, builds/unknowns.py, board/summary.py, agent_views/template_rows.py) then call it.
   - id: realm-canonical-json-hash
     side: fork
     sort: twice
@@ -479,7 +479,7 @@ groups:
     side: fork
     sort: twice
     job: Say whether an agent is working.
-    keeps: agent_runtime/agents/identity/persona_assignments/summary.py (instance_activity, carrying a typed busy reason)
+    keeps: agent_runtime/agent_views/summary.py (instance_activity, carrying a typed busy reason)
     goes:
       - "agent_runtime/agents/profiles/instance_busy.py: instance_busy_reason and _IDLE_STATES"
       - "agent_runtime/agents/identity/persona_assignments/retire.py: the run-binding-only check (it can retire an agent mid chat turn the list shows working)"
@@ -488,7 +488,7 @@ groups:
     side: fork
     sort: overlap
     job: List an install's agents for Eternia.
-    keeps: agent_runtime/agents/identity/persona_assignments/roster.py (read_persona_instance_list)
+    keeps: agent_runtime/agent_views/roster.py (read_persona_instance_list)
     goes:
       - "agent_runtime/agent_views/instance_catalog.py: prepare_instance_catalog's raw row loop (no canonical ids, no readable-chat check, a legacy canonical False key)"
     rec: The directory adds its use facts over the one list read; check Eternia's two callers first.
@@ -698,7 +698,7 @@ groups:
     goes:
       - "agent_runtime/store/event_summary.py: _summary_field_text"
       - "agent_runtime/subagents/child_events.py: _safe_text"
-      - "agent_runtime/agents/identity/persona_templates/rows.py: _safe_text"
+      - "agent_runtime/agent_views/template_rows.py: _safe_text"
     rec: Folds with the chat-text redactor; board/models._safe_text and tool_turn_history._safe_text are plain length caps, not sanitizers (coordinator, from hmsplit split 6).
   - id: todo-checklist-rule
     side: fork

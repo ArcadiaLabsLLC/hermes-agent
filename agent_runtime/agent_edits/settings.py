@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from agent_runtime.agent_views import persona_instance_summary
 from agent_runtime.agents import (
     AgentEditRefused, AgentStore, BODIES, Edit, PersonaInstanceStore, StaleModelOverrideWrite, _as_utc,
     ensure_persisted_personas, fingerprint, guard_preimage, persona_by_id, persona_instance_path,
-    persona_instance_summary, safe_skill_overrides,
+    safe_skill_overrides,
 )
 from agent_runtime.chats import log_model_selection, safe_chat_model_override_value
 from agent_runtime.install_roots import attach_root_observability

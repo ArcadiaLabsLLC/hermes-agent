@@ -80,7 +80,8 @@ def test_a_profile_channel_whose_agent_is_gone_shows_as_missing_its_agent(asker)
     hidden from the roster, refused as a target ``persona_not_found`` and its send refused: its profile is
     its persona's, never read off its id. Killing mutation: ``unreachable_reason`` reads the profile from
     the persona id's prefix when the persona is absent -> the ghost is offered, resolved and sent to."""
-    from agent_runtime.agents import ExactInstances, PersonaInstanceStore, offered_persona_instances
+    from agent_runtime.agent_views import offered_persona_instances
+    from agent_runtime.agents import ExactInstances, PersonaInstanceStore
     from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import PersonaInstance
     from hermes_cli.profiles import get_profile_dir

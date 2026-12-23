@@ -35,7 +35,7 @@ Modules, lowest layer first (no module imports one above it — W0-G6):
 A ``policy`` module takes its config from the submodule (``loader``,
 ``knobs``, ``persona_records``), never from the package, and a
 ``policy`` module that needs the persona roster takes it as an ARGUMENT from
-its ``stores`` caller (``persona_assignments.summary``'s ``roster=``; the two
+its ``stores`` caller (``agent_views.summary``'s ``roster=``; the two
 identity lookups that read it live in ``persona_assignments.lookups``). Lane
 Q-RUNTIME 2026-09-25 retired the ``persona_records`` → ``.store`` reach this
 way.

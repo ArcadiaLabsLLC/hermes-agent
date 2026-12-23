@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 1 / 453
 Extraction: done (`RT-END-WORKSPACES-SPLITS-OUT-WORKSPACE-ACCESS`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: realm-kit, realm-membership, store, vocabulary.
-- Waited on by: agent-views, agents, chats, discussions, flow-charts, rpc-methods, serve-process.
+- Waited on by: agent-views, chats, discussions, flow-charts, rpc-methods, serve-process.
 - Uses (links): store (8), realm-kit (3), realm-membership (3), vocabulary (2).
-- Used by (links): rpc-methods (19), discussions (7), flow-charts (7), agent-views (3), serve-process (3), agents (2), chats (1).
+- Used by (links): rpc-methods (19), discussions (7), flow-charts (7), agent-views (5), serve-process (3), chats (1).
 
 ### Upward edges it owns
 
@@ -27,5 +27,5 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/workspace_access/__init__.py` |  |  | 35 | not sorted yet |  |  | agent-views, agents, chats, discussions, flow-charts, rpc-methods, serve-process |  |
+| `agent_runtime/workspace_access/__init__.py` |  |  | 35 | not sorted yet |  |  | agent-views, chats, discussions, flow-charts, rpc-methods, serve-process |  |
 | `agent_runtime/workspace_access/access.py` | The one account access rule: who may read or change a workspace or a realm, asked by every surface. |  | 453 | good | move whole | w1219aj-hmmods3, owned on the map: the one account access rule every surface asks (behind the workspaces door), the agents identity part's map, and the skill-pointer follow when a skill moves; one job each, door imports only |  |  |

@@ -14,10 +14,13 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
+from agent_runtime.agent_views.roster import runtime_personas_by_id
+from agent_runtime.agent_views.summary import instance_activity, persona_instance_summary, persona_instance_tool_detail
+from agent_runtime.agent_views.template_listing import persona_readiness
+from agent_runtime.agent_views.template_rows import profile_card_fields
 from agent_runtime.agents import (
-    AgentStore, PersonaInstanceStore, Subject, action_inventory, agents_in_turn, directory_fields, instance_activity,
-    instance_for_id, is_runtime_persona, persona_instance_summary, persona_instance_tool_detail, persona_readiness,
-    profile_card_fields, project_agent_read, runtime_personas_by_id, target_for, unreachable_reason,
+    AgentStore, PersonaInstanceStore, Subject, action_inventory, agents_in_turn, directory_fields, instance_for_id,
+    is_runtime_persona, project_agent_read, target_for, unreachable_reason,
 )
 from agent_runtime.store import CachedEventLog
 from agent_runtime.vocabulary import to_jsonable
@@ -67,7 +70,8 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
     token = str(entity_id or "").strip()
     if not token:
         return None
-    from agent_runtime.agents import agent_settings_summary, ensure_persisted_personas, persona_profiles
+    from agent_runtime.agent_views.agent_settings_summary import agent_settings_summary
+    from agent_runtime.agents import ensure_persisted_personas, persona_profiles
 
     event_log = event_log or CachedEventLog()
     agents = AgentStore().list_all()

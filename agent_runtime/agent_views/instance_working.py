@@ -13,7 +13,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.agents import agents_in_turn, instance_activity, instance_for_id, offered_persona_instances
+from agent_runtime.agent_views.roster import offered_persona_instances
+from agent_runtime.agent_views.summary import instance_activity
+from agent_runtime.agents import agents_in_turn, instance_for_id
 
 __layer__ = "lanes"
 

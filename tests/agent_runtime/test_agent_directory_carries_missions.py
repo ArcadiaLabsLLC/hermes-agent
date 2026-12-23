@@ -8,7 +8,8 @@ from dataclasses import replace
 
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import ensure_install_identity
-from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
+from agent_runtime.agent_views import persona_instance_summary
+from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.test_agent_directory_use_facts import directory
 from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 

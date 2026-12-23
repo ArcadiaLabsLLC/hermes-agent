@@ -23,8 +23,6 @@ Models:
 Policy:
 
 - ``profile``: validates an instance's model, reasoning-effort and skill overrides before ``update_profile`` writes them.
-- ``summary``: builds the wire summaries of instances and assignments the snapshot and status lanes ship, and the
-  tool-visibility detail.
 
 Stores:
 
@@ -53,8 +51,6 @@ Stores:
   ``identity_map`` says, and reads the durable alias registry the map and the store's id read start from.
 - ``independent``: provisions the private persona and profile of an explicitly authored agent, and archives that
   identity when its placement fails.
-- ``roster``: the agent roster as Eternia reads it: every offered instance as its wire row, and an instance's
-  steering.
 - ``slot_assignment``: which repository slots an instance is assigned and its primary, written on its row
   (``runtime.persona.instance.slots.set`` / ``.show``), and the drop when a workspace removes a slot.
 
@@ -87,8 +83,6 @@ from agent_runtime.vocabulary import (
 
 from agent_runtime.vocabulary import InstanceKind, is_machine_local_instance
 
-from agent_runtime.agents.identity.persona_assignments.summary import active_persona_instance_agent_summaries, persona_instance_summary, persona_instance_tool_detail, PERSONA_INSTANCE_VISIBILITY_FIELDS, persona_instance_visibility_ref, profile_visibility_persona
-
 from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan, PersonaScanRefusal
 
 from agent_runtime.agents.identity.persona_assignments.retire_receipt import retire_receipt_path, RETIRE_RECEIPTS_DIRNAME
@@ -103,7 +97,6 @@ __layer__ = "stores"
 
 __all__ = [
     "CHAT_BINDING_CLEARED_REASON_DELETED",
-    "PERSONA_INSTANCE_VISIBILITY_FIELDS",
     "PERSONA_ROWS_UNREADABLE",
     "RETIRE_RECEIPTS_DIRNAME",
     "AgentNotPlacedError",
@@ -116,7 +109,6 @@ __all__ = [
     "StaleModelOverrideWrite",
     "display_name_for_profile",
     "_normalize_instance_source_persona",
-    "active_persona_instance_agent_summaries",
     "canonical_chat_instance_id",
     "canonical_persona_instance_id",
     "chat_session_is_foreign_to_instance",
@@ -130,12 +122,8 @@ __all__ = [
     "persona_instance_display_name",
     "persona_instance_id_for",
     "persona_instance_id_for_placement",
-    "persona_instance_summary",
-    "persona_instance_tool_detail",
-    "persona_instance_visibility_ref",
     "personas_equal",
     "placed_instance_for",
-    "profile_visibility_persona",
     "resolve_default_chat_session_id_for_instance",
     "retire_receipt_path",
     "retired_persona_instance_ids",

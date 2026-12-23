@@ -63,7 +63,8 @@ def workspace_files(instance: Any) -> WorkspaceFiles:
 def live_context_frames(reader: Any, *, readable: Any) -> list[dict[str, Any]]:
     """Each agent's files as its next turn loads them, for the agents *reader* has a chat of its own with (the operator
     naming no account: every agent), of which ``readable`` says it may read them now."""
-    from agent_runtime.agents import AgentStore, offered_persona_instances
+    from agent_runtime.agent_views import offered_persona_instances
+    from agent_runtime.agents import AgentStore
     from agent_runtime.chats import chats_with
 
     roster, own = offered_persona_instances(), {}

@@ -527,7 +527,7 @@ def test_the_placement_lane_and_the_roster_row_both_see_the_write(capsys):
     """
 
     from agent_runtime.agents import ensure_persisted_personas
-    from agent_runtime.agents import _agent_summary
+    from agent_runtime.agent_views import _agent_summary
     from agent_runtime.agents import AgentStore
 
     _seed_persona(skills=["local/seeded-skill"])

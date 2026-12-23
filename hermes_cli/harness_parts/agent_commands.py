@@ -20,7 +20,7 @@ __all__ = [
 def _cmd_agent_list(args) -> int:
     """The rows ``runtime.persona.list`` answers (one feature-door read), as the roster the active runtime holds."""
 
-    from agent_runtime.agents import read_persona_list_with_new_profiles
+    from agent_runtime.agent_views import read_persona_list_with_new_profiles
     from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
     rows = read_persona_list_with_new_profiles(skill_resolver=_SkillObservabilityResolver(root_registries=None))["agents"]

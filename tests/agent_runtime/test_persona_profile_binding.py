@@ -88,7 +88,7 @@ def _store_bytes() -> dict[str, bytes]:
 # 3. every placement follows its persona
 # --------------------------------------------------------------------------- #
 def test_a_rebind_moves_every_placement_of_the_persona_at_once(profiles):
-    from agent_runtime.agents import read_persona_instance_list
+    from agent_runtime.agent_views import read_persona_instance_list
     from agent_runtime.agents import persona_instances_dir
 
     _seed(_persona())

@@ -46,7 +46,7 @@ def agent_settings_summary(persona, instance=None) -> dict[str, Any]:
     provider) or ``[]`` (toolsets), never a guess."""
 
     from agent_runtime.chat_tools import declared_lane_toolsets
-    from agent_runtime.agents.profiles.profile_model import agent_model_choice
+    from agent_runtime.agents import agent_model_choice
 
     choice = agent_model_choice(persona, instance)
     declaration = declared_lane_toolsets(persona)

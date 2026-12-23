@@ -1,7 +1,7 @@
 """A persona's profile readiness, computed once per 15 s and shared by every reader of one build.
 
 Readiness is assembled from on-disk profile, skill and config state and is read BOTH by the tool-visibility
-resolve and by the agents-drawer summary (``snapshot``, ``persona_templates.rows``): computing it twice per agent
+resolve and by the agents-drawer summary (``snapshot``, ``agent_views.template_rows``): computing it twice per agent
 per build was pure waste. :class:`ProfileReadinessMemo` keeps one short-TTL answer per readiness input set. It is
 NOT a process-lifetime cache: the leaf reads under ``profile_readiness_for_persona`` are mtime-invalidated
 themselves and an entry lapses after its TTL, so a genuine on-disk change surfaces on the first build after it.

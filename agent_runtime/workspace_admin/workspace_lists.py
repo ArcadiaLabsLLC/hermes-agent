@@ -15,7 +15,7 @@ from collections.abc import Iterable, Sequence
 from typing import Any
 
 from agent_runtime import work
-from agent_runtime.agents import offered_persona_instances
+from agent_runtime.agent_views import offered_persona_instances
 from agent_runtime.workspace_admin.default_realm import default_realm_id
 from agent_runtime.workspace_admin.realm_manage import realm_actions
 from agent_runtime.store import RealmStore, WorkspaceStore

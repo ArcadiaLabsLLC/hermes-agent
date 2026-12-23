@@ -4459,7 +4459,7 @@
     },
     {
       "id": "flow-r18-certify-partial",
-      "path": "agent_runtime/agents/identity/persona_assignments/roster.py",
+      "path": "agent_runtime/agent_views/roster.py",
       "symbol": "read_persona_instance_steering",
       "operator": "certify-partial",
       "find": "if scan.unreadable:",
@@ -5044,7 +5044,7 @@
     },
     {
       "id": "acctreads-steering-every-parent",
-      "path": "agent_runtime/agents/identity/persona_assignments/roster.py",
+      "path": "agent_runtime/agent_views/roster.py",
       "symbol": "read_persona_instance_steering",
       "operator": "keep-every-parent",
       "find": "            if not fence.parent(parent):\n                continue\n",
@@ -5059,7 +5059,7 @@
     },
     {
       "id": "acctreads-instance-list-unfenced",
-      "path": "agent_runtime/agents/identity/persona_assignments/roster.py",
+      "path": "agent_runtime/agent_views/roster.py",
       "symbol": "read_persona_instance_list",
       "operator": "drop-admits-filter",
       "find": "        agents = [(agent_id, instance) for agent_id, instance in agents if admits(instance.workspace_id)]\n",

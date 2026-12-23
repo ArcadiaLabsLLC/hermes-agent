@@ -44,7 +44,7 @@ def _runtime_persona_instance_steering(rid: Any, params: dict, context: RpcConte
         return bad_param(rid, "workspace_id")
 
     def read() -> dict:
-        from agent_runtime.agents import read_persona_instance_steering
+        from agent_runtime.agent_views import read_persona_instance_steering
 
         check = access_check(params, context)
         # MUTATION: skip this fence and test_read_accounts' stranger reads another account's steering.

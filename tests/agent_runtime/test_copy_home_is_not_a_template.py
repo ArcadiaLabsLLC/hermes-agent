@@ -14,12 +14,12 @@ one predicate, ``persona_lifecycle.is_agent_copy``, serves the skip and
 ``agent_delete_plan._is_copy``.
 
 Killing mutations: drop ``or profile_name in copy_homes`` in
-``agent_runtime/agents/identity/persona_templates/rows.py::available_persona_summary`` — the copy and
+``agent_runtime/agent_views/template_rows.py::available_persona_summary`` — the copy and
 duplicate tests go red; drop the ``based_on`` arm of ``is_agent_copy`` — the
 duplicate test goes red.
 """
 
-from agent_runtime.agents.identity.persona_templates import rows as template_rows
+from agent_runtime.agent_views import template_rows
 
 _DIGEST = "0123456789abcdef01234567"
 
