@@ -31,10 +31,11 @@ AGENT_CREATE_METHOD_PARAMS = (
 UNSEATED_REFUSED_PARAMS = ("position", "placement_id", "realm_id", "folder")
 
 #: ``runtime.agent.place``'s params: create's, less ``source_instance_id`` — a
-#: seat starts from its agent, never from another seat.
+#: seat starts from its agent, never from another seat — and ``without_chat``:
+#: the caller brings the seat's first chat (``chat_owner.move``), so none is made.
 AGENT_PLACE_METHOD_PARAMS = tuple(
     name for name in AGENT_CREATE_METHOD_PARAMS if name not in {"source_instance_id", "request_id", "install_id"}
-) + ("review",)
+) + ("review", "without_chat")
 
 
 @dataclass(frozen=True)
@@ -61,6 +62,7 @@ class AgentCreateRequest:
     install_id: str = ""
     request_id: str | None = None
     session_id: str | None = None
+    without_chat: bool = False
 
     @property
     def seated(self) -> bool:
@@ -211,6 +213,9 @@ def normalize_agent_create(
         raise AgentCreateInvalid("invalid_params", "persona_id must be an exact identifier.")
     if not seat_optional and {"request_id", "source_instance_id", "install_id"}.intersection(params):
         raise AgentCreateInvalid("invalid_params", "Placement requires an existing persona and idempotency_key.")
+    without_chat = params.get("without_chat", False)
+    if not isinstance(without_chat, bool) or (seat_optional and without_chat):
+        raise AgentCreateInvalid("invalid_params", "without_chat is true or false, and only a placement takes it.")
     workspace_id = _workspace_id(params, seat_optional=seat_optional)
     position = _position(params.get("position"))
     uses_request = "request_id" in params
@@ -241,4 +246,5 @@ def normalize_agent_create(
         correlation_id=_optional_text(params.get("correlation_id"), limit=200),
         client_scope=client_scope,
         source_instance_id=safe_assignment_token(params.get("source_instance_id")) or None,
+        without_chat=without_chat,
     )

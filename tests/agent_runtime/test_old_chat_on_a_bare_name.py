@@ -138,6 +138,7 @@ def test_an_old_chat_on_a_bare_name_goes_on_with_an_idle_copy(start_owner, perso
     # MUTATION: leave ``_move_onto_a_copy`` out and the chat stays under the bare name, no copy's current one.
     assert (copy.default_chat_session_id, copy.workspace_id) == (chat, DEFAULT_WORKSPACE_ID)
     assert [copy.id] == seats if copies else copy.id != bare
+    assert list(_rows(all_accounts=True)) == [chat]  # the placed copy left no empty chat of its own
     now = _rows()[chat]
     assert (now["persona_instance_id"], now["available"], now["holder_retired"], now["client_scope"]) == (
         copy.id, True, False, MINE)

@@ -128,7 +128,8 @@ def idle_instances(
 
 
 def reuse_or_place(
-    persona_id: str, *, place: bool = True, seated: Callable[[str], frozenset[str] | None] | None = None
+    persona_id: str, *, place: bool = True, seated: Callable[[str], frozenset[str] | None] | None = None,
+    without_chat: bool = False,
 ) -> tuple[str | None, dict[str, Any] | None]:
     """The operator's own open of an agent with no instance in reach: ``(instance id, None)`` or ``(None, refusal)``.
 
@@ -137,7 +138,8 @@ def reuse_or_place(
     Eternia's New chat asks for, in the local Default workspace only — :func:`idle_instances`, then
     :func:`place_agent_seat` (the in-process body of ``runtime.agent.place``, a step and not a call), never the hidden copy
     ``personainst_<persona>``. ``place=False`` is the read-only probe: an idle instance or ``(None, None)``
-    ("the turn places one"). Only an operator door calls this; an agent's send never places.
+    ("the turn places one"). Only an operator door calls this; an agent's send never places. ``without_chat``: the
+    caller moves a saved chat onto the answer, so a copy placed here gets none of its own.
     """
 
     from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
@@ -148,7 +150,7 @@ def reuse_or_place(
         return idle[0].id, None
     if not place:  # MUTATION: drop it and test_the_read_only_admission_places_nothing reddens.
         return None, None
-    outcome = _place(persona_id, DEFAULT_WORKSPACE_ID, requested_by="operator")
+    outcome = _place(persona_id, DEFAULT_WORKSPACE_ID, requested_by="operator", without_chat=without_chat)
     if outcome.refusal is not None:
         return None, {
             "reason": (outcome.refusal.data or {}).get("reason") or "place_refused",
@@ -356,14 +358,15 @@ def _staff(persona: Any, workspace_id: str, *, count: int, requested_by: str, ch
     return staffing.answer(wanted=count)
 
 
-def _place(persona_id: str, workspace_id: str, *, requested_by: str, chat_account: str | None = None) -> Any:
+def _place(persona_id: str, workspace_id: str, *, requested_by: str, chat_account: str | None = None,
+           without_chat: bool = False) -> Any:
     from agent_runtime.agent_lifecycle import place_agent_seat
 
     # No name, no placement id, no position: the runtime numbers the seat, mints the placement and
     # picks the desk. The key is fresh per seat — each loop turn is one more instance by design.
     return place_agent_seat(
         {"persona_id": persona_id, "workspace_id": workspace_id, "idempotency_key": f"staff-{uuid.uuid4().hex}",
-         **({"client_scope": chat_account} if chat_account else {})},
+         "without_chat": without_chat, **({"client_scope": chat_account} if chat_account else {})},
         requested_by=requested_by,
     )
 

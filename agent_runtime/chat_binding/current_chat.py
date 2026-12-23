@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 
 #: ``staff.reuse_or_place``: an idle copy of an agent, or one placed now, by its id, else why there is none.
-Placing = Callable[[str], tuple[str | None, Any]]
+Placing = Callable[..., tuple[str | None, Any]]
 
 
 def make_current(chat: Any, *, place: Placing) -> bool:
@@ -50,7 +50,8 @@ def _move_onto_a_copy(store: PersonaInstanceStore, root: str, persona_id: str, p
     from agent_runtime.chats import open_chat_writer
     from agent_runtime.chat_binding.persona_chat_move import move_chat
 
-    placed, refusal = place(persona_id)
+    # MUTATION: place it with a chat and test_an_old_chat_on_a_bare_name_goes_on_with_an_idle_copy lists an empty one.
+    placed, refusal = place(persona_id, without_chat=True)
     if placed is None:
         logger.warning("chat %s stays under %s's bare name: %s", root, persona_id, refusal)
         return False
