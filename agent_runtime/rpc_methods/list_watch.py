@@ -70,5 +70,5 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
                    "the lists by call instead.", {"reason": "no_push_channel"})
     # MUTATION: drop this and test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list hears nothing.
     list_changes.hear_store_writes()
-    list_changes.follow_chat_moves()
+    list_changes.follow_list_moves()
     return ok(rid, {"subscribed": True})

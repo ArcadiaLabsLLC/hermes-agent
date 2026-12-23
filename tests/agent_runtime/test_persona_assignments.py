@@ -467,6 +467,20 @@ def test_open_chat_same_authoritative_binding_is_a_true_no_op(
     assert len(opened_after) == 1
 
 
+def test_an_agents_new_current_chat_is_told_once(isolate_agent_runtime_root):
+    """The agent list's row names the current chat, so an open Eternia hears that it moved; choosing the same chat
+    again says nothing. Mutation: leave ``default_chat_session_id`` out of ``_LISTING_FIELDS`` -> unheard, red."""
+
+    store = PersonaInstanceStore()
+    agent = {"persona_id": "dev", "persona_instance_id": "personainst_dev_agent_1", "display_name": "Dev"}
+    bind_chat(store, session_id="persona_chat_personainst_dev_agent_1_aaaaaaaaaaaa", **agent)
+    told = lambda: sum(event.type == "persona_instance.listing_changed" for event in newest_events(50))
+    before = told()
+    for _again in range(2):
+        bind_chat(store, session_id="persona_chat_personainst_dev_agent_1_bbbbbbbbbbbb", **agent)
+    assert told() == before + 1
+
+
 def test_open_chat_default_display_name_names_a_first_ever_holder(isolate_agent_runtime_root):
     # A brand-new chat holder with no name yet DOES take the persona default —
     # stamping only happens when the instance has none.

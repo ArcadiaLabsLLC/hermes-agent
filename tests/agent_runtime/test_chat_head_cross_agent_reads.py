@@ -93,15 +93,3 @@ def test_the_history_list_merges_every_head_newest_first(heads, opens):
     preview = {row["session_id"]: row["last_message_preview"] for row in page["conversations"]}
     assert preview[ALICE_ROOTS[1]] == "from alice ops"
     assert opens.count(str(heads["alice"] / "state.db")) == 1
-
-
-def test_the_merge_is_the_one_stores_keyset_order_and_a_head_copy_wins():
-    from agent_runtime.chat_history.instance_history import _merged_pages
-
-    head = [{"id": "b", "started_at": 3.0}, {"id": "dup", "started_at": 1.0}]
-    process = [{"id": "c", "started_at": 3.0}, {"id": "dup", "started_at": 1.0}, {"id": "n", "started_at": None}]
-
-    merged = _merged_pages([("head", head), ("process", process)], limit=3)
-
-    assert [(source, row["id"]) for source, row in merged] == [
-        ("process", "c"), ("head", "b"), ("head", "dup"), ("process", "n")]

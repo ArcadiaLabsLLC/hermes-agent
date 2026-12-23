@@ -251,8 +251,7 @@
    "calls": [],
    "commands": [],
    "pushes": [
-    "runtime.persona.chat.archive",
-    "runtime.persona.chat.history"
+    "runtime.persona.chat.archive"
    ]
   },
   "chat-binding": {
@@ -568,7 +567,6 @@
     "runtime.realm.unarchive",
     "runtime.realm.use",
     "runtime.workspace.archive",
-    "runtime.workspace.assign_realm",
     "runtime.workspace.create",
     "runtime.workspace.delete",
     "runtime.workspace.get",
@@ -886,7 +884,6 @@
     "runtime.lens.enable",
     "runtime.lens.episode.close",
     "runtime.lens.episode.decide",
-    "runtime.lens.episodes",
     "runtime.lens.episodes.close_orphans",
     "runtime.lens.fold",
     "runtime.lens.get",

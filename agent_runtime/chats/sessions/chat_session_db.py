@@ -16,6 +16,7 @@ from typing import Any
 from agent_runtime.chats.sessions.chat_scope_model import ChatSessionScope
 from agent_runtime.chats.sessions.chat_session_policy import CANONICAL_SESSION_PERSISTENCE_ATTR
 from agent_runtime.chats.sessions import chat_session_scope as _scope
+from agent_runtime.upstream_doors import session_db_read_all
 
 __layer__ = "stores"
 
@@ -83,7 +84,7 @@ def open_chat_session_db(
     if read:
         if lifetime is None:
             raise TypeError("a chat reader requires an owning ExitStack")
-        if not _store_exists(resolved.db_path):
+        if not _is_file(resolved.db_path):
             return None
         from persistence_assembly import open_persistence_reader
 
@@ -93,6 +94,8 @@ def open_chat_session_db(
             try:
                 db = opening.enter_context(open_persistence_reader(resolved.db_path))
                 db.ready()
+                if not session_db_read_all(db, _SESSIONS_TABLE):
+                    return None
             except Exception:
                 logger.debug("chat reader unavailable", exc_info=True)
                 return None
@@ -144,12 +147,17 @@ def _store_exists(db_path: Any) -> bool:
     (RT-CONVERSATION-LIST-FRESH-STORE-NO-SESSIONS-TABLE). A schema-less file holds
     no conversation, so every READ answers it like an absent store.
     """
+    return _is_file(db_path) and _has_sessions_table(Path(db_path))
+
+
+def _is_file(db_path: Any) -> bool:
     try:
-        if not Path(db_path).is_file():
-            return False
+        return Path(db_path).is_file()
     except (OSError, TypeError, ValueError):
         return False
-    return _has_sessions_table(Path(db_path))
+
+
+_SESSIONS_TABLE = "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sessions'"
 
 
 def _has_sessions_table(db_path: Path) -> bool:
@@ -163,9 +171,7 @@ def _has_sessions_table(db_path: Path) -> bool:
     except sqlite3.Error:
         return True
     try:
-        found = conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sessions'"
-        ).fetchone()
+        found = conn.execute(_SESSIONS_TABLE).fetchone()
     except sqlite3.Error:
         return True
     finally:

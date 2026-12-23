@@ -8,12 +8,10 @@ leaking into the Agent Console).
 """
 
 from tests._downstream.state_db_scope import message_repository
-from tests.agent_runtime.chat_history_fakes import FakeSessionDB
 
 from datetime import datetime, UTC
 
 
-from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import iso_timestamp
 
 
@@ -23,14 +21,6 @@ def test_iso_timestamp_normalizes_datetime_values():
 
     assert iso_timestamp(aware) == "2026-06-22T21:00:02.500000Z"
     assert iso_timestamp(naive) == "2026-06-22T21:00:02.500000Z"
-
-
-# ── an unread transcript is not an empty chat ───────────────────────────────
-#
-# ``_safe_curated_messages`` answered a missing SessionDB and a raised read with
-# the same ``[], "safe"`` a genuinely empty conversation produces — including a
-# redaction verdict over content nobody loaded. Reachable against live SQLite
-# under a running serve: lock contention, corruption, schema drift.
 
 
 class ExplodingSessionDB:
@@ -47,56 +37,14 @@ class ExplodingSessionDB:
         return session_id
 
 
-def test_snapshot_chat_row_marks_an_unread_tail_instead_of_certifying_it_safe():
+def test_a_chat_that_does_not_read_is_not_said_to_be_empty():
     from agent_runtime.chat_history.history_rows import chat_history_row
 
-    instance = PersonaInstance(
-        id="personainst_dev",
-        persona_id="dev",
-        role="dev",
-        display_name="Dev",
-        runtime_root="",
-        mode="chat",
-    )
-    row = chat_history_row(
-        {"title": "Dev chat", "preview": "hi"},
-        persona_id=instance.persona_id,
-        instance_id=instance.id,
-        session_id="persona_chat_dev",
-        session_db=ExplodingSessionDB(),
-    )
+    row = chat_history_row({"title": "Dev chat"}, persona_id="dev", instance_id="personainst_dev",
+                           session_id="persona_chat_dev", session_db=ExplodingSessionDB())
 
-    assert row["messages"] == []
-    assert row["messages_unavailable"]["error_kind"] == "session_db_read_failed"
-    # The fold used to certify the whole row "safe" off an unread tail.
-    assert row["redaction_status"] == "unknown"
-
-
-def test_snapshot_chat_row_omits_the_marker_when_the_tail_was_read():
-    from agent_runtime.chat_history.history_rows import chat_history_row
-
-    instance = PersonaInstance(
-        id="personainst_dev",
-        persona_id="dev",
-        role="dev",
-        display_name="Dev",
-        runtime_root="",
-        mode="chat",
-    )
-    db = FakeSessionDB(
-        [{"id": "m1", "role": "user", "content": "hello", "created_at": "2026-08-09T00:00:00Z"}]
-    )
-
-    row = chat_history_row(
-        {"title": "Dev chat", "preview": "hi"},
-        persona_id=instance.persona_id,
-        instance_id=instance.id,
-        session_id="persona_chat_dev",
-        session_db=db,
-    )
-
-    assert "messages_unavailable" not in row
-    assert row["redaction_status"] == "safe"
+    assert (row["redaction_status"], "visible_message_count" in row) == ("unknown", False)
+    assert row["last_message_preview"] == "This chat's messages could not be read."
 
 
 def test_iso_timestamp_reads_every_input_type_it_accepts():

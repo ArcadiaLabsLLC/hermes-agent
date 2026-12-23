@@ -82,6 +82,7 @@ def test_an_old_chat_on_a_bare_name_goes_on_with_an_idle_copy(start_owner, perso
     """Opened, written in, renamed and deleted on the owner; another account never sees it. With no copy, one is placed."""
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.old_chats import adopt_legacy_chats
+    from agent_runtime.agents import AgentStore
     from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
     from hermes_cli.gateway_client import connect_gateway
@@ -104,7 +105,8 @@ def test_an_old_chat_on_a_bare_name_goes_on_with_an_idle_copy(start_owner, perso
     moved = _rows()[chat]
     # As a removed copy's chat: Eternia opens it in the Default workspace.
     assert (moved["persona_id"], moved["persona_instance_id"], moved["holder_retired"], moved["workspace_id"],
-            moved["openable"], moved["readable"]) == ("neko", bare, True, DEFAULT_WORKSPACE_ID, True, True)
+            moved["openable"], moved["readable"], moved["display_name"]) == (
+                "neko", bare, True, DEFAULT_WORKSPACE_ID, True, True, AgentStore().get("neko").display_name)
 
     async def rpc(verb, **params):
         set_hermes_home_override(home)

@@ -18,12 +18,13 @@ __all__ = ["open_clarify_tickets"]
 logger = logging.getLogger(__name__)
 
 
-def open_clarify_tickets(*, strict: bool = False) -> list[dict[str, Any]]:
-    """Every open question that still waits (:func:`_owner_tickets`). ``strict``: an owner that cannot be read raises, for
+def open_clarify_tickets(*, strict: bool = False, work: Any = None) -> list[dict[str, Any]]:
+    """Every open question that still waits (:func:`_owner_tickets`). ``work``: the owner's own answer, when the caller
+    has it. ``strict``: an owner that cannot be read raises, for
     a reader that must not call a short list complete."""
 
     try:
-        return _owner_tickets()
+        return _owner_tickets(work=work)
     except Exception as exc:
         if strict:
             raise OSError("the session owner's open questions could not be read") from exc
@@ -31,7 +32,7 @@ def open_clarify_tickets(*, strict: bool = False) -> list[dict[str, Any]]:
         return []
 
 
-def _owner_tickets(session_id: str | None = None) -> list[dict[str, Any]]:
+def _owner_tickets(session_id: str | None = None, *, work: Any = None) -> list[dict[str, Any]]:
     """The questions waiting on the session owner (in ``session_id`` alone when named), asked of it only while it says a
     chat waits for a person. The token is the prompt id ``clarify.respond`` takes. And those its last unwatched turns
     ended with (a schedule, Work), whose token is the turn's submission id: the chat's next message answers one."""
@@ -39,7 +40,7 @@ def _owner_tickets(session_id: str | None = None) -> list[dict[str, Any]]:
     from agent_runtime.turn_requests import authority_client
     from agent_runtime.store import owner_work
 
-    work = owner_work()
+    work = work or owner_work()
     if not work.answered:
         # MUTATION: go on and an owner that does not answer reads as no question open.
         raise OSError("the session owner does not say what waits")

@@ -58,7 +58,8 @@ def _persona_for(instance: PersonaInstance, personas_by_id: Mapping[str, AgentPe
 
 
 def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str | None = None,
-                               client_scope: str | None = None, admits: Any = None) -> list[dict[str, Any]]:
+                               client_scope: str | None = None, admits: Any = None,
+                               readable: frozenset[str] | None = None) -> list[dict[str, Any]]:
     """The agent list one screen shows: lean rows (``persona_instance_list_row``), never the full row.
 
     One row per agent, named by its canonical id (``identity_lookup.instances_by_identity``), as the
@@ -68,7 +69,7 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
     Neither: the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated, newest first, never every
     instance. Only the answered instances' rows are built. With *client_scope* (the account a paired
     device acts as), a row's ``loaded_chat_session_id`` is null unless that account may read the chat
-    (``chats.readable_chat_ids``). With *admits* (``workspaces.Readable.admits``), only the agents placed in a
+    (``chats.readable_chat_ids``; *readable*: the caller asked it for these agents' chats already). With *admits* (``workspaces.Readable.admits``), only the agents placed in a
     workspace it admits are listed, before the unscoped cut."""
 
     # MUTATION: list ``(instance.id, instance)`` per stored record here and
@@ -92,8 +93,9 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
 
     personas_by_id = runtime_personas_by_id()
     in_turn = agents_in_turn(instance for _, instance in agents)
-    readable = readable_chat_ids((instance.default_chat_session_id for _, instance in agents),
-                                 client_scope=client_scope)
+    if readable is None:
+        readable = readable_chat_ids((instance.default_chat_session_id for _, instance in agents),
+                                     client_scope=client_scope)
     rows = []
     for agent_id, instance in agents:
         row = persona_instance_list_row(instance, _persona_for(instance, personas_by_id),

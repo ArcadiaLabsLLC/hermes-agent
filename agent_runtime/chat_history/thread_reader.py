@@ -18,12 +18,14 @@ from agent_runtime.vocabulary import iso_timestamp, safe_assignment_text
 from persistence.conversation.messages import TranscriptRead, TranscriptView
 
 __layer__ = "stores"
-__all__ = ["chat_lines", "read_thread", "stored_messages"]
+__all__ = ["chat_lines", "last_line", "read_thread", "stored_messages"]
 
 #: Messages on one page, and hits, at most; the longest search; and characters of one message on a page.
 _PAGE_MAX, _HITS_MAX, _QUERY_MAX_CHARS, _MESSAGE_CHARS = 40, 20, 200, 20_000
 #: Characters of a hit's text on either side of the first word found.
 _SNIPPET_CONTEXT = 80
+#: Rows from a chat's end its last line is looked for in, one after the other; a turn's tool steps can fill the first.
+_ENDS = (4, 40, 400, None)
 
 
 def read_thread(session_id: str, *, limit: Any = None, before: str | None = None, query: str | None = None,
@@ -80,8 +82,32 @@ def chat_lines(db: Any, session_id: str) -> tuple[list[dict[str, Any]], str]:
     return rows, next((word for word in ("redacted", "would_redact") if word in verdicts), "safe")
 
 
-def stored_messages(db: Any, session_id: str) -> list[dict[str, Any]]:
-    """The chat's stored rows across its compressed parts, archived ones included, each as its own chat shows it."""
+def last_line(db: Any, session_id: str, *, tip: str) -> tuple[str, str, bool]:
+    """``(text, verdict, stopped)``: the last words a person or an agent wrote in the chat (empty for none), what the
+    mask did to them (:func:`chat_lines`), and whether the answer they belong to was stopped. Hermes' own account of
+    where a stop landed is nobody's words. Reads the end of *tip*, the chat's part in
+    use, and more only when nobody wrote there."""
+
+    from agent_runtime.chat_turn import stopped_partial_reply
+
+    stopped = False
+    for newest in _ENDS:
+        for raw in reversed(stored_messages(db, session_id, newest=newest, tip=tip)):
+            words = _said(raw)[1]
+            if (raw.get("display_metadata") or {}).get("interrupted"):
+                # MUTATION: keep the words and test_a_stopped_answer_is_a_fact_of_the_row previews the engine's.
+                stopped, words = True, stopped_partial_reply({"final_response": words})
+            if words:
+                return *safe_display_body_text(words, fallback="Message hidden by redaction boundary", limit=None,
+                                               masked=True), stopped
+    return "", "safe", stopped
+
+
+def stored_messages(db: Any, session_id: str, *, newest: int | None = None,
+                    tip: str | None = None) -> list[dict[str, Any]]:
+    """The chat's stored rows across its compressed parts, archived ones included, each as its own chat shows it;
+    ``newest``: only that many from its end, the ones a compression made left out; ``tip``: its part in
+    use, when the caller has it."""
 
     from agent_runtime.chat_media import shown_message
     from agent_runtime.chats import is_canonical_session_persistence
@@ -90,10 +116,11 @@ def stored_messages(db: Any, session_id: str) -> list[dict[str, Any]]:
 
     if is_canonical_session_persistence(db):
         try:
-            tip = session_store(db).lineage.resolve_resume_target(session_id)
+            tip = tip or session_store(db).lineage.resolve_resume_target(session_id)
         except Exception:
             tip = session_id
-        rows = transcript_rows(db, tip, TranscriptRead(view=TranscriptView.DISPLAY, include_lineage=True))
+        rows = transcript_rows(db, tip, TranscriptRead(view=TranscriptView.DISPLAY, include_lineage=True,
+                                                      limit=newest, latest=newest is not None))
     else:
         rows = transcript_rows(db, session_id)
     # The model's summary of what a compression took out is nobody's message; a reply inside its row is.

@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 _SUBSCRIBE_THEN_WRITE = """
-import json
+import json, time
 import agent_runtime.rpc_methods  # the serve process registers every RPC family at start-up
 from agent_runtime.serve import LISTS_CHANGED_METHOD
 from agent_runtime.serve_methods import RpcContext, serve_rpc
@@ -26,14 +26,16 @@ with serve_scope_bound(ServeScope("door")):  # a serve answers every call inside
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.lists.subscribe", "params": {}},
                                      context)
     workspace = WorkspaceStore().create(name="Door")
+    until = time.monotonic() + 10  # the notice is read off the event log
+    while not any(f.get("method") == LISTS_CHANGED_METHOD for f in frames) and time.monotonic() < until:
+        time.sleep(0.02)
 print(json.dumps({"reply": reply.get("result"), "id": workspace.id,
                   "heard": [f["params"] for f in frames if f.get("method") == LISTS_CHANGED_METHOD]}))
 """
 
 
 def test_a_subscriber_hears_a_workspace_created_through_the_door(isolate_agent_runtime_root):
-    """KILLING MUTATION (seen red): ``list_changes`` not registering ``_store_event`` on the serve's store bus
-    -> nothing heard."""
+    """KILLING MUTATION (seen red): the follower not started by the subscribe -> nothing heard."""
 
     run = subprocess.run([sys.executable, "-c", _SUBSCRIBE_THEN_WRITE], capture_output=True, text=True, timeout=90)
     assert run.returncode == 0, run.stderr

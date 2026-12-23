@@ -3,7 +3,7 @@ its writer, and ``workspace_summary`` as its reader — with no board walk and n
 Killing mutations are named per test."""
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -93,7 +93,7 @@ def test_a_whole_workspace_sync_records_the_counts_and_the_snapshot_row_reads_th
     assert len(_events()) == 1, "an unchanged read writes nothing and appends nothing"
     writer.committed_at += 60
     sync()
-    assert read_activity(WS)["last_activity_at"] > stamp and len(_events()) == 1, "a time-only change rides the next build"
+    assert read_activity(WS)["last_activity_at"] > stamp and len(_events()) == 1
     _board(tmp_path, "repo", ROWS[:-1] + (ROWS[-1] + f" · **TAKEN {D} lane-c on box as me in tree**",))
     sync()
     assert read_activity(WS)["tasks_running"] == 4 and len(_events()) == 2
@@ -138,6 +138,15 @@ def test_last_activity_is_the_newer_of_the_task_time_and_the_last_chat_turn(tmp_
     record_view(WS, Synced([board], {"repo": writer}, False), {"repo": board_rows(_board(tmp_path, "repo", ROWS[1:]))})
     assert activity._tasks(WS)["last_activity_at"] == task_time, "the engine keeps the TASK time, not the chat's"
     assert read_activity(WS)["last_activity_at"] == "2026-11-12T09:30:00Z"
+
+
+def test_a_workspaces_last_use_is_told_once_a_minute():
+    """An open Eternia orders its workspaces by last use. Mutations: tell every moved second -> three, red; tell
+    none -> an open list never reorders, red."""
+
+    for second in (0, 40, 65):
+        activity.record_chat_turn([WS], when=datetime(2026, 11, 12, 9, 30, tzinfo=UTC) + timedelta(seconds=second))
+    assert [event.payload for event in newest_events(50) if event.type == "workspace.used"] == [{"workspace_id": WS}] * 2
 
 
 def test_a_turn_end_stamps_the_instances_workspace_and_a_workspaceless_turn_stamps_nothing():

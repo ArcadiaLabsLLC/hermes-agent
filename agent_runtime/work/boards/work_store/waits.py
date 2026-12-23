@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
-from agent_runtime.work.boards.work_store.grammar import WAIT_EVENTS, WAITS_PREFIX, Row, Status, WaitTarget, parse_waits
+from agent_runtime.work.boards.work_store.grammar import WAIT_EVENTS, WAITS_PREFIX, Row, Status, WaitTarget, parse_waits, waits_in
 from agent_runtime.work.boards.work_store.queue_notes import note_label
 from agent_runtime.work.boards.work_store.wake import blockers_of
 
@@ -31,11 +31,7 @@ def waits_of(row: Row, own: str) -> list[WaitTarget] | None:
     """The targets of ``row``'s ``waits:`` field read for brain ``own``; None when it carries none (or an unreadable
     one, which the grammar names)."""
 
-    for segment in row.segments[1:]:
-        if segment.startswith(WAITS_PREFIX):
-            targets, problem = parse_waits(segment[len(WAITS_PREFIX):], own)
-            return None if problem else targets
-    return None
+    return waits_in(row.segments[1:], own)
 
 
 def is_waiting(row: Row) -> bool:

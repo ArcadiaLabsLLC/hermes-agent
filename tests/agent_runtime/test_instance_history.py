@@ -289,6 +289,55 @@ def test_a_search_finds_a_chat_on_a_page_never_loaded(placed_agent):
         assert read_history(query=bad)["error"]["data"]["reason"] == "invalid_history_query"
 
 
+def test_a_chat_used_today_is_on_the_first_page_however_old(placed_agent):
+    """The page is cut by when a chat was last talked in, also in the part a compression rotated it into; a chat only
+    opened and left stays where it was, and so does one whose branch was talked in. A chat used between two pages is
+    never on both."""
+    used, rotated, left, branched, plain = (create(placed_agent, str(i)) for i in range(5))
+    with closing(chat_store()) as db:
+        for made, chat in enumerate((used, rotated, left, branched, plain)):
+            _write_sql(db, "UPDATE sessions SET started_at=? WHERE id=?", (1_700_000_000 + made, chat))
+        for chat, said_at in ((used, 1_800_000_000), (rotated, 1_700_000_010), (left, 1_700_000_020)):
+            db.messages.append(chat, NewMessage(role="user", content="hello", timestamp=said_at))
+        db.sessions.touch_activity(left)
+        db.sessions.end(left, "viewer_left")
+        for chat, part, facts in ((rotated, "part", {}), (branched, "branch", {"_branched_from": branched})):
+            db.sessions.end(chat, "compression")
+            db.sessions.create(NewSession(session_id=part, source="gui", parent_session_id=chat, model_config=facts))
+            db.messages.append(part, NewMessage(role="user", content="go on", timestamp=1_790_000_000))
+    listed = [used, rotated, left, plain, branched]
+    rows = read_history()["result"]["conversations"]
+    assert [row["session_id"] for row in rows] == listed
+    assert [row["updated_at"] for row in rows] == sorted((row["updated_at"] for row in rows), reverse=True)
+    assert [row["session_id"] for row in read_history(limit=1)["result"]["conversations"]] == [used]
+
+    first = read_history(limit=2)["result"]
+    with closing(chat_store()) as db:
+        db.messages.append("part", NewMessage(role="user", content="again", timestamp=1_800_000_001))
+    rest = read_history(before=first["next_cursor"])["result"]["conversations"]
+    assert [row["session_id"] for row in first["conversations"] + rest] == listed
+
+
+def test_a_stopped_answer_is_a_fact_of_the_row(placed_agent):
+    """Hermes' own account of where a stop landed is nobody's words; what the agent had written is, and so is what a
+    person wrote after it. A long run of tool steps does not hide the last words."""
+    stopped, partly, after, long, empty = (create(placed_agent, str(i)) for i in range(5))
+    mark, tool = {"finish_reason": "interrupted", "display_metadata": {"interrupted": True}}, NewMessage(
+        role="tool", content="{}", tool_call_id="t")
+    steps = [NewMessage(role="user", content="look"), NewMessage(role="assistant", content=""), tool]
+    account = "Operation interrupted: waiting for model response (2.2s elapsed)."
+    with closing(chat_store()) as db:
+        for chat, last in ((stopped, [NewMessage(role="assistant", content=account, **mark)]),
+                           (partly, [NewMessage(role="assistant", content="I found", **mark)]),
+                           (after, [NewMessage(role="assistant", content=account, **mark),
+                                    NewMessage(role="user", content="go on")]), (long, [tool] * 250)):
+            db.messages.append_batch(chat, [*steps, *last])
+    rows = {row["session_id"]: (row["last_message_preview"], row.get("last_stopped"), row["visible_message_count"] > 0)
+            for row in read_history()["result"]["conversations"]}
+    assert rows == {stopped: ("look", True, True), partly: ("I found", True, True), after: ("go on", None, True),
+                    long: ("look", None, True), empty: ("No messages yet.", None, False)}
+
+
 def test_a_chat_that_moves_while_the_list_is_read_stays_on_it(placed_agent, monkeypatch):
     """The move takes every old chat to its agent's own store. A list read meanwhile, page by page, archived or by a
     word, shows each chat once: one whose page is still to come, one on the page being read, one already shown."""
@@ -393,6 +442,46 @@ def test_an_old_chat_that_runs_or_waits_is_on_the_first_page(placed_agent, monke
         assert runs not in {row["session_id"] for row in read_history(limit=1, **asked)["result"]["conversations"]}
     assert not {runs, waits} & {row["session_id"] for row in read_history(
         limit=1, persona_instance_id="personainst_other")["result"]["conversations"]}
+
+
+def test_a_silent_owners_agents_and_chats_are_not_said_to_be_idle(placed_agent, monkeypatch):
+    """An owner that starts or is stuck: the lists do not wait for it and say "not known"; once it answers, every light
+    and each running chat is told, once."""
+    from agent_runtime.agents import add_instance_change_listener
+    from agent_runtime.chats import add_chat_activity_listener
+    from agent_runtime.running_work.running import owner_running
+    from agent_runtime.serve.socket.owner_activity import OwnerActivity
+    from agent_runtime.store import OwnerChat, OwnerWork, session_owner
+    from tests.agent_runtime.placed_agent import WORKSPACE, rpc
+
+    chat, agent = create(placed_agent, "1"), placed_agent["persona_instance_id"]
+    said, waited, lit, told = [OwnerWork(answered=False)], [], [], []
+
+    def work(root=None, *, within=2.0):
+        waited.append(within)
+        return said[0]
+
+    monkeypatch.setattr(session_owner, "owner_work", work)
+    monkeypatch.setattr(owner_running, "owner_work", work)
+    add_instance_change_listener(lit.append)
+    add_chat_activity_listener(lambda sid, change, _agent: told.append((sid, str(change))))
+
+    def shown():
+        waited.clear()
+        row, = rpc("runtime.persona.instance.list", {"workspace_id": WORKSPACE})["result"]["persona_instances"]
+        chats = {row["runtime_state"] for row in read_history()["result"]["conversations"]}
+        return row["working"], row["status"], chats, max(waited) < 1
+
+    follower = OwnerActivity()
+    assert shown() == (None, "unknown", {"unknown"}, True)
+    follower.settle()
+    assert lit == told == []
+    said[0] = OwnerWork((OwnerChat("base", Path("/nowhere"), chat),))
+    follower.settle()
+    assert (lit, told) == ([agent], [(chat, "turn_started")])
+    follower.settle()
+    assert (lit, told) == ([agent], [(chat, "turn_started")])
+    assert shown()[1:3] == ("idle", {"busy"})  # the made-up store names no agent
 
 
 @pytest.mark.parametrize("broken", [{"client_scope": "abc"}, {"client_scope": 7}, {"persona_instance_id": ["x"]},

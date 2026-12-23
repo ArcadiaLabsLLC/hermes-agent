@@ -47,7 +47,7 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
 
     def read() -> dict | None:
         from agent_runtime.agent_views import read_persona_instance_list
-        from agent_runtime.agent_actions import enrich_agent_read
+        from agent_runtime.agent_actions import action_inventory, project_agent_read
         from agent_runtime.workspace_admin import realm_exists
 
         # MUTATION: skip this check and test_an_unknown_realm_scope_is_not_found reddens (an empty list).
@@ -58,10 +58,11 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
             fence(rid, check.realm(realm_id), "realm_id", realm_id)
         elif workspace_id is not None:
             fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
+        index = action_inventory(getattr(context, "authority", None), asker)
         rows = read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id, client_scope=asker,
-                                          admits=None if check.reader.unbounded else check.readable().admits)
-        return enrich_agent_read({"persona_instances": rows}, authority=getattr(context, "authority", None),
-                                 client_scope=asker, workspace_id=workspace_id, realm_id=realm_id)
+                                          admits=None if check.reader.unbounded else check.readable().admits,
+                                          readable=index.readable if index else None)
+        return project_agent_read({"persona_instances": rows}, index, asker, workspace_id, realm_id)
 
     if realm_id is None:
         return list_read(rid, {}, context, method_name, read)  # type: ignore[arg-type]
@@ -94,20 +95,22 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
                                                                       workspace_id):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "runtime.persona.instance.list instead.", {"reason": "no_push_channel"})
-    list_changes.follow_chat_moves()
+    list_changes.follow_list_moves()
 
     def read() -> dict:
         from agent_runtime.agent_views import read_persona_instance_list
-        from agent_runtime.agent_actions import enrich_agent_read
+        from agent_runtime.agent_actions import action_inventory, project_agent_read
 
         frame = refusal(rid, access_check(params, context).workspace(workspace_id), "workspace_id", workspace_id)
         if frame is not None:
             # MUTATION: keep the watch here and test_read_accounts' stranger hears another account's agents move.
             PERSONA_INSTANCE_SUBSCRIPTIONS.unwatch(context.connection_key, workspace_id)
             raise Refused(frame)
-        rows = read_persona_instance_list(workspace_id=workspace_id, client_scope=asker)
-        return enrich_agent_read({"subscribed": True, "workspace_id": workspace_id, "persona_instances": rows},
-                                 authority=context.authority, client_scope=asker, workspace_id=workspace_id)
+        index = action_inventory(context.authority, asker)
+        rows = read_persona_instance_list(workspace_id=workspace_id, client_scope=asker,
+                                          readable=index.readable if index else None)
+        return project_agent_read({"subscribed": True, "workspace_id": workspace_id, "persona_instances": rows},
+                                  index, asker, workspace_id)
 
     return list_read(rid, {}, context, method_name, read)
 

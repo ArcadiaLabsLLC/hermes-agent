@@ -56,15 +56,22 @@ def test_a_child_s_returned_bare_key_is_masked_in_the_chat_history():
 @pytest.mark.parametrize("mode", ["strict", "observe"])  # an install is set up in observe
 def test_a_bare_key_in_a_chat_title_and_preview_is_masked(mode, monkeypatch):
     monkeypatch.setenv("HERMES_REDACTION_MODE", mode)
-    # The roster row's title (cut at 120) and preview (cut at 180) are cut AFTER the key is
+    # The row's title (cut at 120) and preview (cut at 180) are cut AFTER the key is
     # hidden: a key straddling the cut would otherwise leave a head too short for any rule.
     from agent_runtime.chat_history.history_rows import chat_history_row
+    from persistence.conversation.messages import NewMessage
+    from persistence.conversation.sessions import NewSession
+    from tests._downstream.state_db_scope import open_test_store
 
-    straddle = "x" * 170 + " " + FAKE_HF
-    row = chat_history_row({"title": f"rotate {FAKE_GITLAB}", "preview": straddle},
-                       persona_id="dev", instance_id="dev-1", session_id="bare_key_row")
-    assert "«redacted:glpat-…»" in row["title"]
-    assert "hf_QaF" not in json.dumps(row, default=str)
-    named = chat_history_row({"title": "API_KEY=super-secret", "preview": "password: super-secret"},
-                             persona_id="dev", instance_id="dev-1", session_id="named_secret_row")
-    assert "super-secret" not in json.dumps(named, default=str)
+    def row(title, said):
+        with closing(open_test_store()) as db:
+            session_id = f"titled_{len(title)}"
+            db.sessions.create(NewSession(session_id=session_id, source="gui"))
+            db.messages.append(session_id, NewMessage(role="user", content=said))
+            return chat_history_row({"title": title}, persona_id="dev", instance_id="dev-1", session_id=session_id,
+                                    session_db=db)
+
+    held = row(f"rotate {FAKE_GITLAB}", "x" * 170 + " " + FAKE_HF)
+    assert "«redacted:glpat-…»" in held["title"] and held["last_message_preview"].startswith("xxx")
+    assert "hf_QaF" not in json.dumps(held, default=str)
+    assert "super-secret" not in json.dumps(row("API_KEY=super-secret", "password: super-secret"), default=str)
