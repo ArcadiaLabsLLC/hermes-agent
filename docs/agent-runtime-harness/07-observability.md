@@ -171,7 +171,3 @@ A timing nobody reads is a file.
 4. **Timings and ids only**: no name a person gave, no tool list, no message text. The one exception is a
    background process's redacted command.
 5. **A scanner that matches nothing exits nonzero.**
-
-## Open rows
-
-- The two consumers above no longer match what Eternia writes. No queue row.

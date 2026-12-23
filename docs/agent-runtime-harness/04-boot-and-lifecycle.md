@@ -289,6 +289,14 @@ without it; a turn nobody watches waits up to 30 s. A Stop ends the wait. A full
 What Eternia changes in the gateway goes on in one place, once `gateway.run` is whole (`owner_whole.put_on_the_owner`):
 put a new change there, never at a plugin's load.
 
+Tried to start it sooner, measured and dropped (the branches stay on `origin` with the code):
+
+- Taking chats before the turn machinery is warm (`lane/w1260-warmafter`): with seven agents the attach came about 2.6 s
+  sooner, but the first chat took about 2 s longer to make and its first answer came about 1.4 s later. Begun where
+  upstream begins the warm-up, the gain was lost in the noise.
+- Reading each plugin manifest once for all profiles (`lane/w1260-manifests`): no sooner start, at most about 0.4 s of
+  processor time saved.
+
 **How it ends.** By itself, after `gateway.unmanaged_idle_exit_seconds` (600 by default) with no client, ticket or work.
 `{"op":"stop_session_owner"}` ends it before this install's files are replaced: a working one is left alone and counted
 unless `force`, and no new one can start until this serve ends or five minutes pass.
