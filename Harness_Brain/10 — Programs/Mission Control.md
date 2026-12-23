@@ -12,7 +12,7 @@ tags: [program/mission-control, program]
 
 `provider_connections_cursor::` 2026-12-16 — RPC revision 10 supplies connection facts,
 Check again and single-credential removal. See
-[Provider Connections](../../docs/agent-runtime-harness/runtime-provider-methods.md#provider-connections-rpc-revision-10).
+[Provider Connections](../../docs/agent-runtime-harness/runtime-provider-methods.md#provider-connections).
 
 `message_skills_cursor::` 2026-10-31 — Composer skill selection travels in the
 existing message envelope and preload builder, preserving per-message identity
