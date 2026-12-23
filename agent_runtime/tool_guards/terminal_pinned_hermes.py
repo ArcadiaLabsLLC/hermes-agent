@@ -18,10 +18,10 @@ Two facts made a terminal's ``hermes`` another install's:
 Eternia's built-in edition has neither: no file of it is called ``hermes``. It writes one that starts this very
 install (:func:`_built_in_launcher_dir`), or a terminal would run the person's own.
 
-The seam is two calls: :func:`pinned_launcher_dir` widens the pinned dir from "a payload's" to
-"a payload's, else this checkout's own, else the built-in edition's", and :func:`front_move_line` is a shell line the login
-prelude runs after the profile, putting the pinned dir first again. Pinned by
-``tests/agent_runtime/chat_tools/test_terminal_pinned_hermes.py``.
+The seam is two calls: :func:`pinned_launcher_dir` widens the pinned dir from "a payload's" to "a payload's, else this
+checkout's own, else the built-in edition's", and :func:`front_move_line` is a shell line the login prelude runs after the
+profile, putting the pinned dir first again. Pinned by ``tests/agent_runtime/chat_tools/test_terminal_pinned_hermes.py``
+and ``tests/hermes_cli/test_the_built_in_edition_starts_itself.py``.
 """
 
 from __future__ import annotations

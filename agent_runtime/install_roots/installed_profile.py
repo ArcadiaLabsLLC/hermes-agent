@@ -19,7 +19,8 @@ from pathlib import Path
 
 __layer__ = "models"  # a pure read of a shipped file: host and model gates ask it
 __all__ = ["DESKTOP_PROFILE", "PHONE_PLATFORMS", "PHONE_PROFILE", "edition_bundled", "install_is_bundled",
-           "installed_profile_name", "installed_switched_off", "own_hermes_argv", "switched_off_modules", "toolsets_withheld"]
+           "installed_profile_name", "installed_switched_off", "own_hermes_argv", "switched_off_modules",
+           "toolsets_withheld"]
 
 #: ``sys.platform`` of CPython's mobile builds: the embedded entry runs the phone profile there.
 PHONE_PLATFORMS = frozenset({"android", "ios"})

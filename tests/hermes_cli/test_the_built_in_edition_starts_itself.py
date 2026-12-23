@@ -55,7 +55,8 @@ def computer(tmp_path, monkeypatch, request):
 
 def test_a_message_to_another_computer(computer, tmp_path, monkeypatch):
     started = {}
-    monkeypatch.setattr(dm_delivery, "_spawn_delivery", lambda command, label, **more: started.update(command=command) or "{}")
+    monkeypatch.setattr(dm_delivery, "_spawn_delivery",
+                        lambda command, label, **more: started.update(command=command) or "{}")
     sender = dm_delivery.Sender(home=str(tmp_path), root=tmp_path, me="default", roster_homes={"default": tmp_path},
                                 peers=["mini"], teammates=[], task_id=None, agent=None)
     dm_delivery._dispatch("mini/ops", "hello", sender, wake="notify")
@@ -76,8 +77,8 @@ def test_an_agents_terminal(computer, monkeypatch):
     command = local._append_dropped_path_entries("hermes harness 'a b'", path)
     # The person's login profile puts the other one first.
     profile = f'PATH={os.path.dirname(computer.other)}:"$PATH"; export PATH\n' if computer.path == "another on PATH" else ""
-    ran = subprocess.run([computer.bash, "-c", profile + command], env={"PATH": path}, capture_output=True, text=True,
-                         timeout=30, check=False)
+    ran = subprocess.run([computer.bash, "-c", profile + command], env={"PATH": path}, timeout=30, check=False,
+                         capture_output=True, text=True)
     assert ran.returncode == 0, ran.stderr
     assert computer.said() == ["-m", "hermes_cli.main", "harness", "a", "b"]
 
