@@ -20,6 +20,6 @@ its red recorded. The fork's bar is the fork-extraction runbook
 | a fork edit inside an upstream file, or a reach into upstream internals that wants a door | `runtime-queue.md` | Seams (additive only; a widening is a held PR row in `docs/agent-runtime-harness/planned/upstream-footprint-ledger.md`) |
 | upstream code the fork does not touch | `runtime-queue.md` | Upstream-owned (a marker, a caller-side memo or an upstream issue, never an edit) |
 | the repository as a fork: sync, CI, the suite and its gates, docs, this vault | `fork-hygiene-queue.md` | the lane's dated "Filed on arrival" heading |
-| a symbol nothing calls, a test-only production function | `dead-code-burn-down-queue.md` | the current instalment |
+| a symbol nothing calls, a test-only production function | `fork-hygiene-queue.md` | Rows |
 
 Eternia's half of a Mission Control finding goes to `EterniaLauncher/Launcher_Brain/20 — Active Initiatives/mission-control-queue.md`.
