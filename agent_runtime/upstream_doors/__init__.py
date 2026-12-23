@@ -147,6 +147,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mcp_resolve_server_key": "agent_runtime.upstream_doors.mcp_client",
     "mcp_sdk_available_flag": "agent_runtime.upstream_doors.mcp_client",
     "mcp_server_map": "agent_runtime.upstream_doors.mcp_client",
+    "mcp_tell_starts": "agent_runtime.upstream_doors.mcp_client",
     "mcp_wait_for_session": "agent_runtime.upstream_doors.mcp_client",
     "minimax_oauth_login": "agent_runtime.upstream_doors.sign_in",
     "normalize_provider": "agent_runtime.upstream_doors.credentials",

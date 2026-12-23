@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -116,15 +117,18 @@ def serve_rows_in(
     ]
 
 
-def another_serve_is_live(store_root: Path | str, *, on_fault: bool = False) -> bool:
+def another_serve_is_live(store_root: Path | str) -> bool:
     """Whether a serve other than this process holds the store (fork-same-jobs ``live-serve-check``).
 
     A row read ``live`` or ``unknown`` counts: an unclassifiable row is the safe answer for a caller about to
-    rename or bind to the store. *on_fault* is the answer when the registry cannot be read at all, so each
-    caller names the way it fails.
+    rename or bind to the store. A registry that cannot be read counts too (the listing answers it with no rows):
+    what would run beside a serve waits instead.
     """
 
     try:
+        # MUTATION: drop this and test_a_re_key_waits_while_the_registry_cannot_be_read runs beside an unseen serve.
+        with suppress(FileNotFoundError):  # no serve ever registered here
+            os.listdir(serve_instances_dir(store_root))
         return bool(serve_rows_in(store_root, (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN), skip_pid=os.getpid()))
     except Exception:
-        return on_fault
+        return True

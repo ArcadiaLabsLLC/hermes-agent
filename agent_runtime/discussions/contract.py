@@ -41,7 +41,8 @@ METHODS: Mapping[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = MappingPro
         "run.list": ("read", (), ("workspace_id", "limit", "after")),
         "run.active": ("read", ("workspace_id",), ()),
         # Watch the workspace's discussions: ``runtime.discussion.changed`` per change (serve_workspace_subscriptions).
-        "subscribe": ("read", ("workspace_id",), ()),
+        # With no workspace: the runs of every workspace the account reads, and no table or preset change.
+        "subscribe": ("read", (), ("workspace_id",)),
         "run.get": ("read", ("workspace_id", "run_id"), ("since_seq", "limit", "idempotency_key")),
         "run.member_models": ("console", ("workspace_id", "run_id", "member_id"), ()),
         "run.member_model": ("console", ("workspace_id", "run_id", "member_id", "expect_revision", "idempotency_key"),

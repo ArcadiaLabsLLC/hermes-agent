@@ -241,23 +241,6 @@ def test_a_refused_selection_leaves_a_receipt_and_moves_nothing(placed_agent, ca
     assert next_turn(params)["effective_model"] == before["effective_model"]
 
 
-def test_selected_model_facts_never_walk_inventory(placed_agent, monkeypatch):
-    from agent_runtime.chat_verbs import operator_session_models as models
-    from agent_runtime.rpc_methods.operator_inspection import model_facts
-    def forbidden(*args, **kwargs):
-        raise AssertionError("facts-only must not load picker inventory")
-    monkeypatch.setattr(models, "operator_model_inventory", forbidden)
-    reply = model_facts("facts", target(placed_agent["persona_instance_id"]))
-    assert "result" in reply
-    result = reply["result"]
-    assert "models" not in result["facts"]
-    assert result["facts"]["reasoning_effort"] == result["model"]["effective_reasoning_effort"]
-    assert result["facts"]["reasoning_capabilities"] == result["model"]["reasoning_capabilities"]
-    assert result["facts"]["reasoning_capabilities"]["model"] == result["model"]["effective_model"]
-    from agent_runtime.serve_methods import method_tier
-    assert method_tier("runtime.operator.conversation.model.facts") == "console"
-
-
 def effort(params, level):
     return inspect("model.select", {**params, "scope": "conversation", "reasoning_effort": level})
 

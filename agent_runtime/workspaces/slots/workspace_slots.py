@@ -71,7 +71,7 @@ class SlotRefused(Refusal, ValueError):
     """A slot request this store will not apply; ``reason`` is the wire word."""
 
     wire_codes = {
-        **dict.fromkeys(("recipe_in_repository", "unknown_step", "clone_url_carries_credential", "step_not_runnable",
+        **dict.fromkeys(("unknown_step", "clone_url_carries_credential", "step_not_runnable",
                          "slot_has_repository", "unknown_category", "guidance_too_long",
                          "category_not_source_controlled"), ERR_INVALID_PARAMS),
         **dict.fromkeys(("recipe_blank", "no_script", "slot_not_declared"), ERR_NOT_FOUND),

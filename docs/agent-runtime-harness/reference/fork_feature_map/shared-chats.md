@@ -9,7 +9,6 @@ Commits a chat's turns into its workspace's git slot so the workspace can recall
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 5 / 1,126; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.workspace.chat.fold`: no Eternia caller
 - `runtime.workspace.chat.share`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.sharing
 - `runtime.workspace.conversations`: hermes-connection.agents
 
@@ -20,7 +19,7 @@ Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 2
 - Waits on: agents, app-functions, chat-history, chat-media, chats, install-roots, observability, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: harness-cli, realm-sync, rpc-methods, serve-process, workspace-admin.
 - Uses (links): workspaces (18), vocabulary (9), work (7), chat-media (6), chats (5), observability (5), store (5), upstream-doors (5), agents (3), chat-history (2), app-functions (1), install-roots (1).
-- Used by (links): rpc-methods (3), serve-process (2), workspace-admin (2), harness-cli (1), realm-sync (1).
+- Used by (links): serve-process (2), workspace-admin (2), harness-cli (1), realm-sync (1), rpc-methods (1).
 
 ### Upward edges it owns
 
@@ -32,7 +31,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/shared_chats/__init__.py` |  |  | 42 | good | move whole | The workspace-shared part's package: a docstring naming its modules, no behaviour. | harness-cli, plugin-doors, realm-sync, rpc-methods, serve-process, upstream, workspace-admin | agent/ (1), tools/ (1) |
+| `agent_runtime/shared_chats/__init__.py` |  |  | 42 | good | move whole | The workspace-shared part's package: a docstring naming its modules, no behaviour. | harness-cli, plugin-doors, realm-sync, serve-process, upstream, workspace-admin | agent/ (1), tools/ (1) |
 | `agent_runtime/shared_chats/workspace_chat_export.py` | a chat shared into a workspace travels as append-only turn logs in the workspace's chats folder. |  | 419 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | rpc-methods |  |
 | `agent_runtime/shared_chats/workspace_chat_fold.py` | one shared chat store per workspace per namespace, folded turn by turn from every writer's log. |  | 343 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | serve-process |  |
 | `agent_runtime/shared_chats/workspace_chat_recall.py` | recall across the agent's own store and its workspace's shared chat store. |  | 259 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

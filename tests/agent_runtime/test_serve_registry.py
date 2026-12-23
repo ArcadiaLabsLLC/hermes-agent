@@ -27,7 +27,7 @@ from agent_runtime.serve.registry.serve_liveness import (
     CLASSIFICATION_UNKNOWN,
     ProcessProbe,
 )
-from agent_runtime.serve import another_serve_is_live, list_serve_instances, serve_instances_dir
+from agent_runtime.serve import list_serve_instances, serve_instances_dir
 
 SERVE_CMDLINE = "python -m hermes_cli.main harness serve --ndjson"
 
@@ -679,14 +679,3 @@ def test_unregistering_something_already_gone_is_false_without_retrying(tmp_path
         tmp_path, pid=12345, sleep=slept.append
     ) is False
     assert slept == []
-
-
-@pytest.mark.parametrize("on_fault", [False, True])
-def test_an_unreadable_registry_answers_the_callers_chosen_way(tmp_path, monkeypatch, on_fault):
-    """The read-fault answer is the caller's, not a silent default (live-serve-check)."""
-
-    def unreadable(*_args, **_kwargs):
-        raise PermissionError("registry unreadable")
-
-    monkeypatch.setattr("agent_runtime.serve.registry.serve_listing.list_serve_instances", unreadable)
-    assert another_serve_is_live(tmp_path, on_fault=on_fault) is on_fault

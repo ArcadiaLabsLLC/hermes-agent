@@ -151,7 +151,7 @@ def _tell_used(workspace_id: str, before: str | None) -> None:
     its workspace list by it, and a busy workspace tells it at most once a minute."""
 
     # MUTATION: tell every moved second and test_a_workspaces_last_use_is_told_once_a_minute reddens.
-    if (read_activity(workspace_id)["last_activity_at"] or "")!= (before or ""):
+    if (read_activity(workspace_id)["last_activity_at"] or "")[:16] != (before or "")[:16]:
         emit_store_event(EventLog(), "workspace.used", {"workspace_id": workspace_id}, domain="store")
 
 

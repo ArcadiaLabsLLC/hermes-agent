@@ -303,7 +303,7 @@ def _runtime_gateway_reverse_offer(rid: Any, params: dict, context: RpcContext |
                               token=params.get("token"))
     if offer is None:
         raise _refuse("offer", "an offer names computer_id, level, phone_install_id and its token")
-    lanes.emit_event({"event": "reverse_offer_held", "device_id": device_id})
+    lanes.phone_moved("reverse_offer_held", device_id)
     return ok(rid, {"held": True})
 
 
@@ -368,7 +368,8 @@ def _runtime_gateway_reverse_withdraw(rid: Any, params: dict, context: RpcContex
     dropped = lanes.offers.drop_naming(device_id, named)
     forgot = lanes.forget_accept(device_id, naming=named)
     if dropped or forgot:
-        lanes.emit_event({"event": "reverse_accept_withdrawn", "device_id": device_id})
+        # MUTATION: only log it and test_the_computer_hears_a_phones_offer_and_its_switch_off hears one notice.
+        lanes.phone_moved("reverse_accept_withdrawn", device_id)
     return ok(rid, {"withdrawn": forgot, "declined": dropped})
 
 

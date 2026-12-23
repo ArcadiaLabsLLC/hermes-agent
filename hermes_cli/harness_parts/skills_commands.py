@@ -123,7 +123,10 @@ def _cmd_skills_inventory(args) -> int:
         count = skill["file_count"]
         files = f"{count} file" + ("" if count == 1 else "s")
         shadow = f"  shadowed by {', '.join(skill['shadowed_by'])}" if skill["shadowed_by"] else ""
-        print(f"  {skill['slug']:<28} {files}{shadow}")
+        category = f"  in {skill['category']}" if skill["category"] else ""
+        print(f"  {skill['slug']:<28} {files}{category}{shadow}")
+        if skill["duplicates"]:
+            print(f"      used more than once, so no turn loads it: {', '.join(skill['duplicates'])}")
         if skill["description"]:
             print(f"      {skill['description']}")
     print("Personas:")

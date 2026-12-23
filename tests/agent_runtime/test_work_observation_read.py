@@ -134,7 +134,7 @@ def test_an_unread_board_is_listed_unreadable_and_stale_not_silently_empty(monke
     ws = _workspace()
     caps = service.work_request("capabilities", {}, minted("runtime.work.capabilities", caller=STDIO_OWNER))
     scope = _scope(caps, ws)
-    service.work_request("create_brain", {**scope, "request_id": "setup"}, minted("runtime.work.create_brain", caller=STDIO_OWNER))
+    default_brain.ensure_default_brain(ws, issued_at="2026-12-23T10:00:00+00:00")
     _tripwires(monkeypatch)  # no full read has cut hermes's worktree yet
 
     listing = service.work_request("list", {**scope, "observe": True}, minted("runtime.work.list", caller=STDIO_OWNER))
@@ -142,6 +142,20 @@ def test_an_unread_board_is_listed_unreadable_and_stale_not_silently_empty(monke
     (board,) = listing["boards"]
     assert board["readable"] is False and board["queues"] == []
     assert listing["stale"] is True
+
+
+def test_a_new_board_reads_empty_at_once(monkeypatch):
+    ws = _workspace()
+    caps = service.work_request("capabilities", {}, minted("runtime.work.capabilities", caller=STDIO_OWNER))
+    scope = _scope(caps, ws)
+    service.work_request("create_brain", {**scope, "request_id": "setup"}, minted("runtime.work.create_brain", caller=STDIO_OWNER))
+    _tripwires(monkeypatch)
+
+    listing = service.work_request("list", {**scope, "observe": True}, minted("runtime.work.list", caller=STDIO_OWNER))
+
+    (board,) = listing["boards"]
+    assert (board["readable"], listing["stale"]) == (True, False)
+    assert not [row for queue in board["queues"] for row in queue.get("rows") or ()]
 
 
 def test_ordinary_discovery_is_passive():

@@ -59,7 +59,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_mcp_servers": "agent_runtime.mcp.declarations",
     "release_mcp_admission": "agent_runtime.mcp.admission.release",
     "render_mcp_admission_line": "agent_runtime.mcp.admission.outcomes",
-    "render_stale_manual_clause": "agent_runtime.mcp.admission.outcomes",
     "resolve_mcp_admission": "agent_runtime.mcp.admission.resolve",
     "START_SEARCHES": "agent_runtime.mcp.admission.start_search",
     "scope_toolsets_to_admission": "agent_runtime.mcp.admission.resolve",

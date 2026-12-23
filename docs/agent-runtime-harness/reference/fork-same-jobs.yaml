@@ -63,8 +63,8 @@ groups:
     job: Ask whether another serve is live on this store (the registry filtered by its live classification).
     keeps: agent_runtime/serve/registry/serve_listing.py (another_serve_is_live and serve_rows_in beside list_serve_instances; the realm re-key's serve probe is bound to it at the serve boot and the argv adopt)
     rec: >-
-      Done (lane w1127m-hmdoors-serve): another_serve_is_live takes on_fault, the answer when the registry cannot be
-      read, and serve_rows_in is its row form; live_serve_home, _live_serve_on_this_store and resolve_socket_target call
+      Done (lane w1127m-hmdoors-serve): another_serve_is_live answers yes when the registry cannot be read
+      (w1258-hmrealm), and serve_rows_in is its row form; live_serve_home, _live_serve_on_this_store and resolve_socket_target call
       them. namespace_cmd.py's busy_rows went when install-roots took which rows hold a namespace (6e1091ce82); the file
       is the fork's own, not upstream's.
   - id: process-identity
@@ -464,14 +464,6 @@ groups:
       - "agent_runtime/peer_calls/grants.py: the hand-copied presented-proof compare"
       - "agent_runtime/peer_calls/pair_call/calls.py: the hand-copied presented-proof compare"
     rec: Every prefix and contract stays; the derivation and the non-ASCII-safe compare live once so the next fix lands once.
-  - id: refusing-param-readers
-    side: fork
-    sort: twice
-    job: Read one RPC param as text, a flag or a string list, and refuse a wrong type.
-    keeps: agent_runtime/serve_methods/serve_rpc/param_readers.py (read_text, read_flag, read_strings)
-    goes:
-      - "agent_runtime/rpc_methods/course.py: _text"
-    rec: Fold into param_readers, each method keeping its refusal envelope; check Eternia reads no refusal wording.
   - id: agent-working-verdict
     side: fork
     sort: twice
@@ -510,16 +502,10 @@ groups:
     sort: twice
     job: List the skill packages under a root and read a SKILL.md's frontmatter.
     keeps: agent_runtime/skills/scan.py (iter_skill_packages), agent_runtime/skills/frontmatter.py (cached_skill_frontmatter)
-    goes:
-      - "agent_runtime/skills/inventory.py: build_shared_catalog's walk, _persona_local_skill_slugs"
-      - "agent_runtime/skills/external_links.py: shared_skill_names"
+    goes: []
     rec: >-
-      One walker and one cache; today a categorized shared skill is missed by the top-level walks. The parses are
-      done (lane w1220s-hmleftovers): inventory._skill_metadata, view_result and freshness.skill_version read
-      cached_skill_frontmatter. The walks wait on a slug decision: iter_skill_packages answers cat/name, which the
-      inventory row, the shadow match against a profile's skills and the external-harness link name (a flat
-      folder) each read differently, and the inventory change shows in Eternia's skills list (row
-      RT-PKG-SKILL-FOLDERS-ARE-WALKED-BY-ONE-WALKER).
+      Done (lane w1258-hmskills) - every skill list walks with iter_skill_packages and reads cached_skill_frontmatter; a
+      list a person reads names a skill by its bare name with its category beside it (resolution.named_skill_packages).
   - id: child-returned-event
     side: fork
     sort: legacy

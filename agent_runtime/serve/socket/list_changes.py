@@ -39,7 +39,9 @@ chats          ``persona_instance_id``, ``session_id``,        a new chat of the
                                                                ``runtime.operator.conversation.list``
 calls          (none)                                          a paired computer's call opened, was
                                                                forgotten, or a dialer's state or last
-                                                               failure moved; ``runtime.gateway.call.calls``
+                                                               failure moved, or a phone offered or took back
+                                                               its agents; ``runtime.gateway.call.calls``,
+                                                               ``runtime.gateway.reverse.lanes``
                                                                (this computer's operator only)
 build          (none)                                          the checkout's ``HEAD`` or the ref it
                                                                names moved (an update, an edition

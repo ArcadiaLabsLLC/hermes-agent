@@ -69,7 +69,7 @@ class RealmImpact:
             for actor in scan.actors:
                 if actor.persona_id:
                     required[realm_id].add(actor.persona_id)
-                    if actor.backing_profile:
+                    if actor.backing_profile and actor.persona_id not in inventory.roster:  # else the agent says it
                         self.owners[actor.backing_profile].add(actor.persona_id)
                 if actor.persona_instance_id:
                     self.seat_realms[actor.persona_instance_id].add(realm_id)

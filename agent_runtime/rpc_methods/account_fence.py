@@ -68,8 +68,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "peer.roster.list": (_P, "PEER_METHOD_ALLOWLIST: the roster this install shares with that proven peer"),
     "runtime.admission.status": (_I, "this machine's model-load pools and reservations"),
     "runtime.build.status": (_I, "this install's build"),
-    "runtime.character.assignment.get": (_W, "fenced for kind instance (the agent's workspace); a persona's "
-                                             "assignment is its install-wide template's"),
     "runtime.character.portrait": (_W, "fenced: an agent's portrait, by the agent's workspace"),
     "runtime.characters.cells": (_I, "the install's character library"),
     "runtime.characters.list": (_I, "the install's character library"),
@@ -92,7 +90,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.gateway.call.calls": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.gateway.devices.list": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.gateway.id": (_L, "LOCAL_CONSOLE_METHODS"),
-    "runtime.gateway.listen.get": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.gateway.listen.subscribe": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.gateway.peers.list": (_L, "LOCAL_CONSOLE_METHODS"),
     "runtime.gateway.peers.subscribe": (_L, "LOCAL_CONSOLE_METHODS"),
@@ -110,7 +107,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.messaging.status.unsubscribe": (_I, "this install's messaging gateways"),
     "runtime.office.get": (_W, "fenced: the workspace's office"),
     "runtime.office.subscribe": (_W, "fenced: the workspace's office, at subscribe"),
-    "runtime.office.unsubscribe": (_I, "drops this connection's own watch; answers no fact"),
     "runtime.persona.chat.get": (_C, "chat_history.read_persona_chat(client_scope): the chat's owner rule"),
     "runtime.persona.get": (_W, "the install's template; its placements fenced to the readable workspaces"),
     "runtime.persona.instance.detail": (_W, "fenced: the agent's workspace (a persona id answers its template)"),
@@ -134,7 +130,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.realm.list": (_W, "fenced: the readable realms"),
     "runtime.realm.skills.list": (_W, "fenced: the realm, by the rule's realm answer"),
     "runtime.skills.catalog": (_C, "ArtifactReader.admits: a catalog hash an account's own chat carried"),
-    "runtime.skills.installed.get": (_I, "the install's skill catalog"),
     "runtime.skills.installed.list": (_I, "the install's skill catalog"),
     "runtime.speech.call_settings": (_I, "the install's speech settings"),
     "runtime.speech.status": (_I, "the install's speech engines"),
@@ -371,9 +366,22 @@ def _hears_workspace(check, facts: dict) -> bool:
 
 
 def _hears_realm(check, facts: dict) -> bool:
+    """An archived realm answers its members no more, so its archiving is heard by whoever could read it until then."""
+
+    from dataclasses import replace
+
+    from agent_runtime.store import RealmStore
+    from agent_runtime.vocabulary import NotFound
     from agent_runtime.workspace_access import Access
 
-    return check.realm(facts.get("realm_id") or "") is Access.ALLOWED
+    realm = facts.get("realm_id") or ""
+    if facts.get("change") == "realm.archived":
+        try:
+            # MUTATION: ask about the archived realm and test_only_its_readers_hear_a_realm_archived's member hears nothing.
+            realm = replace(RealmStore().get(realm), archived=False)
+        except NotFound:
+            return False
+    return check.realm(realm) is Access.ALLOWED
 
 
 def _hears_agent(check, facts: dict) -> bool:

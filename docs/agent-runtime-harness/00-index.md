@@ -4,8 +4,6 @@
 > Intelligence through focused adapters. It owns operator chat, independent
 > native conversations, discussion execution, identity, history, workspaces,
 > office and board state. Consumers share runtime authority, not one session.
-> Independent conversations reuse the Desktop/TUI engine in runtime-owned
-> workers; discussion uses the existing executor without requiring furniture.
 > See [transport](03-transport-and-wire.md),
 > [lifecycle](04-boot-and-lifecycle.md) and
 > [the chat turn](05-chat-turn-lane.md).
@@ -34,7 +32,7 @@ Read in this order for a full picture; each stands alone for its own territory.
 | Doc | Domain — the question it answers |
 | --- | --- |
 | [01 — System architecture](01-system-architecture.md) | What the entities ARE: persona template → durable instance → chat root → scene actor; the agent graph; personas and profiles as data; the realm-sync lane (canonical home since 2026-09-03); what the mission-lane removal deleted. |
-| [02 — Runtime data and shapes](02-runtime-data-and-shapes.md) | Where state lives: the store layout, SessionDB, the snapshot core and its sections, the core cache and its fingerprint model, event-log offsets and rotation — and the honest status of the O(world) build. |
+| [02 — Runtime data and shapes](02-runtime-data-and-shapes.md) | Where state lives: the store layout, the namespace manifest, serve instances, SessionDB, the parse cache, event-log offsets and rotation. |
 | [Shared character assignment](character-assignment.md) | Persona inheritance, instance character records, revision-checked edits, migration receipts and legacy compatibility. |
 | [03 — Transport and wire](03-transport-and-wire.md) | How shapes leave the process: the serve, its listeners, the RPC lane, the fork boundary and the additive-only wire rule. |
 | [04 — Boot and lifecycle](04-boot-and-lifecycle.md) | The bundled-desktop build (profile, engine packs, measured phases), then what happens between spawn and `ready`, stage by stage, each with its receipt, and shutdown. |
@@ -139,6 +137,3 @@ that carried the claim rather than only at the top.
 4. **Staleness is the enemy.** When code moves, the domain doc moves in the
    same change set, or the claim is deleted. An anchor that no longer supports
    its sentence is a defect, not a nuisance.
-5. **The wire rule rides above all docs:** observability lands as log receipts,
-   never as new keys on the parity envelope — byte-pinned goldens on both repos
-   enforce it (see 03 and 07).

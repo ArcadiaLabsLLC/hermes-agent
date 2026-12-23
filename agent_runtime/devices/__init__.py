@@ -8,6 +8,7 @@ Pairing and access
 - ``serve_gateway_auth/``: per-device credentials for the gateway listener (pair, verify, revoke).
 - ``standing``: whether a paired caller's row still stands, read on every call after its hello.
 - ``removal``: removing a paired device takes its rows and its lines together.
+- ``left_waiting``: what a removed device left waiting on the session owner stays waiting until a person says so.
 - ``locations``: where the devices and peers stores live under a store root (``gateway/``).
 - ``gateway_report``: Builds the install and listener facts the gateway identity RPC and CLI both answer with, and
   the greetings' ``install`` block (the install identity record itself is ``install_roots``').
@@ -170,6 +171,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "gateway_devices_remove": "agent_runtime.devices.gateway_verbs.devices_remove",
     "GoneLines": "agent_runtime.devices.removal",
     "add_line_closer": "agent_runtime.devices.removal",
+    "device_label": "agent_runtime.devices.left_waiting",
+    "keep_what_a_removed_device_left_waiting": "agent_runtime.devices.left_waiting",
     "credential_stands": "agent_runtime.devices.standing",
     "current_device": "agent_runtime.devices.standing",
     "remove_device": "agent_runtime.devices.removal",

@@ -22,11 +22,12 @@ from .skills_context import available_skills_context
 from .skills_resolver import _SkillObservabilityResolver
 
 __layer__ = "stores"
-__all__ = ["INSTALLED_SKILL_LIST_FIELDS", "read_installed_skill", "read_installed_skill_list"]
+__all__ = ["INSTALLED_SKILL_LIST_FIELDS", "read_installed_skill_list"]
 
 #: A lean installed-skill row: the id, a one-line reminder of what it is, whether an agent can load it, and
 #: where it lives (``source``: ``local`` with its ``pointer`` for the shared folder, else the root kind).
-INSTALLED_SKILL_LIST_FIELDS = ("name", "category", "description", "source_kind", "loadable", "source", "pointer")
+INSTALLED_SKILL_LIST_FIELDS = ("name", "category", "description", "source_kind", "loadable", "source", "pointer",
+                               "duplicates")
 
 
 def _installed_rows() -> list[dict[str, Any]]:
@@ -40,12 +41,3 @@ def read_installed_skill_list() -> list[dict[str, Any]]:
 
     # MUTATION: return the full rows here and test_an_installed_skill_row_is_lean reddens.
     return [{key: row.get(key) for key in INSTALLED_SKILL_LIST_FIELDS} for row in _installed_rows()]
-
-
-def read_installed_skill(name: str) -> dict[str, Any] | None:
-    """One installed skill's catalog row, or ``None`` when no installed skill has that name."""
-
-    for row in _installed_rows():
-        if row.get("name") == name:
-            return row
-    return None

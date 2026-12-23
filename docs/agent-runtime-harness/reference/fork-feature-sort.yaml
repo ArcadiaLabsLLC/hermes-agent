@@ -1366,7 +1366,6 @@ sorts:
       - agent_runtime/skill_review/review_words.py
       - agent_runtime/skill_review/skill_modes.py
       - agent_runtime/skills/activity.py
-      - agent_runtime/skills/freshness.py
       - agent_runtime/skills/inspection.py
       - agent_runtime/skills/install.py
       - agent_runtime/skills/search.py
@@ -1855,6 +1854,7 @@ sorts:
       - agent_runtime/devices/gateway_peers/models.py
       - agent_runtime/devices/gateway_tls.py
       - agent_runtime/devices/hello_address.py
+      - agent_runtime/devices/left_waiting.py
       - agent_runtime/devices/removal.py
       - agent_runtime/devices/standing.py
       - agent_runtime/device_media/media_cache.py
@@ -1987,7 +1987,6 @@ sorts:
       - agent_runtime/rpc_methods/chat_verbs.py
       - agent_runtime/rpc_methods/client.py
       - agent_runtime/rpc_methods/console_suggestions.py
-      - agent_runtime/rpc_methods/course.py
       - agent_runtime/rpc_methods/default_model.py
       - agent_runtime/rpc_methods/discussion.py
       - agent_runtime/serve_methods/serve_rpc/dispatch.py

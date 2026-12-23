@@ -444,6 +444,12 @@ def _create_default(scope, params, actor):
     from agent_runtime.work.boards.work_store.default_brain import ensure_with_result
 
     made, created = ensure_with_result(scope.workspace_id, issued_at=_now().isoformat(timespec="seconds"))
+    try:
+        # Home's read makes no worktree, so the new board gets its own here.
+        # MUTATION: drop this and test_a_new_board_reads_empty_at_once reads it unreadable.
+        writer_for(made).sync()
+    except WorkRefused:  # the board is made; the next ordinary read syncs it
+        pass
     record = receipts.emit("work.brain_create", workspace_id=scope.workspace_id, slot=made.slot, who=actor,
                            request_id=params.get("request_id"))
     return {"board": board_wire(made, None), "receipt": record, "created": created}

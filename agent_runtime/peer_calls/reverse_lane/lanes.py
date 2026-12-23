@@ -32,6 +32,7 @@ from typing import Any, Callable
 from agent_runtime.devices import hello_address_refusal, install_address
 from ..pair_call.call import _close_quietly, hang_up
 from ..pair_call.calls import CallWay, PairCalls
+from ..pair_call.changes import calls_changed
 from ..pair_call.envelope import FOREIGN_CREDENTIALS, ID_PATTERN
 from agent_runtime.serve import HelloAuthOutcome
 from agent_runtime.serve import (
@@ -481,10 +482,11 @@ class ReverseLanes:
         if admitter is not None:
             admitter.close(reason)
 
-    def emit_event(self, payload: dict[str, Any]) -> None:
-        """One line on the serve's service log (never a secret)."""
+    def phone_moved(self, event: str, device_id: str) -> None:
+        """A phone offered or took back its agents: a log line, and this computer's Eternia reads its lanes again."""
 
-        self._emit(payload)
+        self._emit({"event": event, "device_id": device_id})
+        calls_changed()
 
     def _emit(self, payload: dict[str, Any]) -> None:
         if self._log is not None:

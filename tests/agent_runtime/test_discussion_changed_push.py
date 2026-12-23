@@ -6,6 +6,7 @@ serve socket, and the notifications are the frames that socket carries.
 """
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -13,7 +14,9 @@ import pytest
 from agent_runtime.chats import ChatPrincipal
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.rpc_methods import discussion as discussion_methods
+from agent_runtime.serve_methods import RpcContext, handle_request
 from agent_runtime.serve import DISCUSSION_CHANGED_METHOD, DISCUSSION_SUBSCRIPTIONS
+from tests.agent_runtime.test_discussion_definitions import table_value
 from tests.agent_runtime.test_discussion_runtime import (
     ExecutionContext,
     begin,
@@ -21,6 +24,7 @@ from tests.agent_runtime.test_discussion_runtime import (
     room_service,
     settled,
     wait_until,
+    write_definition,
 )
 from tests.agent_runtime.test_serve_rpc_office import _read_rpc
 from tests.agent_runtime.test_serve_socket_lane import client, running_serve
@@ -139,3 +143,47 @@ def test_a_caller_with_no_push_channel_is_refused(engine, monkeypatch):
     reply = registered["runtime.discussion.subscribe"](1, {"workspace_id": "ws", "client_scope": "a"*64}, context)
 
     assert reply["error"]["data"] == {"reason": "no_push_channel"}
+
+
+def test_one_watch_hears_every_workspaces_runs_and_only_the_readable_ones(engine, monkeypatch):
+    """One ``subscribe`` with no workspace. Mutations, each red: publish to the workspace's watchers alone (nothing
+    heard); drop the account from ``accepts`` (the stranger hears); drop its workspace check (the hidden one is heard)."""
+    service, ctx = engine
+    _serve(service, ctx, monkeypatch)
+    hidden, reads = set(), ctx.authorized_workspaces
+    monkeypatch.setattr(ctx, "authorized_workspaces", lambda reader, *, intent=None, workspace_id=None: {
+        key: row for key, row in reads(reader, intent=intent, workspace_id=workspace_id).items() if key not in hidden})
+
+    def watch(account, key):
+        sink = []
+        reply = handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.discussion.subscribe",
+                                "params": {"client_scope": account}},
+                               RpcContext(caller=STDIO_OWNER, discussions=lambda: service, connection_key=key,
+                                          emit=lambda frame: sink.append(frame["params"])))
+        return reply["result"], sink
+
+    def start(workspace):
+        # An agent sits at one table at a time, so each workspace has its own.
+        spec = json.loads(json.dumps(table_value(2)).replace("personainst_", f"personainst_{workspace}"))
+        saved = write_definition(service.definitions, "table", "save", workspace, workspace, expect_revision=0, spec=spec)
+        return service.begin(workspace, workspace, expect_revision=saved.revision, key=workspace, topic="Review",
+                             actor_id="operator", client_scope="a" * 64)["run_id"]
+
+    try:
+        (answer, heard), (_, stranger) = watch("a" * 64, "all"), watch("b" * 64, "stranger")
+        assert (answer["workspace_id"], answer["runs"]) == (None, [])
+        ws, other = start("ws"), start("other")
+        wait_until(lambda: {(n["workspace_id"], n["run_id"]) for n in heard if n["phase"] == "open"}
+                   == {("ws", ws), ("other", other)})
+        hidden.add("other")
+        again, late = watch("a" * 64, "late")
+        assert [run["run_id"] for run in again["runs"]] == [ws]
+        for workspace, run_id in (("other", other), ("ws", ws)):
+            view = service.view(workspace, run_id)["run"]
+            service.command(workspace, run_id, "end", key="end", expect_revision=view["revision"], body={}, actor_id="operator")
+        wait_until(lambda: any(n["run_id"] == ws and n["phase"] == "ended" for n in late))
+        assert {n["run_id"] for n in late} == {ws} and stranger == []
+        assert not [n for n in heard if "definition_seq" in n]
+    finally:
+        for key in ("all", "stranger", "late"):
+            DISCUSSION_SUBSCRIPTIONS.release(key)

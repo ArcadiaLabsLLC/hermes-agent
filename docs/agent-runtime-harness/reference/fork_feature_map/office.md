@@ -20,8 +20,6 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.office.remove`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
 - `runtime.office.resolve_conflict`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
 - `runtime.office.subscribe`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
-- `runtime.office.surface.update`: agent-map.layout
-- `runtime.office.unsubscribe`: agent-map.layout
 - `runtime.office.upsert`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
 - `runtime.prefab.clear`: agent-map.level
 - `runtime.prefab.get`: agent-map.level
@@ -46,7 +44,7 @@ Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIV
 - Waits on: install-roots, realm-kit, store, vocabulary.
 - Waited on by: agent-actions, agent-lifecycle, agent-views, agents, harness-cli, realm-families, realm-rekey, realm-revert, realm-sync, rpc-methods, work, workspace-admin.
 - Uses (links): vocabulary (61), store (15), realm-kit (14), install-roots (2).
-- Used by (links): rpc-methods (16), realm-sync (13), agent-lifecycle (10), realm-families (6), harness-cli (4), realm-revert (4), workspace-admin (3), agents (2), realm-rekey (2), agent-actions (1), agent-views (1), work (1).
+- Used by (links): rpc-methods (15), realm-sync (13), agent-lifecycle (10), realm-families (6), harness-cli (4), realm-revert (4), workspace-admin (3), agents (2), realm-rekey (2), agent-actions (1), agent-views (1), work (1).
 
 ### Upward edges it owns
 

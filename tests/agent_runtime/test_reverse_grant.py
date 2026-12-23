@@ -416,6 +416,17 @@ def test_the_phones_switch_off_tells_the_computer_to_forget_its_accept(phone, co
     assert again == {"revoked": 0, "withdrawn": False}
 
 
+def test_the_computer_hears_a_phones_offer_and_its_switch_off(phone, computer, monkeypatch):
+    from agent_runtime.serve.socket import list_changes
+
+    heard: list = []
+    monkeypatch.setattr(list_changes, "publish_list_change", lambda kind, facts, **_: heard.append((kind.value, facts)))
+    _grant(phone, computer)
+    assert heard == [("calls", {})]
+    phone.rpc("runtime.gateway.reverse.revoke", {"computer_install_id": INSTALL})
+    assert heard == [("calls", {})] * 2
+
+
 def test_only_the_paired_device_itself_withdraws_and_only_its_own_accept(phone, computer):
     """MUTATION (``_runtime_gateway_reverse_withdraw``): accept any caller and the owner's own withdraw
     forgets the phone's accept. The device id is the transport's: another paired device that withdraws

@@ -412,6 +412,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "WorkspaceDeleteBlocked": "agent_runtime.vocabulary.errors",
     "WorkspaceLift": "agent_runtime.vocabulary.place_records",
     "WorkspaceSubscriptions": "agent_runtime.vocabulary.workspace_feeds",
+    "ACCOUNT_WATCH": "agent_runtime.vocabulary.workspace_feeds",
     "WorkspaceUnresolved": "agent_runtime.vocabulary.errors",
     "write_json_atomic": "agent_runtime.vocabulary.serde",
     "write_text_atomic": "agent_runtime.vocabulary.serde",

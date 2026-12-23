@@ -1536,8 +1536,6 @@ features:
       # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
       - {path: tools/course_tool.py, reason: upstream discovery path}
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
-    calls:
-      - runtime.course.*
     paths:
       - agent_runtime/course/
       - tools/course_tool.py
@@ -1608,9 +1606,7 @@ features:
     extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
     calls:
-      - runtime.operator.conversation.memory
       - runtime.operator.conversation.permissions
-      - runtime.operator.conversation.settings
       - runtime.operator.conversation.skills
       - runtime.operator.conversation.subagents.*
     paths:
@@ -1707,6 +1703,7 @@ features:
           - agent_runtime/devices/gateway_endpoints/
           - agent_runtime/devices/hello_address.py
           - agent_runtime/devices/own_account.py
+          - agent_runtime/devices/left_waiting.py
           - agent_runtime/devices/removal.py
           - agent_runtime/devices/standing.py
           - agent_runtime/devices/gateway_verbs/
