@@ -13,6 +13,7 @@ Its modules:
 
 - ``locations``: where work keeps its machine-local files: each workspace's work tree (default brain, worktrees,
   runs), armed schedules, and the git course checkouts with their authoring worktrees.
+- ``moved_worktrees``: keeps worktrees and their clones together when the account's folder moves.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -158,6 +159,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "until_done": "agent_runtime.work.boards.work_store.until_done",
     "WaitTarget": "agent_runtime.work.boards.work_store.grammar.waits",
     "wire": "agent_runtime.work.boards.wire",
+    "worktrees_follow": "agent_runtime.work.moved_worktrees",
     "work_dir": "agent_runtime.work.locations",
     "WORK_DIRNAME": "agent_runtime.work.locations",
     "WORK_ID": "agent_runtime.work.boards.work_store.grammar.rows",

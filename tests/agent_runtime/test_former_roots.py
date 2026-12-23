@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import SimpleNamespace
 
@@ -158,3 +159,32 @@ def test_a_scheduled_job_works_in_its_folder(account):
     jobs[0]["workdir"] = str(account.root / "repos" / "a")
     for home in (account.root, account.root / "profiles" / "neko"):
         assert json.loads((home / "cron" / "jobs.json").read_text(encoding="utf-8")) == {"jobs": jobs, "updated_at": "then"}
+
+
+def _git(folder, *args):
+    done = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", *args], cwd=folder,
+                          capture_output=True, text=True, timeout=20, check=True)
+    return done.stdout.strip()
+
+
+def test_a_worktree_stays_with_its_clone(account):
+    """The kept old folder is a clone with its worktree too: neither learns of the other pair."""
+    clone, lane = account.root / "repos" / "garden" / "app", account.root / "repos" / "garden" / ".worktrees" / "lane"
+    clone.mkdir(parents=True)
+    _git(clone, "init", "-q")
+    _git(clone, "commit", "-q", "--allow-empty", "-m", "one")
+    abroad = account.outside / "abroad"
+    _git(clone, "worktree", "add", "-q", str(lane))
+    _git(clone, "worktree", "add", "-q", str(abroad))
+    (lane / "draft.txt").write_text("mine", encoding="utf-8")
+    old, links = account.root, {path: path.read_bytes() for tree in (clone / ".git" / "worktrees", lane, abroad)
+                                for path in tree.rglob("*") if path.is_file()}
+
+    account.move("one", move_steps())
+
+    now, tree = (account.root / path.relative_to(old) for path in (clone, lane))
+    _git(now, "worktree", "prune")
+    assert f"worktree {tree}" in _git(now, "worktree", "list", "--porcelain").splitlines()
+    assert Path(_git(tree, "rev-parse", "--path-format=absolute", "--git-common-dir")) == now / ".git"
+    assert _git(tree, "status", "--porcelain") == "?? draft.txt"
+    assert {path: path.read_bytes() for path in links} == links

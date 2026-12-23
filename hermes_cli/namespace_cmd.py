@@ -133,8 +133,9 @@ def serve_evidence():
 def move_steps():
     """What the features put right in a moved namespace's copy, each its own records (``namespace_admin.move``)."""
     from agent_runtime.upstream_doors import MOVED_HOME_STEPS
+    from agent_runtime.work import worktrees_follow
 
-    return MOVED_HOME_STEPS
+    return (*MOVED_HOME_STEPS, worktrees_follow)
 
 
 #: verb -> its runner (argparse's ``set_defaults(run=…)``: a table, not a ladder).

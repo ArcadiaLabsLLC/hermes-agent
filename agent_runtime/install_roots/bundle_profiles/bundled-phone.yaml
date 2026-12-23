@@ -231,6 +231,7 @@ packaging:
     hermes_cli.model_assignment: "a profile the phone creates in-process (the profile.create RPC and profile import reach hermes_cli.profile_provision, which ships forced) assigns its model through this, lazily (hermes_cli/profile_provision.py); upstream v0.23.6 moved the create there, and only the switched-off receipt read needs pydantic"
     agent_runtime.serve.lifecycle.owner_away: "hermes_cli.namespace_cmd, which ships, hands it to the namespace verbs; a phone deletes a namespace without it (agent_runtime.serve_process.in_memory), its owner being its own process"
     agent_runtime.upstream_doors.moved_home: "hermes_cli.namespace_cmd, which ships, hands it to a namespace's move; a phone never moves one"
+    agent_runtime.work.moved_worktrees: "hermes_cli.namespace_cmd hands it to a namespace's move, as moved_home"
     tui_gateway.connection_capabilities: "answers client.capabilities, the first call of every chat turn's in-process gateway; it reads the generated contract catalog, and only the desktop's device declaration, which a phone never sends, needs pydantic"
   # First-party modules ship without their `#` comments, every line kept where it was (tracebacks
   # still point at the source tree's lines; docstrings stay): about 3.3 MiB of the compressed

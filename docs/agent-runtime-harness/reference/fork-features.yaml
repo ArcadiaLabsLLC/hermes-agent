@@ -1505,6 +1505,7 @@ features:
         paths:
           - agent_runtime/work/__init__.py
           - agent_runtime/work/locations.py
+          - agent_runtime/work/moved_worktrees.py
           - agent_runtime/work/boards/
   - id: shared-chats
     name: Chats shared into a workspace
