@@ -7,7 +7,9 @@ needs before its first turn is put off or skipped here: its secrets, hooks and p
 from __future__ import annotations
 
 import functools
+import socket
 import sys
+import time
 
 __layer__ = "lanes"
 __all__ = ["quicken_owner_start"]
@@ -24,6 +26,11 @@ def quicken_owner_start() -> None:
     # Only a gateway has the module; the first profile registers before it does, the agents' own after.
     if platforms := sys.modules.get("gateway.run_platform_reconcile"):
         _leave_messaging_platforms_unread(platforms.GatewayPlatformReconcileMixin)
+    from agent_runtime.vocabulary.rebind_on_import import on_import
+
+    if adapter := sys.modules.get("agent.bedrock_adapter"):
+        _ask_amazon_only_where_it_answers(adapter)
+    on_import("agent.bedrock_adapter", "amazon-metadata", _ask_amazon_only_where_it_answers)
 
 
 def _leave_messaging_platforms_unread(gateway) -> None:
@@ -42,3 +49,62 @@ def _leave_messaging_platforms_unread(gateway) -> None:
             await start(self)
 
     gateway._start_primary_platform_watch = unless_sessions_only
+
+
+#: Where an Amazon machine hands its programs their sign-in. It answers there within a millisecond.
+_AMAZON_METADATA = ("169.254.169.254", 80)
+_ANSWERS_WITHIN_S = 0.3
+_REMEMBERED_S = 60.0
+
+
+def _ask_amazon_only_where_it_answers(adapter) -> None:
+    """An owner whose main profile names no model looks for a sign-in everywhere, Amazon's machine address included:
+    three times, two tries each, a second a try. Elsewhere nobody is there, so a short knock comes first. Where one
+    answers, or the person named another address, Amazon's own lookup runs unchanged; every other sign-in is found
+    as before."""
+    # The port is looked at, not what machine this is: programs like aws-vault answer there on a laptop too.
+    original = adapter._boto3_chain_has_credentials
+    if hasattr(original, "__wrapped__"):
+        return
+    silent_until = 0.0
+
+    @functools.wraps(original)
+    def has_credentials(*, instance_metadata: bool = True) -> bool:
+        nonlocal silent_until
+        if instance_metadata and time.monotonic() >= silent_until:
+            # MUTATION: skip the lookup without the knock and test_a_person_on_an_amazon_machine_keeps_its_sign_in reddens.
+            if _metadata_answers():
+                return original(instance_metadata=True)
+            silent_until = time.monotonic() + _REMEMBERED_S
+        return _signed_in_without_the_machine()
+
+    adapter._boto3_chain_has_credentials = has_credentials
+
+
+def _signed_in_without_the_machine() -> bool:
+    """Upstream's question over the same chain with the machine address left out. Its own way to leave it out
+    (``instance_metadata=False``) sets a session option botocore does not read, so the address was asked anyway."""
+    try:
+        import botocore.session
+
+        session = botocore.session.get_session()
+        session.get_component("credential_provider").remove("iam-role")
+        found = session.get_credentials()
+        found = found.get_frozen_credentials() if found is not None else None
+        return bool(found and found.access_key)
+    except Exception:  # as upstream: a chain that cannot be read holds no sign-in
+        return False
+
+
+def _metadata_answers() -> bool:
+    try:
+        import botocore.session
+
+        named = botocore.session.get_session().get_config_variable
+        if named("ec2_metadata_service_endpoint") or named("ec2_metadata_service_endpoint_mode"):
+            return True
+    except Exception:  # Amazon's own lookup meets the same and says so its way
+        return True
+    with socket.socket() as knock:
+        knock.settimeout(_ANSWERS_WITHIN_S)
+        return knock.connect_ex(_AMAZON_METADATA) == 0
