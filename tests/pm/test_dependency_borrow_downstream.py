@@ -69,7 +69,7 @@ def test_positive_control_unset_the_sync_reaches_upstream(checkout):
 
 
 def test_each_home_on_one_install_gets_its_own_maintenance_once(checkout, tmp_path, monkeypatch):
-    """MUTATION: drop ``keep_maintenance_record_at_home()`` from ``carry_install_identity`` and this reddens."""
+    """MUTATION: drop the ``install_state_dir`` line of ``carry_install_identity`` and this reddens."""
     from agent_runtime.build_identity import carry_install_identity
     from hermes_cli import boot_bootstrap
 

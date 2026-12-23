@@ -70,6 +70,19 @@ def carry_identity_if_code_unchanged(project_root: Path, record: Path, identity:
         return False
 
 
+def _maintenance_root(project_root: Path) -> Path:
+    """Where upstream keeps this install's record, with nothing borrowed: the root whose homes it maintains.
+
+    ``pm.environments`` answers a borrower with the lender's folder. There the first root to start a new
+    revision marked its ``base`` done for the lender and for every other borrower, whose own maintenance
+    was then skipped.
+    """
+    from pm import environments
+
+    own_root = environments.dependency_home_root.__wrapped__()  # type: ignore[attr-defined]
+    return environments.named_install_state_dir() or own_root / "installs" / environments.install_key(project_root)
+
+
 def carry_install_identity(project_root: Path) -> bool:
     """The boot seam: carry the record forward before upstream decides to run steps. Never raises.
 
@@ -79,10 +92,10 @@ def carry_install_identity(project_root: Path) -> bool:
     """
 
     try:
+        from hermes_cli import boot_bootstrap
         from hermes_cli.boot_bootstrap import needs_bootstrap, record_path
-        from hermes_cli.fork_install import keep_maintenance_record_at_home
 
-        keep_maintenance_record_at_home()
+        boot_bootstrap.install_state_dir = _maintenance_root
         identity = needs_bootstrap(Path(project_root))
         if not identity:
             return False

@@ -70,7 +70,6 @@ _EXPORTS: dict[str, str] = {
     "install_registry_write_fence_if_requested": "registry_write_fence",
     "is_hermes_cli_entrypoint": "profile_bootstrap",
     "is_read_only_invocation": "read_only_invocation",
-    "keep_maintenance_record_at_home": "dependency_borrow",
     "lender_install_state_dir": "dependency_borrow",
     "make_release_version": "version_info_cache",
     "mark_main_entered": "boot_clock",
