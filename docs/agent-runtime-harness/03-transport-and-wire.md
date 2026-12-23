@@ -546,7 +546,7 @@ the next one. Refusals: `invalid_request`, `no_goal` (4001).
 
 ### Root chat missions
 
-A mission is a saved chat with a goal. `runtime.mission.list` (console; `chat_views/mission_list.py`) takes
+A mission is a saved chat with a goal. `runtime.mission.list` (console; `chat_history/mission_list.py`) takes
 `install_id`, `client_scope` and optionally `workspace_id`.
 
 | `mode` | Answers |

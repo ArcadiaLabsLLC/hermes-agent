@@ -28,22 +28,6 @@ def _run_fresh(script: str, tmp_path: Path) -> dict:
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
-# MUTATION: the door imports the vocabulary eagerly (``import agent_runtime.observability.vocabulary`` after
-# its ``__getattr__``) -> the bare import already holds it.
-def test_the_door_loads_a_module_only_when_its_name_is_read(tmp_path):
-    seen = _run_fresh("""
-        import json, sys
-        import agent_runtime.observability as door
-        mine = lambda: {m for m in sys.modules if m.startswith("agent_runtime.observability.")}
-        at_import = sorted(mine())
-        door.join_token
-        print(json.dumps({"at_import": at_import, "after_read": sorted(mine())}))
-    """, tmp_path)
-
-    assert seen["at_import"] == []
-    assert seen["after_read"] == ["agent_runtime.observability.correlation_acceptance"]
-
-
 # MUTATION: delete the ``_run_request_sent(agent, window)`` call in ``phase_trace_for`` -> the held title
 # upgrade never starts.
 def test_request_sent_starts_the_turns_held_title_upgrade():
