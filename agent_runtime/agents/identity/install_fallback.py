@@ -35,7 +35,7 @@ def fall_back_as_the_install() -> None:
 def _the_installs() -> list | None:
     """The install's list for the agent whose profile the turn runs in; None in any other profile. Never raises, as
     upstream's reader never does."""
-    from agent_runtime.agents.identity.agent_store import agent_profile_config
+    from agent_runtime.agents.identity.agent_records import agent_profile_config
     from hermes_cli.fallback_config import get_fallback_chain
     from hermes_constants import get_hermes_home
 

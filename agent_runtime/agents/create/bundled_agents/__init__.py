@@ -4,7 +4,6 @@ The agents Eternia ships are read from ``agent_runtime.agents.catalog``.
 
 Module map:
 
-- ``update``: an update resets a local edit made under an older build, as the record is next saved or swept.
 - ``realm``: how a realm carries a shipped agent: publishes only a reference, and a pull never writes a definition
   over a shipped id.
 - ``sort_existing``: stages a shipped agent's profile and places its reference, for a fresh install and for a realm

@@ -192,6 +192,7 @@ sorts:
     by: copy sweep; re-sorted by w1127m-hmdoors-vocabulary; moved by w1127m-hmdoors-vocabulary-2
   - paths:
       - agent_runtime/agents/identity/agent_store.py
+      - agent_runtime/agents/identity/agent_records.py
     kind: good
     why: AgentStore carried up from store/base.py (RT-PKG-AN-AGENTS-RECORD-IS-WRITTEN-BY-THE-AGENTS-FEATURE-NOT-THE-STORE).
     by: w1127m-hmdoors-agents-3
@@ -932,7 +933,7 @@ sorts:
       - agent_runtime/agents/catalog.py
       - agent_runtime/agents/create/bundled_agents/realm.py
       - agent_runtime/agents/shipped_records.py
-      - agent_runtime/agents/create/bundled_agents/update.py
+      - agent_runtime/agents/identity/shipped_update.py
       - agent_runtime/agents/create/bundled_agents/sort_existing.py
       - agent_runtime/agents/look/character_assignment.py
       - agent_runtime/agents/character_choice.py

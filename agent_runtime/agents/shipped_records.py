@@ -13,7 +13,7 @@ the build's, or a profile ``SOUL.md`` no build shipped, on a record stamped with
 the CURRENT version; it is kept and shown as ``locally_changed``. Once a newer
 build ships, the stamp is stale and the edit is reset: the build's definition
 wins on load, and the next save (or ``sync_shipped_agents``) persists it: the resets
-themselves are ``create.bundled_agents.update``'s.
+themselves are ``identity.shipped_update``'s.
 
 A seat counts too (row ``RT-SHIPPED-AGENT-SEAT-EDIT-COUNTS-AS-A-CHANGE``): its own
 skills, character or operator-given name make that seat's agent ``locally_changed``,

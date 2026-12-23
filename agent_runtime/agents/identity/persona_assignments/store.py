@@ -30,6 +30,7 @@ from agent_runtime.store import agent_record_write_lock
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed
+from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.identity.persona_assignments import chat_binding, profile_writes, retire as retire_lane, retired_ids, steering
 from agent_runtime.agents.identity.persona_assignments.in_turn import agent_in_turn, agents_in_turn
 from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan, decode_stored_instance, read_instance_row
@@ -227,7 +228,6 @@ class PersonaInstanceStore:
             elif not stored and character_change is None and instance.character_assignment is None:
                 # New identities can inherit a migrated persona immediately.
                 # Existing rows with legacy placement choices stay untouched.
-                from agent_runtime.agents.identity.roster import ensure_persisted_personas
                 persona = next((p for p in ensure_persisted_personas() if p.id == instance.persona_id), None)
                 if persona is not None and persona.character_assignment is not None:
                     instance.character_assignment = CharacterAssignmentChange(
