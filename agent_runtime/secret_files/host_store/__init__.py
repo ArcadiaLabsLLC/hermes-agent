@@ -6,7 +6,7 @@ every credential store Hermes writes (which file follows which home:
 store through three callbacks. Chat history is upstream's own files: on a phone the
 host puts the OS's file protection and a no-cloud-backup mark on the history folder
 through a fourth callback (``protect_history_dir``), which the embedded serve calls
-before it starts. Unbound — every desktop Hermes — nothing here runs and every store
+before it starts. Unbound, nothing here runs and every store
 is byte-for-byte upstream's.
 
 - ``binding``: the host secure-store callback contract and the one process-wide binding to the host's store.

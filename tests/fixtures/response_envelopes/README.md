@@ -12,6 +12,6 @@ hand. `tests/agent_runtime/test_response_contract_fixture.py` makes every case a
 Three things are replaced so the bytes repeat: `error_id`, `checked_at`, and the case's temporary root (`<case-root>`).
 
 Eternia commits identical copies in `test/fixtures/hermes_responses/`, and one run writes both: name its checkout or
-worktree with `--launcher-root` or `ETERNIALAUNCHER_ROOT` (the built-in default fits one machine), or pass
+worktree with `--launcher-root` or `ETERNIALAUNCHER_ROOT` (none is guessed), or pass
 `--no-mirror`. When that folder is missing the run exits 2, after writing the files here. Commit the copies in Eternia
 in the same change.

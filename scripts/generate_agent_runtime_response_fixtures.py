@@ -291,21 +291,19 @@ def arrange(name: str, root: Path, *, setenv: Callable[[str, str], None] | None 
 #: regeneration writes both, so the mirror cannot drift). Its README.md is the Launcher's own.
 LAUNCHER_MIRROR = Path("test") / "fixtures" / "hermes_responses"
 
-#: Overridable, because a committed absolute path is only right on one machine (the same rule as
-#: ``scripts/upstream_sync_gate.py``); ``--launcher-root`` wins over both.
-DEFAULT_LAUNCHER_ROOT = os.environ.get("ETERNIALAUNCHER_ROOT", r"X:\Unreal Engine\Engine\Launcher\EterniaLauncher")
-
 
 class MirrorMissing(RuntimeError):
     """The Launcher mirror directory is not where the checkout should hold it."""
 
 
-def mirror_to(launcher_root: Path) -> list[Path]:
+def mirror_to(launcher_root: str | None) -> list[Path]:
     """Copy every envelope and the manifest, byte for byte, into the Launcher mirror.
 
     Refuses (never creates) a missing mirror directory: a wrong ``--launcher-root`` must fail
-    loudly, not seed a stray tree while the real mirror drifts."""
+    loudly, not seed a stray tree while the real mirror drifts. None is guessed: this writes into the checkout."""
 
+    if not launcher_root:
+        raise MirrorMissing("no Launcher checkout named; pass --launcher-root or --no-mirror")
     target = Path(launcher_root) / LAUNCHER_MIRROR
     if not target.is_dir():
         raise MirrorMissing(f"no Launcher mirror at {target}; pass --launcher-root or --no-mirror")
@@ -318,7 +316,7 @@ def mirror_to(launcher_root: Path) -> list[Path]:
 
 def main(argv: list[str] | None = None) -> int:
     options = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    options.add_argument("--launcher-root", default=DEFAULT_LAUNCHER_ROOT,
+    options.add_argument("--launcher-root", default=os.environ.get("ETERNIALAUNCHER_ROOT"),
                          help="the Launcher checkout (or worktree) whose mirror is rewritten")
     options.add_argument("--no-mirror", action="store_true", help="write the hermes fixtures only")
     opts = options.parse_args(argv)
@@ -337,7 +335,7 @@ def main(argv: list[str] | None = None) -> int:
         _write_manifest()
     if not opts.no_mirror:
         try:
-            for path in mirror_to(Path(opts.launcher_root)):
+            for path in mirror_to(opts.launcher_root):
                 print(f"mirrored {path}")
         except MirrorMissing as exc:
             print(f"error: {exc}", file=sys.stderr)

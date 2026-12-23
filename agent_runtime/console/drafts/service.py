@@ -1,6 +1,6 @@
 """The serve's suggestion setting: read, written, and pushed to the clients that watch it.
 
-The suggestion itself is the session owner's (``chat_turn.engine.owner_suggestions``), which reads this setting.
+The suggestion itself is the session owner's (``turn_run.owner_suggestions``), which reads this setting.
 """
 from __future__ import annotations
 

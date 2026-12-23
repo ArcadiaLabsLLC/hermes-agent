@@ -1,7 +1,6 @@
 """One read and one ``ast.parse`` per file per process, shared by every whole-tree walker.
 
-The whole-tree gates (``docs/agent-runtime-harness/11-gate-directory.md`` § Cost) each
-read and parsed the tree on their own; a bundle that ran two of them paid the parse
+The whole-tree gates each read and parsed the tree on their own; a bundle that ran two of them paid the parse
 twice. They now ask this module for a file's text (:func:`source`) and its tree
 (:func:`tree`), so the second walker in a process reads the first one's parse.
 

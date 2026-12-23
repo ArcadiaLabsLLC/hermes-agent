@@ -41,11 +41,7 @@ __all__ = [
 def workspace_resolves(store: OfficeStore, workspace_id: str) -> bool:
     """Does a workspace record exist for ``workspace_id``?
 
-    Derived the way :func:`snapshot._offices_summary` derives ``orphaned`` —
-    membership in ``WorkspaceStore().list_all(include_archived=True)``
-    (``snapshot.py:450``) — so this predicate and the ``orphaned_office``
-    parity warning cannot answer differently. In particular an ARCHIVED
-    workspace still resolves: its office is not an orphan and archiving it
+    An ARCHIVED workspace still resolves: its office is not an orphan and archiving it
     would be data loss, not cleanup.
     """
 
@@ -67,15 +63,7 @@ def archive_orphaned_surface(
     updated_by: str = "operator",
     dry_run: bool = False,
 ) -> dict:
-    """Move a whole ORPHANED office surface out of the projection.
-
-    The operator's exit from the ``orphaned_office`` parity warning. Before
-    this existed, a surface whose workspace record had gone raised a HUD
-    parity-warning chip forever and the only way to clear it was deleting
-    files by hand in the live runtime root — so the honest instrument was a
-    first-class verb (the same reasoning ``office resolve-conflict`` rides,
-    and the board warning's "archive to repair" hint has had an equivalent
-    since inception; the office side had none).
+    """Move away the whole office surface of a workspace whose record is gone.
 
     REFUSES a surface whose workspace still resolves. That is the whole
     safety property: this moves an entire surface — folders, every active
@@ -286,8 +274,7 @@ def archived_actor_keys_for_instance(store: OfficeStore, persona_instance_id: st
     first call archived whenever another lane (``runtime.office.remove``)
     archived one earlier; a replay names the union, never the first call's list. The prune above cannot supply
     them a second time — it archived them, so they are no longer live for it
-    to find — and a caller that reconstructed the list from a scene snapshot
-    would be re-deriving a store fact from a render. This asks the archive.
+    to find. This asks the archive.
 
     RAISES :class:`ActorsUnreadable` when either directory it walks would not
     fully decode, and that is the C4 correction rather than a new fragility.

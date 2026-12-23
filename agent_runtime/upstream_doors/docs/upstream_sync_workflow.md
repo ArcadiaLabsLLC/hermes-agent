@@ -15,8 +15,8 @@ guards the doors.
   3. `flutter test test/features/mission_control --reporter=compact` in the Eternia checkout, with `--include-launcher` or
      when a changed path is under `agent/`, `agent_runtime/`, `hermes_cli/harness_` or `tools/`.
 
-  Name the Eternia checkout with `--launcher-root` or `ETERNIALAUNCHER_ROOT`: the built-in default fits one Windows
-  machine. `--base-ref <ref>` decides the changed paths. `--dry-run` prints the lanes and runs nothing;
+  The Eternia checkout is the one beside this repository, unless `--launcher-root` or `ETERNIALAUNCHER_ROOT` names
+  another. `--base-ref <ref>` decides the changed paths. `--dry-run` prints the lanes and runs nothing;
   `--fail-fast` stops at the first red; `--simulate-broken-seam` adds a failing import first, to show that the gate
   goes red.
 

@@ -111,8 +111,8 @@ CORE = ""
 #: :data:`PLAN_STALL_SECONDS` (counted from its FIRST report: interpreter start-up on a loaded box is
 #: not standing still), or when it has run :data:`PLAN_TIMEOUT_SECONDS` in all. Both stops
 #: are RETRYABLE (exit :data:`EXIT_RETRYABLE`): a slow child on a busy machine still parses, so it
-#: is never stopped for being slow, only for standing still. Sized from the 2026-10-16
-#: measurement in ``docs/agent-runtime-harness/04-boot-and-lifecycle.md`` (the bundled-desktop build).
+#: is never stopped for being slow, only for standing still. Sized from a
+#: bundled-desktop build measured on 2026-10-16.
 PROGRESS_INTERVAL_SECONDS = 5
 PLAN_STALL_SECONDS = 300
 PLAN_TIMEOUT_SECONDS = 1800

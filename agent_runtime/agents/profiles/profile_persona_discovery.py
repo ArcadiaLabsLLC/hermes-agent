@@ -60,10 +60,9 @@ def admit_new_profile_personas() -> None:
     """Admit new local profiles (:func:`reconcile_profile_personas`) at most once per store
     root per :data:`DISCOVERY_WINDOW_SECONDS`.
 
-    The explicit write step a caller runs before it reads the roster: the snapshot build (before
-    its persisted-core fingerprint, so a newly admitted persona invalidates that cache in the same
-    request) and the ``runtime.persona.list`` method. Never raises: a failed scan is logged, does
-    not advance the window, and the read that follows serves the roster as it stands.
+    The explicit write step a caller runs before it reads the roster (``agent_views.template_listing``).
+    Never raises: a failed scan is logged, does not advance the window, and the read that follows serves
+    the roster as it stands.
     """
     root = str(roots.store_root())
     with _admission_window.lock:

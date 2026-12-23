@@ -43,7 +43,7 @@ def _harness_entry(fn):
         early_start = getattr(fn, "__harness_early_start__", None)
         if early_start is not None:
             early_start(args)
-        # The start-time migrations and process globals the plugin's ``register(ctx)`` also runs: the
+        # The start-time profile seed and process globals the plugin's ``register(ctx)`` also runs: the
         # command line is built with no plugin load (``plugin.yaml`` ``setup:``), so the verb asks here.
         from hermes_cli.harness_parts.start_time_setup import run_start_time_setup
         from agent_runtime.vocabulary import ServeScope, current_serve_scope, serve_scope_bound

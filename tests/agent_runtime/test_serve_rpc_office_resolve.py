@@ -538,18 +538,12 @@ def test_an_unknown_workspace_is_refused_workspace_not_found_and_authors_nothing
     assert _sidecar_exists()
 
 
-def test_an_already_resolved_conflict_is_a_typed_4001_and_adopts_nothing_twice():
+def test_an_already_resolved_conflict_is_a_typed_4090_and_adopts_nothing_twice():
     """THE stale-conflict pin, and the one place this verb deliberately disagrees
     with ``runtime.office.remove``.
 
-    A repeat ARCHIVE is an ``ok``: the store is already in the state the caller
-    named and nothing is written either way. A repeat RESOLVE has no sidecar
-    left to read — the store's own guard refuses with ``no_conflict:<key>`` — and
-    the only way to answer ``ok`` would be to invent a remote copy. Answering
-    4090 ``sync_conflict`` (the reason the same exception class earns on the
-    upsert, where a sidecar EXISTING is what blocks the write) would be worse
-    still: it would send the client for an operator to resolve a conflict that
-    is already resolved.
+    A repeat ARCHIVE is an ``ok``: the store is already in the state the caller named and nothing is
+    written. A repeat RESOLVE has no sidecar left to read, so the store's own guard refuses it.
 
     Pinned by BYTES. Dropping the store's sidecar guard, or having the handler
     retry, shows up here as a second adoption bumping the revision to 9 — which

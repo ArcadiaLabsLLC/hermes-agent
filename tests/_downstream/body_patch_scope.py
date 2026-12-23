@@ -9,9 +9,9 @@ post-yield code (row ``FORK-PATCH-IN-TEARDOWN``; plan ``docs/agent-runtime-harne
 Provenance is by stack INDEX RANGE, never by frame or source: ``pytest_pyfunc_call`` takes the base once every
 fixture has set up; ``pytest_fixture_setup`` records the range each fixture set up DURING the call (a late
 ``request.getfixturevalue``) pushed. Everything above the base and outside every late range is the body's.
-The counts are recorded on every test (``user_properties`` -> the bundle's ``bp`` field); the undo runs only
-when ``HERMES_TEST_BODY_PATCH_UNDO=on`` or the test carries ``pytest.mark.body_patch_undo("on")`` (the mark
-wins). Default OFF until stage S-A3.
+The counts are recorded on every test (``user_properties`` -> the bundle's ``bp`` field); the undo runs
+unless ``HERMES_TEST_BODY_PATCH_UNDO=off`` or the test carries ``pytest.mark.body_patch_undo("off")`` (the mark
+wins).
 
 The ``scoped_monkeypatch_undo`` narrowing (lane CARRY3) moved here unchanged from ``conftest_plugin``.
 Pinned by ``tests/tooling/test_session_chain_contract.py`` (the three ``body_patch`` promises)
