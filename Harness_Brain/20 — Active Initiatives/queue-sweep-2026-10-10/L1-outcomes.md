@@ -26,7 +26,7 @@ L1.23 · FIXED 68383414a1
 L1.24 · RETURNED seam: measured — fork-owned children (conversation worker, snapshot worker, dispatch child, sign-in child) spawn without `-I` and inherit `PYTHONPYCACHEPREFIX` (served_profile_child_env keeps it); every `sys.executable -I` spawn is in an upstream file (`hermes_cli/local_runtime/devices.py`, `sqlite_runtime.py`, `update_custody.py`, `venv_sync.py`, `update_cmd_commit.py`, `source_completion.py`).
 L1.25 · RETURNED too big: routing native conversations through `permission_options_for_chat` needs a design answer (which persona/session record keys an instance conversation's permission) and belongs to the instance-conversation cutover row (TAKEN by L2).
 L1.26 · ALREADY-DONE a669de2649 + `tests/agent_runtime/test_thinking_row_order.py` (one stored row per frame in order; pairing moved to stable `reasoning_id`).
-L1.27 · RETURNED too big: Eternia Lens is a staged L0–L4 program (plan `eternia-lens-in-hermes.md`), not a lane row.
+L1.27 · RETURNED too big: Eternia Lens is a staged L0–L4 program (manual `lens.md`), not a lane row.
 L1.28 · RETURNED launcher side: `runtime.realm.sync.revert` is on the method lane; owed the launcher binding, then the in-serve timing on a real realm.
 L1.29 · FIXED bac9924d86
 L1.30 · RETURNED too big: closes when the phone gate prints PASS; the remainder is lanes G1–G6, each its own row.
