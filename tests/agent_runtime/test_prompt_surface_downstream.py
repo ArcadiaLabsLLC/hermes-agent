@@ -19,8 +19,8 @@ import pytest
 from agent_runtime.provider_connections.cache_routing import (
     apply_persona_cache_routing, persona_cache_scope_id,
 )
-from agent_runtime.chat_turn import LEAN_OPERATIVE_RULES, mission_chat_operative_rules
-from agent_runtime.agents import profile_persona_request
+from agent_runtime.turn_context import LEAN_OPERATIVE_RULES, mission_chat_operative_rules
+from agent_runtime.turn_run import profile_persona_request
 from tests._downstream.split_package_source import patch_where_bound
 
 # ── S3 ──────────────────────────────────────────────────────────────────────

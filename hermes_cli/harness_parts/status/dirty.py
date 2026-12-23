@@ -8,7 +8,7 @@ from typing import Any
 
 from agent_runtime.build_identity import checkout_bound_enabled
 from agent_runtime.vocabulary import run_git
-from agent_runtime.chat_turn import resolve_affected_repo_workdir, safe_affected_repo_labels
+from agent_runtime.turn_context import resolve_affected_repo_workdir, safe_affected_repo_labels
 
 __layer__ = "lanes"
 

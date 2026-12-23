@@ -113,7 +113,7 @@ def test_a_bad_lend_is_refused_before_its_message_is_sent(lent):
 
 @pytest.mark.parametrize(("second", "held"), [("course:crs_demo", True), ("course:crs_other", False)])
 def test_messages_answered_together_hold_a_grant_only_when_it_is_for_one_course(second, held):
-    from agent_runtime.chat_turn import SubmissionLends, turn_secrets
+    from agent_runtime.turn_run import SubmissionLends, turn_secrets
     from agent_runtime.course import course_grant
 
     lends = SubmissionLends(list, course_grant)
@@ -153,7 +153,7 @@ def test_a_picture_and_the_added_text_both_reach_the_model_and_the_chat_shows_th
 
 
 def test_a_turn_whose_added_text_was_not_sent_fails(lent, monkeypatch):
-    from agent_runtime.chat_turn.engine import submission_lends
+    from agent_runtime.turn_run import submission_lends
 
     monkeypatch.setattr(submission_lends, "add_turn_text", lambda request, **_: None)
     assert lent[0]("hi", submission_id="lent:1", lend={"model_text": "PAGE-NOTES"}).outcome == "failed"

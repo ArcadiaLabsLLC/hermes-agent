@@ -6,7 +6,7 @@ serve's boot.
 
 from __future__ import annotations
 
-from agent_runtime.chat_turn import bind_turn_resolvers
+from agent_runtime.turn_context import bind_turn_resolvers
 
 __layer__ = "lanes"
 __all__ = ["bind_mission_chat_door", "wire_scope_listeners"]

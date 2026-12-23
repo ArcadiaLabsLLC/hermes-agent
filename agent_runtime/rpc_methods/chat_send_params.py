@@ -9,14 +9,9 @@ from __future__ import annotations
 
 from functools import partial
 
-from agent_runtime.chat_turn import (
-    MAX_CLARIFY_TOKEN_LENGTH,
-    MAX_TURN_REQUEST_ID_LENGTH,
-    ChatTurnInvalid,
-    OperatorMessageInvalid,
-    PeerChatSend,
-    normalize_operator_message,
-)
+from agent_runtime.turn_requests import MAX_CLARIFY_TOKEN_LENGTH, MAX_TURN_REQUEST_ID_LENGTH, ChatTurnInvalid
+from agent_runtime.chat_turn import OperatorMessageInvalid, normalize_operator_message
+from agent_runtime.turn_run import PeerChatSend
 from agent_runtime.serve_methods import read_flag, read_text
 
 __layer__ = "lanes"

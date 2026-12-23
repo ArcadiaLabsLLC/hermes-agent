@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 4 / 785
 Extraction: done (`RT-END-SIX-PARTS-THAT-SHARE-NO-IMPORTS-WITH-THEIR-FEATURE-MOVE-OUT`); wave 3 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: vocabulary.
-- Waited on by: agents, chat-tools, discussions, rpc-methods, serve-process, shared-chats.
+- Waited on by: chat-tools, discussions, rpc-methods, serve-process, shared-chats, turn-run.
 - Uses (links): vocabulary (7).
-- Used by (links): serve-process (9), chat-tools (8), rpc-methods (4), agents (1), discussions (1), shared-chats (1).
+- Used by (links): serve-process (9), chat-tools (8), rpc-methods (4), discussions (1), shared-chats (1), turn-run (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/app_functions/__init__.py` |  |  | 56 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. | agents, chat-tools, discussions, plugin-doors, rpc-methods, serve-process, shared-chats, upstream | tools/ (1) |
+| `agent_runtime/app_functions/__init__.py` |  |  | 56 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. | chat-tools, discussions, plugin-doors, rpc-methods, serve-process, shared-chats, turn-run, upstream | tools/ (1) |
 | `agent_runtime/app_functions/authority_answerers.py` | on a session-authority turn, the one connection per chat that declared it answers app functions, and the turn's link to it. |  | 109 | not sorted yet |  |  |  |  |
 | `agent_runtime/app_functions/invocation.py` | runtime-owned placement identity (channel, session, turn) stamped on app-function requests. Not named after its function ``launcher_invocation``: a door name equal to its module's is rebound to the module on import. |  | 33 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |
 | `agent_runtime/app_functions/launcher_app_function_answers.py` | what an app-function answer means to the model (a typed refusal or a result). |  | 155 | good | move whole | Console runtime strip, suggestions, launcher supervision and app-function code with live callers; one job each, no copy of upstream summaries. |  |  |

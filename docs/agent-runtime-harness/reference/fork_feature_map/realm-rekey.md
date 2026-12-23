@@ -13,7 +13,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, chat-turn, install-roots, lens, office, realm-families, realm-git, realm-kit, store, vocabulary, work, workspaces.
 - Waited on by: harness-cli, realms, rpc-methods, serve-process.

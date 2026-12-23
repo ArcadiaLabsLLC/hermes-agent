@@ -48,7 +48,7 @@ def phone_modules() -> frozenset[str]:
 TURN_AND_DISCUSSION = (
     "hermes_cli.harness_parts.chat_turn_argv",
     "agent_runtime.serve_process.embedded_authority",
-    "agent_runtime.chat_turn.engine.authority_policy",
+    "agent_runtime.turn_run.authority_policy",
     "agent_runtime.serve_process.argv_lane",
     "agent_runtime.discussions.service",
     "agent_runtime.discussions.rpc",

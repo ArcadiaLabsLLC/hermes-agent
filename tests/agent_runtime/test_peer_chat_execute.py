@@ -23,7 +23,7 @@ import pytest
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.serve_methods import PEER_METHOD_ALLOWLIST, authorize_call
 from agent_runtime.vocabulary import CALLER_PEER, TIER_CONSOLE, RpcCaller, STDIO_OWNER
-from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
+from agent_runtime.turn_requests import PEER_CHAT_EXECUTE_METHOD
 from agent_runtime.rpc_methods.chat_send_params import read_peer_chat_execute
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from agent_runtime.serve_methods.serve_rpc import method_tier
@@ -168,7 +168,7 @@ def test_each_field_of_a_request_is_read_and_the_install_is_the_connections():
     ],
 )
 def test_malformed_params_refuse_out_loud(params, reason):
-    from agent_runtime.chat_turn import ChatTurnInvalid
+    from agent_runtime.turn_requests import ChatTurnInvalid
 
     with pytest.raises(ChatTurnInvalid) as refused:
         read_peer_chat_execute(params, peer_install_id="install-a")
@@ -177,7 +177,7 @@ def test_malformed_params_refuse_out_loud(params, reason):
 
 def test_a_connection_that_proved_no_install_is_refused_by_the_reader_too():
     """The verb's handler refuses it first; a second door onto this reader must not be the hole."""
-    from agent_runtime.chat_turn import ChatTurnInvalid
+    from agent_runtime.turn_requests import ChatTurnInvalid
 
     with pytest.raises(ChatTurnInvalid) as refused:
         read_peer_chat_execute(BASE, peer_install_id="  ")

@@ -116,7 +116,7 @@ def _soul_overlay_prompt_chars(persona: Any) -> int | None:
 
     try:
         from agent_runtime.agents import fill_user
-        from agent_runtime.chat_turn import mission_chat_soul_overlay
+        from agent_runtime.turn_context import mission_chat_soul_overlay
 
         soul = fill_user(mission_chat_soul_overlay(persona))
         return len(soul) if isinstance(soul, str) and soul else None
@@ -128,7 +128,7 @@ def _mission_chat_identity_prompt_chars(persona: Any) -> int | None:
     """Exact chars of the generated Mission Control runtime-identity block."""
 
     try:
-        from agent_runtime.chat_turn import mission_chat_identity_prompt
+        from agent_runtime.turn_context import mission_chat_identity_prompt
 
         return len(mission_chat_identity_prompt(persona))
     except Exception:
@@ -139,7 +139,7 @@ def _mission_chat_identity_prompt_content(persona: Any) -> str | None:
     """Captured text of the generated Mission Control identity layer."""
 
     try:
-        from agent_runtime.chat_turn import mission_chat_identity_prompt
+        from agent_runtime.turn_context import mission_chat_identity_prompt
 
         return mission_chat_identity_prompt(persona)
     except Exception:
@@ -150,7 +150,7 @@ def _mission_chat_operative_rules_chars() -> int | None:
     """Exact chars of the stable Mission Control operator-channel rules."""
 
     try:
-        from agent_runtime.chat_turn import mission_chat_operative_rules
+        from agent_runtime.turn_context import mission_chat_operative_rules
 
         return len(mission_chat_operative_rules())
     except Exception:
@@ -161,7 +161,7 @@ def _mission_chat_operative_rules_content() -> str | None:
     """Captured text of the stable Mission Control channel-rules layer."""
 
     try:
-        from agent_runtime.chat_turn import mission_chat_operative_rules
+        from agent_runtime.turn_context import mission_chat_operative_rules
 
         return mission_chat_operative_rules()
     except Exception:

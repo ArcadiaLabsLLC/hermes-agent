@@ -100,7 +100,7 @@ def test_an_agent_in_a_repository_keeps_its_own_character(persona_turns, workspa
     from pathlib import Path
 
     from agent.coding_context import is_coding_context
-    from agent_runtime.chat_turn.engine import authority_given
+    from agent_runtime.turn_context import authority_given
     from hermes_constants import get_default_hermes_root
 
     authority, model, persona = persona_turns
@@ -225,8 +225,8 @@ def test_every_sender_gets_the_old_turns_facts(persona_turns, workspace):  # noq
     """One composer, which asks nothing about the sender: your phone, another agent and an outsider get what the old
     turn gave them, no more and no less."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chat_turn import bound_turn_resolvers
-    from agent_runtime.console import render_situational_hud_block
+    from agent_runtime.turn_context import bound_turn_resolvers
+    from agent_runtime.turn_context import render_situational_hud_block
 
     authority, model, persona = persona_turns
     agent = _seat(persona, workspace[0], assigned_slots=["backend"], primary_slot="backend")

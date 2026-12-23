@@ -88,7 +88,7 @@ def _guided_agent(tmp_path):
 
 def test_a_turn_is_told_the_workspaces_guidance_with_and_without_a_slot(tmp_path):
     """Mutation: drop the category context from ``workspace_content`` -> neither turn is told, red."""
-    from agent_runtime.chat_turn.engine.authority_given import TurnGiven, given_to_turn
+    from agent_runtime.turn_context.authority_given import TurnGiven, given_to_turn
     from agent_runtime.vocabulary import AgentPersona
 
     def told():
@@ -106,8 +106,8 @@ def test_a_turn_is_told_the_workspaces_guidance_with_and_without_a_slot(tmp_path
 
 
 def test_an_agent_with_no_assigned_folder_is_still_told_the_workspaces_guidance(tmp_path):
-    from agent_runtime.chat_turn import workspace_content
-    from agent_runtime.chat_turn.engine.mission_chat_workspace_context import _turn_workspace
+    from agent_runtime.turn_context import workspace_content
+    from agent_runtime.turn_context.mission_chat_workspace_context import _turn_workspace
     from agent_runtime.prompt_observability import chat_turn_resolvers
 
     _guided_agent(tmp_path)

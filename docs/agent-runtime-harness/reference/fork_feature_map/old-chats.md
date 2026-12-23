@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 3 / 710
 
 ## Dependencies
 
-Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, chat-media, chats, install-roots, runtime-config, store, upstream-doors, vocabulary.
 - Waited on by: chat-undo, discussions, serve-process, work.

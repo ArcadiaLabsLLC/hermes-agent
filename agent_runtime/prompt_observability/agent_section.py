@@ -196,7 +196,7 @@ class SectionBuild:
         # Deferred import: runtime_hud pulls a sizeable dependency graph, and this
         # module is imported very early. A function-local import keeps module load
         # order robust while still resolving through the single HUD authority.
-        from agent_runtime.console import installs_block
+        from agent_runtime.turn_context import installs_block
 
         # S47: the ``tasks`` parameter and the ``tasks_by_id`` index built from it
         # are gone. Its only production caller seeded ``tasks = []``, so every lane
@@ -216,7 +216,7 @@ class SectionBuild:
 
     def situational_for(self, instance: Any) -> dict[str, Any]:
         from agent_runtime.agents import workspace_scope
-        from agent_runtime.console import resolve_situational_hud
+        from agent_runtime.turn_context import resolve_situational_hud
 
         try:
             # Scope the ADDRESSABLE roster to this lane's own workspace so the

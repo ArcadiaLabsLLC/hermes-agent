@@ -45,7 +45,7 @@ def register(server) -> None:
     """Install fork methods once for every native gateway execution host."""
     from agent_runtime.phone import drop_phone_methods
     drop_phone_methods(server)  # the phone serves no method that must start a process (pdf.attach)
-    from agent_runtime.chat_turn import ssh_remote_cwd
+    from agent_runtime.turn_run import ssh_remote_cwd
     ssh_remote_cwd.register(server)
-    from agent_runtime.chat_turn import session_info_scope
+    from agent_runtime.turn_run import session_info_scope
     session_info_scope.register(server)

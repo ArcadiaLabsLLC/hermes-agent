@@ -63,7 +63,7 @@ def test_scope_off_disables_the_tool(monkeypatch):
 
 
 def test_the_chain_travels_and_the_target_turn_gets_its_own_budget(asker, teammates):  # noqa: F811
-    from agent_runtime.chat_turn.engine.run_record import run_record_path
+    from agent_runtime.turn_requests.run_record import run_record_path
 
     with asker.in_a_turn("neko_supervisor"):
         data = asker.send(max_seconds=230)

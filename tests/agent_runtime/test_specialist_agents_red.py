@@ -10,8 +10,8 @@ from agent_runtime.runtime_config import AgentRuntimeConfig, persona_records_fro
 from agent_runtime.install_roots import MachineRoots
 from agent_runtime.vocabulary import AgentPersona
 from tests.agent_runtime.persona_samples import sample_personas
-from agent_runtime.chat_turn import repo_context
-from agent_runtime.chat_turn import resolve_affected_repo_workdir, safe_affected_repo_labels
+from agent_runtime.turn_context import repo_context
+from agent_runtime.turn_context import resolve_affected_repo_workdir, safe_affected_repo_labels
 from tests._downstream._seams import repo_execution_context_for_task
 
 

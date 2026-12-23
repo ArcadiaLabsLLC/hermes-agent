@@ -3,7 +3,8 @@ from agent_runtime.chats import add_instance, bind_chat
 
 import pytest
 
-from agent_runtime.agents import AgentStore, PersonaInstanceStore, mission_chat_surface_message
+from agent_runtime.agents import AgentStore, PersonaInstanceStore
+from agent_runtime.turn_run import mission_chat_surface_message
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from tests.agent_runtime.test_agent_duplicate_in_one_step import NEKO, shipped_neko

@@ -1134,7 +1134,7 @@ def _mission_chat_door_bound(_reset_snapshot_catalog_memos):
     (``bind_turn_resolvers``). A test process has no registration, so they are
     bound here the same way, after the process-state reset, which unbinds them.
     The chat core's hooks into the features above it are wired the same way (``wire_chat_core_hooks``, from ``install_harness_globals``)."""
-    from agent_runtime.chat_turn import mission_chat_slots
+    from agent_runtime.turn_context import mission_chat_slots
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
     from hermes_cli.harness_parts.start_time_setup import wire_chat_core_hooks
 

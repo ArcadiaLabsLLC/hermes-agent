@@ -32,7 +32,7 @@ from agent_runtime.vocabulary import (
     PERSONA_INSTANCE_ID_PREFIX, register_process_state)
 
 if TYPE_CHECKING:
-    from agent_runtime.chat_turn import PeerChatSend
+    from agent_runtime.turn_run import PeerChatSend
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +67,8 @@ def _its_chat(send: PeerChatSend, peer: str) -> str | None:
     """The chat the request goes on in: the one that asked the question it answers, the one it names, else its newest
     with that agent. None opens a new one. Any that another install, account or person made is ``foreign_session``."""
 
-    from agent_runtime.chat_turn import CLARIFY_TOKEN_FOREIGN, question_asked_back
+    from agent_runtime.turn_requests import CLARIFY_TOKEN_FOREIGN
+    from agent_runtime.turn_run import question_asked_back
     from agent_runtime.chats import ConversationOwnerError, peer_chat_selection, require_peer_chat
 
     chat = send.session_id or None
@@ -95,7 +96,7 @@ def accept_peer_request(send: PeerChatSend, emit: Callable[[dict[str, Any]], Any
     ``emit`` its reply. A repeat is acknowledged with the ``answer`` once there is one, and runs nothing.
     ``running_work`` reads the list of what runs now, for the jobs its turn leaves behind."""
 
-    from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
+    from agent_runtime.turn_requests import PEER_CHAT_EXECUTE_METHOD
     from agent_runtime.chats import require_peer_chat
 
     peer = send.peer_install_id
@@ -155,7 +156,8 @@ def _run_peer_turn(send: PeerChatSend, submission_id: str, chat: str | None, sto
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
 
-    from agent_runtime.chat_turn import AuthorityClient, submit_lent_run
+    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import submit_lent_run
     from agent_runtime.agent_requests.chat_turn_target import run_turn_target
     from agent_runtime.agent_requests.agent_chat.threads import resolve_chat_lane_target
     from agent_runtime.agent_requests.dispatch_session_policy import derive_dispatch_title

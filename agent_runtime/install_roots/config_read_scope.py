@@ -79,7 +79,7 @@ def readonly_section_scope(section: str, fold):
     whole config), and nested scopes compose, outermost first. Callers:
     ``agent_runtime.chat_tools.approval_surface_policy.scoped_approval_policy`` (a dispatched helper's approval
     wait and its lead's deny globs, row RT-FU-A-DISPATCHED-HELPERS-APPROVAL-EXPIRES-UNSEEN-IN-60-SECONDS) and
-    ``agent_runtime.chat_turn.engine.authority_given.own_character`` (an agent's turn).
+    ``agent_runtime.turn_context.authority_given.own_character`` (an agent's turn).
     """
     token = _section_folds.set(_section_folds.get() + ((section, fold),))
     try:

@@ -13,8 +13,8 @@ from dataclasses import dataclass
 
 import pytest
 
-from agent_runtime.chat_turn import MissionChatTurnResolvers, build_mission_chat_turn_context
-from agent_runtime.console import CAPABILITY_HUD_KEY
+from agent_runtime.turn_context import MissionChatTurnResolvers, build_mission_chat_turn_context
+from agent_runtime.turn_context import CAPABILITY_HUD_KEY
 from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime.vocabulary import extract_runtime_context_envelope
 

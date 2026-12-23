@@ -18,11 +18,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-tools, chat-turn, chats, install-roots, local-llm, providers, running-work, runtime-config, skills, store, subagents, upstream-doors, vocabulary.
+- Waits on: agents, chat-tools, chat-turn, chats, install-roots, local-llm, providers, running-work, runtime-config, skills, store, subagents, turn-requests, upstream-doors, vocabulary.
 - Waited on by: chat-undo, discussions, harness-cli, rpc-methods.
-- Uses (links): chats (54), agents (14), local-llm (12), install-roots (10), vocabulary (7), runtime-config (5), chat-tools (4), subagents (4), upstream-doors (4), chat-turn (3), providers (3), skills (3), store (3), running-work (1).
+- Uses (links): chats (54), agents (14), local-llm (12), install-roots (10), vocabulary (7), runtime-config (5), chat-tools (4), subagents (4), upstream-doors (4), providers (3), skills (3), store (3), turn-requests (2), chat-turn (1), running-work (1).
 - Used by (links): rpc-methods (12), chat-undo (2), discussions (2), harness-cli (1).
 
 ### Upward edges it owns

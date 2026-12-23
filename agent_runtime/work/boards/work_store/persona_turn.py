@@ -27,7 +27,8 @@ from agent_runtime.work.boards.work_store.grammar import RowRef
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 if TYPE_CHECKING:
-    from agent_runtime.chat_turn import AuthorityClient, LentRun
+    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import LentRun
 
 __layer__ = "lanes"
 __all__ = ["BRIEF_MAX_LINES", "ROW_TOOL_CLOSING", "LiveRun", "PersonaTurnExecutor", "live_runs", "render_brief"]
@@ -117,7 +118,7 @@ class PersonaTurnExecutor:
 
     def _submit_from(self, client: AuthorityClient, a: Assignment, origin: Mapping[str, Any],
                      workdir: str | None) -> LentRun:
-        from agent_runtime.chat_turn import LentRun, run_arrived
+        from agent_runtime.turn_requests import LentRun, run_arrived
 
         author = f"work:{a.request_id}"
         goal = (a.brief.objective or a.brief.title).strip() if a.goal_mode is GoalMode.UNTIL_DONE else None
@@ -141,7 +142,7 @@ class PersonaTurnExecutor:
         """Set the run's goal on its chat, noted first: a goal no run came for is dropped by the serve's pass
         (``settle_lent_runs``), and one an earlier run left there is not in this one's way."""
 
-        from agent_runtime.chat_turn import drop_run, note_run, settle_lent_runs
+        from agent_runtime.turn_requests import drop_run, note_run, settle_lent_runs
 
         def asked() -> bool:
             return client.set_goal(home, root, goal, acceptance=a.brief.acceptance, max_turns=chat_goal.MAX_PASSES,
@@ -205,7 +206,7 @@ class PersonaTurnExecutor:
         agent's home chat, or of the one ``open_chat`` answers, acting for ``subject`` and nobody else; the chat's home,
         its id and the turn's receipt. ``origin`` says where it came from, for Running Work."""
 
-        from agent_runtime.chat_turn import submit_lent_run
+        from agent_runtime.turn_requests import submit_lent_run
 
         with _answered():
             if open_chat is None:
@@ -222,7 +223,7 @@ class PersonaTurnExecutor:
     def _lent_skills(home: Path, root: str, a: Assignment) -> str | None:
         if not a.skills:
             return None
-        from agent_runtime.chat_turn import lent_skills_prompt
+        from agent_runtime.turn_requests import lent_skills_prompt
         from agent_runtime.chats import rejected_chat_skills, skills_refusal
 
         if rejected := rejected_chat_skills(list(a.skills), home):
@@ -271,7 +272,7 @@ def _submit(client: AuthorityClient, home: Path, root: str, message: str, submis
 
     from gateway.owner_identity import host_owner_subject
 
-    from agent_runtime.chat_turn import LentRun, submit_lent_run
+    from agent_runtime.turn_requests import LentRun, submit_lent_run
 
     submit_lent_run(client, home, root, message, subject=host_owner_subject(), submission_id=submission_id,
                     turn_author={"id": author_id, "name": author_name, "is_bot": True}, origin=dict(origin), **lent)
@@ -303,7 +304,7 @@ def _rows(raw: Any) -> tuple[RowRef, ...]:
 def live_runs() -> list[LiveRun]:
     """Every claimed row's run alive on this machine, read from their chats' owners."""
 
-    from agent_runtime.chat_turn import lent_runs
+    from agent_runtime.turn_requests import lent_runs
 
     found: dict[str, LiveRun] = {}
     for run in lent_runs(WORKSPACE_ORIGIN_KEY):

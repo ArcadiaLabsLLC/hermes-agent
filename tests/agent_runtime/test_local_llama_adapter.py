@@ -16,7 +16,7 @@ import uuid
 import pytest
 
 from agent_runtime.serve_methods import serve_rpc
-from agent_runtime.chat_turn import operator_turn_runtime
+from agent_runtime.turn_run import operator_turn_runtime
 from agent_runtime.vocabulary import CALLER_PEER, UNKNOWN_CALLER, RpcCaller
 from agent_runtime.local_llm import (
     FLOOR_EXEMPTION_REQUESTED_PROVIDER,
@@ -553,7 +553,7 @@ def test_a_cloud_provider_takes_no_lease(monkeypatch):
 
 @pytest.mark.parametrize("provider_id", [PROVIDER_ID])
 def test_either_provider_id_resolves_through_the_adapter(provider_id, monkeypatch):
-    from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
+    from agent_runtime.turn_run.profile_runner.models import AgentRunRequest
     monkeypatch.setattr(operator_turn_runtime, "resolve_runtime_provider", lambda **kw: pytest.fail("reached the cloud resolver"))
     calls = []
     monkeypatch.setattr("agent_runtime.local_llm.resolve_local_llama", lambda model, *, root=None: calls.append(model) or runtime_row())

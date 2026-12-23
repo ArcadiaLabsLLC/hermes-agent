@@ -203,7 +203,7 @@ def test_a_room_approves_one_command_and_only_an_account_that_may_run_takes_turn
 
 def test_a_member_acts_for_whoever_sent_the_message_and_their_eternia_alone_answers(table, monkeypatch):
     from agent_runtime.app_functions import launcher_app_functions as laf
-    from agent_runtime.chat_turn.engine import authority_policy
+    from agent_runtime.turn_run import authority_policy
     from agent_runtime.discussions import requesting_launcher
     from agent_runtime.vocabulary import RpcCaller
     from tests.agent_runtime.test_launcher_app_functions import _Launcher

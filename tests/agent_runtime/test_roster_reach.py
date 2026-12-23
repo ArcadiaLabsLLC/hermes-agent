@@ -24,7 +24,7 @@ def _profile_instance(placement: str, profile: str):
 
 
 def test_the_hud_roster_never_offers_an_agent_whose_profile_is_gone(isolate_agent_runtime_root, monkeypatch):
-    from agent_runtime.console import ambient
+    from agent_runtime.turn_context import ambient
 
     orphan = _profile_instance("orphan_agent_2", "base_agent_gone")
     seen = {}

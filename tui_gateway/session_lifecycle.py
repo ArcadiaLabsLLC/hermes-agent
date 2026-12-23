@@ -16,7 +16,7 @@ from .method_ctx import bind_module
 def _session_turn_admission(session: dict):
     """Hold process admission until the history-locked running claim is visible to idle probes."""
     from hermes_cli.backend_retirement import retirement
-    from agent_runtime.chat_turn import control
+    from agent_runtime.turn_run import control
 
     with retirement.work() as admitted, control(session), session["history_lock"]:
         yield admitted

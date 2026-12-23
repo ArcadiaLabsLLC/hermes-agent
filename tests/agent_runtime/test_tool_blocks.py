@@ -150,7 +150,7 @@ def test_prune_drops_the_names_from_tools_and_valid_tool_names():
 
 def test_the_default_factory_prunes_and_never_hands_the_kwarg_to_upstream(monkeypatch):
     import run_agent
-    from agent_runtime.chat_turn import build_agent as _default_agent_factory
+    from agent_runtime.turn_run import build_agent as _default_agent_factory
 
     seen: dict = {}
 

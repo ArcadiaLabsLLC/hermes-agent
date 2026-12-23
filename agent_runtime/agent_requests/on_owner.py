@@ -98,7 +98,8 @@ def chain_of_the_turn(session_id: str) -> tuple[str, ...]:
     """The agents on the way of the turn the session owner runs on this thread: what its request carried, then its own;
     none outside one."""
 
-    from agent_runtime.chat_turn import relay_chain_of, turn_submission
+    from agent_runtime.turn_requests import relay_chain_of
+    from agent_runtime.chat_turn import turn_submission
     from agent_runtime.agent_requests.delivery_turn import sender_persona
 
     speaker = sender_persona(session_id) if (sent := turn_submission()) else None
@@ -109,7 +110,8 @@ def chain_of_the_turn(session_id: str) -> tuple[str, ...]:
 def _noted_request(sender_root: str, dispatch_id: str, message: str, **facts: Any) -> tuple[dict[str, Any], str]:
     """``(the request's note, the asking agent)``."""
 
-    from agent_runtime.chat_turn import lead_of, turn_submission
+    from agent_runtime.turn_requests import lead_of
+    from agent_runtime.chat_turn import turn_submission
     from agent_runtime.agent_requests.delivery_turn import sender_persona
 
     agent = (sender_persona(sender_root) or ("", ""))[1]
@@ -126,7 +128,8 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
 
-    from agent_runtime.chat_turn import AuthorityClient, no_person_sends, submit_lent_run
+    from agent_runtime.chat_turn import AuthorityClient, no_person_sends
+    from agent_runtime.turn_requests import submit_lent_run
     from agent_runtime.chats import bind_chat, chat_in_lane, recall_reader
     from agent_runtime.agent_requests.dispatch_session_policy import (
         derive_dispatch_title, resolve_dispatch_session_decision)
@@ -183,7 +186,8 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
 def _thread_that_asked(clarify_token: str, sender_root: str) -> str:
     """The thread of the question this answers; only the agent whose request it was asked in answers it."""
 
-    from agent_runtime.chat_turn import CLARIFY_TOKEN_FOREIGN, question_asked_back
+    from agent_runtime.turn_requests import CLARIFY_TOKEN_FOREIGN
+    from agent_runtime.turn_run import question_asked_back
     from agent_runtime.agent_requests.delivery_turn import sender_persona
 
     asked = question_asked_back(clarify_token) or {}
@@ -199,7 +203,7 @@ def note_far_request(dispatch_id: str, spec: dict[str, Any], *, sender_root: str
                      notify_operator: bool) -> None:
     """A request to a paired install, which the serve sends (:func:`settle_requests`)."""
 
-    from agent_runtime.chat_turn import note_run
+    from agent_runtime.turn_requests import note_run
 
     request, _asker = _noted_request(sender_root, dispatch_id, message, target_persona=spec["persona_id"], title=title or "",
                                target_instance_id="", notify_operator=notify_operator, far=spec)
@@ -215,7 +219,8 @@ def _standing(home: Any, submission_id: str, subject: str | None = None) -> tupl
 
     from persistence_assembly import open_persistence_reader
 
-    from agent_runtime.chat_turn import question_asked_back, started_in_background
+    from agent_runtime.turn_run import question_asked_back
+    from agent_runtime.turn_requests import started_in_background
 
     with open_persistence_reader(home) as db:
         rows = db.admissions.match(request_id=submission_id, **({"principal_id": subject} if subject else {}))
@@ -234,7 +239,7 @@ def _standing(home: Any, submission_id: str, subject: str | None = None) -> tupl
 
 
 def _notes() -> list[tuple[dict[str, Any], dict[str, Any]]]:
-    from agent_runtime.chat_turn import sent_runs
+    from agent_runtime.turn_requests import sent_runs
 
     return [(note, note["origin"][_KEY]) for note in sent_runs(_KEY)]
 
@@ -244,7 +249,7 @@ def owner_requests() -> list[OwnerRequest]:
 
     from datetime import datetime, timezone
 
-    from agent_runtime.chat_turn import ORIGIN_ARG, STATE_QUEUED, STATE_RUNNING
+    from agent_runtime.turn_requests import ORIGIN_ARG, STATE_QUEUED, STATE_RUNNING
 
     found = []
     for note, request in sorted(_notes(), key=lambda pair: pair[1]["dispatched_at"]):
@@ -347,7 +352,7 @@ def _ask_far(note: dict[str, Any], request: dict[str, Any]) -> None:
 def _mark(note: dict[str, Any], **facts: Any) -> bool:
     """Add to the request's note; False when it was answered meanwhile."""
 
-    from agent_runtime.chat_turn import note_run
+    from agent_runtime.turn_requests import note_run
 
     for current, request in _notes():
         if current["submission_id"] == note["submission_id"]:
@@ -363,7 +368,9 @@ def _deliver_answer(note: dict[str, Any], request: dict[str, Any], result: dict[
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
 
-    from agent_runtime.chat_turn import AuthorityClient, drop_run, keep_far_pictures, submit_lent_run
+    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import drop_run, submit_lent_run
+    from agent_runtime.turn_run import keep_far_pictures
     from agent_runtime.chats import chat_store_home
     from agent_runtime.agent_requests.delivery_turn import format_dispatch_delivery, sender_persona
 

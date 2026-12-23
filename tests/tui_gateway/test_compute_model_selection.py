@@ -6,8 +6,8 @@ from types import SimpleNamespace
 import pytest
 
 from tui_gateway import server
-from agent_runtime.chat_turn import compute_model_selection
-from agent_runtime.chat_turn import control
+from agent_runtime.turn_run import compute_model_selection
+from agent_runtime.turn_run import control
 from tests.tui_gateway.test_compute_host_pending_model_switch import _session
 
 

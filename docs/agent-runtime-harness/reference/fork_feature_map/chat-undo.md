@@ -10,11 +10,11 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 7 / 1,1
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-tools, chat-turn, chat-verbs, chats, install-roots, old-chats, runtime-config, store, upstream-doors, vocabulary, workspace-checkpoints.
+- Waits on: agents, chat-tools, chat-turn, chat-verbs, chats, install-roots, old-chats, runtime-config, store, turn-requests, upstream-doors, vocabulary, workspace-checkpoints.
 - Waited on by: rpc-methods.
-- Uses (links): chats (54), upstream-doors (8), vocabulary (6), workspace-checkpoints (5), store (4), chat-tools (2), chat-turn (2), chat-verbs (2), install-roots (2), agents (1), old-chats (1), runtime-config (1).
+- Uses (links): chats (54), upstream-doors (8), vocabulary (6), workspace-checkpoints (5), store (4), chat-tools (2), chat-verbs (2), install-roots (2), agents (1), chat-turn (1), old-chats (1), runtime-config (1), turn-requests (1).
 - Used by (links): rpc-methods (19).
 
 ### Upward edges it owns

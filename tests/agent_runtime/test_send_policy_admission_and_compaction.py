@@ -8,7 +8,7 @@ from agent_runtime.runtime_config.sections import _mission_chat_config
 from agent_runtime.mcp import LANE_MISSION_CHAT, admit_mcp_servers
 from agent_runtime.mcp.admission.outcomes import McpAdmission
 from agent_runtime.mcp.admission.release import teardown_mcp_admission
-from agent_runtime.chat_turn.engine.profile_runner.chat_compaction_cap import cap_chat_compaction
+from agent_runtime.turn_run.profile_runner.chat_compaction_cap import cap_chat_compaction
 from agent_runtime.runtime_config.runtime_config import MissionChatConfig
 
 

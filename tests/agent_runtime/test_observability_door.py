@@ -48,7 +48,7 @@ def test_the_door_loads_a_module_only_when_its_name_is_read(tmp_path):
 # upgrade never starts.
 def test_request_sent_starts_the_turns_held_title_upgrade():
     from agent_runtime.observability import phase_trace_for
-    from agent_runtime.chat_turn import TRACED_API_MODE, hold_title_upgrade
+    from agent_runtime.turn_run import TRACED_API_MODE, hold_title_upgrade
 
     ran: list[str] = []
     agent = SimpleNamespace(session_id="s-door")

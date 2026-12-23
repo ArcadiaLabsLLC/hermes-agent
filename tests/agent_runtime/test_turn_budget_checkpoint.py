@@ -30,8 +30,8 @@ import pytest
 
 from agent_runtime import vocabulary
 from agent_runtime.chat_turn import turn_budget
-from agent_runtime import console as runtime_hud
-from agent_runtime.chat_turn import WallBudgetCheckpoint
+from agent_runtime import turn_context as runtime_hud
+from agent_runtime.turn_run import WallBudgetCheckpoint
 from agent_runtime.chat_turn import TurnBudgetPhase, TurnWallBudget, checkpoint_reserve_seconds, drain_iteration_budget, render_turn_budget_line, resolve_turn_wall_budget
 
 
@@ -247,7 +247,7 @@ def test_unbound_checkpoint_never_engages():
 def test_the_tool_start_seam_actually_consults_the_checkpoint():
     """The gate runs where a tool call starts (``operator_turn_agent.tool_started``), not only when called directly."""
 
-    from agent_runtime.chat_turn.engine.operator_turn_agent import tool_started
+    from agent_runtime.turn_run.operator_turn_agent import tool_started
 
     now = [1_000.0]
     agent = _FakeAgent()

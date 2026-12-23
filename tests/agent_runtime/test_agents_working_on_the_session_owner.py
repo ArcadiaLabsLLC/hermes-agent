@@ -92,7 +92,7 @@ def test_an_owner_that_does_not_answer_counts_as_working(two_nekos, monkeypatch)
 
 
 def test_a_message_sent_while_files_are_restored_waits_or_is_refused(two_nekos, monkeypatch, caplog):
-    from agent_runtime.chat_turn.engine.profile_runner import workdir
+    from agent_runtime.turn_run.profile_runner import workdir
     from agent_runtime.store import workspace_writer_lock
 
     authority, model, _store = two_nekos
@@ -302,7 +302,7 @@ def test_an_unattended_question_waits_until_the_person_moves_on(persona_turns, m
     in it or the person writes in the agent's current chat."""
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.chat_turn.engine import authority_client
-    from agent_runtime.chat_turn.engine.run_record import run_record_path
+    from agent_runtime.turn_requests.run_record import run_record_path
     from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
     from tests.agent_runtime.test_authority_given import _chat, _seat
 

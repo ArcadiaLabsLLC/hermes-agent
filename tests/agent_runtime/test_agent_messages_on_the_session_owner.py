@@ -340,7 +340,7 @@ def test_a_stop_of_either_turn_ends_the_request_and_says_so(both, world):  # noq
 
 def test_a_request_and_two_answers_of_one_agent_that_wait_together_are_three_messages(both):  # noqa: F811
     from agent_runtime.agent_requests.on_owner import _here
-    from agent_runtime.chat_turn import submit_lent_run
+    from agent_runtime.turn_requests import submit_lent_run
 
     script, chat, tell, homes = both
     sent = threading.Event()

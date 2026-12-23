@@ -138,7 +138,7 @@ def request_remote_cancel(far: dict[str, str], *, reason: str) -> dict[str, Any]
     output keeps it (owner ruling D1.07 b).
     """
 
-    from agent_runtime.chat_turn import PEER_CHAT_CANCEL_METHOD
+    from agent_runtime.turn_requests import PEER_CHAT_CANCEL_METHOD
     from agent_runtime.vocabulary import PEER_CANCEL_OUTCOMES
     from agent_runtime.devices import peer_store_root
 
@@ -195,7 +195,7 @@ def far_result(dispatch_id: str, spec: dict[str, Any], *, sent: Callable[[], Any
     answered: the caller asks again. An install that keeps the answer for a later call is not waited on past the first
     seconds (a refusal, a quick turn); one that does not is a paired computer with an older Eternia."""
 
-    from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
+    from agent_runtime.turn_requests import PEER_CHAT_EXECUTE_METHOD
     from agent_runtime.devices import peer_store_root
 
     install_id = str(spec["remote_install_id"])

@@ -203,7 +203,7 @@ def test_the_turns_hard_wall_waits_out_a_person_wait(lead, monkeypatch):
     the budget trips while the person is still answering)."""
     from threading import Event
 
-    from agent_runtime.chat_turn import OperatorTurn, operator_turn_conversation
+    from agent_runtime.turn_run import OperatorTurn, operator_turn_conversation
     from approval.human_wait import human_wait_window
 
     turn = OperatorTurn.__new__(OperatorTurn)

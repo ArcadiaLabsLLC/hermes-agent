@@ -8,7 +8,7 @@ import dataclasses
 
 import pytest
 
-from agent_runtime.chat_turn import side_run_refusal
+from agent_runtime.turn_run import side_run_refusal
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(180)  # a real gateway start and its turns
@@ -34,7 +34,7 @@ def _beside(authority, session_id, verb, **params):
 
 def test_a_run_beside_an_agents_chat_is_refused_in_words_and_a_plain_profiles_runs(persona_turns, monkeypatch):  # noqa: F811
     from agent_runtime.agents import AgentStore
-    from agent_runtime.chat_turn.engine import side_runs
+    from agent_runtime.turn_run import side_runs
 
     authority, model, persona = persona_turns
     chat = authority.turn("hello").session_id
@@ -81,7 +81,7 @@ def test_a_side_runs_tool_call_is_refused_too(monkeypatch):
     from gateway import session_cron
 
     from agent_runtime import agents
-    from agent_runtime.chat_turn.engine import side_runs
+    from agent_runtime.turn_run import side_runs
 
     monkeypatch.setattr(agents, "profile_personas", lambda _home: [object()])
     monkeypatch.setattr(session_cron, "owner_for_home", lambda _home: ("authority", "loop"))

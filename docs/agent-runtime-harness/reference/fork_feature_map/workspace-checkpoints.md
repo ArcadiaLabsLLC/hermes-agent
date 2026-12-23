@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 4 / 741
 Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); wave 3 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: upstream-doors, vocabulary.
-- Waited on by: chat-turn, chat-undo.
+- Waited on by: chat-undo, turn-run.
 - Uses (links): upstream-doors (10), vocabulary (1).
-- Used by (links): chat-undo (5), chat-turn (2).
+- Used by (links): chat-undo (5), turn-run (2).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/workspace_checkpoints/__init__.py` |  |  | 36 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn, chat-undo, upstream | agent/ (2) |
+| `agent_runtime/workspace_checkpoints/__init__.py` |  |  | 36 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-undo, turn-run, upstream | agent/ (2) |
 | `agent_runtime/workspace_checkpoints/checkpoint_config.py` | native checkpoint configuration under the caller's active profile. |  | 20 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/workspace_checkpoints/checkpoint_reviewed_restore.py` | reviewed restore over the native checkpoint store. The door serves the module itself as well as its public names. |  | 594 | good | move whole | The reviewed checkpoint restore; it reaches upstream's checkpoint store only through upstream_doors.checkpoints (FH-UP-THE-CHECKPOINT-STORE-PUBLISHES-ITS-GIT-RUNNER-PATHS-AND-LEDGER). |  |  |
 | `agent_runtime/workspace_checkpoints/turn_checkpoints.py` | durable operator-turn provenance for native workspace checkpoints. |  | 91 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

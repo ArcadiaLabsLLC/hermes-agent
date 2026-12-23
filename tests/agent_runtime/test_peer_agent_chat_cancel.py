@@ -10,7 +10,7 @@ from agent_runtime import rpc_methods  # noqa: E402
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.serve_methods import PEER_METHOD_ALLOWLIST
 from agent_runtime.vocabulary import CALLER_PEER, TIER_CONSOLE, RpcCaller, STDIO_OWNER
-from agent_runtime.chat_turn import PEER_CHAT_CANCEL_METHOD
+from agent_runtime.turn_requests import PEER_CHAT_CANCEL_METHOD
 from agent_runtime.serve_methods.serve_rpc import method_tier
 
 PEER_A = RpcCaller(

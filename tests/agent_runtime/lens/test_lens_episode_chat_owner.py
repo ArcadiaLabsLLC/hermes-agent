@@ -148,7 +148,8 @@ def test_follow_up_refuses_repointed_receipt_before_permissions_or_turn(door, pl
 
 
 def test_live_tool_identity_requires_a_verified_sender_and_private_transcript(door, placed_agent):
-    from agent_runtime.chat_turn import AgentRunRequest, lens_turn_scope, live_turn
+    from agent_runtime.turn_run import AgentRunRequest
+    from agent_runtime.chat_turn import lens_turn_scope, live_turn
     from agent_runtime.vocabulary import bind_persona_turn_agent
 
     def scope_for(session, **args):

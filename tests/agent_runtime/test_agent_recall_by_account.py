@@ -232,7 +232,7 @@ def test_sessions_that_cannot_be_read_are_said_so(chats, monkeypatch):
 @pytest.mark.timeout(180)  # a real gateway start and its turns
 def test_a_new_chats_turn_finds_nothing_of_the_other_account_or_its_branch(persona_turns, monkeypatch):  # noqa: F811
     """On the session authority, the turn the other account had refused with a file included."""
-    from agent_runtime.chat_turn.engine import authority_policy
+    from agent_runtime.turn_run import authority_policy
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
     authority, model, _persona = persona_turns

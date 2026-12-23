@@ -2,7 +2,7 @@
 from contextlib import contextmanager
 from types import SimpleNamespace
 
-from agent_runtime.chat_turn import operator_turn_agent
+from agent_runtime.turn_run import operator_turn_agent
 from agent_runtime.chat_turn import TurnWallBudget
 from agent.checkpoints.manager import CheckpointManager
 

@@ -867,7 +867,7 @@ def test_the_line_rides_the_volatile_tail_and_never_the_hud_revision():
     would show the agent a STALE capability claim.
     """
 
-    from agent_runtime.console import situational_hud_revision
+    from agent_runtime.turn_context import situational_hud_revision
     from agent_runtime.vocabulary import render_runtime_context_envelope
 
     hud = {"agent": "qa", "goal": "g"}
@@ -951,9 +951,9 @@ def test_a_turns_admitted_servers_are_released_when_it_ends_or_fails(monkeypatch
     from contextlib import ExitStack
 
     import agent_runtime.mcp.admission as mcp_admission
-    from agent_runtime.chat_turn import AgentRunRequest
-    from agent_runtime.chat_turn.engine.operator_turn_bounds import admit_mcp
-    from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
+    from agent_runtime.turn_run import AgentRunRequest
+    from agent_runtime.turn_run.operator_turn_bounds import admit_mcp
+    from agent_runtime.turn_run.profile_runner.runner import ProfileAgentRunner
     from agent_runtime.mcp.admission.outcomes import McpTeardownOutcome
 
     released: list = []

@@ -49,8 +49,10 @@ sorts:
     why: "w1220j-hmcuts, chat-tools one way: the runtime-wide default permission mode and its config faults moved out of tool_permissions (which reads tool_visibility) so the visibility preview reads the default without importing tool_permissions back; one job"
     by: lane w1220j-hmcuts
   - paths:
-      - agent_runtime/chat_turn/engine/mission_chat_slots.py
-      - agent_runtime/chat_turn/engine/chat_verb_names.py
+      - agent_runtime/turn_context/__init__.py
+      - agent_runtime/turn_context/mission_chat_slots.py
+      - agent_runtime/turn_requests/__init__.py
+      - agent_runtime/turn_requests/chat_verb_names.py
     kind: good
     why: "w1220j-hmcuts, two chat-turn engine circles cut: the CLI's binding table (verbs, turn resolvers) split out of mission_chat_door below the pipeline, the queued-send runner's wake split out of the runner below the send queue, and the chat verbs' method names with ChatTurnInvalid moved out of chat_turn below the first send's start and the operator execution; cancel_turn_dispatches moved into turn_stop"
     by: lane w1220j-hmcuts
@@ -121,7 +123,8 @@ sorts:
     why: "w1219aj-hmmods3: harness status's read, moved home into its only consumers' feature (the status and verify commands); it composes eight features' doors and imports no snapshot (the old verdict's premise was gone) and no inner module"
     by: lane w1219aj-hmmods3
   - paths:
-      - agent_runtime/chat_turn/engine/chat_sends.py
+      - agent_runtime/turn_run/__init__.py
+      - agent_runtime/turn_run/chat_sends.py
     kind: good
     why: "w1219ai-hmdomain: the chat turn takes a typed send (message, steer or peer execute), never a params dict; the serve's chat_send_params reads and checks the wire params into one (moved into the serve by RT-PKG-RPC-PARAMETER-READERS-MOVE-TO-THE-SERVE)"
     by: lane w1219ai-hmdomain
@@ -385,11 +388,11 @@ sorts:
       - agent_runtime/console/drafts/service.py
       - agent_runtime/console/drafts/settings.py
       - agent_runtime/console/drafts/text_summary.py
-      - agent_runtime/console/hud/__init__.py
-      - agent_runtime/console/hud/ambient.py
-      - agent_runtime/console/hud/capability.py
-      - agent_runtime/console/hud/fields.py
-      - agent_runtime/console/hud/hud.py
+      - agent_runtime/turn_context/hud/__init__.py
+      - agent_runtime/turn_context/hud/ambient.py
+      - agent_runtime/turn_context/hud/capability.py
+      - agent_runtime/turn_context/hud/fields.py
+      - agent_runtime/turn_context/hud/hud.py
       - agent_runtime/app_functions/__init__.py
       - agent_runtime/app_functions/launcher_app_function_answers.py
       - agent_runtime/app_functions/launcher_app_functions.py
@@ -1105,22 +1108,22 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # chat-turn
   - paths:
-      - agent_runtime/chat_turn/engine/mission_chat_turn_context.py
-      - agent_runtime/chat_turn/engine/mission_chat_skill_preload.py
-      - agent_runtime/chat_turn/engine/mission_chat_tail_roster.py
-      - agent_runtime/chat_turn/engine/mission_chat_workspace_context.py
+      - agent_runtime/turn_context/mission_chat_turn_context.py
+      - agent_runtime/turn_context/mission_chat_skill_preload.py
+      - agent_runtime/turn_context/mission_chat_tail_roster.py
+      - agent_runtime/turn_context/mission_chat_workspace_context.py
       - agent_runtime/chat_turn/engine/mission_chat_outcome.py
-      - agent_runtime/chat_turn/engine/operator_agent_build.py
-      - agent_runtime/chat_turn/engine/profile_runner/chat_compaction_cap.py
+      - agent_runtime/turn_run/operator_agent_build.py
+      - agent_runtime/turn_run/profile_runner/chat_compaction_cap.py
     kind: good
     why: "The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d)."
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/chat_turn/engine/operator_turn_policy.py
-      - agent_runtime/chat_turn/engine/operator_turn_scopes.py
-      - agent_runtime/chat_turn/engine/operator_turn_bounds.py
-      - agent_runtime/chat_turn/engine/operator_turn_agent.py
-      - agent_runtime/chat_turn/engine/operator_turn_conversation.py
+      - agent_runtime/turn_run/operator_turn_policy.py
+      - agent_runtime/turn_run/operator_turn_scopes.py
+      - agent_runtime/turn_run/operator_turn_bounds.py
+      - agent_runtime/turn_run/operator_turn_agent.py
+      - agent_runtime/turn_run/operator_turn_conversation.py
     kind: good
     why: "OperatorTurn holds one turn's state and runs its phases in order; each phase's work is one module per
       job (scopes, bounds, agent, actor, conversation), split from the 778-line class with behaviour unchanged
@@ -1129,7 +1132,7 @@ sorts:
   - paths:
       - agent_runtime/chat_turn/__init__.py
       - agent_runtime/chat_turn/engine/__init__.py
-      - agent_runtime/chat_turn/engine/gateway/__init__.py
+      - agent_runtime/turn_run/gateway/__init__.py
       - agent_runtime/chat_turn/record/__init__.py
     kind: good
     why: "The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8)."
@@ -1140,59 +1143,59 @@ sorts:
     why: "process state declared by w1127m-hmdoors-chat-turn: the per-chat turns, stop handles and pending stops live in one _LiveTurnRegistry owner with one registered reset"
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/chat_turn/engine/operator_turn_runtime.py
+      - agent_runtime/turn_run/operator_turn_runtime.py
     kind: good
     why: "process state declared by w1127m-hmdoors-chat-turn: the runtime-resolve memo is one _RuntimeResolveMemo owner keyed by the profile's runtime key, with one registered reset"
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/chat_turn/engine/profile_runner/workdir.py
+      - agent_runtime/turn_run/profile_runner/workdir.py
     kind: good
     why: "w1127m-hmdoors-chat-turn: no hermes_cli import is left (only upstream's hermes_constants), and the in-flight run count is declared process state (the process-wide question the demote deferral and the prewarm yield ask)"
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/chat_turn/engine/agent_commit_attribution.py
-      - agent_runtime/chat_turn/engine/background_completion.py
+      - agent_runtime/turn_run/agent_commit_attribution.py
+      - agent_runtime/turn_run/background_completion.py
       - agent_runtime/chat_turn/engine/chat_goal.py
       - agent_runtime/chat_turn/engine/chat_turn_redo.py
       - agent_runtime/chat_turn/engine/clarify_waiting.py
-      - agent_runtime/chat_turn/engine/mission_chat_clarify.py
+      - agent_runtime/turn_run/mission_chat_clarify.py
       - agent_runtime/agents/identity/mission_chat_persona.py
-      - agent_runtime/chat_turn/engine/mission_chat_prompts.py
-      - agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py
+      - agent_runtime/turn_context/mission_chat_prompts.py
+      - agent_runtime/turn_context/mission_chat_turn_resolvers.py
       - agent_runtime/chat_turn/record/plan_fields.py
       - agent_runtime/chat_turn/engine/mission_chat_workdir.py
       - agent_runtime/chat_turn/engine/mission_chat_workdir_words.py
       - agent_runtime/chat_turn/engine/operator_message.py
       - agent_runtime/chat_media/patch_diff_artifacts.py
-      - agent_runtime/chat_turn/engine/persona_turn_binding.py
+      - agent_runtime/turn_run/persona_turn_binding.py
       - agent_runtime/chat_tools/plugin_uses.json
       - agent_runtime/chat_tools/plugin_uses.py
-      - agent_runtime/chat_turn/engine/profile_runner/__init__.py
-      - agent_runtime/chat_turn/engine/profile_runner/budget.py
-      - agent_runtime/chat_turn/engine/profile_runner/dispatch_payloads.py
-      - agent_runtime/chat_turn/engine/profile_runner/errors.py
-      - agent_runtime/chat_turn/engine/profile_runner/mcp_lane.py
-      - agent_runtime/chat_turn/engine/profile_runner/models.py
-      - agent_runtime/chat_turn/engine/profile_runner/operator_redaction.py
-      - agent_runtime/chat_turn/engine/profile_runner/runner.py
-      - agent_runtime/chat_turn/engine/profile_runner/status.py
-      - agent_runtime/chat_turn/engine/profile_runner/tool_payloads.py
-      - agent_runtime/chat_turn/engine/prompt_guidance.py
+      - agent_runtime/turn_run/profile_runner/__init__.py
+      - agent_runtime/turn_run/profile_runner/budget.py
+      - agent_runtime/turn_run/profile_runner/dispatch_payloads.py
+      - agent_runtime/chat_turn/engine/run_errors.py
+      - agent_runtime/turn_run/profile_runner/mcp_lane.py
+      - agent_runtime/turn_run/profile_runner/models.py
+      - agent_runtime/turn_run/profile_runner/operator_redaction.py
+      - agent_runtime/turn_run/profile_runner/runner.py
+      - agent_runtime/turn_run/profile_runner/status.py
+      - agent_runtime/turn_run/profile_runner/tool_payloads.py
+      - agent_runtime/turn_context/prompt_guidance.py
       - agent_runtime/agents/readiness_demand.py
-      - agent_runtime/chat_turn/engine/repo_context.py
-      - agent_runtime/chat_turn/engine/run_budget.py
+      - agent_runtime/turn_context/repo_context.py
+      - agent_runtime/turn_run/run_budget.py
       - agent_runtime/chat_turn/engine/run_context.py
       - agent_runtime/chat_turn/record/summary_call_usage.py
-      - agent_runtime/chat_turn/engine/surface_prompt_note.py
-      - agent_runtime/chat_turn/engine/title_upgrade_defer.py
+      - agent_runtime/turn_context/surface_prompt_note.py
+      - agent_runtime/turn_run/title_upgrade_defer.py
       - agent_runtime/chat_turn/record/tool_turn_history.py
       - agent_runtime/chat_turn/engine/standing_answers.py
       - agent_runtime/chat_turn/engine/turn_attendance.py
       - agent_runtime/chat_turn/engine/turn_budget.py
       - agent_runtime/chat_turn/record/turn_outcome.py
       - agent_runtime/chat_turn/record/turn_outcome_hook.py
-      - agent_runtime/chat_turn/engine/turn_secrets.py
-      - agent_runtime/chat_turn/engine/turn_stop.py
+      - agent_runtime/turn_run/turn_secrets.py
+      - agent_runtime/turn_run/turn_stop.py
       - agent_runtime/chat_turn/record/turn_token_budget.py
       - agent_runtime/chat_turn/record/turn_usage.py
       - agent_runtime/chat_turn/record/turn_visibility.py
@@ -1807,13 +1810,13 @@ sorts:
     by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/serve_methods/gateway/__init__.py
-      - agent_runtime/chat_turn/engine/gateway/answer_receipts.py
-      - agent_runtime/chat_turn/engine/gateway/compute_model_selection.py
+      - agent_runtime/turn_run/gateway/answer_receipts.py
+      - agent_runtime/turn_run/gateway/compute_model_selection.py
       - agent_runtime/serve_methods/contracts/contract_catalog.py
       - agent_runtime/serve_methods/contracts/contract_catalog_data.py
       - agent_runtime/serve_methods/contracts/contract_seam.py
-      - agent_runtime/chat_turn/engine/gateway/session_info_scope.py
-      - agent_runtime/chat_turn/engine/gateway/ssh_remote_cwd.py
+      - agent_runtime/turn_run/gateway/session_info_scope.py
+      - agent_runtime/turn_run/gateway/ssh_remote_cwd.py
       - agent_runtime/devices/gateway_access.py
       - agent_runtime/devices/gateway_capabilities.py
       - agent_runtime/devices/gateway_endpoints/__init__.py
@@ -2309,7 +2312,7 @@ sorts:
       - agent_runtime/agents/identity/persona_assignments/retire_office.py
       - agent_runtime/agents/identity/persona_assignments/retired_ids.py
       - agent_runtime/agents/create/agent_create/request.py
-      - agent_runtime/agents/identity/persona_runtime.py
+      - agent_runtime/turn_run/persona_runtime.py
       - agent_runtime/agents/profiles/profile_readiness.py
       - agent_runtime/agents/profiles/readiness_words.py
       - agent_runtime/agents/profiles/provider_readiness.py
@@ -2319,7 +2322,7 @@ sorts:
       - agent_runtime/agents/create/agent_create/roster.py
       - agent_runtime/agents/create/agent_create/display_name.py
       - agent_runtime/agents/create/agent_create/placement_id.py
-      - agent_runtime/agents/identity/mission_chat_turn_inputs.py
+      - agent_runtime/turn_run/mission_chat_turn_inputs.py
       - agent_runtime/characters/__init__.py
       - agent_runtime/agents/look/__init__.py
       - agent_runtime/agents/create/__init__.py

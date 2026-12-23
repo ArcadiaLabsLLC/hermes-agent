@@ -40,7 +40,7 @@ from agent_runtime.vocabulary import (
 from agent_runtime.chat_tools import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
 from agent_runtime.chat_tools import resolve_capability_block
-from agent_runtime.console import render_capability_block
+from agent_runtime.turn_context import render_capability_block
 from agent_runtime.chat_tools.terminal_envelope import (
     DESTRUCTIVE_GIT,
     ENVELOPE_COMMAND_REQUIRES_GRANT,

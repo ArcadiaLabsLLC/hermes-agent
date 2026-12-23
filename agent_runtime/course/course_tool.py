@@ -3,7 +3,7 @@
 Plan ``docs/agent-runtime-harness/archive/course-turn-credential-2026-10-25.md`` §2.4 (row
 ``RT-COURSE-PERSONA-TOOLS``). Each tool calls the shipped :mod:`agent_runtime.course.course_authoring` verb with the
 CURRENT turn's ``course_credential`` — the one the Launcher brokered on ``mission.chat.message``, held by
-:mod:`agent_runtime.chat_turn.engine.turn_secrets` for the turn's duration and never in argv. With no credential the tool
+:mod:`agent_runtime.turn_run.turn_secrets` for the turn's duration and never in argv. With no credential the tool
 refuses :data:`REASON_CREDENTIAL_MISSING`; the credential is never echoed, and its ``git_authorization``
 never reaches an answer (the verbs' receipts carry none).
 
@@ -101,7 +101,7 @@ class _ToolRefused(Exception):
 def _turn_credential(course_public_id: Any) -> Any:
     """The current turn's course credential, admitted for exactly ``course_public_id``."""
 
-    from agent_runtime.chat_turn import turn_secrets
+    from agent_runtime.turn_run import turn_secrets
     from agent_runtime.course.course_authoring import admit
 
     credential = turn_secrets.get(CREDENTIAL_SECRET)

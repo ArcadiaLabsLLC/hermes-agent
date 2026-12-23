@@ -27,7 +27,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import helper_ended_by_its_delegation as _helper_ended_by_its_delegation
+from agent_runtime.turn_run import helper_ended_by_its_delegation as _helper_ended_by_its_delegation
 from agent.interrupt_control import HELPER_DELEGATION_ENDED_REASON
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_owner_running_calls import CANCEL, chat, desk, persona_turns, shared_owner  # noqa: F401  (fixtures)

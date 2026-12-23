@@ -15,6 +15,6 @@ __all__ = ["chat_turn_resolvers"]
 def chat_turn_resolvers() -> Any:
     """A :class:`MissionChatTurnResolvers` with prompt-observability's loader."""
 
-    from agent_runtime.chat_turn import MissionChatTurnResolvers
+    from agent_runtime.turn_context import MissionChatTurnResolvers
 
     return MissionChatTurnResolvers(load_workspace_agents=load_workspace_agents_context)

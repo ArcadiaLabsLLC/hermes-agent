@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.chat_turn import STATE_RUNNING
+from agent_runtime.turn_requests import STATE_RUNNING
 from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.lanes_schedule import _epoch

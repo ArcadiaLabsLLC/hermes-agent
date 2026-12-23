@@ -57,7 +57,7 @@ def _held(model):
 def test_only_an_outsiders_turn_waits_for_your_approval(persona_turns):  # noqa: F811
     """An author that cannot be read counts as an outsider. Mutations: answer LOCAL_CONSOLE for any principal in
     ``principal_caller``; answer it from the ``except`` of ``_turn_requester``; drop the eternia-device arm."""
-    from agent_runtime.chat_turn.engine.authority_policy import _turn_requester
+    from agent_runtime.turn_run.authority_policy import _turn_requester
 
     authority, model, _persona = persona_turns
     for identity, held in ((_PEER, True), (_owner(), False), (_PHONE, False)):
@@ -176,7 +176,7 @@ def test_the_words_of_a_chat_are_traced_to_every_chat_they_came_from(monkeypatch
     ``_sent_before``."""
     from types import SimpleNamespace as Row
 
-    from agent_runtime.chat_turn.engine.authority_policy import _sent_before
+    from agent_runtime.turn_run.authority_policy import _sent_before
 
     chats, sent = {}, []
 

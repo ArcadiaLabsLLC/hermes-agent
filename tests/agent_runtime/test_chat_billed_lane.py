@@ -5,7 +5,7 @@ Consumer doors: ``runtime.operator.conversation.models`` ``facts.billed_lane`` (
 turn's stored ``usage.billed_lanes`` (what a finished turn spent). Both read the same lane: a
 ``provider_usage`` account ``id``, never a display name. Killing mutations at the ``MUTATION:`` lines of
 ``agent_runtime/providers/billed_lane.py``, ``agent_runtime/chat_turn/record/turn_usage.py`` and
-``agent_runtime/chat_turn/engine/operator_turn_runtime.py``."""
+``agent_runtime/turn_run/operator_turn_runtime.py``."""
 import json
 import time
 
@@ -62,7 +62,7 @@ def test_two_lanes_of_one_label_are_billed_by_their_own_account_ids(placed_agent
 def test_a_rotation_between_turns_bills_each_turn_to_its_own_lane(placed_agent, catalog):
     from agent.credential_pool import load_pool
     from agent_runtime.chat_turn.record.turn_usage import usage_of_calls
-    from agent_runtime.chat_turn.engine.operator_turn_runtime import _run_conversation_with_usage_ledger
+    from agent_runtime.turn_run.operator_turn_runtime import _run_conversation_with_usage_ledger
     from agent_runtime.plugin_doors.harness import on_post_api_request
 
     _pool(_row(0, "tok-a"), _row(1, "tok-b"))

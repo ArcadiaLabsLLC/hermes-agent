@@ -51,7 +51,7 @@ def test_the_load_registers_none_and_armed_turns_share_one_until_the_last_is_out
 
 
 def test_an_agents_turn_runs_with_the_observer_armed(hooks):
-    from agent_runtime.chat_turn.engine.operator_turn_runtime import _run_conversation_with_usage_ledger
+    from agent_runtime.turn_run.operator_turn_runtime import _run_conversation_with_usage_ledger
 
     seen = []
     agent = SimpleNamespace(session_id="s1", provider="", model="", base_url="",

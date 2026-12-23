@@ -1,9 +1,9 @@
 # 05 — The chat turn lane: one turn, end to end
 
 Every chat's turn runs on upstream's session owner, one per profile home. Hermes adds its own rules to it at one
-seam: `gateway/run_turn_runner.py` enters `agent_runtime/chat_turn/engine/authority_policy.py::authority_turn`, which
+seam: `gateway/run_turn_runner.py` enters `agent_runtime/turn_run/authority_policy.py::authority_turn`, which
 binds the persona's tools, MCP servers, approvals, prompt, folders and limits, or refuses the turn before a model call.
-What a turn leaves beside its history rows is one line of facts, `agent_runtime/chat_turn/engine/authority_turn_facts.py`.
+What a turn leaves beside its history rows is one line of facts, `agent_runtime/turn_run/authority_turn_facts.py`.
 Phases, traces, a turn journal and a timing block are gone with the engine that wrote them.
 Anything the code could not be made to say sits under `## Open rows` or is gone.
 
@@ -468,13 +468,13 @@ the running turn through the owner, and a turn whose process died is upstream's 
 owner may still have a file `mission_chat_turns/<name>_<hash>.json`; `agent_runtime/store/chat_facts.py` reads from it
 when its agent was last used, and nothing writes one.
 
-**The run budget is an accounting seam, not a scheduler.** `agent_runtime/chat_turn/engine/run_budget.py` holds no
+**The run budget is an accounting seam, not a scheduler.** `agent_runtime/turn_run/run_budget.py` holds no
 policy, enforces nothing and never raises: each mechanism decides on its own terms and then declares itself. A budget
 trips the run (`RunBudgetExceeded`), lands the turn (a final checkpoint reply), or refuses one call and lets the turn
 go on. The block rides the turn's facts line as `run_budget` (`run_budget.py::safe_accounting_block`). A message a
 person sent has no wall clock: the step cap, the stream-stall retries and Stop bound it. A run somebody lent (a row, a
 schedule, an agent's request, Lens) has one, `agent_runtime.mission_chat.default_max_seconds` unless its sender names
-another (`agent_runtime/chat_turn/engine/run_record.py`), and the last `max(60s, 15%)` of it is kept for the checkpoint.
+another (`agent_runtime/turn_requests/run_record.py`), and the last `max(60s, 15%)` of it is kept for the checkpoint.
 
 **The volatile tail** is how the agent is told any of this. Contributors register by name with their
 own byte budget — `turn_budget` 1024, `capability` 4096, `mcp_admission` 2048

@@ -12,7 +12,7 @@ import time
 import uuid
 from typing import Any
 
-from agent_runtime.chat_turn import ORIGIN_ARG, STATE_RUNNING
+from agent_runtime.turn_requests import ORIGIN_ARG, STATE_RUNNING
 
 __layer__ = "lanes"
 

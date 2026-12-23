@@ -14,7 +14,8 @@ from datetime import UTC, datetime
 import pytest
 
 from agent_runtime.chat_tools.bundled_toolsets import write_approval
-from agent_runtime.chat_turn import AuthorityClient, submit_lent_run
+from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.turn_requests import submit_lent_run
 from agent_runtime.discussions import console_actor_id
 from agent_runtime.vocabulary import RpcCaller
 from gateway.owner_identity import host_owner_subject
@@ -140,7 +141,8 @@ def test_a_turn_no_person_sent_is_refused_by_unattended_mode_and_so_is_its_helpe
 
 def test_a_work_tasks_next_round_is_the_work_tasks(owner, bundled, monkeypatch):
     """What the owner queues itself after a Work run carries no name of its own."""
-    from agent_runtime.chat_turn.engine import authority_policy, turn_attendance
+    from agent_runtime.turn_run import authority_policy
+    from agent_runtime.chat_turn.engine import turn_attendance
     from agent_runtime.chat_turn.engine.run_context import turn_authority_scope
     from agent_runtime.vocabulary import LOCAL_CONSOLE
     from gateway.session_persistence import authority_persistence

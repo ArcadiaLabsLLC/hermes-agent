@@ -61,7 +61,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from agent_runtime.chat_turn import SCHEDULE_ORIGIN_KEY
+from agent_runtime.turn_requests import SCHEDULE_ORIGIN_KEY
 from agent_runtime.observability import receipts
 from agent_runtime.store import owner_runs_chat
 from agent_runtime.work import (
@@ -134,7 +134,7 @@ def _root_idle(root: str) -> bool:
 
 
 def _in_flight() -> int:
-    from agent_runtime.chat_turn import lent_runs
+    from agent_runtime.turn_requests import lent_runs
 
     return len(lent_runs(ORIGIN_KEY))
 

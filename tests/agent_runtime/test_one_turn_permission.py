@@ -104,7 +104,7 @@ def test_waiting_messages_answered_together_spend_one(grants):
 
 
 def test_a_turn_no_person_sent_neither_uses_nor_spends_the_grant(grants):
-    from agent_runtime.chat_turn.engine.run_record import run_record_path
+    from agent_runtime.turn_requests.run_record import run_record_path
 
     authority, model, allow, left = grants
     chat = authority.turn("hello").session_id

@@ -82,7 +82,7 @@ def runtime_notice(text: str, *, title: str, code: str):
 
 def steer_runtime_notice(agent: Any, text: str, *, title: str, code: str) -> bool:
     """Steer a harness notice into the turn ``agent`` runs and keep it (the latest per code) for that turn's
-    facts line (``agent_runtime.chat_turn.record_turn_facts`` takes them). False when the agent takes no steer
+    facts line (``agent_runtime.turn_run.record_turn_facts`` takes them). False when the agent takes no steer
     or the steer failed: a notice never fails a turn."""
 
     steer, tickets = getattr(agent, "steer", None), getattr(agent, "_turn_notice_tickets", ())

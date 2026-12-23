@@ -1978,7 +1978,7 @@ def _close_durable_failed_turn(agent, result: Any) -> None:
         }
         if failure := _failed_turn_display_metadata(agent, result):
             boundary["display_metadata"] = failure
-        from agent_runtime.chat_turn import helper_ended_by_its_delegation, stopped_by_the_person  # fork seam
+        from agent_runtime.turn_run import helper_ended_by_its_delegation, stopped_by_the_person  # fork seam
 
         if stopped_by_the_person(agent, result) or helper_ended_by_its_delegation(agent, result):
             # Nothing failed: the person pressed Stop (or a helper's delegation ended). The tail is still

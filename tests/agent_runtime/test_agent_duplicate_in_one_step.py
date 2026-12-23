@@ -21,7 +21,7 @@ from agent_runtime.agents import catalog
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import seed_fresh_install_persona
 from agent_runtime.install_roots import ensure_install_identity
-from agent_runtime.chat_turn import mission_chat_soul_overlay
+from agent_runtime.turn_context import mission_chat_soul_overlay
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import AgentStore
 from hermes_cli.profiles import get_profile_dir

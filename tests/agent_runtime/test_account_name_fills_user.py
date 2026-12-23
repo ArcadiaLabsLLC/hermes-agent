@@ -18,8 +18,8 @@ from agent_runtime.agents import account_name
 from agent_runtime.agents import ACCOUNT_PROFILE_FILENAME, DISPLAY_NAME_KEY, account_display_name, account_profile_path, fill_user
 from agent_runtime.agents import catalog
 from agent_runtime.agents import reference_record
-from agent_runtime.chat_turn import mission_chat_soul_overlay
-from agent_runtime.agents import mission_chat_surface_message
+from agent_runtime.turn_context import mission_chat_soul_overlay
+from agent_runtime.turn_run import mission_chat_surface_message
 from hermes_cli import backup
 
 NS = "acct-0123456789abcdef"

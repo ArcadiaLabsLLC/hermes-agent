@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from agent_runtime.chat_turn import repo_context as _rc
+from agent_runtime.turn_context import repo_context as _rc
 from agent_runtime.vocabulary import TEXT_SECRET_VALUE_ASSIGNMENT_RE
 
 __all__ = [
@@ -220,7 +220,7 @@ def reset_runtime_resolve_cache() -> None:
     caller; ``tests/agent_runtime/conftest.py`` resets around every test.
     """
 
-    from agent_runtime.chat_turn import operator_turn_runtime as _execute
+    from agent_runtime.turn_run import operator_turn_runtime as _execute
 
     _execute._RUNTIME_RESOLVE_MEMO.clear()
 

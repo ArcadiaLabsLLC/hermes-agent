@@ -142,7 +142,8 @@ def test_a_chat_works_in_the_folder_chosen_for_it_else_in_its_own(persona_turns,
     from dataclasses import replace
 
     from agent_runtime.agents import AgentStore
-    from agent_runtime.chat_turn import AuthorityClient, chat_folder, submit_lent_run
+    from agent_runtime.chat_turn import AuthorityClient, chat_folder
+    from agent_runtime.turn_requests import submit_lent_run
     from gateway.owner_identity import host_owner_subject
     from tests.agent_runtime.persona_instance_mint import mint_instance
 

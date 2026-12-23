@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 
 def test_a_turns_reasoning_tokens_are_its_calls_summed():
-    from agent_runtime.chat_turn.engine.operator_turn_runtime import _run_conversation_with_usage_ledger
+    from agent_runtime.turn_run.operator_turn_runtime import _run_conversation_with_usage_ledger
     from agent_runtime.chat_turn import record_usage
 
     def run():

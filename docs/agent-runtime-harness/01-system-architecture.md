@@ -15,7 +15,7 @@ in their own section at the bottom.
 ## The chat-only lane
 
 There is one runtime execution surface. `GPTPersonaRuntime`
-(`agent_runtime/agents/identity/persona_runtime.py`) exposes exactly **one** public method,
+(`agent_runtime/turn_run/persona_runtime.py`) exposes exactly **one** public method,
 `mission_chat_reply` — there is no `run_persona`, no tick, no worker
 loop. The entry point is `_cmd_mission_chat_message` — defined at
 `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py::_cmd_mission_chat_message`, a real module
@@ -268,10 +268,10 @@ cannot overwrite a recreated chart. An empty drawing with a live owner stays.
 
 What the graph does *not* do: schedule, gate, or execute. It feeds the agent's
 `## Runtime Situation` block, whose declared field roster
-(`agent_runtime/console/hud/fields.py` `HUD_FIELDS`) is `preview · scope · lane · mission ·
+(`agent_runtime/turn_context/hud/fields.py` `HUD_FIELDS`) is `preview · scope · lane · mission ·
 roster · steering · board` plus two volatile rows (`turn_budget`, capability).
 Steering is the one block always emitted, because an explicit empty block is
-the honest "standalone" answer (`agent_runtime/console/hud/hud.py` `_steering_block`).
+the honest "standalone" answer (`agent_runtime/turn_context/hud/hud.py` `_steering_block`).
 
 ## Realms and workspaces
 

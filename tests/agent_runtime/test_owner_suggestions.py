@@ -1,5 +1,5 @@
 """The next-message suggestion after a reply on the session authority follows Eternia's setting
-(``agent_runtime.chat_turn.engine.owner_suggestions``): REAL authority turns, the suggestion's own request reaching the
+(``agent_runtime.turn_run.owner_suggestions``): REAL authority turns, the suggestion's own request reaching the
 loopback model as any other."""
 
 from __future__ import annotations

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn.engine.authority_policy import _attendance
+from agent_runtime.turn_run.authority_policy import _attendance
 from agent_runtime.chats import SessionControlStore, session_approval_scope
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from approval import gate

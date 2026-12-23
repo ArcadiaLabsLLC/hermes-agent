@@ -199,7 +199,7 @@ def _peer_agent_chat_execute(
 
     from agent_runtime.agent_requests import accept_peer_request
     from agent_runtime.chat_media import unmarked
-    from agent_runtime.chat_turn import ChatTurnInvalid
+    from agent_runtime.turn_requests import ChatTurnInvalid
     from agent_runtime.running_work import build_running_work
     from agent_runtime.agent_requests import SendRefused
     from agent_runtime.rpc_methods.chat_send_params import read_peer_chat_execute

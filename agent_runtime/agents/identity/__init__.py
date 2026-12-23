@@ -6,9 +6,7 @@
 - ``persona_instance_prune_rules.py``: which instances the office places live (the seeder's placement reader).
 - ``persona_instance_changes.py``: who hears that an agent's working state may have moved: a listener list the stores call down into.
 - ``persona_lifecycle.py``: the retired and disabled role vocabulary and which personas are independent agents, copies or runtime personas.
-- ``persona_runtime.py``: the persona runtime that runs one chat turn for an agent and settles it.
 - ``profile_owners.py``: which agents a profile's home belongs to, and who still names a chat of it.
-- ``mission_chat_turn_inputs.py``: the typed turn inputs, resolved lane and prompt one chat turn moves through.
 - ``instance_selection.py``: verifies the installation before an explicitly selected instance opens.
 - ``request_actor.py``: who asked for an agent-lifecycle write: the one actor every retire, removal and placement records.
 - ``actor_words.py``: how a record names the actor of a write, and the sentence a removal's record carries.
