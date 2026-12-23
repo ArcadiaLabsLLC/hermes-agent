@@ -241,6 +241,8 @@ class LensPoller:
         key = host_key(feed)
         if result.retry_after_ms is not None and key is not None:
             self._budget().pause(key, now + timedelta(milliseconds=result.retry_after_ms))
+        if result.host_reads > 1 and key is not None:
+            self._budget().charge(key, result.host_reads - 1)
         self._record(store, monitor_id, manifest, feed, result, observed=now, received=received,
                      history=list(clock.recent))
         if result.value is not None:

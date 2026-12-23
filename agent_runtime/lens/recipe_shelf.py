@@ -87,7 +87,8 @@ __layer__ = "stores"
 
 #: The feed kinds a recipe may carry (plan decision 5). ``sql_readonly`` names an absolute path on
 #: the publisher's disk and ``command_allowlisted`` carries the argv it runs: refused by name.
-PORTABLE_FEED_KINDS = frozenset({FeedKind.HTTP_JSON.value, FeedKind.PROMETHEUS.value, FeedKind.PUSH.value})
+PORTABLE_FEED_KINDS = frozenset({FeedKind.HTTP_JSON.value, FeedKind.HTTP_HTML.value, FeedKind.PROMETHEUS.value,
+                                 FeedKind.PUSH.value})
 RECIPE_KEYS = frozenset({"version", "workspace_id", "monitor_id", "withdrawn", "manifest"})
 RECIPE_VERSION = 1
 #: A manifest at its own bound plus the envelope.
@@ -123,7 +124,7 @@ class RecipeRefusal(str, Enum):
 
 
 _MESSAGES = {
-    RecipeRefusal.NOT_PORTABLE.value: "A recipe may only carry http_json, prometheus and push sources.",
+    RecipeRefusal.NOT_PORTABLE.value: "A recipe may only carry http_json, http_html, prometheus and push sources.",
     RecipeRefusal.INVALID.value: "The recipe document is not a valid shared recipe.",
     RecipeRefusal.MISFILED.value: "The recipe document is not filed under its own workspace and monitor.",
     RecipeRefusal.NOT_FOUND.value: "This workspace shares no recipe of that id.",

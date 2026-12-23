@@ -35,6 +35,7 @@ __layer__ = "models"
 #: The read reasons that say the source ANSWERED but not in the shape the feed reads.
 SHAPE_REASONS = frozenset({
     "selector_missing", "not_a_number", "not_json", "type_mismatch", "no_series", "ambiguous_series",
+    "no_product_data", "ambiguous_product", "currency_mismatch",
 })
 #: Consecutive shape-reason reads that make a feed broken (the L1 gate's own failure count).
 BROKEN_AFTER_READS = 3

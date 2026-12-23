@@ -296,7 +296,10 @@ LENS_PROPOSE_SCHEMA: dict[str, Any] = {
         "Propose an Eternia Lens monitor for the operator to confirm. Lens reads each feed once now and "
         "returns that preview with the id of a new DRAFT monitor; nothing polls until the operator seals the "
         "draft in Mission Control. Each feed is {id, kind, interval_ms, source, ...} and the rule is "
-        "{id, feed_id, form, severity, ...} in the Lens manifest schema (version 1 is filled in)."
+        "{id, feed_id, form, severity, ...} in the Lens manifest schema (version 1 is filled in). To "
+        "watch a shop's page, a feed of kind http_html has the source {url, field: price|in_stock, item?} (item: "
+        "the article number when the page sells several); a price needs value_type {kind: money, currency}, and "
+        "in_stock reads 1 or 0."
     ),
     "parameters": {
         "type": "object",
