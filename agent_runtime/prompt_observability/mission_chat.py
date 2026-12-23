@@ -14,9 +14,9 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable
 
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from .agent_files import WorkspaceFiles
 from .context_budget import _context_budget
 from .context_files import (
-    WorkspaceAgentsContext,
     _attach_context_file_prompt_contributions,
     _layer_text_size,
     _mission_chat_identity_prompt_chars,
@@ -25,7 +25,6 @@ from .context_files import (
     _mission_chat_operative_rules_content,
     _profile_context_files,
     _soul_overlay_prompt_chars,
-    _workspace_agents_prompt_chars,
 )
 from .safe_views import (
     SAFE_PREVIEW_LIMIT,
@@ -150,12 +149,9 @@ class MissionChatObservability:
     prompt_mode: str = "normal_hermes_profile_chat"
     workspace_id: str | None = None
     workspace_name: str | None = None
-    workspace_agents: WorkspaceAgentsContext | None = None
-    #: The turn's workspace receipt (``MissionChatTurnContext.workspace_agents_receipt``): under an
-    #: assignment it lists every assigned slot's file receipts — ``default_choice`` on the loaded
-    #: one-file default, ``not_default`` / ``missing`` on the other — which ``context_files``
-    #: cannot carry, because under an assignment there is no alias row (RT-SLOT-RECEIPTS-IN-PROMPT-CONTEXT).
-    workspace_receipt: dict[str, Any] | None = None
+    #: The assigned slots' and the workspace's files: the loaded ones are ``context_files`` rows, and the receipt says
+    #: for every slot which file loaded and why the other did not (RT-SLOT-RECEIPTS-IN-PROMPT-CONTEXT).
+    workspace: WorkspaceFiles = field(default_factory=WorkspaceFiles)
     situational_hud: dict[str, Any] | None = None
     situational_hud_revision: str | None = None
     situational_hud_delivery: str | None = None
@@ -199,7 +195,6 @@ class MissionChatObservability:
         persona = self.persona
         self.persona_id = _safe_persona_id(getattr(persona, "id", None))
         self.profile = safe_assignment_token(getattr(persona, "hermes_profile", None)) or self.persona_id
-        workspace_agents = self.workspace_agents
         self.context_id = "ctx_" + hashlib.sha256(
             "|".join(
                 str(item or "")
@@ -213,11 +208,7 @@ class MissionChatObservability:
                     self.current_message,
                     self.workspace_id,
                     self.workspace_name,
-                    (
-                        workspace_agents.receipt.get("sha256")
-                        if workspace_agents is not None
-                        else None
-                    ),
+                    *(row.get("sha256") for row in self.workspace.loaded),
                 )
             ).encode("utf-8", errors="replace")
         ).hexdigest()[:16]
@@ -315,21 +306,17 @@ class MissionChatObservability:
         # seam. Runtime identity and operator-channel rules are separate typed
         # layers; soul/memory continue to ride their provenance file rows so token
         # accounting has one owner and never double-counts.
-        # SOUL.md / workspace-AGENTS.md rows get their pasted-part chars; config.yaml
+        # SOUL.md gets its pasted-part chars (a workspace file's row has its own); config.yaml
         # gets a deliberate 0. .skills_prompt_snapshot.json is attached post-turn.
         self.soul_prompt_chars = _soul_overlay_prompt_chars(self.persona)
-        workspace_prompt_chars = _workspace_agents_prompt_chars(self.workspace_agents)
         self.memory_loaded = _mission_chat_memory_loaded(self.persona)
-        self.context_files = [
-            *_profile_context_files(self.profile),
-            *([self.workspace_agents.receipt] if self.workspace_agents is not None else []),
-        ]
+        self.context_files = _profile_context_files(self.profile)
         _attach_context_file_prompt_contributions(
             self.context_files,
             soul_chars=self.soul_prompt_chars,
-            workspace_chars=workspace_prompt_chars,
             memory_loaded=self.memory_loaded,
         )
+        self.context_files += [row for row in self.workspace.loaded if row.get("path")]
 
     @property
     def soul_loaded(self) -> bool:
@@ -493,34 +480,26 @@ class MissionChatObservability:
         ]
 
     def _session_layers(self) -> list[dict[str, Any]]:
-        workspace_agents, surface = self.workspace_agents, self.surface
+        surface = self.surface
         return [
             *(
-                [
-                    {
-                        "name": "Workspace instructions",
-                        "kind": "workspace_context",
-                        "status": workspace_agents.receipt.get("status", "unknown"),
-                        "summary": (
-                            "Injected from the operator-selected workspace directory."
-                            if workspace_agents.content is not None
-                            else "Workspace instructions were not injected; see the file receipt."
-                        ),
-                        "owner": "workspace",
-                        "group": "session_context",
-                        "order": 50,
-                        "injection_location": "system_context",
-                        "included": workspace_agents.content is not None,
-                        "token_attribution": "context_file",
-                        "source_context_file": "AGENTS.md",
-                        "source_path": workspace_agents.receipt.get("path"),
-                        "source_sha256": workspace_agents.receipt.get("sha256"),
-                        # Its bytes are attributed via the AGENTS.md context-file
-                        # row, so this layer deliberately carries no estimate.
-                    }
-                ]
-                if workspace_agents is not None
-                else []
+                {
+                    "name": f"Workspace instructions: {row['label']}",
+                    "kind": "workspace_context",
+                    "status": row.get("status", "unknown"),
+                    "summary": "Loaded from the agent's folders and its workspace.",
+                    "owner": "workspace",
+                    "group": "session_context",
+                    "order": 50,
+                    "injection_location": "system_context",
+                    "included": row["prompt_included"],
+                    # A file's size is its context-file row's; the workspace's guidance has no file.
+                    **({"token_attribution": "context_file", "source_context_file": row["name"],
+                        "source_path": row["path"], "source_sha256": row.get("sha256")} if row.get("path") else
+                       {"token_attribution": "direct", "chars": row["prompt_chars"],
+                        "token_estimate": row["prompt_token_estimate"]}),
+                }
+                for row in self.workspace.loaded
             ),
             {
                 "name": "Session surface override",
@@ -600,9 +579,8 @@ class MissionChatObservability:
     def _skill_fields(self) -> dict[str, Any]:
         return {
             "context_files": self.context_files,
-            # The same receipt the actor signature folds (``workspace_agents``), so the
-            # Context peek shows which slot file loaded and why; None off a turn.
-            "workspace_context_receipt": _safe_workspace_receipt(self.workspace_receipt),
+            # The Context peek shows which slot file loaded and why.
+            "workspace_context_receipt": _safe_workspace_receipt(self.workspace.receipt),
             "used_skills": self.used_skills,
             "queued_skills": self.queued_names,
             "required_preload_skills": self.required_names,
@@ -621,7 +599,7 @@ class MissionChatObservability:
         }
 
     def _turn_fields(self) -> dict[str, Any]:
-        persona, surface, workspace_agents = self.persona, self.surface, self.workspace_agents
+        persona, surface = self.persona, self.surface
         return {
             "final_model_input": _safe_final_model_input(self.final_model_input),
             "model_selection": _safe_model_selection(self.model_selection),
@@ -642,9 +620,7 @@ class MissionChatObservability:
                 "profile_memory_loaded": self.memory_loaded,
                 "surface_prompt_blank": surface == "",
                 "limiting_wrapper_active": bool(self.limiting_wrapper_active),
-                "workspace_agents_injected": bool(
-                    workspace_agents is not None and workspace_agents.content is not None
-                ),
+                "workspace_agents_injected": bool(self.workspace.loaded),
             },
             "redaction": {
                 "status": "safe",

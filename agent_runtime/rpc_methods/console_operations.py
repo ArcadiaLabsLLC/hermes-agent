@@ -197,16 +197,13 @@ def skills_catalog(rid, params, context=None):
     def read(p):
         from agent_runtime.prompt_observability import (
             materialize_prompt_skills_catalogs, own_chats_skills_catalog, skills_catalog_by_hash)
-        from agent_runtime.rpc_methods.account_fence import access_check
-        from agent_runtime.workspace_access import Access
+        from agent_runtime.rpc_methods.account_fence import readable_agents
         _console_text(p, "content_hash", required=True)
         reader = artifact_reader(p, context)
         if reader.unbounded:
             result = skills_catalog_by_hash(p["content_hash"], materialize=materialize_prompt_skills_catalogs)
         else:
-            check = access_check(p, context)
-            result = own_chats_skills_catalog(p["content_hash"], reader=reader,
-                                              readable=lambda agent: check.instance(agent) is Access.ALLOWED)
+            result = own_chats_skills_catalog(p["content_hash"], reader=reader, readable=readable_agents(p, context))
         return {"hash": p["content_hash"], "found": result is not None, "skills": result or []}
     return _operation(rid, params, context, "runtime.skills.catalog", read)
 

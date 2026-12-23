@@ -32,7 +32,6 @@ __all__ = [
     "_profile_context_files",
     "_soul_overlay_prompt_chars",
     "_token_estimate_from_bytes",
-    "_workspace_agents_prompt_chars",
     "context_file_kind",
 ]
 
@@ -141,25 +140,6 @@ def _soul_overlay_prompt_chars(persona: Any) -> int | None:
         return None
 
 
-def _workspace_agents_prompt_chars(
-    workspace_agents: WorkspaceAgentsContext | None,
-) -> int | None:
-    """Chars of the workspace-AGENTS.md PART pasted into the surface message
-    (fixed preamble + stripped body), or ``None`` when nothing was injected.
-    Reuses ``mission_chat_prompts.MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE`` so the
-    measured part can never drift from the text actually pasted."""
-
-    if workspace_agents is None or workspace_agents.content is None:
-        return None
-    try:
-        from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE
-
-        body = str(workspace_agents.content or "").strip()
-        return len(MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE) + len(body)
-    except Exception:
-        return None
-
-
 def _mission_chat_identity_prompt_chars(persona: Any) -> int | None:
     """Exact chars of the generated Mission Control runtime-identity block."""
 
@@ -208,12 +188,10 @@ def _attach_context_file_prompt_contributions(
     context_files: list[dict[str, Any]],
     *,
     soul_chars: int | None,
-    workspace_chars: int | None,
     memory_loaded: bool = False,
 ) -> None:
     """Attach the per-file in-prompt contribution to the rows reachable at this
-    PRE-turn seam: SOUL.md (soul overlay), the workspace AGENTS.md row (workspace
-    part), and config.yaml (a deliberate 0 — consumed as configuration, never
+    PRE-turn seam: SOUL.md (soul overlay) and config.yaml (a deliberate 0 — consumed as configuration, never
     pasted). MEMORY.md / USER.md receive an inclusion status here, while their
     token estimate remains the loaded-file estimate because the later memory
     dedup/sanitize pipeline is not reproducible at this seam.
@@ -222,14 +200,6 @@ def _attach_context_file_prompt_contributions(
     contribution = PromptContribution(soul_chars=soul_chars, memory_loaded=memory_loaded)
     for row in context_files:
         if not isinstance(row, dict):
-            continue
-        # A guard on a different key: the workspace AGENTS.md receipt is
-        # attributed by its row ``kind``, never by its file name (a profile's
-        # own AGENTS.md shares the name and is not pasted here).
-        if row.get("kind") == "workspace_context":
-            _set_row_prompt_contribution(row, workspace_chars)
-            row["prompt_included"] = workspace_chars is not None
-            row["prompt_status"] = "injected" if workspace_chars is not None else "not_injected"
             continue
         entry = CONTEXT_FILES.get(str(row.get("name") or ""))
         if entry is not None and entry.contribution is not None:

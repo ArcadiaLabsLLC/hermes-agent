@@ -54,8 +54,9 @@ CONVERSATION_LIST_METHOD_PARAMS = (
 _INSTANCE_ID_LIMIT = 200
 #: The most running or waiting chats added to a first page.
 _LIVE_ROWS_MAX = 50
-#: How far back every agent's newest chat is looked for.
-_NEWEST_CHATS_MAX = 200
+#: An account's chats are all read to tell which agents are its own: what tells it, never the stored prompt.
+_OWN_CHATS_MAX = 100_000
+_OWNER_COLUMNS = "id,source,model_config,parent_session_id,started_at"
 # The same deliberate archive state as the saved-chat writer's receipt.
 _USER_ARCHIVED_SQL = "(COALESCE(archived,0)<>0 AND COALESCE(auto_archived,0)=0)"
 #: Upstream's stored ``session.list`` bound on ``query`` (``gateway/session_listing._QUERY_MAX_CHARS``).
@@ -123,17 +124,26 @@ def read_instance_chats(instance_id, *, limit, before=None):
     return rows, last and (last["started_at"], last["id"])
 
 
-def newest_chats(reader, instance_id=None) -> dict[str, str]:
-    """Each agent's newest chat that *reader* may read, by the agent's instance id; with *instance_id*, that agent's
-    alone. The operator naming no account reads every account's; an account its own; nobody none."""
+def newest_chat(reader, instance_id: str) -> str | None:
+    """The agent's newest chat that *reader* may read. The operator naming no account reads every account's; an account
+    its own; nobody none."""
 
+    return _newest_chats(reader, 1, instance_id=instance_id).get(instance_id)
+
+
+def chats_with(reader) -> dict[str, str]:
+    """Every agent *reader* has a chat with, an archived one included: the newest one's id."""
+
+    return _newest_chats(reader, _OWN_CHATS_MAX, include_archived=True)
+
+
+def _newest_chats(reader, limit, **page) -> dict[str, str]:
     if not (reader.unbounded or reader.scope):
         return {}
-    limit, owner = 1 if instance_id else _NEWEST_CHATS_MAX, None if reader.unbounded else reader.scope
+    owner, found = None if reader.unbounded else reader.scope, {}
     with open_chat_stores() as stores:
-        pages = [(db, _history_page(db, owner=owner, instance_id=instance_id, limit=limit))
+        pages = [(db, _history_page(db, owner=owner, limit=limit, columns=_OWNER_COLUMNS, **page))
                  for _, db in stores if db is not None]
-    found: dict[str, str] = {}
     for _, row in _merged_pages(pages, limit):
         if (holder := chat_holder(row)) is not None:
             found.setdefault(holder, row["id"])
@@ -343,7 +353,7 @@ def _history_position(value, scope):
 
 
 def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, before=None, limit,
-                  include_archived=False, archived_only=False, search=None, session_ids=None):
+                  include_archived=False, archived_only=False, search=None, session_ids=None, columns="*"):
     # SessionDB has no metadata predicate on list_sessions_rich. Use its pooled
     # read boundary; owner, instance AND persona filtering must precede the page
     # bound, not follow it. Both predicates mirror _project_instance_history: the
@@ -404,7 +414,7 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, befo
                "WHERE parent.end_reason='compression') ")
         args = [*args, *found]
     rows = [dict(row) for row in session_db_read_all(
-        db, cte + "SELECT * FROM sessions s " + where
+        db, cte + f"SELECT {columns} FROM sessions s " + where
         + " ORDER BY started_at DESC,id DESC LIMIT ?", [*args, limit + 1])]
     mark_lens_episodes(db, rows)  # an old owner-less Lens Episode reads operator-only (_openable)
     return rows

@@ -1,7 +1,7 @@
 """The rows the old engine's turns stored about their prompts, read only: nothing writes one any more.
 
-A row by its id (``runtime.prompt_context.show``, an older turn's saved capture), a chat's newest one through the
-latest-pointer index, and the newest rows of every chat for the agent files a device may open.
+A row by its id (``runtime.prompt_context.show``, an older turn's saved capture) and a chat's newest one through the
+latest-pointer index.
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 __layer__ = "stores"
 __all__ = [
     "load_chat_latest_context_row",
-    "load_latest_prompt_observability_contexts",
     "load_persisted_context_row",
 ]
 
@@ -90,28 +89,3 @@ def load_chat_latest_context_row(persona_instance_id: str, session_id: str) -> d
         if row is not None and _lane_key_for_row(row) == lane:
             return row
     return None
-
-
-def load_latest_prompt_observability_contexts(*, admits=None) -> list[dict[str, Any]]:
-    root = prompt_observability_dir()
-    if not root.exists():
-        return []
-    rows: list[dict[str, Any]] = []
-    for path in sorted(root.glob("*.json"), key=lambda item: item.stat().st_mtime if item.exists() else 0, reverse=True):
-        try:
-            raw = path.read_text(encoding="utf-8")
-        except OSError:
-            continue
-        try:
-            import json
-
-            data = json.loads(raw)
-        except Exception:
-            continue
-        if isinstance(data, dict) and safe_assignment_token(data.get("context_id")):
-            if admits is not None and not admits(data.get("session_id")):
-                continue
-            rows.append(data)
-        if len(rows) >= 50:
-            break
-    return rows

@@ -1,9 +1,8 @@
 """A device driving this engine opens the diffs and context files its agent wrote, by handle.
 
 Row ``RT-FU-A-DEVICE-DRIVING-THIS-ENGINE-OPENS-THE-DIFFS-AND-CONTEXT-FILES-ITS-AGENT-WROTE``. The
-real writers make the files: ``record_patch_diff`` writes the diff a trace names, and a
-prompt-context frame (the persisted row ``load_latest_prompt_observability_contexts`` reads) lists
-the context files a turn loaded. ``runtime.media.index`` / ``.get`` are called through the real
+real writer makes the diff a trace names (``record_patch_diff``); which files an agent loads is told here, and found
+for real in ``test_artifact_authority``. ``runtime.media.index`` / ``.get`` are called through the real
 dispatcher, with the caller the transport would stamp. Every test runs in the ``tests/agent_runtime``
 conftest's isolated store root.
 
@@ -23,13 +22,11 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import json
 
 import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import patch_diffs_dir
-from agent_runtime.prompt_observability import prompt_observability_dir
 
 from agent_runtime.chat_media import digests, grammar
 from agent_runtime.vocabulary import (
@@ -41,6 +38,7 @@ from agent_runtime.vocabulary import (
     RpcCaller,
 )
 from agent_runtime.chat_turn import record_patch_diff
+from tests.agent_runtime.chat_seed import agents_load
 
 #: Paired devices here are bound to an account, as account pairing binds them.
 pytestmark = pytest.mark.usefixtures("bound_device_scope")
@@ -67,7 +65,7 @@ def _handle(data: bytes) -> str:
 
 
 @pytest.fixture
-def written(tmp_path):
+def written(tmp_path, monkeypatch):
     """A patch call's diff and one turn's context files, written where the runtime writes them."""
 
     digests.MEMO.clear()
@@ -87,12 +85,7 @@ def written(tmp_path):
     for path, data in files.values():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    frames = prompt_observability_dir()
-    frames.mkdir(parents=True, exist_ok=True)
-    (frames / "ctx_one.json").write_text(json.dumps({
-        "context_id": "ctx_one",
-        "context_files": [{"path": str(path), "name": path.name, "included": True} for path, _ in files.values()],
-    }), encoding="utf-8")
+    agents_load(monkeypatch, *(path for path, _ in files.values()))
     try:
         yield fields["patch_artifact"], files
     finally:

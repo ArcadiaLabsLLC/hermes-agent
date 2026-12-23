@@ -72,7 +72,7 @@ def build_media_scope(
     folds in the diffs and context files ``agent_file_handles`` enumerates, under their own kind
     and the same cap. Opt-in: only ``runtime.media.*`` asks for it, so the peer keyhole's scope
     (``peer.media.get``) stays the declared images it always was. ``context_frames`` are the
-    prompt-context frames the caller read, passed through to ``agent_written_files``.
+    files the asker's agents load, found by the caller, passed through to ``agent_written_files``.
 
     ``chat_admits`` (row ``RT-PKG-A-CHATS-PICTURES-AND-FILES-BY-HANDLE-CHECK-WHICH-ACCOUNT-ASKS``) is
     the asking account's owner rule over a chat's session id, built by the caller from

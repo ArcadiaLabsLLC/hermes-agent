@@ -14,11 +14,7 @@ Every test runs in the ``tests/agent_runtime`` conftest's isolated store root.
 
 from __future__ import annotations
 
-import json
-
-from agent_runtime.chats import ArtifactReader
-from agent_runtime import agents, prompt_observability
-from agent_runtime.prompt_observability import prompt_observability_dir
+from agent_runtime import agents
 
 
 def test_every_name_the_door_offers_resolves_from_its_module():
@@ -27,21 +23,3 @@ def test_every_name_the_door_offers_resolves_from_its_module():
 
     missing = [name for name in agents.__all__ if not hasattr(agents, name)]
     assert missing == []
-
-
-def test_agent_files_offer_only_the_frames_the_caller_passes_down(tmp_path):
-    """Killing mutation: ``agent_written_files`` reads ``load_latest_prompt_observability_contexts()`` itself
-    when ``context_frames`` is empty -> the stored frame's SOUL.md is offered to a caller that passed none, red."""
-
-    soul = tmp_path / "SOUL.md"
-    soul.write_text("# Soul\n", encoding="utf-8")
-    store = prompt_observability_dir()
-    store.mkdir(parents=True, exist_ok=True)
-    (store / "ctx_door.json").write_text(json.dumps({"context_id": "ctx_door", "context_files": [
-        {"path": str(soul), "name": soul.name, "included": True}]}), encoding="utf-8")
-    frames = prompt_observability.load_latest_prompt_observability_contexts()
-
-    reader = ArtifactReader(None, True)
-    files = agents.agent_written_files(limit=10, reader=reader, context_frames=frames)
-    assert str(soul) in [item.reference for item in files]
-    assert [row for row in agents.agent_written_files(limit=10, reader=reader) if row.kind == "context_file"] == []

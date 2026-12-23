@@ -1887,7 +1887,7 @@ media_type, size_bytes, encoding: "base64", data}`.
 `RT-FU-A-DEVICE-DRIVING-THIS-ENGINE-OPENS-THE-DIFFS-AND-CONTEXT-FILES-ITS-AGENT-WROTE`). `kind` is
 `image` (a chat's declared picture), `diff` (a patch call's diff artifact in the live
 `patch_diffs` directory, the path its trace row names) or `context_file` (SOUL.md, AGENTS.md or
-`.skills_prompt_snapshot.json`, as the newest prompt-context frames list them loaded), enumerated by
+`.skills_prompt_snapshot.json`, as each of the asker's agents loads them now), enumerated by
 `agent_runtime/agents/files/agent_file_handles.py`, so a device driving this engine from elsewhere opens what the
 trace and the Context Inspector show by path. `config.yaml` is never a row (it can hold inline
 secrets; never served, owner 2026-11-22), nor are the memory files. An agent's safe settings reach a

@@ -11,7 +11,6 @@ from agent_runtime import rpc_methods  # noqa: E402
 
 import base64
 import hashlib
-import json
 from pathlib import Path
 
 import pytest
@@ -415,24 +414,19 @@ def _computer(grant: str) -> RpcCaller:
     )
 
 
-def _unattributed_files(tmp_path, *names):
+def _unattributed_files(monkeypatch, tmp_path, *names):
     from agent_runtime.chat_turn import record_patch_diff
-    from agent_runtime.prompt_observability import prompt_observability_dir
+    from tests.agent_runtime.chat_seed import agents_load
 
     record_patch_diff({"diff": "--- a\n+++ b\n"})
-    rows = []
     for name in names:
-        path = tmp_path / name
-        path.write_bytes(name.encode())
-        rows.append({"path": str(path), "included": True})
-    frames = prompt_observability_dir()
-    frames.mkdir(parents=True, exist_ok=True)
-    (frames / "ctx_media.json").write_text(json.dumps({"context_id": "ctx_media", "context_files": rows}))
+        (tmp_path / name).write_bytes(name.encode())
+    agents_load(monkeypatch, *(tmp_path / name for name in names))
 
 
 @pytest.fixture
-def every_kind(seeded, tmp_path):
-    _unattributed_files(tmp_path, "SOUL.md")
+def every_kind(seeded, tmp_path, monkeypatch):
+    _unattributed_files(monkeypatch, tmp_path, "SOUL.md")
     _shot, payload = seeded
     rows = _call(INDEX)["result"]["artifacts"]
     by_kind = {row["kind"]: row["handle"] for row in rows}
@@ -471,10 +465,10 @@ def test_an_account_computer_cannot_read_unattributed_agent_files(every_kind):
 
 
 @pytest.fixture
-def context_files(seeded, tmp_path):
+def context_files(seeded, tmp_path, monkeypatch):
     """The chat picture, a diff, SOUL.md, AGENTS.md and the skills snapshot."""
 
-    _unattributed_files(tmp_path, "SOUL.md", "AGENTS.md", ".skills_prompt_snapshot.json")
+    _unattributed_files(monkeypatch, tmp_path, "SOUL.md", "AGENTS.md", ".skills_prompt_snapshot.json")
     return seeded
 
 

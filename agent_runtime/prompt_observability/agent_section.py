@@ -14,6 +14,7 @@ from typing import Any, Iterable
 
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import to_jsonable
+from .agent_files import workspace_files
 from .context_budget import _persona_instance_id
 from .hoist import (
     _evict_builder_timings,
@@ -95,10 +96,10 @@ def prompt_observability_for_instance(instance_id: str, *, reader, session_id: s
     # reddens (an unknown id answers ``found: true`` with an empty section).
     if not any(str(getattr(instance, "id", "") or "") == token for instance in roster):
         return None
-    from agent_runtime.chats import ChatNotFound, chat_agent, newest_chats
+    from agent_runtime.chats import ChatNotFound, chat_agent, newest_chat
 
     try:
-        chat = session_id or newest_chats(reader, token).get(token)
+        chat = session_id or newest_chat(reader, token)
         # MUTATION: skip either check and test_artifact_authority's device reads another account's or another agent's chat.
         if (chat or not reader.unbounded) and not (reader.admits(chat) and chat_agent(chat) == token):
             return None
@@ -114,9 +115,10 @@ def prompt_observability_for_instance(instance_id: str, *, reader, session_id: s
 def own_chats_skills_catalog(content_hash: str, *, reader, readable) -> list[dict[str, Any]] | None:
     """The skill list of that hash, when an agent *reader* has a chat of its own with shows it now; ``readable``
     says which agents it may read. A digest alone opens no private catalog."""
-    from agent_runtime.chats import newest_chats
+    from agent_runtime.chats import chats_with
 
-    roster, own = _offered_roster(), newest_chats(reader)
+    roster = _offered_roster()
+    own = chats_with(reader)
     # MUTATION: build every agent here and test_artifact_authority's device reads another account's skill list.
     mine = {item.id for item in roster if item.id in own and reader.admits(own[item.id]) and readable(item)}
     catalogs: dict[str, Any] = {}
@@ -283,6 +285,7 @@ class SectionBuild:
                     limiting_wrapper_active=False,
                     session_db=self.session_db,
                     situational_hud=self.situational_for(instance),
+                    workspace=workspace_files(instance),
                     instance_skill_overrides=(
                         list(getattr(instance, "skill_overrides", None) or [])
                         if getattr(instance, "skill_overrides", None) is not None
