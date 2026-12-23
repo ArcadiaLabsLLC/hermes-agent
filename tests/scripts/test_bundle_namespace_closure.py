@@ -67,7 +67,7 @@ PHONE_NAMESPACE_MODULES = {
     "agent_runtime.install_roots.namespace_manifest",
     "agent_runtime.vocabulary.file_locks",
 }
-PHONE_SWITCHED_OFF = ("agent_runtime.install_roots.serve_liveness", "agent_runtime.serve.registry.instance_row", "agent_runtime.install_roots.serve_listing",
+PHONE_SWITCHED_OFF = ("agent_runtime.serve.registry.serve_liveness", "agent_runtime.serve.registry.instance_row", "agent_runtime.serve.registry.serve_listing",
                 "agent_runtime.serve.registry.prune", "agent_runtime.serve.registry.end_records", "agent_runtime.serve.socket.serve_socket")
 
 

@@ -33,7 +33,7 @@ def _dial_failure_word(exc: BaseException, host: str) -> str:
     segment one of THIS machine's addresses sits on — a question only the
     interface enumeration in ``gateway_commands`` can answer, which is why the
     classifier lives there and is reached from here the same way
-    :func:`dial_peer` already reaches ``candidate_endpoints``: a function-local
+    :func:`dial_peer` already reaches ``endpoints_for_listener``: a function-local
     import, so nothing at module load couples this layer to the CLI one.
 
     A CLI half that will not import falls back to the exception class, which is
@@ -178,8 +178,9 @@ class Dial:
             self.self_fingerprint = None
         try:
             from agent_runtime.devices import endpoints_for_listener, listener_endpoint
+            from agent_runtime.serve import read_socket_owner
 
-            endpoint = listener_endpoint(self.root)
+            endpoint = listener_endpoint(read_socket_owner(self.root))
             self.self_endpoints = endpoints_for_listener(endpoint)
             if "cert_fingerprint" in endpoint:
                 self.self_fingerprint = endpoint["cert_fingerprint"]

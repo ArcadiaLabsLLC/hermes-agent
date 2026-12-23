@@ -14,7 +14,7 @@ Extraction: done; wave 25 of the [extraction order](../fork-feature-map.md#extra
 
 - Waits on: chat-turn, install-roots, lens, serve, vocabulary.
 - Waited on by: nothing.
-- Uses (links): install-roots (3), vocabulary (3), chat-turn (1), lens (1), serve (1).
+- Uses (links): serve (3), vocabulary (3), chat-turn (1), install-roots (1), lens (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns

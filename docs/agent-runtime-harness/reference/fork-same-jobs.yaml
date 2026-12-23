@@ -61,7 +61,7 @@ groups:
     side: fork
     sort: twice
     job: Ask whether another serve is live on this store (the registry filtered by its live classification).
-    keeps: agent_runtime/install_roots/serve_listing.py (another_serve_is_live and serve_rows_in beside list_serve_instances; the realm re-key's serve probe is bound to it at the serve boot and the argv adopt)
+    keeps: agent_runtime/serve/registry/serve_listing.py (another_serve_is_live and serve_rows_in beside list_serve_instances; the realm re-key's serve probe is bound to it at the serve boot and the argv adopt)
     rec: >-
       Done (lane w1127m-hmdoors-serve): another_serve_is_live takes on_fault, the answer when the registry cannot be
       read, and serve_rows_in is its row form; live_serve_home, _live_serve_on_this_store and resolve_socket_target call

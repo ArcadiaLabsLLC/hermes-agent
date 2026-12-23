@@ -110,7 +110,7 @@ def test_pair_prints_a_typed_code_and_a_join_payload_that_agree(capsys):
         # R-D3: the whole candidate list rides the payload so the far side's
         # ``peers join`` can dial in order. One row here, because this fixture's
         # bind names one interface — the list is not an enumeration, it is
-        # whatever ``candidate_endpoints`` answers, which for a concrete bind is
+        # whatever ``endpoints_for_listener`` answers, which for a concrete bind is
         # exactly that bind.
         "endpoints": [{"host": "10.0.0.4", "port": 8765}],
         "install_id": payload["install_id"],

@@ -16,7 +16,8 @@ from typing import Any, Callable
 
 from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 from agent_runtime.vocabulary import now_iso
-from agent_runtime.install_roots import read_owner_record, read_socket_owner, socket_owner_path, store_identity
+from agent_runtime.install_roots import store_identity
+from agent_runtime.serve.registry.serve_discovery import read_owner_record, read_socket_owner, socket_owner_path
 from agent_runtime.vocabulary import safe_int, write_json_atomic
 from agent_runtime.vocabulary import os_error_reason
 
@@ -585,7 +586,7 @@ def _owner_pid_alive(pid: int) -> bool | None:
     """
 
     try:
-        from agent_runtime.install_roots import pid_alive
+        from agent_runtime.serve.registry.serve_liveness import pid_alive
 
         return pid_alive(int(pid))
     except Exception:

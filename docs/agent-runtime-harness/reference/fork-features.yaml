@@ -281,12 +281,6 @@ features:
         paths:
           - agent_runtime/install_roots/__init__.py
           - agent_runtime/install_roots/roots.py
-          - agent_runtime/install_roots/serve_discovery.py
-          - agent_runtime/install_roots/serve_files.py
-          # serve_liveness.py and serve_listing.py moved down from serve's registry (w1219ax-hmreach2): reading
-          # which serves hold a store root is asked by chat-turn, realms and the CLI, below the serve.
-          - agent_runtime/install_roots/serve_liveness.py
-          - agent_runtime/install_roots/serve_listing.py
           # runtime_resolution.py moved up from vocabulary (w1127m-hmdoors-vocabulary-4): which runtime root
           # this process resolved reads the root config through the store's parse cache, so it is this
           # feature's job, not a shared word.

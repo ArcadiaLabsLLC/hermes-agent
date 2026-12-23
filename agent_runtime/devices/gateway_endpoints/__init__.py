@@ -23,7 +23,7 @@ Stores:
 - ``candidates``: Answers where another install should dial this one: the listener endpoint, this machine's
   addresses in dial order, the candidate list and the dial host, and whether a failed dial was local.
 
-Entry points and the modules an agent opens: ``candidate_endpoints`` /
+Entry points and the modules an agent opens: ``endpoints_for_listener`` /
 ``dial_host`` / ``listener_endpoint`` (callers: ``gateway_peers.dial``,
 ``serve/boot_sockets``, ``gateway id``, the payload writers) — candidates,
 routes, addresses; ``classify_dial_error`` (caller: ``gateway_peers.dial``,
@@ -42,11 +42,11 @@ from .addresses import (
     MAX_CANDIDATE_ENDPOINTS,
 )
 from .candidates import (
+    ReadSocketOwner,
     SOURCE_CONFIG,
     SOURCE_LIVE,
     SOURCE_NOT_LISTENING,
     SOURCE_UNKNOWN,
-    candidate_endpoints,
     endpoints_for_listener,
     published_endpoint,
     classify_dial_error,
@@ -73,11 +73,11 @@ __all__ = [
     "LOCAL_POLICY_SENTENCE",
     "MAX_CANDIDATE_ENDPOINTS",
     "ROUTE_PROBES",
+    "ReadSocketOwner",
     "SOURCE_CONFIG",
     "SOURCE_LIVE",
     "SOURCE_NOT_LISTENING",
     "SOURCE_UNKNOWN",
-    "candidate_endpoints",
     "endpoints_for_listener",
     "published_endpoint",
     "classify_dial_error",

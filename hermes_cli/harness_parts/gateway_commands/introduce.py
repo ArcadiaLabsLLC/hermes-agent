@@ -8,6 +8,7 @@ import json
 
 from agent_runtime.devices import install_address
 from agent_runtime.devices import LISTENER_OFF_SENTENCE, SOURCE_CONFIG, SOURCE_LIVE, listener_endpoint
+from agent_runtime.serve import read_socket_owner
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.vocabulary import object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
@@ -48,7 +49,7 @@ def cmd_gateway_peers_pair(args) -> int:
 
     # Before the mint, for ``gateway pair``'s reason: a refusal that had already
     # written a pending entry burns one of the operator's three.
-    endpoint = listener_endpoint(root, expected_pin=certificate.fingerprint)
+    endpoint = listener_endpoint(read_socket_owner(root), expected_pin=certificate.fingerprint)
     dial, endpoints, failure = _dial_target(root, endpoint, args=args)
     if failure:
         return failure
@@ -119,6 +120,7 @@ def cmd_gateway_introduce(args) -> int:
 
     try:
         envelope = gateway_introduce(
+            read_owner=read_socket_owner,
             for_install=getattr(args, "for_install", None),
             for_device=getattr(args, "for_device", None),
             for_machine=getattr(args, "for_machine", None),

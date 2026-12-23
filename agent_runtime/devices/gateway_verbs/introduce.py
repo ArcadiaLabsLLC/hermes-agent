@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from ..gateway_endpoints import SOURCE_LIVE, SOURCE_UNKNOWN, listener_endpoint
+from ..gateway_endpoints import SOURCE_LIVE, SOURCE_UNKNOWN, ReadSocketOwner, listener_endpoint
 from ..hello_address import install_address
 from .refusals import (
     GRANT_PAYLOAD_MAX_BYTES,
@@ -24,6 +24,7 @@ __layer__ = "lanes"
 
 def gateway_introduce(
     *,
+    read_owner: ReadSocketOwner,
     for_install: Any = None,
     for_device: Any = None,
     for_machine: Any = None,
@@ -72,6 +73,7 @@ def gateway_introduce(
     from agent_runtime.vocabulary import object_envelope
 
     introduction = Introduce(
+        read_owner=read_owner,
         for_install_id=str(for_install or "").strip(),
         for_device_id=str(for_device or "").strip(),
         for_machine_id=str(for_machine or "").strip(),
@@ -92,11 +94,12 @@ class Introduce:
     :class:`~.refusals.GatewayVerbRefused`.
     """
 
-    def __init__(self, *, for_install_id: str, for_device_id: str, for_machine_id: str, note: Any,
-                 client_scope: str | None = None) -> None:
+    def __init__(self, *, read_owner: ReadSocketOwner, for_install_id: str, for_device_id: str, for_machine_id: str,
+                 note: Any, client_scope: str | None = None) -> None:
         from agent_runtime.install_roots import roots
 
         self.root = roots.store_root()
+        self.read_owner = read_owner
         self.for_install_id = for_install_id
         self.for_device_id = for_device_id
         self.for_machine_id = for_machine_id
@@ -167,7 +170,7 @@ class Introduce:
         self.install, self.certificate = gateway_install_and_certificate()
 
     def endpoint(self) -> None:
-        self.listener = listener_endpoint(self.root, expected_pin=self.certificate.fingerprint)
+        self.listener = listener_endpoint(self.read_owner(self.root), expected_pin=self.certificate.fingerprint)
         if self.listener["source"] == SOURCE_UNKNOWN:
             raise refused("runtime_unavailable", "gateway_listener_off", LISTENER_OFF_SENTENCE)
         dial, self.endpoints = gateway_dial_target(self.root, self.listener)

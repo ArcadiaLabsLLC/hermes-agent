@@ -20,7 +20,14 @@ import pytest
 
 from agent_runtime.build_identity import build_stamp
 from agent_runtime.serve import SERVE_REGISTRY_PRUNED_EVENT, prune_stale_serve_instances, register_serve_instance, serve_instance_path, unregister_serve_instance
-from agent_runtime.install_roots import CLASSIFICATION_LIVE, CLASSIFICATION_STALE_DEAD_PID, CLASSIFICATION_STALE_RECYCLED_PID, CLASSIFICATION_UNKNOWN, ProcessProbe, another_serve_is_live, list_serve_instances, serve_instances_dir
+from agent_runtime.serve.registry.serve_liveness import (
+    CLASSIFICATION_LIVE,
+    CLASSIFICATION_STALE_DEAD_PID,
+    CLASSIFICATION_STALE_RECYCLED_PID,
+    CLASSIFICATION_UNKNOWN,
+    ProcessProbe,
+)
+from agent_runtime.serve import another_serve_is_live, list_serve_instances, serve_instances_dir
 
 SERVE_CMDLINE = "python -m hermes_cli.main harness serve --ndjson"
 
@@ -432,7 +439,7 @@ def test_registration_reports_failure_instead_of_raising(tmp_path):
 
 @pytest.mark.parametrize("pid", [0, -1, "seven", None])
 def test_a_record_without_a_usable_pid_is_unknown(tmp_path, pid):
-    from agent_runtime.install_roots import classify_serve_instance
+    from agent_runtime.serve.registry.serve_liveness import classify_serve_instance
 
     classification, reason = classify_serve_instance({"pid": pid}, probe=_probe())
 
@@ -447,7 +454,7 @@ def test_this_process_own_row_is_live_whatever_its_command_line():
     ``hermes`` — the boot must not refuse its own row over that.
     """
 
-    from agent_runtime.install_roots import classify_serve_instance
+    from agent_runtime.serve.registry.serve_liveness import classify_serve_instance
 
     odd_argv = _probe(cmdline="python -m pytest tests/agent_runtime/test_x.py")
     own = classify_serve_instance(
@@ -681,5 +688,5 @@ def test_an_unreadable_registry_answers_the_callers_chosen_way(tmp_path, monkeyp
     def unreadable(*_args, **_kwargs):
         raise PermissionError("registry unreadable")
 
-    monkeypatch.setattr("agent_runtime.install_roots.serve_listing.list_serve_instances", unreadable)
+    monkeypatch.setattr("agent_runtime.serve.registry.serve_listing.list_serve_instances", unreadable)
     assert another_serve_is_live(tmp_path, on_fault=on_fault) is on_fault

@@ -12,8 +12,12 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from agent_runtime.install_roots import (
-    OWNER_STATE_ABSENT, OWNER_STATE_MALFORMED, OWNER_STATE_UNREADABLE, SOCKET_LOCK_FILENAME, SOCKET_OWNER_FILENAME,
+from agent_runtime.serve.registry.serve_files import (
+    OWNER_STATE_ABSENT,
+    OWNER_STATE_MALFORMED,
+    OWNER_STATE_UNREADABLE,
+    SOCKET_LOCK_FILENAME,
+    SOCKET_OWNER_FILENAME,
 )
 
 __layer__ = "models"

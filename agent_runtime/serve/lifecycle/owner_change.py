@@ -20,7 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from agent_runtime.install_roots import pid_alive
+from agent_runtime.serve.registry.serve_liveness import pid_alive
 from agent_runtime.vocabulary import HarnessLockUnavailable, hold_file_lock, read_json_dict, write_json_atomic
 
 __layer__ = "lanes"

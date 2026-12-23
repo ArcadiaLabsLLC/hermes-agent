@@ -6,8 +6,8 @@ DELIBERATELY: a registry that is only correct when every process dies politely i
 so liveness is classified at read time (``liveness``), never trusted from the file.
 
 The directory is shared with two other file shapes a serve leaves (the end-reason sidecar and the stderr log, see
-``end_records``); their suffixes are install-roots' (``serve_files``), so the one row scan
-(``install_roots.serve_listing``) can tell all three apart.
+``end_records``); their suffixes are in ``serve_files``, so the one row scan
+(``serve.registry.serve_listing``) can tell all three apart.
 
 ``serve_instances/`` MUST NOT be added to any freshness fingerprint: rows appear and vanish at every serve boot
 and exit, which inside a fingerprint would hold the read-model cache cold and make the stream emit
@@ -28,7 +28,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.install_roots import ProcessProbe, default_process_probe, safe_probe, serve_instances_dir, store_identity
+from agent_runtime.install_roots import store_identity
+from agent_runtime.serve.registry.serve_liveness import ProcessProbe, default_process_probe, safe_probe
+from agent_runtime.serve.registry.serve_listing import serve_instances_dir
 from agent_runtime.serve.registry.registration import registration_lock
 from agent_runtime.vocabulary import now_iso, write_json_atomic
 

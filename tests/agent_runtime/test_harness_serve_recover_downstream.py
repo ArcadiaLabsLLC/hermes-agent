@@ -12,7 +12,8 @@ import psutil
 import pytest
 
 from agent_runtime.serve import read_serve_ended
-from agent_runtime.install_roots import ProcessProbe, list_serve_instances
+from agent_runtime.serve.registry.serve_liveness import ProcessProbe
+from agent_runtime.serve import list_serve_instances
 from agent_runtime.serve import prune_stale_serve_instances, register_serve_instance
 from agent_runtime.serve.registry import prune as prune_module
 from hermes_cli.harness_parts.serve_recover_command import _replacement_prefix

@@ -1212,14 +1212,11 @@ def test_the_endpoints_gateway_id_prints_are_the_endpoints_a_join_payload_advert
     ends up advertising an address it does not print — which an operator debugs
     by comparing two commands that were never the same query."""
 
-    from agent_runtime.devices.gateway_endpoints import candidate_endpoints
-
     _code, payload = _run(capsys, "id")
     _code, paired = _run(capsys, "peers", "pair")
 
-    root = roots.store_root()
     advertised = json.loads(paired["join_payload"])["endpoints"]
-    assert payload["endpoints"] == candidate_endpoints(root) == advertised
+    assert payload["endpoints"] == advertised != []
 
 
 def test_a_grant_payload_over_the_ceiling_is_refused_rather_than_posted(
