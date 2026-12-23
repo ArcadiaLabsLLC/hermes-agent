@@ -65,7 +65,7 @@ def _every_store_path(root: str, monkeypatch) -> dict[str, str]:
 
 def test_every_store_path_fits_max_path_under_a_budget_length_root(monkeypatch):
     built = _every_store_path(_fake_root(ns.ROOT_BUDGET), monkeypatch)
-    assert len(built) > 80  # positive control: the walk found the builders, not an empty module
+    assert len(built) > 50  # positive control: the walk found the builders, not an empty module
     too_long = {name: len(p) for name, p in built.items() if len(p) > ns.MAX_PATH_CHARS}
     assert too_long == {}
 

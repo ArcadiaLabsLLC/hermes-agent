@@ -68,6 +68,11 @@ from tests._downstream.plugin_discovery_cache import (  # autouse + reset fixtur
     _plugin_discovery_cache,
     cold_plugin_discovery,
 )
+from tests._downstream.plugins_by_id import (  # its two marks, and their autouse fixtures (by id only)
+    _harness_hooks_off,
+    _plugins_loaded_first,
+    pytest_configure_plugins_by_id,
+)
 from tests._downstream.plugin_load_memo import _plugin_load_memo  # autouse (suite speed, h3-plugins)
 from tests._downstream.parse_memo import _bundled_parse_memo  # autouse (suite speed, w2-speed-b)
 from tests._downstream.plugin_module_keep import _plugin_module_keep  # autouse, opt-in env, OFF (h3-plugins)

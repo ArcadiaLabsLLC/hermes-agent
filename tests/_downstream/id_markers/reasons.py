@@ -35,6 +35,10 @@ CHILDREN_DIE_WITH_THE_TEST_MARK = "children_die_with_the_test"
 #: The test asserts a forced rediscovery RE-EXECUTES a bundled plugin module, so it runs with
 #: ``plugin_discovery_cache``'s bypass on (the ``cold_plugin_discovery`` fixture, by id).
 COLD_PLUGIN_DISCOVERY_MARK = "cold_plugin_discovery"
+#: The bundled eternia-harness plugin registers no hook in the test (``tests/_downstream/plugins_by_id.py``).
+HARNESS_HOOKS_OFF_MARK = "harness_hooks_off"
+#: The plugins are loaded before the test's own clock runs (same file).
+PLUGINS_LOADED_FIRST_MARK = "plugins_loaded_first"
 #: The test's children read the platform default home (``$HOME``): it is a fresh directory under
 #: ``tmp_path``, so this machine's real installs (``~/.hermes/installs``) are out of their reach.
 PLATFORM_HOME_IS_TMP_PATH_MARK = "platform_home_is_tmp_path"
@@ -105,11 +109,6 @@ _FORK_SYSTEM_PATH = (
     "retires with the G2 Windows-paths PR"
 )
 
-_FORK_LIVE_SYSTEM_GUARD = (
-    "the fork's live-system guard (tests/conftest.py) refuses the spawn of a real "
-    "`hermes dashboard` backend; the fork's in-process twin is the test's "
-    "*_downstream.py sibling"
-)
 _FORK_LIVE_GUARD_ENSURE = (
     "the fork's live-system guard (tests/conftest.py) refuses `hermes gateway ensure`: "
     "ensure STARTS a gateway when none answers, and this child keeps the developer's HOME, "
@@ -170,6 +169,8 @@ _TEST_PYTHON_ON_PATH = getattr(pytest.mark, TEST_PYTHON_ON_PATH_MARK)
 _GIT_OPTIONAL_LOCKS_ON = getattr(pytest.mark, GIT_OPTIONAL_LOCKS_ON_MARK)
 _ASSISTANT_API_CONTENT_IDENTITY = getattr(pytest.mark, ASSISTANT_API_CONTENT_IDENTITY_MARK)
 _COLD_PLUGIN_DISCOVERY = getattr(pytest.mark, COLD_PLUGIN_DISCOVERY_MARK)
+_HARNESS_HOOKS_OFF = getattr(pytest.mark, HARNESS_HOOKS_OFF_MARK)
+_PLUGINS_LOADED_FIRST = getattr(pytest.mark, PLUGINS_LOADED_FIRST_MARK)
 _PLATFORM_HOME_TMP = getattr(pytest.mark, PLATFORM_HOME_IS_TMP_PATH_MARK)
 
 _CLAUDE_HOME_TMP = getattr(pytest.mark, CLAUDE_HOME_IS_TMP_PATH_MARK)
