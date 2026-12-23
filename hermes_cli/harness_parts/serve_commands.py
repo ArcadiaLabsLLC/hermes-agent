@@ -114,20 +114,6 @@ def _serve_args_refusal(args) -> int | None:
     return None
 
 
-def _process_chat_scope() -> Any:
-    """The chat-scope authority's PROCESS answer for the anchor's head lane, or ``None``.
-
-    Resolved here and handed to ``publish_store_root_anchor``, so install-roots never reaches up into
-    chats and never re-derives the head home itself; a resolver fault leaves the head lane
-    ``UNWRITABLE`` (``chat_scope_unavailable``), accounted in the ``root_anchor`` frame."""
-    try:
-        from agent_runtime.chats import resolve_process_chat_scope
-
-        return resolve_process_chat_scope()
-    except Exception:  # health: allow BLE001 -- the anchor accounts a missing scope; the boot never fails on it
-        return None
-
-
 def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
     """``hermes harness serve``. *harness* is what the CLI lends the serve: the harness's parser tree,
     its error envelope and the mission-chat door binding (the parser's ``serve`` trampoline builds it
@@ -168,9 +154,6 @@ def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
     enable_selective_load(serve=True)
     protocol_in, protocol_out = _claim_protocol_pipes()
     writer = os.fdopen(protocol_out, "w", encoding="utf-8", newline="\n")
-    # Deferred to the one serve that publishes the anchor. (This used to say the file was exec'd into
-    # harness.py's globals; that stopped at H4 `d567f07f62` — it is an ordinary module now.)
-    from agent_runtime.install_roots import publish_store_root_anchor
     from agent_runtime.chat_tools import log_serve_toolset_census
 
     def _wake_reader() -> None:
@@ -197,11 +180,8 @@ def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
             # The boot's ``toolset_census`` log receipt. Injected here: a loop unit test must not run plugin
             # discovery.
             toolset_census=log_serve_toolset_census,
-            root_anchor=lambda: publish_store_root_anchor(chat_scope=_process_chat_scope()),
-            # The installed-skill join. ON here and nowhere else, the same
-            # contract as ``root_anchor`` beside it and for a sharper version of
-            # the same reason: this one WRITES into the machine's shared skills
-            # root, so a ``serve_loop`` unit test must never be able to fire it.
+            # The installed-skill join. ON here and nowhere else: it WRITES into the machine's shared
+            # skills root, so a ``serve_loop`` unit test must never be able to fire it.
             skill_install=install_harness_skills_at_boot,
             drain_wakeup=_wake_reader,
             # ``os._exit``, not ``sys.exit``: after a drain TIMEOUT the
@@ -220,7 +200,7 @@ def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
             service=getattr(args, "service", False),
             parent_pid=parent_pid,
             # RL-16. ON here and nowhere else, the same contract as
-            # ``root_anchor`` and ``skill_install`` beside it: arming it
+            # ``skill_install`` beside it: arming it
             # registers an atexit hook and signal handlers on THIS process, and
             # this is the only caller whose process is the runtime.
             record_end_reason=True,

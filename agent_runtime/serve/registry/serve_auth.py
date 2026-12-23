@@ -160,9 +160,8 @@ def _heal_empty(path: Path) -> str | None:
     The heal is itself concurrent-safe without a lock. Two healers write two
     distinct O_EXCL temp files and ``os.replace`` them in turn; the second
     rename wins the file, and BOTH then read the file back and return whatever
-    is actually there. So neither reports a token it does not hold — the same
-    read-after-write discipline the root anchor's post-write verification uses,
-    for the same reason: a rename is atomic but not exclusive.
+    is actually there. So neither reports a token it does not hold: a rename is
+    atomic but not exclusive.
 
     Returns ``None`` when the file still has no readable value afterwards.
     """

@@ -74,7 +74,7 @@ Lanes:
 - ``boot_records``: the serve's records on disk: its registry row, boot prunes, stderr log and end reason.
 - ``boot_sweeps``: the repair sweeps a serve runs before ``ready`` (lost dispatches), each fail-open and timed.
 - ``ready_frame``: builds the ``ready`` frame a serve announces.
-- ``serve_homes``: captures the serve's homes at boot and publishes the root anchor.
+- ``serve_homes``: captures the serve's homes at boot and installs its skills.
 - ``boot_sockets``: opens the serve's sockets at boot: the loopback lane or embedded call door, the gateway lane
   and the discussion service.
 - ``background_workers``: starts the workers that run beside the request lanes after ``ready`` and joins them

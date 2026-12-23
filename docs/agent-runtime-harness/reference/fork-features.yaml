@@ -307,8 +307,6 @@ features:
           - agent_runtime/install_roots/install_record.py
           - agent_runtime/install_roots/install_identity.py
           - agent_runtime/install_roots/this_address.py
-          - agent_runtime/install_roots/root_anchor.py
-          - agent_runtime/install_roots/anchor_config.py
           - agent_runtime/install_roots/root_observability.py
           - agent_runtime/install_roots/profile_home.py
           - agent_runtime/install_roots/config_read_scope.py

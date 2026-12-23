@@ -28,8 +28,7 @@ before any hermes module imports:
   `namespace.json` is written on first resolve. Any refusal is one JSON line on stderr and exit 2.
 - **Isolation.** An explicit home outside the namespace refuses at resolution;
   `agent_runtime.install_roots.namespace.assert_namespace_isolation` (in `paths.store_root`) raises for any store,
-  home or head home in the base root, another namespace or elsewhere; `root_anchor` refuses
-  (`RootAnchorOutcome.NAMESPACED`).
+  home or head home in the base root, another namespace or elsewhere.
 - **Outside the launcher** (`HERMES_LAUNCHER_SPAWNED` unset) only the id in `<base>/namespace-active.json`
   (`{"schema": 1, "namespace": "<id>"}`, or schema 2 adding `"namespaces_dir": "<absolute dir>"`) is
   reachable; unset with a record follows it; unset with no record, `base`, `pm` and `update` stay on
@@ -59,7 +58,7 @@ before any hermes module imports:
 - **The store shape guard** (`agent_runtime/install_roots/namespace_manifest.py`; 02 § "The namespace
   manifest and the store epoch"). An older build refuses a store a newer one shaped, with no consent
   and no migrations (owner 2026-12-11, "Keep the refusal"). `ServeSession.run` runs
-  `namespace_manifest.refuse_newer_store` as its first act after `booting`, BEFORE the root anchor,
+  `namespace_manifest.refuse_newer_store` as its first act after `booting`, BEFORE
   the skill install, the install identity and the serve token, each of which writes into the store.
   The manifest's `epoch.value` (absent = 0) above `STORE_EPOCH`, or unreadable, refuses
   `namespace_epoch_newer` ("This data was made by a newer Hermes. Update to open it."): one
@@ -252,23 +251,21 @@ past `ready` (the plan's S3) — everything the load did that the serve does not
 modules, about 0.1–0.15 s, and the start-time setup is most of it. Pinned by
 `tests/hermes_cli/test_harness_start_time_setup.py` and `tests/hermes_cli/test_plugin_declared_cli_commands.py`.
 
-## Stages 2-3 — `booting`, then head pointer, root anchor
+## Stages 2-3 — `booting`, then head pointer
 
 The `booting` frame is emitted before ANY heavy boot work, carrying `boot: timeline.stamps()`
 (`serve.py`). A supervising launcher can tell a live cold boot from a wedged child by
 this frame alone — which is what keeps a short watchdog from killing a cold boot mid-flight and
 respawning into another cold boot forever (2026-07-26 kill-loop incident).
 
-Then two cheap marked phases:
+Then one cheap marked phase:
 
 - `head_publish_ms` — `publish_chat_head_home()`, the ONE writer of the shared chat-head pointer
   (`serve.py`). Without it a later plain CLI turn degrades to its own profile database
   and mints transcripts where the cockpit never looks.
-- `root_anchor_ms` — publishes `agent_runtime.store_root` into the platform-default home's
-  `config.yaml`, so an ambient process with no `HERMES_HOME` resolves THIS serve's real runtime
-  root instead of a `%LOCALAPPDATA%` shadow (`serve.py`). Injected and OFF unless the
-  real entry point turns it on, so a unit test can never write machine-global config. The typed
-  outcome is emitted either way — a silent skip is the false-all-clear class the anchor retires.
+
+A serve writes its own place into no other home's `config.yaml`. `agent_runtime.store_root` and
+`agent_runtime.head_home` are read there when an operator wrote them.
 
 ### Running a chat-binding maintenance verb OUTSIDE the launcher's serve — set `HERMES_HEAD_HOME`
 
@@ -373,7 +370,7 @@ console); `SIGTERM`/`SIGHUP` handlers that record and then restore `SIG_DFL` and
 process still dies exactly as it did before; and an `atexit` hook. Retention runs here too —
 `prune_serve_ended(...)` floors the directory at the newest `SERVE_ENDED_RETENTION = 20`, because
 nothing ever consumes a reason. Armed ONLY when the caller passes `record_end_reason=True`
-(`_cmd_serve` does; no `serve_loop` unit test does), for the same reason as `root_anchor` and
+(`_cmd_serve` does; no `serve_loop` unit test does), for the same reason as
 `skill_install`: arming it mutates the HOST process. The record's shape is in
 `02-runtime-data-and-shapes.md`; which word each ending writes is in "How it ends" below.
 
@@ -422,8 +419,8 @@ The boot line then lands on `agent.log`:
 
 ```
 harness serve boot timeline: interpreter_ms=1426 interpreter_boot_ms=114 main_import_ms=328
-dispatch_ms=983 bytecode_sweep_ms=0 harness_parser_ms=514 chat_registry_ms=47
-head_publish_ms=0 root_anchor_ms=0 store_root_ms=0 service_foundations_ms=125
+dispatch_ms=983 bytecode_sweep_ms=0 harness_parser_ms=514
+head_publish_ms=0 store_root_ms=0 service_foundations_ms=125
 orphaned_turn_sweep_ms=31 elapsed_ms=204 total_ms=1630
 ```
 
@@ -522,7 +519,7 @@ terminal frame, with the counters that make it meaningful.
 The `uncaught:` row is the one where the word alone was never enough, and RL-19 measured why:
 an uncaught exception out of a serve child produces **no traceback on any channel** — the harness
 dispatch converts it into an error envelope that the `--ndjson` serve does not emit, so a faulting
-child writes `booting`, `root_anchor`, `ready` and exits 1 having said nothing about the fault.
+child writes `booting`, `ready` and exits 1 having said nothing about the fault.
 Restoring `sys.stderr` therefore restores a channel nobody was going to print to; the uncaught arm
 writes the traceback into the service stderr log itself. A NON-service child still says nothing —
 that is unchanged behaviour, not a regression, and its parent still has the exit code and the pipe.

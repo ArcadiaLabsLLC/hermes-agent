@@ -511,7 +511,7 @@ the cockpit dropped the row as `session_not_in_db` (`:1-38`). Ladder, highest fi
 | `ENV_HEAD_HOME` | `HERMES_HEAD_HOME`, what the Launcher supplies |
 | `INSTANCE_RECORDED` | `PersonaInstance.chat_head_home` — only when the caller names a `session_id`, because the chat head is a per-CONVERSATION fact |
 | `SHARED_ROOT_POINTER` | `<store_root>/chat_head_home.json`, published by an explicitly-headed process |
-| `CONFIG_DECLARED` | `agent_runtime.head_home`, written at `harness serve` boot by `root_anchor.py` |
+| `CONFIG_DECLARED` | `agent_runtime.head_home` in `config.yaml`, written by the operator |
 | `AMBIENT_HOME` | degraded: `get_hermes_home()` (`:72-74`). **NOT authoritative** — this is the rung the 2026-07-25 binding massacre and the 2026-07-27 read-lane gap were both computed in |
 
 Env and relay context always win over the pointer, so a recorded head can only ever narrow the

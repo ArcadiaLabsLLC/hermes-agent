@@ -58,16 +58,12 @@ Resolution ladder (highest first)
                         when the caller names a ``session_id`` — the chat head
                         is a PER-CONVERSATION fact, so this rung answers for
                         one conversation, never for the process. Requires the
-                        store root to be resolvable, which the machine root
-                        anchor (``root_anchor.py``) guarantees for ambient
-                        processes on an anchored machine.
+                        store root to be resolvable.
 ``SHARED_ROOT_POINTER`` ``<store_root>/chat_head_home.json`` — published by an
                         explicitly-headed process for this runtime root.
 ``CONFIG_DECLARED``     ``agent_runtime.head_home`` in the runtime config the
-                        resolver itself reads — DECLARED at ``harness serve``
-                        boot by ``root_anchor.py`` into the platform-default
-                        ``config.yaml``. AUTHORITATIVE: a recorded machine
-                        fact written by a process that knew, not a guess.
+                        resolver itself reads, DECLARED by the operator.
+                        AUTHORITATIVE: a recorded fact, not a guess.
                         Below the pointer, which is per-runtime-root and
                         republished every boot; above the ambient guess. It
                         earns its rung by being reachable where the pointer is

@@ -192,7 +192,7 @@ ABSENT when the platform will not report a creation time), the segments that
 decompose it — `interpreter_boot_ms`, `main_import_ms`, `dispatch_ms`,
 `bytecode_sweep_ms`, `harness_parser_ms` (`hermes_cli/fork_install/boot_clock.py:112-152`)
 — then the phases in completion order
-(`head_publish_ms`, `root_anchor_ms`, `store_root_ms`,
+(`head_publish_ms`, `store_root_ms`,
 `service_foundations_ms`), then
 `elapsed_ms` and `total_ms`. A phase recorded twice ACCUMULATES
 (`boot_timeline.py:140-151`) and is stamped as it COMPLETES, so a boot that

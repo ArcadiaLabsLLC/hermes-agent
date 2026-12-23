@@ -598,7 +598,6 @@ def test_ready_frame_attributes_every_boot_phase():
     # Every phase between ``booting`` and ``ready`` is named, so a slow boot
     # says WHICH step was slow instead of only that it was slow.
     for phase in (
-        "chat_registry_ms",
         "head_publish_ms",
         "store_root_ms",
         "default_scope_ms",

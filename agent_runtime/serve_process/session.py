@@ -67,7 +67,7 @@ from agent_runtime.serve_process.liveness import LivenessPump
 from agent_runtime.serve_process.ready_frame import ready_frame
 from agent_runtime.serve_process.request_pool import RequestPool
 from agent_runtime.serve_process.serve_ending import ServeEnding
-from agent_runtime.serve_process.serve_homes import capture_serve_homes, install_skills, publish_root_anchor
+from agent_runtime.serve_process.serve_homes import capture_serve_homes, install_skills
 from agent_runtime.serve_process.shell import ServeShell, default_shell
 from agent_runtime.serve_process.subscriptions import SubscriptionLanes
 from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id
@@ -104,7 +104,7 @@ class ServeSession(
     * ``drain_wakeup`` / ``hard_exit``: unblock a reader parked on an idle pipe once the drain has
       finished, and take the process down when in-flight work outlived the deadline (a plain return
       would hang on ``concurrent.futures``' atexit join of a stuck worker).
-    * ``root_anchor`` and ``skill_install`` write machine-global config and skills (``serve_homes``);
+    * ``skill_install`` writes the machine's shared skills (``serve_homes``);
     * ``toolset_census`` runs the plugin discovery a unit test must never pay.
     * ``harness``: what the entry lends the serve from the command line (``ServeHarness``): the tree
       its argv lane parses with (the ``serve`` trampoline's whole tree, the phone's two turn verbs),
@@ -124,7 +124,6 @@ class ServeSession(
         liveness_pump_interval_seconds: float = 5.0,
         boot_timeline: Any = None,
         toolset_census: Callable[[], Any] | None = None,
-        root_anchor: Callable[[], Any] | None = None,
         skill_install: Callable[[], str] | None = None,
         drain_deadline_seconds: float = DEFAULT_DRAIN_DEADLINE_SECONDS,
         drain_socket_minimum_deadline_seconds: float = (
@@ -174,7 +173,6 @@ class ServeSession(
         self.liveness_pump_interval_seconds = liveness_pump_interval_seconds
         self.boot_timeline = boot_timeline
         self.toolset_census = toolset_census
-        self.root_anchor = root_anchor
         self.skill_install = skill_install
         self.drain_deadline_seconds = drain_deadline_seconds
         self.drain_socket_minimum_deadline_seconds = drain_socket_minimum_deadline_seconds
@@ -234,7 +232,7 @@ class ServeSession(
         refused = namespace_manifest.refuse_newer_store(self.frames.emit)  # before any store write
         if refused is not None:
             return refused
-        self._boot_anchor_and_skills()
+        self._boot_skills()
         self._init_request_state()
         self._swap_stdio()
         try:
@@ -378,9 +376,7 @@ class ServeSession(
                 self._speech = SpeechService()
             return self._speech
 
-    def _boot_anchor_and_skills(self) -> None:
-        publish_root_anchor(self.root_anchor, self.frames.emit)
-        self.timeline.mark("root_anchor_ms")
+    def _boot_skills(self) -> None:
         install_skills(self.skill_install)
         self.timeline.mark("skill_install_ms")
 

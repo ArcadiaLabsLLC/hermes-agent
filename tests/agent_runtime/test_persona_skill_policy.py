@@ -403,9 +403,8 @@ def test_the_gate_reads_the_machine_declaration_before_it_would_ever_guess(
     ``ETERNIA_HERMES_HOME`` first, matching ``hermes_cli_io.dart``'s
     ``hermesProcessEnvironment`` (``ETERNIA_HERMES_HOME ?? HERMES_HOME``) so the
     gate targets the home the launcher spawned serve with. Then ``HERMES_HOME``.
-    Then the machine root anchor ``harness serve`` publishes — a DECLARATION
-    written by the process that provably knew, read through the function that
-    owns that key rather than a second parser of it.
+    Then the head home the operator's config declares, read through the function
+    that owns that key rather than a second parser of it.
     """
     from scripts.verify_harness_skill_install import resolve_gate_hermes_home
 

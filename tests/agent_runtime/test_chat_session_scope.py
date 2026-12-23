@@ -183,9 +183,8 @@ def test_a_pointer_at_a_vanished_home_is_ignored_not_honored(
 # The runtime declaring its OWN head. Until this rung, the only authority that
 # named the head was ``HERMES_HEAD_HOME`` — hardcoded in the Launcher's Dart
 # settings — so a process the Launcher did not spawn had nothing to read and
-# degraded to the ambient guess. ``harness serve`` now writes
-# ``agent_runtime.head_home`` into the config an environment-less process
-# already opens (``root_anchor.py``), and this rung reads it.
+# degraded to the ambient guess. An operator writes ``agent_runtime.head_home``
+# into the config an environment-less process already opens, and this rung reads it.
 #
 # Every test here DELETES ``HERMES_AGENT_RUNTIME_ROOT`` deliberately: the rung
 # is skipped whenever a process pins its own runtime root, which is both the

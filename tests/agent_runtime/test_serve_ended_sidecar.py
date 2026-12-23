@@ -392,8 +392,7 @@ def test_the_serve_entry_point_turns_the_recorder_on(tmp_path: Path) -> None:
     the production wiring is what makes the sidecar real.
 
     *Killing mutation:* drop the kwarg from ``_cmd_serve`` and every reason ships
-    dead with the whole unit suite still green (the AST precedent:
-    ``test_root_anchor``'s ``root_anchor`` pin).
+    dead with the whole unit suite still green.
     """
 
     import ast

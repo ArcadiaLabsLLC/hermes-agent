@@ -222,11 +222,6 @@
   },
   {
    "depth": 2,
-   "lines": 106,
-   "unit": "hermes_cli/harness_parts/serve_commands.py|_cmd_serve"
-  },
-  {
-   "depth": 2,
    "lines": 133,
    "unit": "scripts/doc_cite_adjacency.py|run"
   },

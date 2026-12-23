@@ -28,10 +28,8 @@ __all__ = [
 #: bindings in this store dereference against?"
 CHAT_HEAD_POINTER_FILENAME = "chat_head_home.json"
 
-#: The config key ``harness serve`` declares the operator head home under, in
-#: the ``agent_runtime:`` block of the runtime config — beside ``store_root``,
-#: which the machine root anchor writes into the same file. Named here because
-#: this module OWNS the reading of it; ``root_anchor`` writes it.
+#: The config key an operator declares the head home under, in the ``agent_runtime:`` block of the runtime
+#: config, beside ``store_root``. Read only: nothing here writes one home's place into another's settings.
 DECLARED_HEAD_HOME_KEY = "head_home"
 
 
@@ -88,9 +86,8 @@ def root_of_home(home: Path) -> Path:
 def declared_chat_head_home() -> Path | None:
     """The head home this machine's runtime config DECLARES, if usable.
 
-    Written by ``harness serve`` at boot (``root_anchor.publish_store_root_anchor``)
-    into the platform-default ``config.yaml`` — the one file a process with no
-    hermes environment at all still opens. Read here from
+    Written by the operator, or by a runtime older than 2026-12-23, which declared
+    itself in the platform-default ``config.yaml``. Read here from
     ``RuntimeResolution.config_path``, i.e. the very config
     :func:`agent_runtime.install_roots.runtime_resolution.resolve_runtime` consulted, so the
     declaration and the store root it sits beside always come from the same

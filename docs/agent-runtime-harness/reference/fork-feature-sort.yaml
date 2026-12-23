@@ -729,12 +729,6 @@ sorts:
     why: "Rebuilt from the 1,125-line paths.py (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE): every store's locations went to its feature's locations.py (w1127m-hmstore1), the serve's file names to serve_files and the test-only snapshot_path was deleted; roots keeps the store root, its isolation gates and the safe path-name helpers, renamed by scripts/codemods/install_roots_paths_to_roots.py (lane w1219ah-hmstores)."
     by: lane w1219ah-hmstores
   - paths:
-      - agent_runtime/install_roots/root_anchor.py
-      - agent_runtime/install_roots/anchor_config.py
-    kind: good
-    why: "Rebuilt from one 806-line file: root_anchor decides what the anchor records and reports it, anchor_config adds the absent keys to the config text-level with its age-only lock, and the atomic text write is serde.write_text_atomic."
-    by: lane w1127m-hmdoors-install-roots-2
-  - paths:
       - agent_runtime/build_identity/process_stamp.py
       - agent_runtime/build_identity/checkout_probe.py
     kind: good

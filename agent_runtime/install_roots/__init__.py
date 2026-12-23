@@ -19,8 +19,6 @@ Roots and homes
 - ``install_identity``: which install a store root is (``gateway/install.json``), minted at boot.
 - ``this_address``: where this process lives as a typed address (``machine:…/namespace:…``), and the
   persona-instance and turn addresses under it.
-- ``root_anchor``: publishes the machine root anchor, the fact "this machine's runtime root is X".
-- ``anchor_config``: adds the anchor's absent keys to the platform-default ``config.yaml``, text-level and verified.
 - ``root_observability``: stamps which runtime root a ``--json`` envelope was answered from.
 - ``config_read_scope``: context-local config projections, section folds and last-good source references.
 - ``profile_home``: the head home, the shared auth home and the shared roots.
@@ -78,8 +76,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DESKTOP_PROFILE": "agent_runtime.install_roots.installed_profile",
     "FEATURE": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "FORCED_TREE_DIR": "agent_runtime.install_roots.bundle_profiles.forced_tree",
-    "HEAD_HOME_KEY": "agent_runtime.install_roots.root_anchor",
-    "HeadAnchorReport": "agent_runtime.install_roots.root_anchor",
     "ISSUE_INVALID_ROOT_TOKEN": "agent_runtime.install_roots.root_issues",
     "ISSUE_MCP_TEMPLATE_DRIFT": "agent_runtime.install_roots.root_issues",
     "ISSUE_PLATFORM_UNSUPPORTED": "agent_runtime.install_roots.root_issues",
@@ -109,13 +105,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ProfileManifestError": "agent_runtime.install_roots.bundle_profiles.manifest",
     "QA_ONLY_PHONE_TARGETS": "agent_runtime.install_roots.bundle_profiles.manifest",
     "ROOT_NAME_RE": "agent_runtime.install_roots.machine_roots",
-    "RootAnchorOutcome": "agent_runtime.install_roots.root_anchor",
-    "RootAnchorReport": "agent_runtime.install_roots.root_anchor",
     "RouteGateError": "agent_runtime.install_roots.bundle_profiles.route_gate",
     "RuntimeResolution": "agent_runtime.install_roots.runtime_resolution",
-    "STORE_MARKER_DIRS": "agent_runtime.install_roots.runtime_resolution",
-    "STORE_ROOT_KEY": "agent_runtime.install_roots.root_anchor",
-    "anchor_config": "agent_runtime.install_roots.anchor_config",
     "apply_model_download_switch": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "apply_readonly_scopes": "agent_runtime.install_roots.config_read_scope",
     "apply_to_config": "agent_runtime.install_roots.bundle_profiles.manifest",
@@ -184,7 +175,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "probe_isolation_required": "agent_runtime.install_roots.runtime_resolution",
     "process_checkpoint_path": "agent_runtime.install_roots.profile_home",
     "profile_home": "agent_runtime.install_roots.profile_home",
-    "publish_store_root_anchor": "agent_runtime.install_roots.root_anchor",
     "qa_blocked_push_url": "agent_runtime.install_roots.namespace",
     "qa_namespace": "agent_runtime.install_roots.namespace",
     "read_machine_id": "agent_runtime.install_roots.machine_identity",
@@ -198,7 +188,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolution_payload": "agent_runtime.install_roots.runtime_resolution",
     "resolve_mcp_servers": "agent_runtime.install_roots.root_tokens",
     "resolve_runtime": "agent_runtime.install_roots.runtime_resolution",
-    "root_anchor": "agent_runtime.install_roots.root_anchor",
     "runs_here": "agent_runtime.install_roots.module_presence",
     "runtime_profile_identity": "agent_runtime.install_roots.profile_identity",
     "runtime_resolution": "agent_runtime.install_roots.runtime_resolution",

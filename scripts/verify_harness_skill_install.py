@@ -72,13 +72,9 @@ answers from, in order:
    ``hermesProcessEnvironment`` (``ETERNIA_HERMES_HOME ?? HERMES_HOME``), so
    the gate targets the home the serve child was spawned with.
 2. ``HERMES_HOME``.
-3. ``agent_runtime.head_home`` in this machine's runtime config — the machine
-   root anchor ``harness serve`` publishes at boot
-   (``agent_runtime/install_roots/root_anchor.py``) and
-   ``chat_head_records.declared_chat_head_home`` owns the reading of. A
-   DECLARATION is not a guess: it is the one durable record of "this
-   operator's runtime root is elsewhere", written by the process that provably
-   knew. Read through that function rather than a second parser of the same
+3. ``agent_runtime.head_home`` in this machine's runtime config, which an operator
+   writes and ``chat_head_records.declared_chat_head_home`` owns the reading of. A
+   DECLARATION is not a guess. Read through that function rather than a second parser of the same
    key, and it already refuses a declaration naming a home that no longer
    exists.
 4. Nothing — :class:`HermesHomeUnresolved`, exit 2. Not the platform default.

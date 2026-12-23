@@ -1,8 +1,8 @@
-"""The homes a serve captures at boot, the chat registry it opens, and the machine declarations it makes.
+"""The homes a serve captures at boot, and the skills it installs.
 
 :func:`capture_serve_homes` runs right after the ``booting`` frame and before anything that could
-install a context-local home override; :func:`publish_root_anchor` and :func:`install_skills` run
-after it and before the stdio swap.
+install a context-local home override; :func:`install_skills` runs after it and
+before the stdio swap.
 """
 
 from __future__ import annotations
@@ -11,11 +11,11 @@ import logging
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable
+from typing import Callable
 
 __layer__ = "lanes"
 
-__all__ = ["ServeHomes", "capture_serve_homes", "install_skills", "publish_root_anchor"]
+__all__ = ["ServeHomes", "capture_serve_homes", "install_skills"]
 
 
 @dataclass(frozen=True)
@@ -58,30 +58,10 @@ def capture_serve_homes(mark: Callable[[str], None]) -> ServeHomes:
                       suggestion=get_hermes_head_home() if head_home is None else head_home)
 
 
-def publish_root_anchor(root_anchor: Callable[[], Any] | None, emit: Callable[[dict[str, Any]], None]) -> None:
-    """Publish the machine root anchor and emit its typed outcome as a ``root_anchor`` frame.
-
-    ``agent_runtime.store_root`` goes into the platform default home's config, so a later ambient
-    process finds this serve's runtime root (the 2026-08-12 ambient chat-history incident); the same
-    call declares ``agent_runtime.head_home`` when this serve was started with an explicit head.
-    Injected and off unless the real entry point turns it on, so a loop unit test never writes the
-    machine-global config. Accounted either way: a silent skip is the false all-clear it retires.
-    """
-
-    if root_anchor is None:
-        return
-    try:
-        frame = {"event": "root_anchor", **root_anchor().payload()}
-    except Exception as exc:  # must never take the boot down
-        frame = {"event": "root_anchor", "outcome": "unwritable", "detail": type(exc).__name__}
-    emit(frame)
-
-
 def install_skills(skill_install: Callable[[], str] | None) -> None:
     """Re-join the installed canonical skill packages to this repo's copies, loud and never fatal.
 
-    After ``booting`` (nothing goes in front of that frame, 2026-07-26 kill-loop incident), after the
-    root anchor (the install destination derives from the home it declares), and before the stdio
+    After ``booting`` (nothing goes in front of that frame, 2026-07-26 kill-loop incident) and before the stdio
     swap, so the summary goes to the inherited stderr and can never reach the NDJSON stdout. A runtime
     that refuses to boot because a package would not copy is worse than one that says so.
     """

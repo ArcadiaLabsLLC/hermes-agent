@@ -285,6 +285,8 @@ def test_a_device_sends_a_file_picks_a_model_and_takes_a_message_back(persona_tu
     refused = threading.Event()
     model.script = [{"text": "slow", "until": refused}]
     phone.ask("prompt.submit", session_id=chat, text="and this", submission_id="s9")
+    # A message still queued reads as not running too, so "not running" below would not be the turn's end.
+    wait_until(lambda: phone.ask("session.resume", session_id=chat)["running"], what="the turn's start", timeout=30)
     assert take_back(last["row_id"]) == "session_busy"
     refused.set()
     wait_until(lambda: not phone.ask("session.resume", session_id=chat)["running"], what="the turn's end", timeout=30)

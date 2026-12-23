@@ -11,7 +11,6 @@ tests/monitoring/
 tests/secret_sources/
 # Sealed 2026-11-16 (w1115e-ts, FH-SEAL-LEFTOVER-THREADS-AND-CHILDREN): their leakers stop what
 # they start in their own tear-down; agent_runtime is unread as a whole, so only its one file.
-tests/agent_runtime/test_root_anchor.py
 tests/providers/
 tests/tooling/
 tests/verify/

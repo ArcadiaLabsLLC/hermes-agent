@@ -30,6 +30,7 @@ import sqlite3
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -608,6 +609,7 @@ def _close_leaked_session_dbs():
     # nothing. Tests that swap in a stub module (tui_gateway golden transcript) have no
     # real threads either, so a stub without the helper is the same "nothing to join" case.
     wait = getattr(sys.modules.get("agent.title_generator"), "wait_for_title_upgrades", None)
+    wait = _once_started(wait)
     if wait is not None:
         wait()
     try:
@@ -1469,6 +1471,18 @@ def _check_symlink_support() -> bool:
         return False
 
 
+def _once_started(wait):
+    """*wait*, asked again while a title thread is on the list but not started yet: joining it then raises."""
+    def joined():
+        for _ in range(200):
+            try:
+                return wait()
+            except RuntimeError:
+                time.sleep(0.01)
+        return wait()
+    return wait and joined
+
+
 @pytest.hookimpl(wrapper=True, trylast=True)
 def pytest_runtest_call(item):
     """Join the turn's auto-title threads INSIDE capture, before pytest snaps it.
@@ -1482,6 +1496,7 @@ def pytest_runtest_call(item):
         return (yield)
     finally:
         wait = getattr(sys.modules.get("agent.title_generator"), "wait_for_title_upgrades", None)
+        wait = _once_started(wait)
         if wait is not None:
             wait()
 

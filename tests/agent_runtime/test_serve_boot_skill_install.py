@@ -85,7 +85,7 @@ def test_boot_installs_before_the_first_request_is_dispatched(capsys):
 def test_boot_skill_install_is_off_unless_the_entry_point_turns_it_on():
     """It WRITES into the machine-global shared skills root.
 
-    Same injection contract as ``root_anchor``, and a sharper reason for it: a
+    A
     ``serve_loop`` unit test that fired this by default would edit the
     operator's live runtime rather than a tmp_path.
     """

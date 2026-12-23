@@ -1,7 +1,6 @@
 """A namespaced process never resolves a store/home outside its namespace (row RT-NAMESPACE-ROOT).
 
-``agent_runtime.install_roots.namespace.assert_namespace_isolation`` is the gate ``paths.store_root`` runs; the
-``root_anchor`` refusal keeps a namespace's root out of the machine-wide config. Temp roots only.
+``agent_runtime.install_roots.namespace.assert_namespace_isolation`` is the gate ``paths.store_root`` runs. Temp roots only.
 """
 
 from __future__ import annotations
@@ -12,8 +11,7 @@ import pytest
 
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import NamespaceIsolationViolation, assert_namespace_isolation
-from agent_runtime.install_roots import RuntimeResolution, resolve_runtime
-from agent_runtime.install_roots import RootAnchorOutcome, publish_store_root_anchor
+from agent_runtime.install_roots import RuntimeResolution
 
 
 @pytest.fixture(autouse=True)
@@ -87,14 +85,3 @@ def test_store_root_fails_fast_when_a_namespaced_process_resolves_the_base(layou
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(base / "agent-runtime"))
     with pytest.raises(NamespaceIsolationViolation):
         roots.store_root()
-
-
-def test_root_anchor_refuses_a_namespace_root(layout, tmp_path, monkeypatch):
-    env, _, _, own = layout
-    monkeypatch.setenv("HOME", str(tmp_path / "posix-home"))
-    store = own / "agent-runtime"
-    (store / "sessions").mkdir(parents=True)  # store-like, so only the namespace rule can refuse
-    full = {**env, "HERMES_AGENT_RUNTIME_ROOT": str(store), "HERMES_HOME": str(own / "profiles" / "base")}
-    report = publish_store_root_anchor(full, resolution=resolve_runtime(full))
-    assert report.outcome is RootAnchorOutcome.NAMESPACED
-    assert not (tmp_path / "appdata").exists()
