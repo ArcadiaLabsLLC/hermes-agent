@@ -405,8 +405,7 @@ model resolution and session ownership are unchanged.
 
 Two OAuth fallback sites additionally honor the selected owner rather than
 borrowing another root. Footprint: files 173 unchanged, deletions 881 → 883,
-heavy 4 unchanged.
-record the reason and the upstream candidate boundary. The older secure-store
+heavy 4 unchanged. The older secure-store
 hooks are not part of this cleanup. No PR submitted; retire these generic hooks
 when upstream adopts equivalent resource-access semantics.
 
