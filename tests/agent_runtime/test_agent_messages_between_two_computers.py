@@ -87,7 +87,7 @@ def two_computers(tmp_path):
 @pytest.mark.live_system_guard_bypass  # two serves and their chat owners, every root and HOME under tmp_path
 @pytest.mark.timeout(420)
 def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_serve_that_sent_it_died(two_computers):
-    from tests.agent_runtime.test_gateway_peer_cross_install_chat_e2e import _EXECUTE_SOURCE, _bound_machine, _last_json
+    from tests.agent_runtime.test_gateway_peer_two_roots_e2e import _EXECUTE_SOURCE, _bound_machine, _last_json
 
     a, b, script = two_computers
     _code, output = a.python(
@@ -170,7 +170,7 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
 @pytest.mark.live_system_guard_bypass  # as above
 @pytest.mark.timeout(420)
 def test_the_asker_elsewhere_reads_a_refusal_and_a_job_still_running_without_the_other_computers_folders(two_computers):
-    from tests.agent_runtime.test_gateway_peer_cross_install_chat_e2e import _bound_machine
+    from tests.agent_runtime.test_gateway_peer_two_roots_e2e import _bound_machine
 
     a, b, script = two_computers
     _code, output = a.python(

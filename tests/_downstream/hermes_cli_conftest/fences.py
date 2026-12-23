@@ -41,7 +41,7 @@ def _gateway_fence_is_armed_for_this_test(request):
         -> 2 failed  (GatewayFenceViolation on a legitimate serve child)
 
     and in the wave-close full run, 6 failed / 5 errors across
-    test_serve_socket_child_e2e, test_gateway_peer_cross_install_chat_e2e and
+    test_serve_socket_child_e2e and
     test_gateway_peer_two_roots_e2e — all green in isolation. A fence that reds
     another directory's honest work is not a fence, it is a bug with a good
     excuse.

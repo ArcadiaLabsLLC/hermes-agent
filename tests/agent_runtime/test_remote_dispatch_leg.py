@@ -14,7 +14,7 @@ of running twice.
 
 The far install is a fake connection here, deliberately. What is under test is the LEG: what goes out, and
 what reply each kind of answer becomes. The real wire is proven end to end by
-``test_gateway_peer_cross_install_chat_e2e``, which runs two serve children.
+``test_gateway_peer_two_roots_e2e``, which runs real serve children.
 """
 
 from __future__ import annotations

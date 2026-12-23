@@ -184,7 +184,7 @@ def test_an_agents_request_and_its_reply_open_nothing(start_owner, two):  # noqa
 @pytest.mark.timeout(420)
 def test_an_agent_on_another_computer_opens_nothing_here_nor_does_the_reply_there(two_computers):  # noqa: F811
     from tests.agent_runtime.test_agent_messages_between_two_computers import _TELL
-    from tests.agent_runtime.test_gateway_peer_cross_install_chat_e2e import _bound_machine
+    from tests.agent_runtime.test_gateway_peer_two_roots_e2e import _bound_machine
 
     a, b, script = two_computers
     _code, output = a.python("from agent_runtime.install_roots import here\nfrom agent_runtime.vocabulary import Kind\n"

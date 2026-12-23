@@ -359,7 +359,7 @@ def classify(cmd, env=None, executable=None) -> str | None:
 # imported the moment pytest COLLECTS anything under tests/hermes_cli, and in a
 # combined run that is the same process that later runs tests/agent_runtime.
 # Those tests spawn real ``hermes_cli.main harness serve`` children ON PURPOSE
-# (test_serve_socket_child_e2e, test_gateway_peer_cross_install_chat_e2e,
+# (test_serve_socket_child_e2e,
 # test_gateway_peer_two_roots_e2e) against their own sandboxed roots, and a
 # process-global refusal reds them: measured 2026-08-31, 6 failed / 5 errors in
 # the wave-close run, every one of them green in isolation.
