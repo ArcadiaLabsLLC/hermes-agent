@@ -15,7 +15,7 @@ from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F
 from tests.agent_runtime.test_authority_turn_local_model import _compressed
 from tests.agent_runtime.test_discussion_runtime import wait_until
 
-pytestmark = pytest.mark.timeout(280)
+pytestmark = pytest.mark.timeout(120)
 SHELL = {"terminal", "process_manage", "execute_code"}
 
 

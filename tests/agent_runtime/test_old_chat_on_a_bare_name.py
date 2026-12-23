@@ -76,7 +76,7 @@ def test_no_old_chat_is_left_out_in_silence(two_stores):  # noqa: F811
     assert {*nobodys, mine, theirs, *chats} <= _rows().keys()
 
 
-@pytest.mark.timeout(240)  # a real gateway start in a process of its own
+@pytest.mark.timeout(90)  # a real gateway start in a process of its own
 @pytest.mark.parametrize("copies", [1, 0])
 def test_an_old_chat_on_a_bare_name_goes_on_with_an_idle_copy(start_owner, persona_turns, monkeypatch, copies):  # noqa: F811
     """Opened, written in, renamed and deleted on the owner; another account never sees it. With no copy, one is placed."""

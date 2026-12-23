@@ -131,7 +131,7 @@ def _hidden(answer):
     assert "result" not in answer
 
 
-@pytest.mark.timeout(100)
+@pytest.mark.timeout(90)
 def test_persisted_leave_restart_rejoin_and_repeat(gateway_on, monkeypatch, tmp_path):
     team = _Team(tmp_path, monkeypatch)
     _grant(monkeypatch, team.clone("alice", "srv_team"))

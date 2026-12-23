@@ -64,7 +64,7 @@ def chat(persona_turns, monkeypatch, tmp_path):  # noqa: F811
             "persona_id": "neko", "persona_instance_id": seat.id, "session_id": session_id}
 
 
-@pytest.mark.timeout(120)  # a real gateway start and a turn
+@pytest.mark.timeout(90)  # a real gateway start and a turn
 def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, chat, monkeypatch):  # noqa: F811
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
@@ -114,7 +114,7 @@ def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, c
             "conversation_owner_changed", "session_not_found"), method
 
 
-@pytest.mark.timeout(180)  # a real gateway start and three turns
+@pytest.mark.timeout(90)  # a real gateway start and three turns
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 60\n"], indirect=True)
 def test_a_turn_the_session_owner_runs_is_running_work_its_account_sees_and_stops(
         persona_turns, chat, monkeypatch, tmp_path):  # noqa: F811
@@ -197,7 +197,7 @@ def test_an_owner_that_does_not_answer_is_said_never_shown_as_nothing_running(mo
 
 
 @own_owner  # lists all of the account's
-@pytest.mark.timeout(120)  # a real gateway start and two turns
+@pytest.mark.timeout(90)  # a real gateway start and two turns
 def test_a_secret_in_a_reply_is_masked_where_it_is_spoken_saved_and_listed(persona_turns, chat):  # noqa: F811
     from persistence_assembly import open_persistence_reader
 
@@ -223,7 +223,7 @@ def test_a_secret_in_a_reply_is_masked_where_it_is_spoken_saved_and_listed(perso
 
 
 @own_owner  # lists all of the account's
-@pytest.mark.timeout(180)  # a real gateway start and two turns
+@pytest.mark.timeout(90)  # a real gateway start and two turns
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 60\n"], indirect=True)
 def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
         persona_turns, chat, monkeypatch, tmp_path):  # noqa: F811
@@ -278,7 +278,7 @@ def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
     assert victim.is_dir() and _call(read, **chat, client_scope=MINE)["result"]["approvals"] == []
 
 
-@pytest.mark.timeout(120)  # a real gateway start and five turns
+@pytest.mark.timeout(90)  # a real gateway start and five turns
 def test_a_new_chats_model_and_speed_are_the_ones_its_turns_run(
         persona_turns, chat, monkeypatch, tmp_path):  # noqa: F811
     """A model picked on the session is what the speed control judges, and the speed set there reaches the provider."""

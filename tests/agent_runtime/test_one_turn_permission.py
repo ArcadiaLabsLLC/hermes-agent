@@ -15,7 +15,7 @@ from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 - an agent's older chats in the chat head
 from tests.agent_runtime.test_authority_turn_requester import _PEER, _owner
 
-pytestmark = pytest.mark.timeout(280)  # a real gateway start and up to six turns
+pytestmark = pytest.mark.timeout(90)  # a real gateway start and up to six turns
 #: What the bounded tier, this install's default here, does not offer.
 WIDE = "skill_manage"
 #: What a read-only chat is not offered and an unbounded one is, or a bounded one of an agent given it back.

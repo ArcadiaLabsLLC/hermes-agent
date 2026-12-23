@@ -13,7 +13,7 @@ from tests.agent_runtime.test_discussion_authority_members import mimi, table  #
 from tests.agent_runtime.test_discussion_runtime import wait_until
 from tests.agent_runtime.test_unattended_approvals_on_the_owner import _removes, bundled, room, victim  # noqa: F401
 
-pytestmark = pytest.mark.timeout(280)
+pytestmark = pytest.mark.timeout(90)
 PERSON = {"provider": "local", "capabilities": [
     "session:read", "session:submit", "session:control", "session:create", "session:approve", "session:respond"]}
 

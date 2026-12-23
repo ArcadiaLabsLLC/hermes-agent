@@ -16,7 +16,7 @@ from tests.agent_runtime.session_owner import _Authority, _install, _Model, _sig
 from tests.agent_runtime.test_authority_turn_requester import _mutate, _owner, _resumed
 from tests.agent_runtime.test_local_llama_adapter import fixed_admission  # noqa: F401
 
-pytestmark = pytest.mark.timeout(240)  # two real gateway starts
+pytestmark = pytest.mark.timeout(180)  # two real gateway starts
 
 
 @pytest.fixture

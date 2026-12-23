@@ -13,7 +13,7 @@ from tests.agent_runtime.test_owner_running_calls import CANCEL, _until
 from tests.agent_runtime.test_work_service import call, work  # noqa: F401 (the fixture)
 from tests.agent_runtime.work_on_the_owner import board  # noqa: F401 (the fixture)
 
-pytestmark = pytest.mark.timeout(240)  # a gateway process started twice
+pytestmark = pytest.mark.timeout(150)  # a gateway process started twice
 
 
 def test_a_running_work_row_is_cancelled_from_the_board_and_stays_cancelled(board):  # noqa: F811

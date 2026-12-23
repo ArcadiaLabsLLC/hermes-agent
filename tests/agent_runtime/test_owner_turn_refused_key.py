@@ -15,7 +15,7 @@ from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F
 HIDDEN = "sk-ant-api03-made-up-key-0000\0"
 
 
-@pytest.mark.timeout(180)  # a real gateway start
+@pytest.mark.timeout(90)  # a real gateway start
 @pytest.mark.parametrize("provider, key, code, words", [
     ("anthropic", HIDDEN, "api_key_control_character", "Provider 'anthropic' API key contains a hidden character"),
     ("anthropic", None, "provider_unavailable", "'anthropic' has no key or sign-in that works here"),
@@ -40,7 +40,7 @@ def test_a_provider_that_cannot_be_used(persona_turns, provider, key, code, word
     assert not [leak for leak in ("made-up-key", model.base_url, str(authority.home)) if leak in said]
 
 
-@pytest.mark.timeout(180)  # a real gateway start
+@pytest.mark.timeout(90)  # a real gateway start
 def test_a_used_up_sign_in_says_so_and_never_spends_the_saved_key(persona_turns, monkeypatch):  # noqa: F811
     from agent.credential_pool import load_pool
     from agent.secret_scope import build_profile_secret_scope, reset_secret_scope, set_secret_scope

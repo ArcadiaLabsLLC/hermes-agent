@@ -19,7 +19,7 @@ from tests.agent_runtime.test_workspace_chat_export import _lines, _published, t
 from tests.agent_runtime.event_rows import newest_events
 
 
-pytestmark = pytest.mark.timeout(240)
+pytestmark = pytest.mark.timeout(90)
 
 
 @pytest.fixture

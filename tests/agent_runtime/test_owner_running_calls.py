@@ -23,7 +23,7 @@ from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, _reason, 
 CANCEL, PROMOTE, PEEK = "runtime.work.cancel", "runtime.work.background.promote", "runtime.work.running.peek"
 SCOPED = "runtime.work.running.scoped"
 TOO_LATE = ("ok", "already_finished")
-pytestmark = pytest.mark.timeout(240)  # a real gateway start and its turns
+pytestmark = pytest.mark.timeout(90)  # a real gateway start and its turns
 
 
 class _Desk:

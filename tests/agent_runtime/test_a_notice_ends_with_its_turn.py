@@ -11,7 +11,7 @@ import pytest
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.session_owner import persona_turns  # noqa: F401 (the fixture)
 
-pytestmark = pytest.mark.timeout(240)  # a real gateway start and its turns
+pytestmark = pytest.mark.timeout(90)  # a real gateway start and its turns
 
 DOWN = "mcp_servers:\n  brokensrv:\n    command: /bin/false\n    connect_timeout: 3\n"
 

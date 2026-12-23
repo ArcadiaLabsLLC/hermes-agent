@@ -45,7 +45,7 @@ def older(persona_turns, monkeypatch):  # noqa: F811
 
 
 @own_owner  # its older chats lie in the install's own store
-@pytest.mark.timeout(180)  # a real gateway start and three turns
+@pytest.mark.timeout(90)  # a real gateway start and three turns
 def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(persona_turns, older):  # noqa: F811
     from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
     from agent_runtime.old_chats import adopt_chat
@@ -113,7 +113,7 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
             == "session_not_found"
 
 
-@pytest.mark.timeout(180)  # a real gateway start and eight turns
+@pytest.mark.timeout(90)  # a real gateway start and eight turns
 def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_rule(tmp_path, monkeypatch):
     """Base names no model: its chats run the install's, except one a person picked a model for. An effort picked alone
     is kept, and leaves the chat following."""
@@ -267,7 +267,7 @@ def owner_here(persona_turns):  # noqa: F811
 
 
 @own_owner  # its older chats lie in the install's own store
-@pytest.mark.timeout(180)  # a real gateway start and four turns
+@pytest.mark.timeout(90)  # a real gateway start and four turns
 def test_a_chat_opened_before_anyone_listed_it_is_settled_by_its_owner(owner_here, older):  # noqa: F811
     """No way in gets ahead of the move: by its id, by its title, in either store."""
     from persistence_assembly import open_persistence, open_persistence_reader, profile_scope
@@ -302,7 +302,7 @@ def test_a_chat_opened_before_anyone_listed_it_is_settled_by_its_owner(owner_her
 
 
 @own_owner  # its older chats lie in the install's own store
-@pytest.mark.timeout(180)  # a real gateway start and a turn
+@pytest.mark.timeout(90)  # a real gateway start and a turn
 def test_turns_an_older_engine_wrote_after_the_move_come_over(owner_here, older):  # noqa: F811
     """A person went back to the older engine, which goes on writing where the agent's record says: the head."""
     from agent_runtime.agents import PersonaInstanceStore
@@ -566,7 +566,7 @@ def test_the_newest_or_the_named_chats_are_settled_first(two_stores):
 
 
 @own_owner  # its older chats lie in the install's own store
-@pytest.mark.timeout(180)  # a real gateway start
+@pytest.mark.timeout(90)  # a real gateway start
 def test_what_waited_is_shown_until_it_was(persona_turns, older):  # noqa: F811
     """Messages the old engine queued and never sent, in a chat the switch moved: its account alone is answered them,
     and what was not shown is answered again."""

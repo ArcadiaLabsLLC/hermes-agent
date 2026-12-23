@@ -43,7 +43,7 @@ def _shown(rows):
             for row, mark in marks if not mark.get("model_only")]
 
 
-@pytest.mark.timeout(280)  # a real gateway start and twelve turns
+@pytest.mark.timeout(210)  # a real gateway start and twelve turns
 def test_a_chat_compressed_twice_reads_whole_under_one_id(persona_turns, seat, monkeypatch):  # noqa: F811
     from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.serve_process.gateway_view import device_result

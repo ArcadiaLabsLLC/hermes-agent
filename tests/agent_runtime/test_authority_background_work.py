@@ -43,7 +43,7 @@ def _unanswered(authority, chat):
         return [(row.status, str(row.payload)) for row in db.admissions.list(session_id=chat)]
 
 
-@pytest.mark.timeout(280)  # a real gateway start, twelve turns and six waits
+@pytest.mark.timeout(210)  # a real gateway start, twelve turns and six waits
 def test_each_kind_of_background_work_tells_a_closed_chat_once(persona_turns, monkeypatch):  # noqa: F811
     from agent_runtime.long_tool_calls import long_tool_calls, mcp_job_wake
     from tools.registry import registry

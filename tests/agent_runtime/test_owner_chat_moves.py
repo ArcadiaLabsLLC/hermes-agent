@@ -12,7 +12,7 @@ from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, chat  # n
 from tests.agent_runtime.session_owner import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
 
-pytestmark = pytest.mark.timeout(240)
+pytestmark = pytest.mark.timeout(90)
 
 
 def test_a_chat_changed_on_the_session_owner_is_told_to_its_accounts_windows(persona_turns, chat, monkeypatch):  # noqa: F811

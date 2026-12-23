@@ -16,7 +16,7 @@ from agent_runtime.install_roots.withheld_toolsets import SHELL_FAMILY
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_discussion_runtime import wait_until
 
-pytestmark = pytest.mark.timeout(240)
+pytestmark = pytest.mark.timeout(90)
 SHELL = {"terminal", "process_manage", "execute_code"}
 
 

@@ -68,7 +68,7 @@ def switched(persona_turns, seat, monkeypatch):  # noqa: F811
         yield {"head": theirs, "own": own}
 
 
-@pytest.mark.timeout(180)  # a real gateway start and two turns
+@pytest.mark.timeout(90)  # a real gateway start and two turns
 def test_an_old_chat_of_several_parts_is_one_chat_by_its_first_ones_id(persona_turns, seat, switched):  # noqa: F811
     authority, model, _persona = persona_turns
     phone, tablet = _Link(authority, MINE), _Link(authority, OTHER)
@@ -91,7 +91,7 @@ def test_an_old_chat_of_several_parts_is_one_chat_by_its_first_ones_id(persona_t
         assert tablet.ask("prompt.submit", session_id=root, text="x", submission_id="s") == "conversation_owner_changed"
 
 
-@pytest.mark.timeout(180)  # a real gateway start
+@pytest.mark.timeout(90)  # a real gateway start
 def test_an_old_chat_that_is_not_one_is_refused_and_left_as_it_was(persona_turns, seat, switched):  # noqa: F811
     from tests.fixtures.storage_seed import seed_session
 
@@ -121,7 +121,7 @@ def test_an_old_chat_that_is_not_one_is_refused_and_left_as_it_was(persona_turns
     assert phone.ask("session.resume", session_id=busy[0]) == "runtime_coordination_required"
 
 
-@pytest.mark.timeout(180)  # a real gateway start and two turns
+@pytest.mark.timeout(90)  # a real gateway start and two turns
 def test_a_chat_the_older_engine_compressed_after_the_move(persona_turns, seat, switched):  # noqa: F811
     """A person went back to the older engine for a while."""
     from persistence.conversation.messages import NewMessage
@@ -159,7 +159,7 @@ def test_a_chat_the_older_engine_compressed_after_the_move(persona_turns, seat, 
     assert before == (_stored(Path(os.environ["HERMES_HOME"])), _stored(authority.home))
 
 
-@pytest.mark.timeout(180)  # a real gateway start
+@pytest.mark.timeout(90)  # a real gateway start
 def test_a_plain_old_chat_goes_upstreams_way(persona_turns, seat, switched):  # noqa: F811
     authority, _model, _persona = persona_turns
     parts = _parts(switched["own"], seat, 1, source="cli")

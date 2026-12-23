@@ -17,7 +17,7 @@ from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F
 from tests.agent_runtime.test_authority_turn_requester import _owner
 from tests.agent_runtime.test_device_chat_link import _PNG
 
-pytestmark = pytest.mark.timeout(240)
+pytestmark = pytest.mark.timeout(90)
 
 
 def _key(letters):

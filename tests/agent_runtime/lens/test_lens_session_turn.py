@@ -13,7 +13,7 @@ from agent_runtime.lens.trigger import LensForge
 from tests.agent_runtime.lens.test_lens_exit_door import T0, _armed, _episode, _monitor
 from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401  (fixtures)
 
-pytestmark = pytest.mark.timeout(180)  # a real gateway start
+pytestmark = pytest.mark.timeout(90)  # a real gateway start
 
 SCOPE = "a" * 64
 its_tools = pytest.mark.parametrize("persona_turns", ["toolsets: [lens, file]\n"], indirect=True)
