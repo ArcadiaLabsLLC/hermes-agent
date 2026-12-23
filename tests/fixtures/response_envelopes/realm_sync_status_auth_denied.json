@@ -11,6 +11,7 @@
   "stdout": {
     "agent_publish_mode": "workspace",
     "agent_selection": [],
+    "agent_skills": [],
     "agents_published": 0,
     "ahead": 0,
     "artifact_counts": {
@@ -103,6 +104,7 @@
     },
     "sync_repo": "realm_sync/_clones/realm_fixture_denied",
     "unpublished_changes": false,
+    "unpublished_without_agent_skills": false,
     "workspace_changes": [],
     "workspace_statuses": []
   }
