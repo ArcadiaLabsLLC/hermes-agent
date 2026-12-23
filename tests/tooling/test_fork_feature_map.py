@@ -14,6 +14,7 @@ import pytest
 from scripts import fork_feature_callers as fcallers
 from scripts import fork_feature_commands as fcommands
 from scripts import fork_feature_deps as fdeps
+from scripts import fork_feature_facts as ffacts
 from scripts import fork_feature_homes as fhomes
 from scripts import fork_feature_map as fmap
 from scripts import fork_feature_render as frender
@@ -63,7 +64,27 @@ def test_the_worse_kind_wins_and_dead_says_why():
     assert verdict["pkg/new.py"].action == "move whole"
 
 
-@pytest.mark.timeout(300)  # draws the whole map: every production file parsed, ~32 s alone, over addopts' 30
+def test_a_kept_answer_is_never_given_for_an_edited_file(tmp_path, monkeypatch):
+    path, store = "pkg/a.py", tmp_path / "facts.json"
+    old = 'from . import b\n\n@method("runtime.x")\ndef x():\n    import pkg.c\n    return "pkg.d:run"\n'
+    first = ffacts.KeptFacts(store)
+    assert first(path, old) == ([("pkg.c", 5), ("pkg.b", 1)], ["pkg.d", "runtime.x"], ["runtime.x"])
+    first.save()
+
+    again = ffacts.KeptFacts(store)
+    assert (again(path, old), again.read) == (first(path, old), 0)
+    assert again(path, old.replace("pkg.c", "pkg.e")).imports == [("pkg.e", 5), ("pkg.b", 1)]
+    assert again("top.py", old).imports[1] == (".b", 1)  # the same text elsewhere names another module
+    assert again(path, "def broken(") is None
+
+    monkeypatch.setattr(ffacts.sys, "version", "another Python")
+    other = ffacts.KeptFacts(store)
+    assert other(path, old) and other.read == 1
+    store.write_text("{", encoding="utf-8")
+    assert ffacts.KeptFacts(store)(path, old) == first(path, old)
+
+
+@pytest.mark.timeout(300)  # draws the whole map: 3 s, but ~30 s when no file has been read before (a fresh clone)
 def test_the_map_inputs_check_clean():
     assert fmap.draw().problems == []
 

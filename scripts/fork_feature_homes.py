@@ -8,8 +8,10 @@ Read by ``scripts/fork_feature_map.py``; the source is ``fork-features.yaml`` (`
 from __future__ import annotations
 
 import re
+from collections import defaultdict
+from functools import cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 #: Why a file of a feature lives outside its home for good: the package's root module, a path upstream
 #: finds or recognises code by (a built-in tool's registrar in ``tools/``), an upstream data folder
@@ -28,6 +30,7 @@ _GLOB_REGEX = {
 }
 
 
+@cache
 def _glob_regex(pattern: str) -> re.Pattern:
     parts = [_GLOB_REGEX.get(t[:1] if len(t) > 2 else t, re.escape)(t) for t in _GLOB_TOKEN.findall(pattern)]
     return re.compile("".join(parts) + r"\Z")
@@ -40,6 +43,24 @@ def specificity(pattern: str, path: str) -> tuple[int, int] | None:
     if any(c in pattern for c in "*?{"):
         return (2, 0) if _glob_regex(pattern).match(path) else None
     return (3, 0) if path == pattern else None
+
+
+def naming(patterns: list[str]) -> Callable[[str], list[int]]:
+    """``path -> the positions of the patterns that name it`` (:func:`specificity`), without asking every pattern."""
+    spelled: dict[str, list[int]] = defaultdict(list)  # an exact path or a folder, by its own spelling
+    globs = []
+    for at, pattern in enumerate(patterns):
+        if not pattern.endswith("/") and any(c in pattern for c in "*?{"):
+            globs.append((at, _glob_regex(pattern)))
+        else:
+            spelled[pattern].append(at)
+
+    def of(path: str) -> list[int]:
+        folders = [path[:at + 1] for at, char in enumerate(path) if char == "/"]
+        return sorted([at for name in {path, *folders} for at in spelled.get(name, ())]
+                      + [at for at, glob in globs if glob.match(path)])
+
+    return of
 
 
 def load_fixed_homes(feature_id: str, entries: list[Any]) -> tuple[dict[str, str], list[str]]:
