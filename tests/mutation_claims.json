@@ -3131,7 +3131,7 @@
         "-q",
         "-p",
         "no:cacheprovider",
-        "tests/agent_runtime/test_observability_door.py::test_the_door_loads_a_module_only_when_its_name_is_read"
+        "tests/agent_runtime/test_doors_load_nothing.py::test_a_door_loads_a_module_only_when_its_name_is_read"
       ]
     },
     {
