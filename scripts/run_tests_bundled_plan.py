@@ -369,8 +369,6 @@ def render(summary: Mapping[str, object]) -> list[str]:
 
 #: beside pytest's own last-failed cache, in a directory git already ignores
 RUNS_FILE = ".pytest_cache/hermes_bundled_runs.jsonl"
-#: ``kind`` of the line scripts/run_tests_idle.sh appends (owner ruling 2026-10-10)
-IDLE_RUN_KIND = "idle"
 
 
 def primary_checkout(repo_root: Path) -> Optional[Path]:
@@ -416,10 +414,8 @@ def last_record(repo_root: Path, record_path: Optional[Path] = None) -> dict[str
             entry = json.loads(line)
         except json.JSONDecodeError:
             continue
-        # the idle-box lane's line (scripts/run_tests_idle.sh) carries no red map
-        if not isinstance(entry, dict) or entry.get("kind") == IDLE_RUN_KIND:
-            continue
-        return entry
+        if isinstance(entry, dict):
+            return entry
     return {}
 
 

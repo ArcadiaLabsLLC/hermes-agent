@@ -6,7 +6,7 @@ aliases: [Fork Boundary, Upstream Boundary]
 
 # Fork Boundary Map
 
-What is ours, what is upstream's, and where the two touch. This is the map every upstream sync, every refactor lane and every "can I edit this file?" question reads first. Numbers are from 2026-09-21 (`main` @ `042f58edf8`, `upstream/main` @ `ea0c2b820b`); re-take them with `scripts/refactor_census.py` and the two `git ls-tree` listings it documents.
+What is ours, what is upstream's, and where the two touch. This is the map every upstream sync, every refactor lane and every "can I edit this file?" question reads first. Numbers are from 2026-09-21 (`main` @ `042f58edf8`, `upstream/main` @ `ea0c2b820b`); re-take the file lists with `git ls-tree` of the two.
 
 ## The three kinds of file
 
@@ -24,7 +24,7 @@ What is ours, what is upstream's, and where the two touch. This is the map every
 - `tools/agent_chat_tool.py`, `agent_chat_dispatch.py`, `agent_chat_remote.py`, `board_tool.py`, `downstream_schema.py`, `path_identity.py`, `process_notify_store.py`, `tool_full_descriptions.py`, `toolset_manifest.py`, `toolset_scan.py`.
 - `agent/charsheet/` (10) + `agent/pet/…` — the character sheet pipeline.
 - `apps/desktop/src/app/skills/` and 32 desktop files; `plugins/model-providers/` (2).
-- `scripts/` (23 fork scripts: contract dumps, mutation check, doc-cite adjacency, unattended suite, fixture generators, `upstream_sync_gate.py`, `refactor_census.py`).
+- `scripts/` (23 fork scripts: contract dumps, mutation check, doc-cite adjacency, unattended suite, fixture generators, `upstream_sync_gate.py`).
 - `tests/agent_runtime/` (474), `tests/hermes_cli/` (94 fork-only), `tests/fixtures/` (51), `tests/scripts/`, `tests/agent/`, `tests/tools/`.
 - `docs/agent-runtime-harness/` (267), `docs/downstream-development.md`, `docs/downstream/`, `docs/architecture/mcp-expansion*`, `agent_runtime/docs/`, `.githooks/post-merge`, `CLAUDE.md`, `docs/agent_context/`, this vault.
 

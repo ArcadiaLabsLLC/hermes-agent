@@ -21,9 +21,7 @@ is a file, and then runs exactly those files, as a named file always runs.
 (ADR 0015's unused files stay out): an on-demand measurement on a quiet box,
 never a gate (ADR 0016). A
 file on ``tests/fixtures/upstream_skip_list.txt`` (upstream-owned reds and the
-P0 freeze files) does not run unless it is named on the command line, and nor
-does a file on ``scripts/test_idle_box_files.txt`` (the timing files that run
-only on an idle box: ``scripts/run_tests_idle.sh``).
+P0 freeze files) does not run unless it is named on the command line.
 
 ``scripts/run_tests_bundled.py`` owns execution and re-exports these names.
 """
@@ -64,8 +62,6 @@ SCOPE_FULL = "full"
 SCOPE_FEATURES = "features"
 _DEFAULT_MANIFEST = Path("tests") / "fixtures" / "upstream_manifest.txt"
 _DEFAULT_SINCE = "origin/main"
-#: files that run only on an idle box, serial (owner ruling 2026-10-10; design sweep D3.01)
-IDLE_BOX_LIST = Path("scripts") / "test_idle_box_files.txt"
 
 
 def load_path_list(path: Path) -> frozenset[str]:
@@ -309,7 +305,6 @@ class ScopeSelection:
     named: list[Path] = field(default_factory=list)  # named explicitly on the command line
     excluded: list[Path] = field(default_factory=list)
     skipped_red: list[Path] = field(default_factory=list)  # on the upstream skip list, not named
-    idle_box: list[Path] = field(default_factory=list)  # on the idle-box list, not named
     chain_paths: list[str] = field(default_factory=list)  # the changed session-chain paths (the printed reason)
 
     @property
@@ -327,7 +322,6 @@ def select_scope(
     changed: set[str],
     named: Iterable[Path] = (),
     skipped: Iterable[str] = (),
-    idle_box: Iterable[str] = (),
     size_of=None,
 ) -> ScopeSelection:
     """The ``fork`` scope: every file NOT in ``inherited`` (the upstream
@@ -338,9 +332,7 @@ def select_scope(
 
     A file on the upstream skip list (``skipped``) goes to ``skipped_red`` and
     nowhere else, in both scopes, unless it is named (owner ruling O1: skip
-    wins over reach). A file on the idle-box list (``idle_box``) goes to
-    ``idle_box`` the same way: it runs only when named, or on an idle box
-    through ``scripts/run_tests_idle.sh`` (owner ruling 2026-10-10).
+    wins over reach).
 
     A session-chain change (``chain.in_chain``; owner rulings 2026-10-16 and
     2026-10-17, ADR 0016 — at a landing and a release merge alike) reaches no file by itself, not even through a chain conftest's directory
@@ -357,7 +349,7 @@ def select_scope(
         if rel.endswith("/conftest.py") and not chain.in_chain(rel)
     }
     sampling = bool(chain.chain_changed(changed))  # fork files reached, not all of them
-    skipped, idle_box = set(skipped), set(idle_box)
+    skipped = set(skipped)
     sel = ScopeSelection(chain_paths=chain.chain_changed(changed))
     real_root = Path(repo_root).resolve()
     for path in files:
@@ -365,8 +357,6 @@ def select_scope(
         rel = _rel_posix(path, repo_root, real=real, real_root=real_root)
         if rel in skipped and real not in named_real:
             sel.skipped_red.append(path)
-        elif rel in idle_box:
-            (sel.named if real in named_real else sel.idle_box).append(path)
         elif rel not in inherited and (not sampling or _kept_while_sampling(rel, real)):
             sel.fork_only.append(path)
         elif real in named_real:
@@ -437,9 +427,8 @@ def select_for_run(args, files: list[Path], repo_root: Path, roots: list[Path], 
     named files runs exactly those files."""
 
     named = [r for r in roots if r.is_file()]
-    idle_box = load_path_list(repo_root / IDLE_BOX_LIST)
     if args.scope == SCOPE_FEATURES:  # every discovered file the lists leave in: no reach rule
-        sel = select_scope(files, repo_root, set(), set(), named=named, skipped=skip_rows, idle_box=idle_box)
+        sel = select_scope(files, repo_root, set(), set(), named=named, skipped=skip_rows)
         print(f"Scope features: {len(sel.selected)} file(s) — every fork file and every upstream file not on the "
               "skip list; an on-demand measurement on a quiet box, never a gate (ADR 0016)", flush=True)
     elif args.scope == SCOPE_FULL:
@@ -464,7 +453,7 @@ def select_for_run(args, files: list[Path], repo_root: Path, roots: list[Path], 
                 file=sys.stderr,
             )
             return None
-        sel = select_scope(files, repo_root, inherited, changed, named=named, skipped=skip_rows, idle_box=idle_box)
+        sel = select_scope(files, repo_root, inherited, changed, named=named, skipped=skip_rows)
         print(
             f"Scope fork (since {since}, {len(changed)} changed path(s)): {len(sel.fork_only)} fork-only + "
             f"{len(sel.selected) - len(sel.fork_only)} inherited reached by the change "
@@ -482,6 +471,4 @@ def select_for_run(args, files: list[Path], repo_root: Path, roots: list[Path], 
     for path in sel.skipped_red:  # a run says what it did not run, and why
         rel = _rel_posix(path, repo_root)
         print(f"  skipped (upstream skip list; name the file to run it): {rel}  # {skip_rows[rel].why}")
-    if sel.idle_box:
-        print(f"  idle-box: {len(sel.idle_box)} file(s) not run — scripts/run_tests_idle.sh, box idle (owner ruling 2026-10-10)")
     return sel

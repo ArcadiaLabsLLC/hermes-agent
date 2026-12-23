@@ -21,7 +21,6 @@ scripts/run_tests_bundled.sh --affected [--fail-fast]           # fast loop: the
 scripts/run_tests_bundled.sh --scope features tests             # on-demand quiet-box measurement → diagnosis.jsonl; never a gate
 scripts/run_tests_bundled.sh --since-merge <merge-sha> tests   # a release merge's landing gate (Merging upstream.md step 7)
 scripts/run_tests.sh <file>                                     # the per-file authority: one file, a leak, a disagreement
-scripts/run_tests_idle.sh                                       # the timing files, ONLY on an idle box (refuses otherwise)
 python scripts/dump_cli_contract.py --check                     # after any argparse change
 python scripts/dump_payload_contract.py --check                 # after any character payload change
 python scripts/doc_cite_adjacency.py --exclude archive --exclude planned          # the ruled doc-cite scope
@@ -43,10 +42,9 @@ change can break, and nothing more. Nothing runs the whole tree.
 | Release merge | the release lane | `scripts/run_tests_bundled.sh --since-merge <sha> tests` | the same, over what the merge produced (a chain edit: contract + sample) |
 | Judging a red | anyone, quiet box | `scripts/run_tests_bundled.sh --confirm-red <file>` | that file alone on HEAD and on `origin/main` |
 | Measuring the suite | on demand, quiet box | `scripts/run_tests_bundled.sh --scope features tests` | every file not on the skip list; writes `diagnosis.jsonl`; never a gate |
-| Timing guards | after a landing that touches the turn-cost path, idle box | `scripts/run_tests_idle.sh` | the absolute-budget timing files |
 
 Rare flags: `--rerun-known-reds`; `--no-cache` / `--cache-dry-run` / `--cache-reset`; `--git-audit`;
-naming a skip-listed or idle-box file on the command line to run it.
+naming a skip-listed file on the command line to run it.
 
 **Never:** bare `pytest` over a directory; `--scope full` (it exits 2 unless every PATH is a file, and
 then runs only those files); a timing run beside other work; a gate per lane.
@@ -60,7 +58,7 @@ reach within two hops (a recorded module set is the whole process's: 4,847 of 6,
 `agent_runtime/locks.py`), a non-`.py` file it opened itself, a non-session directory it listed that a path
 joined or left (a path inside a whole new directory joins every ancestor that directory joined, `FH-GATE-CACHE-WHOLE-TREE-FALSE-GREEN`); for a changed path no record names, the `--scope fork` reach rules; the chain's contract
 when a chain path changed. An ALL-sentinel file (it spawned an unrecorded program) runs only when a code
-path changed and its imports reach it. A file tied only by a `.py` it opened (a whole-tree source walker) is counted in the header, never run. The skip and idle-box lists win; nothing is cached, sampled or
+path changed and its imports reach it. A file tied only by a `.py` it opened (a whole-tree source walker) is counted in the header, never run. The skip list wins; nothing is cached, sampled or
 audited; `--cache-dry-run` lists without running; `--fail-fast` runs edited → direct importers → the rest
 as waves. A session-chain or dynamic-import reach is not selected: the landing gate is the backstop. The
 import memo lives beside the store (`.pytest_cache/hermes_affected_imports.json`; cold build ~8 s). The `Affected:` line prints
@@ -437,28 +435,6 @@ landing gate already runs them; run them alone after a re-merge); (c) `changed_l
 gate; (d) the docs gates. For the launcher half, `flutter test` on the `*_test.dart` files that
 import a touched file. After a re-merge, only (b) re-runs; the gate runs again only if an incoming
 commit touches a file the batch touches.
-
-## The idle-box files: after the gate, on an idle box
-
-The timing positive controls and the turn-cost guard keep their absolute budgets and run only on an
-idle box, serial, never inside a parallel gate (owner ruling 2026-10-10; design sweep D3.01 / D3.09:
-under gate load the OS starves the GIL hog instead of the reader, and a 500 ms stall floor read
-76–232 ms). `scripts/test_idle_box_files.txt` lists them; their tests skip unless
-`HERMES_TEST_IDLE_BOX=1`, and the bundled gate does not select them unless named (it prints
-`idle-box: N file(s) not run`). A lane running `scripts/run_tests.sh` on one of them sees it skipped,
-by design.
-
-When a batch touches `agent_runtime/send_window_receipt.py`, `agent_runtime/stream_gap_receipt.py`,
-or `agent_runtime/transport_phase_trace.py`, the landing runs
-`scripts/run_tests_idle.sh` AFTER the gate, with nothing else running. It refuses (exit 3) and names
-every live pytest / `run_tests` process while the box is busy, and the measured 1-min load average
-while it is at or over `HERMES_IDLE_LOAD_FRACTION` (default 0.10) of the online cores — other repos'
-lanes load a shared box without running a pytest here; `--check` asks only that. It runs the
-list at one worker with `HERMES_TEST_IDLE_BOX=1` and appends `{"kind": "idle", …}` to
-the checkout's `.pytest_cache/hermes_bundled_runs.jsonl` (a receipt; the gate's own record is the
-store's `runs.jsonl`, and the known-red read skips an idle line either way): quote it in the
-landing report. An idle run that still reds is a new row carrying its receipt line
-(`stall_samples`, `stall_max_ms`, `max_lag_ms`), never a lowered floor.
 
 ## The Launcher QA MCP from a session in this repo
 

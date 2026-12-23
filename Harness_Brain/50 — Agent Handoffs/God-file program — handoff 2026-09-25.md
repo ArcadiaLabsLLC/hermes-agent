@@ -91,9 +91,8 @@ sheets are under `docs/agent-runtime-harness/planned/god-file-layout-sheets/`.
   reports a pid and never stops a process; the orchestrator matches the
   command line and creation time against the live serve before killing.
 - The reach census used to file rows for what its TRACER could not reach:
-  45 of 45 harness-family rows were live. It now pre-filters by static reach
-  (`scripts/refactor_reach_census.py`); read the census note before spending
-  a lane on its rows.
+  45 of 45 harness-family rows were live. The script is gone
+  (2026-12-22); read the census note before spending a lane on its rows.
 - A package-attribute monkeypatch reaches no module that bound the name by
   import — after every split, re-point patches to the binding module
   (`tests/_downstream/split_package_source.py::patch_where_bound`); the gate

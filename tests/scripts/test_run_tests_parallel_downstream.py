@@ -299,38 +299,12 @@ def test_a_straggler_that_recovers_only_skips_still_counts_as_collection(
     assert code == 0, out
 
 
-def test_an_untraced_run_spawns_exactly_what_it_always_did(monkeypatch) -> None:
-    """No config var, no wrapper — the argv is byte-identical to the old one.
-
-    The seam has to be free when nobody asked for it: a runner that could be
-    traced by accident would report suite numbers measured under an
-    instrumented interpreter, which is a different run from the one everyone
-    else's results came from.
-    """
+def test_a_file_named_whole_spawns_plain_pytest() -> None:
     mod = _load_runner_module()
-    monkeypatch.delenv("HERMES_TEST_COVERAGE_RC", raising=False)
 
     probe = Path("tests/agent/test_x.py")
     assert _spawned_argv(mod, probe, ["-q"]) == [
         *_job_prefix(), sys.executable, "-m", "pytest", str(probe), "-q",
-    ]
-
-
-def test_the_config_var_wraps_each_file_in_coverage_run(monkeypatch) -> None:
-    """``coverage run`` goes BEFORE ``-m pytest``, and carries the rcfile.
-
-    Position is the whole assertion. ``python -m pytest -m coverage run`` would
-    hand pytest a ``-m`` marker expression and trace nothing, and the run would
-    still be green — the failure mode the report cannot see from its own side,
-    because it would simply find no data and blame the suite.
-    """
-    mod = _load_runner_module()
-    monkeypatch.setenv("HERMES_TEST_COVERAGE_RC", "/tmp/rc")
-
-    probe = Path("tests/agent/test_x.py")
-    assert _spawned_argv(mod, probe, ["-q"]) == [
-        *_job_prefix(), sys.executable, "-m", "coverage", "run", "--rcfile=/tmp/rc",
-        "-m", "pytest", str(probe), "-q",
     ]
 
 
@@ -402,14 +376,6 @@ def test_the_windows_wrapper_passes_the_exit_code_through(tmp_path) -> None:
 
     rc = subprocess.run([*_job_prefix(), sys.executable, "-c", "import sys; sys.exit(3)"], timeout=60, check=False)
     assert rc.returncode == 3
-
-
-def test_a_blank_config_var_is_the_same_as_an_absent_one(monkeypatch) -> None:
-    """An empty value must not produce ``--rcfile=``, which coverage refuses."""
-    mod = _load_runner_module()
-    monkeypatch.setenv("HERMES_TEST_COVERAGE_RC", "   ")
-
-    assert "coverage" not in _spawned_argv(mod, Path("tests/agent/test_x.py"), [])
 
 
 def test_timeout_configuration_header_does_not_trigger_timeout_retry():
@@ -484,7 +450,6 @@ def test_a_file_named_beside_a_node_id_runs_whole_and_the_node_runs_alone(tmp_pa
     The fork door drops that injected ``-k`` and names the node id on its own file only."""
     from scripts import _fork_runner
 
-    monkeypatch.delenv(_fork_runner.COVERAGE_RC_ENV, raising=False)
     monkeypatch.chdir(tmp_path)
     argv = ["-j", "2", "tests/a.py::TestA::test_x[case]", "tests/b.py", "-q"]
     injected = ["-q", "-k", "test_x"]

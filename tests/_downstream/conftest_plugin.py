@@ -85,11 +85,6 @@ from tests._downstream.git_audit import (  # hook re-export (opt-in, design swee
 from tests._downstream.doctor_live_home import (  # hook re-export (FH-FOOTPRINT-FORK-TEST-HUNKS-OUT)
     pytest_runtest_setup_doctor_live_home,
 )
-from tests._downstream.idle_box import (  # hook re-exports (owner ruling 2026-10-10)
-    pytest_collection_modifyitems_idle_box,
-    pytest_configure_idle_box,
-    pytest_runtest_setup_idle_box,
-)
 from tests._downstream.install_sh_windows_bash import (  # hook + fixture re-exports (v0.23.1 merge)
     _install_sh_bare_bash_resolves_by_path,
     pytest_collection_modifyitems_install_sh,

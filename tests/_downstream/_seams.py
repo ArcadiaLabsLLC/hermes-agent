@@ -18,7 +18,6 @@ from agent_runtime.vocabulary import TEXT_SECRET_VALUE_ASSIGNMENT_RE
 
 __all__ = [
     "CREDENTIAL_KEYS",
-    "IN_MODULE_SEAMS",
     "READ_ONLY_ALLOWLIST_PROFILE",
     "RepoContextExcerpt",
     "RepoExecutionContext",
@@ -29,25 +28,6 @@ __all__ = [
     "reset_runtime_resolve_cache",
 ]
 
-
-#: Test seams that STAY in their production module, by ruling (plan
-#: ``l5-17-test-only-names-2026-10-15``, bucket B, owner-approved 2026-10-15).
-#: Each one reads or resets a module PRIVATE — a cache, a per-thread counter, an
-#: in-flight table — so moving it here would need a public hook into that
-#: private, a worse seam than the one that exists. ``path::Name`` (or
-#: ``path::Class.method``): the spelling ``scripts/refactor_census.py`` reads
-#: (by AST, never by import) to stop offering them as test-only DECIDE rows.
-IN_MODULE_SEAMS = (
-    "agent_runtime/store/cached_event_log.py::_event_view_cache_clear",
-    "agent_runtime/vocabulary/client_requests.py::ClientRequests.open_count",
-    "agent_runtime/store/parse_cache.py::clear_parse_cache",
-    "agent_runtime/agents/profiles/provider_readiness.py::_provider_issue_cache_clear",
-    "agent_runtime/skills/root_registry.py::clear_root_registry_cache",
-    "agent_runtime/skills/root_registry.py::reset_skill_root_walks_for_tests",
-    "agent_runtime/skills/root_registry.py::skill_root_rebuilds_this_thread",
-    "scripts/charsheet_payload_contract.py::build_flag_inventory",
-    "agent_runtime/observability/agent_init.py::tool_defs_cache_hits_this_thread",
-)
 
 #: The launcher-allowlist PROFILE ROW a ``read_only`` admission's tool set was
 #: compiled from (``agent_runtime.mcp.vocabulary.READ_ONLY_INCLUDED_TOOLS``).

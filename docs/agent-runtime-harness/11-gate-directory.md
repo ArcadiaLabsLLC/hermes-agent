@@ -89,7 +89,6 @@ or registry entry names something real).
 | `tests/tooling/test_registry_write_fence.py` | runtime | the registry-write fence is live in a test process |
 | `tests/tooling/test_registry_write_fence_children.py` | runtime | a child a test spawns cannot write the registry either |
 | `tests/tooling/test_registry_path_fence.py` | runtime | only the installer-owned root may add its `bin` to the user PATH |
-| `scripts/check_test_env_drift.py` | runtime | the shared test venv matches the live install's pins |
 
 ## Upstream footprint and merges
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bring the running interpreter up to ``requirements-fork-dev.txt``'s pins.
 
-The fork's test-only tools (coverage, pytest-timeout) live in that file and not
+The fork's test-only tools (pytest-timeout, dulwich) live in that file and not
 in pyproject's ``[dev]``, so ``uv.lock`` stays upstream's. ``scripts/run_tests.sh``
 calls this with the venv its probe picked, before any test runs; it is the one
 place that installs them. The check reads the file itself, so a pin added

@@ -236,11 +236,6 @@
    "unit": "scripts/dump_payload_contract.py|main"
   },
   {
-   "depth": 1,
-   "lines": 140,
-   "unit": "scripts/live_telegram_check.py|main"
-  },
-  {
    "depth": 3,
    "lines": 110,
    "unit": "scripts/verify_harness_skill_install.py|main"

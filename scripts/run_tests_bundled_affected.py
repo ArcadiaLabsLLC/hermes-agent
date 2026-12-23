@@ -36,7 +36,7 @@ when (``select_affected``):
   outside ``docs/`` and ``Harness_Brain/`` AND its import chain reaches a changed
   module (``spawned an unrecorded program; …``).
 
-The upstream skip list and the idle-box list win over every rule. Everything
+The upstream skip list wins over every rule. Everything
 selected runs: no chain sample, no cache audit, no cached-green skip. A module
 reached only through the session chain (a conftest, a plugin) or a dynamic import is
 NOT selected for: the landing gate (``--scope fork``) is the backstop. The run writes
@@ -278,7 +278,7 @@ class Pick:
 @dataclass
 class AffectedSelection:
     picks: dict[str, Pick] = field(default_factory=dict)
-    skipped: list[str] = field(default_factory=list)  # selected, but on the skip or idle-box list
+    skipped: list[str] = field(default_factory=list)  # selected, but on the skip list
     uncovered: list[str] = field(default_factory=list)  # changed paths no record names
     #: files whose only tie is a changed .py they opened: source walkers (whole-tree AST gates, 100-240 s
     #: each) and deeper first loads — not run; the landing gate's
@@ -511,7 +511,7 @@ def main(args, repo_root: Path, runner, pytest_args: list[str]) -> int:
     by_rel = {runner._rel(f, repo_root): f for f in files}
     deps = store.load_deps()
     modsets = store.load_modsets({d for rel, e in deps.items() if rel in by_rel for d in e.digests})
-    skipped = set(skip_rows) | scope.load_path_list(repo_root / scope.IDLE_BOX_LIST)
+    skipped = set(skip_rows)
     sel = select_affected(sorted(by_rel), change, deps, modsets, graph, skipped)
     durations = store.load_durations()
     picks = sel.ordered(durations)
@@ -526,7 +526,7 @@ def main(args, repo_root: Path, runner, pytest_args: list[str]) -> int:
     for pick in picks:
         print(f"  {pick.rel}  — {pick.why}")
     for rel in sel.skipped:
-        print(f"  skipped (skip/idle-box list): {rel}")
+        print(f"  skipped (skip list): {rel}")
     if not picks or args.cache_dry_run:
         return 0
     os.environ["PYTHONPATH"] = os.pathsep.join(

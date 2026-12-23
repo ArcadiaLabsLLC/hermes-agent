@@ -195,16 +195,6 @@ print(("INSIDE " if r and e.startswith(r) else "") + sys.executable)' "${REAL_HE
 # used to carry expanded to NOTHING and the var was silently dropped from the
 # hermetic env — the exact class of dead guard it was written to prevent. The
 # child is still handed it under the spelling Windows itself uses.
-#
-# The branch measurement's one variable: HERMES_TEST_COVERAGE_RC names a coverage
-# config file. When it is set, every per-file subprocess becomes `coverage run
-# --rcfile=<it> -m pytest <file>` (``scripts/_fork_runner.py::pytest_argv``); when
-# it is not, the argv is byte-identical to what it has always been, so an
-# ordinary run pays nothing. Its only caller is
-# ``scripts/unreachable_branch_report.py``, which measures THROUGH run_tests.sh
-# rather than re-spelling its hermetic env — a second spelling of that env would
-# report branches taken under pins and variables no suite actually runs with.
-# Nothing consumes the report's exit code: it is a report, not a gate.
 
 # Fork-only test deps (requirements-fork-dev.txt): the one place they install.
 fork_ensure_dev_deps() {

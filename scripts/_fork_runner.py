@@ -22,7 +22,6 @@ import threading
 import time
 from pathlib import Path
 
-COVERAGE_RC_ENV = "HERMES_TEST_COVERAGE_RC"
 #: test files whose red writes real machine state (the user PATH, the registry): run once,
 #: alone, never re-run (``run_once``). One repo-relative path per line; ``#`` starts the why.
 RUN_ONCE_LIST = Path(__file__).resolve().parent / "test_files_run_once.txt"
@@ -124,26 +123,11 @@ def _select_nodes(file: Path, pytest_args: list[str], argv: list[str]) -> tuple[
 
 
 def pytest_argv(file: Path, pytest_args: list[str], argv: list[str] | None = None) -> list[str]:
-    """``python -m pytest <file> …``, wrapped in ``coverage run`` when asked, and in
-    the Job Object wrapper on Windows (``job_prefix``). A file the command line named
+    """``python -m pytest <file> …``, in the Job Object wrapper on Windows (``job_prefix``). A file the command line named
     by node id runs those nodes; every other file runs whole (``_select_nodes``).
-
-    The coverage wrap is the seam ``scripts/unreachable_branch_report.py`` measures
-    through. Without it the report would have to re-implement ``run_tests.sh``'s
-    hermetic environment to trace anything, and a second spelling of that
-    environment is a second thing to keep in sync — the report would then be
-    measuring branches under pins and env the suite never runs with.
-
-    Absent-safe by construction: with the variable unset the pytest argv is
-    byte-identical to what this runner has always spawned, so an ordinary run
-    pays nothing and cannot be traced by accident. Every other decision
-    (``branch``, ``parallel``, ``data_file``, ``source``) lives in the config
-    file the report writes, so this seam carries ONE path and no policy.
     """
-    rcfile = os.environ.get(COVERAGE_RC_ENV, "").strip()
-    prefix = ["-m", "coverage", "run", f"--rcfile={rcfile}"] if rcfile else []
     targets, pytest_args = _select_nodes(file, pytest_args, sys.argv[1:] if argv is None else argv)
-    return [*job_prefix(), sys.executable, *prefix, "-m", "pytest", *targets, *pytest_args]
+    return [*job_prefix(), sys.executable, "-m", "pytest", *targets, *pytest_args]
 
 
 def start(file: Path, pytest_args: list[str], repo_root: Path, env: dict[str, str], scratch_dir: str,
@@ -151,8 +135,8 @@ def start(file: Path, pytest_args: list[str], repo_root: Path, env: dict[str, st
     """Start one file's pytest child; return ``(proc, pgid)`` like upstream's ``start_pytest``.
 
     The plain ``python -m pytest <file> …`` argv goes through upstream's launcher (its
-    fork-server path included); any argv this module changes (``pytest_argv``: coverage
-    wrap, node-id selection, the Windows Job Object wrapper) is spawned here, in a session
+    fork-server path included); any argv this module changes (``pytest_argv``:
+    node-id selection, the Windows Job Object wrapper) is spawned here, in a session
     of its own and, on Windows, without inheriting the operator's console."""
 
     note_time(file, repo_root)
