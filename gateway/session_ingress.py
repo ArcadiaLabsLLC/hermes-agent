@@ -17,6 +17,7 @@ from agent.stream_diag import claimed_turn_trace
 from persistence.authority.vocabulary import ADMITTED_REQUEST_CONFLICT
 from persistence.core.errors import AuthorityRefusal
 from hermes_cli.profile_env import is_process_home
+from agent_runtime.chats import told_when_it_ends  # fork seam
 
 logger = logging.getLogger(__name__)
 
@@ -323,6 +324,7 @@ async def execute_admission(authority, ref, row):
         return await _execute_claimed(authority, ref, row)
 
 
+@told_when_it_ends  # fork seam: a turn that never reached its model ends too
 async def _execute_claimed(authority, ref, row):
     raw = authority.take_admission_raw(row['admission_id'])  # every path below ends the row
     from agent_runtime.turn_run import with_only_typed_marks  # fork seam

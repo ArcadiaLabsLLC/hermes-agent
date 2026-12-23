@@ -186,6 +186,69 @@ def test_an_owners_turn_is_told_under_its_running_rows_id(two_nekos, submission_
     assert "refused this turn (billing)" in ended["fix_hint"]
 
 
+def _ends(chat):
+    return [event.payload for event in newest_events(80) if event.type == "persona_chat.turn_ended"
+            and event.payload["root_chat_session_id"] == chat]
+
+
+def _raise_before_the_policy(_turn_runner):
+    raise RuntimeError("made up: before the agent's rules")
+
+
+@pytest.mark.parametrize("why, refused, says", [
+    ("no provider", "provider_unavailable", "'fakeco' is not set up on this computer"),
+    ("no record", "turn_failed", "Something went wrong"),
+    ("before the policy", "turn_failed", "Something went wrong"),
+])
+def test_a_turn_that_never_reached_its_model_ends_for_every_listener(two_nekos, monkeypatch, why, refused, says):
+    """MUTATION: take ``told_when_it_ends`` off the owner's run of a message and all three wait in vain for an end."""
+    from agent_runtime.agents import PersonaInstanceStore, add_instance_change_listener
+    from agent_runtime.chats import add_chat_activity_listener
+    from agent_runtime.serve import list_changes
+    from agent_runtime.serve.socket.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY
+
+    authority, model, _store = two_nekos
+    if why == "no provider":
+        (authority.home / "config.yaml").write_text("model:\n  provider: fakeco\n  default: m\n", encoding="utf-8")
+    elif why == "before the policy":
+        monkeypatch.setattr("agent_runtime.turn_run.authority_turn", _raise_before_the_policy)
+    heard, lit = [], []
+    add_chat_activity_listener(lambda sid, change, agent: heard.append((
+        sid, str(change), agent, bool(PersonaInstanceStore.agents_in_turn(PersonaInstanceStore().list_all())))))
+    add_instance_change_listener(lit.append)
+
+    def name(session_id):
+        _name_the_chats_agent(authority, session_id, "personainst_neko_one")
+        assert LIST_SUBSCRIPTIONS.register("watcher", lambda _frame: None, LIST_WATCH_KEY)
+        list_changes.follow_chat_moves()
+
+    try:
+        turn = authority.turn(before=name, submission_id="work:row:9" if why == "no record" else "msg-7")
+        wait_for(lambda: heard and lit, 20)
+    finally:
+        LIST_SUBSCRIPTIONS.unwatch("watcher", LIST_WATCH_KEY)
+    assert turn.outcome == "failed" and model.requests == []
+    assert heard == [(turn.session_id, "turn_ended", "personainst_neko_one", False)]  # idle when it is told
+    assert lit == ["personainst_neko_one"]
+    [ended] = _ends(turn.session_id)
+    assert (ended["state"], ended["refusal_class"]) == ("failed", refused) and says in ended["fix_hint"]
+    shown = str([event["payload"] for event in turn.events]).replace("\\n", " ")
+    assert " ".join(ended["fix_hint"].split()) in " ".join(shown.split())  # the words its chat shows
+
+
+def test_a_turn_that_reached_the_model_ends_once(two_nekos):
+    """The hooks around the model told it; the end of the whole message adds none."""
+    authority, model, _store = two_nekos
+    model.script = [{"text": "fine"}]
+    answered = authority.turn()
+    model.script = [{"status": 402, "text": "insufficient credits"}]
+    refused = authority.turn()
+
+    assert (answered.outcome, refused.outcome) == ("completed", "failed")
+    assert [end["state"] for turn in (answered, refused) for end in _ends(turn.session_id)] == [
+        "projected", "provider_refused"]
+
+
 def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, monkeypatch):
     """A question of before the switch waits for nobody."""
     from agent_runtime.turn_requests import open_clarify_tickets

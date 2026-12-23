@@ -37,6 +37,7 @@ _MODEL_UNSET = {"code": "model_unset", "title": _NO_MODEL, "text": _NO_MODEL}
 def authority_turn(turn_runner):
     """The persona's policy for the turn ``turn_runner`` (a gateway ``TurnRunner``) is about to run."""
 
+    from agent_runtime.chats import owner_turn_refused
     from agent_runtime.turn_run.authority_turn_facts import record_turn_facts
     from agent_runtime.chat_turn import ProfileRunnerError, RunBudgetExceeded
 
@@ -68,6 +69,7 @@ def authority_turn(turn_runner):
         raise ProfileRunnerError(_MODEL_UNSET["text"]) from exc
     finally:  # a refused turn's line too, before message.complete; it never raises: the turn's outcome stands
         if not seen.get("plain"):
+            owner_turn_refused(seen.get("notice"))
             record_turn_facts(ctx, seen.get("turn"), seen.get("notice"))
         if record is not None:
             record.unlink(missing_ok=True)  # read once: the run it lent is over, or was refused

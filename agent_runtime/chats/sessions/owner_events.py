@@ -5,28 +5,49 @@ webhooks is another process. The ``eternia-harness`` plugin's hooks call these i
 event the turn's engine in the serve appends for its own turns (``persona_chat.turn_*``, ``running_work.approval_*``),
 marked :data:`FROM_OWNER` so the serve tells its listeners (``serve.socket.owner_activity``): events name chats and
 prompts, never their text. A lost append is logged; it never touches the turn.
+
+The hooks run around the model. A turn that ends before it (no model chosen, a refused key, a lend that is gone, a
+reply stopped while it was prepared) reaches none of them, so :func:`told_when_it_ends` surrounds every message the
+owner runs and tells the end nothing else told.
 """
 
 from __future__ import annotations
 
+import asyncio
+import functools
 import logging
+from collections.abc import Awaitable, Callable, Mapping
+from contextvars import ContextVar
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from agent_runtime.providers import AMBIGUOUS_400_FAILURE_REASONS
 from agent_runtime.store import turn_name
-from agent_runtime.vocabulary import register_process_state
+from agent_runtime.vocabulary import bounded_operator_text
 
 __layer__ = "lanes"
-__all__ = ["FROM_OWNER", "owner_prompt_opened", "owner_prompt_settled", "owner_turn_ended", "owner_turn_started"]
+__all__ = ["FROM_OWNER", "owner_prompt_opened", "owner_prompt_settled", "owner_turn_ended", "owner_turn_refused",
+           "owner_turn_started", "told_when_it_ends"]
 
 logger = logging.getLogger(__name__)
 
 #: The payload mark of an event the owner wrote. No contract declares it, so no webhook carries it.
 FROM_OWNER = "session_owner"
 
-#: Upstream's id of a running turn -> the names its start was told under (:func:`_names`), for its end to say the same.
-_TOLD_AS: dict[str, tuple[str, str]] = {}
-register_process_state(__name__, _TOLD_AS.clear, holds=("_TOLD_AS",))
+
+@dataclass
+class _Execution:
+    """One message the owner runs, shared with the threads its turn runs in. ``told_as``: the names its start was told
+    under (:func:`_names`), for its end to say the same."""
+
+    told_as: tuple[str, str] | None = None
+    ended: bool = False
+    an_agents: bool = False
+    notice: Mapping[str, str] | None = None
+
+
+_execution: ContextVar[_Execution | None] = ContextVar("owner_execution", default=None)
 
 #: The failures that are no verdict of the provider on the request: it was busy, silent, or sent something unreadable.
 _NOT_REFUSED = AMBIGUOUS_400_FAILURE_REASONS | {"timeout", "overloaded", "server_error", "incomplete_response", "unknown"}
@@ -37,7 +58,9 @@ def owner_turn_started(*, session_id: str = "", turn_id: str = "", **_hook: Any)
     not the owner's."""
 
     if _is_the_owners_turn(session_id):
-        name, sent = _TOLD_AS[turn_id] = _names(session_id, turn_id)
+        name, sent = names = _names(session_id, turn_id)
+        if (execution := _execution.get()) is not None:
+            execution.told_as, execution.ended = names, False
         _tell("persona_chat.turn_started", session_id, name, client_message_id=sent)
 
 
@@ -47,9 +70,9 @@ def owner_turn_ended(*, session_id: str = "", turn_id: str = "", completed: bool
     """``on_session_end``: the turn left, by whatever exit; ``state`` is the turn records' own ended word. Its chat
     and agent, None for a turn that is not the owner's."""
 
-    told = _TOLD_AS.pop(turn_id, None)
     if not _is_the_owners_turn(session_id):
         return None
+    execution = _execution.get() or _Execution()
     refused = failure_class is not None and failure_class not in _NOT_REFUSED
     state = "projected" if completed and not interrupted else "provider_refused" if refused else "interrupted"
     failure: dict[str, Any] = {}
@@ -63,8 +86,70 @@ def owner_turn_ended(*, session_id: str = "", turn_id: str = "", completed: bool
         failure = {"refusal_class": failure_class,
                    "fix_hint": f"the model provider did not finish this turn ({failure_class}); send the message again"}
     # MUTATION: tell it under upstream's turn_id and test_an_owners_turn_is_told_under_its_running_rows_id reddens.
-    name, sent = told or _names(session_id, turn_id)
+    name, sent = execution.told_as or _names(session_id, turn_id)
+    # MUTATION: leave it unsaid and test_a_turn_that_reached_the_model_ends_once hears its end twice.
+    execution.ended = True
     return _tell("persona_chat.turn_ended", session_id, name, client_message_id=sent, state=state, **failure)
+
+
+def owner_turn_refused(notice: Mapping[str, str] | None) -> None:
+    """An agent's turn left its policy, with the ``notice`` its chat shows where it was refused."""
+
+    if (execution := _execution.get()) is not None:
+        execution.an_agents, execution.notice = True, notice
+
+
+def told_when_it_ends(execute: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+    """Around the owner's run of one message, however it ends: its end is told here when no hook told it. A command's
+    answer and a note nobody's turn followed are no turn, and a plain hermes's failures are its own."""
+
+    @functools.wraps(execute)
+    async def telling(authority: Any, ref: Any, row: Mapping[str, Any]) -> Any:
+        return await _told(authority, ref.session_id, row["admission_id"], execute(authority, ref, row))
+
+    return telling
+
+
+async def _told(authority: Any, session_id: str, admission_id: str, running: Awaitable[Any]) -> Any:
+    from gateway.session_persistence import authority_persistence
+
+    execution, state, result, reply = _Execution(), "interrupted", {}, ""
+    token = _execution.set(execution)
+    try:
+        reply = await running
+        result = (authority.pending_results.get(admission_id) or {}).get("result") or {}
+        state = "interrupted" if result.get("interrupted") else "failed" if result.get("failed") else "projected"
+        return reply
+    except Exception:
+        state = "failed"
+        raise
+    finally:
+        _execution.reset(token)
+        if not execution.ended and (execution.an_agents or state != "projected"):
+            why = _why(execution.notice or {}, result, reply) if state == "failed" else {}
+            try:
+                await asyncio.to_thread(_tell_the_untold_end, Path(authority_persistence(authority).scope.profile_dir),
+                                        session_id, admission_id, execution, state=state, **why)
+            except Exception:
+                logger.warning("the end of chat %s's turn was not told", session_id, exc_info=True)
+
+
+def _why(notice: Mapping[str, str], result: Mapping[str, Any], reply: Any) -> dict[str, str]:
+    """Why a turn failed, in the words its chat shows: the refusal's own, else upstream's reply. Never upstream's
+    ``error``, which is the exception as it was raised."""
+
+    said = bounded_operator_text(notice.get("text") or reply, limit=500)
+    return {"refusal_class": notice.get("code") or result.get("failure_reason") or "turn_failed",
+            **({"fix_hint": said} if said else {})}
+
+
+def _tell_the_untold_end(home: Path, session_id: str, admission_id: str, execution: _Execution, **how: str) -> None:
+    from agent_runtime.install_roots import process_home_scope
+
+    with process_home_scope(home):
+        name, sent = execution.told_as or _names(session_id, admission_id)
+        _tell("persona_chat.turn_ended", session_id, name, an_agents_only=not execution.an_agents,
+              client_message_id=sent, **how)
 
 
 def _names(session_id: str, turn_id: str) -> tuple[str, str]:
@@ -140,8 +225,10 @@ def _is_the_owners_turn(session_id: str) -> bool:
     return bool(executing_admission.get() and agent is not None and agent.session_id == session_id)
 
 
-def _tell(event_type: str, session_id: str, turn_id: str | None, **facts: Any) -> tuple[str, str]:
-    """Append the event under the root chat and agent the chat's own row names; those two."""
+def _tell(event_type: str, session_id: str, turn_id: str | None, *, an_agents_only: bool = False,
+          **facts: Any) -> tuple[str, str]:
+    """Append the event under the root chat and agent the chat's own row names; those two. ``an_agents_only``: nothing
+    for a chat that names no agent."""
 
     root, agent, persona = session_id, "", None
     try:
@@ -157,6 +244,8 @@ def _tell(event_type: str, session_id: str, turn_id: str | None, **facts: Any) -
             chat = chat_in(db, session_id)
         if chat is not None:
             root, agent, persona = chat.root["id"], chat.instance_id or "", row_metadata(chat.root).get("persona_id")
+        if an_agents_only and not agent:
+            return root, agent
         payload = {"persona_instance_id": agent, "root_chat_session_id": root, **facts, FROM_OWNER: True}
         if turn_id is not None:
             payload.update(turn_id=str(turn_id), active_session_id=session_id)
