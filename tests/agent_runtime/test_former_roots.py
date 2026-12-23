@@ -184,7 +184,7 @@ def test_a_worktree_stays_with_its_clone(account):
 
     now, tree = (account.root / path.relative_to(old) for path in (clone, lane))
     _git(now, "worktree", "prune")
-    assert f"worktree {tree}" in _git(now, "worktree", "list", "--porcelain").splitlines()
+    assert f"worktree {tree.as_posix()}" in _git(now, "worktree", "list", "--porcelain").splitlines()
     assert Path(_git(tree, "rev-parse", "--path-format=absolute", "--git-common-dir")) == now / ".git"
     assert _git(tree, "status", "--porcelain") == "?? draft.txt"
     assert {path: path.read_bytes() for path in links} == links
