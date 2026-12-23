@@ -13,6 +13,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.install_roots import load_profile
+from scripts.bundles.kept_reads import kept_reads
 from scripts.bundles.plan import first_party_plan
 
 NAMESPACE_MODULES = {
@@ -35,17 +36,18 @@ DEV_ONLY_MODULES = {
 @pytest.fixture(scope="module")
 def shipped() -> set[str]:
     """What the packager ships for the bundled desktop: its own plan (kept + forced + parents)."""
-    modules, _forced, _index = first_party_plan(load_profile("bundled-desktop"))
+    with kept_reads():
+        modules, _forced, _index = first_party_plan(load_profile("bundled-desktop"))
     return modules
 
 
-@pytest.mark.timeout(300)  # the desktop walk (~65 s cold, like the phone walk's ~40 s)
+@pytest.mark.timeout(150)  # a walk no kept read serves: ~65 s
 def test_the_bundled_desktop_closure_ships_the_namespace_machinery(shipped: set[str]):
     assert "hermes_cli.main" in shipped  # positive control: the walk reached the serve entry
     assert NAMESPACE_MODULES - shipped == set()
 
 
-@pytest.mark.timeout(300)
+@pytest.mark.timeout(150)
 def test_the_bundled_desktop_closure_omits_the_seed_and_session_import(shipped: set[str]):
     """Red when a dev-only module is kept (no switch-off) or forced in (an unguarded import of it)."""
     assert DEV_ONLY_MODULES & shipped == set()
@@ -71,7 +73,7 @@ PHONE_SWITCHED_OFF = ("agent_runtime.serve.registry.serve_liveness", "agent_runt
                 "agent_runtime.serve.registry.prune", "agent_runtime.serve.registry.end_records", "agent_runtime.serve.socket.serve_socket")
 
 
-@pytest.mark.timeout(300)
+@pytest.mark.timeout(150)
 def test_the_phone_closure_keeps_the_namespace_delete_and_it_needs_no_daemon_module():
     """Red when the phone walk leaves ``namespace_admin`` out (the entry's lazy import dropped), or when
     ``namespace_admin`` reaches the switched-off serve registry / socket lane unguarded: the delete runs
@@ -79,7 +81,8 @@ def test_the_phone_closure_keeps_the_namespace_delete_and_it_needs_no_daemon_mod
     kept modules reach them lazily and unguarded today; those run only inside a started serve.)"""
     from scripts.bundle_profile_closure import profile_walk
 
-    walk, _index = profile_walk(load_profile("bundled-phone"), parents=True)
+    with kept_reads():
+        walk, _index = profile_walk(load_profile("bundled-phone"), parents=True)
     assert "agent_runtime.serve_process.in_memory" in walk.kept  # positive control: the phone entry
     assert PHONE_NAMESPACE_MODULES - walk.kept == set()
     assert walk.unguarded_into_pruned  # positive control: the walk records unguarded edges at all

@@ -475,12 +475,12 @@ def _stage_phone_wheel(dest: Path) -> tuple[str, ...]:
     scans must never see. Returns the switched-off prefixes."""
     from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_closure import walking_for
-    from tests._downstream.import_rows_memo import memoized_import_rows
+    from scripts.bundles.kept_reads import kept_reads
 
     # The closure walk's per-file import rows come from a content-keyed memo shared by the clone's worktrees:
     # re-parsing ~3,300 unchanged modules was 24 s of this case's ~58 s on every push
     # (FH-PREPUSH-TOUCHED-OVER-BUDGET-ON-THE-EMBEDDED-PHONE-SESSION-FILE). An edited file is parsed again.
-    with memoized_import_rows(), walking_for(load_profile("bundled-phone").packaging_targets):
+    with kept_reads(), walking_for(load_profile("bundled-phone").packaging_targets):
         return _stage_phone_wheel_uncached(dest)
 
 

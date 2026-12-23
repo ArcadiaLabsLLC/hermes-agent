@@ -31,12 +31,12 @@ def shared_folder(root: Path) -> Path | None:
 
 class Kept:
     """``read(path, source)``, a JSON value, with its answers kept as ``name`` in ``folder``. ``readers``: the files
-    holding the code ``read`` runs."""
+    holding the code ``read`` runs. A caller whose answers depend on more than those two asks :meth:`answer`."""
 
-    def __init__(self, folder: Path | None, name: str, read: Callable[[str, str], Any], readers: Iterable[Path | str]):
+    def __init__(self, folder: Path | None, name: str, read: Callable[[str, str], Any] | None, readers: Iterable[Path | str]):
         self._name, self._read, self._used, self.fresh = name, read, {}, 0
         code = b"\0".join(Path(name).read_bytes() for name in (__file__, *readers))
-        # MUTATION: name the store after ``name`` alone and the same test's "another Python" case reddens.
+        # MUTATION: name the store after ``name`` alone and its "another Python" case reddens.
         reader = hashlib.sha256(sys.version.encode() + b"\0" + code).hexdigest()
         self._store = folder / f"{name}-{reader[:32]}.json" if folder else None
         try:
@@ -45,12 +45,16 @@ class Kept:
             self._kept = {}
 
     def __call__(self, path: str, source: str) -> Any:
-        # MUTATION: leave ``source`` out of the key and test_a_kept_answer_is_never_given_for_an_edited_file reddens.
-        key = hashlib.sha256(f"{path}\0{source}".encode("utf-8", "surrogatepass")).hexdigest()
+        return self.answer(path, source, lambda: self._read(path, source))
+
+    def answer(self, about: str, source: str, read: Callable[[], Any]) -> Any:
+        """``read()``, or its kept answer for ``about`` (all it depends on beside the text) and ``source``."""
+        # MUTATION: leave ``source`` out of the key and test_kept_facts reddens (the old rows come back).
+        key = hashlib.sha256(f"{about}\0{source}".encode("utf-8", "surrogatepass")).hexdigest()
         if key not in self._used:
             if key not in self._kept:
                 self.fresh += 1
-                self._kept[key] = self._read(path, source)
+                self._kept[key] = read()
             self._used[key] = self._kept[key]
         return self._used[key]
 

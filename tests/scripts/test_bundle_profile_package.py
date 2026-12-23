@@ -16,6 +16,7 @@ import pytest
 
 from scripts.bundle_profile_package import evaluate_markers
 from scripts.bundles.bundle_files import Dist
+from scripts.bundles.kept_reads import kept_reads
 from scripts.bundles.plan import Plan, first_party_plan
 from scripts.bundles.serve_probe import named_timezone_problems, serve_import_problems, serve_import_table
 from scripts.bundles.targets import marker_env
@@ -614,7 +615,7 @@ def test_a_plugin_s_manifest_ships_only_with_its_code():
     assert first_party_files(_plan({"plugins", "plugins.eternia_harness"}, set()), index, PLUGIN_TREE, ()) == sorted(PLUGIN_TREE)
 
 
-@pytest.mark.timeout(300)  # the phone walk (~40 s)
+@pytest.mark.timeout(150)  # a walk no kept read serves: ~40 s
 def test_the_phone_wheel_ships_what_its_registries_and_plugin_loader_import():
     """The staged phone tree (the e2e's ``_stage_phone_wheel``: the walk's kept modules plus the
     packager's file list) holds every module a kept registry imports BY NAME — read from the
@@ -629,7 +630,8 @@ def test_the_phone_wheel_ships_what_its_registries_and_plugin_loader_import():
     from scripts.bundles.plan import _with_parents
 
     manifest = load_profile("bundled-phone")
-    walk, index = profile_walk(manifest, parents=True)
+    with kept_reads():
+        walk, index = profile_walk(manifest, parents=True)
     kept = _with_parents(set(walk.kept), index)
     off = manifest.switched_off_modules
 

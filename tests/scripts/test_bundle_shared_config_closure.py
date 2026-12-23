@@ -39,9 +39,11 @@ def _handler_module(handler) -> str:
 
 @pytest.fixture(scope="module")
 def shipped() -> set[str]:
+    from scripts.bundles.kept_reads import kept_reads
     from scripts.bundles.plan import first_party_plan
 
-    modules, _forced, _index = first_party_plan(load_profile("bundled-desktop"))
+    with kept_reads():
+        modules, _forced, _index = first_party_plan(load_profile("bundled-desktop"))
     return modules
 
 
@@ -64,7 +66,7 @@ def _toolset_modules() -> dict[str, set[str]]:
             for toolset in load_profile("bundled-desktop").disabled_toolsets}
 
 
-@pytest.mark.timeout(300)  # the desktop walk (~65 s cold)
+@pytest.mark.timeout(150)  # a walk no kept read serves: ~65 s
 def test_a_config_cannot_load_a_toolset_the_closure_switched_off(shipped: set[str]):
     assert "hermes_cli.main" in shipped  # positive control: the walk reached the serve entry
     by_toolset = _toolset_modules()

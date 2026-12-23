@@ -118,10 +118,41 @@ def _parse(path: Path) -> ast.AST | None:
 
 def module_findings(module: str, path: Path) -> list[dict]:
     """Spawn calls and unguarded pty imports in one kept module's source."""
-    tree = _parse(path)
-    if tree is None:
-        return []
+    return _file_facts(module, path)["findings"]
+
+
+def _file_facts(module: str, path: Path) -> dict:
+    """:func:`_read_facts` of the file at ``path`` (``scripts/bundles/kept_reads.py`` keeps its answers)."""
+    try:
+        source = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        return {"findings": [], "eager": []}
+    return _read_facts(module, path.name == "__init__.py", source)
+
+
+def _read_facts(module: str, is_pkg: bool, source: str) -> dict:
+    """What the gate asks of one file, from one parse: its ``findings``, and its unguarded module-level imports,
+    ``eager``: ``[module, None]`` for ``import module``, ``[base, names]`` for ``from base import names``."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            tree = ast.parse(source, filename=module)
+    except SyntaxError:
+        return {"findings": [], "eager": []}
     guarded = _guarded_ids(tree)
+    package = module if is_pkg else module.rpartition(".")[0]
+    eager: list[list] = []
+    for node in tree.body:
+        if id(node) in guarded:
+            continue
+        if isinstance(node, ast.Import):
+            eager += [[alias.name, None] for alias in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            eager.append([_import_from_base(node, package), [alias.name for alias in node.names]])
+    return {"findings": _findings_in(tree, module, guarded), "eager": eager}
+
+
+def _findings_in(tree: ast.AST, module: str, guarded: set[int]) -> list[dict]:
     # Local names bound to a spawner or its module: ``from subprocess import run as r``,
     # ``import subprocess as sp``.
     aliases: dict[str, str] = {}
@@ -222,32 +253,27 @@ def _import_from_base(node: ast.ImportFrom, package: str) -> str:
     return ".".join([*anchor, base] if base else anchor)
 
 
-def _record_eager_imports(tree: ast.Module, package: str, out: dict[str, set[str] | None],
+def _record_eager_imports(eager: list[list], out: dict[str, set[str] | None],
                           facades: dict[str, dict[str, str]]) -> None:
     """Fold one kept module's unguarded module-level imports of pinned modules into ``out``; a name
     imported from a lazy door counts against the module the door's table says defines it, as
     :func:`scripts.bundle_profile_closure.resolve_owner` resolves it (a door name equal to its
     module binds the module itself)."""
-    guarded = _guarded_ids(tree)
-    for node in tree.body:
-        if id(node) in guarded:
+    for base, names in eager:
+        if names is None:
+            if base in out:
+                out[base] = None
             continue
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name in out:
-                    out[alias.name] = None
-        elif isinstance(node, ast.ImportFrom):
-            base = _import_from_base(node, package)
-            if base in out and out[base] is not None:
-                out[base].update(alias.name for alias in node.names)
-            for alias in node.names if base in facades else ():
-                target = facades[base].get(alias.name)
-                if target not in out or out[target] is None:
-                    continue
-                if target == f"{base}.{alias.name}":
-                    out[target] = None
-                else:
-                    out[target].add(alias.name)
+        if base in out and out[base] is not None:
+            out[base].update(names)
+        for name in names if base in facades else ():
+            target = facades[base].get(name)
+            if target not in out or out[target] is None:
+                continue
+            if target == f"{base}.{name}":
+                out[target] = None
+            else:
+                out[target].add(name)
 
 
 def eager_imported_names(pinned: set[str], kept, index: dict[str, Path],
@@ -257,12 +283,7 @@ def eager_imported_names(pinned: set[str], kept, index: dict[str, Path],
     can bound."""
     out: dict[str, set[str] | None] = {m: set() for m in pinned}
     for module in kept:
-        path = index[module]
-        tree = _parse(path)
-        if tree is None:
-            continue
-        package = module if path.name == "__init__.py" else module.rpartition(".")[0]
-        _record_eager_imports(tree, package, out, facades)
+        _record_eager_imports(_file_facts(module, index[module])["eager"], out, facades)
     return out
 
 

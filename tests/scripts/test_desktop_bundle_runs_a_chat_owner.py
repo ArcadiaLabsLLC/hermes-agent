@@ -8,8 +8,7 @@ closure's to prove (the packager refuses one the kept code imports and the bundl
 Killing mutations, each tried 2026-12-22: drop ``pm.security_packages`` from the profile's roots -> ``search_files`` answers
 "No module named"; drop ``delegation`` from its plugins -> no helper; write no stamp -> no switch is on.
 
-The plan is one real walk (60 s on the idle Linux box, 140 s with fifty processes waiting) and the chat 40 s: under the
-runner's 300 s per-file cap.
+The plan is a real walk whose file reads are kept (10 s; 60 s when none is) and the chat 25 s, at a load of 25.
 """
 
 from __future__ import annotations
@@ -18,11 +17,13 @@ import asyncio
 import json
 import os
 import queue
+import shutil
 import subprocess
 import sys
 import sysconfig
 import threading
 import uuid
+from importlib.util import cache_from_source
 from pathlib import Path
 
 import pytest
@@ -32,11 +33,12 @@ from scripts.bundle_profile_closure import ROOT, module_index, walking_for
 from scripts.bundle_profile_package import first_party_files
 from scripts.bundles.bundle_files import tracked_files
 from scripts.bundles.judged_absences import absence_problems
+from scripts.bundles.kept_reads import kept_reads
 from scripts.bundles.plan import Plan, first_party_plan
 from scripts.bundles.targets import marker_env
 from tests._downstream.load_wait import async_wait_for
 
-pytestmark = [pytest.mark.timeout(280),
+pytestmark = [pytest.mark.timeout(150),
               pytest.mark.skipif(not sys.platform.startswith("linux"), reason="assembles and runs the Linux bundle")]
 TARGET = "linux-x64"
 #: What Eternia's staging writes into ``app/`` (EterniaLauncher ``scripts/ci/bundled_hermes/edition.py``).
@@ -50,15 +52,18 @@ def bundle(tmp_path_factory):
     out = tmp_path_factory.mktemp("bundle")
     manifest, tracked = load_profile("bundled-desktop"), tracked_files()
     index, app = module_index(plugins=manifest.packaging_plugins), out / "app"
-    with walking_for([TARGET], {TARGET: marker_env(TARGET, "3.14.7")}):
+    with kept_reads(), walking_for([TARGET], {TARGET: marker_env(TARGET, "3.14.7")}):
         modules, pinned, _ = first_party_plan(manifest, index)
         problems = absence_problems(manifest, modules, index, tracked)
     plan = Plan(profile=manifest.profile, target=TARGET, python_version="3.14.7", first_party=modules, pinned=pinned,
                 distributions=set())
+    # With its compiled copy where this checkout has one: the interpreter checks it by the source's time and size.
+    put = os.link if os.stat(ROOT).st_dev == os.stat(out).st_dev else shutil.copy2
     for rel in first_party_files(plan, index, tracked, manifest.packaging_resources, manifest.excluded_data):
-        (app / rel).parent.mkdir(parents=True, exist_ok=True)
-        os.link(ROOT / rel, app / rel) if os.stat(ROOT).st_dev == os.stat(out).st_dev else \
-            (app / rel).write_bytes((ROOT / rel).read_bytes())
+        for file in (ROOT / rel, *([Path(cache_from_source(str(ROOT / rel)))] if rel.endswith(".py") else [])):
+            if file.is_file():
+                (app / file.relative_to(ROOT)).parent.mkdir(parents=True, exist_ok=True)
+                put(file, app / file.relative_to(ROOT))
     (app / "install-stamp.json").write_text(json.dumps(STAMP), encoding="utf-8")
     (app / ".hermes_build_sha").write_text("a" * 40 + "\n", encoding="utf-8")
     subprocess.run([sys.executable, "-m", "venv", "--without-pip", "--symlinks", str(out / "python")], check=True, timeout=60)
@@ -124,7 +129,7 @@ def installed(bundle, tmp_path, monkeypatch):
     AgentStore().save(AgentPersona(id="neko", display_name="Neko", role="agent", hermes_profile="neko"))
     agent = mint_instance("neko").id
     env = {"HOME": str(tmp_path / "home"), "PATH": "/usr/bin:/bin", "NO_PROXY": "127.0.0.1,localhost", "LANG": "C.UTF-8",
-           "PYTHONDONTWRITEBYTECODE": "1", **ours}
+           "AWS_EC2_METADATA_DISABLED": "true", **ours}  # no model is set at the root: a start would ask that address 6 s
     (tmp_path / "home").mkdir()
     serve = _Serve(bundle[0], env, tmp_path)
     yield serve, model, agent, home

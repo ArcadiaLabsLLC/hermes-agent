@@ -25,17 +25,18 @@ from __future__ import annotations
 
 import pytest
 
-pytestmark = [pytest.mark.slow_native, pytest.mark.timeout(300)]  # the packager's walk, ~40-70 s
+pytestmark = [pytest.mark.slow_native, pytest.mark.timeout(150)]  # a walk no kept read serves: ~40-70 s
 
 
 @pytest.fixture(scope="module")
 def phone_modules() -> frozenset[str]:
     from agent_runtime.install_roots import load_profile
     from scripts.bundle_profile_closure import profile_walk, walking_for
+    from scripts.bundles.kept_reads import kept_reads
     from scripts.bundles.plan import _with_parents, forced_modules, forced_tree_plan
 
     manifest = load_profile("bundled-phone")
-    with walking_for(manifest.packaging_targets):
+    with kept_reads(), walking_for(manifest.packaging_targets):
         walk, index = profile_walk(manifest, parents=True)
         kept = _with_parents(set(walk.kept), index)
         pinned = forced_modules(walk, index)

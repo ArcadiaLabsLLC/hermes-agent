@@ -15,7 +15,7 @@ Two holds:
   is a red, and a fixed one is a red until its count here is lowered (never raised; the work list
   is the gate's own ``--markdown`` report).
 
-Measured 2026-11-16 on the Linux box: the module fixture runs the gate in 1m54s
+Measured 2026-11-16 on the Linux box: the module fixture runs the gate in 1m54s, in 15 s once the file reads are kept (``scripts/bundles/kept_reads.py``)
 (``closure()`` per target took 5m23s cold before the gate shared one walk).
 """
 
@@ -29,9 +29,9 @@ from agent_runtime.install_roots import load_profile
 
 PROFILE = "bundled-phone"
 
-#: The gate's one real walk runs in the first test's setup (1m54s measured; the runner's per-test
+#: The gate's one real walk runs in the first test's setup (15 s, 90 s when no file read is kept; the runner's per-test
 #: default is 60s). Under the runner's 300s per-file cap.
-pytestmark = pytest.mark.timeout(280)
+pytestmark = pytest.mark.timeout(150)
 
 #: Shrink-only: the gate's findings per kind over every phone target, read 2026-11-16 once the
 #: phone closure built again (the 2 ``closure`` findings gone). Lower a number when a refusal is
@@ -67,8 +67,10 @@ CEILING = {
 @pytest.fixture(scope="module")
 def phone_gate() -> dict:
     from scripts.bundle_profile_gate import gate
+    from scripts.bundles.kept_reads import kept_reads
 
-    return gate(PROFILE)
+    with kept_reads():
+        return gate(PROFILE)
 
 
 def test_the_gate_plans_every_phone_target_the_profile_names(phone_gate):

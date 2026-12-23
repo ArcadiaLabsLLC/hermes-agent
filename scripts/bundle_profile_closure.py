@@ -338,14 +338,22 @@ def _imports(path: Path, module: str, is_pkg: bool, *, switched_off: tuple[str, 
 
 
 def _parse_imports(path: Path, module: str, is_pkg: bool, switched_off: tuple[str, ...] = ()):
-    """Yield :func:`_imports`'s rows from one parse of ``path``; an import a platform branch makes
+    """:func:`_import_rows` of the file at ``path``; none when it is not UTF-8."""
+    try:
+        source = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        return
+    yield from _import_rows(source, module, is_pkg, switched_off)
+
+
+def _import_rows(source: str, module: str, is_pkg: bool, switched_off: tuple[str, ...]):
+    """Yield :func:`_imports`'s rows from one parse of ``source``; an import a platform branch makes
     unreachable on :data:`TARGET_ENV` is not yielded."""
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", SyntaxWarning)
-            source = path.read_text(encoding="utf-8-sig")
-            tree = ast.parse(source, filename=str(path))
-    except (SyntaxError, UnicodeDecodeError):
+            tree = ast.parse(source, filename=module)
+    except SyntaxError:
         return
     top_level = {id(n) for n in tree.body}
     for stmt in tree.body:
@@ -385,8 +393,13 @@ def _owner(dotted: str, index: dict[str, Path]) -> str | None:
     return None
 
 
+@functools.lru_cache(maxsize=256)
+def _dotted_ends(prefixes: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(f"{p}." for p in prefixes)
+
+
 def _under(module: str, prefixes) -> bool:
-    return any(module == p or module.startswith(p + ".") for p in prefixes)
+    return f"{module}.".startswith(_dotted_ends(tuple(prefixes)))
 
 
 def _import_chain(module: str, parent: dict[str, str]) -> list[str]:
