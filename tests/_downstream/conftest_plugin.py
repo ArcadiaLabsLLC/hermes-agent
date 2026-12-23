@@ -68,7 +68,11 @@ from tests._downstream.plugin_discovery_cache import (  # autouse + reset fixtur
     _plugin_discovery_cache,
     cold_plugin_discovery,
 )
-from tests._downstream.plugins_by_id import _harness_hooks_off, _plugins_loaded_first  # autouse, by id only
+from tests._downstream.plugins_by_id import (  # its two marks, and their autouse fixtures (by id only)
+    _harness_hooks_off,
+    _plugins_loaded_first,
+    pytest_configure_plugins_by_id,
+)
 from tests._downstream.plugin_load_memo import _plugin_load_memo  # autouse (suite speed, h3-plugins)
 from tests._downstream.parse_memo import _bundled_parse_memo  # autouse (suite speed, w2-speed-b)
 from tests._downstream.plugin_module_keep import _plugin_module_keep  # autouse, opt-in env, OFF (h3-plugins)
@@ -114,8 +118,6 @@ from tests._downstream.id_markers.reasons import (
     ALLOW_CLAUDE_CODE_CREDENTIALS_FILE_MARK as _ALLOW_CLAUDE_CODE_CREDENTIALS_FILE_MARK,
     CLAUDE_HOME_IS_TMP_PATH_MARK as _CLAUDE_HOME_IS_TMP_PATH_MARK,
     COLD_PLUGIN_DISCOVERY_MARK as _COLD_PLUGIN_DISCOVERY_MARK,
-    HARNESS_HOOKS_OFF_MARK as _HARNESS_HOOKS_OFF_MARK,
-    PLUGINS_LOADED_FIRST_MARK as _PLUGINS_LOADED_FIRST_MARK,
     PLATFORM_HOME_IS_TMP_PATH_MARK as _PLATFORM_HOME_IS_TMP_PATH_MARK,
     NO_REAL_ORPHAN_REAP_MARK as _NO_REAL_ORPHAN_REAP_MARK,
     REAL_PROCESS_TABLE_MARK as _REAL_PROCESS_TABLE_MARK,
@@ -1055,16 +1057,6 @@ def pytest_configure(config):  # pytest hook
         "markers",
         f"{_PLATFORM_HOME_IS_TMP_PATH_MARK}: $HOME and Path.home() are a fresh directory under the "
         "test's tmp_path, so children never read this machine's real installs (applied by id from "
-        "tests/_downstream/id_markers/).",
-    )
-    config.addinivalue_line(
-        "markers",
-        f"{_HARNESS_HOOKS_OFF_MARK}: the bundled eternia-harness plugin registers no hook (applied by id "
-        "from tests/_downstream/id_markers/).",
-    )
-    config.addinivalue_line(
-        "markers",
-        f"{_PLUGINS_LOADED_FIRST_MARK}: the plugins are loaded before the test starts (applied by id from "
         "tests/_downstream/id_markers/).",
     )
     config.addinivalue_line(

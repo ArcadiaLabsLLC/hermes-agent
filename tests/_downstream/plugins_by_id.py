@@ -5,6 +5,13 @@ import pytest
 from tests._downstream.id_markers.reasons import HARNESS_HOOKS_OFF_MARK, PLUGINS_LOADED_FIRST_MARK
 
 
+@pytest.hookimpl(specname="pytest_configure")
+def pytest_configure_plugins_by_id(config):
+    for mark, what in ((HARNESS_HOOKS_OFF_MARK, "the bundled eternia-harness plugin registers no hook"),
+                       (PLUGINS_LOADED_FIRST_MARK, "the plugins are loaded before the test starts")):
+        config.addinivalue_line("markers", f"{mark}: {what} (applied by id from tests/_downstream/id_markers/).")
+
+
 @pytest.fixture(autouse=True)
 def _harness_hooks_off(request):
     """For a test that counts the hooks, or builds an agent too small for one."""
