@@ -389,7 +389,8 @@ def test_a_chat_replying_on_the_session_owner_is_not_changed_under_its_reply(two
 def test_a_chat_replying_on_the_session_owner_is_not_moved_to_another_agent(two_nekos, monkeypatch):
     from contextlib import closing
 
-    from agent_runtime.chats import PersonaChatBusyError, move_chat
+    from agent_runtime.chats import PersonaChatBusyError
+    from agent_runtime.chat_binding import move_chat
     from tests._downstream.state_db_scope import open_test_store
 
     def move():

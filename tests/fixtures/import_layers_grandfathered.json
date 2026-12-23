@@ -5,7 +5,7 @@
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 4,
   "chat-tools|chats": 2,
-  "chats|chat-turn": 5
+  "chats|chat-turn": 4
  },
  "domain_upward": {},
  "door_only": {},
@@ -155,9 +155,9 @@
   "chat-tools|chats": 2,
   "chat-turn|agents": 1,
   "chat-turn|chats": 3,
-  "chats|agents": 42,
+  "chats|agents": 34,
   "chats|chat-tools": 10,
-  "chats|chat-turn": 5
+  "chats|chat-turn": 4
  },
  "undeclared": []
 }

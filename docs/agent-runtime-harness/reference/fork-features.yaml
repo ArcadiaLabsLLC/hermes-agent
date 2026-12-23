@@ -109,6 +109,9 @@ order:
   - characters
   - agents
   - chats
+  - chat-turn
+  - turn-requests
+  - chat-binding
   - chat-history
   - old-chats
   - agent-views
@@ -117,8 +120,6 @@ order:
   - device-media
   - console
   - speech
-  - chat-turn
-  - turn-requests
   - turn-context
   - turn-run
   - agent-requests
@@ -693,11 +694,9 @@ features:
       - id: chats.chat-mint
         name: Placing a chat's root
         does: >-
-          Puts a chat's root in place: mints it once, or re-homes a saved chat on another instance of its agent.
+          Puts a chat's root in place: mints it once.
         paths:
           - agent_runtime/chats/sessions/chat_bind.py
-          - agent_runtime/chats/sessions/current_chat.py
-          - agent_runtime/chats/sessions/persona_chat_move.py
       # Final feature chat-goals (L2): home agent_runtime/chat_goals/, door agent_runtime/chat_goals/__init__.py
       # with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
       - id: chats.chat-goals
@@ -742,6 +741,20 @@ features:
     extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
     paths:
       - agent_runtime/chat_history/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
+  - id: chat-binding
+    name: Whose chat it is
+    does: >-
+      Puts a chat on an agent: stamps its agent and account, makes it the agent's current one and moves it to another
+      copy.
+    layer: L2
+    home: agent_runtime/chat_binding/
+    door: agent_runtime/chat_binding/__init__.py
+    truth: hermes
+    extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
+    paths:
+      - agent_runtime/chat_binding/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: old-chats

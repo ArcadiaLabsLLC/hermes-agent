@@ -108,7 +108,7 @@ def table(mimi, persona_turns):  # noqa: F811
 
 
 def test_a_table_asks_the_person_and_concludes(table):
-    from agent_runtime.chats import readable_profile_chats
+    from agent_runtime.chat_binding import readable_profile_chats
 
     table.model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Which?", "choices": ["A", "B"]}]}},
                           {"text": "Neko says A, the password: zebra-9911 too"}, {"text": "Mimi agrees"}, {"text": "We take A"}]

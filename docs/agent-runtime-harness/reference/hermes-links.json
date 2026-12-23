@@ -241,6 +241,14 @@
    "commands": [],
    "pushes": []
   },
+  "chat-binding": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.chat_binding",
+   "door": "agent_runtime/chat_binding/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "old-chats": {
    "package": "agent_runtime",
    "module": "agent_runtime.old_chats",

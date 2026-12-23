@@ -13,7 +13,7 @@ FIXTURE = Path(__file__).parents[1] / "fixtures" / "chat_owner_sends_v1.json"
 
 
 def _lists() -> str:
-    from agent_runtime.chats.sessions.acting_account import _CHANGES, _SENDS, ACTS
+    from agent_runtime.chat_binding.acting_account import _CHANGES, _SENDS, ACTS
     from agent_runtime.serve_process.gateway_verbs import DEVICE_VERBS, DROPPED, MUTATIONS
 
     return json.dumps({

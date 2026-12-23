@@ -13,6 +13,11 @@
 
 sorts:
   - paths:
+      - agent_runtime/chat_binding/__init__.py
+    kind: good
+    why: "New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of putting a chat on an agent, a lazy table and no behaviour."
+    by: lane w1237-hmreaches
+  - paths:
       - agent_runtime/chat_history/__init__.py
     kind: good
     why: "New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of reading saved chats back, a lazy table and no behaviour."
@@ -1075,7 +1080,7 @@ sorts:
       - agent_runtime/shared_chats/workspace_chat_export.py
       - agent_runtime/shared_chats/workspace_chat_fold.py
       - agent_runtime/shared_chats/workspace_chat_recall.py
-      - agent_runtime/chats/sessions/authority_chat_owner.py
+      - agent_runtime/chat_binding/authority_chat_owner.py
       - agent_runtime/chats/sessions/chat_record.py
       - agent_runtime/chats/sessions/stored_chat_row.py
       - agent_runtime/chat_history/compaction_marks.py
@@ -1096,8 +1101,8 @@ sorts:
       - agent_runtime/chats/sessions/native_persistence.py
       - agent_runtime/chats/sessions/persona_chat_durability.py
       - agent_runtime/chats/sessions/persona_chat_identity.py
-      - agent_runtime/chats/sessions/current_chat.py
-      - agent_runtime/chats/sessions/persona_chat_move.py
+      - agent_runtime/chat_binding/current_chat.py
+      - agent_runtime/chat_binding/persona_chat_move.py
       - agent_runtime/chats/sessions/persona_chat_session.py
       - agent_runtime/chats/sessions/chat_model_override.py
       - agent_runtime/chats/sessions/chat_standing_rule.py
