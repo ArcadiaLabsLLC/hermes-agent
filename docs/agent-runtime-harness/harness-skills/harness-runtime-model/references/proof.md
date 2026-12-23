@@ -47,7 +47,7 @@ Load `launcher-mcp-operations` and follow it. In outline:
 
 - **"Screenshot the current app / what's on screen now"** → message this task's QA
   persona/session (fresh instance per task — see `operations.md`, not "whichever QA
-  row is already on the level") with `hermes harness mission-chat message` and have that admitted turn
+  row is already on the level") (`agent_chat_send`) and have that turn
   call `mcp_launcher_qa_screenshot_window` directly. It is a pure capture primitive —
   no launch, no attach, no login, no reap — and captures the live window by title prefix.
   Do not ask QA to run `open_app_tab` / `launch_or_attach` first; those cannot attach to a
@@ -123,7 +123,7 @@ Known Stage C proof hazards to check:
   separate answer: `alice` is the operator-CLI home, while the launcher's serve child runs
   under `profiles\base` (or the persona's own bound profile). Pin the root; then state
   which home your receipt came from, because a profile-scoped answer (MCP declarations,
-  model/provider, `.parity.profile`) read under alice is not the answer the serve turn saw.
+  model/provider) read under alice is not the answer the serve turn saw.
   See "base vs alice" in `operations.md`;
 - a proof runner requiring an exact old MCP tool count instead of accepting compatible
   tool growth;

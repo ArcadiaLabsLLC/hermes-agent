@@ -370,10 +370,6 @@
     "token_estimate": 7236
   },
   "cli_only_verbs": [
-    "persona instance open-chat",
-    "mission-chat steer",
-    "mission-chat turn-resolve",
-    "mission-chat queue-skill",
     "persona instance return-summary",
     "persona instance steer",
     "flow set"

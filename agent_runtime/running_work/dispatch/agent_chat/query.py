@@ -28,7 +28,7 @@ HARNESS_QUERY_SCHEMA = {
         "instance (one instance, the model its default chat and a new dispatch to it run next — read this "
         "before you send it an agent request — and the MCP servers it resolves as configured/admitted now), sessions "
         "(an instance's chat sessions with hot/busy/cold runtime_state), live_qa (live or resumable QA "
-        "sessions by exact id, with a verdict). Use this instead of `hermes harness snapshot` or "
+        "sessions by exact id, with a verdict). Use this instead of "
         "`session_search` (transcript history, not live state); cite the ids it returns verbatim, never "
         "an id cut from a chat root."
     ),
