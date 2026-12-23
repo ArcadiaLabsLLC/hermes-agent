@@ -12,7 +12,8 @@ in this workspace": the agent tool (``agent_runtime/agent_requests/agent_chat/in
   a turn of it is in flight, or it holds a seat in a running group chat. The most recently used idle instance comes first.
 * **New ones go through ``runtime.agent.place``** (:func:`perform_agent_place`): the runtime names the
   seat (``numbered_instance_name``: "Launcher Dev · 2"), chooses the placement and the desk, and stamps
-  ``spawned_by`` with the asking agent instance.
+  ``spawned_by`` with the asking agent instance. Its first chat is the account's whose chat asked, as a thread
+  opened from that chat is (``chat_history.recall_reader``); from a chat no account owns, no account's either.
 * **Gated like a coordinator's other spawns** (``coordinator_permissions.review_coordinator_budget``,
   the ``persona.instance.create`` budget): an agent whose budget does not cover one more instance is
   told to ask the operator, and nothing more is placed. A reused instance is no spawn.
@@ -308,14 +309,16 @@ def staff_agent_instances(
     count: int = 1,
     requested_by: str,
     asking_session: str | None = None,
+    chat_account: str | None = None,
     seated: Callable[[str], frozenset[str] | None] | None = None,
 ) -> dict[str, Any]:
     """``count`` instances of ``agent`` seated in ``workspace``: idle ones first, then new placements.
 
     ``agent`` is an agent id, its name, or one of its instance handles; ``workspace`` an id or a
     name, else the asking session's own. ``requested_by`` is the asking agent instance
-    (``agent_runtime.agents.identity.request_actor``). The answer lists every instance handed back (``reused`` true
-    for an idle one), and ``stopped`` when the budget or a placement refused before ``count`` was met.
+    (``agent_runtime.agents.identity.request_actor``), ``chat_account`` the account a new one's chat belongs to.
+    The answer lists every instance handed back (``reused`` true for an idle one), and ``stopped`` when the budget or
+    a placement refused before ``count`` was met.
     Raises :class:`StaffRefused` before anything is read for a bad agent, workspace or count.
     """
 
@@ -327,10 +330,12 @@ def staff_agent_instances(
     from agent_runtime.store import agent_staffing_lock
 
     with agent_staffing_lock(install_id() or "", persona.id, workspace_id):
-        return _staff(persona, workspace_id, count=count, requested_by=requested_by, seated=seated)
+        return _staff(persona, workspace_id, count=count, requested_by=requested_by, chat_account=chat_account,
+                      seated=seated)
 
 
-def _staff(persona: Any, workspace_id: str, *, count: int, requested_by: str, seated: Any) -> dict[str, Any]:
+def _staff(persona: Any, workspace_id: str, *, count: int, requested_by: str, chat_account: str | None,
+           seated: Any) -> dict[str, Any]:
     """:func:`staff_agent_instances` under the agent's staffing fence."""
 
     staffing = _Staffing(persona.id, persona.display_name, workspace_id, requested_by)
@@ -342,7 +347,7 @@ def _staff(persona: Any, workspace_id: str, *, count: int, requested_by: str, se
             # MUTATION: answer the old fixed sentence and test_a_shipped_leads_refusal_names_the_setting_and_what_was_left reddens.
             refusal = _budget_refusal(review, requested_by, wanted=count, have=len(staffing.instances))
             return staffing.answer(wanted=count, refusal=refusal)
-        outcome = _place(persona.id, workspace_id, requested_by=requested_by)
+        outcome = _place(persona.id, workspace_id, requested_by=requested_by, chat_account=chat_account)
         if outcome.refusal is not None:
             reason = (outcome.refusal.data or {}).get("reason") or "place_refused"
             tell = " Tell the person this; asking again cannot help." if reason == "role_insufficient" else ""
@@ -351,13 +356,14 @@ def _staff(persona: Any, workspace_id: str, *, count: int, requested_by: str, se
     return staffing.answer(wanted=count)
 
 
-def _place(persona_id: str, workspace_id: str, *, requested_by: str) -> Any:
+def _place(persona_id: str, workspace_id: str, *, requested_by: str, chat_account: str | None = None) -> Any:
     from agent_runtime.agent_lifecycle import place_agent_seat
 
     # No name, no placement id, no position: the runtime numbers the seat, mints the placement and
     # picks the desk. The key is fresh per seat — each loop turn is one more instance by design.
     return place_agent_seat(
-        {"persona_id": persona_id, "workspace_id": workspace_id, "idempotency_key": f"staff-{uuid.uuid4().hex}"},
+        {"persona_id": persona_id, "workspace_id": workspace_id, "idempotency_key": f"staff-{uuid.uuid4().hex}",
+         **({"client_scope": chat_account} if chat_account else {})},
         requested_by=requested_by,
     )
 
