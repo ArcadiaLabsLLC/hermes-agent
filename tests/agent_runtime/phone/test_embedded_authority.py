@@ -13,6 +13,7 @@ import sqlite3
 import subprocess
 import sys
 import textwrap
+import threading
 from pathlib import Path
 
 import pytest
@@ -47,7 +48,7 @@ _LIFE = textwrap.dedent('''
     lines, frames, arrived = [], [], threading.Condition()
 
     def write(line):
-        assert line.startswith('{"gw": ') or sys.argv[1] == "agents"
+        assert line.startswith('{"gw": ') or sys.argv[1] == "first"
         with arrived:
             lines.append(json.loads(line))
             frames.append(lines[-1].get("gw", {}))
@@ -93,30 +94,16 @@ _LIFE = textwrap.dedent('''
         return {row["input_id"]: row["status"] for row in
                 call("session.resume", profile="base", session_id=session_id)["pending"]}
 
-    if sys.argv[1] == "closing":
-        from tui_gateway import ws
-
-        served, opened = ws.handle_ws, []
-
-        async def closes(socket, **_):
-            opened.append(time.monotonic())
-
-        ws.handle_ws = closes
-        app.send(json.dumps({"gw": {"jsonrpc": "2.0", "id": "waiting", "method": "profiles.list", "params": {}}}))
-        refused = wait(lambda f: f.get("id") == "waiting")["error"]
-        app.thread.join(60)
-        ws.handle_ws = served
-        os.write(1, json.dumps({"refused": refused, "waits": [b - a for a, b in zip(opened, opened[1:])],
-                                "fresh": sorted(call("profiles.list"))}).encode())
-        os._exit(0)
-
-    if sys.argv[1] == "agents":
+    if sys.argv[1] == "first":
         from pathlib import Path
 
         from agent_runtime.install_roots import ensure_install_identity, store_root
         from agent_runtime.serve import ServeSocketClient
         from agent_runtime.serve_process.in_memory import EmbeddedServe
         from agent_runtime.store import owner_work
+        from agent_runtime.chat_turn import AuthorityClient
+        from agent_runtime.turn_requests import submit_lent_run
+        from gateway.owner_identity import host_owner_subject
         from hermes_cli.config import save_env_value
         from hermes_cli.harness_parts.chat_turn_argv import serve_harness
         from hermes_cli.profiles import get_profile_dir
@@ -147,10 +134,12 @@ _LIFE = textwrap.dedent('''
             return wait_until(lambda: next((f for f in lines if f.get("id") == key), None), what=method)[answer]
 
         app = phone  # the person at the phone
+        assert "gateway.run" not in sys.modules  # nothing runs until a chat line arrives
         said = {"idle": owner_work()._asdict(), "chats": {}, "texts": {}, "running": {}}
         for agent in seats:
             one = said["chats"][agent] = chat(agent, scope=account[0])
             said["texts"][agent] = completed(one, submit(one, "hello", "u-hello", agent))["text"]
+        call("plugin.eternia-harness.turn_facts", profile="base", session_id=said["chats"]["base"])  # the fork's own verbs too
         said["old"] = {}
         for agent in ("base", "neko"):  # from before the update: it goes on where it was, whichever agent's
             one = f"persona_chat_{seats[agent]}_0123456789ab"
@@ -158,14 +147,14 @@ _LIFE = textwrap.dedent('''
             said["old"][agent] = [str(seen).count("the lighthouse"), completed(one, submit(one, "go on", "u-old", agent))["text"]]
         for agent, one in said["chats"].items():
             submit(one, "SLOW", "u-slow", agent)
-        wait_until(lambda: len(owner_work().chats) == len(seats), what="every agent's turn")
+        wait_until(lambda: len(owner_work().chats) == len(seats), interval=0.1, what="every agent's turn")
         for agent, seat in seats.items():
             said["running"][agent] = asked("runtime.work.running.scoped", persona_instance_id=seat)
         live = {agent: next(row["work_id"] for row in told["rows"] if not row.get("finished_at"))
                 for agent, told in said["running"].items()}
         said["shared"] = asked("runtime.work.cancel", "error", work_id="chat_turn:u-slow")["data"]["reason"]
         asked("runtime.work.cancel", work_id=live["neko"])
-        wait_until(lambda: len(owner_work().chats) < len(seats), what="the stop")
+        wait_until(lambda: len(owner_work().chats) < len(seats), interval=0.1, what="the stop")
         said["left"] = sorted(at.session_id for at in owner_work().chats)
         # What the owner runs in is its own: the rest of the app stays in the first agent's home, with its secrets.
         said["home"], said["secret"] = str(get_hermes_home()), []
@@ -182,6 +171,13 @@ _LIFE = textwrap.dedent('''
             thread.start()
             thread.join()
         said["others"] = chat("neko", scope="f" * 64)
+        said["automated"], said["typed"] = chat(scope=account[0]), chat(scope=account[0])  # what the kill finds
+        submit_lent_run(AuthorityClient(), get_profile_dir("base"), said["automated"], "SLOW", subject=host_owner_subject(),
+                        submission_id="dispatch:d-1", turn_author={"id": "agent:a", "name": "A", "is_bot": True})
+        submit(said["typed"], "SLOW", "u-slow")
+        for one in (said["automated"], said["typed"]):
+            submit(one, "after the kill", "after-" + one)
+            wait(lambda f: (f.get("params") or {}).get("type") == "agent.step" and f["params"].get("session_id") == one)
         early = call("session.create", request_id="r", source="gui", profile="neko", follow_profile_config=True)["session_id"]
 
         computer = _Engine(here / "computer", "computer")
@@ -226,29 +222,26 @@ _LIFE = textwrap.dedent('''
         app.send(json.dumps({"gw": {"jsonrpc": "2.0", "id": "late", "method": "session.list", "params": {"profile": "base"}}}))
         wait_until(lambda: ended, what="the end")
         said["ended"], said["late"] = ended, [f for f in frames if f.get("id") == "late"]
-        os.write(1, json.dumps(said, default=str).encode())
-        os._exit(0)
-
-    if sys.argv[1] == "first":
-        assert app.thread is None and "gateway.run" not in sys.modules  # nothing runs until a chat line arrives
-        one = chat()
-        done = completed(one, submit(one, "hello", "u-hello"))
-        call("plugin.eternia-harness.turn_facts", profile="base", session_id=one)  # the fork's own verbs answer there too
-        automated, typed = chat(), chat()
-        submit(automated, "SLOW automated", "dispatch:d-1")
-        submit(typed, "SLOW typed", "u-slow")
-        for session_id in (automated, typed):
-            submit(session_id, "after the kill", "after-" + session_id)
-            wait(lambda f: (f.get("params") or {}).get("type") == "message.start" and f["params"].get("session_id") == session_id)
-        os.write(1, json.dumps({"text": done["text"], "automated": automated, "typed": typed,
-                                "bound": bound}).encode())
+        os.write(1, json.dumps({**said, "bound": bound}, default=str).encode())
         os._exit(9)  # the OS kills the app: nothing is stopped or flushed
 
+    from tui_gateway import ws  # the second life, whose first connections all close
+
+    served, opened = ws.handle_ws, []
+
+    async def closes(socket, **_):
+        opened.append(time.monotonic())
+
+    ws.handle_ws = closes
+    app.send(json.dumps({"gw": {"jsonrpc": "2.0", "id": "waiting", "method": "profiles.list", "params": {}}}))
+    closed = wait(lambda f: f.get("id") == "waiting")["error"]
+    app.thread.join(60)
+    ws.handle_ws = served
     automated, typed = sys.argv[2:]
     end = time.monotonic() + 60
     while (left := rows(automated)) and time.monotonic() < end:  # it may have run before this connection opened
         time.sleep(0.5)
-    said = {"automated": left, "typed": rows(typed)}
+    said = {"automated": left, "typed": rows(typed), "closed": closed, "waits": [b - a for a, b in zip(opened, opened[1:])]}
     app.close()
     app.thread.join(60)
     assert not app.thread.is_alive()
@@ -297,8 +290,48 @@ _SEED = textwrap.dedent('''
 ''')
 
 
+class _Answers:
+    """Each agent's answer by what it was last told, in whatever order they ask; to SLOW none, until the test is over."""
+
+    def __init__(self, model):
+        self.model, self.says, self.over = model, {}, threading.Event()
+
+    def __bool__(self):
+        return True
+
+    def pop(self, _at):
+        asked = self.model.requests[-1]
+        told = str(asked["messages"][-1]["content"])
+        if "SLOW" in told:
+            return {"held": self.over, "text": "late"}
+        answer = next((answer for words, answer in self.says.items() if words in told), "done")
+        return {"text": answer.format(agent=asked["model"].removesuffix("-model"))}
+
+
+@pytest.fixture(scope="module")
+def kept():
+    """The one app the file's tests look at: its first life takes 25 s."""
+    lives = {}
+    yield lives
+    if lives:
+        lives["model"].script.over.set()
+        lives["model"].close()
+
+
 @pytest.fixture
-def phone_home(tmp_path):
+def first_life(kept, tmp_path_factory):
+    """``(env, model, what the app's first life said)``, for whichever test asks first."""
+    if "said" not in kept:
+        env, model = _phone_home(tmp_path_factory.mktemp("phone"))
+        kept.update(env=env, model=model)
+        model.script.says.update({"hello": "hi from {agent}", "go on": "still here", "from the computer": "{agent} again",
+                                  "after the kill": "ran after the kill"})
+        code, kept["said"] = _life(env, "first")
+        assert code == 9
+    return kept["env"], kept["model"], kept["said"]
+
+
+def _phone_home(tmp_path):
     """``(env, model)``: a signed-in account's folder as a phone lays it out, with three agents, each its own model and
     key. The process's home is the first agent's own; nothing is written in the account's root folder."""
     # Its homes are too deep for a socket path: upstream turns to /tmp.
@@ -325,50 +358,24 @@ def phone_home(tmp_path):
         request.rfile = io.BytesIO(body)
         post(request)
 
-    handler.do_POST = do_POST
-    yield env, model
-    model.server.shutdown()
+    handler.do_POST, model.script = do_POST, _Answers(model)
+    return env, model
 
 
 def _life(env, *args) -> tuple[int, dict]:
-    done = subprocess.run([sys.executable, "-c", _LIFE, *args], env=env, capture_output=True, text=True, timeout=200)
+    done = subprocess.run([sys.executable, "-c", _LIFE, *args], env=env, capture_output=True, text=True, timeout=100, check=False)
     print(done.stderr[-6000:])  # shown when the case fails
     answers = [line for line in done.stdout.splitlines() if line.startswith("{")]
     assert answers, (done.returncode, done.stdout[-3000:])
     return done.returncode, json.loads(answers[-1])
 
 
-def test_a_chat_runs_on_the_pipe_and_a_kill_settles_only_what_no_person_sent(phone_home):
-    env, model = phone_home
-    model.script = [{"text": "hi there"}, {"text": "late", "sleep": 60}, {"text": "late", "sleep": 60}]
-    code, first = _life(env, "first")
-    assert (code, first["text"]) == (9, "hi there")
-    assert not [address for address in first["bound"] if "control" in address]  # an app may have no place for it
-    model.script = [{"text": "ran after the kill"}]
-    code, second = _life(env, "second", first["automated"], first["typed"])
-    assert second["automated"] == {}  # the lost automated message is over, so the one behind it ran
-    assert "after the kill" in str(model.requests[-1]["messages"][-1]["content"])
-    assert second["typed"] == {"u-slow": "unknown", "after-" + first["typed"]: "queued"}  # a person is asked first
-    assert second["late"] == {"reason": "authority_unavailable"} and "closed" in str(second["dialled"])  # signed out
-    assert code == 0
-
-
-def test_a_connection_that_keeps_closing_ends_with_its_reason_and_the_next_line_starts_afresh(phone_home):
-    env, _model = phone_home
-    _code, said = _life(env, "closing")
-    assert said["refused"]["data"] == {"reason": "authority_unavailable"} and "kept closing" in said["refused"]["message"]
-    assert len(said["waits"]) == 3 and said["waits"] == sorted(said["waits"]) and said["waits"][0] >= 0.5  # never a hot loop
-    assert said["fresh"]  # answered
-
-
-def test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted_computer(phone_home):
+def test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted_computer(first_life):
     """The app's whole serve, its real call listener and a computer holding the phone's grant."""
-    env, model = phone_home
+    env, model, said = first_life
     agents = json.loads(env["SEATS"])
-    model.script = [{"text": f"hi from {agent}"} for agent in agents] + [{"text": "still here"}] * 2 + [{"text": "late", "sleep": 60}] * 3 + [
-        {"text": f"{agent} again"} for agent in agents]
-    _code, said = _life(env, "agents")
     assert said["idle"]["answered"] and not said["idle"]["chats"]  # nothing ran, with no socket to ask
+    assert not [address for address in said["bound"] if "control" in address]  # an app may have no place for it
     assert said["texts"] == {agent: f"hi from {agent}" for agent in agents}
     for agent, seat in agents.items():  # the phone knows which agent works
         listed = said["running"][agent]["rows"]  # with the turns that ended a moment ago, whose ids are other agents' too
@@ -385,6 +392,7 @@ def test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted_com
     assert said["greeted"] == 1 and said["ran"] == {agent: f"{agent} again" for agent in agents}
     for agent in agents:  # one account's chats, whichever device made them; another's is not listed
         old = [f"persona_chat_{agents[agent]}_0123456789ab"] if agent in said["old"] else []
+        old += [said["automated"], said["typed"]] if agent == "base" else []
         assert sorted(said["listed"][agent]) == sorted([said["chats"][agent], said["far"][agent], *old])
     assert said["refused"] == ["conversation_owner_changed"] * 2 + ["profile_not_available"] * 2
     assert said["stored"] == said["started"] == []
@@ -393,3 +401,16 @@ def test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted_com
     assert said["ended"] == ["unpaired"] and not said["late"]  # another person signed in on the phone
     with sqlite3.connect(Path(env["HERMES_HOME"]).parents[1] / "state.db") as root:  # the owner's own, as on a desktop
         assert root.execute("SELECT count(*) FROM sessions").fetchone() == (0,)
+
+
+def test_a_chat_runs_on_the_pipe_and_a_kill_settles_only_what_no_person_sent(first_life):
+    """The second life's first connections keep closing: they end with their reason, and the next line starts afresh."""
+    env, model, first = first_life
+    code, second = _life(env, "second", first["automated"], first["typed"])
+    assert second["automated"] == {}  # the lost automated message is over, so the one behind it ran
+    assert "after the kill" in str(model.requests[-1]["messages"][-1]["content"])
+    assert second["typed"] == {"u-slow": "unknown", "after-" + first["typed"]: "queued"}  # a person is asked first
+    assert second["late"] == {"reason": "authority_unavailable"} and "closed" in str(second["dialled"])  # signed out
+    assert code == 0
+    assert second["closed"]["data"] == {"reason": "authority_unavailable"} and "kept closing" in second["closed"]["message"]
+    assert len(second["waits"]) == 3 and all(waited > least for waited, least in zip(second["waits"], (0.45, 0.95, 1.95)))
