@@ -31,6 +31,7 @@
   a borrowed chat.
 - ``install_fallback.py``: an agent whose profile names no fallback models has the ones saved at its install.
 - ``agent_store.py``: reads an agent record, laying a shipped agent's definition over it, and is its one writer.
+- ``mission_chat_persona.py``: which persona a mission-chat target names, for the peer roster and the chat target alike.
 - ``roster.py``: reads the persona roster: the persisted persona store merged over the config records, and each
   persona's skill sources.
 - ``docs/``: the design notes for the persona-instance orphan prune and for retired-id reuse.

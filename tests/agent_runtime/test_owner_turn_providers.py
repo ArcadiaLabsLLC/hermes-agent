@@ -209,7 +209,7 @@ def test_a_discussion_member_asks_it(table):  # noqa: F811
 
 
 def test_a_chat_brought_over_asks_it(persona_turns, older):  # noqa: F811
-    from agent_runtime.chats import adopt_chat
+    from agent_runtime.old_chats import adopt_chat
     from gateway.owner_identity import host_owner_subject
 
     authority, model, _persona = persona_turns

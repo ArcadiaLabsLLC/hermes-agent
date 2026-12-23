@@ -14,7 +14,7 @@ import functools
 import logging
 from typing import Any
 
-from agent_runtime.chats.sessions.authority_chat_owner import _named_account
+from agent_runtime.chats.sessions.authority_chat_owner import named_account
 from agent_runtime.chats.sessions.chat_record import open_chat
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
 
@@ -102,7 +102,7 @@ def _answer(request: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
 
 
 def _name_account(connection: Any, params: Any) -> dict[str, Any]:
-    account = _named_account(params if isinstance(params, dict) else {})
+    account = named_account(params if isinstance(params, dict) else {})
     # MUTATION: let it change and test_a_connection_that_names_its_account's open window goes over to the other account.
     if getattr(connection, _ACCOUNT, account) != account:
         raise ConversationOwnerError("account_already_named")
@@ -119,7 +119,7 @@ async def _allowed(connection: Any, account: str, verb: Any, params: Any) -> Non
     if not isinstance(params, dict) or not set(params) <= fields:
         raise ConversationOwnerError("invalid_params")
     # MUTATION: leave the account named in a call to the caller and the same test reads the other's list.
-    if "client_scope" in fields and _named_account(params) != account:
+    if "client_scope" in fields and named_account(params) != account:
         raise ConversationOwnerError("conversation_owner_changed")
     named = [params.get("session_id")] if "session_id" in fields else []
     if verb == _ADOPT and params.get("session_ids") is not None:

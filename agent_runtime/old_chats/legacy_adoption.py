@@ -20,18 +20,13 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.agents import PersonaInstanceStore, agent_home
-from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime.chats.sessions.chat_record import (
-    SETTLED_MARK, agent_chat_sql, chat_holder, chat_in, recorded_chat_holder, row_metadata)
-from agent_runtime.chats.sessions.compaction_marks import mark_compacted_rows
-from agent_runtime.chats.sessions.conversation_owner import UNSTAMPED, ConversationOwnerError, recorded_client_scope
-from agent_runtime.chats.sessions.episode_marks import owner_row
-from agent_runtime.chats.sessions.old_chat_parts import follow_old_chat_parts, old_chat_parts
-from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
-from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
-from agent_runtime.chats.sessions.persona_chat_session import (
-    _apply_chat_model_override, chat_model_override_from_config, chat_session_model_config, stored_reasoning_effort)
-from agent_runtime.chats.sessions.switch_backup import ChatNotAdopted, backup_chats_once
+from agent_runtime.chats import (
+    PERSONA_CHAT_SESSION_SOURCE, SETTLED_MARK, UNSTAMPED, ConversationOwnerError, PersonaChatBusyError, agent_chat_sql,
+    apply_chat_model_override, chat_holder, chat_in, chat_model_override_from_config, chat_session_db,
+    chat_session_model_config, mark_compacted_rows, owner_row, persona_chat_root_lease, recorded_chat_holder,
+    recorded_client_scope, row_metadata, stored_reasoning_effort)
+from agent_runtime.old_chats.old_chat_parts import follow_old_chat_parts, old_chat_parts
+from agent_runtime.old_chats.switch_backup import ChatNotAdopted, backup_chats_once
 from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all, session_record_row
 from persistence.conversation.sessions import END_REASON_ADOPTED
 
@@ -364,7 +359,7 @@ def unsettled_config(config: Mapping[str, Any], picked: dict[str, Any] | None) -
     None when it runs its agent's."""
 
     kept = {key: value for key, value in config.items() if key not in _OWNERS_FACTS}
-    return _apply_chat_model_override(kept, picked or {"clear": True})
+    return apply_chat_model_override(kept, picked or {"clear": True})
 
 
 def settled_effort(model_config: Any) -> dict[str, str]:

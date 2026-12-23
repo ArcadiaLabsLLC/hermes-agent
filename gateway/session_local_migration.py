@@ -61,7 +61,7 @@ def resolve_local_target(authority, actor, sid):
         authority.authorize(actor, ref, 'session:read')
         from gateway.session_local_recovery import restore_local_session
         return restore_local_session(authority, ref.session_id) if bound else ref
-    from agent_runtime.chats import old_chat_first_part  # fork seam: an agent's old compressed chat is adopted whole
+    from agent_runtime.old_chats import old_chat_first_part  # fork seam: an old compressed chat is adopted whole
     row = old_chat_first_part(store, row)
     return adopt_legacy_session(authority, actor, row)
 
@@ -239,7 +239,7 @@ def legacy_bot_chat_launch(row, params, api_mode, config):
     if not ('model' in params and composer_pick_holds(row, config)):
         params = {key: params[key] for key in ('cwd', 'source') if key in params}
         api_mode = None
-        from agent_runtime.chats import settled_effort  # fork seam: an old engine's chat keeps the effort picked for it
+        from agent_runtime.old_chats import settled_effort  # fork seam: an old engine's chat keeps the effort picked
         params.update(settled_effort(row.model_config))  # fork seam
     return {**params, 'follow_profile_config': True}, api_mode
 
@@ -458,7 +458,7 @@ def adopt_legacy_session(authority, actor, row):
                                        detail='a turn is running in another session writer') from exc
     except ActiveSessionRegistryError as exc:
         raise registry_unprovable() from exc
-    from agent_runtime.chats import follow_old_chat_parts  # fork seam: its turns go on in its newest part
+    from agent_runtime.old_chats import follow_old_chat_parts  # fork seam: its turns go on in its newest part
     follow_old_chat_parts(authority, sid)
     return restore_local_session(authority, sid)
 

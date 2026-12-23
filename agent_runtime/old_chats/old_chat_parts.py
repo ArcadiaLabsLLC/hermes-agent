@@ -12,9 +12,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.chats.sessions.chat_record import chat_holder, chat_in
-from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, recorded_client_scope
-from agent_runtime.chats.sessions.switch_backup import ChatNotAdopted
+from agent_runtime.chats import ConversationOwnerError, chat_holder, chat_in, recorded_client_scope
+from agent_runtime.old_chats.switch_backup import ChatNotAdopted
 
 __layer__ = "stores"
 __all__ = ["bind_old_chat_parts", "follow_old_chat_parts", "old_chat_first_part", "old_chat_parts"]

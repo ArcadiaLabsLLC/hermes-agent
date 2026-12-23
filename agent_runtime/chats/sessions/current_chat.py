@@ -64,12 +64,12 @@ def move_chat_rpc(params: dict[str, Any], *, session_id: str | None = None, **_c
     (``client_scope`` null) any account's; another agent's copy or one that is gone; ``chat_busy`` while a reply runs in
     the chat; ``persona_instance_busy`` while the copy replies in another chat, which stays its current one."""
 
-    from agent_runtime.chats.sessions.authority_chat_owner import _named_account
+    from agent_runtime.chats.sessions.authority_chat_owner import named_account
     from agent_runtime.chats.sessions.chat_record import ChatNotFound, open_chat, open_chat_writer
     from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError
     from agent_runtime.chats.sessions.persona_chat_move import ChatMoveRefused, move_chat
 
-    scope, store = _named_account(params), PersonaInstanceStore()
+    scope, store = named_account(params), PersonaInstanceStore()
     try:
         with open_chat(str(session_id or "")) as (chat, _store):
             # MUTATION: drop it and test_a_chat_moves_for_its_own_account_alone moves the other account's chat.

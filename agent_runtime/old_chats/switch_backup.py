@@ -93,7 +93,7 @@ def _make(root: Path, folder: Path) -> None:
 def _files_to_copy(root: Path) -> tuple[dict[str, Path], dict[str, Path]]:
     """``(records, stores)`` to copy, each by its place under *root*."""
 
-    from agent_runtime.chats.sessions import chat_session_db
+    from agent_runtime.chats import chat_session_db
     from agent_runtime.install_roots import roots
     from hermes_cli.profiles import get_profile_dir, list_profile_names
 

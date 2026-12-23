@@ -23,7 +23,7 @@ def bind_legacy_target(holder, conn, receipt, owner=None):
     imported = conn.execute('SELECT value FROM state_meta WHERE key=?', (BINDING_PREFIX + target,)).fetchone()
     if imported and not binding_names(imported[0], receipt['principal_id'], owner):
         raise AuthorityRefusal('permission_denied')
-    from agent_runtime.chats import bind_old_chat_parts  # fork seam: every part of an agent's old compressed chat
+    from agent_runtime.old_chats import bind_old_chat_parts  # fork seam: every part of an agent's old compressed chat
     if bind_old_chat_parts(holder, conn, receipt, owner):
         return
     from ..conversation._store.compression import _CHAIN_STEP_SQL

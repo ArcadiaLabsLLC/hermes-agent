@@ -226,7 +226,8 @@ def test_a_compressed_chat_keeps_what_was_left_and_the_persons_other_choices(gra
 @pytest.mark.parametrize("compressed", [False, True])
 def test_a_moved_chat_keeps_what_was_left(grants, older, compressed, monkeypatch):  # noqa: F811
     from agent_runtime.chat_tools import approval_policy_mode
-    from agent_runtime.chats import SessionControlStore, adopt_chat
+    from agent_runtime.chats import SessionControlStore
+    from agent_runtime.old_chats import adopt_chat
     from persistence.conversation.messages import NewMessage
     from persistence_assembly import open_persistence, profile_scope
     from tests.fixtures.storage_seed import seed_session

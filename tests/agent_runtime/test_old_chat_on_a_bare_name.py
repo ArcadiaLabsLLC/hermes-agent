@@ -40,8 +40,8 @@ def _unreadable_archive(seat):
 def test_no_old_chat_is_left_out_in_silence(two_stores):  # noqa: F811
     """Every kind of holder with no live and no readable retired record: moved, another profile's, or named as waiting."""
     from agent_runtime.agents import AgentStore
-    from agent_runtime.chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
-    from agent_runtime.chats.sessions.legacy_adoption import _settle_before_opening
+    from agent_runtime.old_chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
+    from agent_runtime.old_chats.legacy_adoption import _settle_before_opening
     from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.vocabulary import AgentPersona
     from hermes_cli.profiles import create_profile, get_profile_dir
@@ -81,7 +81,7 @@ def test_no_old_chat_is_left_out_in_silence(two_stores):  # noqa: F811
 def test_an_old_chat_on_a_bare_name_goes_on_with_an_idle_copy(start_owner, persona_turns, monkeypatch, copies):  # noqa: F811
     """Opened, written in, renamed and deleted on the owner; another account never sees it. With no copy, one is placed."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import adopt_legacy_chats
+    from agent_runtime.old_chats import adopt_legacy_chats
     from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
     from hermes_cli.gateway_client import connect_gateway

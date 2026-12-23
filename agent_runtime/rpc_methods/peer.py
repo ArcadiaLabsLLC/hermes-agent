@@ -576,7 +576,7 @@ def _peer_roster_list(rid: Any, params: dict, context: RpcContext | None = None)
             {"reason": PEER_UNSUPPORTED_PERSONA_REASON},
         )
 
-    from agent_runtime.chat_turn import resolve_mission_chat_persona_id
+    from agent_runtime.agents import resolve_mission_chat_persona_id
 
     result = {**peer_roster(target, resolve_persona=resolve_mission_chat_persona_id), "peer": peer_install_id}
     if correlation_id is not None:

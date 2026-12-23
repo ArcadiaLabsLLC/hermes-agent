@@ -1,12 +1,4 @@
-"""The runtime's three remaining reaches UP into the CLI take the door (lane W3-B).
-
-``discussions/native_context.py`` (a turn), ``persona_open_chat.py`` (open-chat) run
-their CLI handler through ``agent_runtime.chat_turn.engine.mission_chat_door``; ``peer_directory``
-resolves a target through ``agent_runtime.chat_turn.engine.mission_chat_persona``, the resolver
-moved down out of ``chat_target``. Each door caller is driven UNBOUND (the typed
-refusal, not an import) and BOUND (the positive control: the same call, the
-handler set, and the payload arrives).
-"""
+"""Three runtime modules that once reached up into the CLI import nothing of it."""
 
 from __future__ import annotations
 
@@ -20,8 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CALLERS = (
     "agent_runtime/discussions/native_context.py",
     "agent_runtime/devices/peer_directory.py",
-    "agent_runtime/chats/sessions/persona_open_chat.py",
-    "agent_runtime/chat_turn/engine/mission_chat_persona.py",
+    "agent_runtime/agents/identity/mission_chat_persona.py",
 )
 
 

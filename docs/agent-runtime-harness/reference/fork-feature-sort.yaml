@@ -985,7 +985,7 @@ sorts:
     why: 'A chat''s session controls; approval notifiers live in one ApprovalNotifiers owner keyed by chat root.'
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/history/checkpoint_reviewed_restore.py
+      - agent_runtime/workspace_checkpoints/checkpoint_reviewed_restore.py
     kind: good
     why: 'The reviewed checkpoint restore; it reaches upstream''s checkpoint store only through upstream_doors.checkpoints (FH-UP-THE-CHECKPOINT-STORE-PUBLISHES-ITS-GIT-RUNNER-PATHS-AND-LEDGER).'
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
@@ -1052,7 +1052,8 @@ sorts:
       - agent_runtime/chat_verbs/operator_session_controls.py
       - agent_runtime/chat_verbs/operator_session_inspection.py
       - agent_runtime/chats/sessions/session_control_store.py
-      - agent_runtime/chats/history/checkpoint_config.py
+      - agent_runtime/workspace_checkpoints/__init__.py
+      - agent_runtime/workspace_checkpoints/checkpoint_config.py
       - agent_runtime/chats/history/history_cancellation.py
       - agent_runtime/chats/history/history_controls.py
       - agent_runtime/chats/history/history_recovery.py
@@ -1061,7 +1062,7 @@ sorts:
       - agent_runtime/chat_undo/operator_redo.py
       - agent_runtime/chat_undo/turn_changes.py
       - agent_runtime/chat_undo/operator_undo.py
-      - agent_runtime/chats/history/turn_checkpoints.py
+      - agent_runtime/workspace_checkpoints/turn_checkpoints.py
       - agent_runtime/chat_verbs/__init__.py
       - agent_runtime/chats/sessions/queue_skill.py
       - agent_runtime/chats/sessions/conversations/__init__.py
@@ -1088,8 +1089,9 @@ sorts:
       - agent_runtime/chats/sessions/compaction_marks.py
       - agent_runtime/chats/sessions/agent_chat_list.py
       - agent_runtime/chats/sessions/agent_recall.py
-      - agent_runtime/chats/sessions/legacy_adoption.py
-      - agent_runtime/chats/sessions/old_chat_parts.py
+      - agent_runtime/old_chats/__init__.py
+      - agent_runtime/old_chats/legacy_adoption.py
+      - agent_runtime/old_chats/old_chat_parts.py
       - agent_runtime/chats/sessions/chat_activity.py
       - agent_runtime/chats/sessions/chat_list_moves.py
       - agent_runtime/chats/sessions/chat_owners.py
@@ -1166,7 +1168,7 @@ sorts:
       - agent_runtime/chat_turn/engine/chat_turn_redo.py
       - agent_runtime/chat_turn/engine/clarify_waiting.py
       - agent_runtime/chat_turn/engine/mission_chat_clarify.py
-      - agent_runtime/chat_turn/engine/mission_chat_persona.py
+      - agent_runtime/agents/identity/mission_chat_persona.py
       - agent_runtime/chat_turn/engine/mission_chat_prompts.py
       - agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py
       - agent_runtime/chat_turn/engine/mission_chat_turns/__init__.py

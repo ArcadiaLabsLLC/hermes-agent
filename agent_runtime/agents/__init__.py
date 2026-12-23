@@ -341,6 +341,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "show_instance_slots": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
     "CoordinatorPermissionScope": "agent_runtime.agents.coordinator_permissions",
     "OFFICE_ACTOR_REMOVE_ACTION": "agent_runtime.agents.coordinator_permissions",
+    "resolve_mission_chat_persona_id": "agent_runtime.agents.identity.mission_chat_persona",
     "review_coordinator_budget": "agent_runtime.agents.coordinator_permissions",
 }
 

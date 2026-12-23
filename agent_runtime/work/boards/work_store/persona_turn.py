@@ -167,7 +167,8 @@ class PersonaTurnExecutor:
         owner, stamped as its own and selected as its default."""
 
         from agent_runtime.agents import resolve_default_chat_session_id_for_instance
-        from agent_runtime.chats import ChatNotAdopted, PersonaChatBusyError, adopt_chat, bind_chat
+        from agent_runtime.chats import PersonaChatBusyError, bind_chat
+        from agent_runtime.old_chats import ChatNotAdopted, adopt_chat
 
         if (refusal := self.can_start(persona_instance_id)) is not None:
             raise WorkRefused(refusal, persona_instance_id)

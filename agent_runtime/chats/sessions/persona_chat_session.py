@@ -115,7 +115,7 @@ def persist_chat_model_override(
     override: dict[str, object] | None,
 ) -> dict[str, object]:
     if session_db is None or not session_id:
-        return _apply_chat_model_override({}, override)
+        return apply_chat_model_override({}, override)
     from agent_runtime.store import chat_root_config_lock
     from persistence.conversation.sessions import ReplaceSessionConfig
 
@@ -125,14 +125,14 @@ def persist_chat_model_override(
     with chat_root_config_lock(session_id):
         # MUTATION: skip this and test_a_chat_that_does_not_read_stays_nobodys's pick writes the row anew.
         recorded_client_scope(_session_row(session_db, session_id))  # one that does not read is not written anew
-        current = _apply_chat_model_override(chat_session_model_config(session_db, session_id), override)
+        current = apply_chat_model_override(chat_session_model_config(session_db, session_id), override)
         session_db.sessions.replace_session_config(
             session_id, ReplaceSessionConfig(model_config=current, model=(override or {}).get("model") or None)
         )
     return current
 
 
-def _apply_chat_model_override(current: dict[str, object], override: dict[str, object] | None) -> dict[str, object]:
+def apply_chat_model_override(current: dict[str, object], override: dict[str, object] | None) -> dict[str, object]:
     if override is not None:
         if override.get("clear") is True:
             current.pop(_CHAT_MODEL_OVERRIDE_CONFIG_KEY, None)

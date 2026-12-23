@@ -366,7 +366,7 @@ def test_a_device_opens_an_old_chat_first(persona_turns, older):  # noqa: F811
 
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(lineage_adoption, "adopt_session_lineage", broken)
-        patched.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
+        patched.setattr("agent_runtime.old_chats.legacy_adoption._WAIT_S", 0.0)
         with persona_chat_root_lease(own):
             assert chat in listed(phone) and retired not in listed(phone)
             assert phone.ask("prompt.submit", session_id=own, text="x", submission_id="s") == "session_busy"
