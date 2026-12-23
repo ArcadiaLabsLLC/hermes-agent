@@ -9,7 +9,8 @@ The hermes deployment book: how an orchestrating session runs subagents on THIS 
 `docs/agent_context/BRIEFING_SUBAGENTS.md` (the brief format); [[Running the tests]] (every test a lane or a
 landing runs); [[Merging upstream]] (release and daily-branch lanes). Eternia's
 `EterniaLauncher/docs/agent_context/ORCHESTRATION.md` is the general method; this page is what
-differs here, each rule with the incident that bought it.
+differs here, each rule with the incident that bought it. Read its "What keeps a wave fast" first: checks and
+looks folded into one pass, one shared build, the same lane for the next piece, no waiting loops.
 
 > [!important] A brief is a work order — ≤ 40 lines, one page to read, steps, capped report
 > Setup commands; the one page (a handoff here, or the plan section); the steps in order; the report
@@ -31,7 +32,8 @@ one owner who can tell load from a real red across a whole task.
 
 Every lane, every peer session (`ListAgents`), the live serve and the gate share one workstation.
 
-- **Light lanes** (read, edit, run only the tests of the files they touched): ~6 at once is safe.
+- **Light lanes** (read, edit, run only the tests of the files they touched): as many as have separate work
+  while the load is under a third of the cores and 25 GB are free (owner 2026-12-21, replaces ~6 at once).
 - **Heavy lanes** (a release merge, the daily branch, anything running `run_tests_bundled.sh`): one at a
   time, and never beside a landing gate.
 - **Quiet-box lanes**: a lane that JUDGES a timeout or a flake runs only when nothing heavy is running —
@@ -70,6 +72,10 @@ Every lane, every peer session (`ListAgents`), the live serve and the gate share
   (`worktree add … -b pb/f origin/pb/r`), not from main.
 
 ## 5. Landing a batch (one landing lane at a time)
+
+**Nothing reaches `main` by a bare `git push`.** Every push goes through the landing script or the gate below, a
+one-file fix too: on 2026-12-23 one push by hand skipped the import check and stopped every lane's landing for
+about ten minutes.
 
 1. Start when the first few lanes report; do not wait for the last one. Keep ONE landing agent and one
    `land/<batch>` worktree for the whole batch, and hand it each next group of branches with `SendMessage`.
@@ -129,7 +135,7 @@ branch with `--force-with-lease=integration/upstream-daily:<old tip>`.
 Owner 2026-11-12: "the same agent can open the qa to check too". A lane whose change shows in Eternia
 reads it there before it reports; "tests pass" is not the report. The rule of record is
 `EterniaLauncher/docs/agent_context/WORK_TRACKING.md`, "The lane that builds or fixes a thing reads it
-live itself…"; what differs here:
+live itself…", on the one shared Eternia build that holds the change (owner 2026-12-22); what differs here:
 
 - **The serve runs from the lane's own worktree, never the primary.** The lane takes an Eternia
   worktree to drive, publishes its hermes worktree's launchers once, and launches the QA copy with
