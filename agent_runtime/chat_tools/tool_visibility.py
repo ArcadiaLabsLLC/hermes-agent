@@ -12,7 +12,6 @@ from agent_runtime.mcp import admission_enabled, admission_requirement_failures,
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.mcp import current_entry_point_lane, mcp_lane_requirement_failures
 from agent_runtime.mcp import MCP_DENIAL_CODES, machine_root_issue_codes
-from agent_runtime.chat_turn import MissionChatWorkdir
 from agent_runtime.vocabulary import AgentPersona, persona_role
 from agent_runtime.vocabulary import permission_mode_is_unbounded
 from agent_runtime.chat_tools.personas import PERSONA_BLOCKED_TOOLS, REGISTRY_HYGIENE_BLOCKED_TOOLS, ToolsetDeclaration, blocked_tool_names
@@ -101,11 +100,6 @@ class ToolVisibilityOptions:
     #: not model a chat lane — a worker-lane resolve must not claim a chat-lane
     #: drop it never applied.
     chat_lane_capability_drops: tuple[ChatLaneDrop, ...] | None = None
-    #: Resolved mission-chat repo grounding for this persona
-    #: (``mission_chat_workdir.MissionChatWorkdir``). Contributes rows only when a
-    #: CONFIGURED workdir could not be used — the fallback is safe, but silent
-    #: fallback is exactly the defect this lane exists to retire (G6).
-    mission_chat_workdir: MissionChatWorkdir | None = None
     expires_at: str | None = None
     turns_remaining: int | None = None
 

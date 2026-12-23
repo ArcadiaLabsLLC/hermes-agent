@@ -26,7 +26,6 @@ from agent_runtime.mcp import render_mcp_admission_line, render_stale_manual_cla
 from agent_runtime.mcp import admission_enabled, admitted_operating_skill_ids, resolve_mcp_admission, scope_toolsets_to_admission
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.mcp import mission_chat_mcp_lane_line
-from agent_runtime.chat_turn import mission_chat_workdir_for_persona
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.chat_tools.persona_profiles import effective_toolsets
 from agent_runtime.agents import PERSONA_ROOT_NODE_MODE, PERSONA_SKILL_SURFACE
@@ -346,8 +345,7 @@ def apply_chat_lane_tool_scope(
     Display-parity only — no policy change, no parallel resolver.
 
     G5: it also threads the TYPED account of what that scoping removed
-    (:func:`chat_lane_capability_drops`) and of this persona's repo grounding
-    (``mission_chat_workdir_for_persona``), so one preview reports what SURVIVED
+    (:func:`chat_lane_capability_drops`), so one preview reports what SURVIVED
     *and* what was taken away and why. A list of survivors was never an account
     of the removals — which is how "I have no terminal" read as an unexplained
     absence instead of a by-design, restorable cost cut.
@@ -365,10 +363,6 @@ def apply_chat_lane_tool_scope(
     options.chat_lane_capability_drops = chat_lane_capability_drops(
         persona, session_id=session_id
     )
-    # Preview scope: the CONFIG rung of the workdir ladder only. A live turn also
-    # offers the workspace pointer (``--agents-file``), which is a per-turn fact
-    # this persona-level preview has no honest access to.
-    options.mission_chat_workdir = mission_chat_workdir_for_persona(persona)
     return options
 
 

@@ -99,7 +99,6 @@ order:
   - skills
   - skill-review
   - app-functions
-  - chat-tools
   - long-tool-calls
   - local-llm
   - local-inference
@@ -113,6 +112,7 @@ order:
   - chat-turn
   - turn-requests
   - chat-binding
+  - chat-tools
   - chat-settings
   - chat-history
   - old-chats

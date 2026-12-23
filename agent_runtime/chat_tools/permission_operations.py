@@ -23,7 +23,6 @@ from agent_runtime.chat_tools.tool_permissions import (
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 from agent_runtime.chat_tools.toolset_census import undeclared_registered_toolsets
 from agent_runtime.mcp import HARNESS_LANE
-from agent_runtime.chat_turn import mission_chat_workdir_for_persona
 
 __layer__ = "lanes"  # it reads the terminal envelope's explanation (lanes)
 
@@ -53,7 +52,7 @@ def persona_tool_diff(
 ) -> dict[str, Any]:
     """What ``persona``'s chat may use under ``permission_mode`` (the runtime default when blank).
 
-    ``tool_visibility`` (with the chat lane's drops and the workdir grounding accounted for), the plugin
+    ``tool_visibility`` (with the chat lane's drops accounted for), the plugin
     toolsets no declaration names, the ``tool_surface`` split (eager, deferred, unavailable), and on request
     the MCP admission and the terminal envelope this persona's mission-chat lane would get.
     """
@@ -76,7 +75,6 @@ def persona_tool_diff(
             chat_lane_capability_drops=lane_bundles.chat_lane_capability_drops(
                 persona, session_id=session_id, permission_mode=mode
             ),
-            mission_chat_workdir=mission_chat_workdir_for_persona(persona),
         ),
         profile_readiness=profile_readiness,
     )
