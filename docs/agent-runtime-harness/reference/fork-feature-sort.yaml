@@ -1780,8 +1780,11 @@ sorts:
       - agent_runtime/lens/snapshot_fold.py
       - agent_runtime/lens/sources/__init__.py
       - agent_runtime/lens/sources/command.py
+      - agent_runtime/lens/sources/http_html.py
       - agent_runtime/lens/sources/http_json.py
+      - agent_runtime/lens/sources/product_data.py
       - agent_runtime/lens/sources/prometheus.py
+      - agent_runtime/lens/sources/robots.py
       - agent_runtime/lens/sources/sql_readonly.py
       - agent_runtime/lens/sources/transport.py
       - agent_runtime/lens/store_actions.py

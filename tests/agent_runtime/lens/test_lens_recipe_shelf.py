@@ -420,6 +420,7 @@ def test_an_added_act_recipe_keeps_its_level_and_loses_its_actions():
 
 _KIND_SOURCES = {
     "http_json": {"url": URL, "selector": "$.cpu"},
+    "http_html": {"url": URL, "field": "in_stock"},
     "prometheus": {"base_url": "https://prom.example.invalid", "query": "up"},
     "push": {},
     "sql_readonly": {"database": str(Path("app.sqlite3").resolve()), "query": "SELECT 1"},
@@ -439,7 +440,7 @@ def test_only_portable_sources_are_shared_at_either_door(kind):
     from agent_runtime.lens.feed import AVAILABLE_FEED_KINDS
 
     assert {k.value for k in AVAILABLE_FEED_KINDS} == set(_KIND_SOURCES)  # the table is every kind there is
-    portable = kind in {"http_json", "prometheus", "push"}
+    portable = kind in {"http_json", "http_html", "prometheus", "push"}
     assert (kind in PORTABLE_FEED_KINDS) is portable
     # The share door.
     _sealed(_kind_manifest(kind))

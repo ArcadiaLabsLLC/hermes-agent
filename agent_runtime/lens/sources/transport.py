@@ -13,7 +13,7 @@ Manual ``docs/agent-runtime-harness/lens.md#feeds-and-sources`` (stage L1), port
   and the whole read at :data:`TOTAL_SECONDS` (:class:`_Deadline`): one thread reads every monitor's
   feeds, so a server that answers a byte at a time must not hold it;
 * only :data:`ENCODINGS` are asked for and unpacked, so a small body cannot unfold without bound;
-* a caller that holds :class:`Validators` (the poller, per ``http_json`` feed, in memory)
+* a caller that holds :class:`Validators` (the poller, per ``http_json`` / ``http_html`` feed, in memory)
   sends ``If-None-Match`` / ``If-Modified-Since``; a ``304`` then answers
   ``not_modified`` and the caller replays the value it last read (manual
   ``docs/agent-runtime-harness/lens.md#pacing``). A validator never reaches the store;
@@ -42,6 +42,7 @@ from agent.retry_utils import parse_retry_after_seconds
 from agent_runtime.vocabulary import __version__
 from utils.url_safety import SSRFConnectionBlocked, create_ssrf_safe_client, is_safe_url
 from ..feed import address_parts
+from .robots import Robots
 
 __layer__ = "lanes"
 
@@ -99,6 +100,14 @@ class ReadReason(str, Enum):
     NOT_MODIFIED = "not_modified"
     #: The host's shared read budget deferred a due read past the continuity limit (W3).
     HOST_BUDGET_DEFERRED = "host_budget_deferred"
+    #: The page states no product as machine data (``http_html``).
+    NO_PRODUCT_DATA = "no_product_data"
+    #: The page's offers disagree and the feed names no ``item`` that settles it.
+    AMBIGUOUS_PRODUCT = "ambiguous_product"
+    #: The page states its price in another currency than the feed's, or in none.
+    CURRENCY_MISMATCH = "currency_mismatch"
+    #: The site's robots rules keep this reader off the page.
+    ROBOTS_REFUSED = "robots_refused"
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,9 +118,11 @@ class ReadResult:
     #: The answer's value-free skeleton (``lens.shapes``) when the source answered a document;
     #: kept off :meth:`to_json` — it is the poller's, for ``store_shapes``, never the preview's.
     shape: tuple[tuple[str, str], ...] | None = None
-    #: A ``429`` / ``503``'s ``Retry-After`` as a delay in ms (0…:data:`MAXIMUM_RETRY_AFTER_MS`),
-    #: the poller's to pause the host by; off :meth:`to_json` like ``shape``.
+    #: A ``429`` / ``503``'s ``Retry-After``, or a site's crawl delay, as a delay in ms
+    #: (0…:data:`MAXIMUM_RETRY_AFTER_MS`), the poller's to pause the host by; off :meth:`to_json` like ``shape``.
     retry_after_ms: int | None = None
+    #: The requests this read made, the poller's to charge the host's budget; off :meth:`to_json` too.
+    host_reads: int = 1
 
     @property
     def status(self) -> str:
@@ -135,6 +146,8 @@ class Validators:
     etag: str | None = None
     last_modified: str | None = None
     answer: ReadResult | None = None
+    #: The site's robots rules (``http_html``), kept with the rest of what this feed remembers.
+    robots: Robots | None = None
 
     def request_headers(self) -> dict[str, str]:
         sent = {"If-None-Match": self.etag, "If-Modified-Since": self.last_modified}
@@ -153,6 +166,27 @@ def _validator(value: str | None) -> str | None:
 
 def unavailable(reason: ReadReason, http_status: int | None = None) -> ReadResult:
     return ReadResult(value=None, reason=reason, http_status=http_status)
+
+
+def replayed(failed: ReadResult, validators: Validators | None) -> ReadResult:
+    """A ``304``: the document is the one the validators name, so its read answers again —
+    a value under ``not_modified``, a failed selection under its own reason (its skeleton kept)."""
+
+    answer = None if validators is None else validators.answer
+    if failed.reason is not ReadReason.NOT_MODIFIED or answer is None:
+        return failed
+    reason = ReadReason.NOT_MODIFIED if answer.value is not None else answer.reason
+    return replace(answer, reason=reason, http_status=failed.http_status)
+
+
+@dataclass(frozen=True, slots=True)
+class Fetched:
+    """A 2xx answer. ``cut`` is True when the body went on past :data:`MAXIMUM_BODY_BYTES`."""
+
+    body: bytes
+    cut: bool
+    http_status: int
+    headers: Any
 
 
 class _Deadline:
@@ -206,6 +240,22 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
     With ``validators``: they are sent, a ``304`` answers ``not_modified``, and a 2xx JSON
     body replaces them with the response's own."""
 
+    answer, failed = fetch(url, headers=headers, params=params, allow_private=allow_private, client=client,
+                           validators=validators)
+    if answer is None:
+        return None, failed
+    try:
+        document = json.loads(answer.body.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None, unavailable(ReadReason.NOT_JSON, answer.http_status)
+    if validators is not None:
+        validators.remember(answer.headers)
+    return document, None
+
+
+def _sendable(url: str, *, allow_private: bool) -> tuple[Any, ReadReason | None]:
+    """The address as it will be sent to, or why nothing may be sent there."""
+
     import httpx
 
     # A credential and DNS classification are bound to the manifest origin.
@@ -214,12 +264,57 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
         target = httpx.URL(url)
         scheme, host, port = address_parts(url)
     except (ValueError, httpx.InvalidURL):
-        return None, unavailable(ReadReason.NETWORK)
+        return None, ReadReason.NETWORK
     if (target.scheme != scheme or host not in (target.host, target.raw_host.decode("ascii"))
             or target.userinfo or (target.port is not None and target.port != port)):
-        return None, unavailable(ReadReason.NETWORK)
+        return None, ReadReason.NETWORK
     if not allow_private and not is_safe_url(url):
-        return None, unavailable(ReadReason.PRIVATE_ADDRESS_REFUSED)
+        return None, ReadReason.PRIVATE_ADDRESS_REFUSED
+    return target, None
+
+
+def _unread(response: Any, *, conditional: bool) -> ReadResult | None:
+    """The failed read an answer's status or compression makes, or None when its body may be read."""
+
+    status = response.status_code
+    if conditional and status == 304:
+        return unavailable(ReadReason.NOT_MODIFIED, 304)
+    if 300 <= status < 400:
+        return unavailable(ReadReason.REDIRECT_REFUSED, status)
+    if not 200 <= status < 300:
+        failed = unavailable(ReadReason.HTTP_STATUS, status)
+        seconds = parse_retry_after_seconds(response.headers)
+        if status in RETRY_AFTER_STATUSES and seconds is not None:
+            failed = replace(failed, retry_after_ms=min(int(seconds * 1000), MAXIMUM_RETRY_AFTER_MS))
+        return failed
+    if response.headers.get("content-encoding", "identity").strip().lower() not in ("", "identity", *ENCODINGS):
+        return unavailable(ReadReason.SOURCE_FAILED, status)
+    return None
+
+
+def _body(response: Any) -> Fetched:
+    body = bytearray()
+    for chunk in response.iter_bytes():
+        body += chunk
+        if len(body) > MAXIMUM_BODY_BYTES:
+            break
+    return Fetched(body=bytes(body[:MAXIMUM_BODY_BYTES]), cut=len(body) > MAXIMUM_BODY_BYTES,
+                   http_status=response.status_code, headers=response.headers)
+
+
+def fetch(url: str, *, headers: dict[str, str], params: dict[str, str] | None = None, allow_private: bool,
+          client: Any = None, validators: Validators | None = None,
+          keep_start: bool = False) -> tuple[Fetched | None, ReadResult | None]:
+    """``(answer, None)`` on a 2xx, else ``(None, the failed read)``: the one request every source makes.
+
+    ``validators`` are sent; the caller remembers the answer's own once it has read the body. A body
+    over the limit is ``too_large``, or with ``keep_start`` its first :data:`MAXIMUM_BODY_BYTES`."""
+
+    import httpx
+
+    target, refused = _sendable(url, allow_private=allow_private)
+    if refused is not None:
+        return None, unavailable(refused)
     owned = client is None
     if owned:
         client = (httpx.Client if allow_private else create_ssrf_safe_client)(
@@ -230,24 +325,8 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
     try:
         with deadline, client.stream("GET", target, headers=sent, params=params, follow_redirects=False,
                                      extensions={"trace": deadline.trace}) as response:
-            if conditional and response.status_code == 304:
-                return None, unavailable(ReadReason.NOT_MODIFIED, 304)
-            if 300 <= response.status_code < 400:
-                return None, unavailable(ReadReason.REDIRECT_REFUSED, response.status_code)
-            if not 200 <= response.status_code < 300:
-                failed = unavailable(ReadReason.HTTP_STATUS, response.status_code)
-                seconds = parse_retry_after_seconds(response.headers)
-                if response.status_code in RETRY_AFTER_STATUSES and seconds is not None:
-                    failed = replace(failed, retry_after_ms=min(int(seconds * 1000), MAXIMUM_RETRY_AFTER_MS))
-                return None, failed
-            if response.headers.get("content-encoding", "identity").strip().lower() not in ("", "identity", *ENCODINGS):
-                return None, unavailable(ReadReason.SOURCE_FAILED, response.status_code)
-            body = bytearray()
-            for chunk in response.iter_bytes():
-                body += chunk
-                if len(body) > MAXIMUM_BODY_BYTES:
-                    return None, unavailable(ReadReason.TOO_LARGE, response.status_code)
-            status, answered = response.status_code, response.headers
+            failed = _unread(response, conditional=bool(conditional))
+            answer = _body(response) if failed is None else None
     except SSRFConnectionBlocked:
         return None, unavailable(ReadReason.PRIVATE_ADDRESS_REFUSED)
     except httpx.TimeoutException:
@@ -259,10 +338,6 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
             client.close()
     if deadline.expired:  # a body with no stated length ends quietly when the connection does
         return None, unavailable(ReadReason.TIMEOUT)
-    try:
-        document = json.loads(bytes(body).decode("utf-8"))
-    except (UnicodeDecodeError, ValueError):
-        return None, unavailable(ReadReason.NOT_JSON, status)
-    if validators is not None:
-        validators.remember(answered)
-    return document, None
+    if answer is not None and answer.cut and not keep_start:
+        return None, unavailable(ReadReason.TOO_LARGE, answer.http_status)
+    return answer, failed

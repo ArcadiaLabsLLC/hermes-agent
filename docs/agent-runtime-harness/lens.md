@@ -27,14 +27,25 @@ A monitor is one closed JSON manifest (`manifest.py::read_manifest`): 1 to 4 fee
 | Kind | Source block | Limits that must hold |
 | --- | --- | --- |
 | `http_json` | `url` and a `$.a.b[0]` selector | see the transport below |
+| `http_html` | `url`, `field` (`price` or `in_stock`), optional `item` | see [shop pages](#shop-pages) |
 | `prometheus` | `base_url` or `via: kube_proxy`, and `query` | must answer exactly one series |
 | `sql_readonly` | absolute SQLite path, one statement | begins `SELECT` or `WITH`, opened `mode=ro` with `query_only`, one row of one column, 10 s |
 | `command_allowlisted` | `argv`, `allow`, `extract` | `argv` equals an `allow` entry, no shell, 10 s, 64 KiB, and only from a **sealed** manifest: a preview answers `not_sealed` and runs nothing |
 | `push` | empty | never polled; only a route writes it |
 
-- The HTTP transport (`sources/transport.py::fetch_json`) refuses private addresses unless the feed sets `allow_private_network`, follows no redirect and reads at most 1 MiB. Each network step may take 10 s and the whole read 20 s: one thread reads every monitor's feeds, so a slow server must not hold it. Only `gzip` and `deflate` are asked for and unpacked. Nothing a server sends reaches the store except a typed number and a typed reason; every failure is a `ReadReason`.
+- The HTTP transport (`sources/transport.py::fetch`) refuses private addresses unless the feed sets `allow_private_network`, follows no redirect and reads at most 1 MiB. Each network step may take 10 s and the whole read 20 s: one thread reads every monitor's feeds, so a slow server must not hold it. Only `gzip` and `deflate` are asked for and unpacked. Nothing a server sends reaches the store except a typed number and a typed reason; every failure is a `ReadReason`.
 - A monitor that belongs to an account may not use SQL, commands, private addresses or `kube_proxy` (`sources/__init__.py::read_feed_source`): those reach the operator's own machine.
-- There is no web-page reader and no browser in Lens. A source without an API is read through a reviewed command.
+- There is no browser in Lens and no script of a page runs. A source that is neither an API nor a [shop page](#shop-pages) is read through a reviewed command.
+
+### Shop pages
+
+`http_html` takes one number a shop states about a product as machine data: JSON-LD first, then microdata, then the price meta tags (`sources/product_data.py`). A `price` feed must carry `value_type` money with its currency; an `in_stock` feed carries none and reads 1 or 0.
+
+- **Nothing is chosen for the person.** Offers that disagree are the gap `ambiguous_product`, which `item` (a sku, mpn or gtin) settles; never the lowest one. Another currency or none is `currency_mismatch`, a price that reads two ways (`1.299`) is `not_a_number`, a price of 0 is `implausible`.
+- **No word of a page is stored, its key names included**, so an `http_html` read has no skeleton and its source counts as broken only after three shape faults in a row.
+- A page is read up to 1 MiB and only what is complete in that part is used; no product data in it is `too_large`.
+- `robots.txt` is read first (`sources/robots.py`), as `EterniaLens`, under the same address rules and never with the feed's sign-in. A 4xx other than 429 allows all; a server error, a 429, a redirect or no answer means the page is not read now. The rules are kept in memory for a day, the extra request is charged to the host's budget, and a crawl delay pauses the host.
+- The site's refusal is the reason (`robots_refused`, or `http_status` with its 403 or 429). It is never worked round: no other name, no captcha.
 
 ### Typed readings
 
@@ -58,7 +69,7 @@ A money feed may store its total: `(price + shipping) x (1 + tax)`, converted by
 
 - A failing feed backs off to at most 8 times its interval. While a deadline is ahead, the monitor's feeds are read at most a quarter of the remaining time apart, never under 5 s (`poller.py::_FeedClock.period`).
 - **One budget per host, shared by all monitors** (`host_budget.py`): 30 reads a minute for a public host, 120 for a private one, both root-config knobs (`settings.py`). A refused read is deferred, never dropped; a long defer records one `host_budget_deferred` gap. `Retry-After` on a 429 or 503 pauses the whole host, at most an hour.
-- `http_json` reads are conditional: a 304 repeats the last answer with reason `not_modified`, which is a reading and not a gap. Validators live in memory only. A feed given another source starts with fresh validators, recent values and backoff (`LensPoller._clock`), else a 304 would record the old source's value as the new one's.
+- `http_json` and `http_html` reads are conditional: a 304 repeats the last answer with reason `not_modified`, which is a reading and not a gap. Validators live in memory only. A feed given another source starts with fresh validators, recent values and backoff (`LensPoller._clock`), else a 304 would record the old source's value as the new one's.
 - After a stop, each polled feed not read in time gets one `watcher_offline` gap (`LensPoller.catch_up`).
 
 ## Broken sources
@@ -117,7 +128,7 @@ A monitor's plain-language rules are `guidance` in the manifest (Eternia calls t
 3. Lens holds no before image, so it cannot be undone: proposal. Only file writes with a readable target up to 1 MiB have one (`undo.py::capture`). The turn's own checkpoints do not cover a Lens turn, so Lens keeps its own.
 4. The rules check: approve runs, deny is refused, unsure is a proposal.
 
-Each decision is a row of `lens_actions` (`store_actions.py`). The operator answers a proposal with `runtime.lens.proposal.answer`; unanswered it expires after 24 h. An approval runs one follow-up turn in the Episode's chat with that exact call admitted once. `runtime.lens.undo` restores the before image once. `runtime.lens.get` reports `act_tools`: listed actions the agent's chat cannot reach (`act_tools.py`).
+Each decision is a row of `lens_actions` (`store_actions.py`). The operator answers a proposal with `runtime.lens.proposal.answer`; unanswered it expires after 24 h. An approval runs one follow-up turn in the Episode's chat with that exact call admitted once. `runtime.lens.undo` restores the before image once, and refuses with `action_file_changed` unless the file still holds what the action wrote (`undo.py::_as_the_action_left_it`), so an edit made since is never lost. `runtime.lens.get` reports `act_tools`: listed actions the agent's chat cannot reach (`act_tools.py`).
 
 ## Agent tools
 
@@ -133,7 +144,7 @@ A workspace shares what a monitor **is**, never makes another computer run it (o
 
 - **`recipe_shelf.py` must not import the Lens store**, so nothing realm sync carries can create, seal or enable a monitor. A recipe becomes a monitor only through `runtime.lens.recipe.add`, and then as a draft.
 - Add renames each `credential_ref` to `shared:<monitor_id>:<ref>` and drops `automation.actions` (`localize`): a recipe never reads through a sign-in made for something else, and what may be changed here without asking is decided here.
-- Only `http_json`, `prometheus` and `push` feeds may be shared (`PORTABLE_FEED_KINDS`).
+- Only `http_json`, `http_html`, `prometheus` and `push` feeds may be shared (`PORTABLE_FEED_KINDS`).
 - Stopping writes a withdrawn document. Deleting the file would not reach other computers, because an absent document is never read as a delete.
 - A pull changes the shelf only; a recipe for a workspace outside the realm is refused (`realm_admit`). A monitor already added reads `update_available` until its person adds the update. `monitors.recipe_hash` marks the sealed revision's recipe version and `draft_recipe_hash` the waiting draft's; both are needed, because dropping the draft and sealing it lead to different answers.
 - `changed_here` is a field beside `state`, not a fifth state, so a client that knows four states still shows the row.

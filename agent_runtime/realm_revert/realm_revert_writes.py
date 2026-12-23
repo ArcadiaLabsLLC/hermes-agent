@@ -130,10 +130,11 @@ def _apply_persona_def(item: StoreDriftItem, entity, action, **_stores: Any) -> 
 
 def _apply_skill(
     item: StoreDriftItem, entity, action, *, realm_id: str | None, **_stores: Any
-) -> None:
+) -> str | None:
     # ONE write for every action: the skill's folder in the realm's skills folder becomes what the upstream
     # commit holds (``realm_revert_decision.SkillAtCommit``) — RESTORE and ADOPT alike. ARCHIVE_LOCAL is a skill
-    # folder that commit never held (``entity`` None): its untracked files are removed, as git's clean would.
+    # folder that commit never held (``entity`` None): it moves to the shared skills folder's archive, as a deleted
+    # skill does.
     from agent_runtime.realm_git import restore_folder_from_commit
     from agent_runtime.realm_git import realm_skills_dir
 
@@ -144,14 +145,14 @@ def _apply_skill(
         restore_folder_from_commit(entity.repo, entity.sha, entity.rel)
         # An older version is the person's change; the last one is none.
         note_person_saved(str(realm_id), item.item_key, skill_folder_content(entity.repo.joinpath(*entity.rel.split("/"))))
-        return
-    import shutil
-
+        return None
+    from agent_runtime.skills import keep_skill
     from agent_runtime.store import RealmStore
 
     folder = realm_skills_dir(RealmStore().get(str(realm_id))).joinpath(*item.item_key.split("/"))
-    if folder.is_dir():
-        shutil.rmtree(folder)
+    # MUTATION: remove the folder instead and
+    # test_a_skill_that_was_never_published_is_kept_when_it_is_reverted reddens.
+    return keep_skill(folder, item.item_key) if folder.is_dir() else None
 
 
 # Each family's ``content_hash`` arm: the baseline is realigned from the STORE's post-write content, not from the
