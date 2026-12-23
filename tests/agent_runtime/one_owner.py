@@ -81,14 +81,14 @@ class _SharedOwner:
 
 
 @pytest.fixture(scope="module")
-def shared_owner(tmp_path_factory):
-    owner = _SharedOwner(tmp_path_factory.mktemp("owner"))
+def shared_owner():
+    owner = _SharedOwner(policy.in_memory())
     yield owner
     owner.close()
 
 
 @pytest.fixture
-def persona_turns(shared_owner, tmp_path, monkeypatch, request):
+def persona_turns(shared_owner, monkeypatch, request):
     """``(authority, model, persona)``: persona ``neko`` owns a profile of this test's own; an indirect parameter is more
     of the profile's config."""
     import gateway.run_api as run_api
@@ -99,7 +99,7 @@ def persona_turns(shared_owner, tmp_path, monkeypatch, request):
     elsewhere = policy._Authority is not _OWNER  # ``start_owner``: the owner is a process of its own
     if alone or elsewhere:
         shared_owner.close()
-    policy._environment(monkeypatch, shared_owner.install_root(), tmp_path / "store")
+    policy._environment(monkeypatch, shared_owner.install_root(), shared_owner.base / f"store{_made}")
     model = policy._Model()
     home, persona = policy._neko(model, more, "neko" if alone or elsewhere else f"neko{_made}")
     if elsewhere:
@@ -161,10 +161,10 @@ class _World:
 
 
 @pytest.fixture(scope="module")
-def world(tmp_path_factory):
+def world():
     """One owner process for a file: to start one takes 12 to 30 s, a turn about one. Agent ``neko`` is there; every
     test uses chats of its own and leaves nothing running."""
-    held = _World(tmp_path_factory.mktemp("world"))
+    held = _World(policy.in_memory())
     yield held
     if held.owner is not None:
         held.kill()

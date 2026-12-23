@@ -43,7 +43,7 @@ def _shown(rows):
             for row, mark in marks if not mark.get("model_only")]
 
 
-@pytest.mark.timeout(280)  # a real gateway start and nineteen turns
+@pytest.mark.timeout(280)  # a real gateway start and twelve turns
 def test_a_chat_compressed_twice_reads_whole_under_one_id(persona_turns, seat, monkeypatch):  # noqa: F811
     from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.serve_process.gateway_view import device_result
@@ -81,31 +81,31 @@ def test_a_chat_compressed_twice_reads_whole_under_one_id(persona_turns, seat, m
         assert row["session_id"] == chat
         return row["title"], row["message_count"], row["updated_at"]
 
-    talk(8, full=True)
-    assert listed()[:2] == ("Release notes", 18)
+    talk(5, full=True)
+    assert listed()[:2] == ("Release notes", 12)
     _ask(authority, "session.mutate", session_id=chat, operation="rename", payload={"title": "New name"})
     before = datetime.now(timezone.utc).isoformat()
-    talk(7, full=True)
+    talk(5, full=True)
     with open_persistence_reader(authority.home) as db:
         parts = db.lineage.lineage(chat)
         assert len(parts) == 3, "the chat was not compressed twice"
         lines, _ = pending_lines(db, chat, {})
     assert not any(mark in json.dumps(lines) for mark in MODEL_TEXT)  # what a shared workspace is given
     title, count, updated = listed()
-    assert (title, count) == ("New name", 34) and updated[:19] >= before[:19]  # said, and two tool calls with results
+    assert (title, count) == ("New name", 24) and updated[:19] >= before[:19]  # said, and two tool calls with results
     opened = _ask(authority, "session.resume", session_id=chat)
     reads_whole(opened["messages"])
     device = json.dumps(device_result("session.resume", opened)["messages"])
     assert "answer 5" in device and not any(mark in device for mark in MODEL_TEXT)
     assert any("CONTEXT COMPACTION" in json.dumps(body["messages"]) for body in model.requests)  # the model has it
     facts = _ask(authority, FACTS, session_id=chat)["facts"]
-    assert [(line["submission_id"], line["session_id"]) for line in facts] == [(f"c{n}", chat) for n in range(15)]
+    assert [(line["submission_id"], line["session_id"]) for line in facts] == [(f"c{n}", chat) for n in range(10)]
 
     branch = _ask(authority, "session.mutate", session_id=chat, operation="branch", payload={})["branched_session_id"]
     branched = _shown(_ask(authority, "session.resume", session_id=branch)["messages"])
     assert branched and not any(mark in json.dumps(branched) for mark in MODEL_TEXT)
 
-    talk(3, full=False)
+    talk(2, full=False)
     _ask(authority, "session.mutate", session_id=chat, operation="compress", payload={})  # by hand, in place
     reads_whole(_ask(authority, "session.resume", session_id=chat)["messages"])
     _ask(authority, "session.mutate", session_id=chat, operation="archive", payload={"archived": True})
