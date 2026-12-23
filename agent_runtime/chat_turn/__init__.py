@@ -56,7 +56,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "live_turn": "agent_runtime.chat_turn.engine.live_turns",
     "live_turn_view": "agent_runtime.chat_turn.engine.live_turns",
     "live_turns": "agent_runtime.chat_turn.engine.live_turns",
-    "load_tool_turn_history": "agent_runtime.chat_turn.record.tool_turn_history",
     "MAX_PASSES": "agent_runtime.chat_turn.engine.chat_goal",
     "mission_chat_workdir": "agent_runtime.chat_turn.engine.mission_chat_workdir",
     "mission_chat_workdir_for_persona": "agent_runtime.chat_turn.engine.mission_chat_workdir",

@@ -100,7 +100,7 @@ def persona_tool_diff(
 
 
 def preview_tool_surface(persona: Any, session_id: str | None, permission_mode: str, visibility: dict) -> dict:
-    """The surface receipt for this persona's chat lane, or a typed ``unavailable`` row.
+    """The surface receipt for this persona's chat lane, or a typed ``not_computed`` row.
 
     Input: ``chat_lane_bundle(...).tool_contract()`` (the exact lists the factory builds from) when the asked
     mode is the lane's own. A mode the lane is not in has no bundle, so the preview's own resolve stands in
@@ -131,7 +131,8 @@ def preview_tool_surface(persona: Any, session_id: str | None, permission_mode: 
             ),
         ).receipt()
     except Exception as exc:  # the preview reports a fault; it never hides the rest of the diff
-        return {"unavailable": f"{type(exc).__name__}", "counts": {}}
+        reason = type(exc).__name__
+        return {**tool_surface.not_computed(reason), "unavailable": reason, "counts": {}}
     receipt["contract_source"] = source
     return receipt
 

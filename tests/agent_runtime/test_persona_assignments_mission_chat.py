@@ -16,6 +16,7 @@ import pytest
 
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agent_views import persona_instance_summary, persona_instance_tool_detail
+from agent_runtime.chat_tools import preview_tool_surface
 from agent_runtime.chat_tools.permission_default import default_permission_mode
 from tests.agent_runtime.persona_assignments_helpers import (
     REPO_ROOT,
@@ -215,7 +216,7 @@ def test_profile_persona_instance_summary_includes_tool_visibility(isolate_agent
     # The full payloads are rebuilt on demand by persona_instance_tool_detail (the
     # `harness persona-instance detail` body) — the same bytes the frame used to
     # carry, minus the retired agent_hud_state.
-    detail = persona_instance_tool_detail(instance, _alice_persona())
+    detail = persona_instance_tool_detail(instance, _alice_persona(), surface_of=preview_tool_surface)
     assert detail["tool_resolution"]["persona_id"] == "profile_alice"
     assert detail["turn_tool_context"]["persona_id"] == "profile_alice"
     # T9b: this preview is the persona instance's operator CHAT lane, so it
@@ -259,7 +260,7 @@ def test_profile_persona_instance_preview_reflects_an_operator_restriction(
     )
 
     summary = persona_instance_summary(instance, _alice_persona())
-    detail = persona_instance_tool_detail(instance, _alice_persona())
+    detail = persona_instance_tool_detail(instance, _alice_persona(), surface_of=preview_tool_surface)
     final_tools = detail["tool_resolution"]["final_model_tools"]
 
     assert summary["permission_mode"] == "profile_default"

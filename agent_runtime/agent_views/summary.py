@@ -280,6 +280,7 @@ def persona_instance_tool_detail(
     instance: PersonaInstance,
     persona: AgentPersona | None = None,
     *,
+    surface_of: Callable[..., dict[str, Any]],
     roster: PersonaRoster | None = None,
     instance_id: str | None = None,
 ) -> dict[str, Any] | None:
@@ -289,7 +290,8 @@ def persona_instance_tool_detail(
     Served by ``harness persona-instance detail`` — the on-demand fetch behind the
     ``visibility_ref`` pointer. Returns ``None`` when no backing persona resolves
     (an honest "unavailable" the launcher surfaces, never a fake-empty payload).
-    ``agent_hud_state`` is intentionally NOT rebuilt here (retired)."""
+    ``agent_hud_state`` is intentionally NOT rebuilt here (retired). ``surface_of`` is
+    ``chat_tools.preview_tool_surface``, handed in: it sits a layer above this module."""
 
     visibility_persona = persona or profile_visibility_persona(instance, roster)
     if visibility_persona is None:
@@ -303,7 +305,9 @@ def persona_instance_tool_detail(
         "display_name": instance.display_name,
         "tool_resolution": tool_resolution,
         "turn_tool_context": turn_tool_context_for_persona(
-            visibility_persona, tool_options, visibility=tool_resolution
+            visibility_persona, tool_options, visibility=tool_resolution,
+            tool_surface=surface_of(
+                visibility_persona, tool_options.session_id, tool_resolution["permission_mode"], tool_resolution),
         ),
         "permission_state": permission_state_for_persona(
             visibility_persona, tool_options, visibility=tool_resolution

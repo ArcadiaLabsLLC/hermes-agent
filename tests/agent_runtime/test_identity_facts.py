@@ -37,6 +37,10 @@ def test_card_matches_the_profile_even_with_a_seat_model(installed):
     assert detail["default_model"] == profile["default_model"] == "anthropic/claude-test"
     assert detail["profile_readiness"] == profile["profile_readiness"]
     assert detail["readiness_summary"] == profile["readiness_summary"]
+    # MUTATION: send no surface and Eternia's Ready tab cannot say which tools come through tool search.
+    surface = detail["turn_tool_context"]["tool_surface"]
+    assert surface["contract_source"] == "chat_lane_bundle"
+    assert "agent_chat_send" in {**surface["eager"], **surface["deferred"]}
     assert detail["revision"] == _preview(_persona_row()["actions"]["edit"]["target"])["revision"]
     assert detail["instance_revision"] == _preview(detail["actions"]["edit"]["target"])["revision"]
 

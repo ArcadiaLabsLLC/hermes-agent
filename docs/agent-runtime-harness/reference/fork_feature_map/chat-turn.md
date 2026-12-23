@@ -12,7 +12,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **chat-goals** (A chat's standing goal): Keeps a chat's standing goal going: sets it, judges each turn against it, continues until it is met.
 - **turn-engine** (The send pipeline): Carries one chat send through Eternia's pipeline: accepts it once, queues, journals, frames, steers or stops it, settles it.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 29 / 3,772; not sorted yet 1 / 44.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 28 / 3,667; not sorted yet 1 / 44.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.goal.clear`: agent-chat.chat
@@ -26,9 +26,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: chats, install-roots, observability, upstream-doors, vocabulary.
-- Waited on by: agent-requests, chat-binding, chat-history, chat-tools, chat-undo, chat-verbs, discussions, harness-cli, lens, public-access, realm-rekey, rpc-methods, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, work.
-- Uses (links): vocabulary (27), install-roots (8), chats (1), observability (1), upstream-doors (1).
-- Used by (links): turn-run (44), agent-requests (19), turn-context (9), lens (6), turn-requests (6), harness-cli (4), running-work (3), serve-process (3), work (3), chat-history (2), chat-undo (2), rpc-methods (2), agents (1), chat-binding (1), chat-tools (1), chat-verbs (1), chats (1), discussions (1), public-access (1), realm-rekey (1), serve-methods (1).
+- Waited on by: agent-requests, chat-binding, chat-history, chat-undo, chat-verbs, discussions, harness-cli, lens, public-access, realm-rekey, rpc-methods, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, work.
+- Uses (links): vocabulary (27), install-roots (6), chats (1), observability (1), upstream-doors (1).
+- Used by (links): turn-run (44), agent-requests (19), turn-context (9), lens (6), turn-requests (6), harness-cli (4), running-work (3), serve-process (3), work (3), chat-history (2), chat-undo (2), rpc-methods (2), agents (1), chat-binding (1), chat-verbs (1), chats (1), discussions (1), public-access (1), realm-rekey (1), serve-methods (1).
 
 ### Upward edges it owns
 
@@ -40,7 +40,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` |  | engine | 152 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-requests, agents, chat-binding, chat-history, chat-tools, chat-undo, chat-verbs, chats, discussions, harness-cli, lens, plugin-doors, public-access, realm-rekey, rpc-methods, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, upstream, work | agent/ (2), approval/ (1), terminal_backends/ (1) |
+| `agent_runtime/chat_turn/__init__.py` |  | engine | 151 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-requests, agents, chat-binding, chat-history, chat-undo, chat-verbs, chats, discussions, harness-cli, lens, plugin-doors, public-access, realm-rekey, rpc-methods, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, upstream, work | agent/ (2), approval/ (1), terminal_backends/ (1) |
 | `agent_runtime/chat_turn/engine/__init__.py` |  | turn-engine | 29 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/admission_sender.py` | who an admission on the session owner proves sent it. | engine | 44 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/chat_goal.py` | The goal door — upstream's ``GoalManager`` on a persona chat root (dispatcher plan §5, stage B3). | chat-goals | 205 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
@@ -59,11 +59,10 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/turn_pipeline/__init__.py` |  | turn-engine | 12 | good | move whole | A docstring-only package map of the admit, run and settle pipeline; no behaviour and an empty surface (sorted 2026-12-19, w1219ak-hmdomain2). |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_request.py` | Gives one open, delete or create answer to the caller: printed for the command line, handed over in memory for a method. | turn-engine | 49 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
 | `agent_runtime/chat_turn/locations.py` | Names where a chat keeps its scratch folder under the store root. | engine | 29 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
-| `agent_runtime/chat_turn/record/__init__.py` |  | record | 20 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
+| `agent_runtime/chat_turn/record/__init__.py` |  | record | 19 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/record/plan_fields.py` | The tool element's bounded scalars: the todo checklist, the plan count, the exit code and the file labels. | record | 77 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/runtime_notices.py` | The notices the harness steers into a running turn: their kind, their codes, and the one way one is sent and kept. | record | 70 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chat_turn/record/summary_call_usage.py` | The iteration-summary call's usage, read at the HTTP client the fork already hooks. | record | 195 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/record/tool_turn_history.py` | The last few tool turns' model input per persona chat, kept on disk so a later turn can read them back. | record | 103 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/turn_outcome.py` | What one persona turn left behind: tests run, commits made, files written. | record | 198 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/turn_outcome_hook.py` | The tool-call hook that folds a turn's terminal commands, commits and file writes into the turn's outcome record. | record | 119 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/turn_token_budget.py` | A token and provider-call ceiling for ONE turn, checked between provider calls. | record | 228 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

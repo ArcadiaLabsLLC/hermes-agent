@@ -87,7 +87,7 @@ groups:
     keeps: agent_runtime/install_roots/roots.py (safe_path_token, "the single authority")
     goes: []
     rec: "Done (lane w1127m-hmdoors-install-roots-2): safe_path_token took a fallback argument and the copies in
-      tool_turn_history (fallback None) and mission_chat_steer (fallback 'default'; its ASCII-only, 160-char spelling
+      tool_turn_history (fallback None; deleted since) and mission_chat_steer (fallback 'default'; its ASCII-only, 160-char spelling
       went with it) call it through the install-roots door. Two look-alikes stay on purpose: event_summary._safe_token
       makes an event-log label, not a file name (it drops a value that holds a secret, masks local paths and keeps
       ':'), and serde.safe_id makes a wire key (keeps ':', None for an empty id)."
@@ -695,7 +695,7 @@ groups:
     goes:
       - "agent_runtime/subagents/child_events.py: _safe_text"
       - "agent_runtime/agent_views/template_rows.py: _safe_text"
-    rec: Folds with the chat-text redactor; board/models._safe_text and tool_turn_history._safe_text are plain length caps, not sanitizers (coordinator, from hmsplit split 6).
+    rec: Folds with the chat-text redactor; board/models._safe_text is a plain length cap, not a sanitizer (coordinator, from hmsplit split 6).
   - id: todo-checklist-rule
     side: fork
     sort: twice
