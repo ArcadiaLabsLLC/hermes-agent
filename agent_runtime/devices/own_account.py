@@ -18,7 +18,8 @@ from typing import Any
 
 __layer__ = "stores"
 
-__all__ = ["account_signed_in_here", "is_namespace_account", "on_own_account", "turn_is_on_own_account"]
+__all__ = ["account_signed_in_here", "every_device_is_on_own_account", "is_namespace_account", "on_own_account",
+           "own_account_scope", "turn_is_on_own_account"]
 
 
 def account_signed_in_here() -> bool:
@@ -71,14 +72,30 @@ def turn_is_on_own_account(requester: Any) -> bool:
     proves it by its row. A turn another agent, a monitor or a linked app started names no device, and may go back to
     any device paired here: it may only while each of them is proven."""
 
-    from agent_runtime.devices import current_device, list_devices, peer_store_root
-    from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, DEVICE_KIND_DEVICE
+    from agent_runtime.devices import current_device, peer_store_root
+    from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER
 
     if requester is None or requester.kind in (CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER):
         return True
     if requester.device_id is not None:
         row = current_device(peer_store_root(), requester.device_id)
         return row is not None and on_own_account(replace(requester, machine_id=row.machine_id), row.client_scope)
+    return every_device_is_on_own_account()
+
+
+def own_account_scope() -> str | None:
+    """The account this namespace is proven to belong to: the one its introduced devices name, None while none or two do."""
+
+    named = {row.client_scope for row in _introduced()} if account_signed_in_here() else set()
+    return next(iter(named)) if len(named) == 1 else None
+
+
+def every_device_is_on_own_account() -> bool:
+    """Whether each person's device paired here is proven to be on this namespace's account; so is none."""
+
+    from agent_runtime.devices import list_devices, peer_store_root
+    from agent_runtime.vocabulary import DEVICE_KIND_DEVICE
+
     paired = [row for row in list_devices(peer_store_root())
               if row.kind == DEVICE_KIND_DEVICE and not row.revoked and not row.expired]
     # MUTATION: answer True and test_what_is_the_accounts_own's agent asked by another account's phone lists them.

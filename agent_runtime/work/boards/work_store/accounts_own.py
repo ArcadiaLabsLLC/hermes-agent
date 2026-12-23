@@ -12,7 +12,8 @@ from agent_runtime.work.boards.work_store.board import PERSONAL_BOARD_ID
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"
-__all__ = ["accounts_own_refusal", "accounts_own_unavailable", "refuse_a_board_it_may_not_read"]
+__all__ = ["accounts_own_refusal", "accounts_own_unavailable", "refuse_a_board_it_may_not_read",
+           "scheduled_runs_account"]
 
 
 def accounts_own_refusal() -> WorkRefused:
@@ -47,3 +48,22 @@ def refuse_a_board_it_may_not_read(scope, reads):
         raise accounts_own_refusal()
     if not told:
         raise WorkRefused(Reason.OWNER_CHANGED)
+
+
+def scheduled_runs_account() -> str | None:
+    """The account a chat must name to take a schedule's run, whose words are this account's own; None when every paired
+    device is on it, and the agent's current chat will do. Refused when no chat could be kept to it."""
+
+    from agent_runtime.devices import account_signed_in_here, every_device_is_on_own_account, own_account_scope
+
+    if every_device_is_on_own_account():
+        return None
+    if (account := own_account_scope()) is not None:
+        return account
+    # MUTATION: answer None and test_a_scheduled_run_keeps_to_the_accounts_own_chat runs where any device reads it.
+    if not account_signed_in_here():
+        raise WorkRefused(Reason.SIGNED_OUT_HERE, "A device paired with this computer could read the run, and nobody is "
+                                                  "signed in here. Sign in on this computer, or end that device's pairing.")
+    raise WorkRefused(Reason.OTHER_ACCOUNT, "A device paired with this computer could read the run, and it is not known to "
+                                            "be on your account. End its old pairing, or pair one of your own devices "
+                                            "through your account.")
