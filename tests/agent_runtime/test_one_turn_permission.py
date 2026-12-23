@@ -16,6 +16,7 @@ from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 - an agent's
 from tests.agent_runtime.test_authority_turn_requester import _PEER, _owner
 
 pytestmark = pytest.mark.timeout(60)  # a real gateway start and up to six turns
+ONE_AGENT = True  # each test has a chat of its own, and a grant is a chat's
 #: What the bounded tier, this install's default here, does not offer.
 WIDE = "skill_manage"
 #: What a read-only chat is not offered and an unbounded one is, or a bounded one of an agent given it back.

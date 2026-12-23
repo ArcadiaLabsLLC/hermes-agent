@@ -148,7 +148,9 @@ class _Authority:
 
         def held_init(runner, *a, **k):
             self.held["runner"] = runner
-            return init(runner, *a, **k)
+            init(runner, *a, **k)
+            arm = runner.arm_process_watcher  # upstream asks a background command every 5 s whether it ended
+            runner.arm_process_watcher = lambda watcher: arm({**watcher, "check_interval": 0.3})
 
         gateway_run.GatewayRunner.__init__ = held_init
         task = asyncio.ensure_future(start_gateway(sessions_only=True))

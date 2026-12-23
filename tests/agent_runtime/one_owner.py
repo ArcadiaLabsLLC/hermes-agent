@@ -38,7 +38,7 @@ def _text(path):
 
 class _SharedOwner:
     def __init__(self, base):
-        self.base, self.authority, self.settings, self.install = base, None, {}, None
+        self.base, self.authority, self.settings, self.install, self.agent = base, None, {}, None, None
 
     @property
     def runs(self):
@@ -74,7 +74,27 @@ class _SharedOwner:
             elif _text(held) != text:
                 held.write_text(text, encoding="utf-8")
 
+    def keep_agent(self, authority, model, persona, config):
+        """For the next test of a file that says ``ONE_AGENT``: its first turn takes a second less, its set-up one more."""
+        self.agent = authority, model, persona, config, self.base / f"store{_made}"
+
+    def agent_again(self, monkeypatch):
+        import gateway.run_api as run_api
+
+        authority, model, persona, config, store = self.agent
+        policy._environment(monkeypatch, self.install, store)
+        monkeypatch.setattr(run_api, "_ACTIVE_RUNNER", authority.held["runner"])
+        authority.identity, model.script = {"user_id": "test"}, []
+        model.requests.clear()
+        yield authority, model, persona
+        _runs_out(authority, model)
+        (authority.home / "config.yaml").write_text(config, encoding="utf-8")
+        self.put_back()
+
     def close(self):
+        if self.agent:
+            self.agent[1].close()
+            self.agent = None
         if self.runs:
             self.authority.close()
 
@@ -106,14 +126,19 @@ def persona_turns(shared_owner, monkeypatch, request):
     import gateway.run_api as run_api
 
     global _made
-    _made += 1
     more, alone = getattr(request, "param", ""), getattr(request.function, "own_owner", False)
     elsewhere = policy._Authority is not _OWNER  # ``start_owner``: the owner is a process of its own
     if alone or elsewhere:
         shared_owner.close()
+    keeps = getattr(request.module, "ONE_AGENT", False) and not (more or alone or elsewhere)
+    if keeps and shared_owner.runs and shared_owner.agent:
+        yield from shared_owner.agent_again(monkeypatch)
+        return
+    _made += 1
     policy._environment(monkeypatch, shared_owner.install_root(), shared_owner.base / f"store{_made}")
     model = policy._Model()
     home, persona = policy._neko(model, more, "neko" if alone or elsewhere else f"neko{_made}")
+    config = (home / "config.yaml").read_text(encoding="utf-8")
     if elsewhere:
         yield policy._Authority(home), model, persona
     else:
@@ -121,6 +146,10 @@ def persona_turns(shared_owner, monkeypatch, request):
         monkeypatch.setattr(run_api, "_ACTIVE_RUNNER", authority.held["runner"])
         yield authority, model, persona
         _runs_out(authority, model)
+        if keeps:
+            shared_owner.keep_agent(authority, model, persona, config)
+            shared_owner.put_back()
+            return
     model.close()
     shared_owner.put_back()
 
