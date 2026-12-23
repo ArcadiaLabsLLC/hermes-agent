@@ -68,6 +68,38 @@ def test_picked_skills_reach_their_own_turn_and_the_chat_keeps_the_typed_words(l
     assert "Send it again" in facts[-1]["notices"][0]["title"]  # and the chat says why
 
 
+def test_a_skill_picked_from_a_folder_or_a_plugin_is_the_one_the_turn_reads(lent, monkeypatch, tmp_path):
+    """By the names the picker's search answers. MUTATIONS: read each name as an id token -> every one is refused, red;
+    drop ``_folder_name`` -> ``sea/tides`` is refused, red."""
+    from agent_runtime.install_roots import process_home_scope
+    from agent_runtime.skills.search import _skill_identifier
+    from hermes_cli.plugins import PluginManager
+    from tools.skills_tool import find_all_skills
+
+    turn, model, authority = lent
+
+    def write(folder, name, text):
+        folder.mkdir(parents=True)
+        (folder / "SKILL.md").write_text(f"---\nname: {name}\ndescription: d\n---\n{text}\n", encoding="utf-8")
+
+    skills = authority.home / "skills"
+    write(skills / "sea" / "pin-winds", "pin-winds", "SEA-WINDS")
+    write(skills / "air" / "pin-winds", "pin-winds", "AIR-WINDS")
+    write(skills / "sea" / "deep" / "tides-v2", "tides", "DEEP-TIDES")
+    write(tmp_path / "pack" / "knots", "knots", "PLUGIN-KNOTS")
+    monkeypatch.setattr(PluginManager, "find_plugin_skill", lambda _self, name: {
+        "pack:knots": tmp_path / "pack" / "knots" / "SKILL.md"}.get(name))
+    with process_home_scope(authority.home):
+        offered = {_skill_identifier(skill) for skill in find_all_skills()}
+    assert {"sea/pin-winds", "air/pin-winds", "sea/deep/tides"} <= offered
+
+    settled = turn("go", submission_id="lent:1", lend={"skills": ["sea/pin-winds", "sea/deep/tides", "pack:knots"]})
+
+    read = json.dumps(model.requests[-1]["messages"][-1])
+    assert settled.outcome == "completed" and "AIR-WINDS" not in read
+    assert "SEA-WINDS" in read and "DEEP-TIDES" in read and "PLUGIN-KNOTS" in read
+
+
 def test_a_course_grant_serves_its_own_messages_turn_only_and_is_written_nowhere(lent, tmp_path, caplog):
     caplog.set_level("DEBUG")
     turn, model, _authority = lent
@@ -102,6 +134,9 @@ def test_a_bad_lend_is_refused_before_its_message_is_sent(lent):
         for lend, why in (({"course_credential": {"realm_id": "course:x"}}, "schema_version"),
                           ({"course_credential": expired}, "is expired"), ({"course_credential": other}, "not a course"),
                           *(({"skills": bad}, "must be a list") for bad in ("haiku", [""], [7], [None])),
+                          *(({"skills": [bad]}, "must be a list") for bad in (
+                              "../haiku", "a/../haiku", "/haiku", "a//haiku", "a\\haiku", "C:/haiku", "a\nb", "./haiku")),
+                          ({"skills": ["pack:gone"]}, "pack:gone cannot be loaded"),
                           ({"skills": ["haiku", "not-installed"]}, "not-installed cannot be loaded")):
             refusal = await rpc("plugin.eternia-harness.submission.lend", refused=True, session_id=chat,
                                 submission_id="lent:1", **lend)
