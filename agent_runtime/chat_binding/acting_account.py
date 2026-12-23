@@ -41,7 +41,7 @@ _NO_CHAT = {
     _ADOPT: "limit session_ids",
 }
 _ONE_CHAT = {
-    "session.resume": "", "session.info": "", "session.context_breakdown": "", "model.options": "",
+    "session.resume": "omit_messages", _PLUGIN + "chat_page": "cursor limit", "session.info": "", "session.context_breakdown": "", "model.options": "",
     "session.events.since": "last_sequence replay_epoch", "session.transcript": "cursor limit order subagent_id",
     "session.mutate": "expected_generation expected_revision operation payload request_id",
     "session.interrupt": "execution_generation hold_queue", "session.steer": "execution_generation text",

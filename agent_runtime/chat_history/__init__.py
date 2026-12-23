@@ -9,6 +9,7 @@ and whose it is are ``chats``', below; undoing a chat is ``chat-undo``, above. I
 - ``chat_list``: one chat's lean list row.
 - ``harness_query/``: the one read-only core answering roster, instance, sessions and live QA questions for the
   in-turn ``harness_query`` tool and the ``hermes harness query`` verb.
+- ``chat_pages``: reads a saved chat's rows by the page, for a window that opens a long one by its end.
 - ``compaction_marks``: says in each row a compression rewrote what a person is shown of it.
 - ``conversation_access``: checks a console caller may read a peer chat through the native transcript reader.
 - ``history_rows``: reads the roster's SessionDB rows: the chat session list, one session's row and the fields it
@@ -49,6 +50,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "peer_chat_selection": "agent_runtime.chat_history.conversation_access",
     "QUESTIONS": "agent_runtime.chat_history.harness_query.core",
     "require_peer_chat": "agent_runtime.chat_history.conversation_access",
+    "read_chat_page": "agent_runtime.chat_history.chat_pages",
     "resolve_instance": "agent_runtime.chat_history.harness_query.core",
     "agent_recall_store": "agent_runtime.chat_history.agent_recall",
     "ArtifactReader": "agent_runtime.chat_history.messages",
