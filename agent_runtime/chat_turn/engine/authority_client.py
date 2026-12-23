@@ -26,7 +26,6 @@ import contextvars
 import functools
 import hashlib
 import itertools
-import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
@@ -95,11 +94,13 @@ class AuthorityClient:
                                    args=list(args), kwargs=kwargs)
                 if "error" in answer:
                     raise ValueError(f"goal {call}: {answer['error']['message']}")
-                return json.loads(answer["state"]) if answer["state"] else {}
 
-            held = await goal("state")
+            # MUTATION: ask with ``goal("state")`` and test_a_row_and_a_schedule_each_run_once fails: whoever calls
+            # ``session.automation`` is taken for a terminal that judges the goal itself, so a reply that ended while
+            # this asked was never judged, and the work stood still.
+            held = (await rpc("session.control.read", session_id=session_id))["control"]["goal"] or {}
             if held.get("status") == "active":
-                return held["goal"] == objective.strip() and not held.get("turns_used")
+                return held["title"] == objective.strip() and not held.get("turns_used")
             await goal("set", objective, max_turns=max_turns,
                        contract={"outcome": acceptance, "verification": "; ".join(gates)})
             for command in gates:

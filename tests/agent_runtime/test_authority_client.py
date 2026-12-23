@@ -258,9 +258,11 @@ def test_a_row_and_a_schedule_each_run_once_and_an_until_done_row_is_continued_b
     until(lambda: len(model.requests) == 1)
     assert fire() == run
     assert claim("row-1", "Finish it").run_id == f"{session_id}/work:row-1"
+    judges = authority.held["authority"].viewer_automation  # the connections that go on with a chat's goal themselves
+    judges.clear()
     with pytest.raises(WorkRefused) as busy:
         claim("row-2", "Another")
-    assert busy.value.reason is Reason.EXECUTOR_BUSY
+    assert busy.value.reason is Reason.EXECUTOR_BUSY and not judges
     until(lambda: len(model.requests) >= 3)  # nobody holds the chat open: its owner judged the turn and went on
     client.clear_goal(home, session_id)
     assert asked()[0] == "/yolo water the plants" and "Work assignment: Finish it" in asked()[1]
