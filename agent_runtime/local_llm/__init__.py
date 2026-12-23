@@ -22,6 +22,7 @@ the context-floor exemption. No import-time process or filesystem I/O. Its modul
 - ``setup.py``: the local-llama setup verbs: probe the host, list installed runtimes and install through upstream's
   installer.
 - ``model_admission.py``: the one memory admission authority that decides whether a local model may load.
+- ``model_readiness.py``: the one answer to "could this Hermes run that model", before its download, for every kind.
 - ``llama_words.py``: the words the local-llm modules share: the provider id, the floor-exemption turn marker,
   the contract schemas and a saved model's router alias.
 - ``managed_local_floor.py``: exempts the managed local llama from the main and auxiliary context-size floors.
@@ -47,6 +48,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "local_llama_turn_scope": "agent_runtime.local_llm.provider:turn_scope",
     "LocalLlamaError": "agent_runtime.local_llm.config",
     "model_alias": "agent_runtime.local_llm.llama_words",
+    "answer_readiness": "agent_runtime.local_llm.model_readiness",
+    "unknown_readiness": "agent_runtime.local_llm.model_readiness",
     "saved_model_id": "agent_runtime.local_llm.llama_words",
     "ModelAdmission": "agent_runtime.local_llm.model_admission",
     "PROVIDER_ID": "agent_runtime.local_llm.llama_words",
