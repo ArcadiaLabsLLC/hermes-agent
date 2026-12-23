@@ -281,7 +281,7 @@ class EmbeddedAuthority:
             if socket.app_gone:
                 return
             unanswered = 0 if socket.answered else unanswered + 1
-            # MUTATION: reopen without end and test_a_connection_that_keeps_closing_ends reads no refusal.
+            # MUTATION: reopen without end and test_a_chat_runs_on_the_pipe reads no refusal.
             if unanswered > len(REOPEN_AFTER):
                 raise RuntimeError("the connection to the chats kept closing")
             wait = REOPEN_AFTER[max(unanswered, 1) - 1]

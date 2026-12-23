@@ -27,7 +27,7 @@ class _Model:
     waits for; ``sleep``: seconds)."""
 
     def __init__(self):
-        self.script, self.requests = [], []
+        self.script, self.requests, self.asking = [], [], threading.Lock()  # a script may answer by the last request
         model = self
 
         class _Handler(BaseHTTPRequestHandler):
@@ -42,8 +42,9 @@ class _Model:
                 else:
                     step = {"text": "title"}  # a streamed side call (a compression's summary)
                     if body.get("tools"):
-                        model.requests.append(body)
-                        step = model.script.pop(0) if model.script else {"text": "done"}
+                        with model.asking:
+                            model.requests.append(body)
+                            step = model.script.pop(0) if model.script else {"text": "done"}
                     if "held" in step:  # until the test has seen what it wants while the answer is awaited
                         step["held"].wait(60)
                     time.sleep(step.get("sleep", 0))

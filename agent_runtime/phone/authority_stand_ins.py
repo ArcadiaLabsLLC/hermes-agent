@@ -66,5 +66,5 @@ def listen_in_memory(on_ready: Callable[[Any], None]) -> None:
     async def start(_control_server) -> bool:
         return True  # started: the gateway ends itself without one
 
-    # MUTATION: leave the real one and test_a_chat_runs_on_the_pipe finds the socket.
+    # MUTATION: leave the real one and test_every_agent_of_the_account finds the socket.
     GatewayControlServer.start = start
