@@ -34,14 +34,23 @@ def _free():
         return port
 
 
-def _get(console, verb="get", **params):
+def _ask(console, verb, **params):
     reply = _rpc(console, PREFIX + verb, params)
     assert "result" in reply, reply
     return reply["result"]
 
 
+def _get(console):
+    """The listener as a client that subscribes now reads it, on a connection of its own."""
+
+    with loopback_client(SimpleNamespace(port=console._port)) as fresh:
+        snapshot = _ask(fresh, "subscribe")
+    assert snapshot.pop("subscribed") is True
+    return snapshot
+
+
 def _set(console, listen=LOCAL, **params):
-    return _get(console, "set", listen=listen, **params)
+    return _ask(console, "set", listen=listen, **params)
 
 
 def _door(snapshot):
@@ -179,7 +188,7 @@ def test_accept_failure_preserves_owner_loopback_and_an_active_run(monkeypatch):
 def test_unexpected_exit_invalidates_and_reopens(servers):
     with running_serve() as handle, loopback_client(handle) as console, loopback_client(handle) as observer:
         before = _set(console)
-        _get(observer, "subscribe")
+        _ask(observer, "subscribe")
         servers[0]._close_listener()
         wait_until(lambda: len(servers) == 2, timeout=4)
         invalidated = observer.read_frame()["params"]
@@ -229,11 +238,11 @@ def test_newer_disable_fences_a_ready_candidate(monkeypatch, servers):
 
 
 def test_subscribe_orders_baseline_before_changes_and_reconnect(monkeypatch):
-    entered, release = Event(), Event()
+    armed, entered, release = Event(), Event(), Event()
     send = publication._Outbox.offer
 
     def delay(outbox, send_frame, item):
-        if isinstance(item, tuple) and item[0]:
+        if armed.is_set() and isinstance(item, tuple) and item[0]:
             entered.set()
             assert release.wait(6)
         return send(outbox, send_frame, item)
@@ -241,6 +250,7 @@ def test_subscribe_orders_baseline_before_changes_and_reconnect(monkeypatch):
     monkeypatch.setattr(publication._Outbox, "offer", delay)
     with running_serve() as handle, loopback_client(handle) as console, loopback_client(handle) as observer:
         baseline = _get(console)
+        armed.set()
         observer.send({"jsonrpc": "2.0", "method": PREFIX + "subscribe", "params": {}, "id": 1})
         assert entered.wait(4)
         console.send({"jsonrpc": "2.0", "method": PREFIX + "set", "params": {"listen": LOCAL}, "id": 2})
@@ -253,7 +263,7 @@ def test_subscribe_orders_baseline_before_changes_and_reconnect(monkeypatch):
             assert push["method"] == PREFIX + "changed"
             assert push["params"]["revision"] == revision
         with loopback_client(handle) as fresh:
-            assert _get(fresh, "subscribe") == {**_get(console), "subscribed": True}
+            assert _ask(fresh, "subscribe") == {**_get(console), "subscribed": True}
 
 
 def test_restart_reloads_desired_state_and_replaces_boot():
@@ -310,7 +320,7 @@ def test_only_owner_may_apply_and_unconfirmed_access_fails_closed(monkeypatch):
         live = _set(console)
         with device_client(_door(live), credential) as (remote, hello):
             assert hello["event"] == "hello_ok"
-            for verb in ("get", "subscribe", "set"):
+            for verb in ("subscribe", "set"):
                 answer = _rpc(remote, PREFIX + verb, {"listen": False} if verb == "set" else {})
                 assert "error" in answer, answer
             assert _get(console)["revision"] == live["revision"]

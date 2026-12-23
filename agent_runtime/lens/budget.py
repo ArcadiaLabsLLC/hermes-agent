@@ -1,6 +1,6 @@
 """Lens's token budgets: the limits the owner edits, and what each Episode and day spent.
 
-Design ``planned/lens-act-and-safe-investigate.md`` §3 and §6 (owner RULED 2026-11-14: "the
+Manual ``docs/agent-runtime-harness/lens.md#budgets`` (owner RULED 2026-11-14: "the
 budget limits should be easily editable"). Three scopes of limit, each read and written over
 ``runtime.lens.budget.get`` / ``runtime.lens.budget.set`` and stored in the Lens store, so an
 edit survives a serve restart and needs no config file:

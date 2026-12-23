@@ -1,5 +1,5 @@
 """Who a live serve connection is: the one place a connection becomes an ``RpcCaller``, and whether a caller is
-this machine's owner (moved from ``chat_tools/call_authorization.py``, plan ``call-authorization-option-a.md``)."""
+this machine's owner."""
 
 from __future__ import annotations
 
@@ -154,7 +154,7 @@ def is_machine_owner(caller: RpcCaller | None) -> bool:
 
     The one answer to "may this connection stand for this device's own Eternia"
     (``launcher_app_functions.device_local_launcher_link``): a paired device, a peer, a
-    computer on the reverse lane and an unplaced caller are not."""
+    computer a phone granted and an unplaced caller are not."""
 
     return caller is not None and caller.kind in CONSOLE_KINDS
 

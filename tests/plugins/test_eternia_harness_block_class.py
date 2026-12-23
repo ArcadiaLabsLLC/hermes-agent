@@ -1,6 +1,6 @@
 """RT-SAFETY-BLOCK-CLASS-FIELD — a blocked terminal result says ``block_class``.
 
-Plan ``planned/safety-block-recovery-2026-10-25.md`` §2.2-2.3. The plugin's real
+Manual ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § Blocked terminal results. The plugin's real
 ``register`` runs against a recording context, so the hook under test is the one
 the plugin registers. Killing mutations (recorded in the landing commit):
 ``block_class`` answering ``final`` always -> the fixable case reds; drop the

@@ -1,8 +1,8 @@
 """What the bundled runner plans before a run and records after it.
 
 ``scripts/run_tests_bundled.py`` owns execution (bundles, solos, re-runs,
-leaks). This module owns the four inputs and outputs around it, each a stage of
-``docs/agent-runtime-harness/planned/suite-speed-2026-10-05.md`` §3:
+leaks). This module owns the four inputs and outputs around it
+(``Harness_Brain/50 — Agent Handoffs/Running the tests.md``):
 
 * **the upstream-red skip list** (Stage 1) — ``tests/fixtures/upstream_skip_list.txt``,
   read by :func:`load_skip_list`; a listed file runs only when named;

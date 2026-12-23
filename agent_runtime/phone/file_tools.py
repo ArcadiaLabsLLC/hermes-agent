@@ -1,4 +1,5 @@
-"""A phone agent's file tools: read, search and edit files in the phone's project folders, with no process.
+"""A phone agent's file tools: read, search and edit files in its chat's folder and the phone's project folders, with no
+process.
 
 Eternia row ``MC-PHONE-FILES-A-PHONE-AGENT-READS-AND-WRITES-ITS-PROJECT-FILES`` (plan
 ``PHONE_PROJECT_FOLDERS_FILE_TREE_2026-11-21.md`` §9 as corrected by review w1118a.79). Upstream's
@@ -20,6 +21,9 @@ are untouched; ``tools.terminal_tool`` stays out of the phone's import closure.
   path is absolute inside one of them, relative to the turn's working folder when that is inside
   one, or a tree path ``<slot>/<path>``. Anything else is refused ``outside_root``, never resolved
   against the process's own folder.
+* **And the turn's own places** (:func:`_own_places`), which its prompt and its tools send it to, as on a computer: the
+  folder of this chat, never another chat's, and the agent's scratch folder; to read only, what its tools stored for it
+  (a long web page, a long result) and the documents the person sent it.
 * **The desktop's arguments** (row ``RT-PHONE-FILE-TOOLS-ACCEPT-EVERY-DESKTOP-ARGUMENT``, owner: "the agent
   calls the same interface on all platform"): every schema takes upstream's parameters exactly, and
   ``patch`` gets upstream's V4A layer by upstream's rule. What a phone cannot do yet is refused in
@@ -52,7 +56,40 @@ TOOLSET = "file"
 class _Located:
     root: str  # the root folder on this device
     relative: str  # the path under it, in the spec's grammar
-    shown: str  # the path the reply names: ``<slot>/<relative>``
+    name: str  # what the reply calls the root: its slot, ``.`` for the chat's folder, else the folder itself
+
+    @property
+    def shown(self) -> str:
+        """The path the reply names, which these tools take back."""
+        return f"{self.name}/{self.relative}" if self.relative else self.name
+
+
+#: The chat's folder, among the roots' names: its files read back as ``./notes.md``.
+_CHAT = "."
+#: Under the agent's ``cache``: what upstream's tools and the person's messages name to be read (``web_tools_truncate``,
+#: ``tools.results``, the attachments' store). The rest of it is not the agent's to read.
+_STORED = ("web", "spillover", "pruned", "documents")
+
+
+def _own_places(turn: str | None, *, write: bool) -> dict[str, str]:
+    """``{name: folder}`` for the places that are this turn's own."""
+
+    from hermes_constants import get_hermes_home
+
+    from agent_runtime.chat_turn import CHAT_FOLDERS_DIRNAME
+    from agent_runtime.install_roots import store_root
+
+    places: dict[str, str] = {}
+    chats = os.path.realpath(store_root() / CHAT_FOLDERS_DIRNAME)
+    # MUTATION: take any turn folder and test_a_chat_has_its_own_folder's turn in the store reads the agents' records.
+    if turn is not None and os.path.dirname(os.path.dirname(turn)) == chats:
+        places[_CHAT] = turn
+    # MUTATION: offer the stored ones for a write too and test_what_the_tools_stored_is_read_not_written writes there.
+    for folder in ("scratch",) if write else ("scratch", *_STORED):
+        path = os.path.realpath(get_hermes_home() / "cache" / folder)
+        if os.path.isdir(path):
+            places[path] = path
+    return places
 
 
 def _bound_roots() -> dict[str, str]:
@@ -76,7 +113,7 @@ def _turn_folder() -> str | None:
         folder = (scope_terminal_cwd() or os.environ.get("TERMINAL_CWD") or "").strip()
     except Exception:  # health: allow BLE001 -- a refusal scope gives no folder; tree and absolute paths still work
         return None
-    return folder if os.path.isabs(folder) else None
+    return os.path.realpath(folder) if os.path.isabs(folder) else None
 
 
 def _deepest_root_holding(folder: str, roots: dict[str, str]) -> tuple[str, str] | None:
@@ -91,32 +128,34 @@ def _deepest_root_holding(folder: str, roots: dict[str, str]) -> tuple[str, str]
     return best
 
 
-def _locate(path: Any) -> _Located:
+def _locate(path: Any, *, write: bool = False) -> _Located:
     from agent_runtime.project_files import ProjectFileRefusal
 
     if not isinstance(path, str) or not path.strip():
         raise ProjectFileRefusal("invalid_path", "the path is required")
     text = os.path.expanduser(path.strip())
-    roots = _bound_roots()
-    if not roots:
-        raise ProjectFileRefusal("outside_root", "this device has no project folder yet")
+    projects, turn = _bound_roots(), _turn_folder()
+    own = _own_places(turn, write=write)
+    roots = {**own, **projects}
     found = None
     if os.path.isabs(text):
-        found = _deepest_root_holding(text, roots)
+        # The app's folder has two spellings on Android; what a link leads to is still held to the root it is in.
+        found = _deepest_root_holding(text, roots) or _deepest_root_holding(os.path.realpath(text), roots)
     else:
-        turn = _turn_folder()
-        if turn is not None and _deepest_root_holding(turn, roots) is not None:
-            found = _deepest_root_holding(os.path.join(turn, text), roots)
+        if turn is not None and _deepest_root_holding(turn, projects) is not None:
+            found = _deepest_root_holding(os.path.join(turn, text), projects)
         if found is None:  # a tree path: ``<slot>/<path>``
             head, _, rest = text.replace("\\", "/").partition("/")
-            if head in roots:
+            if head in projects:
                 found = (head, rest or ".")
+        if found is None and _CHAT in own:
+            found = _deepest_root_holding(os.path.join(own[_CHAT], text), {_CHAT: own[_CHAT]})
     if found is None:
-        names = ", ".join(sorted(roots))
-        raise ProjectFileRefusal("outside_root", f"{path} is not in a project folder on this device ({names})")
+        names = ", ".join(sorted(projects)) or "it has none yet"
+        raise ProjectFileRefusal("outside_root", f"{path} is not in this chat's folder or a project folder on this "
+                                                 f"device ({names})")
     name, relative = found
-    relative = "" if relative in (".", "") else relative.replace(os.sep, "/")
-    return _Located(roots[name], relative, f"{name}/{relative}" if relative else name)
+    return _Located(roots[name], "" if relative in (".", "") else relative.replace(os.sep, "/"), name)
 
 
 #: Upstream's miss wording for a read and a search (``tools/builtin/files/tool.py``): a miss on a phone says
@@ -211,7 +250,7 @@ def write_file(args: dict, **_kw: Any) -> str:
     def call() -> dict:
         from agent_runtime.project_files import write
 
-        where = _locate(args.get("path"))
+        where = _locate(args.get("path"), write=True)
         return {**write(where.root, where.relative, args.get("content")), "path": where.shown}
 
     return _phone_tool_answer(call)
@@ -243,7 +282,7 @@ def patch(args: dict, **_kw: Any) -> str:
             _choice(args, "mode", "replace", ("replace", "patch"))
         if patch_shape(args) is PatchShape.V4A:
             return _apply_v4a(args.get("patch"))
-        where = _locate(args.get("path"))
+        where = _locate(args.get("path"), write=True)
         done = replace(where.root, where.relative, args.get("old_string"), args.get("new_string"),
                        replace_all=args.get("replace_all") is True)
         # MUTATION: drop the diff and a replace edit draws no View diff in the chat (the runner's
@@ -294,7 +333,7 @@ def _apply_v4a(text: Any) -> dict:
                       "was written. Use Add File and Update File, or write_file.")
     staged: dict[tuple[str, str], list] = {}  # (root, relative) -> [where, text before, text after]
     for op in operations:
-        where = _locate(op.file_path)
+        where = _locate(op.file_path, write=True)
         key = (where.root, where.relative)
         if key in staged:
             current = staged[key][2]
@@ -388,14 +427,14 @@ def _content_matcher(pattern: Any):
 
 def _places(path: Any) -> list[_Located]:
     """Where a search looks: ``path``, or by default (``.``) the turn's folder when it is in a project
-    folder, else every project folder."""
+    folder, else the chat's own folder and every project folder."""
 
     if path is None or (isinstance(path, str) and path.strip() in ("", ".")):
-        roots = _bound_roots()
-        turn = _turn_folder()
-        if turn is not None and _deepest_root_holding(turn, roots) is not None:
+        projects, turn = _bound_roots(), _turn_folder()
+        if turn is not None and _deepest_root_holding(turn, projects) is not None:
             return [_locate(turn)]
-        return [_Located(root, "", name) for name, root in sorted(roots.items())]
+        chat = _own_places(turn, write=False).get(_CHAT)
+        return [_Located(root, "", name) for name, root in (*(((_CHAT, chat),) if chat else ()), *sorted(projects.items()))]
     return [_locate(path)]
 
 
@@ -411,8 +450,7 @@ def _found_files(places: list[_Located], glob: Any, order: str, deadline) -> lis
         if _is_file(where):
             raise _refuse(f"target='files' searches a folder, and {where.shown} is a file")
         _, entries = tree_entries(where.root, where.relative or None, glob=glob, deadline=deadline)
-        name = where.shown.split("/", 1)[0]
-        found.extend((f"{name}/{entry['path']}", os.path.join(where.root, *entry["path"].split("/")))
+        found.extend((f"{where.name}/{entry['path']}", os.path.join(where.root, *entry["path"].split("/")))
                      for entry in entries)
     if order == "modified":
         def modified(item: tuple[str, str]) -> float:
@@ -436,14 +474,13 @@ def _content_hits(places: list[_Located], pattern: str, glob: Any, context: int,
 
     hits: list[dict] = []
     for where in places:
-        name = where.shown.split("/", 1)[0]
         if _is_file(where):  # upstream's path may name one file
             found = grep_lines(where.relative, _whole_text(where), matcher or LinePattern.parse(pattern),
                                deadline, context)
         else:
             _, found = grep_matches(where.root, pattern, where.relative or None, glob=glob,
                                     deadline=deadline, context=context, matcher=matcher)
-        hits.extend({**hit, "path": f"{name}/{hit['path']}"} for hit in found)
+        hits.extend({**hit, "path": f"{where.name}/{hit['path']}"} for hit in found)
     return hits
 
 
@@ -503,11 +540,13 @@ READ_LIMIT = 2000
 #: Upstream's ``search_files`` default ``limit``.
 SEARCH_LIMIT = 50
 
-_PATH = "absolute, relative to the current project folder, or <project>/<path>"
+_PATH = "absolute, relative to the current folder, or <project>/<path>"
+#: Where these tools reach, in the descriptions.
+_WHERE = "this chat's folder and this phone's project folders"
 
 READ_FILE_SCHEMA = {
     "name": "read_file",
-    "description": "Read a text file in this phone's project folders with line numbers and pagination. Output "
+    "description": f"Read a text file in {_WHERE}, or one your tools stored, with line numbers and pagination. Output "
                    "format: 'LINE_NUM|CONTENT'. Use offset and limit for large files; a read that stops early "
                    "returns a next_offset. Text files only: documents are not extracted on a phone, and "
                    "binary files are refused.",
@@ -526,7 +565,7 @@ READ_FILE_SCHEMA = {
 
 WRITE_FILE_SCHEMA = {
     "name": "write_file",
-    "description": "Write content to a file in this phone's project folders, completely replacing existing "
+    "description": f"Write content to a file in {_WHERE}, completely replacing existing "
                    "content. Creates parent directories automatically. OVERWRITES the entire file — use "
                    "'patch' for targeted edits.",
     "parameters": {
@@ -553,7 +592,7 @@ _PATCH_PROPERTIES = {
 
 PATCH_SCHEMA = {
     "name": "patch",
-    "description": "Targeted find-and-replace edits in files in this phone's project folders. Matches exactly: "
+    "description": f"Targeted find-and-replace edits in files in {_WHERE}. Matches exactly: "
                    "old_string must appear in the file as written. Finds a unique string and replaces it.",
     "parameters": {"type": "object", "properties": _PATCH_PROPERTIES,
                    "required": ["path", "old_string", "new_string"]},
@@ -604,7 +643,7 @@ def patch_schema_overrides() -> dict:
 
 SEARCH_FILES_SCHEMA = {
     "name": "search_files",
-    "description": "Search file contents or find files by name in this phone's project folders.\n\n"
+    "description": f"Search file contents or find files by name in {_WHERE}.\n\n"
                    "Content search (target='content'): regex search inside files with ripgrep's engine, run in "
                    "process (a phone without it refuses a regex in words; plain text always works). Output "
                    "modes: full matches with line numbers, file paths only, or match counts.\n\nFile search (target='files'): Find files by name glob (e.g., '*.py', "
@@ -617,7 +656,7 @@ SEARCH_FILES_SCHEMA = {
             "target": {"type": "string", "enum": ["content", "files"], "description": "'content' searches inside "
                        "file contents, 'files' searches for files by name", "default": "content"},
             "path": {"type": "string", "description": "Directory or file to search in (default: the current "
-                     "project folder, else every project folder)", "default": "."},
+                     "project folder, else this chat's folder and every project folder)", "default": "."},
             "file_glob": {"type": "string", "description": "Filter files by name pattern in content search (e.g., "
                                                            "'*.py' to only search Python files)"},
             "limit": {"type": "integer", "description": "Maximum number of results to return (default: 50)",

@@ -96,6 +96,9 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # NOT the same thing: agent_runtime/vocabulary/projection_accountant.py is the read-model
     # ProjectionAccountant and never emitted this (or any) event type.
     "persona_instance.created": EventContract("persona_instance.created", "Persona instance created", ("persona_instance_id",), ("persona_id",)),
+    # What an agent's list row shows moved (added, renamed, re-placed, archived, its model or skills): written by the
+    # instance store beside the write, followed by ``serve/socket/list_changes.py``.
+    "persona_instance.listing_changed": EventContract("persona_instance.listing_changed", "Agent list row changed", ("persona_instance_id", "workspace_ids"), ()),
     # A replication mint is a THIRD intent class, neither authored create nor
     # diagnostic repair (instance-replication plan §3.5), so it gets its own
     # type rather than reusing ``persona_instance.created`` — which means "this
@@ -165,7 +168,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # Summary fields are the two keys the verb always passes; the three list/
     # actor fields are details. The persona rides the Event envelope's
     # persona_id column, not the payload.
-    "persona_chat.deleted": EventContract("persona_chat.deleted", "Persona chat session deleted", ("session_id", "deleted_session"), ("cleared_bindings", "requested_by", "persona_instance_id", "client_scope")),
+    "persona_chat.deleted": EventContract("persona_chat.deleted", "Persona chat session deleted", ("session_id", "deleted_session"), ("requested_by", "persona_instance_id", "client_scope")),
     "persona_instance.profile_updated": EventContract("persona_instance.profile_updated", "Persona instance runtime profile updated", ("persona_instance_id",), ("persona_id", "display_name", "current_chat_goal", "goal_id", "skill_overrides", "provider", "model", "api_mode", "requested_by")),
     "persona_assignment.created": EventContract("persona_assignment.created", "Persona assignment created", ("assignment_id", "persona_instance_id", "kind"), ("state",)),
     "persona_assignment.closed": EventContract("persona_assignment.closed", "Persona assignment closed", ("assignment_id", "state"), ("kind",)),
@@ -194,12 +197,18 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     "realm.activated": EventContract("realm.activated", "Active realm changed", (), ("realm_id", "name", "cleared")),
     "workspace.created": EventContract("workspace.created", "Workspace created", ("workspace_id", "name"), ("realm_id",)),
     "workspace.updated": EventContract("workspace.updated", "Workspace updated", ("workspace_id", "change"), ("name", "persona_id")),
+    # Last used (a chat's turn ended in it, or its board moved) in another minute than before.
+    "workspace.used": EventContract("workspace.used", "Workspace last used", ("workspace_id",), ()),
     "workspace.archived": EventContract("workspace.archived", "Workspace archived", ("workspace_id",), ("name",)),
     # Hard delete (archive stays the reversible path). ``reason`` is
     # "operator_delete" or "realm_sync_tombstone" — the resurrection-guard
     # ledger application on pull rides the same store chokepoint.
     "workspace.deleted": EventContract("workspace.deleted", "Workspace deleted", ("workspace_id",), ("name", "realm_id", "reason")),
     "workspace.activated": EventContract("workspace.activated", "Active workspace changed", (), ("workspace_id", "name", "cleared")),
+    # A workspace's folder slots: declared or checked, and bound or released on this machine (``workspaces.slots``).
+    "slots.written": EventContract("slots.written", "Workspace folder slots written", ("workspace_id",), ()),
+    "slots.bound": EventContract("slots.bound", "Workspace folder slot bound here", ("workspace_id",), ()),
+    "slots.unbound": EventContract("slots.unbound", "Workspace folder slot released here", ("workspace_id",), ()),
     "realm.sync.pulled": EventContract("realm.sync.pulled", "Realm pulled", ("realm_id", "changed"), ("artifacts",)),
     "realm.sync.published": EventContract("realm.sync.published", "Realm published", ("realm_id", "changed"), ("artifacts", "commit")),
     # Lens store transitions (RT-LENS-SNAPSHOT-SECTION-NO-PUSH-ON-STORE-WRITE): a monitor's

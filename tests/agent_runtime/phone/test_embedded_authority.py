@@ -41,6 +41,8 @@ _LIFE = textwrap.dedent('''
     assert not omitted & set(sys.modules)
     bound = []
     sys.addaudithook(lambda event, args: event == "socket.bind" and bound.append(str(args[1])))
+    from agent_runtime.install_roots import installed_profile
+    installed_profile.PHONE_PLATFORMS |= {sys.platform}
     from agent_runtime.serve_process.in_memory import prepare_embedded_process
     from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority
 
@@ -347,7 +349,9 @@ def _phone_home(tmp_path):
         config = {"model": {"provider": "custom", "base_url": model.base_url, "default": f"{agent}-model",
                             "api_key": "${AGENT_KEY}", "context_length": 128000}}
         (home.parent / agent / ".env").unlink(missing_ok=True)  # seeded with no host store bound
-        (home.parent / agent / "config.yaml").write_text(safe_dump(apply_to_config(phone, config)), encoding="utf-8")
+        if agent == home.name:  # the one config Eternia writes the phone's switches into
+            config = apply_to_config(phone, config)
+        (home.parent / agent / "config.yaml").write_text(safe_dump(config), encoding="utf-8")
     model.keys, handler = set(), model.server.RequestHandlerClass  # (the model asked, the key it was asked with)
     post = handler.do_POST
 
@@ -383,6 +387,10 @@ def test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted_com
     # Every agent's message had the same id: a Stop by it reaches nobody's turn, one by the row's id its own alone.
     assert said["shared"] == "not_found" and said["left"] == sorted(said["chats"][agent] for agent in ("base", "mochi"))
     assert [request["model"] for request in model.requests][:3] == [f"{agent}-model" for agent in agents]
+    # MUTATION: let only a stamp hold the switched-off tools, and every agent but the first is offered a terminal.
+    for request in model.requests:
+        offered = {tool["function"]["name"] for tool in request.get("tools") or ()}
+        assert not offered & {"terminal", "execute_code", "delegate_task", "browser_exec"}, request["model"]
     assert said["old"] == {agent: [1, "still here"] for agent in ("base", "neko")}
     assert model.keys == {(f"{agent}-model", f"Bearer {agent}-key") for agent in agents}
     # The rest of the app stays in the first agent's home; a read that names nobody's secrets is refused.

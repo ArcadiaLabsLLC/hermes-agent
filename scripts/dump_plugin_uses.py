@@ -1,6 +1,6 @@
 """Record what every plugin registers into ``agent_runtime/chat_tools/plugin_uses.json``.
 
-The snapshot worker loads only the plugins a readied agent uses
+The serve loads only the plugins a readied agent uses
 (``agent_runtime.chat_tools.plugin_uses``), and it reads that off this record. The record is
 taken LIVE: every plugin in this tree and every bundled backend is enabled in a
 throwaway Hermes home and loaded with its registrations traced. A plugin that

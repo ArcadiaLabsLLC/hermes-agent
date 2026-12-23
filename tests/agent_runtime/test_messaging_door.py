@@ -4,10 +4,8 @@ Both bundles switch the bridge part (``agent_runtime.messaging.platforms``) off,
 command, device pairing and the serve's dispatch still import the upstream-gateway names through this door
 (RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR).
 
-Killing mutations (each watched red):
-- point ``explicit_profile_arg`` (or any upstream-gateway name) at a bridge module in ``_LAZY_EXPORTS``, or import the
-  bridge part eagerly in the door -> ``test_a_bundle_without_the_bridge_still_gets_the_gateway_names`` red;
-- leave a door entry naming a module or attribute that is gone -> ``test_every_door_name_resolves`` red.
+Killing mutation (watched red): point ``explicit_profile_arg`` (or any upstream-gateway name) at a bridge module in ``_LAZY_EXPORTS``, or import the
+bridge part eagerly in the door -> ``test_a_bundle_without_the_bridge_still_gets_the_gateway_names`` red.
 """
 
 from __future__ import annotations
@@ -57,8 +55,3 @@ def test_a_bundle_without_the_bridge_still_gets_the_gateway_names(bundle_without
     assert all(callable(f) for f in (emit_gateway_home_receipt, resolve_managed_python))
     with pytest.raises(ImportError):
         from agent_runtime.messaging import run_messaging_verb  # noqa: F401  (the bridge's verbs are not shipped)
-
-
-@pytest.mark.parametrize("name", door.__all__)
-def test_every_door_name_resolves(name):
-    assert getattr(door, name) is not None

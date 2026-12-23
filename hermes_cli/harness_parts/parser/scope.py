@@ -261,6 +261,8 @@ def _add_realm_sync_verbs(realm_subs) -> None:
     realm_sync_publish = realm_sync_subs.add_parser("publish", help="Publish allowlisted realm sync artifacts")
     realm_sync_publish.add_argument("realm_id")
     realm_sync_publish.add_argument("--credential-file", default=None, help="Launcher-brokered realm sync credential JSON (fallback: HERMES_REALM_SYNC_CREDENTIAL)")
+    realm_sync_publish.add_argument("--agent-skill", dest="agent_skills", action="append", metavar="SKILL=CONTENT",
+                                    help="Also publish this changed skill as the status shows it (its `skill` and `content`); repeatable")
     _add_stage42_global_args(
         realm_sync_publish, controls=frozenset({"dry_run", "yes"})
     )

@@ -1,5 +1,5 @@
 {
- "source": "hermes-authored for RT-LENS-MISSING-DATA-RULE (plan docs/agent-runtime-harness/planned/LENS_EXTENSIONS_2026-10-27.md \u00a75); not a Companion corpus",
+ "source": "hermes-authored for RT-LENS-MISSING-DATA-RULE (manual docs/agent-runtime-harness/lens.md#rules); not a Companion corpus",
  "rule": {
   "version": 1,
   "id": "silent",

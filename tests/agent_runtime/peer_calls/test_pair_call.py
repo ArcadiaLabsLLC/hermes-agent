@@ -64,7 +64,7 @@ from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
 
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.peer_calls.test_reverse_lane import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
+from tests.agent_runtime.peer_calls._phone_and_computer import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
 from tests.agent_runtime.serve_hellos import lane_hello
 
 WAIT = 20.0
@@ -205,6 +205,24 @@ def _one_shared_call(x: _Engine, y: _Engine) -> PairCall:
     return _until(same, what="one shared call")
 
 
+def _both_dial(low: _Engine, high: _Engine) -> PairCall:
+    """Both sides keep dialling; the call they settled on. A second call that crossed the first closes one of the two,
+    so a call shared for a moment is not the kept one yet."""
+
+    low.calls.dial(low.way_to(high))
+    high.calls.dial(high.way_to(low))
+
+    def kept():
+        dialers = [engine.calls.status()["dialing"][0] for engine in (low, high)]
+        if any(dialer["state"] != "connected" for dialer in dialers):
+            return None
+        call = _one_shared_call(low, high)
+        crossed = all(dialer["calls_made"] for dialer in dialers)
+        return call if not crossed or call.dialer_install == low.install else None
+
+    return _until(kept, what="the kept call")
+
+
 # ── one call per pair ────────────────────────────────────────────────────────
 
 
@@ -230,9 +248,7 @@ def test_two_engines_that_dial_each_other_keep_the_lower_dialers_call(pair, firs
 
 def test_the_kept_call_carries_both_sides_requests_and_both_answers(pair):
     low, high = pair
-    low.calls.dial(low.way_to(high))
-    high.calls.dial(high.way_to(low))
-    shared = _one_shared_call(low, high)
+    shared = _both_dial(low, high)
     call, client = low.lane_client(high)
     assert call.call_id == shared.call_id
     answer = client.request("test.who", timeout=WAIT)
@@ -303,9 +319,7 @@ def test_an_answer_on_another_lane_is_not_delivered(pair):
 @pytest.mark.parametrize("redialer", ["dialer", "accepter"])
 def test_a_killed_call_fails_its_requests_and_both_sides_redial(pair, redialer):
     low, high = pair
-    low.calls.dial(low.way_to(high))
-    high.calls.dial(high.way_to(low))
-    killed = _one_shared_call(low, high)
+    killed = _both_dial(low, high)
     dialled_by = low if killed.dialer_install == low.install else high
     accepted_by = high if dialled_by is low else low
     # Only one side can reach the other afterwards: the side that must redial keeps its way out,
@@ -441,6 +455,23 @@ def test_a_call_that_stays_up_lets_no_device_use_a_computer_whose_access_is_off(
             answer = lane.request(method, {}, timeout=WAIT)
             assert answer["error"]["data"]["reason"] == "access_off", (method, answer)
     assert computer.call_to(device).is_open
+
+
+def test_a_device_on_a_call_hears_that_the_computer_is_ending_and_opens_no_new_lane(pair):
+    """Mutation: skip ``admitter.broadcast`` in ``PairCalls.broadcast`` -> the device waits on a runtime that has gone,
+    red; skip ``begin_drain`` there -> its next lane is admitted, red."""
+
+    low, high = pair
+    low.calls.dial(low.way_to(high))
+    _one_shared_call(low, high)
+    call, client = low.lane_client(high)
+    high.calls.begin_drain()
+    assert high.calls.broadcast({"event": "draining"}) == 1
+    assert client.next_frame(WAIT) == {"event": "draining"}
+    late = call.client(call.open_lane())
+    refused = lane_device_hello(late, call=call, device_id=low.credentials[high.name].device_id,
+                                token=low.credentials[high.name].token)
+    assert refused is None or refused.get("event") != "hello_ok", refused
 
 
 def test_an_access_change_before_any_lane_builds_no_admitter(pair):

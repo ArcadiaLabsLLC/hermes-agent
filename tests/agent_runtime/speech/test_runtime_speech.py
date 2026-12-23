@@ -375,30 +375,6 @@ def test_concurrent_reservations_never_exceed_the_pool():
     assert len(admitted) == 10 and authority.status()["pools"]["ram"]["reserved_bytes"] == 100
 
 
-def test_a_remote_lease_lapses_unless_renewed():
-    clock = {"now": 0.0}
-    authority = ModelAdmission({"ram": 100}, clock=lambda: clock["now"])
-    authority.reserve("remote:full", kind="llm", resource="ram", bytes=80, owner="remote", lease_seconds=10)
-    clock["now"] = 9.0
-    authority.reserve("remote:full", kind="llm", resource="ram", bytes=80, owner="remote", lease_seconds=10)
-    clock["now"] = 18.0
-    assert any(r["holder"] == "remote:full" for r in authority.status()["reservations"])
-    clock["now"] = 19.5
-    authority.reserve("llm:b", kind="llm", resource="ram", bytes=90)
-    assert not any(r["holder"] == "remote:full" for r in authority.status()["reservations"])
-
-
-def test_a_remote_holder_cannot_replace_a_local_reservation(authority):
-    """A wire caller naming ``speech:stt`` gets its own ``remote:`` row. Mutation: drop the
-    ``remote:`` prefix in ``runtime.admission.reserve`` -> the local row is overwritten."""
-    authority.reserve("speech:stt", kind="stt", resource="ram", bytes=100)
-    Wire().result("runtime.admission.reserve", {"holder": "speech:stt", "kind": "llm", "resource": "ram",
-                                                "bytes": 5})
-    holders = {r["holder"]: r for r in Wire().result("runtime.admission.status")["reservations"]}
-    assert holders["speech:stt"]["bytes"] == 100 and holders["speech:stt"]["owner"] == "local"
-    assert holders["remote:speech:stt"]["bytes"] == 5
-
-
 def test_a_speech_load_is_admitted_through_the_same_authority(tmp_path):
     """Speech and LLM share one budget: with an LLM holding the pool, the voice load is refused
     and nothing is loaded. Mutation: skip ``reserve`` in ``_load_slot`` -> the voice loads."""

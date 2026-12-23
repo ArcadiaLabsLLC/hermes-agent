@@ -12,7 +12,7 @@ import os
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 from pathlib import Path
 
 from agent_runtime.install_roots import roots
@@ -90,7 +90,7 @@ def _cmd_verify(args) -> int:
     except Exception as exc:
         ok = False
         packet["final_status"] = {"error": type(exc).__name__}
-    if args.mode == "live-tony":
+    if args.mode == "live":
         expected = _live_store_root()
         if not _store_roots_match(roots.store_root(), expected):
             ok = False
@@ -102,7 +102,7 @@ def _cmd_verify(args) -> int:
 def _live_store_root() -> Path:
     """The store root a live serve on THIS machine resolves by default.
 
-    ``--mode live-tony`` asserts the configured store is this machine's default
+    ``--mode live`` asserts the configured store is this machine's default
     live store, never one owner's literal drive path.
     """
     from hermes_constants import get_default_hermes_root

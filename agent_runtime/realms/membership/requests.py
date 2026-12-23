@@ -97,7 +97,11 @@ def _transfer(name, scope, p, credential):
         if name == "sync.pull":
             result = verbs.realm_sync_pull(realm.id, dry_run=p["dry_run"], credential=credential)
             return scope.result() | result | dict(holds=live_holds(scope))
-        result = verbs.realm_sync_publish(realm.id, dry_run=p["dry_run"], credential=credential)
+        seen = p.get("agent_skills", {})
+        if not isinstance(seen, dict) or any(not isinstance(text, str) for pair in seen.items() for text in pair):
+            invalid("agent_skills")
+        result = verbs.realm_sync_publish(realm.id, dry_run=p["dry_run"], credential=credential,
+                                          agent_skills=seen)
         if p["dry_run"]:
             result.update(publication="preview", commit_sha=None)
         return scope.result() | result

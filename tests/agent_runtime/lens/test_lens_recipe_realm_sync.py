@@ -1,8 +1,8 @@
 """A Lens watch shared on one PC reaches every teammate's PC as a recipe they can add (slice 2).
 
-Row ``RT-LENS-RECIPE-REALM-SYNC-FAMILY``; plan
-``docs/agent-runtime-harness/planned/lens-shared-recipes-2026-11-15.md`` §3, §7 rows 1, 8, 9 and 10,
-§8 and §9 slice 2. Ruling ``OR-2026-11-09-lens-shared-recipes-opt-in``: only the recipe is shared,
+Row ``RT-LENS-RECIPE-REALM-SYNC-FAMILY``; manual
+``docs/agent-runtime-harness/lens.md#shared-recipes``,
+Ruling ``OR-2026-11-09-lens-shared-recipes-opt-in``: only the recipe is shared,
 and this PC's person chooses to turn it on.
 
 Two homes in one process (the sharer's PC and a teammate's), one realm, a local bare git origin:
@@ -11,13 +11,13 @@ the sharer shares a sealed monitor and publishes through ``publish_realm_sync``;
 reds are recorded in the commit that landed this file.
 
 * a pulled recipe is listed ``not_added``, and nothing is created, sealed or polled — killed by
-  calling ``LensStore().create`` inside ``apply_lens_recipe_pull`` (§7 row 1);
+  calling ``LensStore().create`` inside ``apply_lens_recipe_pull``;
 * a withdrawal reaches the peer, and the withdrawn recipe cannot be added — killed by deleting the
-  shelf file in ``runtime.lens.recipe.withdraw`` instead of writing the withdrawn document (§7 row 9);
+  shelf file in ``runtime.lens.recipe.withdraw`` instead of writing the withdrawn document;
 * an update never rewrites a running monitor — killed by the pull applier adding the recipe
-  (``runtime.lens.recipe.add``) after it adopts one (§7 row 10);
+  (``runtime.lens.recipe.add``) after it adopts one;
 * a realm cannot plant a recipe in another realm's workspace, or one filed under another
-  monitor's name — killed by dropping ``admit`` from ``apply_lens_recipe_pull`` (§7 row 8);
+  monitor's name — killed by dropping ``admit`` from ``apply_lens_recipe_pull``;
 * the publish carries only this realm's workspaces' recipes — killed by passing every token to
   ``document_publish_scan`` in ``lens_recipe_publish_scan``;
 * a recipe both sides changed is HELD and named by ``runtime.lens.recipe.list`` — killed by

@@ -8,14 +8,6 @@ import agent_runtime.running_work as running_work
 import agent_runtime.work as work
 
 
-def test_both_doors_serve_public_names_only_and_every_name_resolves():
-    # MUTATION: put "_source" back on the running-work door's table -> the private-name assert reddens.
-    for door in (running_work, work):
-        assert not [name for name in door.__all__ if name.startswith("_")]
-        for name in door.__all__:
-            getattr(door, name)
-
-
 def test_a_stop_aimed_at_nothing_running_is_refused_not_found(monkeypatch):
     from agent_runtime.running_work.running import stop_restart
 

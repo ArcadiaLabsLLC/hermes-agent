@@ -167,7 +167,7 @@ _MEMO_MAX_ROOTS = 256
 #: ``(persona id, chat root) → (key, the MATERIAL that key was hashed from, the
 #: bundle)``.
 #:
-#: The material rides along for CP-7 (``planned/chat-turn-prep-cost.md``): the
+#: The material rides along: the
 #: key is one sha256, so a key that moved is unreadable evidence, and the live
 #: record has read ``visibility_bundle_builds`` ≥ 1 on every agent-chat turn
 #: since 2026-08-29 with nothing to say WHICH input moved. Keeping the previous

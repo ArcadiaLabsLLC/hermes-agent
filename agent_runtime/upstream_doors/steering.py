@@ -6,6 +6,8 @@ instructions. There is still one buffer, lock and delivery path.
 """
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -22,6 +24,7 @@ __all__ = [
     "RUNTIME_NOTE_ENVELOPE",
     "join_pending_steer",
     "join_steer_texts",
+    "keep_unread_steers",
     "pending_steer_rows",
 ]
 
@@ -128,6 +131,37 @@ def join_pending_steer(first: str | None, second: str) -> PendingSteer:
 
 def pending_steer_rows(text: str) -> list[dict[str, Any]]:
     return PendingSteer.from_text(text).rows()
+
+
+@contextmanager
+def keep_unread_steers(agent: Any, keep: Callable[[list[str]], None]) -> Iterator[None]:
+    """Around one turn of ``agent``: ``keep`` gets the words a person added to it that its model never read, one text each
+    time they did, when they stopped it (``_settle_turn_end_steer`` drops them then) or it ended before its first step
+    (upstream leaves them for the chat's next turn, which they were not meant for). No harness notice, which waits in the
+    same buffer, and nothing when upstream hands them on as the next message."""
+    settle, ended = agent._settle_turn_end_steer, []
+
+    def settled():
+        waiting, end = _unread(agent), settle()
+        ended.append(end)
+        if end.user_stop and waiting:
+            keep(waiting)
+        return end
+
+    agent._settle_turn_end_steer = settled
+    try:
+        yield
+    finally:
+        del agent._settle_turn_end_steer
+        if not ended and (waiting := _unread(agent)):
+            agent._drain_leftover_steer()
+            keep(waiting)
+
+
+def _unread(agent: Any) -> list[str]:
+    # MUTATION: answer the buffer's joined text and test_words_added_before_a_stop_come_back holds the notice too.
+    return [item.text for part in list(vars(agent).get("_pending_steer_parts") or ())
+            for item in PendingSteer.from_text(part.text).inputs if item.kind == "steer"]
 
 
 def _buffered(text: str) -> PendingSteer:

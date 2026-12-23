@@ -272,7 +272,7 @@ def test_status_reports_an_unpublished_level_as_unpublished(
 
 def test_the_level_family_is_a_store_drift_family_with_a_revert_arm(isolate_agent_runtime_root, tmp_path):
     """The decision this pin used to hold open, now made (owner ruling 2026-10-10,
-    plan ``realm-level-revert-arm-2026-10-15`` S2): the level rows arrive WITH
+    ``docs/agent-runtime-harness/01-system-architecture.md``): the level rows arrive WITH
     their revert arm, so ``revert --all`` over a drifted level has an exit. The
     revert behaviour itself is ``test_realm_level_revert.py``."""
 

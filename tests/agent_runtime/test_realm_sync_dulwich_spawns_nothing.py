@@ -1,4 +1,4 @@
-"""The phone's git starts no process and ships nothing GPL-only (plan phone-realm-sync-dulwich-2026-11-16 §2, §5).
+"""The phone's git starts no process and ships nothing GPL-only (01-system-architecture.md § Which git runs a sync).
 
 Every ``agent_runtime/realm_git/git_dulwich*.py`` module and ``agent_runtime/realm_git/merge_theirs.py`` (once it exists)
 are walked as source, a NEGATIVE proof, where over-approximating is the safe direction: they never name

@@ -12,7 +12,7 @@ from agent_runtime.work.boards.row_facts import RowIndex
 from agent_runtime.work.boards.row_policy import ref_wire
 from agent_runtime.work.boards.wire import _now, _task, project
 from agent_runtime.work.boards.work_store.board import RowTargets, board_rows
-from agent_runtime.work.boards.work_store.grammar import Op, RowRef, Status, STARTABLE, local_day
+from agent_runtime.work.boards.work_store.grammar import Op, RowRef, STARTABLE, local_day
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.writer import RowOp
 

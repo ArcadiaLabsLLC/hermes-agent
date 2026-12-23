@@ -34,7 +34,6 @@ from agent_runtime.vocabulary import (
     _MISSING_TRAVEL_FIELD,
     _role_for_persona_or_template,
     dedupe_tokens,
-    persona_chat_session_id_for,
     safe_assignment_text,
 )
 
@@ -150,29 +149,17 @@ def _replica_row(store: PersonaInstanceStore, instance_id: str, persona_id: str,
     ``role`` comes from the persona definition that
     arrived in the SAME pull (the applier runs after
     ``apply_persona_config_pull`` for exactly this reason); travelling them
-    would let a stale copy shadow the definition beside it. The chat root is
-    minted fresh AND MADE DURABLE before the bind — a pointer that travelled
-    would resolve to a SessionDB row the receiver does not have, which is
-    precisely the ``unknown_chat_session`` defect ``durable_chat_root`` was
-    written to retire. A failure there RAISES, so the applier refuses this
-    row and keeps pulling rather than binding a root it did not persist.
+    would let a stale copy shadow the definition beside it. It has no chat: a pull
+    knows no person, and a chat made here was nobody's, so it was in no account's
+    list. Whoever writes to the agent first makes its first chat, as their own.
     """
 
-    # Lazy: the chats door reaches the store back through ``chat_bind``.
-    from agent_runtime.chat_binding import durable_chat_root
-
-    display_name = safe_assignment_text(body.get("display_name"), limit=120)
     return PersonaInstance(
         id=instance_id,
         persona_id=persona_id,
         role=str(_role_for_persona_or_template(persona_id, ensure_persisted_personas) or ""),
-        display_name=display_name,
+        display_name=safe_assignment_text(body.get("display_name"), limit=120),
         runtime_root=str(roots.store_root()),
-        default_chat_session_id=durable_chat_root(
-            persona_chat_session_id_for(instance_id),
-            persona_id=persona_id,
-            display_name=display_name,
-        ),
         updated_at=now(),
     )
 

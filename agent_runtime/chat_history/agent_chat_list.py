@@ -14,20 +14,20 @@ from agent_runtime.chat_history.history_rows import chat_history_row
 __layer__ = "lanes"
 __all__ = ["agent_chat_rows", "saved_chat_rows"]
 
-#: The newest chats weighed for the most recently active ones; a running chat, one that waits for an answer and the
-#: default chat are always among them.
-_WEIGHED = 100
+#: The least chats read at a time: most of a page can be other accounts' chats, which the asker's list leaves out.
+_PAGE = 50
 
 
 def agent_chat_rows(instance_id: str, *, limit: int, default_chat: str | None = None,
                     reader: RecallReader | None = None) -> list[dict[str, Any]]:
-    """The agent's *limit* most recently active chats, its default one first; those *reader* may read (None: all).
+    """The agent's *limit* most recently used chats, its default one first, then the running ones; those *reader*
+    may read (None: all).
     Raises ``InstanceHistoryRefused`` when the chats cannot be read."""
 
     rows: dict[str, dict[str, Any]] = {}
     position = None
     while True:
-        page, position = read_instance_chats(instance_id, limit=_WEIGHED, before=position)
+        page, position = read_instance_chats(instance_id, limit=max(limit, _PAGE), before=position)
         readable = frozenset(row["session_id"] for row in page)
         if reader is not None:
             readable = reader.readable(readable)
@@ -39,7 +39,8 @@ def agent_chat_rows(instance_id: str, *, limit: int, default_chat: str | None = 
     if default_chat and default_chat not in rows:
         rows |= saved_chat_rows({default_chat: instance_id}, reader=reader)
     ranked = sorted(rows.values(), key=lambda row: str(row.get("updated_at") or ""), reverse=True)
-    ranked.sort(key=lambda row: row["session_id"] != default_chat)
+    # MUTATION: leave out the running ones and test_an_old_chat_that_runs_is_listed_for_its_own_account_alone misses it.
+    ranked.sort(key=lambda row: (row["session_id"] != default_chat, row["runtime_state"] != "busy"))
     return ranked[:limit]
 
 
@@ -56,7 +57,7 @@ def saved_chat_rows(chats: Mapping[str | None, str], *, reader: RecallReader | N
                 if reader is None or reader.admits(chat):
                     rows[session_id] = chat_history_row(
                         dict(chat.row), persona_id=row_metadata(chat.root).get("persona_id"), instance_id=instance_id,
-                        session_id=session_id, session_db=db, transcript=False)
+                        session_id=session_id, session_db=db, last_words=False)
         except ChatNotFound:  # none yet, or in a store that does not read: the agent is listed without it
             continue
     return rows

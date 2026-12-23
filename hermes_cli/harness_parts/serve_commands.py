@@ -151,10 +151,9 @@ def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
     # tool list and persona prewarm. Production wiring only, like the warmups.
     from agent_runtime.chat_tools import enable_selective_load
 
-    enable_selective_load(serve=True)
+    enable_selective_load()
     protocol_in, protocol_out = _claim_protocol_pipes()
     writer = os.fdopen(protocol_out, "w", encoding="utf-8", newline="\n")
-    from agent_runtime.chat_tools import log_serve_toolset_census
 
     def _wake_reader() -> None:
         """Unblock a reader parked on an idle protocol pipe after a drain.
@@ -177,9 +176,6 @@ def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
             or DEFAULT_POOL_SIZE,
             harness=harness,
             boot_timeline=timeline,
-            # The boot's ``toolset_census`` log receipt. Injected here: a loop unit test must not run plugin
-            # discovery.
-            toolset_census=log_serve_toolset_census,
             # The installed-skill join. ON here and nowhere else: it WRITES into the machine's shared
             # skills root, so a ``serve_loop`` unit test must never be able to fire it.
             skill_install=install_harness_skills_at_boot,

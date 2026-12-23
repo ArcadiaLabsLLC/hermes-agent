@@ -1,4 +1,5 @@
-"""Test-side mint of the serve's ``AuthorizedCaller`` (plan ``call-authorization-option-a.md``): tests are not
+"""Test-side mint of the serve's ``AuthorizedCaller`` (03-transport-and-wire.md § The authority a guarded feature
+takes): tests are not
 layered, so they mint through the serve door exactly as the CLI does, never by building a token."""
 
 from __future__ import annotations

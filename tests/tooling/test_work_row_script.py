@@ -589,6 +589,25 @@ def test_a_live_row_named_only_in_the_prose_still_holds_it(clones, capsys):
     assert capsys.readouterr().out == "woke `RT-S5`: READY (it waited on `RT-B`)\n"
 
 
+def test_a_live_row_only_the_waits_field_names_still_holds_it(clones):
+    """RT-FU-A-BOARD-CLOSE-KEEPS-A-ROW-BLOCKED-WHILE-A-LISTED-WAIT-IS-LIVE. Mutation: drop the field from
+    ``wake_dependents`` -> RT-F is READY while RT-B is open, red. An event of the field holds nothing here."""
+    _, mine, _ = clones
+    row = ("- **`RT-F` — the switch-over** · BLOCKED 2026-11-14: hermes — `RT-A`: needs the seam · "
+           "waits: `RT-A`, `RT-B`\n")
+    (mine / NOTE).write_text(HEAD + ROWS + row, encoding="utf-8", newline="\n")
+    close = ["--who", "r", "--owner", "done elsewhere", "--date", "2026-11-15", "--repo", str(mine), "--no-commit"]
+
+    def status() -> str:
+        text = (mine / NOTE).read_text(encoding="utf-8")
+        return next(line for line in text.split("\n") if "`RT-F`" in line).split(" · ")[1]
+
+    assert work_row.main(["close", "RT-A", *close]) == 0
+    assert status() == "BLOCKED 2026-11-14: hermes — `RT-B`: needs the seam"
+    assert work_row.main(["close", "RT-B", *close]) == 0
+    assert status() == "READY 2026-11-15"
+
+
 def test_no_wake_still_takes_the_archived_row_off_a_list_and_names_a_row_it_strands(clones, capsys):
     """The other half: a ``--no-wake`` close left a row naming an archived blocker first and the queue gate red on
     main (6d7b7e554f). KILLING MUTATIONS: ``if still_open and wake`` -> RT-H still names RT-A, red; drop the
@@ -956,8 +975,7 @@ def test_a_write_whose_changed_rows_break_the_task_rules_is_refused(clones, tmp_
 
 def test_append_without_a_home_note_refuses_instead_of_taking_the_first(clones, tmp_path, monkeypatch, capsys):
     """RT-WORK-ROW-APPEND-UNDER-PICKS-ANOTHER-QUEUE, second sighting (w1112b-turnapp2, 2026-11-12): a TASK row
-    re-appended with no ``--note`` landed in dead-code-burn-down-queue.md (the first queue note, which has a Tasks
-    heading too), not runtime-queue.md where its subtasks are. KILLING MUTATIONS: drop the task-row arm of
+    re-appended with no ``--note`` landed in the first queue note (which had a Tasks heading too), not runtime-queue.md where its subtasks are. KILLING MUTATIONS: drop the task-row arm of
     ``_home_note`` -> TASK-P2 is refused (no home), red; drop the no-home refusal -> RT-LOST lands in a.md, red."""
     monkeypatch.delenv("ETERNIA_WORKSPACE_ROOTS", raising=False)
     _, mine, _ = clones

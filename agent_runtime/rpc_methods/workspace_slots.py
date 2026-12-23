@@ -8,16 +8,15 @@ device may read a workspace's slots, never write the operator's paths or environ
 ``credential`` object the realm verbs do. Every refusal is a typed ``data.reason``.
 ``slot.env.set`` REPLACES the fill; ``env_keep: [names]`` carries named stored values over, so
 an editor that reads only ``slots.show``'s non-secret ``fill`` shape can change one key.
-The setup recipe lives in the repository (plan ``slot-setup-recipe-2026-11-15.md`` §3):
+The setup recipe lives in the repository:
 ``recipe.show`` is this machine's readiness plus the checkout's recipe for this platform,
-``recipe.script`` the install script's text, both read-only; ``recipe.set`` is refused
-``recipe_in_repository`` (a recipe changes by a commit).
+``recipe.script`` the install script's text, both read-only (a recipe changes by a commit).
 """
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_methods import ok
 from agent_runtime.serve_methods import method, publish_params
-from agent_runtime.rpc_methods.account_fence import changes
+from agent_runtime.rpc_methods.account_fence import changes, reads
 
 __layer__ = "lanes"
 
@@ -43,6 +42,7 @@ def _guarded(handler):
 
 
 @method("runtime.workspace.slots.show", tier=TIER_CONSOLE)
+@reads("workspace_id")
 @_guarded
 def _slots_show(params):
     from agent_runtime.chats import readable_chat_ids
@@ -107,6 +107,7 @@ def _slot_env_set(params):
 
 
 @method("runtime.workspace.recipe.show", tier=TIER_CONSOLE)
+@reads("workspace_id")
 @_guarded
 def _recipe_show(params):
     from agent_runtime.workspaces import show_recipe
@@ -149,6 +150,7 @@ def _recipe_run_step(params):
 
 
 @method("runtime.workspace.recipe.script", tier=TIER_CONSOLE)
+@reads("workspace_id")
 @_guarded
 def _recipe_script(params):
     """One slot's install script for this platform, ``{slot, path, commit, sha256, text}`` — read-only."""
@@ -158,19 +160,10 @@ def _recipe_script(params):
     return show_script(_workspace(params), str(params.get("slot") or ""))
 
 
-@method("runtime.workspace.recipe.set", tier=TIER_CONSOLE)
-@_guarded
-def _recipe_set(params):
-    """Refused ``recipe_in_repository``: the recipe changes by a commit to the repository (kept one release)."""
-
-    from agent_runtime.workspaces import set_recipe
-
-    return set_recipe(_workspace(params), str(params.get("slot") or ""))
-
-
 # ── the per-instance assignment (the Agent Console's editor — owner correction 2026-10-04) ──
 
 @method("runtime.persona.instance.slots.show", tier=TIER_CONSOLE)
+@reads("persona_instance_id")
 @_guarded
 def _instance_slots_show(params):
     from agent_runtime.agents import show_instance_slots
@@ -210,7 +203,6 @@ WORKSPACE_CONTENT_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.workspace.guidance.set": (*_CONTENT_WRITE, "description", "instructions"),
     "runtime.workspace.artifacts.list": ("workspace_id",),
     "runtime.workspace.chat.share": ("workspace_id", "session_id", "shared", "credential", "client_scope"),
-    "runtime.workspace.chat.fold": ("workspace_id",),
 }
 publish_params(WORKSPACE_CONTENT_METHOD_PARAMS)
 
@@ -249,6 +241,7 @@ def _guidance_set(params):
 
 
 @method("runtime.workspace.artifacts.list", tier=TIER_CONSOLE)
+@reads("workspace_id")
 @_guarded
 def _artifacts_list(params):
     """The artifacts folder's names and sizes on this machine; hermes never writes there."""
@@ -278,14 +271,3 @@ def _chat_share(params):
                             share=lambda session_db: export.share_workspace_chat(
                                 export.ChatHome.workspace(workspace_id), session_id, shared, session_db=session_db,
                                 credentials=credentials))
-
-
-@method("runtime.workspace.chat.fold", tier=TIER_CONSOLE)
-@_guarded
-def _chat_fold(params):
-    """Fetch the workspace's chats folder to its remote tip and fold new turns into its shared store."""
-
-    from agent_runtime.shared_chats import ChatHome
-    from agent_runtime.shared_chats import fold_from_remote
-
-    return fold_from_remote(ChatHome.workspace(_workspace(params)))

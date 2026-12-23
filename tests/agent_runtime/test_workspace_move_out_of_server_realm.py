@@ -2,7 +2,7 @@
 
 Several members, each with its own runtime root and its own clone of one bare git remote, driven through the
 real verbs (``runtime.workspace.move_realm``, ``publish_realm_sync``, ``pull_realm_sync``). The three hazards
-the plan names (``docs/agent-runtime-harness/planned/workspace-move-out-of-server-realm-2026-11-12.md`` §2) are
+a move out has (``docs/agent-runtime-harness/03-transport-and-wire.md`` § Moving and putting away) are
 one scenario each, with publish and pull in both orders. Killing mutations are named per test.
 """
 from __future__ import annotations

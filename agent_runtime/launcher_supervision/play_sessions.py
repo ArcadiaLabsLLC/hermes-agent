@@ -1,7 +1,7 @@
 """The play-session handback: the observed game records, handed back until the launcher acks them.
 
-Plan ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` §2 and §3 decisions
-16–18 (slice P1, row ``RT-PLAY-SESSION-HANDBACK``). The records are the game watch's own files
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher
+(slice P1, row ``RT-PLAY-SESSION-HANDBACK``). The records are the game watch's own files
 (``game_watch.GameRecord`` in ``launcher_supervision_games_dir()``); this module only reads them out
 in §2's wire shape and deletes the ones the launcher acknowledged.
 

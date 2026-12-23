@@ -8,6 +8,7 @@ Each test names the mutation that kills it (recorded in the landing commit).
 from __future__ import annotations
 
 import json
+import subprocess
 from types import SimpleNamespace
 
 import pytest
@@ -120,3 +121,93 @@ def test_an_agent_write_to_a_manual_skill_is_refused_until_the_person_sets_it_au
     assert hook(tool_name="skill_manage", args=_patch("shared-skill")) is None
     assert _set_mode("shared-skill", "manual")["result"]["mode"] == "manual"
     assert hook(tool_name="skill_manage", args=_patch("shared-skill"))["action"] == "block"
+
+
+@pytest.fixture
+def team_skill(skill_roots):
+    """A shared workspace's skill, and an own one of the same name that the agent made itself: ``(folder, pointer, own)``."""
+    from agent_runtime.realm_git import realm_skills_dir
+    from agent_runtime.store import RealmStore
+    from tools import skill_usage
+
+    home, _shared = skill_roots
+    realm = RealmStore().create(name="Team")
+    folder, own = realm_skills_dir(realm) / "review", home / "skills" / "review"
+    for place in (folder, own):
+        place.mkdir(parents=True)
+        (place / "SKILL.md").write_text("---\nname: review\ndescription: d\n---\n\nIt takes a few seconds.\n", encoding="utf-8")
+    skill_usage.mark_agent_created("review")
+    return folder, f"realm/{realm.id}/review", own
+
+
+def _write(change):
+    """What an agent's ``skill_manage`` call comes to: the refusal, or the tool's answer."""
+    from tools.skill_manager_tool import skill_manage
+
+    refused = _plugin_hook()(tool_name="skill_manage", args=change)
+    return refused["message"] if refused else json.loads(skill_manage(**change))
+
+
+def test_a_shared_workspaces_skill_is_written_only_when_its_own_mode_is_auto(team_skill):
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.realm_git import skill_folder_content
+    from agent_runtime.realm_kit import agent_wrote
+    from agent_runtime.skill_review import fold_review_timing
+    from agent_runtime.skills import skill_pointer_scope, skill_pointers
+    from agent_runtime.vocabulary import AgentPersona
+
+    folder, pointer, own = team_skill
+    realm_id = pointer.split("/")[1]
+    subprocess.run(["git", "init", "-q", str(folder.parents[3])], check=True)
+    manifest, before = folder / "SKILL.md", (own / "SKILL.md").read_text(encoding="utf-8")
+    AgentStore().save(AgentPersona(id="qa", display_name="QA", role="qa", hermes_profile="default", skills=[pointer]))
+    with skill_pointer_scope(skill_pointers([pointer])):
+        # The own skill of that name is the agent's to change; the shared one is not, and says so.
+        assert "manual" in _write(_patch("review"))
+        assert "error" in _set_mode("review", "auto", admin=False)
+        assert _set_mode("review", "auto")["result"]["mode"] == "auto"
+        assert "edit: auto" in manifest.read_text(encoding="utf-8")
+        assert _write(_patch("review"))["success"] is True
+        fold_review_timing(tool_name="skill_manage", args=_patch("review"))
+        assert "about 200 s" in manifest.read_text(encoding="utf-8")
+        assert agent_wrote(realm_id, "review", skill_folder_content(folder))  # so the question names the agent
+        assert _set_mode(pointer, "manual")["result"] == {"profile": "default", "skill": "review", "mode": "manual"}
+        assert "manual" in _write(_patch("review"))
+    assert (own / "SKILL.md").read_text(encoding="utf-8") == before
+    assert _write(_patch("review"))["success"] is True  # an agent that points at none has its own
+
+
+@pytest.mark.parametrize("case", ["delete", "review", "approval", "link", "secret", "two of the name"])
+def test_what_an_agent_never_does_to_a_shared_skill_set_to_auto(team_skill, skill_roots, tmp_path, case):
+    from agent_runtime.skills import skill_pointer_scope, skill_pointers
+    from tools import skill_provenance
+
+    folder, pointer, own = team_skill
+    manifest, outside = folder / "SKILL.md", tmp_path / "outside.md"
+    text = manifest.read_text(encoding="utf-8").replace("description: d", "description: d\nedit: auto")
+    manifest.write_text(text, encoding="utf-8")
+    pointers, change, origin = [pointer], _patch("review"), "foreground"
+    if case == "delete":
+        change = {"action": "delete", "name": "review"}
+    elif case == "review":
+        origin = skill_provenance.BACKGROUND_REVIEW
+    elif case == "approval":
+        (skill_roots[0] / "config.yaml").write_text("skills: {write_approval: true}\n", encoding="utf-8")
+    elif case == "link":
+        manifest.rename(outside)
+        manifest.symlink_to(outside)
+    elif case == "secret":
+        (folder / "notes.md").write_text('api_key = "sk-test-secret-value-123456"', encoding="utf-8")
+    else:
+        pointers.append("local/review")
+    token = skill_provenance.set_current_write_origin(origin)
+    try:
+        with skill_pointer_scope(skill_pointers(pointers)):
+            answer = _write(change)
+    finally:
+        skill_provenance.reset_current_write_origin(token)
+    if case == "review":
+        # The guard speaks, not upstream's read-before-write one, which a review that read the skill passes.
+        assert isinstance(answer, str)
+    assert isinstance(answer, str) or answer["success"] is False
+    assert manifest.read_text(encoding="utf-8") == text and "a few seconds" in (own / "SKILL.md").read_text(encoding="utf-8")

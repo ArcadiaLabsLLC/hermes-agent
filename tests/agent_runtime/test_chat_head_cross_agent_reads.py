@@ -1,7 +1,7 @@
 """RT-CHAT-HEAD-CH4-CROSS-AGENT-READS — cross-agent chat reads fan out over the heads.
 
-Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
-§2.4: reads that list chats across agents group instances by head and open each
+Manual: ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 8. Session scope and continuity
+Reads that list chats across agents group instances by head and open each
 ``state.db`` once, read-only, through ``chat_session_scope``.
 """
 
@@ -93,15 +93,3 @@ def test_the_history_list_merges_every_head_newest_first(heads, opens):
     preview = {row["session_id"]: row["last_message_preview"] for row in page["conversations"]}
     assert preview[ALICE_ROOTS[1]] == "from alice ops"
     assert opens.count(str(heads["alice"] / "state.db")) == 1
-
-
-def test_the_merge_is_the_one_stores_keyset_order_and_a_head_copy_wins():
-    from agent_runtime.chat_history.instance_history import _merged_pages
-
-    head = [{"id": "b", "started_at": 3.0}, {"id": "dup", "started_at": 1.0}]
-    process = [{"id": "c", "started_at": 3.0}, {"id": "dup", "started_at": 1.0}, {"id": "n", "started_at": None}]
-
-    merged = _merged_pages([("head", head), ("process", process)], limit=3)
-
-    assert [(source, row["id"]) for source, row in merged] == [
-        ("process", "c"), ("head", "b"), ("head", "dup"), ("process", "n")]

@@ -6,9 +6,9 @@ from agent_runtime.vocabulary import Refusal
 from agent_runtime.chat_history import OperatorConversationRefused
 from agent_runtime.chat_history import operator_session_read
 from agent_runtime.chat_verbs import (
-    inspect_operator_memory, inspect_operator_permissions, inspect_operator_settings, inspect_operator_skills,
+    inspect_operator_permissions, inspect_operator_skills,
 )
-from agent_runtime.chat_verbs import operator_model_facts, operator_selected_model_facts
+from agent_runtime.chat_verbs import operator_model_facts
 from agent_runtime.chat_verbs import (
     operator_control_facts,
     operator_approval_facts,
@@ -48,12 +48,6 @@ def _inspect_off_reader(rid, params, context, operation, inspect, *, read_lane=F
     return (defer_read if read_lane else defer_or_inline)(rid, operation, context, build)
 
 
-@method("runtime.operator.conversation.settings", tier=TIER_CONSOLE)
-def settings(rid, params: dict, context: RpcContext | None = None):
-    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.settings",
-                               inspect_operator_settings)
-
-
 @method("runtime.operator.conversation.skills", tier=TIER_CONSOLE)
 def skills(rid, params: dict, context: RpcContext | None = None):
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.skills",
@@ -70,12 +64,6 @@ def permissions(rid, params: dict, context: RpcContext | None = None):
 def models(rid, params: dict, context: RpcContext | None = None):
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.models",
                                operator_model_facts)
-
-
-@method("runtime.operator.conversation.model.facts", tier=TIER_CONSOLE)
-def model_facts(rid, params: dict, context: RpcContext | None = None):
-    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.model.facts",
-                               operator_selected_model_facts)
 
 
 @method("runtime.operator.conversation.model.select", tier=TIER_CONSOLE)
@@ -131,7 +119,7 @@ def watch_approvals(rid, params: dict, context: RpcContext | None = None):
                         context.emit(frame)
 
                 CHAT_APPROVAL_SUBSCRIPTIONS.register(context.connection_key, emit, session_id)
-                list_changes.follow_chat_moves()
+                list_changes.follow_list_moves()
         else:
             CHAT_APPROVAL_SUBSCRIPTIONS.unwatch(context.connection_key, session_id)
         return {"subscribed": watching, "session_id": session_id}
@@ -142,8 +130,3 @@ def watch_approvals(rid, params: dict, context: RpcContext | None = None):
 @method("runtime.operator.conversation.approval.respond", tier=TIER_CONSOLE)
 def respond_approval(rid, params: dict, context: RpcContext | None = None):
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.approval.respond", respond_operator_approval)
-
-
-@method("runtime.operator.conversation.memory", tier=TIER_CONSOLE)
-def memory(rid, params: dict, context: RpcContext | None = None):
-    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.memory", inspect_operator_memory)

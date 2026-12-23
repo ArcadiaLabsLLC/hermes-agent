@@ -48,6 +48,12 @@ def _default_scope_created() -> bool:
     return bool(scope.created_realm or scope.created_workspace)
 
 
+def _note_short_names() -> None:
+    from agent_runtime.chat_turn import note_short_names
+
+    note_short_names()
+
+
 def _run_owed_rekeys() -> None:
     """A realm whose server the member left owes a re-key (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START):
     nothing runs yet, so it runs now. Fail-open: the idle tick tries again."""
@@ -64,6 +70,8 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
     """Run every boot sweep in order; returns the ready-frame keys the sweeps earned (only the ones
     that did something, in frame order)."""
 
+    # MUTATION: drop it and test_no_later_chat_joins_a_shared_folder's old chats lose the folder they share.
+    start_or_warn(_note_short_names, "when the chats' short folder names began was not written; the next start tries again")
     scope_created = best_effort(_default_scope_created, fallback=False)
     mark("default_scope_ms")
     # This serve answers the re-key's ``serve`` fact for every trigger it runs from here on.

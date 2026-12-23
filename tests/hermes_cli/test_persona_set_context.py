@@ -1,6 +1,7 @@
 """``harness persona set-context`` and its wire twin ``runtime.persona.set_context`` (RT-PERSONA-CONTEXT-MEMORY-SETTER).
 
-Plan ``docs/agent-runtime-harness/planned/chat-lane-context-and-memory-gaps.md`` R1. Every write is
+Manual ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § Context, memory and skills an agent starts with. Every
+write is
 proven by re-reading the persona's store row off DISK, never by trusting the reply; the argv cases
 drive the real argparse tree through ``args.func``.
 """

@@ -57,8 +57,8 @@ class SocketConnection:
     #: BEFORE the device pair, refusing a connection that somehow carries both.
     #: Set once, in ``_handshake``, after the proof verified.
     peer_install_id: str | None = None
-    #: WHICH granted computer drives this phone over a reverse lane, and the
-    #: grant level it holds (``look`` | ``chat``) — ``None`` on every other
+    #: WHICH granted computer drives this phone over a call, and the
+    #: grant level it holds — ``None`` on every other
     #: connection. ``caller_for_connection`` reads them through ``getattr`` to
     #: mint a ``computer`` caller. Set once, in ``_handshake``, after the lane
     #: proof verified.
@@ -177,7 +177,7 @@ class SocketConnection:
                 # ``peer_tier: null`` here would invite a reader to look for one.
                 payload["peer_install_id"] = self.peer_install_id
             if self.computer_id is not None:
-                # Additive on a reverse lane's row only: which granted computer is
+                # Additive on a granted computer's row only: which granted computer is
                 # driving this phone, and at which grant. Neither is a secret.
                 payload["computer_id"] = self.computer_id
                 payload["computer_grant"] = self.computer_grant

@@ -26,7 +26,7 @@ overwrite loop never touches ``store/workspace_slots/``).
 **A peer's document is validated before it is merged** (:func:`held_document`), by the SAME
 validators a local edit runs — ``normalize_declaration`` for a slot record — one entry at a time
 (an older writer's in-declaration ``recipe`` is not carried; the setup recipe lives in the repository,
-plan slot-setup-recipe §4):
+03 § Workspace slot methods):
 
 * a slot whose NAME is not a root name, or whose declaration fails (a clone URL carrying userinfo,
   a malformed toolchain / context / revision) is dropped WHOLE: the local record of that name, when

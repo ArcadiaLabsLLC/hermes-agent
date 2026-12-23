@@ -1,5 +1,5 @@
 """The owned re-key of a realm that turned local (``agent_runtime.realm_rekey.realm_rekey``,
-RT-REKEY-ONE-OWNED-OPERATION; plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md``).
+RT-REKEY-ONE-OWNED-OPERATION; ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Leaving and joining).
 
 The realm is seeded through the real stores, published to a bare team repository, left through
 ``runtime.realm.revoked``, edited and synced while local (a re-key test without a sync run made while local
@@ -286,7 +286,7 @@ def test_the_local_copy_gets_new_agents_at_the_same_desks_and_the_teams_agents_w
         mine = live[new]
         assert (mine.persona_id, mine.display_name, mine.workspace_id, mine.realm_id) == (
             "qa", team[old].display_name, new_first, journal["map"]["realm_new"])
-        assert mine.default_chat_session_id not in team_chats and new in mine.default_chat_session_id
+        assert mine.default_chat_session_id is None  # never the team's; the first person who writes makes its own
     assert live[agents[HELPER]].steered_by == [agents[LEAD]]
     # The desks, the canvas and the schedule of the local copy name the new agents.
     desks = {actor.actor_key: actor for actor in OfficeStore().scan_actors(new_first).actors}

@@ -1,6 +1,6 @@
 """RT-GENERATED-TREE-TEACH-WRITE: a host write to a generated-document path is blocked.
 
-Plan ``docs/agent-runtime-harness/planned/generated-tree-host-path-teach-2026-10-31.md`` §1-§2.
+Manual ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § Generated-document paths in host file tools.
 ``write_file`` / ``patch`` (V4A header paths included) naming a ``/doc`` · ``/runtime`` · ``/ref``
 path, on a host with no such top-level directory and a link offering the edit verb, is a
 ``pre_tool_call`` block naming that verb, so nothing lands at ``C:\\doc`` or ``/doc``.

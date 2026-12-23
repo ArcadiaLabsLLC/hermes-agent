@@ -1,4 +1,4 @@
-"""``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` / ``.devices.list`` / ``.devices.remove`` / ``.attach`` / ``.turn_token`` — the gateway verbs' own calls.
+"""``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.devices.list`` / ``.devices.remove`` / ``.attach`` / ``.turn_token`` — the gateway verbs' own calls.
 
 RT-PETS-PAIRING-GATEWAY-ID-AND-UNPAIR-HAVE-THEIR-OWN-CALLS-ON-THE-RUNNING-HERMES. Eternia handed the running serve
 a command line for each of these; each is now a typed method. Thin wiring: each checks its params, calls ONE verb
@@ -8,7 +8,6 @@ on the ``devices`` door, the same body the harness CLI prints, and shapes the an
 * ``runtime.gateway.introduce`` — ``harness gateway introduce`` (``gateway_introduce``);
 * ``runtime.gateway.peers.join`` — ``harness gateway peers join`` (``gateway_peers_join``, dialling through
   ``serve.peer_join_hello``);
-* ``runtime.gateway.peers.revoke`` — ``harness gateway peers revoke`` (``gateway_peers_revoke``);
 * ``runtime.gateway.devices.list`` — ``harness gateway devices list`` (``gateway_devices_list``);
 * ``runtime.gateway.devices.remove`` — the account's removed devices and removed bots leave this install
   (``gateway_devices_remove``); no command twin;
@@ -28,8 +27,7 @@ are the desktop operator's own network map (the paired-device list too), and ``g
 pairing code in ``introduce``'s answer and in ``join``'s ``payload`` param is the verb's one appearance of it:
 the dispatcher logs no params, and no event or receipt carries it.
 
-Each runs on the worker lane (``defer_or_inline``): ``join`` dials another machine, ``revoke`` announces to
-one, and the endpoint walk in ``id`` / ``introduce`` reads the routing table.
+Each runs on the worker lane (``defer_or_inline``): ``join`` dials another machine, and the endpoint walk in ``id`` / ``introduce`` reads the routing table.
 """
 
 from __future__ import annotations
@@ -63,7 +61,6 @@ __all__ = [
     "_runtime_gateway_id",
     "_runtime_gateway_introduce",
     "_runtime_gateway_peers_join",
-    "_runtime_gateway_peers_revoke",
     "_runtime_gateway_turn_token",
 ]
 
@@ -150,21 +147,6 @@ def _runtime_gateway_peers_join(rid: Any, params: dict, context: RpcContext | No
         return gateway_peers_join(dial_hello=peer_join_hello, read_owner=read_socket_owner, **flags)
 
     return _run(rid, "runtime.gateway.peers.join", context, verb)
-
-
-@method("runtime.gateway.peers.revoke", tier=TIER_CONSOLE)
-def _runtime_gateway_peers_revoke(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness gateway peers revoke``: refuse a peer of THIS install from here on and close its lines, telling it
-    first when it answers. Params: ``peer_install_id`` (required). An install nobody paired is ``not_found``."""
-
-    flags = _texts(params, "peer_install_id", required=("peer_install_id",))
-
-    def verb():
-        from agent_runtime.devices import gateway_peers_revoke
-
-        return gateway_peers_revoke(**flags)
-
-    return _run(rid, "runtime.gateway.peers.revoke", context, verb)
 
 
 @method("runtime.gateway.devices.list", tier=TIER_READ)

@@ -9,13 +9,13 @@ asked: a real answer always wins.
 from __future__ import annotations
 
 from types import MappingProxyType
-from typing import Mapping
+from typing import Callable, Mapping
 
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
 
-__all__ = ["known_publish_right", "remember_publish_rights"]
+__all__ = ["ask_who_was_told", "known_account", "known_publish_right", "remember_publish_rights", "told_only_read"]
 
 #: ``(account, {realm id: can publish})``, replaced whole and never edited.
 _KNOWN: tuple[str, Mapping[str, bool]] | None = None
@@ -32,6 +32,29 @@ def remember_publish_rights(scope: str, rights: Mapping[str, bool] | None) -> No
     _KNOWN = (scope, MappingProxyType(dict(rights)))
 
 
+#: How a process Eternia tells nothing asks the one it does (``serve.realm_only_read_on_the_serve``), installed where
+#: a process starts (``hermes_cli.harness_parts.start_time_setup``); with none, nobody is asked.
+_ASK: Callable[[str], bool] | None = None
+
+
+def ask_who_was_told(ask: Callable[[str], bool] | None) -> None:
+    global _ASK
+    _ASK = ask
+
+
+def told_only_read(realm_id: str) -> bool:
+    """Whether the process that was told knows its account may only read the realm; ``False`` with nobody to ask."""
+
+    return _ASK is not None and _ASK(realm_id)
+
+
+def known_account() -> str | None:
+    """The account this process was told the rights of; ``None`` when it was told nothing (every process but the serve)."""
+
+    known = _KNOWN
+    return None if known is None else known[0]
+
+
 def known_publish_right(scope: str, realm_id: str) -> bool | None:
     """Whether account *scope* may publish realm *realm_id*, as Eternia last said; ``None`` when it has not."""
 
@@ -43,8 +66,8 @@ def known_publish_right(scope: str, realm_id: str) -> bool | None:
 
 
 def _reset() -> None:
-    global _KNOWN
-    _KNOWN = None
+    global _KNOWN, _ASK
+    _KNOWN = _ASK = None
 
 
-register_process_state(__name__, _reset, holds=("_KNOWN",))
+register_process_state(__name__, _reset, holds=("_KNOWN", "_ASK"))

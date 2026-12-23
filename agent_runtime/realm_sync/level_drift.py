@@ -1,12 +1,12 @@
 """The workspace LEVEL family's half of the store-drift walk, and its counts.
 
 Owner ruling 2026-10-10 ("fold the ``levels`` status row into ``store_drift``,
-one count"), built by ``docs/agent-runtime-harness/planned/realm-level-revert-arm-2026-10-15.md``
-S2: a level joins the drift set in the same change as its revert arm
+one count"; ``docs/agent-runtime-harness/01-system-architecture.md`` § Local drift, and the two exits from it):
+a level joins the drift set in the same change as its revert arm
 (``realm_revert_families.FAMILY_ARMS``), the canvas family's rule — a drift row the
 revert lane cannot address is an exit that does not exist. The top-level
-``levels`` status row stays beside it for one release (ruling 2), so an older
-launcher keeps its count.
+``levels`` status row stays beside it for good: it also says what drift cannot
+(publishable, held, refused).
 
 Separate from ``drift.py`` only for size; ``drift.DRIFT_WALKS`` registers it, and nothing else reads it.
 """

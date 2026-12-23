@@ -1,7 +1,6 @@
 """Fork-owned Hermes home authorities: head home, shared auth home, shared roots.
 
-Moved out of the upstream file ``hermes_constants.py`` by Stage 4 of
-``docs/agent-runtime-harness/planned/harness-plugin-and-upstream-seams.md``
+Kept out of the upstream file ``hermes_constants.py``
 (inventory: ``docs/agent-runtime-harness/archive/seam-s4-s5-s6-inventory-2026-09-23.md``
 §2.1, bucket "ours"). Upstream has no equivalent of any name here: the head
 home is the Mission Control operator home across persona relay hops, the auth
@@ -21,7 +20,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Iterator, List, Optional
+from typing import Any, Iterator, Optional
 
 import hermes_constants as _hc
 

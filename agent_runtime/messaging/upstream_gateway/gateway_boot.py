@@ -11,7 +11,6 @@ when it installs this checkout) and keeps one fork rule: it refuses rather than 
 from __future__ import annotations
 
 import os
-import sys
 from pathlib import Path
 
 from agent_runtime.messaging.upstream_gateway.gateway_home_receipt import (

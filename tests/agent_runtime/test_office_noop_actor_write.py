@@ -1,7 +1,7 @@
 """S1a of the page-open write storm: a content-equal actor upsert is a no-op.
 
-Plan: ``docs/agent-runtime-harness/planned/office-page-open-write-storm.md``
-§3 and §5 (T1–T4). Autouse conftest fixtures isolate the runtime root.
+Manual: ``docs/agent-runtime-harness/06-office-and-board.md`` § No-op writes.
+Autouse conftest fixtures isolate the runtime root.
 """
 
 from __future__ import annotations

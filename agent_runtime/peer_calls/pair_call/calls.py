@@ -22,8 +22,7 @@ Row ``RT-ACCOUNT-ONLY-ANY-TWO-OF-YOUR-DEVICES-SHARE-ONE-CONNECTION-WHICHEVER-OPE
   :func:`call_lane_authenticator`: the lane's caller proves its OWN credential, bound to the call and
   lane ids — so carrying two directions on one socket admits nobody new.
 
-The wire reasons stay the reverse lane's two (``reverse_lane_refused`` / ``reverse_lane_absent``): the
-reverse lane is one lane of the call, and no new reject word is added to the serve-frame mirror. One
+The wire reasons are ``reverse_lane_refused`` and ``reverse_lane_absent``, two words Eternia knows. One
 exception relays an existing word: an attach with no call, whose dial the far device refused with a
 word only a new pairing cures (``device_account_unbound``), answers that word, so the owner's Eternia says
 Pair again rather than Unreachable (row
@@ -197,6 +196,7 @@ class PairCalls:
         self._admitter: Any = None
         self._dialers: dict[str, CallDialer] = {}
         self._closed = False
+        self._draining = False
         self.registry = CallRegistry(log=log)
         self._own: Endpoint | None = None
 
@@ -217,6 +217,13 @@ class PairCalls:
             old = self._dialers.pop(way.install_id, None)
         if old is not None:
             old.stop("redialed")
+        if way.credential == "device":
+            # This device's own dial names the pairing it has: a grant made under an older one ends. A refused dial ends
+            # none: the computer answers ``bad_proof`` too while it cannot read its device list.
+            import agent_runtime.peer_calls.grants as _grants
+
+            # MUTATION: skip this and test_a_new_pairing_ends_the_grant_of_the_old_one's older line stays open.
+            _grants.revoke_install_grants(self._store_root, way.install_id, keep_pairing=way.device_id)
         dialer = CallDialer(self.registry, way.install_id, lambda: self.dial_once(way), **self._dialer_options)
         with self._lock:
             self._dialers[way.install_id] = dialer
@@ -306,12 +313,14 @@ class PairCalls:
         return self._accept(connection, reader, offer, far_computer_id=grant.computer_id)
 
     def drop_granted(self, computer_ids: set[str], reason: str = "grant_revoked") -> int:
-        """Close every call a computer in *computer_ids* opened under a grant (the grant is gone)."""
+        """End what a computer in *computer_ids* holds under a grant that is gone: every call it opened with it, and
+        its lanes on a call this phone opened (that call stays: this phone uses the computer on it)."""
 
         dropped = [call for call in self.registry.calls() if call.far_computer_id in computer_ids]
         for call in dropped:
             call.close(reason)
-        return len(dropped)
+        # MUTATION: leave the lanes and test_turning_the_grant_off_closes_the_computers_line_at_once stays connected.
+        return len(dropped) + self.drop_lane_callers(lambda c: c.computer_id in computer_ids, reason=reason)
 
     def drop_far(self, device_ids: Set[str], install_ids: Set[str], *, reason: str) -> int:
         """Close every call with these devices and stop calling them: the ones they opened by the device id each said
@@ -412,7 +421,25 @@ class PairCalls:
                 if self._admitter_factory is None:
                     raise RuntimeError("this serve has no call lane admitter")
                 self._admitter = self._admitter_factory()
+                if self._draining:
+                    self._admitter.begin_drain()
             return self._admitter
+
+    def broadcast(self, frame: dict[str, Any]) -> int:
+        """Tell every caller on a lane of a call; how many were told."""
+
+        with self._lock:
+            admitter = self._admitter
+        return admitter.broadcast(frame) if admitter is not None else 0
+
+    def begin_drain(self) -> None:
+        """Admit no new lane from here on: the serve is ending. The lanes that are open are told by :meth:`broadcast`."""
+
+        with self._lock:
+            self._draining = True
+            admitter = self._admitter
+        if admitter is not None:
+            admitter.begin_drain()
 
     def drop_lane_callers(self, predicate: Callable[[Any], bool], *, reason: str) -> int:
         """Close every lane connection *predicate* names on this serve's call lane admitter; the count.

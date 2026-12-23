@@ -200,7 +200,8 @@ def _cmd_realm_sync_publish(args) -> int:
     if not require_yes(args):
         return 8
     data = realm_verbs.realm_sync_publish(
-        args.realm_id, credential=_realm_sync_credential(args), dry_run=bool(getattr(args, "dry_run", False))
+        args.realm_id, credential=_realm_sync_credential(args), dry_run=bool(getattr(args, "dry_run", False)),
+        agent_skills=dict(pair.rpartition("=")[::2] for pair in list_flag_or_empty(args, "agent_skills")),
     )
     emit_envelope(data, args=args, default_output="json")
     return 0

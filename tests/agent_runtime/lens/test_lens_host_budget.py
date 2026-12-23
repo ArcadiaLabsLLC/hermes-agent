@@ -1,5 +1,5 @@
-"""Lens W3 — one read budget per HOST, shared across monitors (plan
-``LENS_EXTENSIONS_2026-10-27.md`` §2, rows ``RT-LENS-HOST-READ-BUDGET`` and
+"""Lens W3 — one read budget per HOST, shared across monitors (manual
+``docs/agent-runtime-harness/lens.md#pacing``, rows ``RT-LENS-HOST-READ-BUDGET`` and
 ``RT-LENS-CONDITIONAL-READS``).
 
 No real network: every read goes through an ``httpx.MockTransport``; the poller is driven by ``tick`` on a fake clock.
@@ -164,6 +164,33 @@ def test_a_restarted_poller_holds_no_validators_and_sends_a_full_get():
     _poller(_Clock(T0 + timedelta(seconds=5)), _conditional(sent), budget).tick()
 
     assert sent == [None, None]
+
+
+def test_a_feed_given_another_source_is_read_afresh_and_never_answers_the_old_value():
+    """Killed by keeping the feed's clock across a sealed revision: the 304 records 95 for ``$.stock``."""
+
+    url = "https://status.example.invalid/h"
+    store = _enable("status", _feed(url, 5000))
+    sent: list = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(request.headers.get("if-none-match"))
+        if sent[-1] == '"v1"':
+            return httpx.Response(304)
+        return httpx.Response(200, json={"cpu": 95, "stock": 1}, headers={"ETag": '"v1"'})
+
+    clock = _Clock(T0)
+    poller = _poller(clock, handler, HostBudget(public_per_minute=30, private_per_minute=120))
+    poller.tick()
+    changed = store.sealed("status").manifest()
+    changed["feeds"][0]["source"] = {"url": url, "selector": "$.stock"}
+    store.create(changed)
+    store.seal("status")
+    clock.at += timedelta(seconds=5)
+    poller.tick()
+
+    assert sent == [None, None]
+    assert [(row["value"], row["reason"]) for row in _rows(store, "status")] == [(95.0, "ok"), (1.0, "ok")]
 
 
 # --- RT-LENS-HOST-RETRY-AFTER -------------------------------------------------------

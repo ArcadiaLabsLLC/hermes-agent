@@ -1,11 +1,11 @@
 """The agents' half of a realm re-key (RT-REKEY-LOCAL-COPY-GETS-NEW-AGENTS).
 
-Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §6. An agent's id is the team's
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Leaving and joining. An agent's id is the team's
 identity and its chats are named after it, so the team's agents cannot follow the local copy: they PARK
 (``persona_instances_parked/<old realm>/``, the row moved whole — never a retire, whose tombstone would stop a
 re-join's pull bringing the agent back) and the local copy gets a new agent of the same persona for each, minted
 through the door a first-time joiner's pull uses (``replicate_instance``: the definition
-copied, the runtime state born fresh, an empty chat). ``agent_runtime.realm_rekey.realm_rekey`` owns the map, the journal
+copied, the runtime state born fresh, no chat until somebody writes). ``agent_runtime.realm_rekey.realm_rekey`` owns the map, the journal
 and the order; this module is its ``agents`` step. The restore a re-join runs before its pull is the pull's own
 (``persona_instance_sync.pull.restore_parked_agents``).
 

@@ -1,4 +1,4 @@
-"""``runtime.office.get`` / ``subscribe`` / ``unsubscribe`` — the office READ
+"""``runtime.office.get`` / ``subscribe`` — the office READ
 verbs over the office's one projection (``office.project_office``), and ``log_office_write`` (the one log line
 every office write emits).
 """
@@ -19,7 +19,6 @@ __layer__ = "lanes"
 __all__ = [
     "_runtime_office_get",
     "_runtime_office_subscribe",
-    "_runtime_office_unsubscribe",
     "log_office_write",
 ]
 
@@ -43,12 +42,11 @@ def log_office_write(
     it is a FACT worth reading, and an omitted key is indistinguishable from an
     old build.
 
-    ``noop`` (the two content writes, ``runtime.office.upsert`` and
-    ``runtime.office.surface.update``): ``1`` when the write was content-equal
+    ``noop`` (the content write, ``runtime.office.upsert``): ``1`` when the write was content-equal
     and wrote nothing (``office_store/noop.py``; ``revision`` is then the LIVE
     row's), ``0`` when a file was written. Always known, so never ``-`` — it is
     the field the launcher's page-open observation window greps
-    (``docs/agent-runtime-harness/planned/office-page-open-write-storm.md`` §8).
+    (``docs/agent-runtime-harness/06-office-and-board.md`` § No-op writes).
 
     Never raises: an instrument must not be the reason a write fails.
     """
@@ -167,10 +165,7 @@ def _runtime_office_subscribe(
     """
 
     from agent_runtime.office import add_office_change_listener
-    from agent_runtime.serve import (
-        OFFICE_SUBSCRIPTIONS,
-        publish_office_change,
-    )
+    from agent_runtime.serve import publish_office_change
 
     # The serve hears the office move by registering its push on the office's listener list (once; idempotent).
     add_office_change_listener(publish_office_change)
@@ -256,27 +251,3 @@ def _event_offset_of(watermark: Any) -> int | None:
         return int(raw)
     except (TypeError, ValueError):
         return None
-
-
-@method("runtime.office.unsubscribe", tier=TIER_READ)
-def _runtime_office_unsubscribe(
-    rid: Any, params: dict, context: RpcContext | None = None
-) -> dict:
-    """Stop watching ONE workspace, keeping the connection.
-
-    Params: ``workspace_id`` (required).
-    Result: ``{"workspace_id": ..., "released": bool}`` — whether this
-    connection was watching it. Releasing what is not held is an answer
-    (``released: false``), never an error: a recovering client asks to find
-    out. No lock and no existence check, so a deleted workspace can still be
-    released.
-    """
-
-    from agent_runtime.serve import OFFICE_SUBSCRIPTIONS
-
-    workspace_id = _workspace_id_param(params)
-    if workspace_id is None:
-        return workspace_id_required(rid)
-    context = context or RpcContext()
-    released = OFFICE_SUBSCRIPTIONS.unwatch(context.connection_key, workspace_id)
-    return ok(rid, {"workspace_id": workspace_id, "released": bool(released)})

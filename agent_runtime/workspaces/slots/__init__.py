@@ -9,7 +9,7 @@
 - ``workspace_slot_env``: this machine's private fill for each repo slot: tool paths, env values, PATH head, ``.env``, venv.
 - ``workspace_slot_overlay``: the repo-slot environment overlay, what a command under a bound slot runs with.
 - ``workspace_slot_recipe``: a slot's readiness on this machine (the checkout alone) and the credential checks every slot record runs.
-- ``workspace_slot_recipe_store``: the setup recipe's doors: ``recipe.show`` and ``recipe.script`` read it, ``recipe.set`` is refused.
+- ``workspace_slot_recipe_store``: the setup recipe's doors: ``recipe.show`` and ``recipe.script`` read it.
 - ``workspace_slot_repo_recipe``: a repository's own setup recipe, read from the slot's checkout.
 - ``workspace_slot_runs``: this machine's record of the setup runs it started: clone and owner command steps.
 - ``workspace_slot_setup``: cloning a slot and running an owner's setup step as visible background work.

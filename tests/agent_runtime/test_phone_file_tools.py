@@ -96,6 +96,86 @@ def test_nothing_outside_a_project_folder_is_read_or_written(project, tmp_path):
     assert outside.read_text(encoding="utf-8") == "private\n"
 
 
+@pytest.fixture
+def chat(tmp_path, monkeypatch) -> Path:
+    """The folder of the chat a turn runs in, inside a home that is reached through a link, as an app's is on Android."""
+
+    from hermes_constants import get_hermes_home
+
+    from agent_runtime.chat_turn import chat_folder
+
+    folder = chat_folder("chat_1")
+    folder.mkdir(parents=True)
+    home = tmp_path / "linked-home"
+    home.symlink_to(get_hermes_home(), target_is_directory=True)
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("TERMINAL_CWD", str(folder))
+    return folder
+
+
+def test_a_chat_has_its_own_folder(chat, monkeypatch):
+    """With no project folder at all, the agent keeps files where its prompt says it works; another chat's are not its."""
+
+    assert _call(tools.write_file, path="notes.md", content="buy milk\n")["path"] == "./notes.md"
+    assert (chat / "notes.md").read_text(encoding="utf-8") == "buy milk\n"
+    assert _call(tools.patch, path="./notes.md", old_string="milk", new_string="tea")["replacements"] == 1
+    assert _call(tools.read_file, path=str(chat / "notes.md"))["content"] == "1|buy tea"
+    assert [hit["path"] for hit in _call(tools.search_files, pattern="tea")["matches"]] == ["./notes.md"]
+    other = chat.parent / "chat_2" / "theirs.md"
+    other.parent.mkdir()
+    other.write_text("private\n", encoding="utf-8")
+    for path in (str(other), "../chat_2/theirs.md"):
+        assert _call(tools.read_file, path=path)["code"] == "outside_root"
+        assert _call(tools.write_file, path=path, content="x")["code"] == "outside_root"
+    monkeypatch.setenv("TERMINAL_CWD", str(chat.parents[2]))  # a turn that sits in the store itself
+    assert _call(tools.read_file, path=f"chat_folders/c/{chat.name}/notes.md")["code"] == "outside_root"
+
+
+def test_a_project_folder_keeps_its_name_beside_the_chats(project, chat):
+    assert _call(tools.read_file, path="notes/TODO.md")["total_lines"] == 3
+    _call(tools.write_file, path="list.md", content="buy milk\n")
+    assert [hit["path"] for hit in _call(tools.search_files, pattern="buy milk")["matches"]] == [
+        "./list.md", "notes/TODO.md", "notes/docs/plan.md"]
+
+
+def test_what_the_tools_stored_is_read_not_written(chat):
+    """A long web page is cut and names its file; the agent reads the rest there. Its keys lie outside those folders."""
+
+    from tools.web_tools_truncate import _truncate_with_footer
+
+    from hermes_constants import get_hermes_home
+
+    home = Path(get_hermes_home())
+    cut, _ = _truncate_with_footer("the first line\n" * 2000 + "the lighthouse opens at nine\n", "https://example.test/hours", 500)
+    stored = cut.split('read_file path="')[1].split('"')[0]
+    (hit,) = _call(tools.search_files, pattern="lighthouse", path=stored)["matches"]
+    assert _call(tools.read_file, path=stored, offset=hit["line"], limit=1)["content"] == f"{hit['line']}|{hit['text']}"
+    before = Path(stored).read_bytes()
+    assert _call(tools.write_file, path=stored, content="x")["code"] == "outside_root" and Path(stored).read_bytes() == before
+    (home / ".env").write_text("KEY=1\n", encoding="utf-8")
+    (home / "cache" / "state.json").write_text("{}", encoding="utf-8")
+    for path in (home / ".env", home / "cache" / "state.json", home / "cache" / "web" / ".." / ".." / ".env"):
+        assert _call(tools.read_file, path=str(path))["code"] in {"outside_root", "invalid_path"}
+
+
+def test_a_link_out_of_the_agents_own_folders_is_refused(chat, tmp_path):
+    from hermes_constants import get_hermes_home
+
+    away, scratch = tmp_path / "away", Path(get_hermes_home()) / "cache" / "scratch"
+    away.mkdir()
+    (away / "theirs.md").write_text("private\n", encoding="utf-8")
+    scratch.mkdir(parents=True, exist_ok=True)
+    for folder in (chat, scratch):
+        (folder / "out").symlink_to(away, target_is_directory=True)
+        (folder / "one.md").symlink_to(away / "theirs.md")
+        for path in (folder / "out" / "theirs.md", folder / "one.md"):
+            assert "private" not in json.dumps(_call(tools.read_file, path=str(path)))
+            assert "error" in _call(tools.write_file, path=str(path), content="x")
+        assert not _call(tools.search_files, pattern="private", path=str(folder)).get("matches")
+    assert "error" in _call(tools.read_file, path="out/theirs.md") and "error" in _call(tools.read_file, path="one.md")
+    assert (away / "theirs.md").read_text(encoding="utf-8") == "private\n"
+
+
 def test_a_write_through_a_symlinked_folder_out_of_the_root_is_refused(project, tmp_path):
     """Killing mutation: skip the deepest-folder check in ``writer._write_target`` -> the file lands outside, red."""
 

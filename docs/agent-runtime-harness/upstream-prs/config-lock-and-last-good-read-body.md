@@ -1,7 +1,7 @@
 # feat(config): public `config_lock()` and `last_loaded_config(path)` — read the last good config under the writer's lock
 
-Draft PR body, drafted by lane w1127m-hmupdoors1 for row FH-UP-CONFIG-SHARES-ITS-LOCK-AND-LAST-GOOD-READ.
-Posted only by the owner; the code and its tests are cut on an `up/` branch when the owner says.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
@@ -28,5 +28,5 @@ the two private names, so any rename in a release breaks it silently at import t
 ## What the fork drops when it merges
 
 `agent_runtime/upstream_doors/cli_home.py::config_last_expanded` and the `_CONFIG_LOCK` half of
-`plugin_config_write_lock` call the public names; the two W0-G6 rows for `hermes_cli.config`
-`_CONFIG_LOCK` and `_LAST_EXPANDED_CONFIG_BY_PATH` leave the fixture.
+`plugin_config_write_lock` call the public names; the rows for those two names leave
+`tests/fixtures/import_layers_grandfathered.json`.

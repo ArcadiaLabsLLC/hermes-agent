@@ -284,7 +284,8 @@ def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidenc
     code reads by itself, each handed in by the feature that knows it; one that fails undoes the copy. Hermes keeps no
     per-namespace pointer (a namespace is the namespaces dir plus its id), so the answer names the new root and the caller
     saves its own namespaces dir (``HERMES_NAMESPACES_DIR``). With ``keep`` the source stays whole and is named in the
-    answer, for a caller that must save the new folder before the old one may go. Refused for this process's own namespace and ``base``."""
+    answer, for a caller that must save the new folder before the old one may go; ``kept`` with ``not_removed`` is an old
+    folder that should have gone and could not, perhaps no longer whole. Refused for this process's own namespace and ``base``."""
     import shutil
 
     _refuse_own(validate_id(ns_id), env)
@@ -311,14 +312,24 @@ def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidenc
             _rm(target.root)
             raise NamespaceRefused(Reason.MOVE_FAILED, f"the copy of {item.root} could not be made ready "
                                                        f"({type(exc).__name__}); the namespace stays where it was") from exc
+        answer = {"ok": True, "verb": "move", "id": item.id, "from": str(item.root), "root": str(target.root),
+                  "namespaces_dir": str(target.namespaces_dir)}
         # MUTATION: empty it all the same and test_a_move_that_keeps_its_source_leaves_it_whole reddens.
-        if not keep:
-            _empty(item.root, held | {item.manifest_path})
-    if not keep:
-        _rm(item.root)
-    answer = {"ok": True, "verb": "move", "id": item.id, "from": str(item.root), "root": str(target.root),
-              "namespaces_dir": str(target.namespaces_dir)}
-    return {**answer, "kept": str(item.root)} if keep else answer
+        if keep:
+            return {**answer, "kept": str(item.root)}
+        why = _not_removed(partial(_empty, item.root, held | {item.manifest_path}))
+    why = why or _not_removed(partial(_rm, item.root))
+    # MUTATION: let it raise and test_a_move_says_so_when_the_old_folder_stays has no answer.
+    return {**answer, "kept": str(item.root), "not_removed": why} if why else answer
+
+
+def _not_removed(remove: Callable[[], None]) -> str | None:
+    """Why the old folder of a finished move stays, whole or in part: a program holds a file there (Windows)."""
+    try:
+        remove()
+    except OSError as exc:
+        return type(exc).__name__
+    return None
 
 
 def _namespace_bytes(root: Path) -> int:

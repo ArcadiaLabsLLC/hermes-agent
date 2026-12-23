@@ -1,5 +1,6 @@
 """The CLI's mint of the serve's authority: a ``harness`` verb that runs a guarded feature asks here once, at its entry,
-and hands the feature what is minted (plan ``docs/agent-runtime-harness/planned/call-authorization-option-a.md``;
+and hands the feature what is minted (``docs/agent-runtime-harness/03-transport-and-wire.md`` § The authority a
+guarded feature takes;
 Ruling A's CLI mirror).
 
 Three cases, in order (row ``RT-PKG-A-HARNESS-COMMAND-AN-AGENT-RUNS-FROM-ITS-SHELL-IS-NOT-THE-MACHINE-OWNER``):

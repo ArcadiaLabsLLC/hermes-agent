@@ -1,7 +1,7 @@
 """An agent's git course: the agent checks out a git course, commits on its own authoring branch and opens the pull
 request.
 
-The door of the fork feature ``course``: the serve's RPC methods (``runtime.course.*``), the persona tools'
+The door of the fork feature ``course``: the persona tools'
 registrar ``tools/course_tool.py`` and every other fork feature import only the names in ``__all__``; the modules
 here import one another, never this door. Its modules:
 

@@ -43,7 +43,7 @@ def test_a_subscriber_hears_open_redial_and_drop_once_each(monkeypatch):
     registry, call = CallRegistry(), _Call()
     registry.add(call)
     assert len(heard) == 1
-    dialer = CallDialer(None, "far1", lambda: None)
+    dialer = CallDialer(registry, "far1", lambda: None)
     dialer.last_failure = "unreachable"
     assert len(heard) == 2
     dialer.last_failure = "unreachable"

@@ -1,5 +1,5 @@
-"""Work on the workspace todo boards: tasks, their claims and outcomes, schedule records, and a task's
-lanes landed together as a batch. Firing schedules is ``work-schedules``; an agent's git course is ``course``.
+"""Work on the workspace todo boards: tasks, their claims and outcomes, and a task's
+lanes landed together as a batch. Schedules are ``work-schedules``; an agent's git course is ``course``.
 
 The door of the fork feature ``work``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
@@ -7,12 +7,12 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``boards/``: the workspace todo boards over the console RPC lane (scope and refusals, the board and writer
   adapters, authorization; the Task and batch RPC methods over them are the serve's ``rpc_methods/work_tasks.py`` and
   ``rpc_methods/batch.py``), the boards themselves (``boards/work_store/``: rows, claims, the
-  writer, schedules, row turns) and a batch's landing (``boards/batch/``).
+  writer, row turns) and a batch's landing (``boards/batch/``).
 
 Its modules:
 
 - ``locations``: where work keeps its machine-local files: each workspace's work tree (default brain, worktrees,
-  runs), armed schedules, and the git course checkouts with their authoring worktrees.
+  runs), and the git course checkouts with their authoring worktrees.
 - ``moved_worktrees``: keeps worktrees and their clones together when the account's folder moves.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
@@ -26,13 +26,12 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "Action": "agent_runtime.work.boards.work_store.scheduler",
     "activity": "agent_runtime.work.boards.work_store.activity",
     "apply": "agent_runtime.work.boards.work_store.grammar.edits",
     "archive_note_for": "agent_runtime.work.boards.work_store.grammar.notes",
     "archive_notes": "agent_runtime.work.boards.work_store.board",
-    "Armed": "agent_runtime.work.boards.work_store.scheduler",
     "assignee": "agent_runtime.work.boards.assignee",
+    "Assignment": "agent_runtime.work.boards.work_store.executor",
     "BATCH_METHOD_PARAMS": "agent_runtime.work.boards.model",
     "BATCH_OPERATIONS": "agent_runtime.work.boards.batch.requests",
     "batch_request": "agent_runtime.work.boards.batch.requests",
@@ -46,6 +45,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "BRAIN_QUEUE_DIRS": "agent_runtime.work.boards.work_store.tasks",
     "brain_siblings": "agent_runtime.work.boards.work_store.close_step",
     "brains": "agent_runtime.work.boards.work_store.close_step",
+    "Brief": "agent_runtime.work.boards.work_store.executor",
     "calling_instance": "agent_runtime.work.boards.calling_turn",
     "checkout_remote": "agent_runtime.work.boards.work_store.checkout_remote",
     "checkout_remote_state": "agent_runtime.work.boards.work_store.checkout_remote",
@@ -69,7 +69,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ensure_default_brain": "agent_runtime.work.boards.work_store.default_brain",
     "field_waiters_of": "agent_runtime.work.boards.work_store.waits",
     "find": "agent_runtime.work.boards.work_store.grammar.rows",
-    "Fire": "agent_runtime.work.boards.work_store.scheduler",
     "fire_row": "agent_runtime.work.boards.work_store.engine",
     "git_shipped": "agent_runtime.work.boards.work_store.worktrees",
     "github_request": "agent_runtime.work.boards.work_store.git_host_account",
@@ -81,12 +80,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_note_file": "agent_runtime.work.boards.work_store.queue_notes",
     "is_queue": "agent_runtime.work.boards.work_store.grammar.notes",
     "is_queue_archive": "agent_runtime.work.boards.work_store.grammar.notes",
-    "KEY": "agent_runtime.work.boards.work_store.scheduler",
     "listing": "agent_runtime.work.boards.listing",
     "listing_line": "agent_runtime.work.boards.work_store.waits",
     "live_rows": "agent_runtime.work.boards.work_store.close_step",
     "live_runs": "agent_runtime.work.boards.work_store.persona_turn",
-    "settle_runs": "agent_runtime.work.boards.work_store.engine",
     "make_checkout_remote": "agent_runtime.work.boards.work_store.checkout_remote",
     "model": "agent_runtime.work.boards.model",
     "note_history": "agent_runtime.work.boards.work_store.note_history",
@@ -103,7 +100,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "parse_row": "agent_runtime.work.boards.work_store.grammar.notes",
     "parse_waits": "agent_runtime.work.boards.work_store.grammar.waits",
     "PERSONAL_BOARD_ID": "agent_runtime.work.boards.work_store.board",
-    "PersonaPrompt": "agent_runtime.work.boards.work_store.scheduler",
     "PersonaTurnExecutor": "agent_runtime.work.boards.work_store.persona_turn",
     "preferred": "agent_runtime.work.boards.work_store.board",
     "pull_checkout": "agent_runtime.work.boards.work_store.checkout_remote",
@@ -124,16 +120,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "row_defects": "agent_runtime.work.boards.work_store.grammar.defects",
     "RowOp": "agent_runtime.work.boards.work_store.writer",
     "RowRef": "agent_runtime.work.boards.work_store.grammar.rows",
-    "RunAssignment": "agent_runtime.work.boards.work_store.scheduler",
-    "RunTask": "agent_runtime.work.boards.work_store.scheduler",
-    "schedule_clock": "agent_runtime.work.boards.work_store.schedule_clock",
-    "schedule_store": "agent_runtime.work.boards.work_store.schedule_store",
-    "scheduler": "agent_runtime.work.boards.work_store.scheduler",
     "scheduler_hooks": "agent_runtime.work.boards.serve_hooks",
-    "ScheduleRecord": "agent_runtime.work.boards.work_store.schedule_store",
-    "schedules_dir": "agent_runtime.work.locations",
     "SEPARATOR": "agent_runtime.work.boards.work_store.grammar.rows",
     "service": "agent_runtime.work.boards.service",
+    "settle_runs": "agent_runtime.work.boards.work_store.engine",
     "sibling_checkout": "agent_runtime.work.boards.work_store.sibling_queues",
     "sibling_has_commit": "agent_runtime.work.boards.work_store.sibling_queues",
     "SIBLING_QUEUE_DIRS": "agent_runtime.work.boards.work_store.tasks",
@@ -154,12 +144,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "tasks": "agent_runtime.work.boards.work_store.tasks",
     "text": "agent_runtime.work.boards.model",
     "this_machine": "agent_runtime.work.boards.work_store.brain_skeleton",
-    "Trigger": "agent_runtime.work.boards.work_store.scheduler",
-    "TriggerKind": "agent_runtime.work.boards.work_store.scheduler",
     "until_done": "agent_runtime.work.boards.work_store.until_done",
     "WaitTarget": "agent_runtime.work.boards.work_store.grammar.waits",
     "wire": "agent_runtime.work.boards.wire",
-    "worktrees_follow": "agent_runtime.work.moved_worktrees",
     "work_dir": "agent_runtime.work.locations",
     "WORK_DIRNAME": "agent_runtime.work.locations",
     "WORK_ID": "agent_runtime.work.boards.work_store.grammar.rows",
@@ -174,6 +161,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "WorkScope": "agent_runtime.work.boards.model",
     "workspace_boards": "agent_runtime.work.boards.work_store.board",
     "workspace_ids": "agent_runtime.work.boards.work_store.board",
+    "worktrees_follow": "agent_runtime.work.moved_worktrees",
     "write_task_defects": "agent_runtime.work.boards.work_store.tasks",
     "writer": "agent_runtime.work.boards.work_store.writer",
     "Writer": "agent_runtime.work.boards.work_store.writer",

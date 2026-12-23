@@ -2,8 +2,8 @@
 
 Realm sync used to build git argv and parse git's text at every call site. Every
 call site now asks this port for a named step and gets a typed answer, so a second
-git (the pure-Python one a phone carries, plan
-``docs/agent-runtime-harness/planned/phone-realm-sync-dulwich-2026-11-16.md`` §3) can
+git (the pure-Python one a phone carries,
+``docs/agent-runtime-harness/01-system-architecture.md`` § Which git runs a sync) can
 answer the same steps without re-rendering git's porcelain, log or stderr text.
 
 This module owns the verb CONTRACT and nothing else: which backend answers is
@@ -156,6 +156,8 @@ class SyncGit(Protocol):
     def commit(self, message: str, trailers: Sequence[str] = (), *, paths: Sequence[str] = ()) -> None:
         """Commit the index (only ``paths``, when given) as ``SYNC_IDENTITY``; each trailer is its own paragraph."""
     def reset_hard(self, ref: str) -> None: ...
+    def uncommit(self, ref: str | None) -> None:
+        """The branch goes back to ``ref`` (None: to before its first commit); the index and the files stay as they are (``git reset --soft``)."""
 
     # -- the network -------------------------------------------------------------------------
     def fetch(self, auth: RealmSyncCredential | None, *, branch: str | None = None) -> FetchOutcome:

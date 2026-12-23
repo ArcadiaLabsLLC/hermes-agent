@@ -1,4 +1,4 @@
-"""p10-messaging M1: ``runtime.messaging.*`` — one ops table, ``status`` read, every write console, the
+"""``runtime.messaging.*`` — one ops table, ``status`` read, every write console, the
 token verbs local-console only; the settings are declared and default off."""
 
 from __future__ import annotations

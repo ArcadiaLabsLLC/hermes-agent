@@ -276,7 +276,7 @@ class DulwichLocalSteps:
 
     def diff(self, paths: Sequence[str]) -> tuple[PathDiff, ...]:
         # Built from objects: the HEAD tree's blob, looked up by path, against the file. Never dulwich's
-        # whole-tree diff (twenty seconds on a 32k-file clone, plan §5) and never a process.
+        # whole-tree diff (twenty seconds on a 32k-file clone) and never a process.
         # MUTATION: answer the working file for both sides and
         # test_diff_shows_an_edit_and_a_new_file_the_same_on_both_backends reddens on this backend.
         rows: list[PathDiff] = []
@@ -370,13 +370,20 @@ class DulwichLocalSteps:
 
     def reset_hard(self, ref: str) -> None:
         with self._open() as repo:
-            sha = self._resolve(repo, ref)
-            if sha is None:
-                raise failure(["reset", "-q", "--hard", ref], f"fatal: ambiguous argument '{ref}'")
-            target = self._head_ref(repo)
-            if target is not None:
-                repo.refs[target] = sha
+            reset_worktree(repo, self._move_head(repo, ref, "--hard"))
+
+    def uncommit(self, ref: str | None) -> None:
+        with self._open() as repo:
+            if ref:
+                self._move_head(repo, ref, "--soft")
             else:
-                repo.refs[b"HEAD"] = sha
-            reset_worktree(repo, sha)
+                del repo.refs[self._head_ref(repo) or b"HEAD"]
+
+    def _move_head(self, repo: Repo, ref: str, how: str) -> bytes:
+        sha = self._resolve(repo, ref)
+        if sha is None:
+            raise failure(["reset", "-q", how, ref], f"fatal: ambiguous argument '{ref}'")
+        target = self._head_ref(repo)
+        repo.refs[target if target is not None else b"HEAD"] = sha
+        return sha
 

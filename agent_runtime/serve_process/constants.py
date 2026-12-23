@@ -368,7 +368,7 @@ OPS_EVERY_TRANSPORT: Final[tuple[str, ...]] = (
     "drain",
     "drain_if_idle",
     "drain_for_restart",
-    # Launcher supervision (plan launcher-mutual-supervision-2026-10-27, W1): the
+    # Launcher supervision (docs/agent-runtime-harness/09-multi-device-runtime.md): the
     # launcher's heartbeat. Its MEMBERSHIP is the launcher's gate for "this runtime
     # supervises me" (the launcher plan's L5/L6); local transports only.
     "launcher_beat",

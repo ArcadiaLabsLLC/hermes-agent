@@ -103,8 +103,8 @@ CALLER_PEER = "peer"
 #: chat has to be able to see WHICH paired install asked, and "a peer" would not
 #: tell them.
 PEER_REQUESTED_BY_PREFIX = "peer:"
-#: A paired COMPUTER driving this phone over a lane the phone dialled
-#: (``agent_runtime.peer_calls.reverse_lane``). Its authority is the phone's account-level grant, answered
+#: A paired COMPUTER driving this phone over a call
+#: (``agent_runtime.peer_calls``). Its authority is the phone's account-level grant, answered
 #: by :func:`_computer_arm` as a ``console``-tier paired device; it carries no tier of its own.
 CALLER_COMPUTER = "computer"
 #: A caller the transport could not place. Minted by tests, by the defensive arm
@@ -132,8 +132,8 @@ COMPUTER_GRANT_ACCOUNT = "account"
 #: ``chat`` word reads as no grant (its computer's hello is refused). ``peer_calls.grants`` reads it here.
 COMPUTER_GRANTS: tuple[str, ...] = (COMPUTER_GRANT_ACCOUNT,)
 
-#: **What a paired device row IS** (``RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL``, plan
-#: ``planned/external-gateway-namespace-access-2026-11-05.md`` §2 D1, owner ruling C 2026-11-05).
+#: **What a paired device row IS** (``RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL``;
+#: ``09-multi-device-runtime.md`` § Channel credentials, owner ruling C 2026-11-05).
 #: ``device`` is a person's screen (every row written before the rule reads as one); ``channel``
 #: is the owner's own external gateway — a bot process that relays a platform's messages to the
 #: persona instances it was bound to at pairing. A channel holds ``console`` (a chat turn runs

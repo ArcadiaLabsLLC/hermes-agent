@@ -131,8 +131,8 @@ def reuse_or_place(
 ) -> tuple[str | None, dict[str, Any] | None]:
     """The operator's own open of an agent with no instance in reach: ``(instance id, None)`` or ``(None, refusal)``.
 
-    Row ``RT-A-SEND-TO-AN-AGENT-WITH-NO-INSTANCE-IN-REACH-IS-PLACED-OR-REFUSED`` (plan
-    ``agent-template-vs-canonical-instance-2026-11-21`` §4): the ONE "reuse idle, else place" rule
+    Row ``RT-A-SEND-TO-AN-AGENT-WITH-NO-INSTANCE-IN-REACH-IS-PLACED-OR-REFUSED`` (manual
+    ``docs/agent-runtime-harness/01-system-architecture.md`` § The entity chain): the ONE "reuse idle, else place" rule
     Eternia's New chat asks for, in the local Default workspace only — :func:`idle_instances`, then
     :func:`place_agent_seat` (the in-process body of ``runtime.agent.place``, a step and not a call), never the hidden copy
     ``personainst_<persona>``. ``place=False`` is the read-only probe: an idle instance or ``(None, None)``
@@ -344,10 +344,9 @@ def _staff(persona: Any, workspace_id: str, *, count: int, requested_by: str, se
             return staffing.answer(wanted=count, refusal=refusal)
         outcome = _place(persona.id, workspace_id, requested_by=requested_by)
         if outcome.refusal is not None:
-            return staffing.answer(wanted=count, refusal={
-                "reason": (outcome.refusal.data or {}).get("reason") or "place_refused",
-                "message": str(outcome.refusal.message),
-            })
+            reason = (outcome.refusal.data or {}).get("reason") or "place_refused"
+            tell = " Tell the person this; asking again cannot help." if reason == "role_insufficient" else ""
+            return staffing.answer(wanted=count, refusal={"reason": reason, "message": f"{outcome.refusal.message}{tell}"})
         staffing.instances.append(_placed_row(outcome.result))
     return staffing.answer(wanted=count)
 

@@ -2,8 +2,7 @@
 
 Row RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS (owner 2026-12-03:
 a list call returns ids with a short summary). Revision 12 keeps the full workspace inventory,
-with explicit scope, completeness and the same action decisions on list and detail. The handlers' module and the domain reads
-never reach into ``agent_runtime.snapshot`` (plan ``hermes-knots-and-layered-packages-2026-12-03.md`` §4).
+with explicit scope, completeness and the same action decisions on list and detail.
 """
 
 from __future__ import annotations
@@ -203,6 +202,7 @@ def test_workspace_inventory_keeps_the_old_active_and_reads_each_match_once(monk
             assert rows[ids[0]]["last_activity_at"] == "2026-03-01T00:00:00Z"
             assert set(rows[ids[0]]) == {
                 "id", "name", "realm_id", "archived", "last_activity_at", "agents", "isolation", "repo_slots", "actions",
+                "agent_names",
             }
 
 
@@ -211,7 +211,7 @@ def test_workspace_inventory_counts_only_exact_placements_and_agrees_with_detail
     rows = _result("runtime.workspace.list")["workspaces"]
     row = next(item for item in rows if item["id"] == WORKSPACE)
     detail = _result("runtime.workspace.get", {"workspace_id": WORKSPACE})["workspace"]
-    assert row["agents"] == len(detail["agent_ids"]) == 1
+    assert row["agents"] == len(detail["agent_ids"]) == 1 and row.pop("agent_names") == ["Placed Agent"]
     assert row == {key: detail[key] for key in row}
 
 

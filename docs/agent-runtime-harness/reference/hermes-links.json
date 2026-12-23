@@ -86,7 +86,6 @@
    "module": "agent_runtime.characters",
    "door": "agent_runtime/characters/__init__.py",
    "calls": [
-    "runtime.characters.add_state",
     "runtime.characters.approve_direction",
     "runtime.characters.auto",
     "runtime.characters.base",
@@ -137,11 +136,8 @@
    "module": "agent_runtime.agents",
    "door": "agent_runtime/agents/__init__.py",
    "calls": [
-    "runtime.admission.release",
-    "runtime.admission.reserve",
     "runtime.admission.status",
     "runtime.character.appearance.set",
-    "runtime.character.assignment.get",
     "runtime.character.assignment.restore_previous",
     "runtime.character.assignment.set",
     "runtime.character.portrait",
@@ -252,11 +248,40 @@
    "package": "agent_runtime",
    "module": "agent_runtime.chat_history",
    "door": "agent_runtime/chat_history/__init__.py",
-   "calls": [],
+   "calls": [
+    "runtime.channel.message",
+    "runtime.mission.list",
+    "runtime.operator.conversation.approval.respond",
+    "runtime.operator.conversation.approvals",
+    "runtime.operator.conversation.approvals.subscribe",
+    "runtime.operator.conversation.checkpoint.preview",
+    "runtime.operator.conversation.checkpoint.recover",
+    "runtime.operator.conversation.checkpoint.restore",
+    "runtime.operator.conversation.checkpoint.status",
+    "runtime.operator.conversation.checkpoints",
+    "runtime.operator.conversation.control.set",
+    "runtime.operator.conversation.controls",
+    "runtime.operator.conversation.history.apply",
+    "runtime.operator.conversation.history.cancel_unapplied",
+    "runtime.operator.conversation.history.origin",
+    "runtime.operator.conversation.history.pending",
+    "runtime.operator.conversation.history.preview",
+    "runtime.operator.conversation.history.status",
+    "runtime.operator.conversation.list",
+    "runtime.operator.conversation.model.select",
+    "runtime.operator.conversation.models",
+    "runtime.operator.conversation.redo.apply",
+    "runtime.operator.conversation.redo.available",
+    "runtime.operator.conversation.redo.preview",
+    "runtime.operator.conversation.turn.changes",
+    "runtime.operator.conversation.undo.apply",
+    "runtime.operator.conversation.undo.preview",
+    "runtime.operator.conversation.undo.recover",
+    "runtime.operator.conversation.undo.status"
+   ],
    "commands": [],
    "pushes": [
-    "runtime.persona.chat.archive",
-    "runtime.persona.chat.history"
+    "runtime.persona.chat.archive"
    ]
   },
   "chat-binding": {
@@ -401,7 +426,6 @@
     "runtime.realm.skills.list",
     "runtime.realm.skills.share",
     "runtime.skills.catalog",
-    "runtime.skills.installed.get",
     "runtime.skills.installed.list",
     "runtime.workspace.skills.add",
     "runtime.workspace.skills.list",
@@ -452,7 +476,8 @@
     "runtime.local_llama.start",
     "runtime.local_llama.status",
     "runtime.local_llama.stop",
-    "runtime.local_llama.unload"
+    "runtime.local_llama.unload",
+    "runtime.local_models.readiness"
    ],
    "commands": [],
    "pushes": []
@@ -533,7 +558,6 @@
     "runtime.workspace.guidance.set",
     "runtime.workspace.recipe.run_step",
     "runtime.workspace.recipe.script",
-    "runtime.workspace.recipe.set",
     "runtime.workspace.recipe.show",
     "runtime.workspace.slot.bind",
     "runtime.workspace.slot.clone",
@@ -574,7 +598,6 @@
     "runtime.realm.unarchive",
     "runtime.realm.use",
     "runtime.workspace.archive",
-    "runtime.workspace.assign_realm",
     "runtime.workspace.create",
     "runtime.workspace.delete",
     "runtime.workspace.get",
@@ -637,6 +660,7 @@
    "module": "agent_runtime.realm_membership",
    "door": "agent_runtime/realm_membership/__init__.py",
    "calls": [
+    "runtime.realm.rights.get",
     "runtime.realm.rights.set"
    ],
    "commands": [],
@@ -753,8 +777,6 @@
     "runtime.office.remove",
     "runtime.office.resolve_conflict",
     "runtime.office.subscribe",
-    "runtime.office.surface.update",
-    "runtime.office.unsubscribe",
     "runtime.office.upsert",
     "runtime.prefab.clear",
     "runtime.prefab.get",
@@ -784,7 +806,6 @@
     "runtime.work.background.promote",
     "runtime.work.cancel",
     "runtime.work.running.list",
-    "runtime.work.running.peek",
     "runtime.work.running.scoped"
    ],
    "commands": [
@@ -849,22 +870,19 @@
    "module": "agent_runtime.shared_chats",
    "door": "agent_runtime/shared_chats/__init__.py",
    "calls": [
-    "runtime.workspace.chat.fold",
     "runtime.workspace.chat.share",
     "runtime.workspace.conversations"
    ],
    "commands": [],
-   "pushes": []
+   "pushes": [
+    "runtime.workspace.chat.fold"
+   ]
   },
   "course": {
    "package": "agent_runtime",
    "module": "agent_runtime.course",
    "door": "agent_runtime/course/__init__.py",
-   "calls": [
-    "runtime.course.checkout",
-    "runtime.course.commit",
-    "runtime.course.pull_request"
-   ],
+   "calls": [],
    "commands": [],
    "pushes": []
   },
@@ -897,7 +915,6 @@
     "runtime.lens.enable",
     "runtime.lens.episode.close",
     "runtime.lens.episode.decide",
-    "runtime.lens.episodes",
     "runtime.lens.episodes.close_orphans",
     "runtime.lens.fold",
     "runtime.lens.get",
@@ -929,53 +946,12 @@
     "runtime.lens.changed"
    ]
   },
-  "chat-views": {
-   "package": "agent_runtime",
-   "module": "agent_runtime.chat_views",
-   "door": "agent_runtime/chat_views/__init__.py",
-   "calls": [
-    "runtime.channel.message",
-    "runtime.mission.list",
-    "runtime.operator.conversation.approval.respond",
-    "runtime.operator.conversation.approvals",
-    "runtime.operator.conversation.approvals.subscribe",
-    "runtime.operator.conversation.checkpoint.preview",
-    "runtime.operator.conversation.checkpoint.recover",
-    "runtime.operator.conversation.checkpoint.restore",
-    "runtime.operator.conversation.checkpoint.status",
-    "runtime.operator.conversation.checkpoints",
-    "runtime.operator.conversation.control.set",
-    "runtime.operator.conversation.controls",
-    "runtime.operator.conversation.history.apply",
-    "runtime.operator.conversation.history.cancel_unapplied",
-    "runtime.operator.conversation.history.origin",
-    "runtime.operator.conversation.history.pending",
-    "runtime.operator.conversation.history.preview",
-    "runtime.operator.conversation.history.status",
-    "runtime.operator.conversation.list",
-    "runtime.operator.conversation.model.facts",
-    "runtime.operator.conversation.model.select",
-    "runtime.operator.conversation.models",
-    "runtime.operator.conversation.redo.apply",
-    "runtime.operator.conversation.redo.available",
-    "runtime.operator.conversation.redo.preview",
-    "runtime.operator.conversation.turn.changes",
-    "runtime.operator.conversation.undo.apply",
-    "runtime.operator.conversation.undo.preview",
-    "runtime.operator.conversation.undo.recover",
-    "runtime.operator.conversation.undo.status"
-   ],
-   "commands": [],
-   "pushes": []
-  },
   "chat-verbs": {
    "package": "agent_runtime",
    "module": "agent_runtime.chat_verbs",
    "door": "agent_runtime/chat_verbs/__init__.py",
    "calls": [
-    "runtime.operator.conversation.memory",
     "runtime.operator.conversation.permissions",
-    "runtime.operator.conversation.settings",
     "runtime.operator.conversation.skills",
     "runtime.operator.conversation.subagents.settings",
     "runtime.operator.conversation.subagents.settings.set"
@@ -1073,7 +1049,6 @@
     "runtime.gateway.introduce",
     "runtime.gateway.peers.join",
     "runtime.gateway.peers.list",
-    "runtime.gateway.peers.revoke",
     "runtime.gateway.peers.roster",
     "runtime.gateway.peers.subscribe",
     "runtime.gateway.turn_token"
@@ -1207,9 +1182,7 @@
     "runtime.gateway.call.unlisten",
     "runtime.gateway.reverse.accept",
     "runtime.gateway.reverse.decline",
-    "runtime.gateway.reverse.dial",
     "runtime.gateway.reverse.grant",
-    "runtime.gateway.reverse.hangup",
     "runtime.gateway.reverse.held",
     "runtime.gateway.reverse.lanes",
     "runtime.gateway.reverse.offer",
@@ -1241,7 +1214,6 @@
     "runtime.engines.in_use",
     "runtime.events.after",
     "runtime.gateway.attach",
-    "runtime.gateway.listen.get",
     "runtime.gateway.listen.set",
     "runtime.gateway.listen.subscribe",
     "runtime.lists.subscribe"
@@ -1273,7 +1245,6 @@
     "runtime.lists.changed",
     "runtime.messaging.lane.changed",
     "runtime.office.patch",
-    "runtime.office.surface_update",
     "runtime.persona.instance.changed",
     "runtime.speech.recognize.partial",
     "runtime.speech.synthesize.chunk"

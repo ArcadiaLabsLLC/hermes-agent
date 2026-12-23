@@ -77,6 +77,17 @@ def history_write_scope(params):
         yield
 
 
+#: What upstream calls the row of a report that starts a turn no person sent: a helper's result, an ended command, ...
+_REPORT_KINDS = frozenset({"async_delegation_complete", "process_complete", "internal_notification"})
+
+
+def _starts_by_itself(rows, at):
+    """Whether row *at* is such a report and starts a turn. One that came while tools ran belongs to the turn it is in."""
+    row, before = rows[at], rows[at - 1] if at else {}
+    return (row.get("role") == "user" and row.get("display_kind") in _REPORT_KINDS
+            and before.get("role") != "tool" and not before.get("tool_calls"))
+
+
 def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
     """Locate one completed turn in the same visible history that branch copies."""
     from session_rules.turns import user_originated_turn_view
@@ -86,7 +97,8 @@ def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
     rows = conversation_messages(
         db, tip, ConversationRequest(include_row_ids=True, view=TranscriptView.DISPLAY, include_lineage=True)
     )
-    starts = [i for i, row in enumerate(rows) if user_originated_turn_view(row) is not None]
+    # MUTATION: start at the person's messages alone and test_a_reply_to_a_helpers_result_is_a_turn_of_its_own reddens.
+    starts = [i for i, row in enumerate(rows) if user_originated_turn_view(row) is not None or _starts_by_itself(rows, i)]
     matches = []
     for ordinal, (start, end) in enumerate(zip(starts, [*starts[1:], len(rows)])):
         prompt, last = rows[start], rows[end - 1]
@@ -235,7 +247,7 @@ def _with_branch_entry(db, result):
     if row is None:
         raise OperatorConversationRefused("branch_unavailable")
     entry = chat_history_row(row, persona_id=result["persona_id"], instance_id=result["persona_instance_id"],
-                         session_id=child, session_db=db, message_tail=1)
+                         session_id=child, session_db=db)
     return {**result, "branch": entry}
 
 
@@ -249,7 +261,7 @@ def operator_history_origin(params):
         if row is not None:
             require_session_owner(row, params.get("client_scope"))
             origin = chat_history_row(row, persona_id=params["persona_id"], instance_id=params["persona_instance_id"],
-                                  session_id=source, session_db=session.db, message_tail=1)
+                                  session_id=source, session_db=session.db)
         return {**inspection_identity(params, session.owner), "origin": origin}
 
 

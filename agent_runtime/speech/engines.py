@@ -19,6 +19,10 @@ from agent_runtime.upstream_doors import whisper_confident_text
 __layer__ = "stores"
 
 
+#: What the voice runner imports.
+TTS_MODULES = ("onnxruntime", "numpy")
+
+
 @dataclass(frozen=True)
 class _SttModel:
     """A loaded STT model and the engine that decodes it."""
@@ -59,7 +63,7 @@ class SpeechEngines:
         return stt_engines.engine_importable(stt_engines.STT_ENGINES[engine])
 
     def tts_importable(self) -> bool:
-        return all(engine_door.there(name) for name in ("onnxruntime", "numpy"))
+        return all(engine_door.there(name) for name in TTS_MODULES)
 
     def load_stt(self, path: Path, *, device: str, compute_type: str) -> Any:
         """The model in ``path`` on the engine its artifact set names (``engine_for``)."""

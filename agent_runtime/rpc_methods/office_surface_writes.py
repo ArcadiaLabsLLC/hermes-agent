@@ -1,6 +1,4 @@
-"""``runtime.office.surface_update`` / ``resolve_conflict`` — the two
-surface-level office writes.
-"""
+"""``runtime.office.resolve_conflict``: one office sync conflict, settled."""
 
 from __future__ import annotations
 
@@ -15,7 +13,6 @@ from agent_runtime.vocabulary import SyncTake
 from agent_runtime.serve_methods import (
     workspace_id_required,
     unknown_workspace,
-    expect_revision_invalid,
     updated_by_invalid,
     ParamRefused,
     _correlation_id_param,
@@ -28,118 +25,7 @@ __layer__ = "lanes"
 
 __all__ = [
     "_runtime_office_resolve_conflict",
-    "_runtime_office_surface_update",
 ]
-
-
-@method("runtime.office.surface.update", tier=TIER_CONSOLE)
-@changes("workspace_id")
-def _runtime_office_surface_update(
-    rid: Any, params: dict, context: RpcContext | None = None
-) -> dict:
-    """The FOLDER TAXONOMY of one office surface, rewritten.
-
-    Params: ``workspace_id`` (required), ``folders`` (required list of strings),
-    ``expect_revision`` (optional int), ``updated_by`` (optional string,
-    defaulting to the argv lane's own ``operator``), and ``correlation_id``
-    (optional gesture token — see ``runtime.office.upsert``).
-
-    Result: ``{"workspace_id", "folders", "revision"}`` — the folder list AS THE
-    STORE NORMALIZED IT, and the post-write surface revision.
-
-    Rationale (3 sections) relocated verbatim to
-    ``docs/agent-runtime-harness/history/serve_rpc.md`` § `runtime.office.surface.update` (rule 7).
-    """
-
-    from agent_runtime.office import OfficeStore
-
-    workspace_id = _workspace_id_param(params)
-    if workspace_id is None:
-        # The same reason string every office method spends on this, on
-        # purpose: one client branch covers it whatever the verb was.
-        return workspace_id_required(rid)
-
-    folders = params.get("folders")
-    # Checked HERE rather than left to the store, because the store does not
-    # refuse: ``_normalize_folders`` answers a non-list with the DEFAULT list,
-    # so a client that sent a string would silently have its taxonomy reset to
-    # ``("Agents", "Desks")`` and be acked. A per-element string check rides the
-    # same reason: ``_safe_folder`` stringifies whatever it is handed, so a
-    # number would be written as ``"3"`` and echoed back as a folder the
-    # operator never named.
-    if not isinstance(folders, list) or not all(
-        isinstance(name, str) for name in folders
-    ):
-        return err(
-            rid,
-            ERR_INVALID_PARAMS,
-            "invalid params: folders must be a list of strings",
-            {"reason": "folders_invalid", "workspace_id": workspace_id},
-        )
-
-    expect_revision = params.get("expect_revision")
-    # ``bool`` is an ``int``: ``True`` would mean revision 1, so the type check is explicit.
-    if expect_revision is not None and (
-        isinstance(expect_revision, bool) or not isinstance(expect_revision, int)
-    ):
-        return expect_revision_invalid(rid)
-
-    updated_by = params.get("updated_by")
-    if updated_by is not None and not isinstance(updated_by, str):
-        return updated_by_invalid(rid)
-
-    try:
-        correlation_id = _correlation_id_param(params)
-    except ParamRefused as refused:
-        return refused.frame(rid, workspace_id=workspace_id)
-
-    store = OfficeStore()
-    # Refused only for an id no workspace record resolves. A workspace that
-    # resolves but has no office yet — a new account's still-empty Default
-    # office, before any agent is placed — is the player's first folder edit,
-    # not a typo: ``update_surface_outcome`` authors the surface through
-    # ``ensure_surface`` → ``_ensure_surface_locked``, the one owner of office
-    # creation the actor write uses too (RT-FOLDER-EDIT-ON-A-NEW-ACCOUNTS-
-    # EMPTY-OFFICE-IS-REFUSED; read live 2026-11-19: Eternia's Add folder on a
-    # fresh namespace answered "Office change could not sync" and the folder
-    # never reached the store).
-    if not store.surface_exists(workspace_id) and not store.workspace_resolves(
-        workspace_id
-    ):
-        return unknown_workspace(rid, workspace_id)
-
-    try:
-        outcome = store.update_surface_outcome(
-            workspace_id,
-            folders=folders,
-            updated_by=updated_by or "operator",
-            expect_revision=expect_revision,
-            correlation_id=correlation_id,
-        )
-    except Refusal:
-        raise
-    except ValueError as exc:
-        return err(rid, ERR_INVALID_PARAMS, str(exc), {"reason": "folders_invalid"})
-
-    # A folder list equal to the live one once normalized wrote nothing
-    # (``office_store/noop.py``): the ack is the live surface, ``noop=1``.
-    surface = outcome.row
-    log_office_write(
-        op="runtime.office.surface.update",
-        correlation_id=correlation_id,
-        workspace=workspace_id,
-        folders=len(surface.folders),
-        revision=surface.revision,
-        noop=0 if outcome.written else 1,
-    )
-    result: dict[str, Any] = {
-        "workspace_id": surface.workspace_id,
-        "folders": list(surface.folders),
-        "revision": surface.revision,
-    }
-    if correlation_id is not None:
-        result["correlation_id"] = correlation_id
-    return ok(rid, result)
 
 
 @method("runtime.office.resolve_conflict", tier=TIER_CONSOLE)
@@ -172,8 +58,8 @@ def _runtime_office_resolve_conflict(
     ``OfficeStore.resolve_conflict`` the CLI verb calls, adding envelope work
     and nothing else.
 
-    Rationale (3 sections) relocated verbatim to
-    ``docs/agent-runtime-harness/history/serve_rpc.md`` § `runtime.office.resolve_conflict` (rule 7).
+    See
+    ``docs/agent-runtime-harness/06-office-and-board.md`` § Held conflicts.
     """
 
     from agent_runtime.office import OfficeStore

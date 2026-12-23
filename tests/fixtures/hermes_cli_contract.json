@@ -8039,6 +8039,14 @@
     "harness realm sync publish": {
       "exclusive_groups": [],
       "options": {
+        "--agent-skill": {
+          "action": "append",
+          "canonical": "--agent-skill",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": null
+        },
         "--credential-file": {
           "action": "store",
           "canonical": "--credential-file",
@@ -10432,7 +10440,7 @@
           "canonical": "--mode",
           "choices": [
             "ci",
-            "live-tony",
+            "live",
             "temp-root"
           ],
           "nargs": 1,

@@ -9,7 +9,7 @@ Lets your other devices and installs pair with this one, see what it lets them s
 - **pairing** (Pairing and access): Pairing codes, device and peer credentials, the certificate, the Allow access setting and where another install dials this one.
 - **peers** (Paired installs): What a paired install may see here and telling it what changed.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 42 / 9,364; not sorted yet 1 / 63.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 42 / 9,365; not sorted yet 1 / 63.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `peer.announce`: no Eternia caller
@@ -24,7 +24,6 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.gateway.introduce`: device-pairing.pairing
 - `runtime.gateway.peers.join`: device-pairing.pairing
 - `runtime.gateway.peers.list`: hermes-connection.feeds
-- `runtime.gateway.peers.revoke`: no Eternia caller
 - `runtime.gateway.peers.roster`: hermes-connection.feeds
 - `runtime.gateway.peers.subscribe`: hermes-connection.feeds
 - `runtime.gateway.turn_token`: no Eternia caller
@@ -48,7 +47,7 @@ Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`
 - Waits on: agents, chat-history, chats, install-roots, runtime-config, secret-files, store, upstream-doors, vocabulary.
 - Waited on by: agent-requests, device-media, discussions, harness-cli, peer-calls, rpc-methods, serve, serve-methods, serve-process, turn-context.
 - Uses (links): vocabulary (62), install-roots (24), secret-files (10), chats (7), agents (6), store (5), chat-history (4), runtime-config (3), upstream-doors (2).
-- Used by (links): peer-calls (68), harness-cli (40), rpc-methods (31), agent-requests (23), serve (22), serve-process (16), serve-methods (9), device-media (2), discussions (2), turn-context (2).
+- Used by (links): peer-calls (63), harness-cli (40), rpc-methods (30), agent-requests (23), serve (22), serve-process (16), serve-methods (9), device-media (2), discussions (2), turn-context (2).
 
 ### Upward edges it owns
 
@@ -79,7 +78,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/devices/gateway_peers/records.py` | Reads the trust file: every paired install's record, or one by install id, never a secret. | peers | 79 | good | move whole | The peer stores split by job: records reads peers.json, events holds the event log append, the listeners and the revision memo on one declared PEER_EVENTS object, trust_store keeps the writes and the proof; no cache <-> trust_store cycle. peer_turn_cancel (chat-turn's since w1220k-hmdevices) reads the peer requested-by prefix from vocabulary, not serve_rpc. |  |  |
 | `agent_runtime/devices/gateway_peers/trust_store.py` | Stores what this install decided about each peer: records, revokes and marks peers seen, and checks a peer's proof. | peers | 380 | good | move whole | The peer stores split by job: records reads peers.json, events holds the event log append, the listeners and the revision memo on one declared PEER_EVENTS object, trust_store keeps the writes and the proof; no cache <-> trust_store cycle. peer_turn_cancel (chat-turn's since w1220k-hmdevices) reads the peer requested-by prefix from vocabulary, not serve_rpc. |  |  |
 | `agent_runtime/devices/gateway_report.py` | Builds the install and listener facts the gateway identity RPC and CLI both answer with, and the greetings' ``install`` block (the install identity record itself is ``install_roots``'). | pairing | 77 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
-| `agent_runtime/devices/gateway_targets.py` | which paired install a ref names. | peers | 203 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). |  |  |
+| `agent_runtime/devices/gateway_targets.py` | which paired install a ref names. | peers | 204 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). |  |  |
 | `agent_runtime/devices/gateway_tls.py` | the self-signed per-install certificate the listener wraps itself in. | pairing | 513 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/gateway_verbs/__init__.py` |  | pairing | 18 | good | move whole | Built 2026-12-19 (lane w1219ag-hmserve): the gateway verbs both the harness CLI and runtime.gateway.* run, each a plain function of the flags that answers its envelope or raises one typed refusal; they import the devices feature's own modules and dial through the transport's peer_join_hello the caller hands in, never upward. |  |  |
 | `agent_runtime/devices/gateway_verbs/devices_list.py` | ``devices list``. | pairing | 24 | good | move whole | Built 2026-12-19 (lane w1219ag-hmserve): the gateway verbs both the harness CLI and runtime.gateway.* run, each a plain function of the flags that answers its envelope or raises one typed refusal; they import the devices feature's own modules and dial through the transport's peer_join_hello the caller hands in, never upward. |  |  |

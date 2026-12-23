@@ -1,17 +1,10 @@
 """Whether a person is reading the Mission Control chat turn that is running (RT-MC-TURN-READS-UNATTENDED).
 
-Upstream decides attendance from the session source (``agent.session_source.is_attended``:
-``tui`` / ``desktop`` / ``cli`` / ``acp``). A Mission Control chat turn builds its agent with
-``platform="tool"`` (``turn_binding.PERSONA_CHAT_SCRATCH_SOURCE``) and sets no session source, so
-every console turn read as UNATTENDED — and the free tier's ``free_tier_cooldown_ends_turn`` slept a
-1069 s cooldown on a turn the operator was watching stream in the Agent Console.
-
-The chat lane knows who asked for the turn (``requested_by``) and binds the answer for the turn's
-width; ``is_attended`` reads it through one fork seam. Ruling (2026-11-02, lane w1101f-h): a turn a
-PERSON asked for is attended — the console (``launcher``, ``operator``), the argv default
-(``cli``), a paired device (``dev_<hex>``). A machine-origin turn is not: every machine provenance
-is a ``<kind>:`` prefix (``agent:`` relays, ``harness-delivery:``, ``lens-episode:``, ``work:``,
-``schedule:``, ``messaging:``, ``discussion:``, ``coordinator:``).
+Upstream decides attendance from the chat's source (``agent.session_source.is_attended``), so everything that runs in
+a person's own chat counted as watched there, a schedule and a goal's next round too, and ended when a free model
+asked for a long wait. The policy door says for each turn whether a person sent it and sits before it, and
+``is_attended`` reads that through one fork seam. A person's own message is (from this computer, a phone, a terminal);
+a machine's is not, nor one from a messaging app or in a room (owner's ruling 2026-11-02).
 """
 
 from __future__ import annotations
@@ -26,6 +19,8 @@ __layer__ = "policy"
 __all__ = ["LENT_PREFIX", "SUBMISSION_KINDS", "SubmissionKind", "answers_another_agent", "attended_override", "in_a_persons_own_chat", "leave_remote_writes_to_the_owners_answer", "no_person_sends", "person_must_answer", "sent_by_a_person", "started_by_itself"]
 
 _ATTENDED: ContextVar[bool | None] = ContextVar("mission_chat_turn_attended", default=None)
+
+
 def attended_override() -> bool | None:
     """The bound answer for the running turn; None outside a chat turn (upstream's rule decides)."""
 
@@ -66,14 +61,15 @@ _for_an_agent: ContextVar[bool] = ContextVar("turn_answers_another_agent", defau
 
 @contextmanager
 def started_by_itself(submission_id: object, *, by_a_person: bool, no_person: object = True,
-                      lead: object = None) -> Iterator[None]:
+                      lead: object = None, watched: bool | None = None) -> Iterator[None]:
     """For the width of the block, whether a person sent the turn ``submission_id`` names, for upstream's own approval
     rule (``approval.context``). Nobody can answer a prompt of a turn no person sent, so a dangerous call is decided at
     once: by ``approvals.cron_mode`` for a schedule, by ``approvals.unattended_mode`` for the rest, both deny by
     default. ``by_a_person``: its sender is proven to be one and does not call itself a bot, which an id of no known
     kind and a room's member turn go by. ``no_person``: what the sending turn recorded of itself for another agent's
     message (:func:`no_person_sends`); not recorded is no person. ``lead``: the chat another agent's work is done for, which an
-    answer that comes back to an agent on the way names too. A helper copies the turn's context, and with it this."""
+    answer that comes back to an agent on the way names too. ``watched``: whether the turn answers a message rather than
+    going on by itself; None leaves whether a person sits before it to upstream. A helper copies the turn's context, and with it this."""
 
     # MUTATION: keep the mark and test_a_kind_nobody_named_counts_as_sent_by_no_person's lent message asks nobody.
     named = str(submission_id or "").removeprefix(LENT_PREFIX)
@@ -89,9 +85,12 @@ def started_by_itself(submission_id: object, *, by_a_person: bool, no_person: ob
     held, asked = _starter.set(starter), _in_a_room.set(room)
     # MUTATION: drop the lead and test_a_chats_yolo_does_not_cover_what_another_agent_asks's delivery reddens.
     agents = _for_an_agent.set(prefix == "dispatch:" or bool(lead))
+    # MUTATION: leave it None and test_only_a_persons_own_message_ends_at_a_free_models_long_wait's others end too.
+    attended = _ATTENDED.set(None if watched is None else watched and prefix is None and starter is None)
     try:
         yield
     finally:
+        _ATTENDED.reset(attended)
         _for_an_agent.reset(agents)
         _in_a_room.reset(asked)
         _starter.reset(held)

@@ -4,7 +4,7 @@ and the per-lane cap."""
 from __future__ import annotations
 
 import sys
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 from typing import Any
 
 from agent_runtime.vocabulary import ProjectionAccountant

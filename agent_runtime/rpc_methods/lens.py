@@ -1,4 +1,4 @@
-"""``runtime.lens.*`` — Eternia Lens on the method lane (plan ``eternia-lens-in-hermes.md`` §3).
+"""``runtime.lens.*`` — Eternia Lens on the method lane (manual ``docs/agent-runtime-harness/lens.md``).
 
 The one-import seam the plan names: Lens's verbs register here, in fork-owned
 ``serve_rpc/``, so no upstream file is edited. Tier ``console`` for every verb: a
@@ -291,24 +291,13 @@ def _runtime_lens_latest(store, params: dict) -> dict:
 @method("runtime.lens.range", tier=TIER_CONSOLE)
 @_scoped
 def _runtime_lens_range(store, params: dict) -> dict:
-    """A bounded series with EXPLICIT gaps (the Generative UI chart's one read, plan §6a)."""
+    """A bounded series with EXPLICIT gaps (the Generative UI chart's one read)."""
 
     from agent_runtime.lens import bounded_int, opaque_id
 
     params_ = params or {}
     return store.series(_monitor_id(params_), opaque_id(params_.get("feed_id")),
                            start_ms=bounded_int(params_.get("start_ms")), end_ms=bounded_int(params_.get("end_ms")))
-
-
-@method("runtime.lens.episodes", tier=TIER_CONSOLE)
-@_scoped
-def _runtime_lens_episodes(store, params: dict) -> dict:
-    from agent_runtime.lens import enum_value, episode_page, EpisodeState, workspace_param
-
-    params_ = params or {}
-    monitor_id = None if params_.get("monitor_id") is None else _monitor_id(params_)
-    state = None if params_.get("state") is None else enum_value(params_["state"], EpisodeState)
-    return episode_page(store, monitor_id, state, workspace_param(params_))
 
 
 @method("runtime.lens.episodes.close_orphans", tier=TIER_CONSOLE)

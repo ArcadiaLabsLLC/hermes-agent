@@ -65,7 +65,7 @@ Lanes:
 - ``liveness``: the pump that sends the ``busy`` frame and per-request silence reports, and ``ping``'s answer.
 - ``launcher_supervision``: answers Eternia's ``launcher_beat`` op and drains the serve when its parent app is
   gone.
-- ``reverse_lanes``: opens and closes the serve's reverse lanes to a paired phone or computer beside the pool.
+- ``reverse_lanes``: opens and closes the serve's calls with your other devices beside the pool.
 - ``removed_lines``: closes this serve's lines with a device that was removed.
 - ``suggestion_wiring``: hands the suggestion setting this install's id.
 - ``boot_steps``: the boot's rule for bookkeeping steps: a step that raises is logged and never fails the boot.

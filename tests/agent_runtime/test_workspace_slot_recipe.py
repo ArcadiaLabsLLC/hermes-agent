@@ -1,4 +1,5 @@
-"""The slot setup recipe, read from the repository (plan ``slot-setup-recipe-2026-11-15.md`` §2–§5).
+"""The slot setup recipe, read from the repository (``docs/agent-runtime-harness/03-transport-and-wire.md`` §
+Workspace slot methods).
 
 A recipe is ``.eternia/setup/recipe.json`` in the slot's checkout, read by one function per
 platform; it is blank by default, never decides Ready, and hermes never writes it. ``ready`` is
@@ -201,13 +202,6 @@ def test_recipe_script_shows_the_text_and_its_hash(workspace, bound, ending):
     assert (script["id"], script["sha256"], script["last_run"]) == ("script", shown["sha256"], None)
     blank = call("runtime.workspace.recipe.script", {"workspace_id": workspace, "slot": "backend"})
     assert blank["error"]["data"]["reason"] == "recipe_blank"
-
-
-def test_recipe_set_is_refused_the_recipe_lives_in_the_repository(workspace):
-    reply = call("runtime.workspace.recipe.set", {"workspace_id": workspace, "slot": "launcher", "steps": [],
-                                                  "revision": 0, "issued_at": LATER})
-    assert reply["error"]["data"]["reason"] == "recipe_in_repository"
-    assert "recipe" not in load_document(workspace)["slots"]["launcher"]
 
 
 # ── the slot record's revision (read old, write new) ─────────────────────────

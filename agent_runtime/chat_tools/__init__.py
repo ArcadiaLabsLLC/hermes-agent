@@ -139,7 +139,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "generated_tree_write_refusal": "agent_runtime.chat_tools.generated_tree_teach",
     "is_lifecycle_placeholder": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "is_profile_subject": "agent_runtime.chat_tools.tool_permissions",
-    "log_serve_toolset_census": "agent_runtime.chat_tools.toolset_census",
     "mark_direct_hits": "agent_runtime.chat_tools.bridge_rebinds",
     "mutating_tools": "agent_runtime.chat_tools.tool_names",
     "never_defer_tool_names": "agent_runtime.chat_tools.never_defer",

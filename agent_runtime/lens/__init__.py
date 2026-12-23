@@ -1,6 +1,6 @@
 """Watches what you point it at, folds it into episodes and proposals, and tells Eternia when the Lens moved.
 
-The door of the fork feature ``lens`` (Eternia Lens, plan ``docs/agent-runtime-harness/planned/eternia-lens-in-hermes.md``,
+The door of the fork feature ``lens`` (Eternia Lens, manual ``docs/agent-runtime-harness/lens.md``,
 a Python port of Companion's Monitoring contracts): upstream code, the serve's RPC methods, the harness commands and
 every other fork feature import only the names in ``__all__``; the modules here import one another, never this door.
 Its modules:
@@ -149,7 +149,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "default_path": "agent_runtime.lens.store_values",
     "digest_value": "agent_runtime.lens.wire_value",
     "enum_value": "agent_runtime.lens.wire_value",
-    "episode_page": "agent_runtime.lens.calls",
     "EpisodeState": "agent_runtime.lens.episode",
     "filed_token": "agent_runtime.lens.recipe_shelf",
     "handle_lens_propose": "agent_runtime.lens.tool",

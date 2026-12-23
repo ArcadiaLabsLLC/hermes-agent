@@ -10,7 +10,9 @@ and confirming the test goes red.
 
 from __future__ import annotations
 
+import argparse
 import json
+import shlex
 from pathlib import Path
 
 import pytest
@@ -35,6 +37,8 @@ from agent_runtime.install_roots import (
 )
 from agent_runtime.mcp import mcp_server_issues
 from agent_runtime.mcp.server_templates import mcp_servers_in_issue_scope
+from hermes_cli.harness_parts.parser import build_parser
+from hermes_cli.harness_parts.roots_commands import _cmd_roots_set
 
 
 def _roots(tmp_path: Path, name: str = "eternia_launcher") -> tuple[MachineRoots, Path]:
@@ -149,6 +153,17 @@ def test_unbound_root_raises_a_typed_error_and_never_fabricates_a_path(tmp_path)
     row = error.rows()[0]
     assert row["field"] == "mcp_servers.x.command"
     assert row["root_name"] == "eternia_backend"
+
+
+def test_the_fix_a_hint_names_is_a_command_the_parser_takes(tmp_path):
+    roots, _repo = _roots(tmp_path)
+    (issue,) = path_token_issues("${roots.eternia_backend}/manage.py", roots=roots)
+    parser = argparse.ArgumentParser()
+    build_parser(parser.add_subparsers())
+
+    args = parser.parse_args(shlex.split(issue.fix_hint)[1:])
+
+    assert (args.func, args.name) == (_cmd_roots_set, "eternia_backend")
 
 
 def test_unbound_root_non_raising_form_reports_and_keeps_the_token_literal(tmp_path):

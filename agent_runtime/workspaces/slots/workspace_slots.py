@@ -71,7 +71,7 @@ class SlotRefused(Refusal, ValueError):
     """A slot request this store will not apply; ``reason`` is the wire word."""
 
     wire_codes = {
-        **dict.fromkeys(("recipe_in_repository", "unknown_step", "clone_url_carries_credential", "step_not_runnable",
+        **dict.fromkeys(("unknown_step", "clone_url_carries_credential", "step_not_runnable",
                          "slot_has_repository", "unknown_category", "guidance_too_long",
                          "category_not_source_controlled"), ERR_INVALID_PARAMS),
         **dict.fromkeys(("recipe_blank", "no_script", "slot_not_declared"), ERR_NOT_FOUND),
@@ -145,9 +145,9 @@ def write_document(workspace_id: str, document: dict[str, Any]) -> None:
     target = workspace_slots_path(workspace_id)
     target.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(target, document, indent=2, sort_keys=True)
-    from agent_runtime.store import announce_store_change
+    from agent_runtime.store import EventLog, emit_store_event
 
-    announce_store_change(SLOTS_WRITTEN, {"workspace_id": workspace_id})
+    emit_store_event(EventLog(), SLOTS_WRITTEN, {"workspace_id": workspace_id}, domain="workspaces")
 
 
 def live_slots(document: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -161,7 +161,7 @@ def secret_keys(recipe: Any) -> frozenset[str]:
     """Every key the repository's setup recipe marks ``secret`` (env keys and ``.env`` keys alike).
 
     ``recipe`` is this computer's read of the slot's checkout (``workspace_slot_repo_recipe.slot_recipe``);
-    a slot with no recipe has no secret keys (plan slot-setup-recipe §2).
+    a slot with no recipe has no secret keys.
     """
 
     return frozenset(getattr(recipe, "secret_keys", None) or ())
@@ -173,8 +173,9 @@ def secret_keys(recipe: Any) -> frozenset[str]:
 def _toolchain(value: Any) -> dict[str, Any]:
     """The declaration keeps only what the slot IS: ``toolchain.kind``.
 
-    Tools, keys and the ``.env`` live in the repository's own setup recipe (plan slot-setup-recipe
-    §4): an older writer's ``tools`` / ``env_keys`` / ``dotenv`` are dropped here, never stored.
+    Tools, keys and the ``.env`` live in the repository's own setup recipe
+    (03-transport-and-wire § Workspace slot methods): an older writer's ``tools`` / ``env_keys`` / ``dotenv`` are
+    dropped here, never stored.
     """
 
     value = value or {}

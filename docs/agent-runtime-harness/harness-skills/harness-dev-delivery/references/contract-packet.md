@@ -1,14 +1,12 @@
 # Contract packet
 
-Moved out of the preloaded `harness-dev-delivery/SKILL.md` on 2026-11-20 (hermes row
-`RT-FU-TWO-SHARED-SKILLS-RUN-OVER-THEIR-PER-TURN-SIZE-LIMIT`): every dev turn paid for this
-block; only a cross-stack contract turn reads it. The ordering rule (Backend, then Frontend,
-then QA) stays in the skill, section "Cross-stack contract handoff".
+The order (Backend, then Frontend, then QA) is the skill's, section "Cross-stack contract handoff".
 
 Post this in the chat reply so the next agent and the operator both see it. Document the
-contract durably too when it is reusable — the `EterniaBackend_brain` note, or the project's
-OpenAPI/schema file; inline test fixtures only when the contract is narrow and already obvious
-from the tests.
+contract durably too when it is reusable: the backend's `docs/architecture/contracts/`. The backend also
+keeps the whole API's shape in `common/wire_contract/OPENAPI_SNAPSHOT.json` (`python manage.py
+openapi_snapshot --write` renews it, `--check` says whether it is stale). Inline test fixtures are enough only when the contract is narrow and already
+obvious from the tests.
 
 ```yaml
 contract_owner: backend_dev

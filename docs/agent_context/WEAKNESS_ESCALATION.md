@@ -14,12 +14,12 @@ its red recorded. The fork's bar is the fork-extraction runbook
 
 ## The domains
 
-| the weakness is in | queue (`Harness_Brain/20 — Active Initiatives/`) | section |
+| the weakness is in | queue (`Harness_Brain/20 — Active Initiatives/`) | how it is mended |
 |---|---|---|
-| fork-owned runtime code (`agent_runtime/`, `hermes_cli/harness*`, `plugins/eternia-harness/`) | `runtime-queue.md` | Fork-owned |
-| a fork edit inside an upstream file, or a reach into upstream internals that wants a door | `runtime-queue.md` | Seams (additive only; a widening is a held PR row in `docs/agent-runtime-harness/planned/upstream-footprint-ledger.md`) |
-| upstream code the fork does not touch | `runtime-queue.md` | Upstream-owned (a marker, a caller-side memo or an upstream issue, never an edit) |
-| the repository as a fork: sync, CI, the suite and its gates, docs, this vault | `fork-hygiene-queue.md` | the lane's dated "Filed on arrival" heading |
-| a symbol nothing calls, a test-only production function | `dead-code-burn-down-queue.md` | the current instalment |
+| fork-owned runtime code (`agent_runtime/`, `hermes_cli/harness_parts/`, `plugins/eternia-harness/`) | `runtime-queue.md` | freely |
+| a fork edit inside an upstream file, or a reach into upstream internals that wants a door | `runtime-queue.md` | additive only (a widening is a held PR row in `docs/agent-runtime-harness/planned/upstream-footprint-ledger.md`) |
+| upstream code the fork does not touch | `runtime-queue.md` | a marker, a caller-side memo or an upstream issue, never an edit |
+| the repository as a fork: sync, CI, the suite and its gates, docs, this vault | `fork-hygiene-queue.md` | in the file at fault |
+| a symbol nothing calls, a test-only production function | `fork-hygiene-queue.md` | deleted |
 
 Eternia's half of a Mission Control finding goes to `EterniaLauncher/Launcher_Brain/20 — Active Initiatives/mission-control-queue.md`.

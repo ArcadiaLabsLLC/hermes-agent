@@ -21,7 +21,8 @@ from agent_runtime.agent_lifecycle.agent_create_reservations import (
 from agent_runtime.agent_lifecycle.finish import place, seated_result, standing_actor, try_desk, unseated_result
 from agent_runtime.agent_lifecycle.independent import planned_identity
 from agent_runtime.agent_lifecycle.phases import _reply
-from agent_runtime.agent_lifecycle.gates import parse_request, refuse_reservation, refuse_standing, refuse_unauthorized, refuse_unknown_workspace
+from agent_runtime.agent_lifecycle.gates import (
+    parse_request, refuse_only_read, refuse_reservation, refuse_standing, refuse_unauthorized, refuse_unknown_workspace)
 from agent_runtime.agent_lifecycle.mint import MINT_FAULTS, mint_new_agent, mint_seated, mint_template, refuse_mint, standing_instance
 from agent_runtime.chat_binding import add_instance
 from agent_runtime.vocabulary import STDIO_OWNER, persona_chat_session_id_for
@@ -110,8 +111,8 @@ def place_agent_seat(
     authority: Any | None = None,
 ) -> AgentCreateOutcome:
     """The place sequence as a STEP of something already decided, not a call: the first send's seat, staffing
-    (from ``open_chat`` and the ``agent_add_instance`` tool) and an edit's copy (plan
-    ``call-authorization-option-a.md``, "Runtime steps that are not calls"). Everything :func:`perform_agent_place`
+    (from ``open_chat`` and the ``agent_add_instance`` tool) and an edit's copy
+    (03-transport-and-wire.md § The authority a guarded feature takes). Everything :func:`perform_agent_place`
     does except the call check; its callers are pinned by ``test_call_authority``. *authority* is the outer call's
     (an edit's copy has one) and is kept for the placement's scope and review checks; a runtime step has none.
     """
@@ -230,7 +231,11 @@ class AgentCreate:
         if request.realm_id is not None and workspace.realm_id != request.realm_id:
             return refused(ERR_CONFLICT, "Workspace realm changed.", {"reason": "workspace_realm_mismatch", "rolled_back": True})
         self.request = replace(request, realm_id=workspace.realm_id)
-        return None
+        # A step the operator's own act already decided goes on: the first message's seat, an edit's copy.
+        # MUTATION: ask it too and test_an_add_where_you_may_only_read's first message finds no agent to answer it.
+        if not self.call and self.requested_by == "operator":
+            return None
+        return refuse_only_read(workspace.realm_id, workspace.id, scope=request.client_scope)
 
     def intent(self) -> str:
         """What the press asked and who asked it: the same key with anything else here is refused."""

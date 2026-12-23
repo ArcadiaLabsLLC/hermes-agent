@@ -10,10 +10,9 @@ from types import MappingProxyType
 from typing import Any
 from sqlite_support import read_only_db_uri
 from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
-from agent_runtime.running_work.running.vocabulary import OUTCOME_LOST
 from agent_runtime.running_work.running.ended import (
     MAX_ENDED_ROWS_PER_LANE,
-    OUTCOME_BY_DELEGATION_STATE,
+    delegation_outcome,
     ended_since,
     mark_ended,
 )
@@ -179,7 +178,8 @@ class DelegationLane(DurableLiveLane):
         try:
             return conn.execute(
                 """SELECT delegation_id, origin_session, parent_session_id, state,
-                          dispatched_at, owner_pid, owner_started_at, task_json, completed_at
+                          dispatched_at, owner_pid, owner_started_at, task_json, completed_at,
+                          CASE WHEN state IN ('error','failed') THEN result_json END
                    FROM async_delegations
                    WHERE state NOT IN ('running','finalizing') AND completed_at >= ?
                    ORDER BY completed_at DESC LIMIT ?""",
@@ -196,7 +196,7 @@ class DelegationLane(DurableLiveLane):
     def ended_row(self, record: tuple[Any, ...]) -> None:
         """A settled delegation's row: its outcome and end stamp, no Stop, no owner-PID check."""
 
-        *head, completed_at = record
+        *head, completed_at, result_json = record
         delegation_id = bounded_operator_text(head[0], limit=200)
         if not delegation_id or f"{KIND_DELEGATION}:{delegation_id}" in self.rows:
             return
@@ -204,7 +204,7 @@ class DelegationLane(DurableLiveLane):
         row = self.rows.get(f"{KIND_DELEGATION}:{delegation_id}")
         if row is not None:
             started = head[4]
-            mark_ended(row, outcome=OUTCOME_BY_DELEGATION_STATE.get(str(head[3] or "").lower(), OUTCOME_LOST),
+            mark_ended(row, outcome=delegation_outcome(head[3], result_json),
                        finished=float(completed_at) if isinstance(completed_at, (int, float)) else None,
                        started=float(started) if isinstance(started, (int, float)) else None)
 

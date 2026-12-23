@@ -88,13 +88,10 @@ def test_a_scoped_read_counts_only_its_scope(turns):
     assert _call({"workspace_id": "ws-none"})["result"]["counts"]["total"] == 0
 
 
-def test_a_row_is_lean_and_its_detail_is_the_peek(turns):
+def test_a_row_is_lean(turns):
     [row] = _call({"session_id": "chat-a"})["result"]["rows"]
     for heavy in ("command", "tail_preview", "progress", "pid", "plan", "goal", "asked_by", "source_lane"):
         assert heavy not in row, heavy
-    peek = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "p", "method": "runtime.work.running.peek",
-                                     "params": {"work_id": row["work_id"]}})["result"]
-    assert peek["row"]["work_id"] == row["work_id"] and "progress" in peek["row"]
 
 
 @pytest.mark.parametrize(("params", "expected"), [

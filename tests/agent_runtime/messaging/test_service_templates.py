@@ -1,4 +1,4 @@
-"""p10-messaging M5: the three OS-scheduler templates start the runtime as a service the way the serve expects.
+"""The three OS-scheduler templates start the runtime as a service the way the serve expects.
 
 Owner RULED 2026-10-19: v1's service is a documented template, not an installer. Each template must start
 ``harness serve --ndjson --service`` with NO ``--parent-pid`` (nothing owns a service; a parent pid would drain it

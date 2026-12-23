@@ -1,6 +1,6 @@
 """Lens's harness-wide knobs: the ROOT ``config.yaml``'s ``agent_runtime.lens`` block.
 
-Plan ``LENS_EXTENSIONS_2026-10-27.md`` §2 decision 2 and §3 decision 4, defaults from
+Manual ``docs/agent-runtime-harness/lens.md#budgets``, defaults from
 its §6 (the owner has not ruled; each default is the plan's recommendation):
 
 =====================================  =======  ===========================================
@@ -15,7 +15,7 @@ its §6 (the owner has not ruled; each default is the plan's recommendation):
 ``daily_token_budget``                 2000000  tokens every Lens turn may spend per UTC day
 =====================================  =======  ===========================================
 
-The four token budgets are the design's (``planned/lens-act-and-safe-investigate.md`` §3, owner
+The four token budgets are the design's (``docs/agent-runtime-harness/lens.md#budgets``, owner
 RULED 2026-11-14). The config value is only the FALLBACK: the owner edits every budget limit over
 ``runtime.lens.budget.set`` (``lens/budget.py``), and a limit written there wins over this file.
 

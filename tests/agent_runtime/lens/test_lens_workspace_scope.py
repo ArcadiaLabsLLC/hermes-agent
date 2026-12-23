@@ -73,7 +73,10 @@ def _episode(monitor_id: str, state: EpisodeState = EpisodeState.ACTIVE) -> Epis
 
 
 def _episodes(**params) -> dict[str, dict]:
-    return {row["monitor_id"]: row for row in _rpc("runtime.lens.episodes", params)["episodes"]}
+    from agent_runtime.lens.store_scope import with_scope
+
+    store = LensStore()
+    return {row["monitor_id"]: row for row in with_scope(store, store.episodes(**params))}
 
 
 def test_a_workspace_read_answers_only_that_workspace_and_an_absent_one_every_workspace():

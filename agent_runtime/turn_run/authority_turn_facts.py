@@ -29,6 +29,8 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
   edit failed, or the reason a reply is empty. The row's words are not repeated; absent when nothing was added.
 - ``plan_progress``: where the plan stood when the turn ended, in the shape ``tool.extra`` brings it live; only on a
   turn that called ``todo_list``, and None when it left no plan. The chat's newest line with the key is its plan now.
+- ``unread_steers``: what a person added to the turn, one text each time, that nobody read: they stopped it, or
+  it ended before its first step. Secrets masked; absent when there is none.
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
 
 It is a fact log, not state: nothing reads it to decide what runs. The ``turn_facts`` RPC reads it back for a
@@ -40,6 +42,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -70,21 +73,24 @@ _SPENT_ATTR = "_turn_spent_and_left"
 _LEFT_WORDS = {"tests": "command", "commits": "command", "files": "path"}
 
 
-def record_turn_facts(ctx: Any, turn: Any, notice: dict[str, str] | None = None) -> dict[str, Any] | None:
+def record_turn_facts(ctx: Any, turn: Any, notice: dict[str, str] | None = None,
+                      unread_steers: list[str] | None = None) -> dict[str, Any] | None:
     """Append the turn's line and send it to the chat's viewers; the line, or None when the turn names no
     submission. ``turn`` is the policy's ``OperatorTurn``, None when the policy refused the turn before composing
     one, with the ``notice`` that says why. Never raises: a fact log never fails the turn it describes."""
 
     try:
-        return _append_turn_line(ctx, turn, notice)
+        return _append_turn_line(ctx, turn, notice, unread_steers)
     except Exception:
         logger.warning("turn facts for session %s not recorded", getattr(ctx, "session_id", ""), exc_info=True)
         return None
 
 
-def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dict[str, Any] | None:
+def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None,
+                      unread_steers: list[str] | None) -> dict[str, Any] | None:
     from hermes_cli.plugin_events import emit_plugin_session_event
 
+    from agent_runtime.chats import redacted_chat_text
     from agent_runtime.runtime_config import PLUGIN_ID
 
     from agent_runtime.turn_run.run_budget import safe_accounting_block
@@ -110,6 +116,9 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
         **(getattr(turn, "answered", None) or {}),
         **_spent_and_left(agent, getattr(turn, "answered", None) or {}), **_plan_of_the_turn(agent), **_question_of_the_turn(turn),
+        # Masked as the chat's rows and its settled messages are (``chats.mask_settled_inputs``).
+        # MUTATION: write them as they are and test_words_added_before_a_stop_come_back finds the key on disk.
+        **({"unread_steers": [redacted_chat_text(text) for text in unread_steers]} if unread_steers else {}),
         "notices": [*_take_notices(agent), *([notice] if notice else [])],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -403,13 +412,10 @@ def read_turn_facts(session_id: str, submission_ids: Any = None) -> list[dict[st
                     and (wanted is None or line["submission_id"] in wanted)]
 
 
-def forget_turn_facts(session_id: str = "", deleted_ids: Any = None, reason: str = "", **_hook: Any) -> None:
-    """``on_session_delete``: the deleted chats' facts go with them. An archive fires the same event and keeps them:
-    the chat comes back."""
+def forget_turn_facts(session_ids: Iterable[str]) -> None:
+    """The deleted chats' facts go with them."""
 
-    if reason == "archive":
-        return
-    for sid in deleted_ids if isinstance(deleted_ids, (list, tuple)) else [session_id]:
+    for sid in session_ids:
         path = _facts_path(str(sid or ""))
         if path is not None:
             path.unlink(missing_ok=True)

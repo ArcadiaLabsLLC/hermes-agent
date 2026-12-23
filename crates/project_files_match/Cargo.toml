@@ -6,7 +6,7 @@ publish = false
 description = "ripgrep's matcher (grep-regex + grep-searcher) behind a C ABI: bytes in, matching line numbers out"
 license = "MIT"
 
-# Plan docs/agent-runtime-harness/planned/phone-regex-engine-in-process-2026-11-21.md §3-§5, row
+# Manual: docs/agent-runtime-harness/04-boot-and-lifecycle.md § Before Stage 1 — the bundled-phone build; row
 # RT-PHONE-REGEX-SEARCH-RUNS-RIPGREPS-MATCHER-FROM-A-NATIVE-LIBRARY. Python's walk owns which files are
 # searched and opens them; this crate never sees a path, never walks (no `ignore`), never writes.
 

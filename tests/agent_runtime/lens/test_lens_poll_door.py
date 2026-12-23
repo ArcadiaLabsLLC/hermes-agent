@@ -1,4 +1,4 @@
-"""Lens L1 — the poll door (plan ``eternia-lens-in-hermes.md`` §5 L1).
+"""Lens L1 — the poll door (manual ``docs/agent-runtime-harness/lens.md#pacing``).
 
 The gates the plan names:
 
@@ -212,7 +212,6 @@ def _surfaces(store: LensStore) -> str:
                    ("runtime.lens.range", {"monitor_id": "status", "feed_id": "api",
                                            "start_ms": int((T0 - timedelta(days=1)).timestamp() * 1000),
                                            "end_ms": int((T0 + timedelta(days=1)).timestamp() * 1000)}),
-                   ("runtime.lens.episodes", {}),
                    ("runtime.lens.fold", {}),
                ])]
     assert all("result" in reply for reply in replies), replies

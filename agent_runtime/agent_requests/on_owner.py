@@ -88,7 +88,13 @@ def _target_home(persona_id: str) -> Path:
     from agent_runtime.agents import AgentStore
     from agent_runtime.install_roots import resolve_persona_profile
 
-    home = resolve_persona_profile(AgentStore().get(persona_id)).profile_home
+    from agent_runtime.vocabulary import NotFound
+
+    try:
+        home = resolve_persona_profile(AgentStore().get(persona_id)).profile_home
+    except NotFound:
+        raise SendRefused(f"{persona_id} is named in the settings file but was never made here; nothing was sent. Make "
+                          "the agent first, then ask it.", "unsupported_persona") from None
     if home is None:
         raise SendRefused(f"{persona_id} has no profile to chat in; nothing was sent.", "unsupported_persona")
     return home

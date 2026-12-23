@@ -78,11 +78,14 @@ def realm_sync_pull(realm_id: str, *, credential: Any = None, dry_run: bool = Fa
     return attach_root_observability(pull_realm_sync(realm_id, dry_run=dry_run, credential=credential))
 
 
-def realm_sync_publish(realm_id: str, *, credential: Any = None, dry_run: bool = False) -> dict:
-    """Publish. The caller has already passed its door's ``--yes`` gate."""
+def realm_sync_publish(realm_id: str, *, credential: Any = None, dry_run: bool = False,
+                       agent_skills: dict[str, str] | None = None) -> dict:
+    """Publish. The caller has already passed its door's ``--yes`` gate; ``agent_skills`` (``{skill: content}``)
+    takes along the changed shared skills the person was shown, as they were shown."""
     from agent_runtime.realm_sync import publish_realm_sync
 
-    return attach_root_observability(publish_realm_sync(realm_id, dry_run=dry_run, credential=credential))
+    return attach_root_observability(publish_realm_sync(realm_id, dry_run=dry_run, credential=credential,
+                                                         agent_skills=agent_skills))
 
 
 # ── publishing: push a ready-made folder (RT-REALM-PUBLISHING-PUSHES-A-FOLDER) ──

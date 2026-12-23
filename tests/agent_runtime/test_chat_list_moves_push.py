@@ -100,6 +100,7 @@ def _quiet_follower() -> None:
 
     from agent_runtime.serve.socket import list_changes
 
+    list_changes._written.set()
     wait_for(lambda: list_changes._follower is None, 5, interval=0.05, what="the earlier follower stopping")
 
 
@@ -143,6 +144,34 @@ def test_a_chat_deleted_from_the_command_line_is_heard_as_deleted(placed_agent):
 
     assert heard == [(chat, "deleted")]
     assert heard_by_stranger == []
+    # MUTATION: leave the plugin's ``on_session_delete`` to the turn facts alone and the agent names a chat that is gone.
+    assert _current_chat(placed_agent) is None
+
+
+def _current_chat(agent: dict) -> str | None:
+    from agent_runtime.agents import PersonaInstanceStore
+
+    return PersonaInstanceStore().get(agent["persona_instance_id"]).default_chat_session_id
+
+
+def test_an_archived_chat_stays_the_agents_and_a_pruned_one_does_not(placed_agent, monkeypatch):  # noqa: F811
+    """An archive and a delete are one event to a plugin; only the second takes the chat from its agent.
+
+    KILLING MUTATIONS (seen red): drop the plugin's ``reason == "archive"`` check -> the archived chat is let go;
+    read only ``session_id`` -> the pruned chat, second on the list, stays named."""
+
+    from session_retention import emit_session_deleted
+    from tests.agent_runtime.chat_tools.harness_plugin_hooks import plugin_hooks
+
+    _module, hooks = plugin_hooks()
+    monkeypatch.setattr("hermes_cli.lifecycle.invoke_hook",
+                        lambda name, **event: [hook(**event) for hook in hooks[name]])
+    chat = create(placed_agent, "kept")
+    home = os.environ["HERMES_HOME"]
+    emit_session_deleted(home, [chat], reason="archive")
+    assert _current_chat(placed_agent) == chat
+    emit_session_deleted(home, ["an_older_one", chat], reason="prune")
+    assert _current_chat(placed_agent) is None
 
 
 def _row(chat: str) -> dict:
