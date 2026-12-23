@@ -86,10 +86,7 @@ def _slot_checklist(workspace_id: str | None, name: str, slot: dict[str, Any], r
     from agent_runtime.workspaces.slots.workspace_slot_runs import latest_runs
 
     runs = latest_runs(workspace_id, name)
-    legacy = slot.get("recipe") if isinstance(slot.get("recipe"), dict) else {}
-    # ``edited_at`` / ``edited_by`` are an older writer's, kept for Eternia's Set up until it moves (§6 slice 3).
-    return {"revision": slot_revision(slot), "edited_at": legacy.get("edited_at"), "edited_by": legacy.get("edited_by"),
-            **readiness(name, slot, rows.get(name)),
+    return {"revision": slot_revision(slot), **readiness(name, slot, rows.get(name)),
             "recipe": recipe_block(workspace_id, name, slot, runs), "runs": runs}
 
 
