@@ -182,6 +182,17 @@ def resolve_skills(
     return {name: pointed[name] if name in pointed else found[name] for name in names}
 
 
+def loader_name(name: str) -> str:
+    """``folder/name``, as the skill search answers it, as the path the loader knows. The search names a skill in a
+    folder by its declared name, which its own folder need not have. Any other name stays as it is."""
+    category, _, declared = name.rpartition("/")
+    if not category or resolve_skill(name).candidates:
+        return name
+    paths = {found.skill_dir.relative_to(found.root) for found in resolve_skill(declared).candidates if found.skill_dir}
+    here = [path.as_posix() for path in paths if path.parent.as_posix() == category]
+    return here[0] if len(here) == 1 else name
+
+
 def _skill_resolution_status(
     identifier: str, candidates: list[SkillResolutionCandidate]
 ) -> str:

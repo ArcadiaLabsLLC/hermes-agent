@@ -365,10 +365,11 @@ def lent_skills_prompt(profile_home: Path, session_id: str, skills: list[str]) -
     from agent.skill_commands import build_preloaded_skills_prompt
 
     from agent_runtime.install_roots import process_home_scope
+    from agent_runtime.skills import loader_name
     from agent_runtime.vocabulary import render_skill_preload_envelope, skill_preload_revision
 
     with process_home_scope(profile_home):
-        prompt, loaded, missing = build_preloaded_skills_prompt(skills, task_id=session_id)
+        prompt, loaded, missing = build_preloaded_skills_prompt(list(map(loader_name, skills)), task_id=session_id)
     if missing:
         raise ValueError(f"Selected skills are not loadable ({', '.join(missing)})")
     return render_skill_preload_envelope(skill_names=loaded, skill_preload_content=prompt,

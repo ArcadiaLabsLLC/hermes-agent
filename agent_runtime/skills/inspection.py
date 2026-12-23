@@ -108,6 +108,7 @@ def _with_shared(rows):
 def _inspection_location(identifier):
     from agent_runtime.upstream_doors import skills_tool_inspection_doors
     from agent_runtime.skills.policy import skill_source_kind
+    from agent_runtime.skills.resolution import loader_name
     from hermes_cli.plugins import get_plugin_manager
     _skill_lookup_path_error, _skill_search_dirs, _locate_skill = skills_tool_inspection_doors()[2:]
     if _skill_lookup_path_error(identifier):
@@ -116,7 +117,7 @@ def _inspection_location(identifier):
     if plugin is not None:
         return plugin, "plugin"
     roots, _active = _skill_search_dirs()
-    error, _directory, document = _locate_skill(identifier, None, roots)
+    error, _directory, document = _locate_skill(loader_name(identifier), None, roots)
     if error is not None:
         raise SkillInspectionError(SkillInspectionReason.UNAVAILABLE)
     source = next((skill_source_kind(root) for _tier, root in roots

@@ -70,7 +70,7 @@ def test_picked_skills_reach_their_own_turn_and_the_chat_keeps_the_typed_words(l
 
 def test_a_skill_picked_from_a_folder_or_a_plugin_is_the_one_the_turn_reads(lent, monkeypatch, tmp_path):
     """By the names the picker's search answers. MUTATIONS: read each name as an id token -> every one is refused, red;
-    drop ``_folder_name`` -> ``sea/tides`` is refused, red."""
+    drop ``loader_name`` -> ``sea/tides`` is refused, red."""
     from agent_runtime.install_roots import process_home_scope
     from agent_runtime.skills.search import _skill_identifier
     from hermes_cli.plugins import PluginManager

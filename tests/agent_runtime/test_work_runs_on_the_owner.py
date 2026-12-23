@@ -90,7 +90,8 @@ def test_a_run_that_keeps_going_is_cancelled_whole_and_a_dead_owners_is_not_runn
 
 def test_a_row_lent_the_agents_own_skills_runs_with_them_and_another_is_refused_by_name(board, tmp_path):  # noqa: F811
     """What the app's picker offers for a row is the agent's: its own folder (a category's too), the shared one and
-    the ones its config adds. A skill of the install's own profile is none of them."""
+    the ones its config adds. A skill of the install's own profile is none of them.
+    MUTATION: leave ``loader_name`` out of the check, of the run's load or of the detail -> ``cat/sorted`` is refused."""
     from agent_runtime.install_roots import get_shared_skills_dir, process_home_scope
     from agent_runtime.skills import skill_inspection_reader
     from agent_runtime.work import WorkRefused
@@ -102,11 +103,13 @@ def test_a_row_lent_the_agents_own_skills_runs_with_them_and_another_is_refused_
     for folder, name in ((board.home / "skills", "own"), (board.home / "skills" / "cat", "sorted"),
                          (get_shared_skills_dir(), "shared"), (tmp_path / "elsewhere", "outside"),
                          (install / "skills", "installs")):
-        (folder / name).mkdir(parents=True)
-        (folder / name / "SKILL.md").write_text(f"---\nname: {name}\ndescription: d\n---\nBODY-{name}\n", encoding="utf-8")
+        package = folder / ("sorted-v2" if name == "sorted" else name)  # offered by its name, not by its folder's
+        package.mkdir(parents=True)
+        (package / "SKILL.md").write_text(f"---\nname: {name}\ndescription: d\n---\nBODY-{name}\n", encoding="utf-8")
     offered = ["own", "cat/sorted", "shared", "outside"]
     with process_home_scope(board.home):
         listed = {row["id"] for row in skill_inspection_reader().catalog(can_load=True)}
+        assert "BODY-sorted" in skill_inspection_reader().detail("cat/sorted", can_load=True)["content"]
     assert {*offered} <= listed and "installs" not in listed
 
     def lend(request_id, *skills):
