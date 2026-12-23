@@ -1,6 +1,6 @@
 """The workspace LEVEL family's revert arm — its row in ``realm_revert_families.FAMILY_ARMS``.
 
-Plan: ``docs/agent-runtime-harness/planned/realm-level-revert-arm-2026-10-15.md`` S2
+Manual: ``docs/agent-runtime-harness/01-system-architecture.md`` § Local drift, and the two exits from it
 (owner-approved 2026-10-15). Every write goes through ``level_sync.LevelStore``, the
 family's one door, so a revert writes nothing a pull could not have written:
 

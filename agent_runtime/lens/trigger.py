@@ -1,6 +1,6 @@
 """The Lens EXIT DOOR: an Episode owed its turn gets ONE forged chat turn, or a notification.
 
-Plan ``p10-agent-2026-10-19.md`` §5.3 L2.4 (decisions §5.2: 1 target, 2 thread,
+Manual ``docs/agent-runtime-harness/lens.md#episodes-and-the-exit-door`` (decisions: 1 target, 2 thread,
 6 notify / investigate, 7 worker). The poller opens Episodes and never waits on
 an agent; :class:`LensForge` runs on its own daemon thread beside it (started by
 ``agent_runtime/serve_process/session.py`` through :func:`start_lens_forge`)
@@ -41,8 +41,9 @@ decided after the read receipt ``skipped_decided``, no turn: ``save_receipts`` r
                        written between the door's read and its receipt transaction)
 =====================  =============================================================
 
-W6 digest (``automation.digest_window_ms > 0``; plan ``LENS_EXTENSIONS_2026-10-27.md`` §3
-decision 3): after the per-Episode screen (rule, cooldown, urgency) the monitor's first owed
+W6 digest (``automation.digest_window_ms > 0``; manual
+``docs/agent-runtime-harness/lens.md#episodes-and-the-exit-door``): after the per-Episode screen (rule, cooldown,
+urgency) the monitor's first owed
 Episode opens a window (``store_digests``); every Episode owed before it ends waits. At the
 end the members are admitted TOGETHER past the cap, the budget and the level: ONE turn (or
 one notify) under ``turn_id = lens_client_message_id(digest_id)``, the earliest member's
@@ -55,8 +56,8 @@ Every receipt is written in the SAME transaction that sets the Episode's
 rest), and BEFORE any turn runs, so a second admission — another tick, a restart,
 a reentrant pass — finds the receipt and forges nothing.
 
-**Token budget** (RT-LENS-INVESTIGATE-TOKEN-BUDGET, design ``planned/lens-act-and-safe-investigate.md``
-§3): the turn runs with a :class:`~agent_runtime.chat_turn.record.turn_token_budget.TurnTokenBudget` armed for its
+**Token budget** (RT-LENS-INVESTIGATE-TOKEN-BUDGET, manual ``docs/agent-runtime-harness/lens.md#budgets``): the turn
+runs with a :class:`~agent_runtime.chat_turn.record.turn_token_budget.TurnTokenBudget` armed for its
 client message id — the Episode's token and call limits (``lens/budget.py``), never more tokens than
 the monitor and all Lens have left today. At 80 % the model is told to write what it has; when the
 next call would pass a limit the turn lands (receipt ``budget_spent``). What it spent is the
@@ -274,7 +275,7 @@ class LensForge:
         return outcomes
 
     def _follow_up(self, store: LensStore, proposal: dict[str, Any], now: datetime) -> str:
-        """ONE turn in the Episode's chat with the approved call pre-admitted (design §4); the rest of the
+        """ONE turn in the Episode's chat with the approved call pre-admitted; the rest of the
         turn is judged like any act turn. Its spend adds to the Episode's."""
 
         from .act import ActTurn, armed_act_turn
@@ -481,7 +482,7 @@ class LensForge:
 
         token_limit, call_limit = episode_limits(store, leader.monitor_id, now)
         budget = TurnTokenBudget(token_limit=token_limit, call_limit=call_limit)
-        budget.charge(checked.tokens or 0)  # the rules check is the Episode's first spend (design §2)
+        budget.charge(checked.tokens or 0)  # the rules check is the Episode's first spend
         try:
             # Armed for THIS turn's client message id: every provider call of the turn is counted and the
             # turn lands when the next call would pass a limit (``turn_token_budget``).
@@ -518,7 +519,7 @@ class LensForge:
                                       store_factory=self.store_factory, clock=self.clock))
 
     def _rules_check(self, store: LensStore, manifest: dict[str, Any], windows: list, now: datetime) -> RulesCheck:
-        """The monitor's effective rules judge what fired (design §2), before any turn is written."""
+        """The monitor's effective rules judge what fired, before any turn is written."""
 
         from .guidance import effective_guidance
         from .settings import lens_setting

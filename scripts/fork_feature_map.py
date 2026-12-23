@@ -9,7 +9,7 @@ areas come from the hand-written ``upstream-areas.yaml`` beside them: the index 
 (what it does, its door, the fork features it calls and that call it, the fork's edits in its files from
 the footprint ledger, the fork's copies of its code), and every upstream file is held to one area.
 
-The import graph is the plan's §2 walk (``planned/hermes-knots-and-layered-packages-2026-12-03.md``):
+The import graph:
 every import that can run, module-level and function-body alike, ``TYPE_CHECKING`` left out
 (``scripts/god_file_domain_layers.run_imports``), plus a string literal naming a repo module (a
 dynamic import or an entry-point string). A fork file is one not in the upstream manifest. What a file says

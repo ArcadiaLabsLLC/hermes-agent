@@ -2,8 +2,8 @@
 
 Realm sync used to build git argv and parse git's text at every call site. Every
 call site now asks this port for a named step and gets a typed answer, so a second
-git (the pure-Python one a phone carries, plan
-``docs/agent-runtime-harness/planned/phone-realm-sync-dulwich-2026-11-16.md`` §3) can
+git (the pure-Python one a phone carries,
+``docs/agent-runtime-harness/01-system-architecture.md`` § Which git runs a sync) can
 answer the same steps without re-rendering git's porcelain, log or stderr text.
 
 This module owns the verb CONTRACT and nothing else: which backend answers is

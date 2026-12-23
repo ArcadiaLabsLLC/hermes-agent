@@ -1177,11 +1177,11 @@ def test_the_chat_dial_names_a_local_network_permission_rather_than_an_oserror(
         peer_install_id=PEER_A,
         secret="f" * 64,
         display_name="the mac",
-        endpoints=[{"host": "192.168.1.203", "port": 8765}],
+        endpoints=[{"host": "192.0.2.203", "port": 8765}],
         cert_fingerprint="ab" * 32, machine_id=install_address()["machine_id"]
     )
     monkeypatch.setattr(
-        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", lambda: ["192.168.1.39"]
+        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", lambda: ["192.0.2.39"]
     )
 
     class _Client:
@@ -1202,7 +1202,7 @@ def test_the_chat_dial_names_a_local_network_permission_rather_than_an_oserror(
     with pytest.raises(ConnectionError) as raised:
         dial_peer(tmp_path, PEER_A)
 
-    assert "local_policy: 192.168.1.203:8765" in str(raised.value)
+    assert "local_policy: 192.0.2.203:8765" in str(raised.value)
     row = gateway_peers.read_peer_cache(tmp_path)[PEER_A]
     assert row.reachability == gateway_peers.REACHABILITY_UNREACHABLE
 
@@ -1225,11 +1225,11 @@ def test_a_chat_dial_that_is_merely_refused_keeps_the_word_it_had(
         peer_install_id=PEER_A,
         secret="f" * 64,
         display_name="the mac",
-        endpoints=[{"host": "192.168.1.203", "port": 8765}],
+        endpoints=[{"host": "192.0.2.203", "port": 8765}],
         cert_fingerprint="ab" * 32, machine_id=install_address()["machine_id"]
     )
     monkeypatch.setattr(
-        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", lambda: ["192.168.1.39"]
+        "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", lambda: ["192.0.2.39"]
     )
 
     class _Client:
@@ -1248,7 +1248,7 @@ def test_a_chat_dial_that_is_merely_refused_keeps_the_word_it_had(
         dial_peer(tmp_path, PEER_A)
 
     assert "local_policy" not in str(raised.value)
-    assert "192.168.1.203:8765 ConnectionRefusedError" in str(raised.value)
+    assert "192.0.2.203:8765 ConnectionRefusedError" in str(raised.value)
 
 
 def test_usable_peers_excludes_revoked_expired_and_revoked_you(tmp_path):

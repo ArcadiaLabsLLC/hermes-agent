@@ -1,7 +1,7 @@
 # feat(auth): public reads for a pooled credential's health and the status box's labels
 
-Draft PR body, drafted by lane w1127m-hmdoors-providers-3 for row FH-UP-PROVIDER-STATUS-READS-ARE-PUBLIC.
-Posted only by the owner; the code and its tests are cut on an `up/` branch when the owner says.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
@@ -29,6 +29,6 @@ private: `agent.credential_pool._exhausted_until`,
 
 ## What the fork drops when it merges
 
-The eight doors under "credential health and the status box" in
-`agent_runtime/upstream_doors/` call the public names; their eight W0-G6 rows leave
+The doors `exhausted_until` to `status_api_keys` in `agent_runtime/upstream_doors/credentials.py` call the
+public names; their rows leave
 `tests/fixtures/import_layers_grandfathered.json`.

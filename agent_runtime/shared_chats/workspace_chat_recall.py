@@ -1,6 +1,6 @@
-"""Recall across the agent's own store and its workspace's shared chat store (H-P7, plan §6).
+"""Recall across the agent's own store and its workspace's shared chat store.
 
-Plan ``docs/agent-runtime-harness/planned/project-slots-and-shared-chats-2026-10-29.md`` §6, re-homed on the
+Manual ``docs/agent-runtime-harness/02-runtime-data-and-shapes.md`` § Shared workspace chats, re-homed on the
 workspace (RT-WS-ABSORB-RETIRE-PROJECT). An agent searches its workspace's shared store
 (``workspace_chat_fold``) beside its own ``state.db`` only when BOTH switches are on: the instance's
 ``recall_shared_workspaces`` (default off; ``runtime.persona.instance.recall.set``) and the workspace's

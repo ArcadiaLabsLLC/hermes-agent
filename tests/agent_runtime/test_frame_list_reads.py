@@ -2,8 +2,7 @@
 
 Row RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS (owner 2026-12-03:
 a list call returns ids with a short summary). Revision 12 keeps the full workspace inventory,
-with explicit scope, completeness and the same action decisions on list and detail. The handlers' module and the domain reads
-never reach into ``agent_runtime.snapshot`` (plan ``hermes-knots-and-layered-packages-2026-12-03.md`` §4).
+with explicit scope, completeness and the same action decisions on list and detail.
 """
 
 from __future__ import annotations

@@ -2,8 +2,8 @@
 
 ``profile_runner/budget.py``'s ``max_total_tokens`` / ``max_api_calls`` trip a run AFTER it
 ends (``_enforce_result_budgets``): the money is already spent and the reply is lost. A turn
-nobody attends — a Lens investigate (``lens/trigger.py``, design
-``planned/lens-act-and-safe-investigate.md`` §3) — needs the bound DURING the turn, and a
+nobody attends — a Lens investigate (``lens/trigger.py``, manual
+``docs/agent-runtime-harness/lens.md#budgets``) — needs the bound DURING the turn, and a
 landing instead of a trip. This module is that bound:
 
 * the caller ARMS a :class:`TurnTokenBudget` for the turn's ``client_message_id``
@@ -44,7 +44,7 @@ __all__ = ["NUDGE_RATIO", "TurnTokenBudget", "armed_budget", "armed_turn_budget"
 
 logger = logging.getLogger(__name__)
 
-#: The share of a limit at which the turn is told to write what it has (design §3: 80 %).
+#: The share of a limit at which the turn is told to write what it has.
 NUDGE_RATIO = 0.8
 #: Why a turn landed: its tokens or its provider calls.
 STOPPED_BY_TOKENS = "tokens"

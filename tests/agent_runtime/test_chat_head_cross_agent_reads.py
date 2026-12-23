@@ -1,7 +1,7 @@
 """RT-CHAT-HEAD-CH4-CROSS-AGENT-READS — cross-agent chat reads fan out over the heads.
 
-Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
-§2.4: reads that list chats across agents group instances by head and open each
+Manual: ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 8. Session scope and continuity
+Reads that list chats across agents group instances by head and open each
 ``state.db`` once, read-only, through ``chat_session_scope``.
 """
 

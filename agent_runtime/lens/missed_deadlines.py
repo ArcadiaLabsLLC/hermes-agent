@@ -1,6 +1,6 @@
 """MISSED deadlines: an ``ends_within`` deadline that passed while the watcher was off (W8(a)).
 
-Plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §4. ``LensPoller.catch_up`` records one
+Manual ``docs/agent-runtime-harness/lens.md#missed-deadlines``. ``LensPoller.catch_up`` records one
 ``watcher_offline`` gap per unwatched feed; before it does, :func:`record_missed_deadlines` asks,
 per ``ends_within`` rule on that feed, whether the deadline the feed last READ — D, its newest
 non-gap value at or before the outage began — fell inside the outage ``(offline_from, now]``. If it

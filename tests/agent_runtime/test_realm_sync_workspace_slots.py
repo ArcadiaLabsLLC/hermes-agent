@@ -153,7 +153,7 @@ def test_a_peer_clone_url_carrying_userinfo_never_replaces_the_local_slot(tmp_pa
 
 
 def test_an_older_peers_recipe_steps_are_not_carried_and_its_recipe_revision_still_ranks(tmp_path):
-    """The recipe lives in the repository (plan slot-setup-recipe §4): a peer's in-declaration steps are
+    """The recipe lives in the repository: a peer's in-declaration steps are
     dropped on the pull — a credential among them included — while its ``recipe.revision`` is read as the
     record's ``revision`` (read old, write new). Killing mutation: carry ``record["recipe"]`` in
     ``_held_slot`` -> the steps (and the secret) land locally, red."""

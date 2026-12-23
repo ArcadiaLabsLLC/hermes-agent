@@ -1,6 +1,6 @@
 """The owner's own external gateways: what a ``channel`` credential may reach, and when.
 
-Plan ``docs/agent-runtime-harness/planned/external-gateway-namespace-access-2026-11-05.md`` (owner
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § Channel credentials (owner
 ruling C, 2026-11-05). A gateway is a CLIENT of the namespace's serve over the gateway lane, holding
 its own paired, revocable credential (``serve_gateway_auth``: a device row with ``kind: channel``
 and ``bound_instances``). Three rules live here, each beside the predicate it needs:

@@ -1,4 +1,4 @@
-"""The ``Transport`` protocol every platform transport implements (p10-messaging §3 M2), and its values.
+"""The ``Transport`` protocol every platform transport implements, and its values.
 
 A transport moves text and button presses between a platform and the bridge; it knows nothing of
 personas, sessions or operators. Inbound it hands the bridge one :data:`Update` at a time — an

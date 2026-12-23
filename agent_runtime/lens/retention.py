@@ -1,6 +1,7 @@
 """Lens retention: 24 h of raw observations, 7 d of minute rollups — fixed, never shortened.
 
-Plan ``eternia-lens-in-hermes.md`` §3 (``retention.py``). A pass first FOLDS every
+Manual ``docs/agent-runtime-harness/02-runtime-data-and-shapes.md`` § Lens state and retention (``retention.py``). A
+pass first FOLDS every
 raw row older than :data:`RAW_RETENTION` into its feed-minute rollup (samples,
 gaps, min, max, sum — a gap is counted, never averaged in), then deletes those raw
 rows, then deletes rollups older than :data:`ROLLUP_RETENTION`. Folding before

@@ -1,6 +1,6 @@
 """The Lens PUSH DOOR: an in-serve HTTP listener for signed alert and JSON POSTs.
 
-Plan ``p10-agent-2026-10-19.md`` §5.4 L3.3; owner ruling 2026-10-19 (§6 Q2): the
+Manual ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Lens ingress; owner ruling 2026-10-19: the
 listener runs INSIDE ``harness serve`` (stdlib ``http.server``, nothing new in
 ``pyproject.toml``), not as a gateway platform adapter — the Launcher runs the
 serve, never ``hermes gateway``.

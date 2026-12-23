@@ -436,8 +436,8 @@ def _level_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[str, A
     **A top-level key AS WELL AS a ``store_drift`` family since 2026-10-16**, the
     canvas family's twin (``_flow_graph_status_row``): the level's revert arm
     landed with its drift rows (``realm_sync.level_drift``), and the drift COUNT
-    is ``store_drift.levels``. The row stays permanently (owner ruling 2026-10-28,
-    plan ``realm-level-revert-arm-2026-10-15`` "S4 re-decided"): it carries what a
+    is ``store_drift.levels``. The row stays permanently (owner ruling 2026-10-28):
+    it carries what a
     drift row cannot say — ``publishable`` (how many levels this realm ships at
     all), ``held`` (a hold is not drift) and ``refused`` (an unreadable level,
     which has no revertable row by construction).

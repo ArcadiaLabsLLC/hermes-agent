@@ -46,7 +46,7 @@ def log_office_write(
     and wrote nothing (``office_store/noop.py``; ``revision`` is then the LIVE
     row's), ``0`` when a file was written. Always known, so never ``-`` — it is
     the field the launcher's page-open observation window greps
-    (``docs/agent-runtime-harness/planned/office-page-open-write-storm.md`` §8).
+    (``docs/agent-runtime-harness/06-office-and-board.md`` § No-op writes).
 
     Never raises: an instrument must not be the reason a write fails.
     """

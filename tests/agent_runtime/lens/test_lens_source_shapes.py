@@ -1,5 +1,5 @@
 """Lens W1 slice 1 — source shapes, the known-good skeleton, observation provenance and broken
-detection (plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §1 decisions 1–4, ``RT-LENS-SOURCE-REPAIR``).
+detection (manual ``docs/agent-runtime-harness/lens.md#broken-sources``, ``RT-LENS-SOURCE-REPAIR``).
 
 No real network: reads go through an ``httpx.MockTransport``, the poller is
 driven by ``tick`` on a fake clock.

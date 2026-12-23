@@ -1,9 +1,7 @@
 # feat(plugins): `on_model_catalog_fetched` — observe a provider's model catalog after it is fetched
 
-Draft PR body, drafted by lane w1127m-hmfoot1 for row FH-UP-A-PLUGIN-SEES-EACH-FETCHED-MODEL-CATALOG.
-Posted only by the owner; the code and its tests are cut on an `up/` branch once
-`hermes_cli/codex_models.py` and `hermes_cli/models_reasoning_caps.py` are outside the
-upstream-sync fence.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
@@ -39,7 +37,7 @@ reading the credential itself.
 ## Downstream use
 
 `hermes_cli/codex_models.py` and `hermes_cli/models_reasoning_caps.py` each carry a two-line
-`# fork` hunk that calls `agent_runtime.providers.reasoning_control_catalog` (`record_control_catalog`,
+fork hunk that calls the `agent_runtime.providers` door (`record_control_catalog`,
 `save_control_capabilities`), which keeps a per-profile-scope reasoning-control catalog. Once this
 lands both files return to upstream bytes (2 files), and the fork registers one
 `on_model_catalog_fetched` callback that calls the same two functions. Nothing else in the fork's

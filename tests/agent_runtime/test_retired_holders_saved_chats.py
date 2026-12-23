@@ -1,7 +1,8 @@
 """An agent's saved chats stay in Chat history after the copy that held them is retired.
 
-Row ``RT-AN-AGENTS-SAVED-CHATS-STAY-IN-CHAT-HISTORY-AFTER-THE-COPY-THAT-HELD-THEM-IS-RETIRED`` (plan
-``agent-template-vs-canonical-instance-2026-11-21`` §5(ii); owner RULED 2026-11-21: "a live chat belongs to
+Row ``RT-AN-AGENTS-SAVED-CHATS-STAY-IN-CHAT-HISTORY-AFTER-THE-COPY-THAT-HELD-THEM-IS-RETIRED`` (manual
+``docs/agent-runtime-harness/01-system-architecture.md`` § The entity chain; owner RULED 2026-11-21: "a live chat
+belongs to
 an instance, because chat history is still a thing"; reviews w1118a.78 and .79). Read in code before it:
 the chat history summary listed a session only through a LIVE instance, so a retired holder's chat
 was dropped (``instance_retired``) when its agent had no other instance, and listed as ANOTHER instance's

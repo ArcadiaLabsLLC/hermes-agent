@@ -1,6 +1,6 @@
 """A blocked terminal result says which class it is (RT-SAFETY-BLOCK-CLASS-FIELD).
 
-Plan ``docs/agent-runtime-harness/planned/safety-block-recovery-2026-10-25.md`` §2.2-2.3. The
+Manual ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § Blocked terminal results. The
 self-repo guard's refusal is an ordinary tool result (``{"exit_code": 1, "error": …, "status":
 "blocked"}``); its envelope did not say whether the model can fix it, so neither the model nor the
 Launcher could branch on it. The eternia-harness plugin's ``transform_tool_result`` hook adds

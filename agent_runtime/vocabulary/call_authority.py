@@ -1,6 +1,6 @@
 """The serve's answer to "may this caller run this call", and the authority a feature requires to run one.
 
-Plan: ``docs/agent-runtime-harness/planned/call-authorization-option-a.md`` (owner ruling 2026-12-19, option A).
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § The authority a guarded feature takes.
 The call policy lives in the serve (``agent_runtime.serve_methods.authorization``); a feature below the serve never imports
 it. A guarded feature function takes an :class:`AuthorizedCaller` instead and checks it with
 :func:`authority_refusal`, which asks the policy again through the token itself, so the feature's own method and tier

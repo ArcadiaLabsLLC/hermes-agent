@@ -2,7 +2,7 @@
 
 Every test runs once per backend through the ``sync_git_backend`` fixture and asks
 ``agent_runtime.realm_git.git_plumbing.sync_git`` for the port, so a second backend answers the same
-contract (plan ``docs/agent-runtime-harness/planned/phone-realm-sync-dulwich-2026-11-16.md`` §3, §5).
+contract (``docs/agent-runtime-harness/01-system-architecture.md`` § Which git runs a sync).
 Real repositories in ``tmp_path``; the FIXTURES build remotes and teammates' commits with the git
 program, the code under test answers through the port.
 

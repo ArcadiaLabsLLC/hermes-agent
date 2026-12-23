@@ -1,14 +1,14 @@
 """A Lens FEED (what one source is asked) and an OBSERVATION (what it answered).
 
 Ported from Companion's ``monitor_feed.dart`` / ``monitor_snapshot.dart``, reduced
-to the hermes contract (plan ``eternia-lens-in-hermes.md`` §3): a feed names its
+to the hermes contract (manual ``docs/agent-runtime-harness/lens.md#feeds-and-sources``): a feed names its
 kind, its cadence and its kind's source block; nothing else survives the reader.
 
 Feed kinds: the poll door's (L1) ``http_json`` and ``prometheus`` (L4: or through
 ``kubectl proxy``, ``via: kube_proxy``); the push door's (L3) ``push`` — a feed
 nothing polls, written only by an ingress route (``lens.ingress_routes``; its source
 block is empty, its ``interval_ms`` the cadence a rule expects); and the pull
-door's local sources (L4, plan ``p10-agent-2026-10-19.md`` §5.5 L4.3):
+door's local sources (L4, manual ``docs/agent-runtime-harness/lens.md#feeds-and-sources``):
 
 * ``sql_readonly`` — ``{database, query}``: an absolute SQLite path, opened
   read-only, and ONE statement that begins with ``SELECT`` or ``WITH``
@@ -16,6 +16,11 @@ door's local sources (L4, plan ``p10-agent-2026-10-19.md`` §5.5 L4.3):
 * ``command_allowlisted`` — ``{argv, allow, extract}``: ``argv`` must be one of
   the ``allow`` lists, and runs only from a SEALED manifest (no shell, 10 s);
   its stdout is JSON and ``extract`` selects the number.
+
+And a web page (``http_html``, ``{url, field, item?}``): the ``price`` or ``in_stock`` a shop states
+in its page as machine data (``lens.sources.product_data``). ``item`` is the article number (sku, mpn
+or gtin) when one page lists several offers. A ``price`` feed says its currency in ``value_type``; an
+``in_stock`` feed carries none and reads 1 or 0.
 
 A kind outside :data:`AVAILABLE_FEED_KINDS` is REFUSED with
 ``feed_kind_unavailable`` — a missing capability is reported, never faked.
@@ -27,9 +32,9 @@ credential file, addressed by the feed's opaque ``credential_ref`` (L1, ``lens.c
 A feed may declare what its number IS (``value_type``: count, money with its
 currency, an instant in epoch milliseconds) and the range a read must fall in
 (``plausible``); :func:`typed_reading` turns a read that breaks either into a
-recorded gap with its reason, before any rule sees it (plan §6b W2, W5).
+recorded gap with its reason, before any rule sees it.
 
-Two more guards stand between a read and a rule (plan §6b W2(c), W5):
+Two more guards stand between a read and a rule:
 
 * ``outlier_guard: {window, deviations}`` — a fast feed's read more than
   ``deviations`` robust deviations (1.4826 x the median absolute deviation) from
@@ -44,8 +49,8 @@ Two more guards stand between a read and a rule (plan §6b W2(c), W5):
   rate older than ``fx.max_age_ms`` at the read, or none, is a gap ``fx_stale``:
   a comparison never silently mixes currencies. ``best_of`` compares the total.
 
-``product: {identity, variant, condition}`` (W5, plan
-``planned/lens-deadline-schedule-equivalence-report-2026-10-27.md`` §3) labels WHAT a listing is: a
+``product: {identity, variant, condition}`` (W5, manual
+``docs/agent-runtime-harness/lens.md#comparing-prices``) labels WHAT a listing is: a
 money ``best_of`` seals only over members that share ``condition`` and ``variant``
 (``manifest.check_sealable``). Absent is today's canonical bytes.
 
@@ -90,6 +95,7 @@ _SELECTOR_SEGMENT_MAX = 256
 
 class FeedKind(str, Enum):
     HTTP_JSON = "http_json"
+    HTTP_HTML = "http_html"
     PROMETHEUS = "prometheus"
     SQL_READONLY = "sql_readonly"
     COMMAND_ALLOWLISTED = "command_allowlisted"
@@ -97,7 +103,7 @@ class FeedKind(str, Enum):
 
 
 #: The kinds whose source is built. Every other kind is refused by name.
-AVAILABLE_FEED_KINDS = frozenset({FeedKind.HTTP_JSON, FeedKind.PROMETHEUS, FeedKind.SQL_READONLY,
+AVAILABLE_FEED_KINDS = frozenset({FeedKind.HTTP_JSON, FeedKind.HTTP_HTML, FeedKind.PROMETHEUS, FeedKind.SQL_READONLY,
                                   FeedKind.COMMAND_ALLOWLISTED, FeedKind.PUSH})
 #: The kinds that run only from a sealed manifest: never in a preview of a draft.
 SEALED_ONLY_FEED_KINDS = frozenset({FeedKind.COMMAND_ALLOWLISTED})
@@ -158,6 +164,21 @@ def _http_json_source(value: Any) -> dict[str, Any]:
     return {"url": source_url(m["url"]), "selector": extraction_path(m["selector"])}
 
 
+class PageField(str, Enum):
+    """What an ``http_html`` feed takes from a shop's page."""
+
+    PRICE = "price"
+    IN_STOCK = "in_stock"
+
+
+def _http_html_source(value: Any) -> dict[str, Any]:
+    m = checked_object(value, {"url", "field"}, {"item"})
+    source = {"url": source_url(m["url"]), "field": enum_value(m["field"], PageField).value}
+    if m.get("item") is not None:
+        source["item"] = bounded_string(m["item"], maximum=128)
+    return source
+
+
 class PrometheusVia(str, Enum):
     KUBE_PROXY = "kube_proxy"
 
@@ -201,6 +222,7 @@ def _prometheus_address(source: dict[str, Any]) -> str:
 #: Feed kind -> the address its reader sends to. A kind absent here sends nowhere.
 _FEED_ADDRESSES: dict[str, Any] = {
     FeedKind.HTTP_JSON.value: lambda source: source["url"],
+    FeedKind.HTTP_HTML.value: lambda source: source["url"],
     FeedKind.PROMETHEUS.value: _prometheus_address,
 }
 
@@ -208,7 +230,7 @@ _FEED_ADDRESSES: dict[str, Any] = {
 def feed_address(feed: dict[str, Any]) -> str | None:
     """The http(s) address this feed's reader sends to, or None for a kind that sends nowhere.
 
-    The ONE answer: the ``http_json`` and ``prometheus`` readers build their request from it, the
+    The ONE answer: the ``http_json``, ``http_html`` and ``prometheus`` readers build their request from it, the
     host budget keys its host by it (``host_budget.host_key``) and a feed's credential is saved
     for it (``lens.credentials.feed_host``), so the address a sign-in is checked against is the
     address the bytes go to."""
@@ -270,6 +292,7 @@ def _push_source(value: Any) -> dict[str, Any]:
 #: Feed kind -> its source block's reader. A kind absent here is unavailable.
 _SOURCE_READERS = {
     FeedKind.HTTP_JSON: _http_json_source,
+    FeedKind.HTTP_HTML: _http_html_source,
     FeedKind.PROMETHEUS: _prometheus_source,
     FeedKind.SQL_READONLY: _sql_readonly_source,
     FeedKind.COMMAND_ALLOWLISTED: _command_source,
@@ -422,6 +445,15 @@ def fx_feed_id(feed: dict[str, Any]) -> str | None:
     return None if fx is None else fx["feed_id"]
 
 
+def listing_currency(feed: dict[str, Any]) -> str | None:
+    """The currency a money feed's source states its price in: ``fx.from`` when the total converts,
+    else the feed's own. None when the feed is not money."""
+
+    value_type = value_type_of(feed)
+    fx = (value_type.get("total_cost") or {}).get("fx")
+    return value_type.get("currency") if fx is None else fx["from"]
+
+
 MINIMUM_OUTLIER_WINDOW = 5
 MAXIMUM_OUTLIER_WINDOW = 64
 #: The median absolute deviation's consistency constant for a normal spread.
@@ -516,6 +548,10 @@ def read_feed(value: Any) -> dict[str, Any]:
         value_type = read_value_type(m["value_type"])
         if value_type["kind"] != ValueKind.NUMBER.value:
             feed["value_type"] = value_type
+    if kind is FeedKind.HTTP_HTML:
+        # A page's price is checked against its currency; its stock is a plain 1 or 0.
+        wanted = ValueKind.MONEY if feed["source"]["field"] == PageField.PRICE.value else ValueKind.NUMBER
+        require(value_type_of(feed)["kind"] == wanted.value, "value_type of a page's price or stock")
     if m.get("plausible") is not None:
         feed["plausible"] = read_plausible(m["plausible"])
     if m.get("outlier_guard") is not None:

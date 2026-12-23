@@ -1,6 +1,6 @@
 """One SHARED chat store per workspace per namespace, folded turn by turn from every writer's log (H-P6).
 
-Plan ``docs/agent-runtime-harness/planned/project-slots-and-shared-chats-2026-10-29.md`` §6, re-homed on the
+Manual ``docs/agent-runtime-harness/02-runtime-data-and-shapes.md`` § Shared workspace chats, re-homed on the
 workspace (RT-WS-ABSORB-RETIRE-PROJECT). Shared chats never enter an agent's own ``state.db``: they are
 folded into ``workspace_chat_store_path(workspace)``, the ``state.db`` of a folder shaped like a
 Hermes profile home (``workspace_chat_store_home``), so upstream's store door opens it unchanged —

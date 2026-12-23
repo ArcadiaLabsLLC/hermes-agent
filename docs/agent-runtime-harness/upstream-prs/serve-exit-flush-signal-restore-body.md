@@ -1,7 +1,7 @@
 # test(tui_gateway): the SIGTERM exit-flush test restores SIGINT too
 
-Draft PR body (fork-hygiene row "Qualify POSIX exit-flush test signal-state restoration", lane
-r-isolation 2026-10-16). Posted by the owner in a posting sitting; the test file is upstream-owned.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
@@ -10,14 +10,6 @@ saves only the previous SIGTERM handler, but `install_exit_flush_signal_handlers
 **and** SIGINT. `_restore_signal_state` restores the saved entries and then clears
 `_exit_flush_prev_handlers`, so after the test SIGINT is still `_handle_exit_flush_signal`, now
 chaining to nothing, for every later test in the process.
-
-Before/after probe (the test's own install/restore sequence in a child, native Windows, Python
-3.14.5; the signal table is the same on POSIX):
-
-```
-SIGTERM before: 0 after: 0 restored
-SIGINT before: default_int_handler after: _handle_exit_flush_signal LEAKED
-```
 
 ## The change
 
@@ -29,4 +21,4 @@ signal.signal(signal.SIGTERM, _prev_handler)
 ```
 
 (`_prev_handler` is still the chained SIGTERM target; `prev` holds the pre-test handlers, so
-`_restore_signal_state(prev)` puts both back.) Probe after the change: both `restored`.
+`_restore_signal_state(prev)` puts both back.)

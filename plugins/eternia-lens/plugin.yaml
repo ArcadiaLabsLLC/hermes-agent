@@ -1,6 +1,6 @@
 # Eternia Lens — the ingest-and-trigger module for the Mission Control persona.
-# Fork-owned; code under agent_runtime/lens/. Plan:
-# docs/agent-runtime-harness/planned/eternia-lens-in-hermes.md (rulings §6, 2026-10-02).
+# Fork-owned; code under agent_runtime/lens/. Manual:
+# docs/agent-runtime-harness/lens.md.
 # Ships on the desktop bundle (bundled-desktop.yaml `plugins:`) and the Developer
 # Edition by checkout; the phone bundle does not list it (ruling 4: phones run no poller).
 name: eternia-lens

@@ -1,4 +1,4 @@
-"""``runtime.messaging.*`` — the messaging verbs as named calls (p10-messaging §3 M1).
+"""``runtime.messaging.*`` — the messaging verbs as named calls.
 
 Wiring over the ``messaging`` door (:mod:`agent_runtime.messaging`): each method checks its params are a
 mapping, calls one door function and shapes the answer. ``status`` and its subscription are ``read``; a

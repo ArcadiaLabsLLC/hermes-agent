@@ -276,7 +276,7 @@ class DulwichLocalSteps:
 
     def diff(self, paths: Sequence[str]) -> tuple[PathDiff, ...]:
         # Built from objects: the HEAD tree's blob, looked up by path, against the file. Never dulwich's
-        # whole-tree diff (twenty seconds on a 32k-file clone, plan §5) and never a process.
+        # whole-tree diff (twenty seconds on a 32k-file clone) and never a process.
         # MUTATION: answer the working file for both sides and
         # test_diff_shows_an_edit_and_a_new_file_the_same_on_both_backends reddens on this backend.
         rows: list[PathDiff] = []

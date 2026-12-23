@@ -1,7 +1,7 @@
 """Android 16 KB pages: every shared library a phone ships has its LOAD segments aligned to 0x4000.
 
 Row ``RT-PHONE-REGEX-SEARCH-SHIPS-ON-ANDROID`` (plan
-``docs/agent-runtime-harness/planned/phone-regex-engine-in-process-2026-11-21.md`` §6, review w1118a.87
+``docs/agent-runtime-harness/04-boot-and-lifecycle.md`` § Before Stage 1 — the bundled-phone build, review w1118a.87
 correction 2: the check runs where the bytes are). ``scripts/bundles/elf_alignment.py`` reads ELF program
 headers; these build ELF files by hand, so no compiler or download is needed.
 """

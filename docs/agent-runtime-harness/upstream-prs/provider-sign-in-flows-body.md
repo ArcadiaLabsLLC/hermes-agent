@@ -1,7 +1,7 @@
 # feat(auth): public names for the provider OAuth flows a host app drives without a terminal
 
-Draft PR body, drafted by lane w1127m-hmdoors-providers-3 for row FH-UP-PROVIDER-SIGN-IN-FLOWS-ARE-PUBLIC.
-Posted only by the owner; the code and its tests are cut on an `up/` branch when the owner says.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
@@ -33,5 +33,4 @@ A host that drives them breaks on any rename.
 
 ## What the fork drops when it merges
 
-The eight doors in `agent_runtime/upstream_doors/` under "provider sign-in flows" and
-`auth_store_paths` call the public names; their eleven W0-G6 rows leave `tests/fixtures/import_layers_grandfathered.json`.
+The doors in `agent_runtime/upstream_doors/sign_in.py` call the public names; their rows leave `tests/fixtures/import_layers_grandfathered.json`.

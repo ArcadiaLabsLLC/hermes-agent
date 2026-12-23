@@ -1,23 +1,23 @@
 """The Lens MONITOR manifest: feeds, rules, automation policy, target persona.
 
 Ported from Companion's ``monitor_manifest.dart`` (``MonitorManifest``,
-``AutomationPolicy``, ``checkManifest``), reduced to the hermes contract (plan
-``eternia-lens-in-hermes.md`` §3, rulings §6):
+``AutomationPolicy``, ``checkManifest``), reduced to the hermes contract (manual
+``docs/agent-runtime-harness/lens.md#monitors``):
 
 * ``automation`` is ``{level: notify|investigate|act, when: urgent|always,
-  daily_turn_cap}`` plus the OPTIONAL W6 coalescing keys (``cooldown_ms``, ``digest_window_ms``; plan
-  ``LENS_EXTENSIONS_2026-10-27.md`` §3 decision 1): an absent key is today's behaviour
+  daily_turn_cap}`` plus the OPTIONAL W6 coalescing keys (``cooldown_ms``, ``digest_window_ms``; manual
+  ``docs/agent-runtime-harness/lens.md#episodes-and-the-exit-door``): an absent key is today's behaviour
   and is not emitted, so every manifest sealed before them keeps its canonical bytes
   and seal digest. The Work owner/scope/budget fields are cut.
-* ``act`` (design ``planned/lens-act-and-safe-investigate.md`` §4, row ``RT-LENS-ACT-LEVEL``) is
+* ``act`` (manual ``docs/agent-runtime-harness/lens.md#act-proposals-and-undo``, row ``RT-LENS-ACT-LEVEL``) is
   investigate's next step: the same turn, its chat held at ``bounded`` instead of ``read_only``, every
   mutating tool call judged by the rules check (``act.py``). ``automation.actions`` (OPTIONAL, only on
   an ``act`` monitor) lists the tool names it may use alone, at most :data:`MAXIMUM_ACTIONS`; absent
   means none, so every change it would make is a proposal for the owner.
 * ``persona_id`` targets the forged turn. A DRAFT may leave it ``null``; a SEAL
   of an ``investigate`` monitor refuses ``null`` as ``persona_required``
-  (:func:`check_sealable`; owner ruling 2026-10-19, plan p10-agent §5.2
-  decision 1: hermes holds no Mission Control selection to default to).
+  (:func:`check_sealable`; owner ruling 2026-10-19:
+  hermes holds no Mission Control selection to default to).
   ``notify`` forges no turn and may keep ``null``.
 * A money ``best_of`` compares PRODUCTS (W5): the seal refuses it unless every member
   carries ``product`` labels (``equivalence_unlabelled``, an ``unknown`` condition
@@ -30,7 +30,7 @@ Ported from Companion's ``monitor_manifest.dart`` (``MonitorManifest``,
   dropped (:func:`decode_manifest`); the monitor then runs on no schedule of its own (a timed run is
   a work schedule that names the monitor: its message carries the readings, ``look``).
 
-* ``guidance`` (OPTIONAL, design ``planned/lens-act-and-safe-investigate.md`` §2, row
+* ``guidance`` (OPTIONAL, manual ``docs/agent-runtime-harness/lens.md#the-monitors-rules-and-the-rules-check``, row
   ``RT-LENS-MONITOR-RULES``): the monitor's plain-language RULES the operator writes (what is worth
   investigating, what it may do alone), at most :data:`MAXIMUM_GUIDANCE_BYTES`, sealed with the
   revision so a change is a reseal and shows as a diff. Named ``guidance`` because ``rules`` is the
@@ -72,9 +72,9 @@ MAXIMUM_FEEDS = 4
 MAXIMUM_RULES = 16
 #: A ceiling on the per-monitor daily turn cap: one turn per quarter hour.
 MAXIMUM_DAILY_TURN_CAP = 96
-#: W6: a rule's new Episode inside this long of its previous receipt is ``cooled`` (§3 decision 2).
+#: W6: a rule's new Episode inside this long of its previous receipt is ``cooled``.
 MAXIMUM_COOLDOWN_MS = 24 * 60 * 60 * 1000
-#: W6: the longest digest window — Episodes owed inside one share one turn (§3 decision 3).
+#: W6: the longest digest window — Episodes owed inside one share one turn.
 MAXIMUM_DIGEST_WINDOW_MS = 6 * 60 * 60 * 1000
 #: The longest plain-language rules text one monitor (or one workspace default) carries.
 MAXIMUM_GUIDANCE_BYTES = 4096
@@ -88,7 +88,7 @@ class AutomationLevel(str, Enum):
     ACT = "act"
 
 
-#: The levels that forge a turn: ``act`` is investigate's next step (design §4).
+#: The levels that forge a turn: ``act`` is investigate's next step.
 TURN_LEVELS = frozenset({AutomationLevel.INVESTIGATE.value, AutomationLevel.ACT.value})
 
 
@@ -174,7 +174,7 @@ def _check_typed_rules(manifest: dict[str, Any]) -> None:
     intervals = {feed["id"]: timedelta(milliseconds=feed["interval_ms"]) for feed in manifest["feeds"]}
     for rule in manifest["rules"]:
         form = RuleForm(rule["form"])
-        # An absence shorter than one missed tick is jitter, not absence (§5 decision 1).
+        # An absence shorter than one missed tick is jitter, not absence.
         require(form is not RuleForm.MISSING_DATA
                 or timedelta(milliseconds=rule["window_ms"]) >= continuity_limit(intervals[rule["feed_id"]]),
                 "missing_data window below the feed's continuity limit")

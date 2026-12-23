@@ -1,6 +1,6 @@
 """CI-3: one gesture's correlation token, read in order across the two processes' logs.
 
-Plan ``docs/agent-runtime-harness/planned/correlation-id-coverage.md`` P1. The acceptance is a
+The acceptance is a
 grep, scripted: perform one office gesture, then require, for its minted token, IN ORDER —
 
 1. ``send``  — the launcher's ``office_write_sent`` transport receipt (``receipts.jsonl``, NDJSON,

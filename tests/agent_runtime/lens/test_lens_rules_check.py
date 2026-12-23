@@ -1,5 +1,6 @@
 """The monitor's rules decide whether an investigate turn runs (row ``RT-LENS-RULES-CHECK-BEFORE-INVESTIGATE``,
-``agent_runtime/lens/rules_check.py``, design ``planned/lens-act-and-safe-investigate.md`` §2, decisions 2–3).
+``agent_runtime/lens/rules_check.py``, manual
+``docs/agent-runtime-harness/lens.md#the-monitors-rules-and-the-rules-check``).
 
 The exit door's own harness (``test_lens_exit_door.py``: a recorded session owner, a fixed clock, the
 test's isolated ``HERMES_HOME``); the guardian's one call is ``conftest.GuardianFake``.

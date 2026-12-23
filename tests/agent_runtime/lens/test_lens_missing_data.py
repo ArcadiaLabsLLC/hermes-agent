@@ -1,5 +1,5 @@
 """The ``missing_data`` rule form: fires on ATTESTED absence, ``unknown`` keeps its meaning
-(plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §5 decisions 1, 2, 4; ``RT-LENS-MISSING-DATA-RULE``).
+(manual ``docs/agent-runtime-harness/lens.md#rules``; ``RT-LENS-MISSING-DATA-RULE``).
 
 The corpus ``conformance/missing_data_corpus.json`` is hermes-authored (not one of Companion's pinned
 files): one rule, a 5 s cadence, and per case the rows, the watch's start, ``now`` and the verdict.

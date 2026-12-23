@@ -1,7 +1,7 @@
 """A phone agent's regex search runs ripgrep's matcher in process, bounded and cancellable.
 
 Row ``RT-PHONE-REGEX-SEARCH-RUNS-RIPGREPS-MATCHER-FROM-A-NATIVE-LIBRARY`` (plan
-``docs/agent-runtime-harness/planned/phone-regex-engine-in-process-2026-11-21.md``, review w1118a.87).
+``docs/agent-runtime-harness/04-boot-and-lifecycle.md`` § Before Stage 1 — the bundled-phone build).
 The order is the owner's ruling: ripgrep's matcher (``native_match``), else the ``regex`` package with
 ``timeout=`` (``fallback_match``), else a refusal in words; never Python ``re`` on the caller's pattern.
 
