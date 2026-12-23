@@ -102,6 +102,9 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "test_update_reuses_the_packaged_app_until_a_desktop_input_changes",
         )
     },
+    # It links the node on PATH: one under ~/.hermes is in the real home, which the home guard refuses.
+    "tests/hermes_cli/test_tui_npm_install.py::test_runtime_node_comes_from_pm_without_legacy_repair": (
+        _NEEDS_NODE_OUTSIDE_HERMES,),
     **{
         f"tests/hermes_cli/test_tui_npm_install.py::{node}": (_NEEDS_NODE_AND_PNPM,)
         for node in (
@@ -114,7 +117,6 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "test_fresh_bundle_does_not_prepare_or_compile",
             "test_prebuilt_bundle_launch_does_not_touch_missing_source",
             "test_dev_launch_builds_ink_before_running_source",
-            "test_runtime_node_comes_from_pm_without_legacy_repair",
             "test_tui_rebuild_preserves_the_prepared_desktop_and_web_union",
         )
     },
