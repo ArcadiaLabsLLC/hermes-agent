@@ -260,12 +260,13 @@ def _tree(root: Path, skip: AbstractSet[Path]) -> dict[str, int]:
     return found
 
 
-def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[str, Any]:
+def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidence, keep: bool = False) -> dict[str, Any]:
     """Move a namespace's folder into another namespaces dir (row RT-PKG-HERMES-MOVES-AN-ACCOUNT-FOLDER-ITSELF):
     under the namespace's exclusive hold (refused ``namespace_busy`` while a serve or a working session owner holds it),
     copy, verify every file and its size, then delete the source. Hermes keeps no per-namespace pointer (a namespace is the
     namespaces dir plus its id), so the answer names the new root and the caller saves its own namespaces dir
-    (``HERMES_NAMESPACES_DIR``). Refused for this process's own namespace and ``base``."""
+    (``HERMES_NAMESPACES_DIR``). With ``keep`` the source stays whole and is named in the answer, for a caller that
+    must save the new folder before the old one may go. Refused for this process's own namespace and ``base``."""
     import shutil
 
     _refuse_own(validate_id(ns_id), env)
@@ -285,10 +286,14 @@ def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidenc
             _rm(target.root)
             raise NamespaceRefused(Reason.MOVE_FAILED, f"copying {item.root} failed ({type(exc).__name__}); "
                                                        "the namespace stays where it was") from None
-        _empty(item.root, held | {item.manifest_path})
-    _rm(item.root)
-    return {"ok": True, "verb": "move", "id": item.id, "from": str(item.root), "root": str(target.root),
-            "namespaces_dir": str(target.namespaces_dir)}
+        # MUTATION: empty it all the same and test_a_move_that_keeps_its_source_leaves_it_whole reddens.
+        if not keep:
+            _empty(item.root, held | {item.manifest_path})
+    if not keep:
+        _rm(item.root)
+    answer = {"ok": True, "verb": "move", "id": item.id, "from": str(item.root), "root": str(target.root),
+              "namespaces_dir": str(target.namespaces_dir)}
+    return {**answer, "kept": str(item.root)} if keep else answer
 
 
 def _namespace_bytes(root: Path) -> int:
