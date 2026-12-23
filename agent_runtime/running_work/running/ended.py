@@ -14,6 +14,7 @@ this end" on the whole wire. Each lane reads its own store's words through one t
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Any
@@ -69,6 +70,29 @@ def ended_since(now: float) -> float:
     """The epoch before which ended work has left the projection."""
 
     return now - ENDED_RETENTION_SECONDS
+
+
+def delegation_outcome(state: Any, result_json: Any) -> str:
+    """A settled delegation's outcome. The store writes ``error`` for a batch nobody finished, also when a person
+    stopped every task of it; each task's own status says which. One the stall monitor stopped reads the same there
+    and carries its stall, and one that is waiting to be resumed was not stopped: both stay failed."""
+
+    outcome = OUTCOME_BY_DELEGATION_STATE.get(str(state or "").lower(), OUTCOME_LOST)
+    if outcome != OUTCOME_FAILED:
+        return outcome
+    try:
+        result = json.loads(result_json or "{}")
+    except (TypeError, ValueError):
+        return outcome
+    if not isinstance(result, dict) or "stall_grace_seconds" in result:
+        return outcome
+    tasks = result["results"] if isinstance(result.get("results"), list) else [result]
+    # MUTATION: ask ``any`` and test_a_stopped_helper_reads_stopped's half-crashed batch reads stopped.
+    if not tasks or not all(isinstance(task, dict) and task.get("status") == "interrupted" for task in tasks):
+        return outcome
+    from agent.subagents.auto_resume import waiting_on_resume
+
+    return outcome if any(waiting_on_resume(task) for task in tasks) else OUTCOME_STOPPED
 
 
 def terminal_outcome(completion_reason: Any, exit_code: Any) -> str:

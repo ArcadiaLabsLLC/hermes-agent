@@ -1,8 +1,8 @@
-"""Steer and Stop find a chat's helper the way the chat's list finds it.
+"""Steer, Stop and a helper's output find a chat's helper the way the chat's list finds it.
 
-Upstream lists a helper by the chat it belongs to, but steers and stops only the ones below the agent the chat has in
-memory. That agent goes between turns (another model or permission, a rewind, an idle clean-up), and a helper that
-still ran was then shown and could not be stopped.
+Upstream lists a helper by the chat it belongs to, but steers, stops and shows the output of only the ones below the
+agent the chat has in memory. That agent goes between turns (another model or permission, a rewind, an idle clean-up),
+and a helper that still ran was then shown with no output, and could not be stopped.
 """
 
 from __future__ import annotations
@@ -34,20 +34,46 @@ def reach_every_listed_helper() -> None:
         return {**answer, **({"status": "queued"} if steer else {"found": True})} if reached else answer
 
     session_ancillary.subagent_control = reaching
+    read = session_ancillary.read
+
+    @functools.wraps(read)
+    async def showing(connection: Any, ref: Any, params: dict[str, Any], *, kind: str) -> dict[str, Any]:
+        # Upstream's own comes first here too: it refuses a connection that may not read this chat.
+        # MUTATION: skip it and test_its_output_still_shows's other account reads the output.
+        answer = await read(connection, ref, params, kind=kind)
+        if kind != "tail" or answer.get("available"):
+            return answer
+        return await asyncio.to_thread(_tail, connection.authority, ref, params["subagent_id"]) or answer
+
+    session_ancillary.read = showing
+
+
+def _tail(authority: Any, ref: Any, helper: str) -> dict[str, Any] | None:
+    """The end of the helper's output, if this chat's list shows it."""
+    from gateway.session_ancillary import subagent_tail
+
+    record = _record_on_the_chats_list(authority, ref, helper)
+    return None if record is None else subagent_tail([record], helper)
+
+
+def _record_on_the_chats_list(authority: Any, ref: Any, helper: str) -> dict[str, Any] | None:
+    """The running helper's record, if this chat's list shows it."""
+    from gateway.session_ancillary import physical_target, subagent_records
+
+    if (live := authority.sessions.get(ref.session_id)) is None:
+        return None
+    listed = subagent_records(authority.agent(ref), session_id=physical_target(authority, ref),
+                              session_db=authority.persistence, route=live.route)
+    return next((record for record in listed if record.get("subagent_id") == helper), None)
 
 
 def _reached(authority: Any, ref: Any, helper: str, text: str | None) -> bool:
     """Steer (``text``) or stop the helper, if this chat's list shows it."""
     from agent.subagents.registry import interrupt_subagent, steer_subagent
-    from gateway.session_ancillary import physical_target, subagent_records
 
-    if (live := authority.sessions.get(ref.session_id)) is None:
+    if (found := _record_on_the_chats_list(authority, ref, helper)) is None:
         return False
-    listed = subagent_records(authority.agent(ref), session_id=physical_target(authority, ref),
-                              session_db=authority.persistence, route=live.route)
-    agent = next((record["agent"] for record in listed if record.get("subagent_id") == helper), None)
-    if agent is None:
-        return False
+    agent = found["agent"]
 
     def the_listed_one(record: dict[str, Any]) -> bool:
         return record.get("agent") is agent
