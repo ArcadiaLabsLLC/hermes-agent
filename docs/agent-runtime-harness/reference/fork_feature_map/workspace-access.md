@@ -15,7 +15,7 @@ Extraction: done (`RT-END-WORKSPACES-SPLITS-OUT-WORKSPACE-ACCESS`); wave 9 of th
 - Waits on: realm-kit, realm-membership, store, vocabulary.
 - Waited on by: agent-views, chat-history, discussions, flow-charts, rpc-methods, serve-process.
 - Uses (links): store (8), realm-kit (3), realm-membership (3), vocabulary (2).
-- Used by (links): rpc-methods (19), discussions (7), flow-charts (7), agent-views (5), serve-process (3), chat-history (1).
+- Used by (links): rpc-methods (23), discussions (7), flow-charts (7), agent-views (5), serve-process (3), chat-history (1).
 
 ### Upward edges it owns
 

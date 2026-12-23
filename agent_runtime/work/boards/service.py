@@ -24,7 +24,8 @@ from agent_runtime.work.boards import assignee, listing, store, wire
 from agent_runtime.chat_settings import MAX_PASSES
 from agent_runtime.vocabulary import NotFound
 
-from agent_runtime.work.boards.model import BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, WorkScope, text
+from agent_runtime.work.boards.model import (
+    BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, WorkScope, refuse_a_board_it_may_not_read, text)
 from agent_runtime.work.boards.work_store.board import workspace_ids
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.worktrees import git_shipped
@@ -76,8 +77,9 @@ _READS = {"list": _list_work, "inspect": listing.inspect}
 OBSERVE_OPERATIONS = ("capabilities", "list", "inspect")
 
 
-def conversation_targets(params, authority):
-    """``runtime.operator.conversation.targets``: *authority* is the serve's ``AuthorizedCaller``, asked here again."""
+def conversation_targets(params, authority, *, reads=None):
+    """``runtime.operator.conversation.targets``: *authority* is the serve's ``AuthorizedCaller``, asked here again;
+    ``reads`` as :func:`work_request` takes it."""
     if authority_refusal(authority, method="runtime.operator.conversation.targets", tier=TIER_CONSOLE) is not None:
         raise WorkRefused(Reason.DENIED)
     caller = authority.caller
@@ -85,14 +87,15 @@ def conversation_targets(params, authority):
     if not install:
         raise WorkRefused(Reason.UNAVAILABLE)
     _require_git()
-    return _scoped_work_request("targets", params, caller, install)
+    return _scoped_work_request("targets", params, caller, install, reads=reads)
 
 
-def work_request(operation, params, authority, *, executor=None, sees=None):
+def work_request(operation, params, authority, *, executor=None, sees=None, reads=None):
     """``runtime.work.<operation>``: *authority* is the serve's ``AuthorizedCaller``, asked here again first.
     ``executor`` is the serve's Work executor (a claim starts its turn on it); None with no serve behind the call.
     ``sees`` is a paired account's rule for running work (``running_work.rows_seen_by``): the board names it no other
-    account's run."""
+    account's run. ``reads`` is its rule for workspaces (``account_fence.workspace_reader``): the board of one it may
+    not read is not there for it."""
     from agent_runtime.work.boards.model import WORK_METHODS
     if operation not in WORK_METHODS:
         raise WorkRefused(Reason.INVALID)
@@ -105,10 +108,10 @@ def work_request(operation, params, authority, *, executor=None, sees=None):
     if not install:
         raise WorkRefused(Reason.UNAVAILABLE)
     if operation == "capabilities":
-        return _work_capabilities(install, observe=params.get("observe") is True)
+        return _work_capabilities(install, observe=params.get("observe") is True, reads=reads)
     if operation != "context":
         _require_git()
-    return _scoped_work_request(operation, params, caller, install, executor=executor, sees=sees)
+    return _scoped_work_request(operation, params, caller, install, executor=executor, sees=sees, reads=reads)
 
 
 def _require_git():
@@ -122,10 +125,10 @@ def personal_scope(install):
     return WorkScope(install, PERSONAL_BOARD_ID, KIND_PERSONAL)
 
 
-def scopes(install):
-    """Every Work owner on this install: one per workspace, then the personal board."""
+def scopes(install, reads=None):
+    """Every Work owner on this install that ``reads`` admits: one per workspace, then the personal board."""
 
-    return [*(WorkScope(install, ws) for ws in workspace_ids()), personal_scope(install)]
+    return [*(WorkScope(install, ws) for ws in workspace_ids() if reads is None or reads(ws)), personal_scope(install)]
 
 
 def _label(scope):
@@ -182,8 +185,9 @@ def _slot_brain_states(workspace_id):
             if not board.is_default and board.bound_here and board.checkout is not None}
 
 
-def _work_capabilities(install, *, observe=False):
-    ids = workspace_ids()
+def _work_capabilities(install, *, observe=False, reads=None):
+    owners = scopes(install, reads)
+    ids = [scope.workspace_id for scope in owners if scope.kind == KIND_WORKSPACE]
     from agent_runtime.work.boards.work_store.board import PERSONAL_BOARD_ID
     return {"version": VERSION, "install_id": install, "execution_identity_guard": True, "chat_scopes": True,
             "guarded_row_edits": True,
@@ -194,7 +198,7 @@ def _work_capabilities(install, *, observe=False):
             "until_done_runs": True,
             "until_done_max_passes": MAX_PASSES,
             "observe": list(OBSERVE_OPERATIONS), "board_kinds": list(BOARD_KINDS),
-            "owners": [scope.wire(_label(scope)) for scope in scopes(install)],
+            "owners": [scope.wire(_label(scope)) for scope in owners],
             "default_brain": {ws: _brain_state(ws, observe=observe) for ws in ids},
             "passive_discovery": True, "personal_board": _brain_state(PERSONAL_BOARD_ID, observe=observe),
             "slot_brains": {} if observe else {ws: _slot_brain_states(ws) for ws in ids},
@@ -207,7 +211,7 @@ def _actor(caller):
     return f"device:{caller.device_id or caller.computer_id or caller.kind}"
 
 
-def _scoped_work_request(operation, params, caller, install, *, executor=None, sees=None):
+def _scoped_work_request(operation, params, caller, install, *, executor=None, sees=None, reads=None):
     if any(key.startswith("_") for key in params):
         raise WorkRefused(Reason.INVALID)
     if text(params.get("install_id")) != install:
@@ -228,24 +232,23 @@ def _scoped_work_request(operation, params, caller, install, *, executor=None, s
     kind = params.get("kind")
     view = _KIND_VIEWS.get((kind, operation))
     if view is not None:
-        return {"version": VERSION, "install_id": install, **view(params, context, install)}
+        return {"version": VERSION, "install_id": install, **view(params, context, install, reads)}
     if kind is not None and kind not in (KIND_WORKSPACE, KIND_PERSONAL):
         raise WorkRefused(Reason.INVALID, "kind is workspace | personal (agent: list only)")
     owner = text(params.get("owner"))
     scope = next((found for found in scopes(install) if found.owner == owner), None)
-    if scope is None:
-        raise WorkRefused(Reason.OWNER_CHANGED)
+    refuse_a_board_it_may_not_read(scope, reads)
     if kind is not None and kind != scope.kind:
         raise WorkRefused(Reason.INVALID, f"owner is a {scope.kind} board")
     if operation in _WRITES and "history_month" in params:
         raise WorkRefused(Reason.ROW_ARCHIVED)
-    result = _owner_result(operation, scope, params, caller, context)
+    result = _owner_result(operation, scope, params, caller, context, reads)
     if "_affected" in params:
         result["affected"] = params["_affected"]
     return {"version": VERSION, "install_id": install, "owner": scope.owner, **result}
 
 
-def _owner_result(operation, scope, params, caller, context):
+def _owner_result(operation, scope, params, caller, context, reads=None):
     from agent_runtime.work.boards.copy_spec import copy_spec
     from agent_runtime.work.boards.links import links
     from agent_runtime.work.boards.targets import route, targets
@@ -260,14 +263,14 @@ def _owner_result(operation, scope, params, caller, context):
                "copy_spec": lambda: copy_spec(scope, params)}
     if operation in actions:
         return actions[operation]()
-    return links(operation, scope, params, scopes(scope.install), _label)
+    return links(operation, scope, params, scopes(scope.install, reads), _label)
 
 
 # ── the agent view (RT-GENERAL-TODO-G2) ─────────────────────────────────────
 
 
-def _agent_reach(install, token):
-    """``(tokens, scopes)`` for an agent view of ``token``.
+def _agent_reach(install, token, reads=None):
+    """``(tokens, scopes)`` for an agent view of ``token``, among those ``reads`` admits.
 
     A persona INSTANCE sees its own workspace's boards and the personal board, and a row is its when
     the row is assigned to the instance or to its persona (``assignee: persona:<persona_id>`` means any
@@ -284,17 +287,17 @@ def _agent_reach(install, token):
     except (NotFound, FileNotFoundError, KeyError, ValueError, OSError):
         instance = None
     if instance is None:
-        return frozenset({assignee.resolve_assignee(token).token}), scopes(install)
+        return frozenset({assignee.resolve_assignee(token).token}), scopes(install, reads)
     tokens = frozenset({instance.id, *([instance.persona_id] if instance.persona_id else [])})
     workspace = effective_workspace_id(instance, active_workspace_id=None)
     # MUTATION: let ``workspace is None`` see every owner again and
     # test_an_instance_in_no_workspace_sees_only_the_personal_board reddens.
-    visible = [scope for scope in scopes(install)
+    visible = [scope for scope in scopes(install, reads)
                if scope.kind == KIND_PERSONAL or (workspace is not None and scope.workspace_id == workspace)]
     return tokens, visible
 
 
-def _agent_view(params, context, install):
+def _agent_view(params, context, install, reads=None):
     """``runtime.work.list`` with ``kind: agent``: one persona instance's rows across the boards it can see.
 
     A VIEW, never a note: each owner is read through the same ``listing.list_work`` (``observe`` and
@@ -307,7 +310,7 @@ def _agent_view(params, context, install):
     if not assigned:
         raise WorkRefused(Reason.INVALID, "an agent view names assignee: persona:<instance_id>")
     token = assignee._assignee_token(assigned)
-    tokens, visible = _agent_reach(install, token)
+    tokens, visible = _agent_reach(install, token, reads)
     read = {key: value for key, value in params.items() if key not in ("assignee", "kind", "owner", "slot")}
     owners = []
     for scope in visible:

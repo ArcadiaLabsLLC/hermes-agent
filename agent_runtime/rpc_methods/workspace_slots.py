@@ -16,7 +16,7 @@ The setup recipe lives in the repository (plan ``slot-setup-recipe-2026-11-15.md
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_methods import ok
 from agent_runtime.serve_methods import method, publish_params
-from agent_runtime.rpc_methods.account_fence import changes
+from agent_runtime.rpc_methods.account_fence import changes, reads
 
 __layer__ = "lanes"
 
@@ -42,6 +42,7 @@ def _guarded(handler):
 
 
 @method("runtime.workspace.slots.show", tier=TIER_CONSOLE)
+@reads("workspace_id")
 @_guarded
 def _slots_show(params):
     from agent_runtime.chats import readable_chat_ids
@@ -106,6 +107,7 @@ def _slot_env_set(params):
 
 
 @method("runtime.workspace.recipe.show", tier=TIER_CONSOLE)
+@reads("workspace_id")
 @_guarded
 def _recipe_show(params):
     from agent_runtime.workspaces import show_recipe
@@ -148,6 +150,7 @@ def _recipe_run_step(params):
 
 
 @method("runtime.workspace.recipe.script", tier=TIER_CONSOLE)
+@reads("workspace_id")
 @_guarded
 def _recipe_script(params):
     """One slot's install script for this platform, ``{slot, path, commit, sha256, text}`` — read-only."""
@@ -160,6 +163,7 @@ def _recipe_script(params):
 # ── the per-instance assignment (the Agent Console's editor — owner correction 2026-10-04) ──
 
 @method("runtime.persona.instance.slots.show", tier=TIER_CONSOLE)
+@reads("persona_instance_id")
 @_guarded
 def _instance_slots_show(params):
     from agent_runtime.agents import show_instance_slots
@@ -237,6 +241,7 @@ def _guidance_set(params):
 
 
 @method("runtime.workspace.artifacts.list", tier=TIER_CONSOLE)
+@reads("workspace_id")
 @_guarded
 def _artifacts_list(params):
     """The artifacts folder's names and sizes on this machine; hermes never writes there."""
