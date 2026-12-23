@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable
 from contextlib import nullcontext
 from typing import Any
 
 from agent_runtime.chats.sessions.chat_record import chat_in, open_chat_stores
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
+from agent_runtime.upstream_doors import session_db_read_all
 
 __layer__ = "stores"
 
@@ -28,8 +30,15 @@ def readable_chat_ids(session_ids: Iterable[str | None], *, client_scope: str | 
     if not wanted:
         return wanted
     with (open_chat_stores() if session_db is None else nullcontext([(None, session_db)])) as stores:
-        return frozenset(session_id for session_id in wanted if any(
-            _readable(db, session_id, client_scope) for _, db in stores if db is not None))
+        return frozenset(session_id for _, db in stores if db is not None
+                         for session_id in _held(db, wanted) if _readable(db, session_id, client_scope))
+
+
+def _held(db: Any, wanted: frozenset[str]) -> list[str]:
+    """Those of *wanted* the store has: asked once, not chat by chat in every agent's store."""
+
+    return [row[0] for row in session_db_read_all(
+        db, "SELECT id FROM sessions WHERE id IN (SELECT value FROM json_each(?))", [json.dumps(sorted(wanted))])]
 
 
 def _readable(db: Any, session_id: str, client_scope: str) -> bool:

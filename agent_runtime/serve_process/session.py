@@ -73,7 +73,7 @@ from agent_runtime.serve_process.subscriptions import SubscriptionLanes
 from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id
 from agent_runtime.install_roots import namespace_stamp, runs_here
 from agent_runtime.serve_methods import TurnRequesters
-from agent_runtime.vocabulary import ServeScope, serve_scope_bound, start_serve_thread
+from agent_runtime.vocabulary import ServeScope, serve_scope_bound
 
 __layer__ = "lanes"
 
@@ -104,8 +104,7 @@ class ServeSession(
     * ``drain_wakeup`` / ``hard_exit``: unblock a reader parked on an idle pipe once the drain has
       finished, and take the process down when in-flight work outlived the deadline (a plain return
       would hang on ``concurrent.futures``' atexit join of a stuck worker).
-    * ``skill_install`` writes the machine's shared skills (``serve_homes``);
-    * ``toolset_census`` runs the plugin discovery a unit test must never pay.
+    * ``skill_install`` writes the machine's shared skills (``serve_homes``).
     * ``harness``: what the entry lends the serve from the command line (``ServeHarness``): the tree
       its argv lane parses with (the ``serve`` trampoline's whole tree, the phone's two turn verbs),
       the error envelope and the mission-chat door binding, bound at boot. ``None``: an argv request
@@ -123,7 +122,6 @@ class ServeSession(
         dispatch: Callable[[list[str]], int] | None = None,
         liveness_pump_interval_seconds: float = 5.0,
         boot_timeline: Any = None,
-        toolset_census: Callable[[], Any] | None = None,
         skill_install: Callable[[], str] | None = None,
         drain_deadline_seconds: float = DEFAULT_DRAIN_DEADLINE_SECONDS,
         drain_socket_minimum_deadline_seconds: float = (
@@ -172,7 +170,6 @@ class ServeSession(
         self.dispatch = dispatch if dispatch is not None else self.argv_lane.dispatch
         self.liveness_pump_interval_seconds = liveness_pump_interval_seconds
         self.boot_timeline = boot_timeline
-        self.toolset_census = toolset_census
         self.skill_install = skill_install
         self.drain_deadline_seconds = drain_deadline_seconds
         self.drain_socket_minimum_deadline_seconds = drain_socket_minimum_deadline_seconds
@@ -316,7 +313,7 @@ class ServeSession(
         self.timeline.mark("service_foundations_ms")
 
     def _announce_ready(self, earned: dict[str, Any]) -> None:
-        """Start the toolset census, emit ``ready``, and log the boot timeline (``ready_frame``)."""
+        """Emit ``ready`` and log the boot timeline (``ready_frame``)."""
 
         frame = ready_frame(
             self.greeting, boot_id=self.boot_id, service=self.service, starter_pid=self.starter_pid,
@@ -325,8 +322,6 @@ class ServeSession(
         stamps = best_effort(self.timeline.stamps)
         if stamps is not None:
             frame["boot_timeline"] = stamps
-        if self.toolset_census is not None:
-            start_serve_thread(self.toolset_census, name="harness-serve-prewarm")
         self.frames.emit(frame)
         # RL-16's test seam, inert without ``HERMES_SERVE_BOOT_FAULT``: after ``ready`` because every
         # arm needs a booted runtime with its recorder armed and its row on disk.
