@@ -23,13 +23,17 @@ __all__ = ["agent_in_turn", "agents_in_turn"]
 
 def agents_in_turn(instances: Iterable[PersonaInstance]) -> frozenset[str] | None:
     """The agents with a turn in flight, as a list or a working light shows them: those of ``instances`` the owner is
-    running. ``None`` when the owner does not answer: whether they work is not known, which is not "they are idle"."""
+    running. ``None`` when the owner does not answer: whether they work is not known, which is not "they are idle".
+    Work that names no chat (a side question, a preview's restart) is nobody's turn here, and its end is told to nobody;
+    a guard (:func:`agent_in_turn`) still counts it."""
 
     work = shown_work()
     if not work.answered:
         # MUTATION: answer an empty set and test_a_silent_owners_agents_and_chats_are_not_said_to_be_idle reads idle.
         return None
-    return frozenset(instance.id for instance in _running(instances, work.chats))
+    # MUTATION: keep the nameless ones and test_a_side_question_lights_no_agent_but_still_guards_it lights every agent.
+    chats = tuple(chat for chat in work.chats if chat.session_id)
+    return frozenset(instance.id for instance in _running(instances, chats))
 
 
 def agent_in_turn(instance: PersonaInstance, *, but_in: str | None = None) -> bool:
