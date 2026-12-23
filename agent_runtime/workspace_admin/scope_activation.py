@@ -45,7 +45,12 @@ written. A gesture that loses either pointer therefore moves nothing.
 
 from __future__ import annotations
 
+import logging
+
 from agent_runtime.store import RealmStore, WorkspaceStore, activate_together
+from agent_runtime.vocabulary import NotFound
+
+_log = logging.getLogger(__name__)
 
 __layer__ = "lanes"
 
@@ -209,19 +214,29 @@ def reconcile_active_workspace_to_realm(realm) -> None:
 def activate_workspace(workspace_id: str, *, issued_at: str | None = None) -> dict:
     """Park the workspace pointer, and the realm pointer with it when the workspace is in another realm; answer
     the row BOTH doors render. Declined (``superseded`` / ``duplicate``) is an answer, not an error, and moves
-    neither pointer; so does a workspace or a realm that does not read, which raises ``NotFound``."""
+    neither pointer; so does a workspace that does not read, which raises ``NotFound``.
+
+    A workspace whose realm has no record here (a re-key stopped between its steps, a store that lost the file)
+    still opens, with no realm selected: its agents and work stay reachable, the row names the realm in
+    ``missing_realm_id``, and moving the workspace into another realm gives it one again."""
 
     store, realms = WorkspaceStore(), RealmStore()
     workspace = store.get(workspace_id) if workspace_id else None
-    targets = [(store, workspace_id)]
-    if workspace is not None and workspace.realm_id and realms.active_id() != workspace.realm_id:
-        targets.append((realms, workspace.realm_id))
+    targets, missing = [(store, workspace_id)], None
+    if workspace is not None and (realm_id := workspace.realm_id):
+        try:
+            realms.get(realm_id)
+        except NotFound:
+            missing, realm_id = realm_id, None
+            _log.warning("workspace %s opened without its realm %s, which has no record here", workspace_id, missing)
+        if realms.active_id() != realm_id:
+            targets.append((realms, realm_id))
     outcome = activate_together(targets, issued_at=issued_at)
     if not outcome["applied"]:
         return activation_outcome_row(store, workspace_row, outcome, "workspace_id")
     if workspace is None:  # ``--clear``: no workspace to render, no realm to follow
         return {"id": None, "name": None, "applied": True}
-    return {**workspace_row(workspace), "applied": True}
+    return {**workspace_row(workspace), "applied": True, **({"missing_realm_id": missing} if missing else {})}
 
 
 def activate_realm(realm_id: str, *, issued_at: str | None = None) -> dict:

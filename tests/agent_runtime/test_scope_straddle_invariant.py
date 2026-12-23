@@ -262,17 +262,24 @@ def test_every_event_of_a_selection_is_told_with_both_pointers_settled(scope, mo
     assert seen[2][1] == seen[3][1] and seen[3][1][1] == scope["realm_a"].id
 
 
-def test_a_workspace_whose_realm_does_not_read_is_refused_and_moves_nothing(scope):
-    """Killing mutation: skip the realm that does not read -> the workspace pointer moves alone."""
+def test_a_workspace_whose_realm_has_no_record_still_opens_and_can_be_moved(scope):
+    """A re-key stopped between its steps leaves one. Killing mutations: let ``NotFound`` through -> it cannot be
+    opened; leave the realm pointer -> it opens under realm A."""
 
     from agent_runtime.store.locations import realm_path
 
     _use("workspace", scope["ws_a1"].id)
-    before = _pointers()
     realm_path(scope["realm_b"].id).unlink()
 
-    assert _use("workspace", scope["ws_b"].id)["error"]["data"]["reason"] == "workspace_not_found"
-    assert _pointers() == before
+    row = _use("workspace", scope["ws_b"].id)["result"]
+
+    assert (row["applied"], row["missing_realm_id"]) == (True, scope["realm_b"].id)
+    assert _pointers() == (scope["ws_b"].id, None)
+    moved = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.workspace.move_realm", "params": {
+        "workspace_id": scope["ws_b"].id, "realm_id": scope["realm_a"].id}})
+    assert "error" not in moved, moved
+    assert "missing_realm_id" not in _use("workspace", scope["ws_b"].id)["result"]
+    assert _pointers() == (scope["ws_b"].id, scope["realm_a"].id)
 
 
 def test_a_realm_opens_on_its_default_then_its_first_ordered_workspace(scope):
