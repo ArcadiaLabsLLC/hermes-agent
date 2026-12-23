@@ -7,7 +7,14 @@ JSON-RPC frame with its own id); an answer (``plugin.eternia-harness.app_functio
 carries the session's current token; every other answer is refused and logged. A later declaration replaces the
 earlier one. A session nobody declared binds no link: the turn is offered no app function, and a call reaches no
 client. No hook says that a declaring connection closed, so each call first asks it for its list: silence is the
-typed ``no_launcher`` refusal within that short wait, never the call's own long one. The plugin makes ONE :class:`AuthorityAnswerers` per registration (its profile), so nothing is a process
+typed ``no_launcher`` refusal within that short wait, never the call's own long one.
+
+A declaration holds at once, for a turn that runs too. Who may declare and answer is checked before these handlers, as for
+sending a message: a connection that named its account, by ``chat_binding.acting_account._require_its_own``, on that
+account's chats alone; a paired device never, by ``serve_process.gateway_verbs.DEVICE_VERBS``. What a function may do is
+judged by the Eternia that answers, by its own list and the turn's origin (``_meta.origin``), never by an earlier one's.
+
+The plugin makes ONE :class:`AuthorityAnswerers` per registration (its profile), so nothing is a process
 global; the policy door (``agent_runtime.chat_turn``) reaches it through the registered RPC handler.
 """
 
@@ -48,7 +55,7 @@ class _Answerer:
 
 class _AuthorityLink(LauncherLink):
     """A turn's link to a declared answerer that may be gone without a word, or replaced while the turn runs: Eternia
-    connected again, or was opened on another device. The turn's later calls then go to the newest."""
+    connected again, or another window of it opened the chat. The turn's later calls then go to the newest."""
 
     __slots__ = ()
 
