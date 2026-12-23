@@ -84,19 +84,32 @@ def _send(account, method, params, **context):
 
 
 @pytest.fixture
-def publishes(monkeypatch):
-    monkeypatch.setattr(realm_membership, "_request_json", lambda method, url, **kw: (200, {"allowed": True}))
+def publishes_later(monkeypatch):
+    return lambda: monkeypatch.setattr(realm_membership, "_request_json", lambda method, url, **kw: (200, {"allowed": True}))
 
 
-@pytest.mark.parametrize("method", WRITES)
-def test_a_change_needs_the_accounts_publish_right(world, method):  # noqa: F811
+@pytest.fixture
+def publishes(publishes_later):
+    publishes_later()
+
+
+def test_a_change_needs_the_accounts_publish_right(world, publishes_later):  # noqa: F811
+    """Every verb on one ``world``: a refused call changed nothing if a member who may publish still finds it whole."""
     ids = {"<realm>": world["realm"], "<team>": world["team"]}
-    params = {key: ids.get(value, value) if isinstance(value, str) else value for key, value in WRITES[method].items()}
-    # A member who may only pull reads the realm and changes nothing in it either.
-    for account in (STRANGER, MEMBER):
-        assert _reason(_send(account, method, params)) == "not_found", account
-    world["backend"]["up"] = False
-    assert _reason(_send(MEMBER, method, params)) == "membership_unavailable"
+    told = {}
+    for method, named in WRITES.items():
+        params = {key: ids.get(value, value) if isinstance(value, str) else value for key, value in named.items()}
+        # A member who may only pull reads the realm and changes nothing in it either.
+        told[method] = [_reason(_send(account, method, params)) for account in (STRANGER, MEMBER)]
+        world["backend"]["up"] = False
+        told[method].append(_reason(_send(MEMBER, method, params)))
+        world["backend"]["up"] = True
+    refused = ["not_found", "not_found", "membership_unavailable"]
+    assert {method: reasons for method, reasons in told.items() if reasons != refused} == {}
+    publishes_later()
+    assert result(MEMBER, "runtime.workspace.rename", workspace_id=TEAM, name="Still here")["name"] == "Still here"
+    assert result(MEMBER, "runtime.persona.instance.set_model", persona_instance_id=world["team"], model="m",
+                  provider="openrouter")["applied"] is True
 
 
 def test_every_declared_change_is_tested():
