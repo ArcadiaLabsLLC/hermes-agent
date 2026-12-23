@@ -11,6 +11,8 @@ import socket
 import sys
 import time
 
+from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
+
 __layer__ = "lanes"
 __all__ = ["quicken_owner_start"]
 
@@ -26,6 +28,8 @@ def quicken_owner_start() -> None:
     # Only a gateway has the module; the first profile registers before it does, the agents' own after.
     if platforms := sys.modules.get("gateway.run_platform_reconcile"):
         _leave_messaging_platforms_unread(platforms.GatewayPlatformReconcileMixin)
+    if gateway := sys.modules.get("gateway.run"):
+        take_chats_before_tool_servers(gateway)
     from agent_runtime.vocabulary import on_import
 
     if adapter := sys.modules.get("agent.bedrock_adapter"):

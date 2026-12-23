@@ -60,7 +60,8 @@ def admit_mcp(turn: OperatorTurn) -> None:
     # so every degradation comes back as a typed row and the turn
     # continues on the fallback lane.
     request = turn.request
-    turn.admission_outcome = turn.runner._admit_mcp_servers(request)
+    turn.admission_outcome = turn.runner._admit_mcp_servers(
+        request, stopped=turn.stopped, tell=turn.waits_for_servers)
     turn.admitted_servers = turn.admission_outcome.admitted if turn.admission_outcome else ()
     if not turn.admitted_servers:
         return

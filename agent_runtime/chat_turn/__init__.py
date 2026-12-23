@@ -29,6 +29,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "apply_run_context_child_env": "agent_runtime.chat_turn.engine.run_context",
     "armed_budget": "agent_runtime.chat_turn.record.turn_token_budget",
     "armed_turn_budget": "agent_runtime.chat_turn.record.turn_token_budget",
+    "answers_another_agent": "agent_runtime.chat_turn.engine.turn_attendance",
     "attended_override": "agent_runtime.chat_turn.engine.turn_attendance",
     "no_person_sends": "agent_runtime.chat_turn.engine.turn_attendance",
     "turn_starter": "agent_runtime.chat_turn.engine.turn_attendance",

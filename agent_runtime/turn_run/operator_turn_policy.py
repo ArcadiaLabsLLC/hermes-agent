@@ -8,6 +8,7 @@ runs through ``operator_turn_conversation``, unbounded or under the wall.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from contextlib import ExitStack
 from typing import Any
 
@@ -69,6 +70,9 @@ class OperatorTurn:
         self.turn_state: dict[str, Any] = {}
         self.agent: Any = None
         self.mcp_scope: ExitStack | None = None
+        #: While the turn waits for its tool servers: whether somebody stopped it, and what hears which it waits for.
+        self.stopped: Callable[[], bool] | None = None
+        self.waits_for_servers: Callable[[frozenset[str]], None] | None = None
         #: Set when the conversation's wall timers are torn down (``operator_turn_conversation``).
         self._wall_closed = False
 

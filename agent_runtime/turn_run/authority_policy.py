@@ -237,6 +237,8 @@ def _policy(turn_runner, run, record, lent, seen, held):
         _refuse_without_the_harness_guard(ProfileRunnerError)
         turn.tail += lent_text(*lent, ctx.session_id)
         turn.mcp_scope = scope
+        turn.stopped = functools.partial(_stopped_before_its_agent, turn_runner)
+        turn.waits_for_servers = functools.partial(_say_what_it_waits_for, turn_runner)
         scope.enter_context(_local_model(turn_runner, request, seen))
         try:
             # MUTATION: leave it out and test_a_used_up_sign_in_says_so's saved key is spent.
@@ -276,6 +278,24 @@ def _policy(turn_runner, run, record, lent, seen, held):
 
         with _swapped(turn_runner, "_run_conversation_with_approval", with_policy):
             yield
+
+
+def _stopped_before_its_agent(turn_runner):
+    """Whether a Stop of this turn waits for its agent: the authority keeps it and stops the agent as it is adopted."""
+    if (owner := turn_runner._approval_owner) is None:
+        return False
+    authority, session_id, generation = owner
+    return authority.pending_stops.get(session_id) == generation
+
+
+def _say_what_it_waits_for(turn_runner, servers):
+    """In the chat's own status event, as a compaction is; none ends it."""
+    from persistence.core.errors import AuthorityRefusal
+
+    named = ", ".join(sorted(servers))
+    with contextlib.suppress(AuthorityRefusal):  # its turn is over
+        turn_runner._publish_execution("status.update", {
+            "kind": "waiting_for_tools" if named else "", "text": f"Waiting for {named} to start" if named else ""})
 
 
 def _leave_an_agent_built_with_other_tools(turn_runner, blocked):
