@@ -146,24 +146,6 @@ def reset_chat_lane_tool_form_memo():
 
 
 @pytest.fixture(autouse=True)
-def reset_chat_curation_memo():
-    """Keep the per-chat curation memo from crossing test boundaries.
-
-    It keys on everything the curation READS, none of which distinguishes one test's
-    monkeypatched curation step from the next test's over the same rows and journal.
-    """
-
-    def clear():  # only a test that loaded the module can have filled it (H6 deletes it)
-        memo = sys.modules.get("agent_runtime.chats.sessions.persona_chat_history.curation_memo")
-        if memo is not None:
-            memo._CURATION_MEMO.clear()
-
-    clear()
-    yield
-    clear()
-
-
-@pytest.fixture(autouse=True)
 def reset_profile_runner_runtime_resolve_cache():
     """Keep the T6 runtime-resolve memo from crossing test boundaries.
 
