@@ -135,9 +135,7 @@ def chat_history_row(
         # The frame row's banner source: present only on a transcript-free row whose markers read.
         "created_at": iso_timestamp(raw.get("started_at")),
         "updated_at": iso_timestamp(
-            lineage_aggregate.get("last_active")
-            or raw.get("last_active")
-            or raw.get("started_at")
+            lineage_aggregate.get("last_active") or raw.get("started_at")
         ),
         "state": "archived" if bool(raw.get("archived")) else "open",
         "redaction_status": redaction_status,
@@ -180,7 +178,7 @@ def chat_lineage_aggregate(
 
     if session_db is None:
         return {}
-    from agent_runtime.upstream_doors import session_db_read_all, session_last_active
+    from agent_runtime.upstream_doors import session_db_read_all, session_last_message_sql
 
     current = active_session_id
     seen: set[str] = set()
@@ -209,21 +207,21 @@ def chat_lineage_aggregate(
         "message_count",
     ):
         result[key] = sum(positive_int(row.get(key), default=0) for row in rows)
-    # When the chat was last talked in, never when it was closed: leaving a chat ends its row, and a list ordered by
-    # that moved every chat a person looked at. MUTATION: put row["ended_at"] before it and
-    # test_leaving_a_chat_does_not_move_it_in_the_list reddens.
-    activity = [iso_timestamp(session_last_active(session_db, row["id"])) for row in rows]
+    parts = json.dumps([row["id"] for row in rows])
+    # When the chat was last talked in, never when it was opened or left: a list ordered by that moved every chat a
+    # person looked at. The list is paged by the same time (``instance_history._history_page``).
+    # MUTATION: answer row["ended_at"] and test_leaving_a_chat_does_not_move_it_in_the_list reddens.
+    ((latest,),) = session_db_read_all(
+        session_db, f"SELECT MAX({session_last_message_sql('value')}) FROM json_each(?)", [parts])
+    result["last_active"] = iso_timestamp(latest)
     if len(rows) > 1:
-        # A compression moves the title to its new part and copies the last messages there beside a summary; the part
-        # keeps no activity stamp. MUTATION: skip this and test_authority_compressed_chat's list row is the old part's.
-        parts = [row["id"] for row in rows]
-        ((result["message_count"], latest),) = session_db_read_all(
-            session_db, "SELECT COUNT(DISTINCT COALESCE(message_uid,id)), MAX(timestamp) FROM messages "
-            f"WHERE session_id IN ({','.join('?' * len(parts))}) AND (active=1 OR compacted=1) "
-            "AND COALESCE(display_metadata,'') NOT LIKE '%\"model_only\"%'", parts)
+        # A compression moves the title to its new part and copies the last messages there beside a summary.
+        # MUTATION: skip this and test_authority_compressed_chat's list row is the old part's.
         result["title"] = rows[0].get("title")
-        activity.append(iso_timestamp(latest))
-    result["last_active"] = max((item for item in activity if item), default=None)
+        ((result["message_count"],),) = session_db_read_all(
+            session_db, "SELECT COUNT(DISTINCT COALESCE(message_uid,id)) FROM messages WHERE session_id IN "
+            "(SELECT value FROM json_each(?)) AND (active=1 OR compacted=1) "
+            "AND COALESCE(display_metadata,'') NOT LIKE '%\"model_only\"%'", [parts])
     return result
 
 

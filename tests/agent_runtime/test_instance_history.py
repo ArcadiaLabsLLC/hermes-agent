@@ -289,6 +289,35 @@ def test_a_search_finds_a_chat_on_a_page_never_loaded(placed_agent):
         assert read_history(query=bad)["error"]["data"]["reason"] == "invalid_history_query"
 
 
+def test_a_chat_used_today_is_on_the_first_page_however_old(placed_agent):
+    """The page is cut by when a chat was last talked in, also in the part a compression rotated it into; a chat only
+    opened and left stays where it was, and so does one whose branch was talked in. A chat used between two pages is
+    never on both."""
+    used, rotated, left, branched, plain = (create(placed_agent, str(i)) for i in range(5))
+    with closing(chat_store()) as db:
+        for made, chat in enumerate((used, rotated, left, branched, plain)):
+            _write_sql(db, "UPDATE sessions SET started_at=? WHERE id=?", (1_700_000_000 + made, chat))
+        for chat, said_at in ((used, 1_800_000_000), (rotated, 1_700_000_010), (left, 1_700_000_020)):
+            db.messages.append(chat, NewMessage(role="user", content="hello", timestamp=said_at))
+        db.sessions.touch_activity(left)
+        db.sessions.end(left, "viewer_left")
+        for chat, part, facts in ((rotated, "part", {}), (branched, "branch", {"_branched_from": branched})):
+            db.sessions.end(chat, "compression")
+            db.sessions.create(NewSession(session_id=part, source="gui", parent_session_id=chat, model_config=facts))
+            db.messages.append(part, NewMessage(role="user", content="go on", timestamp=1_790_000_000))
+    listed = [used, rotated, left, plain, branched]
+    rows = read_history()["result"]["conversations"]
+    assert [row["session_id"] for row in rows] == listed
+    assert [row["updated_at"] for row in rows] == sorted((row["updated_at"] for row in rows), reverse=True)
+    assert [row["session_id"] for row in read_history(limit=1)["result"]["conversations"]] == [used]
+
+    first = read_history(limit=2)["result"]
+    with closing(chat_store()) as db:
+        db.messages.append("part", NewMessage(role="user", content="again", timestamp=1_800_000_001))
+    rest = read_history(before=first["next_cursor"])["result"]["conversations"]
+    assert [row["session_id"] for row in first["conversations"] + rest] == listed
+
+
 def test_a_chat_that_moves_while_the_list_is_read_stays_on_it(placed_agent, monkeypatch):
     """The move takes every old chat to its agent's own store. A list read meanwhile, page by page, archived or by a
     word, shows each chat once: one whose page is still to come, one on the page being read, one already shown."""

@@ -11,7 +11,7 @@ from pathlib import Path
 __layer__ = "models"
 __all__ = [
     "agent_session_store",
-    "session_last_active",
+    "session_last_message_sql",
     "session_record_row",
     "transcript_rows",
     "conversation_messages",
@@ -43,9 +43,13 @@ def session_record_row(store, session_id: str) -> dict | None:
     return None if record is None else record.as_session_row()
 
 
-def session_last_active(store, session_id: str) -> float | None:
-    """When the session was last talked in, its close not counted (``SessionRepository.last_active``)."""
-    return store.sessions.last_active(session_id)
+def session_last_message_sql(session_id: str) -> str:
+    """The SQL of when *session_id* (an SQL expression) was last talked in: its newest message, a time no clock can have
+    been at left out as upstream's lists do (``sql_common._SQL_IN_WINDOW``); NULL when it has none."""
+    from persistence.sqlite.conversation._store.sql_common import _SQL_IN_WINDOW
+
+    return ("(SELECT MAX(said.timestamp) FROM messages said INDEXED BY idx_messages_session "
+            f"WHERE said.session_id={session_id} AND said.timestamp {_SQL_IN_WINDOW})")
 
 
 def transcript_rows(store, session_id: str, request=None) -> list[dict]:
