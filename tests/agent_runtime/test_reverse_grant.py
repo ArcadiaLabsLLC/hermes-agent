@@ -2,7 +2,7 @@
 
 Row ``MC-PHONE-DRIVEN-A-PHONE-LETS-A-PAIRED-COMPUTER-USE-ITS-AGENTS`` (Eternia), plan
 ``PHONE_DRIVEN_BY_A_COMPUTER_2026-11-21`` §4 and §15, review w1118a.79. The PHONE is the real
-``serve_loop`` over its pipe (as in ``test_reverse_lane``); the COMPUTER is its two real listeners
+``serve_loop`` over its pipe (as in ``_phone_and_computer``); the COMPUTER is its two real listeners
 with a dispatcher that runs the real ``handle_request`` with each connection's own caller, so the
 offer arrives as the paired device that sent it, over real TLS under a real pin. The one level is
 ``account`` (hermes row ``RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN``).
@@ -15,8 +15,6 @@ Killing mutations (each named at its line):
   own offer is held;
 * ``reverse_lane.accepts.list_accepts``: answer a row whose device was unpaired, and the
   computer-unpair test still lists the phone as accepted;
-* ``ReverseLanes.status``: skip the parked-lane eviction, and the hang-up test reads the phone
-  still parked;
 * ``rpc_methods.reverse_lane._runtime_gateway_reverse_revoke``: skip the withdraw (no way taken), and
   the switch-off test reads the computer's accept still there (red seen 2026-11-22);
 * ``rpc_methods.reverse_lane._runtime_gateway_reverse_withdraw``: take the device id from the params
@@ -57,10 +55,9 @@ from agent_runtime.serve_methods import RpcContext
 from agent_runtime.serve import ServeSocketServer
 from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
-from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.peer_calls.test_reverse_lane import WAIT, _phone_root
+from tests.agent_runtime.peer_calls._phone_and_computer import _phone_root
 from agent_runtime.serve_methods.serve_rpc import method_names, method_tier
-from tests.agent_runtime.peer_calls.test_reverse_lane import phone  # noqa: F401 - fixtures
+from tests.agent_runtime.peer_calls._phone_and_computer import phone  # noqa: F401 - fixtures
 
 #: Paired devices here are bound to an account, as account pairing binds them.
 pytestmark = pytest.mark.usefixtures("bound_device_scope")
@@ -222,7 +219,7 @@ def test_the_computer_declines_and_the_offer_is_gone(phone, computer):
     assert "error" in computer.owner("runtime.gateway.reverse.accept", {"device_id": device.device_id})
 
 
-def test_an_unpair_on_the_computer_drops_the_accept_and_refuses_the_phones_next_dial(phone, computer):
+def test_an_unpair_on_the_computer_drops_the_accept(phone, computer):
     """MUTATION (``list_accepts``): answer a row whose device was unpaired and it is still listed."""
 
     device, _answer = _grant(phone, computer)
@@ -231,35 +228,15 @@ def test_an_unpair_on_the_computer_drops_the_accept_and_refuses_the_phones_next_
     revoke_device(computer.root, device.device_id)
     assert computer.owner("runtime.gateway.reverse.lanes")["result"]["accepted"] == []
     assert accepts.list_accepts(computer.root) == []
-    # The phone's next dial is refused as unpaired, and the phone deletes its grant.
-    dialed = phone.rpc("runtime.gateway.reverse.dial", _way(computer, device))
-    assert "result" in dialed, dialed
-    wait_for(lambda: grants.grant_for_install(_phone_root(), INSTALL) is None, WAIT, interval=0.05,
-             what="the phone deleting its grant")
-
-
-def test_the_computer_reads_the_phone_away_once_it_hangs_up(phone, computer):
-    """MUTATION (``ReverseLanes.status``): skip the eviction and the phone still reads parked."""
-
-    device, _answer = _grant(phone, computer)
-    assert "result" in phone.rpc("runtime.gateway.reverse.dial", _way(computer, device))
-    wait_for(lambda: computer.lanes.status()["parked"], WAIT, interval=0.02, what="the phone's lane parked")
-    status = computer.lanes.status()
-    assert [p["device_id"] for p in status["parked"]] == [device.device_id]
-    assert device.device_id in status["seen"]
-    assert phone.rpc("runtime.gateway.reverse.hangup", {"computer_install_id": INSTALL})["result"]["stopped"] == 1
-    wait_for(lambda: computer.lanes.status()["parked"] == [], WAIT, interval=0.05, what="the parked lane evicted")
 
 
 def test_the_owner_unpairing_the_computer_on_the_phone_ends_the_grant(phone, computer):
     """Unpairing on the phone side ends both directions: Eternia's unpair calls revoke."""
 
-    device, _answer = _grant(phone, computer)
+    _grant(phone, computer)
     assert grants.grant_for_install(_phone_root(), INSTALL) is not None
     phone.rpc("runtime.gateway.reverse.revoke", {"computer_install_id": INSTALL})
     assert grants.grant_for_install(_phone_root(), INSTALL) is None
-    dialed = phone.rpc("runtime.gateway.reverse.dial", _way(computer, device))
-    assert dialed["error"]["data"]["reason"] == "no_grant"
 
 
 # ── the account level (hermes row RT-PHONE-DRIVEN-A-COMPUTER-ON-THE-PHONES-OWN-ACCOUNT-IS-ANSWERED-LIKE-A-PAIRED-COMPUTER)

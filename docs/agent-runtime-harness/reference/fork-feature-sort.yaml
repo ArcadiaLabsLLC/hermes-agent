@@ -1866,7 +1866,6 @@ sorts:
       - agent_runtime/peer_calls/pair_call/registry.py
       - agent_runtime/peer_calls/reverse_lane/__init__.py
       - agent_runtime/peer_calls/reverse_lane/accepts.py
-      - agent_runtime/peer_calls/reverse_lane/dialer.py
       - agent_runtime/peer_calls/grants.py
       - agent_runtime/peer_calls/reverse_lane/lanes.py
       - agent_runtime/peer_calls/reverse_lane/offer.py

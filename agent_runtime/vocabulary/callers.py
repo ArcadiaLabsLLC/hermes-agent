@@ -103,8 +103,8 @@ CALLER_PEER = "peer"
 #: chat has to be able to see WHICH paired install asked, and "a peer" would not
 #: tell them.
 PEER_REQUESTED_BY_PREFIX = "peer:"
-#: A paired COMPUTER driving this phone over a lane the phone dialled
-#: (``agent_runtime.peer_calls.reverse_lane``). Its authority is the phone's account-level grant, answered
+#: A paired COMPUTER driving this phone over a call
+#: (``agent_runtime.peer_calls``). Its authority is the phone's account-level grant, answered
 #: by :func:`_computer_arm` as a ``console``-tier paired device; it carries no tier of its own.
 CALLER_COMPUTER = "computer"
 #: A caller the transport could not place. Minted by tests, by the defensive arm

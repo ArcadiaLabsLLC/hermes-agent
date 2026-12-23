@@ -65,8 +65,8 @@ def drop_remote_callers(servers: tuple[Any, ...], *, reason: str, remote: Callab
 
     *remote* is the serve's ``remote_connection``: the serve identifies a connection, this feature never does.
 
-    A parked or attached reverse lane is not in a listener's connection table (the hello hook TOOK its
-    socket, ``serve_socket.handshake``), so it stays: a phone's line survives every change. Each closed
+    A call is not in a listener's connection table (the hello hook TOOK its socket, ``serve_socket.handshake``),
+    so it stays. Each closed
     caller says hello again and reads the new ``access`` answer, and its subscriptions die with it."""
 
     return sum(server.drop_where(remote, reason=reason) for server in servers if server is not None)

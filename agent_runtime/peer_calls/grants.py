@@ -8,8 +8,8 @@ the retired ``look`` or ``chat`` reads as no grant, so its computer's next hello
 store migration), the computer's id on this phone, the VERIFIER of the credential the phone
 minted for it (``sha256(token)``; the token itself leaves once, to the computer, and is
 never stored here), and the pairing it is bound to: the computer's install id and the
-device id this phone holds on that computer. A dial under a different pairing finds no
-grant, so a re-pair starts with none (review w1118a.79).
+device id this phone holds on that computer. A grant is offered again only under the same
+pairing (``reverse_lane.offer.reoffer``).
 
 The grant row ``MC-PHONE-DRIVEN-A-PHONE-LETS-A-PAIRED-COMPUTER-USE-ITS-AGENTS`` builds the
 offer, the accept and the switch on top of :func:`grant_computer` and :func:`revoke_grant`.
@@ -99,7 +99,7 @@ _listeners_lock = threading.Lock()
 def add_revoke_listener(listener: Callable[[list[str]], None]) -> Callable[[], None]:
     """Be told the computer ids whose grants were just deleted; returns the remover.
 
-    The serve's reverse lanes listen, so a grant turned off closes its open lane at once.
+    The serve's calls listen, so a grant turned off closes the computer's lines at once.
     """
 
     with _listeners_lock:

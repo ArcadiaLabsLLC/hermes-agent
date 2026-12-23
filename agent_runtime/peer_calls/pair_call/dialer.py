@@ -6,11 +6,8 @@ far install, on its own thread, on EACH side of the pair. While the registry hol
 (whoever dialled it) the dialer waits for it to end; after a drop it dials again at once, after a little
 jitter, and the first side to connect holds the call (a tie is the registry's dedupe rule). A failed dial
 backs off 1 s doubling to 30 s, plus jitter. ``dial_once`` is the serve's: it answers the new
-:class:`~.call.PairCall` (already offered to the registry), ``True`` after a connection that held and has
-ended, ``"stop:<reason>"`` to give up, or anything else to back off and try again.
-
-The reverse lane's dialer (:mod:`..reverse_lane.dialer`) runs on this loop too, with no registry: its round
-blocks while its lane is served, so there is no held call to wait on (fork-same-jobs ``dial-retry``).
+:class:`~.call.PairCall` (already offered to the registry), ``"stop:<reason>"`` to give up, or anything else to
+back off and try again.
 """
 
 from __future__ import annotations
@@ -51,10 +48,9 @@ _HELD_POLL = 0.5
 class CallDialer:
     """One far install's dial loop."""
 
-    def __init__(self, registry: CallRegistry | None, far_install: str, dial_once: Callable[[], Any], *,
+    def __init__(self, registry: CallRegistry, far_install: str, dial_once: Callable[[], Any], *,
                  backoff_first: float | None = None, backoff_max: float | None = None,
-                 jitter: Callable[[], float] = random.random, name: str = "pair-call-dialer",
-                 on_stopped: Callable[[], None] | None = None) -> None:
+                 jitter: Callable[[], float] = random.random) -> None:
         self._registry = registry
         self.far_install = str(far_install)
         self._dial_once = dial_once
@@ -66,8 +62,7 @@ class CallDialer:
         self.stopped_reason: str | None = None
         self.calls_made = 0
         self._last_failure: str | None = None
-        self._on_stopped = on_stopped
-        self._thread = threading.Thread(target=self._run, name=name, daemon=True)
+        self._thread = threading.Thread(target=self._run, name="pair-call-dialer", daemon=True)
 
     def start(self) -> None:
         self._thread.start()
@@ -127,7 +122,7 @@ class CallDialer:
         backoff = self._first
         try:
             while not self._stop.is_set():
-                held = self._registry.get(self.far_install) if self._registry is not None else None
+                held = self._registry.get(self.far_install)
                 if held is not None:
                     self.state = "connected"
                     while held.is_open and not self._stop.is_set():
@@ -145,7 +140,7 @@ class CallDialer:
                     continue
                 self.state = "dialing"
                 outcome = self._dial_once()
-                if outcome is True or isinstance(outcome, PairCall):
+                if isinstance(outcome, PairCall):
                     self.calls_made += 1
                     self.last_failure = None
                     backoff = self._first
@@ -162,5 +157,3 @@ class CallDialer:
                 backoff = min(self._max, backoff * 2)
         finally:
             self.state = "stopped"
-            if self._on_stopped is not None:
-                self._on_stopped()
