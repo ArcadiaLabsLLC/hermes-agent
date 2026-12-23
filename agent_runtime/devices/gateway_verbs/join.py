@@ -17,6 +17,7 @@ from ..gateway_endpoints import (
     LOCAL_POLICY_SENTENCE,
     classify_dial_error,
     endpoints_for_listener,
+    ReadSocketOwner,
     listener_endpoint,
 )
 from .join_payload import parse_join_payload
@@ -39,6 +40,7 @@ def gateway_peers_join(
     *,
     payload: Any,
     dial_hello: JoinDialHello,
+    read_owner: ReadSocketOwner,
     expect_fingerprint: Any = None,
     correlation: Any = None,
     host: Any = None,
@@ -99,6 +101,7 @@ def gateway_peers_join(
     join = Join(
         parsed,
         dial_hello=dial_hello,
+        read_owner=read_owner,
         expected=str(expect_fingerprint or "").strip().lower(),
         timeout_seconds=float(timeout or 20.0),
     )
@@ -118,11 +121,13 @@ class Join:
     moves on — lives in :meth:`attempt` alone.
     """
 
-    def __init__(self, parsed: dict, *, dial_hello: JoinDialHello, expected: str, timeout_seconds: float) -> None:
+    def __init__(self, parsed: dict, *, dial_hello: JoinDialHello, read_owner: ReadSocketOwner, expected: str,
+                 timeout_seconds: float) -> None:
         from agent_runtime.install_roots import roots
 
         self.parsed = parsed
         self.dial_hello = dial_hello
+        self.read_owner = read_owner
         self.expected = expected
         self.timeout_seconds = timeout_seconds
         self.correlation: str | None = None
@@ -203,7 +208,7 @@ class Join:
 
     def identity(self) -> None:
         self.install, self.certificate = gateway_install_and_certificate()
-        endpoint = listener_endpoint(self.root, expected_pin=self.certificate.fingerprint)
+        endpoint = listener_endpoint(self.read_owner(self.root), expected_pin=self.certificate.fingerprint)
         self.endpoints = endpoints_for_listener(endpoint)
 
     def dial(self) -> None:

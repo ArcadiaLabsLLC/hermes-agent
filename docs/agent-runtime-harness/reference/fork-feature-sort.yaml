@@ -2050,12 +2050,12 @@ sorts:
   - paths:
       - agent_runtime/serve/registry/serve_auth.py
       - agent_runtime/serve/registry/instance_row.py
-      - agent_runtime/install_roots/serve_liveness.py
-      - agent_runtime/install_roots/serve_listing.py
+      - agent_runtime/serve/registry/serve_liveness.py
+      - agent_runtime/serve/registry/serve_listing.py
       - agent_runtime/serve/registry/prune.py
       - agent_runtime/serve/registry/end_records.py
     kind: good
-    why: "Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): the registry's 1112-line file is split by job (the row, liveness, listing, the boot prune, the end records; liveness and listing, the read half, moved down to install-roots by w1219ax-hmreach2); another_serve_is_live takes its read-fault answer and serve_rows_in is its row form; serve_auth says what its token is and who reads it, and creates the file through vocabulary.create_exclusive instead of a private _mint."
+    why: "Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): the registry's 1112-line file is split by job (the row, liveness, listing, the boot prune, the end records); another_serve_is_live takes its read-fault answer and serve_rows_in is its row form; serve_auth says what its token is and who reads it, and creates the file through vocabulary.create_exclusive instead of a private _mint."
     by: lane w1127m-hmdoors-serve
   - paths:
       - agent_runtime/serve/registry/boot_timeline.py
@@ -2146,12 +2146,12 @@ sorts:
     why: "One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself)."
     by: sort sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/install_roots/serve_files.py
+      - agent_runtime/serve/registry/serve_files.py
     kind: good
-    why: "Moved out of paths.py (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE slice 5, lane w1219ah-hmstores): the names of the files a serve leaves in its store root, below the serve so discovery and the backup exclusions name them without the daemon shell."
+    why: "Moved out of paths.py (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE slice 5, lane w1219ah-hmstores): the names of the files a serve leaves in its store root, so discovery and the listing name them without the daemon shell."
     by: lane w1219ah-hmstores
   - paths:
-      - agent_runtime/install_roots/serve_discovery.py
+      - agent_runtime/serve/registry/serve_discovery.py
       - agent_runtime/devices/gateway_report.py
       - agent_runtime/serve/lifecycle/gateway_listener/
     kind: good

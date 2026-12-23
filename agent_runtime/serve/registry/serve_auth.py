@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import SERVE_AUTH_TOKEN_FILENAME
+from agent_runtime.serve.registry.serve_files import SERVE_AUTH_TOKEN_FILENAME
 from agent_runtime.vocabulary import os_error_reason as _error_token
 from agent_runtime.vocabulary import read_raw_text as _read_raw
 from agent_runtime.vocabulary import create_exclusive

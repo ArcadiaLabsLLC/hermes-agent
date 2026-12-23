@@ -65,8 +65,8 @@ def test_an_owed_rekey_waits_for_a_turn_a_work_run_and_another_serve_then_runs(t
     work.settle(mine)
     work.settle(theirs)
 
-    from agent_runtime.install_roots import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN
-    import agent_runtime.install_roots.serve_listing as listing
+    from agent_runtime.serve.registry.serve_liveness import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN
+    import agent_runtime.serve.registry.serve_listing as listing
 
     import os
 

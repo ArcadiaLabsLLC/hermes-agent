@@ -8,7 +8,8 @@ error families.
 from __future__ import annotations
 
 from agent_runtime.install_roots import attach_root_observability
-from agent_runtime.devices import gateway_install_row
+from agent_runtime.devices import gateway_install_row, listener_endpoint
+from agent_runtime.serve import read_socket_owner
 from hermes_cli.harness_parts.errors import emit_harness_error
 from agent_runtime.vocabulary import object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
@@ -73,7 +74,8 @@ def _cmd_gateway_id(args) -> int:
     # wrong root returns a perfectly well-formed identity for a runtime the
     # operator did not mean (the 2026-08-12 incident's shape, with an id in it).
     envelope = attach_root_observability(
-        object_envelope("gateway_install", gateway_install_row(identity))
+        object_envelope("gateway_install", gateway_install_row(
+            identity, endpoint=listener_endpoint(read_socket_owner(roots.store_root()))))
     )
     emit_envelope(envelope, args=args, default_output="json")
     return 0
@@ -116,7 +118,7 @@ def _cmd_gateway_rename(args) -> int:
         identity = read_install_identity(root)
         if not identity.ok and not identity.state.endswith(":absent"):
             return _gateway_identity_error(identity, args=args)
-        row = gateway_install_row(identity)
+        row = gateway_install_row(identity, endpoint=listener_endpoint(read_socket_owner(root)))
         # The name the WRITE would land — normalised by the module's own rule,
         # never the raw argument.
         row["display_name"] = cleaned
@@ -124,7 +126,7 @@ def _cmd_gateway_rename(args) -> int:
         identity = set_display_name(root, args.name)
         if not identity.ok:
             return _gateway_identity_error(identity, args=args)
-        row = gateway_install_row(identity)
+        row = gateway_install_row(identity, endpoint=listener_endpoint(read_socket_owner(root)))
         # S2c: tell every paired install what we are called now. A display name
         # is CACHE at the far end (`gateway_peers`' split) — the install itself
         # is the authority for its own name — so a rename that nobody announced

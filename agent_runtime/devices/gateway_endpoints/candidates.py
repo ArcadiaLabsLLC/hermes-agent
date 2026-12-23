@@ -8,6 +8,7 @@ failed dial (it needs the same enumeration).
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from .addresses import (
@@ -29,6 +30,9 @@ from .addresses import (
 from .routes import _DEFAULT_ROUTE_PROBE, default_route_address
 
 __layer__ = "stores"
+
+#: ``read_owner(store_root)`` -> the record of the serve that owns the root's socket (``serve.read_socket_owner``).
+ReadSocketOwner = Callable[..., Mapping[str, Any]]
 
 #: The three answers :func:`listener_endpoint` gives about WHERE its endpoint
 #: came from, read by name at every compare site. Plain constants and not an
@@ -94,8 +98,9 @@ def gateway_listen_config() -> tuple[str | None, int]:
     return host, port
 
 
-def listener_endpoint(store_root, *, expected_pin: str | None = None) -> dict[str, Any]:
-    """Where a phone should dial, and HOW CONFIDENT this answer is.
+def listener_endpoint(owner: Mapping[str, Any], *, expected_pin: str | None = None) -> dict[str, Any]:
+    """Where a phone should dial, and HOW CONFIDENT this answer is. ``owner``: the record of the serve that owns this
+    root's socket (``serve.read_socket_owner``), empty when there is none; the caller reads it, the serve is above.
 
     Four sources, and the block says which one answered, because they are not
     equally good and an operator reading a port needs to know whether it is the
@@ -118,10 +123,8 @@ def listener_endpoint(store_root, *, expected_pin: str | None = None) -> dict[st
     nobody chose.
     """
 
-    from agent_runtime.install_roots import read_socket_owner
     from agent_runtime.upstream_doors import pid_exists
 
-    owner = read_socket_owner(store_root)
     live = owner.get("gateway")
     if isinstance(live, dict):
         try:
@@ -310,38 +313,18 @@ def classify_dial_error(exc, host: str, *, addresses: list[str] | None = None) -
     return DIAL_LOCAL_POLICY if _is_on_link(host, addresses) else DIAL_UNREACHABLE
 
 
-def candidate_endpoints(store_root) -> list[dict]:
-    """Where the OTHER install should dial this one, as a peer row's list.
-
-    Built from :func:`listener_endpoint` — the same three sources, the same confidence
-    ordering — and reduced to the shape ``gateway_peers.clean_endpoints`` keeps.
-    Empty when this root has no address to offer, which is a real state and not
-    an error: an install that has never opened its gateway listener can still
-    JOIN another install and talk to it. The edge simply works in one direction
-    until it listens, and the ack says so rather than leaving the operator to
-    find out when a call from the far side never arrives.
-
-    **The wildcard case is where S2 changed the answer, and it is a widening
-    rather than a fix to something wrong.** ``0.0.0.0`` used to return ``[]``
-    with a correct argument attached — a bind is not an address, and writing one
-    into a peer row produces a dial that always fails and looks like the peer
-    being down. What was missing was the other half: an operator who binds a
-    wildcard has not declined to be reachable, they have declined to CHOOSE, and
-    this machine can answer that question itself. So a wildcard now enumerates
-    :func:`machine_addresses`; a concrete host is still exactly one row;
-    ``unknown`` is still ``[]``.
-
-    Computed in the CLI process, at CLI time, and deliberately NOT put on the
-    greeting frame: interface enumeration is a question whose answer changes
-    when somebody joins a wifi network, and a frame minted at boot would carry a
-    stale one for the life of the serve.
-    """
-
-    return endpoints_for_listener(listener_endpoint(store_root))
-
-
 def endpoints_for_listener(endpoint: dict) -> list[dict]:
-    """Expand an already captured bind without a second discovery read."""
+    """Where the OTHER install should dial this one, as a peer row's list, from an already captured
+    :func:`listener_endpoint`: the shape ``gateway_peers.clean_endpoints`` keeps.
+
+    Empty when this root has no address to offer, which is a real state and not an error: an install that has never
+    opened its gateway listener can still JOIN another install and talk to it, and the ack says the edge works in one
+    direction. A wildcard bind is not an address, but an operator who binds one has not declined to be reachable, they
+    have declined to CHOOSE, so it enumerates :func:`machine_addresses`; a concrete host is exactly one row.
+
+    Computed when asked and deliberately NOT put on the greeting frame: the answer changes when somebody joins a wifi
+    network, and a frame minted at boot would carry a stale one for the life of the serve.
+    """
     host, port = endpoint.get("host"), endpoint.get("port")
     if not host or not port:
         return []
@@ -367,10 +350,10 @@ def dial_host(endpoints: list[dict]) -> tuple[str, int] | None:
     reported the far install as unreachable when nothing was wrong with either
     listener.
 
-    The answer is simply the first of :func:`candidate_endpoints`, which after
+    The answer is simply the first of :func:`endpoints_for_listener`, which after
     R-D2 is the default-route address. Defined as its own function rather than
     inlined four times because "which address do we hand out" must have exactly
-    one answer — the same reason :func:`candidate_endpoints` exists — and because
+    one answer — the same reason :func:`endpoints_for_listener` exists — and because
     ``gateway id`` prints it as ``dial_host`` for the launcher's sheet to read
     (R-D4). ``None`` when the list is empty, which the callers distinguish from
     "the lane is off" using the endpoint's own ``source``.

@@ -255,7 +255,7 @@ def test_drain_releases_the_lock_before_it_drops_the_row(drain_recorder):
         "ended_note",
     ]
     # And the row really is gone, not merely reported gone.
-    from agent_runtime.install_roots import list_serve_instances
+    from agent_runtime.serve import list_serve_instances
 
     assert list_serve_instances(_store_root()) == []
 

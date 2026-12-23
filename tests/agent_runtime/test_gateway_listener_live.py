@@ -96,7 +96,7 @@ def test_live_enable_replace_disable_and_resume():
         off = _set(console, False)
         assert off["desired"] == {"listen": False, "port": port}
         assert off["effective"]["state"] == "disabled"
-        assert listener_endpoint(_store_root())["host"] is None
+        assert listener_endpoint(read_socket_owner(_store_root()))["host"] is None
         _closed(port)
         resumed = _set(console)
         assert resumed["effective"]["port"] == port
@@ -127,7 +127,7 @@ def test_restrictive_change_withdraws_before_preparing(monkeypatch):
         seen = []
 
         def check(*args, **kwargs):
-            seen.append(listener_endpoint(_store_root()))
+            seen.append(listener_endpoint(read_socket_owner(_store_root())))
             raise ValueError("cannot load certificate")
 
         monkeypatch.setattr(reconciler, "verified_gateway_tls", check)
@@ -149,7 +149,7 @@ def test_certificate_mismatch_never_publishes(monkeypatch):
         result = _set(console)
         assert result["reconciliation"]["reason"] == "certificate_unavailable"
         assert result["effective"]["port"] is None
-        assert listener_endpoint(_store_root())["host"] is None
+        assert listener_endpoint(read_socket_owner(_store_root()))["host"] is None
 
 
 def test_accept_failure_preserves_owner_loopback_and_an_active_run(monkeypatch):
@@ -345,7 +345,7 @@ def test_discovery_identity_and_peer_withdrawal_share_one_generation(monkeypatch
         with _held() as busy:
             failed = _set(console, port=busy)
             row = _rpc(console, "runtime.gateway.id")["result"]
-            assert row["listener"] == listener_endpoint(_store_root())
+            assert row["listener"] == listener_endpoint(read_socket_owner(_store_root()))
             assert row["revision"] == failed["revision"]
             assert row["boot_id"] == first["boot_id"]
             assert row["cert_fingerprint"] == pin

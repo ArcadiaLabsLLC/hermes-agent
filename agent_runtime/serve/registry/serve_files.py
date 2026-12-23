@@ -1,7 +1,7 @@
 """The names of the files a serve leaves in its store root, and the words for an owner record that will not read.
 
-Named here, below the serve, so discovery, the backup exclusions and the core cache can name them without importing
-the daemon shell, which the phone wheel does not ship.
+A file of their own, so discovery and the listing name them without importing the daemon shell, which the phone wheel
+does not ship.
 """
 
 from __future__ import annotations

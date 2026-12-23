@@ -11,8 +11,8 @@ import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots.serve_files import NON_ROW_SUFFIXES, SERVE_INSTANCES_DIRNAME
-from agent_runtime.install_roots.serve_liveness import (
+from agent_runtime.serve.registry.serve_files import NON_ROW_SUFFIXES, SERVE_INSTANCES_DIRNAME
+from agent_runtime.serve.registry.serve_liveness import (
     CLASSIFICATION_LIVE,
     CLASSIFICATION_UNKNOWN,
     ProcessProbe,

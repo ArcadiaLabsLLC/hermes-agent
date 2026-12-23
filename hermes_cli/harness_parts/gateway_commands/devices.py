@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 
 from agent_runtime.devices import LISTENER_OFF_SENTENCE, SOURCE_CONFIG, SOURCE_LIVE, listener_endpoint
+from agent_runtime.serve import read_socket_owner
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.vocabulary import list_flag_or_empty
 from hermes_cli.harness_parts.errors import emit_harness_error
@@ -75,7 +76,7 @@ def cmd_gateway_pair(args) -> int:
     # The dial host is decided BEFORE the mint, so a root that cannot say where
     # a phone should dial refuses without having burned one of the three pending
     # codes the operator is allowed.
-    endpoint = listener_endpoint(root, expected_pin=certificate.fingerprint)
+    endpoint = listener_endpoint(read_socket_owner(root), expected_pin=certificate.fingerprint)
     dial, endpoints, failure = _dial_target(root, endpoint, args=args)
     if failure:
         return failure

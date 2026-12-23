@@ -1,17 +1,14 @@
 """The same install and listener facts for the gateway identity RPC and CLI, and the greetings' ``install`` block."""
 
-from agent_runtime.install_roots import roots
 from .gateway_capabilities import GATEWAY_CAPABILITIES
-from .gateway_endpoints import dial_host, endpoints_for_listener, listener_endpoint
+from .gateway_endpoints import dial_host, endpoints_for_listener
 
 __layer__ = "lanes"
 __all__ = ["gateway_install_row", "gateway_identity_error", "install_frame_block"]
 
 
-def gateway_install_row(identity, *, endpoint: dict | None = None) -> dict:
-    """Capture discovery once so the advertised host, port and pin travel together."""
-    if endpoint is None:
-        endpoint = listener_endpoint(roots.store_root())
+def gateway_install_row(identity, *, endpoint: dict) -> dict:
+    """One captured ``endpoint`` (``listener_endpoint``), so the advertised host, port and pin travel together."""
     endpoints = endpoints_for_listener(endpoint)
     dial = dial_host(endpoints)
     return {

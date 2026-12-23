@@ -137,7 +137,7 @@ def _attach_runtime_service_blocks(data: dict, *, prune_stale: bool) -> None:
         data["runtime_build"] = {"error_kind": type(exc).__name__}
 
     try:
-        from agent_runtime.install_roots import list_serve_instances
+        from agent_runtime.serve import list_serve_instances
         from agent_runtime.serve import prune_stale_serve_instances
 
         root = roots.store_root()

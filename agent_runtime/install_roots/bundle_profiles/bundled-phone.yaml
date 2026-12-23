@@ -285,7 +285,7 @@ packaging:
     # a grant this phone minted (agent_runtime/peer_calls/pair_call/listener.py; the no-listener premise cited as D3
     # is superseded by the owner's 2026-11-23 ruling, hermes row
     # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT).
-    # The boot asks whether another serve runs here (``install_roots.serve_listing``), and a session owner's turn asks
+    # The boot asks whether another serve runs here (``serve.registry.serve_listing``), and a session owner's turn asks
     # this root's serve for a token (``serve_socket.cli_route``): the readers behind both ship, and find none.
     - agent_runtime.serve_process.daemon_shell
     - agent_runtime.serve.registry.instance_row

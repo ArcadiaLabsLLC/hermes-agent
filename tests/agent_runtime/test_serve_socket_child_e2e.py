@@ -245,7 +245,7 @@ def _registry_rows(env: dict[str, str]) -> list[Path]:
     ``listing.list_serve_instances``.
     """
 
-    from agent_runtime.install_roots import SERVE_ENDED_SUFFIX
+    from agent_runtime.serve.registry.serve_files import SERVE_ENDED_SUFFIX
 
     runtime = Path(env["HERMES_AGENT_RUNTIME_ROOT"])
     return [

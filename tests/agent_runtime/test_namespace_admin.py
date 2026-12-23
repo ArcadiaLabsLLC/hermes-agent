@@ -231,7 +231,7 @@ def test_an_ended_serve_s_row_frees_the_namespace_without_the_dependency_environ
     """A worktree's launcher under a borrowed ``HERMES_HOME`` boots the bare store Python, where
     ``gateway.status`` cannot import (``ruamel``): a dead serve's row must still read dead, and a
     live one still busy (RT-NAMESPACE-BUSY-ON-AN-ENDED-SERVE-UNDER-A-WORKTREE-LAUNCHER)."""
-    from agent_runtime.install_roots import list_serve_instances
+    from agent_runtime.serve import list_serve_instances
 
     env = _env(base)
     seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
@@ -257,7 +257,7 @@ def test_an_ended_serve_s_row_frees_the_namespace_without_the_dependency_environ
 def test_an_unclassifiable_serve_row_holds_its_namespace(base: Path):
     """Which registry rows hold a namespace is the namespace verbs' rule: live or unclassifiable holds it, proven
     stale frees it, whatever the caller's evidence hands in; the words are the serve registry's own."""
-    from agent_runtime.install_roots import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN
+    from agent_runtime.serve.registry.serve_liveness import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN
 
     env = _env(base)
     seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)

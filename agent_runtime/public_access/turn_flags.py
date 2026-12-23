@@ -141,7 +141,7 @@ def _roots() -> tuple[str, str]:
 
 
 def _names_a_secret(command: str) -> bool:
-    from agent_runtime.install_roots import SERVE_AUTH_TOKEN_FILENAME
+    from agent_runtime.serve import SERVE_AUTH_TOKEN_FILENAME
 
     if SERVE_AUTH_TOKEN_FILENAME in command:
         return True
@@ -153,7 +153,7 @@ def _names_a_secret(command: str) -> bool:
 
 
 def _is_secret_path(raw: str) -> bool:
-    from agent_runtime.install_roots import SERVE_AUTH_TOKEN_FILENAME
+    from agent_runtime.serve import SERVE_AUTH_TOKEN_FILENAME
 
     path = Path(os.path.expandvars(os.path.expanduser(raw))).resolve()
     if path.name == SERVE_AUTH_TOKEN_FILENAME:

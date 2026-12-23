@@ -121,7 +121,7 @@ def serve_evidence():
     """Where a separate serve leaves its marks in a store root: its socket lock and owner file, and its
     registry rows. The CLI hands this to the namespace verbs, which never import the serve themselves and
     decide which rows hold a namespace; the desktop always ships both modules."""
-    from agent_runtime.install_roots import list_serve_instances, serve_instances_dir
+    from agent_runtime.serve import list_serve_instances, serve_instances_dir
     from agent_runtime.namespace_admin import ServeEvidence
     from agent_runtime.serve import socket_lock_path, socket_owner_path
 

@@ -142,7 +142,7 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 | 1 | `personas.py`: the role words (`AgentRole`, `coerce_agent_role`, `role_from_persona`, `role_or_attr`) deleted; vocabulary has one reader, `persona_role` | landed |
 | 2 | `hud/capability.py`: `resolve_capability_block` with its helpers to `chat_tools/capability_block.py` (pure), `capability_account.py` (reads stores) to chat-tools; the two render functions stay with the HUD | landed |
 | 3 | `chat_tools/turn_grant.py` whole to tool-guards: `hold_turn_grant` sets the one context variable `ended_grant` reads | 17 |
-| 4 | `devices/gateway_endpoints/candidates.py`: the socket owner is handed in; then the four `install_roots/serve_*` files go to serve | 4 |
+| 4 | `devices/gateway_endpoints/candidates.py`: the socket owner is handed in; then the four `install_roots/serve_*` files go to serve | landed |
 | 5 | `persona_runtime.py`: `agent_home`, `profile_agent`, `profile_seats` to agents | 14 |
 | 6 | `running/rows.py`: `bounded_operator_text` to vocabulary (`redaction.py`): it only masks and shortens text | landed |
 | 7 | not needed: H6 slice 3 deletes `operator_channels/` | gone |
@@ -192,7 +192,7 @@ that the later landing re-applies.
 | 1 | **agent-edits** out of agents (new feature, above chats) | the 6 of its list below | 393 / 142 / 152 | `agents/__init__`; one import each in `rpc_methods/{console_operations, media}` | 2 |
 | 2 | cut 21: the pre-image check in a file of its own | `identity/agent_store`, `persona_assignments/store`, `edits/receipts`, one new file | 398 / 147 / 161 | none | 1 |
 | 3 | **old-chats** and **workspace-checkpoints** out of chats, `mission_chat_persona` to agents | 4 + 3 + 1 | 392 / 147 / 183 | `chats/__init__`, `chat_turn/__init__`; one import each in `chat_turn_target`, `operator_turn_agent`, `chat_undo/turn_changes` | 2 |
-| 4 | cut 4: the four `serve_*` files to serve | `devices/gateway_endpoints/candidates` and the 4 | 398 / 147 / 183 (no gain; empties install-roots of serve's files) | none | 1 |
+| 4 | cut 4: the four `serve_*` files to serve | `devices/gateway_endpoints/candidates` and the 4 | 398 / 147 / 183 (no gain; empties install-roots of serve's files) | none | landed |
 | 5 | cuts 8, 14 and 17, which make later pieces plain moves | `agent_requests/ending`, `persona_chat_session`, `current_chat` and their callers | no change | `chats/__init__` | 2 |
 | 6 | names nobody reads go (scan by name over the whole tree; each to be checked first) | about 70 files, about 800 lines | no change | some doors | 2 |
 
@@ -271,4 +271,3 @@ Files not named stay in their feature. `CS` = `chats/sessions`, `E` = `chat_turn
 - **chat-verbs** (3): agents/subagents/{operator, return_summary}; chat_views/operator_session_inspection
 - **chat-undo** (3): chats/history/{history_cancellation, history_controls, history_recovery}
 - **serve-methods** (25): install_roots/{contract_catalog, contract_catalog_data, contract_seam}; serve/authorization/ (whole); serve/rpc/ (whole); serve/rpc/gateway/ (whole); serve/rpc/serve_rpc/ (whole)
-- **serve** (4): install_roots/{serve_discovery, serve_files, serve_listing, serve_liveness}

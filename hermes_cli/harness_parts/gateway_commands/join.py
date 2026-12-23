@@ -17,12 +17,13 @@ def cmd_gateway_peers_join(args) -> int:
     """
 
     from agent_runtime.devices import GatewayVerbRefused, gateway_peers_join
-    from agent_runtime.serve import peer_join_hello
+    from agent_runtime.serve import peer_join_hello, read_socket_owner
 
     try:
         envelope = gateway_peers_join(
             payload=getattr(args, "payload", None),
             dial_hello=peer_join_hello,
+            read_owner=read_socket_owner,
             expect_fingerprint=getattr(args, "expect_fingerprint", None),
             correlation=getattr(args, "correlation", None),
             host=getattr(args, "host", None),

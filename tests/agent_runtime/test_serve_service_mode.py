@@ -31,7 +31,7 @@ from contextlib import contextmanager
 import pytest
 
 from agent_runtime.serve import read_token
-from agent_runtime.install_roots import list_serve_instances
+from agent_runtime.serve import list_serve_instances
 from agent_runtime.serve import ServeSocketClient, SocketOwnerLock
 from agent_runtime import serve_process as serve_module
 from agent_runtime.serve_process import serve_loop

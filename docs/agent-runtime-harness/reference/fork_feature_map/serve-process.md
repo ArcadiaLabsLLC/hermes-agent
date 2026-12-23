@@ -18,7 +18,7 @@ Extraction: done (`RT-END-THE-SERVE-ENGINE-AND-THE-RPC-METHODS-ARE-THEIR-OWN-FEA
 
 - Waits on: agent-requests, agents, app-functions, build-identity, chat-media, chat-tools, chat-turn, chats, command-start, console, devices, discussions, install-roots, launcher-supervision, lens, local-llm, messaging, namespace-admin, peer-calls, phone, providers, realm-rekey, rpc-methods, runtime-config, secret-files, serve, shared-chats, skills, speech, store, vocabulary, work, work-schedules, workspace-access, workspaces.
 - Waited on by: harness-cli.
-- Uses (links): serve (66), install-roots (36), vocabulary (33), chats (13), devices (13), chat-turn (11), work (10), app-functions (9), lens (9), phone (9), launcher-supervision (6), agents (5), chat-tools (5), peer-calls (5), build-identity (4), chat-media (4), command-start (4), realm-rekey (4), secret-files (3), store (3), workspace-access (3), local-llm (2), runtime-config (2), shared-chats (2), skills (2), work-schedules (2), agent-requests (1), console (1), discussions (1), messaging (1), namespace-admin (1), providers (1), rpc-methods (1), speech (1), workspaces (1).
+- Uses (links): serve (67), install-roots (35), vocabulary (33), chats (13), devices (13), chat-turn (11), work (10), app-functions (9), lens (9), phone (9), launcher-supervision (6), agents (5), chat-tools (5), peer-calls (5), build-identity (4), chat-media (4), command-start (4), realm-rekey (4), secret-files (3), store (3), workspace-access (3), local-llm (2), runtime-config (2), shared-chats (2), skills (2), work-schedules (2), agent-requests (1), console (1), discussions (1), messaging (1), namespace-admin (1), providers (1), rpc-methods (1), speech (1), workspaces (1).
 - Used by (links): harness-cli (6).
 
 ### Upward edges it owns

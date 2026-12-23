@@ -12,7 +12,7 @@ import json
 import pytest
 
 from agent_runtime.serve import serve_auth
-from agent_runtime.install_roots import SERVE_AUTH_TOKEN_FILENAME
+from agent_runtime.serve import SERVE_AUTH_TOKEN_FILENAME
 from agent_runtime.serve import (
     ensure_token,
     read_token,

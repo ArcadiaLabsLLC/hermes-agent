@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .serve_files import OWNER_STATE_ABSENT, OWNER_STATE_MALFORMED, OWNER_STATE_UNREADABLE, SOCKET_OWNER_FILENAME
+from agent_runtime.serve.registry.serve_files import OWNER_STATE_ABSENT, OWNER_STATE_MALFORMED, OWNER_STATE_UNREADABLE, SOCKET_OWNER_FILENAME
 
 __layer__ = "stores"
 __all__ = ["read_owner_record", "read_socket_owner", "socket_owner_path"]

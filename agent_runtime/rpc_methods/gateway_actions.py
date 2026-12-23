@@ -89,9 +89,10 @@ def _texts(params: Any, *keys: str, required: tuple[str, ...] = (), limit: int =
 def _runtime_gateway_id(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """``harness gateway id``: this install's identity, read without minting one. Params: none."""
 
-    from agent_runtime.devices import GatewayVerbRefused, gateway_identity_error, gateway_install_row
+    from agent_runtime.devices import GatewayVerbRefused, gateway_identity_error, gateway_install_row, listener_endpoint
     from agent_runtime.install_roots import read_install_identity
     from agent_runtime.install_roots import attach_root_observability, roots
+    from agent_runtime.serve import read_socket_owner
     from agent_runtime.vocabulary import object_envelope
 
     def report():
@@ -100,7 +101,8 @@ def _runtime_gateway_id(rid: Any, params: dict, context: RpcContext | None = Non
         if not identity.ok:
             code, message = gateway_identity_error(identity)
             raise GatewayVerbRefused(code, message, reason=code)
-        row = gateway_install_row(identity, endpoint=owner.endpoint() if owner else None)
+        row = gateway_install_row(identity, endpoint=owner.endpoint() if owner else listener_endpoint(
+            read_socket_owner(roots.store_root())))
         return ok(rid, attach_root_observability(object_envelope("gateway_install", row)))
 
     return defer_or_inline(rid, "runtime.gateway.id", context, report)
@@ -117,8 +119,9 @@ def _runtime_gateway_introduce(rid: Any, params: dict, context: RpcContext | Non
 
     def verb():
         from agent_runtime.devices import gateway_introduce
+        from agent_runtime.serve import read_socket_owner
 
-        return gateway_introduce(**flags)
+        return gateway_introduce(read_owner=read_socket_owner, **flags)
 
     return _run(rid, "runtime.gateway.introduce", context, verb)
 
@@ -141,9 +144,9 @@ def _runtime_gateway_peers_join(rid: Any, params: dict, context: RpcContext | No
 
     def verb():
         from agent_runtime.devices import gateway_peers_join
-        from agent_runtime.serve import peer_join_hello
+        from agent_runtime.serve import peer_join_hello, read_socket_owner
 
-        return gateway_peers_join(dial_hello=peer_join_hello, **flags)
+        return gateway_peers_join(dial_hello=peer_join_hello, read_owner=read_socket_owner, **flags)
 
     return _run(rid, "runtime.gateway.peers.join", context, verb)
 

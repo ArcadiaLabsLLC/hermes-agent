@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import list_serve_instances, serve_rows_in
-from agent_runtime.install_roots import CLASSIFICATION_LIVE
+from agent_runtime.serve.registry.serve_listing import list_serve_instances, serve_rows_in
+from agent_runtime.serve.registry.serve_liveness import CLASSIFICATION_LIVE
 from agent_runtime.serve.socket.serve_socket.vocabulary import SOCKET_HOST
 from agent_runtime.serve.socket.serve_socket.owner_lock import read_socket_owner
 from agent_runtime.vocabulary import safe_int

@@ -720,7 +720,7 @@ def test_a_boot_whose_gateway_bind_fails_publishes_the_outcome_so_pairing_refuse
                 "revision": 2,
                 "port": held,
             }
-            endpoint = listener_endpoint(_store_root())
+            endpoint = listener_endpoint(read_socket_owner(_store_root()))
             assert endpoint["source"] == SOURCE_NOT_LISTENING
             assert endpoint["port"] == held
             assert endpoint["outcome"] == block["outcome"]

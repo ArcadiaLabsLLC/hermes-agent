@@ -1,5 +1,11 @@
-"""A serve's own registry row, who started it, its secret and boot timeline (the rows are read by install-roots).
+"""A serve's own registry row, who started it, its secret and boot timeline, and which serves run on this root.
 
+- ``serve_files``: the names of the files a serve leaves in its store root, and its registry folder's file tails.
+- ``serve_discovery``: the published serve record discovery and the owning socket lock read.
+- ``serve_liveness``: whether the process behind a serve's registry row is still that serve (the four
+  classifications), read at read time through an injectable process probe.
+- ``serve_listing``: which serves are registered on a store root, each row read and classified at read time;
+  ``another_serve_is_live``.
 - ``instance_row``: the row a serve writes at boot (``serve_instances/<pid>.json``) and removes on a clean exit.
 - ``registration``: the registry folder's lock, and removes a serve's row only if it is still the dead process
   that was observed.

@@ -165,7 +165,7 @@ def test_devices_list_answers_the_verbs_own_envelope(root, capsys):
 
 def test_join_hands_the_verb_its_flags(monkeypatch):
     from agent_runtime.devices.gateway_verbs import join
-    from agent_runtime.serve import peer_join_hello
+    from agent_runtime.serve import peer_join_hello, read_socket_owner
     from agent_runtime.vocabulary import object_envelope
 
     seen = []
@@ -180,7 +180,7 @@ def test_join_hands_the_verb_its_flags(monkeypatch):
     assert result["peer_install_id"] == PEER
     (flags,) = seen
     assert flags == {"payload": '{"peer_code":"ABCD2345"}', "expect_fingerprint": "ab" * 32, "correlation": "grant_1",
-                     "host": "10.0.0.9", "port": 9000, "dial_hello": peer_join_hello}
+                     "host": "10.0.0.9", "port": 9000, "dial_hello": peer_join_hello, "read_owner": read_socket_owner}
 
 
 def test_a_join_payload_that_is_not_json_is_the_verbs_refusal_and_dials_nothing(monkeypatch):
