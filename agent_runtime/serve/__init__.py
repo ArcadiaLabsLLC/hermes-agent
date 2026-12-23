@@ -65,6 +65,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PERSONA_INSTANCE_CHANGED_METHOD": "agent_runtime.serve.socket.serve_workspace_subscriptions",
     "prune_serve_ended": "agent_runtime.serve.registry.end_records",
     "prune_stale_serve_instances": "agent_runtime.serve.registry.prune",
+    "hear_instance_changes": "agent_runtime.serve.socket.instance_push",
     "publish_instance_change": "agent_runtime.serve.socket.instance_push",
     "publish_list_change": "agent_runtime.serve.socket.list_changes",
     "publish_office_change": "agent_runtime.serve.socket.serve_workspace_subscriptions",

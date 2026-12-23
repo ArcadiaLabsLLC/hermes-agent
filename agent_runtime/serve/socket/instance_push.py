@@ -15,7 +15,7 @@ from agent_runtime.serve.socket.serve_workspace_subscriptions import PERSONA_INS
 
 __layer__ = "lanes"
 
-__all__ = ["publish_instance_change"]
+__all__ = ["hear_instance_changes", "publish_instance_change"]
 
 
 def publish_instance_change(persona_instance_id: str) -> int:
@@ -32,6 +32,9 @@ def publish_instance_change(persona_instance_id: str) -> int:
     return PERSONA_INSTANCE_SUBSCRIPTIONS.publish(change["workspace_id"], change)
 
 
-# The agents' stores call down into nothing: they keep the listener list and the serve registers into it
-# when it loads, in the process that holds the subscribers (``runtime.persona.instance.subscribe``).
-add_instance_change_listener(publish_instance_change)
+def hear_instance_changes() -> None:
+    """Push every change from now on. Kept once per serve; called where a connection subscribes
+    (``runtime.persona.instance.subscribe``), in the process that holds the subscribers. The agents' stores call down
+    into nothing: they keep the listener list and the serve registers into it."""
+
+    add_instance_change_listener(publish_instance_change)
