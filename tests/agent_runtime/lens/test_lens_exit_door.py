@@ -442,6 +442,50 @@ def test_a_failed_turn_is_a_typed_receipt_and_is_not_retried(door):
     assert store.receipt(_episode(1).id)["outcome"] == "forge_failed:provider_refused"
 
 
+class _ServeDied(BaseException):
+    """The serve's process ends here: nothing after it runs."""
+
+
+@pytest.mark.parametrize("dies", ["before it is sent", "while it runs"])
+def test_a_turn_left_by_a_stopped_serve_is_settled_and_never_sent_again(door, monkeypatch, dies):
+    """Mutations, each red: skip ``_settle_left`` (forging for ever); settle without asking while it runs (failed);
+    drop the reply from the outcome (no report)."""
+    from agent_runtime.lens.trigger import LensForge
+    from agent_runtime.serve_process.lens_session_turn import left_episode_turn
+
+    store, episode_id = _armed(_monitor()), _episode(1).id
+    died, submit = [], door.owner.submit
+
+    def dying(home, session_id, *args, **sent):
+        if dies == "while it runs":
+            submit(home, session_id, *args, **sent)
+            door.owner.take(session_id, home)
+        died.append((session_id, home))
+        raise _ServeDied
+
+    monkeypatch.setattr(door.owner, "submit", dying)
+    with pytest.raises(_ServeDied):
+        _forge(door).tick()
+    assert store.receipt(episode_id)["outcome"] == "forging"
+
+    def restarted(at):
+        return LensForge(clock=lambda: at, forge=door.forge, left=left_episode_turn(door.owner))
+
+    [(session_id, _home)] = died
+    if dies == "before it is sent":
+        assert restarted(T0 + timedelta(minutes=4)).tick() == []  # another serve may be about to send it
+        assert restarted(T0 + timedelta(minutes=6)).tick() == ["forge_failed:interrupted"]
+    else:
+        serve = restarted(T0)
+        assert serve.tick() == [] and store.receipt(episode_id)["outcome"] == "forging"
+        door.owner.end(session_id, reply="cpu was hot")
+        serve.clock = lambda: T0 + timedelta(minutes=2)
+        assert serve.tick() == ["forged"]
+        receipt = store.receipt(episode_id)
+        assert receipt["session_id"] == session_id and [item["name"] for item in receipt["files"]] == ["report.md"]
+    assert restarted(T0 + timedelta(minutes=9)).tick() == [] and len(died) == 1
+
+
 def test_the_artifact_verb_reads_only_inside_the_episode_folder(tmp_path):
     import os
 
