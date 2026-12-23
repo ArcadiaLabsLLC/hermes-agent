@@ -31,7 +31,7 @@ def served(persona_turns, monkeypatch):  # noqa: F811
     including its ``message.complete`` (the receipt can settle before that frame is written)."""
     import gateway.run_api as run_api
 
-    from tests.agent_runtime import test_authority_turn_policy as policy
+    from tests.agent_runtime import session_owner as policy
 
     authority, model, _persona = persona_turns
     monkeypatch.setattr(run_api, "_ACTIVE_RUNNER", authority.held["runner"])
@@ -63,7 +63,7 @@ def _reload(authority, session_id, submission_ids=None):
     """``plugin.eternia-harness.turn_facts`` on a fresh connection to the chat, as Eternia's reload sends it."""
     from gateway.session_controls import AuthorityConnection
 
-    from tests.agent_runtime.test_authority_turn_policy import _Transport
+    from tests.agent_runtime.session_owner import _Transport
 
     async def call():
         held = authority.held["authority"]

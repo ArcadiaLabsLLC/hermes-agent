@@ -15,7 +15,7 @@ from agent_runtime.install_roots import process_home_scope
 from hermes_cli.auth import write_credential_pool
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401  (fixture)
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
-from tests.agent_runtime.test_authority_turn_policy import _install, _Model, home_of
+from tests.agent_runtime.session_owner import _install, _Model, home_of
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_unattended_approvals_on_the_owner import owner_client  # noqa: F401  (fixture)
 

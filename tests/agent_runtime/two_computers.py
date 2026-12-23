@@ -10,7 +10,7 @@ import pytest
 
 from tests.agent_runtime._serve_fixtures import _Install, boot_together, stop_together, together
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
-from tests.agent_runtime.test_authority_turn_policy import _Model, _signed_in
+from tests.agent_runtime.session_owner import _Model, _signed_in
 
 #: Run in an install before its serve starts: its one agent, on the test's model.
 _SEAT = """

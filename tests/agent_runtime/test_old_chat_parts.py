@@ -12,7 +12,7 @@ import pytest
 from agent_runtime.old_chats import ChatNotAdopted, adopt_chat
 from tests.agent_runtime.test_authority_chat_owner import seat  # noqa: F401 - fixture
 from tests.agent_runtime.test_authority_compressed_chat import FACTS, _ask, _shown
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
+from tests.agent_runtime.session_owner import persona_turns  # noqa: F401 - the real-authority fixture
 from tests.agent_runtime.test_device_chat_link import MINE, OTHER, _Link
 from tests.agent_runtime.test_serve_gateway_lane import _store_root  # noqa: F401 - fixture
 

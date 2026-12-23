@@ -7,7 +7,7 @@ import uuid
 import pytest
 
 from tests.agent_runtime.test_authority_chat_owner import seat  # noqa: F401 (the fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
+from tests.agent_runtime.session_owner import persona_turns  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_course_turn_secrets import _credential
 from tests.agent_runtime.test_device_chat_link import MINE, _Link
 from tests.agent_runtime.test_submission_lends import COURSE, lent  # noqa: F401 (the fixture)

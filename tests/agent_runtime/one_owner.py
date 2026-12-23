@@ -1,4 +1,4 @@
-"""One running session owner for a whole test file: ``persona_turns`` as in ``test_authority_turn_policy``, but each test
+"""One running session owner for a whole test file: ``persona_turns`` as in ``session_owner``, but each test
 gets a new agent (its own profile ``neko<N>``, store, model and sign-in) served by the owner the file's first test
 started. A file takes it by importing both fixtures from here; ``home_of(persona_id)`` names a profile's home.
 
@@ -20,7 +20,7 @@ import time
 import pytest
 
 from tests._downstream.no_disk_flush.sitecustomize import CHILD_PATH
-from tests.agent_runtime import test_authority_turn_policy as policy
+from tests.agent_runtime import session_owner as policy
 
 _OWNER = policy._Authority
 _SAVED = ("config.yaml", ".env", "auth.json")

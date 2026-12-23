@@ -10,7 +10,7 @@ import pytest
 
 from agent_runtime.discussions import DiscussionError, DiscussionService, NativeContext, console_actor_id
 from agent_runtime.vocabulary import STDIO_OWNER
-from tests.agent_runtime import test_authority_turn_policy as authority_fixture
+from tests.agent_runtime import session_owner as authority_fixture
 from tests.agent_runtime.discussion_principal import call
 from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401
 from tests.agent_runtime.test_discussion_runtime import wait_until

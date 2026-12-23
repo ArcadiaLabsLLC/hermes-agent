@@ -15,7 +15,7 @@ import pytest
 from agent_runtime.local_llm import LocalLlamaError, model_alias
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
-from tests.agent_runtime.test_authority_turn_policy import _Model
+from tests.agent_runtime.session_owner import _Model
 from tests.agent_runtime.test_authority_turn_requester import _owner, _PEER
 from tests.agent_runtime.test_local_llama_adapter import FakeEngine, fixed_admission, gguf, loaded, ready  # noqa: F401
 from tests.agent_runtime.test_serve_socket_lane import running_serve

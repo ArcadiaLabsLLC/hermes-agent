@@ -14,7 +14,7 @@ from agent_runtime.agents import perform_agent_place
 from agent_runtime.serve.lifecycle.gateway_attach import attach_session_owner
 from tests.agent_runtime.test_agent_create_service import _params, _seed_workspace
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401  (fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.session_owner import persona_turns  # noqa: F401  (fixture)
 from tests.serve_authority import authorized_verb
 
 pytestmark = pytest.mark.timeout(120)  # a gateway process starts, the one thing a recorded answer cannot stand for
