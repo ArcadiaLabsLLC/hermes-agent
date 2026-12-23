@@ -33,9 +33,14 @@ the layout and the refusals are in `agent_runtime/install_roots/namespace_layout
   the base root. With `HERMES_NAMESPACES_DIR` unset, a schema-2 record's `namespaces_dir` is the namespaces dir.
 - **Stamp.** The socket owner's record, the `serve_instances` row, the `ready` frame, every service-log line and every
   `observability.emit` receipt carry `namespace` (`""` for the base root).
-- **A checkout may borrow an environment.** `HERMES_DEPENDENCY_ROOT` lends another root's dependency environment,
-  read-only. A run from another checkout also names the lender's, `HERMES_DEPENDENCY_CHECKOUT`; it is refused when the
-  dependency inputs of the two differ (`hermes_cli/fork_install/dependency_borrow.py`).
+- **A checkout may borrow an environment.** `HERMES_DEPENDENCY_ROOT` lends another root's dependency environment; the
+  running checkout's code still runs. A run from another checkout also names the lender's, `HERMES_DEPENDENCY_CHECKOUT`,
+  as an absolute path. It is refused when that is given alone or is not installed, and when the dependency inputs of the
+  two differ. A borrower never syncs or repairs the lender (`hermes_cli/fork_install/dependency_borrow.py`).
+- **On a phone** the host app calls `configure_app_folder(app_dir, namespace=…)`
+  (`agent_runtime/serve_process/in_memory.py`): base root `<app>/hermes`, namespaces `<app>/hermes-namespaces`, decided by
+  the same resolver. A refusal changes nothing. `delete_namespace(app_dir, id)` is the phone's `delete`: call it before the
+  runtime starts, since its own namespace is refused afterwards (`namespace_in_use_by_this_process`).
 
 **`hermes namespace probe | list | seed | reset | delete | move`** (`hermes_cli/namespace_cmd.py`,
 `agent_runtime/namespace_admin/`). Each prints one JSON object; a refusal exits 2, except `probe`'s, which rides its
@@ -71,7 +76,14 @@ step (`EterniaLauncher/scripts/ci/bundled_hermes/layout.py`).
 **What the profile ships.** `agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml` names the import walk's
 `packaging.roots`, the switched-off modules it never enters, the plugin folders, the resources and the extras the core
 carries (`anthropic`, `mcp`, `fal`). The output holds `app/` (first-party modules the walk keeps, with their data),
-`site-packages/` (only the distributions they need), `bundle-manifest.json`, `licenses.json` and `sbom.cdx.json`.
+`site-packages/` (only the distributions they need), `bundle-manifest.json`, `licenses.json` and `sbom.cdx.json`. There is
+no wheel (`setup.py` refuses one). The interpreter is not in the output: the installer places the build that
+`bundle_profiles/interpreters.lock.json` pins. `packaging.omitted_distributions` names what is left out and what that
+`degrades`.
+
+**Before a release.** Each `licenses.json` row with `review: true` needs a person's ruling, after which it is `accepted`
+(`scripts/bundle_licenses.py`). `scripts/bundle_vuln_scan.py` exits 0 clean, 1 on a vulnerability nobody waived, 2 when it
+could not scan, which is no pass. A waiver in `bundle_profiles/vulnerability-waivers.json` ends on its `expires` day.
 
 **What it leaves out is judged by a person.** The walk cannot see an unguarded lazy import inside a forced module, a
 module named by a string in a table, or a plugin folder the core looks up by name. The build refuses each one that the
@@ -112,6 +124,41 @@ the serve and for the chats' process, the folder each really imports a pack from
 planned in one child interpreter; when its progress report stands still for `PLAN_STALL_SECONDS`, or it runs past
 `PLAN_TIMEOUT_SECONDS` (`scripts/bundles/plan.py`), the build exits 75 with a `RETRYABLE:` line: a stop on a loaded
 machine is no verdict on the inputs.
+
+---
+
+## Before Stage 1 — the bundled-phone build
+
+`scripts/bundle_profile_package.py --profile bundled-phone --target <android_arm64|ios_arm64> --python-version <X.Y>`,
+from `bundled-phone.yaml`. The host app brings the interpreter, so its version is named and `--bake-with` is refused.
+`android_x86_64` and `ios_arm64_simulator` are for tests: a profile that names one is refused.
+
+**On a phone a feature is absent, not switched off**: no child process, no provider SDK, no MCP client. A change that needs
+one must say so in words there.
+
+**What goes in.**
+
+- `pool: closure`: the import walk over a seed pool (`--seed-site`) picks the distributions, only their `uv.lock` entries are
+  installed, and the same walk over what was installed is the one that counts. A distribution the seed missed fails the
+  build, and so does a seed older than `uv.lock` or an entry without a hash.
+- `phone_wheels.lock.json` pins the wheels the lock cannot hold (Pillow and its image libraries on Android, the search
+  matcher), at the lock's own version unless `PHONE_ONLY_VERSION_EXCEPTIONS` (`scripts/bundles/phone_wheels.py`) names it.
+  `agent_runtime/phone/native_libs.py` loads the image libraries by path before Pillow.
+- `pure_wheels` names the distributions that must come as pure Python. An Android library aligned below 16 KB ends the
+  build (`scripts/bundles/elf_alignment.py`).
+
+The gate is `python3 scripts/bundle_profile_gate.py --profile bundled-phone`
+([11](11-gate-directory.md#phone-bundle)); it exits 1 while any finding remains.
+
+**How it starts.** `agent_runtime/serve_process/in_memory.py::EmbeddedServe.start` puts `phone_forced/` on the path and
+refuses without a host store for secrets and a protected history folder. Then `prepare_embedded_process` puts the
+stand-ins of `agent_runtime/phone/` over what a phone lacks; a stand-in whose target has moved stops the start
+(`SpawnSeamStale`).
+
+**Regex search** (`agent_runtime/phone/file_tools.py::_content_matcher`) takes plain text as it is, then ripgrep's
+matcher in the process (`agent_runtime/project_files/native_match.py`), then the `regex` package, and otherwise refuses in
+words. Never Python's `re`, which has no timeout. The matcher's wheels are Android's alone, built by hand with
+`scripts/native/build_project_files_match.py`, kept in `crates/project_files_match/dist/` and pinned.
 
 ---
 
@@ -259,6 +306,15 @@ After it start the background workers (`background_workers.py`): the liveness pu
 schedules, the one-second pass over what is owed, and Lens on no serve whose root another one holds, since two runners over
 one store would start one turn twice. Then the socket accepts.
 
+## Console suggestion lifecycle
+
+`agent_runtime/console/drafts/service.py::ConsoleSuggestions` belongs to the serve, is made on first use and holds only
+the setting. The liveness pump reads the setting on its beat, so a change made outside the serve is noticed. Each
+subscription has at most one change waiting. The suggestion itself is made by the session owner after a turn and kept in
+its memory (`agent_runtime/turn_run/owner_suggestions.py`), so it ends with that process. The setting is in
+[03](03-transport-and-wire.md#optional-console-follow-up-suggestions), the suggestions in
+[05](05-chat-turn-lane.md#opt-in-follow-up-drafts).
+
 ## Agent-create phases
 
 One `agent_create_phases persona=… instance_ms=… phases=… pid=…` line per new agent
@@ -326,6 +382,19 @@ never also says `shutdown`. If the input ends first, the serve waits 5 s for the
 `messaging_enabled` is on, and is in no bundle. It handles nothing once a drain began; the message stays unacknowledged and
 the next serve gets it.
 
+## One serve's scope
+
+What a feature keeps for one serve lives in that serve's `ServeScope` (`agent_runtime/vocabulary/serve_scope.py`), not in
+the process. A feature's owner object is made when it is first read, only that feature reads it, and the owners close at
+the stop, the last made first. `agent_runtime/store/owner.py::StoreOwner` is one.
+
+- The scope is bound around the serve's run, each frame and each job of the pool. A plain thread starts without it, so
+  `agent_runtime/serve_process/` starts threads only through `vocabulary.start_serve_thread`
+  (`tests/tooling/test_serve_threads_start_bound.py`).
+- A `harness` command has a scope of its own (`harness_parts/entry.py::_harness_entry`).
+- Outside one, or after it closed, `owner_of` gives None.
+- State that stays with the process names its reset with `register_process_state`.
+
 ---
 
 ## Invariants
@@ -344,6 +413,3 @@ the next serve gets it.
    one share it, another waits.
 7. **A Windows `python.exe` under a base `Python3xx\` in the process tree is healthy**: it is what the venv's own
    `python.exe` starts (`hermes_cli/gateway.py::_filter_venv_launcher_stubs` folds the pair).
-
-The follow-up suggestions' setting is in [03](03-transport-and-wire.md#optional-console-follow-up-suggestions), the
-suggestions themselves in [05](05-chat-turn-lane.md).

@@ -9,8 +9,11 @@ Three kinds of storage answer three questions: an append-only **event log** owns
 ## The store root
 
 `roots.store_root()` (`agent_runtime/install_roots/roots.py`) answers the store: the `agent-runtime` folder of
-the Hermes root in use. Under Eternia that root is a namespace (below). How machine, install, namespace and store
-fit together is drawn in [the naming and address map](planned/naming-and-address-map-2026-10-25.md).
+the Hermes root in use. Under Eternia that root is a namespace (below).
+
+**A probe run cannot write the live store.** Set `HERMES_REQUIRE_ISOLATED_ROOT=1` for it: `store_root()` then raises
+unless `HERMES_AGENT_RUNTIME_ROOT` names a folder called `agent-runtime-probe-…`
+(`install_roots/runtime_resolution.py::assert_probe_isolation`).
 
 Every durable JSON file is written to a temp file and moved into place with `os.replace`. Entity stores use
 `utils.atomic_json_write`; the serve's own records use `agent_runtime/vocabulary/serde.py::write_json_atomic`.
@@ -52,6 +55,26 @@ the field has an unknown kind, and `office/defaults.py::office_content_hash` lea
 
 **A level** is the launcher's bytes, stored verbatim. `realm_families/level_sync.py` checks only that it is UTF-8
 JSON with a `version`, and a realm syncs it as one whole document.
+
+---
+
+## Names and addresses
+
+An address names one thing across computers. `agent_runtime/vocabulary/address.py` prints and parses it, and every segment
+carries its kind:
+
+    machine:<id>/namespace:<id>/persona-instance:<id>/chat:<id>/turn:<id>
+    realm:<id>/realm-workspace:<id>/repo-slot:<name>
+    machine:<id>/namespace:<id>/slot-folder:<ws>/<slot>
+
+Any start of a chain that ends on a whole segment is an address; `chat:…` alone is not. The edition that ran a turn is no
+segment: it is the stamp `ran_by` beside the address (`build_identity/run_provenance.py`).
+
+- The machine id is one file per computer, `machine-id.json` in the namespaces folder
+  (`install_roots/machine_identity.py`).
+- The install id is one per store, `gateway/install.json`. A seeded namespace gets its own.
+- `base` names two things: `namespace:base` is the base root, which is no namespace, and `profiles/base` is the profile
+  that Eternia's serve runs under.
 
 ---
 
@@ -122,6 +145,8 @@ a folder that is gone.
    `resolve_socket_target`, the prune and `harness status` build on it. A reason read as a row would class as
    `unknown`, silently.
 4. Never put `serve_instances/` in a freshness fingerprint.
+5. **Never trust that a row means a running serve.** A crash leaves its row; `classify_serve_instance` judges it when it
+   is read (`serve/registry/serve_liveness.py`).
 
 **The service log** holds a service's own stderr, whose handles are otherwise closed to everyone: a header
 (`# harness serve --service pid=… boot_id=… build=… started=…`), then what the process says. An uncaught fault
@@ -236,9 +261,19 @@ head's copy is archived, not deleted. An old chat already in the right store is 
 agent's chat store. Its one writer is the fold (`shared_chats/workspace_chat_fold.py`), which can refill it from the
 folder.
 
+- **Sharing** (`runtime.workspace.chat.share`) is refused unless the workspace shares `chats`, its chats folder is bound on
+  this computer and the caller may publish; an account shares only its own chats. The whole chat goes out first, then each
+  turn.
+- **The files** are `<session>/<machine>.<namespace>.jsonl`, one per chat and writer and only ever appended to, so two
+  computers never edit one file. Secret values are masked, and an attachment leaves as a handle, never as its bytes.
+- **Stopping** removes the chat's folder from the repository. Its git history, and copies others have pulled, stay. When the
+  workspace stops sharing chats, this computer's folded store goes (`drop_chats`); its agents' own chats stay.
+
 `session_search` always searches the agent's own store. It reads the workspace's shared store, read-only, only when
 the agent's `recall_shared_workspaces` and the workspace's `chats` share are both on
-(`shared_chats/workspace_chat_recall.py`). Any new way to run that tool must go through this module.
+(`shared_chats/workspace_chat_recall.py`). The agent's switch is off until `runtime.persona.instance.recall.set` turns
+it on. A hit from the shared store names its workspace in `shared_from`. Any new way to run that tool must go through
+this module.
 
 ---
 
@@ -274,12 +309,12 @@ address, and a saved row without one, as `credential_host_mismatch`.
 **Shared monitors** are a separate store, `lens_recipes/<ws>/`: one sealed manifest per shared monitor
 (`lens/recipe_shelf.py`), synced as whole documents. That module does not import the Lens store, so nothing that
 syncs can start a monitor. `runtime.lens.recipe.add` makes a **draft** from a recipe, with sign-in names localised
-and actions dropped. `recipe_hash` and `draft_recipe_hash` say which version a revision or draft came from. What is
-not built is in [shared recipes](planned/lens-shared-recipes-2026-11-15.md).
+and actions dropped. `recipe_hash` and `draft_recipe_hash` say which version a revision or draft came from. More
+is in [shared recipes](lens.md#shared-recipes).
 
 **Retention** (`lens/retention.py::apply_retention`): raw observations 24 hours, minute rollups 7 days. Receipts
 older than 30 days become counts per monitor, day and outcome, and their Episodes and folders go, except each rule's
 newest Episode. At the receipt limit `save_receipt` folds first; a store still full settles the Episode as
 `receipts_full` instead of trying forever.
 
-Open Lens work: [the plan](planned/eternia-lens-in-hermes.md#current-implementation-and-queue-coverage).
+How Lens works: [Lens](lens.md).

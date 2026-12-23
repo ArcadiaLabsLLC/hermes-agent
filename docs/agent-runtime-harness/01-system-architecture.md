@@ -41,7 +41,8 @@ persona's, read through `persona_profiles`; do not store it twice.
 **3 — The chat.** `default_chat_session_id` names the chat the instance has loaded. The saved chats belong to the
 agent, and an instance can load another one (`chat_binding/persona_chat_move.py::move_chat`). The chat row is
 written **before** the pointer (`chat_binding/chat_bind.py::durable_chat_root`): a pointer without a chat refuses
-every send.
+every send. The instance's `mode` is stored, not worked out: binding a chat writes `chat`, taking it off writes
+`configured`.
 
 **4 — The desk.** `OfficeActor` with its `OfficeItem`s (`vocabulary/office_records.py`), one file per actor. Its key
 is the instance id, or the persona id for an actor without an instance. The actor, not the item, is the unit of
@@ -153,6 +154,22 @@ A realm is shared through a git clone of its own on each computer. **Publish** w
 the clone, commits and pushes. **Pull** merges the team's commits and then lets each family decide what to take. The
 calls and answers are in [03](03-transport-and-wire.md).
 
+### Which git runs a sync
+
+`realm_git/git_plumbing.py::sync_git` hands every sync one of two backends behind one port (`git_port.SyncGit`): the
+computer's git program, or dulwich, which is Python, on a phone. The setting `realm_sync.git_backend` alone decides,
+and only the phone build sets it. Never look for a git program to decide: a computer without one must fail in words. A
+step added to the port goes into both, and `tests/agent_runtime/test_realm_sync_git_port.py` tests both. The phone's
+half must keep these:
+
+- it starts no process;
+- it checks by itself that a push only adds commits, because dulwich would replace a teammate's work;
+- it speaks https only, sends the sign-in to its own address and never along a redirect, and writes it into no git config;
+- where both sides changed the same lines the team's copy wins (`realm_git/merge_theirs.py`). It is our own code because
+  dulwich's needs a GPL package.
+
+A realm's website is published from a computer only (`publishing_not_on_this_device`).
+
 ### Permission
 
 `realm_membership/git_authorization.py::_authorize` asks before any remote work. A server realm needs a short-lived
@@ -163,8 +180,9 @@ clone it refuses too.
 Credentials never go on a command line, into a log, an event or an answer.
 
 If the member loses access, the realm becomes a local one here and gets new ids as soon as nothing runs, so a later
-re-join brings the team's realm fresh beside it (`realms/membership/realm_leave.py`, `realm_rekey/`). Nothing is
-deleted here or at the team.
+re-join brings the team's realm fresh beside it (`realms/membership/realm_leave.py`, `realm_rekey/`). The realm's records stay
+on this computer and nothing changes at the team. The clone is removed, and with it this computer's copy of the
+realm's skills folder.
 
 ### How a publish goes
 
@@ -174,6 +192,9 @@ deleted here or at the team.
   first. Publishing then would write older records over the team's;
 - a file holds a secret, a raw profile `config.yaml` is among them, or a persona definition holds a path of this
   computer.
+
+Dot-files and the folders in `EXCLUDED_SKILL_DIRS` inside a realm's skills folder never go out: they stand in the
+clone's own `.git/info/exclude`, never in a committed `.gitignore` (`realm_sync/sync_repo.py`).
 
 A field or document a pull held goes out as the **team** has it until the member decides. The commit names the member
 by public id only, never by name or address.
@@ -188,7 +209,8 @@ workspace deletes last.
 Each family compares three copies, local, team and last agreed, and does one of four things: take the team's, notice
 both are equal, keep the local change, or **hold** when both changed. A pull never overwrites a local change. Something
 missing from the team's copy is not taken as a delete, because it may only be a short read. Desks are the exception:
-a missing one was removed, unless some desk file did not read; then nothing is archived.
+a missing one was removed, unless some desk file did not read; then nothing is archived. A definition that is taken goes
+into the store's record, not into config, because the store wins.
 
 | Family | Unit | On a clash |
 | --- | --- | --- |
@@ -199,6 +221,9 @@ a missing one was removed, unless some desk file did not read; then nothing is a
 | Charts, levels, maps, prefabs, Lens recipes | whole document | held, the team's copy parked |
 | Profile files such as `MEMORY.md` | file | held |
 | Skills | git | git's merge |
+
+A whole document is kept as the bytes it came in, and taken, kept or held whole, never merged
+(`realm_kit/document_family.py::DocumentFamily`). A new kind of document is one more instance of it.
 
 Held records and profile files are settled with `harness realm sync held` and `resolve`.
 
@@ -225,19 +250,30 @@ too.
   worked out again on arrival, or stays. A test fails for a new field in none of them. An instance arrives only
   through `replicate_instance`, never as a raw file, and tells `persona_instance.replicated`: nobody here made it.
 - **Chart**: nodes with their positions and edges in the order drawn. The view position stays. A pulled chart never
-  changes steering, which travels with the instance.
+  changes steering, which travels with the instance. A node whose agent has not arrived is kept and named in
+  `unbound_node_agents`.
 - An edge to a parent that has not arrived is dropped and written down. A later pull puts it back, but only if nobody
   changed the agent since (`steering_healed`).
 
 A new field stays on its computer until somebody adds it to an allowlist. What was left out is listed in the answer.
 
-### Unpublished changes: publish or revert
+### Local drift, and the two exits from it
 
-Status says what is not published yet, and lists each row that can be taken back (`store_drift.items`); what is not
-in that list has no revert. `harness realm sync revert <realm> --item FAMILY:CONTAINER:KEY` (or `--all`) puts such
-rows back to the last pulled copy (`realm_revert/`). It needs no network or credential, archives instead of deleting,
-and never tells the realm that something was deleted. An empty container (`FAMILY::KEY`) is a real address for a row
-without one, not a wildcard. `--to <version>` restores an older published version.
+Status says what is not published yet. The two exits are to publish it or to revert it. `store_drift.items` lists each
+row that can be reverted; what is not in that list cannot. If the roster of agents does not read whole, no agent,
+desk, chart or definition is listed, since a short roster would look like removals (`realm_sync/drift.py`).
+
+`harness realm sync revert <realm> --item FAMILY:CONTAINER:KEY` (or `--all`) puts such rows back to the last pulled
+copy (`realm_revert/`). It needs no network or credential and never tells the realm that something was deleted. An
+empty container (`FAMILY::KEY`) is a real address for a row without one, not a wildcard. `--to <version>` restores an
+older published version.
+
+- Every row it brings in passes the same check as in a pull (`realm_revert.py::admission_refusal`).
+- A desk, instance, chart or level that only this computer has is archived. **A skill is not**: its unpublished changes are
+  overwritten, and a skill that was never published is removed. A definition, office surface or Lens recipe that only this
+  computer has is refused (`refused_no_upstream`).
+- A family that shows drift needs its row in `realm_revert_families.py::FAMILY_ARMS` in the same change. Maps and prefabs
+  have none and show none.
 
 ## Skills
 
@@ -287,8 +323,8 @@ each `SKILL.md` stays under its size in `skills/install.py::SKILL_SIZE_CEILINGS`
 in full by every agent that lists it, so its length is a standing cost; put detail in `references/`. A shipped skill
 without a ceiling fails.
 
-`skills/external_links.py` links the shared folder into other agent tools on the computer and never overwrites what is
-there.
+`harness skills link-external` links the shared skills into the skills folders of Claude Code and Codex, where those are
+installed (`skills/external_links.py`). It replaces a link of the same name, never a real folder or file.
 
 ## Persona identity
 
@@ -319,8 +355,8 @@ that has the skill does it itself.
 [character assignment](character-assignment.md).
 
 - `harness characters auto` runs all steps in one go and resumes where work exists. It approves the reference picture
-  by itself, so use it only when the person asked for the whole way. It stops at a handedness refusal and never
-  overrides one.
+  by itself, so use it only when the person asked for the whole way. It stops at the first refusal and has no override for
+  handedness.
 - Every picture goes through `characters/charsheet/pipeline/provider.py::_generate_image`.
   `HERMES_CHARSHEET_DRAFTSMAN=fake` puts a free, fixed drawing in its place for tests, and every answer then says
   `"draftsman": "fake"`. Any other value is ignored.
