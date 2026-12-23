@@ -29,6 +29,8 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
   edit failed, or the reason a reply is empty. The row's words are not repeated; absent when nothing was added.
 - ``plan_progress``: where the plan stood when the turn ended, in the shape ``tool.extra`` brings it live; only on a
   turn that called ``todo_list``, and None when it left no plan. The chat's newest line with the key is its plan now.
+- ``unread_steers``: what a person added to the turn, one text each time, that nobody read: they stopped it, or
+  it ended before its first step. Absent when there is none.
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
 
 It is a fact log, not state: nothing reads it to decide what runs. The ``turn_facts`` RPC reads it back for a
@@ -70,19 +72,21 @@ _SPENT_ATTR = "_turn_spent_and_left"
 _LEFT_WORDS = {"tests": "command", "commits": "command", "files": "path"}
 
 
-def record_turn_facts(ctx: Any, turn: Any, notice: dict[str, str] | None = None) -> dict[str, Any] | None:
+def record_turn_facts(ctx: Any, turn: Any, notice: dict[str, str] | None = None,
+                      unread_steers: list[str] | None = None) -> dict[str, Any] | None:
     """Append the turn's line and send it to the chat's viewers; the line, or None when the turn names no
     submission. ``turn`` is the policy's ``OperatorTurn``, None when the policy refused the turn before composing
     one, with the ``notice`` that says why. Never raises: a fact log never fails the turn it describes."""
 
     try:
-        return _append_turn_line(ctx, turn, notice)
+        return _append_turn_line(ctx, turn, notice, unread_steers)
     except Exception:
         logger.warning("turn facts for session %s not recorded", getattr(ctx, "session_id", ""), exc_info=True)
         return None
 
 
-def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dict[str, Any] | None:
+def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None,
+                      unread_steers: list[str] | None) -> dict[str, Any] | None:
     from hermes_cli.plugin_events import emit_plugin_session_event
 
     from agent_runtime.runtime_config import PLUGIN_ID
@@ -110,6 +114,7 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None) -> dic
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
         **(getattr(turn, "answered", None) or {}),
         **_spent_and_left(agent, getattr(turn, "answered", None) or {}), **_plan_of_the_turn(agent), **_question_of_the_turn(turn),
+        **({"unread_steers": unread_steers} if unread_steers else {}),
         "notices": [*_take_notices(agent), *([notice] if notice else [])],
     }
     path.parent.mkdir(parents=True, exist_ok=True)

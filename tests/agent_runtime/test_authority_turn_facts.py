@@ -202,6 +202,49 @@ def test_a_stopped_turn_puts_no_words_in_the_agents_mouth(served, tmp_path, step
     assert stopped.outcome == "interrupted" and "reply_added" not in line, line
 
 
+def test_words_added_before_a_stop_come_back(served, monkeypatch):
+    """Upstream drops what nobody read when the person stops the turn. Added before the turn has its agent or after, and
+    no harness notice that waits beside them; a turn that was not stopped carries none."""
+    from agent_runtime.chat_turn import steer_runtime_notice
+    from agent_runtime.turn_run import authority_policy
+    from gateway.session_contract import SessionRef
+
+    authority, turn, model = served
+    owner, asked = authority.held["authority"], len(model.requests)
+    added = threading.Event()
+
+    def adds_and_stops(generation, ready, notice=False):
+        def prepared(session_id):
+            async def person():
+                await async_wait_for(ready, 30, what="the running turn")
+                rpc, _ = await authority.client()
+                for text in ("use the blue one", "and keep it short"):
+                    await rpc("session.steer", session_id=session_id, execution_generation=generation, text=text)
+                if notice:
+                    ref = SessionRef(owner.profile_id, session_id)
+                    assert steer_runtime_notice(owner.agent(ref), "[harness] time", title="Time", code="wall")
+                await rpc("session.interrupt", session_id=session_id, execution_generation=generation)
+                added.set()
+            prepared.task = asyncio.ensure_future(person())
+        return prepared
+
+    model.script = [{"sleep": 3, "text": "late"}]
+    chat = turn("draw", before=adds_and_stops(1, lambda: len(model.requests) > asked, notice=True)).session_id
+
+    started, guard = threading.Event(), authority_policy._refuse_without_the_harness_guard
+    with monkeypatch.context() as patch:
+        added.clear()
+        patch.setattr(authority_policy, "_refuse_without_the_harness_guard",
+                      lambda refusal: (started.set(), added.wait(30), guard(refusal)))
+        turn("again", session_id=chat, before=adds_and_stops(2, started.is_set))
+    turn("and on", session_id=chat)
+    drawn, again, after = _reload(authority, chat)
+    # MUTATION: leave ``_keeping_unread_steers`` out and both lines have none.
+    assert drawn["unread_steers"] == again["unread_steers"] == ["use the blue one", "and keep it short"]
+    # MUTATION: keep only what a Stop drops and the next message's model reads the words of the turn that never ran.
+    assert "unread_steers" not in after and "blue one" not in str(model.requests[-1]["messages"])
+
+
 def test_a_model_picked_for_one_answer_is_named(served):
     authority, turn, _model = served
     chat = turn("hello").session_id
