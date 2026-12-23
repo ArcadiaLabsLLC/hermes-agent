@@ -11,20 +11,39 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable
 
-from agent_runtime.serve_process.boot_steps import best_effort
+from agent_runtime.serve_process.boot_steps import best_effort, start_or_warn
 
 __layer__ = "lanes"
 
 __all__ = ["run_boot_sweeps"]
 
 
+def _place_shipped_agents() -> list[str]:
+    """The shipped agents, for a namespace that holds no agent at all: an account's folder made after the install had
+    none (RT-FU-AN-ACCOUNT-FOLDER-MADE-AFTER-THE-INSTALL-HAS-THE-BUILT-IN-AGENTS). One that holds any is ``init``'s to
+    complete. Nothing records that an agent was deleted, and nothing has to: a shipped one cannot be
+    (``agent_delete_plan``), and taking it off a workspace leaves its record."""
+
+    from agent_runtime.agents import ensure_persisted_personas, seed_all_persona_profiles, seed_fresh_install_persona
+    from agent_runtime.runtime_config import load_agent_runtime_config
+
+    cfg = load_agent_runtime_config()
+    # MUTATION: drop the test and test_a_folder_that_holds_an_agent_is_left_as_it_is reddens.
+    if ensure_persisted_personas(cfg):
+        return []
+    placed = seed_fresh_install_persona(cfg)
+    seed_all_persona_profiles(placed)  # the process-start sweep ran before they were there
+    return sorted(persona.id for persona in placed)
+
+
 def _default_scope_created() -> bool:
-    """The Default realm and workspace for the namespace served (RT-SERVE-BOOT-DEFAULT-SCOPE):
+    """The Default realm and workspace for the namespace served (RT-SERVE-BOOT-DEFAULT-SCOPE), and its shipped agents:
     ``harness init`` runs once against the base root, so a namespace created later had none."""
 
     from agent_runtime.workspaces import ensure_default_scope
 
-    scope = ensure_default_scope(boot=True)
+    agents = start_or_warn(_place_shipped_agents, "the shipped agents were not placed; the next start tries again")
+    scope = ensure_default_scope(agent_ids=agents, boot=True)
     return bool(scope.created_realm or scope.created_workspace)
 
 
