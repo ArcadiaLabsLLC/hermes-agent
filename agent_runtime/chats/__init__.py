@@ -1,7 +1,6 @@
 """Keeps every agent's chats: which session a chat is, where it is stored and whose it is. Reading a chat back is
-``chat-history``; what the operator sees of a chat, changes in it and undoes are ``chat-views``, ``chat-verbs`` and
-``chat-undo``; the chats shared into a workspace are ``shared-chats``,
-a chat from before the switch is ``old-chats``' and a workspace's file checkpoints are ``workspace-checkpoints``'.
+``chat-history``; changes in it and undoes are ``chat-verbs`` and ``chat-undo``; the chats shared into a workspace are
+``shared-chats``, a chat from before the switch is ``old-chats``' and a workspace's file checkpoints are ``workspace-checkpoints``'.
 
 The door of the fork feature ``chats``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders and

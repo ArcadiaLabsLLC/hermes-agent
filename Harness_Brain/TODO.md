@@ -17,8 +17,8 @@ tags: [moc, todo]
 Work is filed by the repository its fix is in and the surface it serves, not by who found it:
 
 - [[runtime-queue]]: the runtime (the serve, chats, agents, realms, the agent map, devices, the command line).
-- [[fork-hygiene-queue]]: the repository as a fork (upstream merges, CI, the tests and their checks, docs, this vault).
-- [[dead-code-burn-down-queue]]: symbols nothing calls, one row each.
+- [[fork-hygiene-queue]]: the repository as a fork (upstream merges, CI, the tests and their checks, docs, this vault), and
+  code nothing calls.
 - Eternia's half: `EterniaLauncher/Launcher_Brain/20 — Active Initiatives/mission-control-queue.md`, and for the tools that drive
   a QA copy `EterniaLauncher/Launcher_Brain/20 — Active Initiatives/qa-tooling-queue.md`. A finding that needs both sides is
   filed on the side that must move first and names the other.

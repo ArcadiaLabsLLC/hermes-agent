@@ -1,7 +1,7 @@
 """Which operator chat a console call addresses, and the checked read and write handles on it.
 
 Resolves an explicit console reference (install, agent, instance, session, workspace) without selecting, minting or
-rebinding (``exact_operator_target``), opens the addressed chat's session for reading (``operator_session_read``) or
+rebinding (``exact_operator_target``; ``validate_operator_conversation`` also reads that it can be read), opens the addressed chat's session for reading (``operator_session_read``) or
 its session db for an owner-checked write (``operator_session_writer``), and refuses with
 ``OperatorConversationRefused``. The console, history and agents read the same answer.
 """
@@ -22,7 +22,9 @@ from agent_runtime.vocabulary import (
 from agent_runtime.chats import chat_session_db
 from agent_runtime.chats import ChatNotFound, open_chat
 from agent_runtime.chats import ConversationOwnerError, request_client_scope, require_session_owner
-from agent_runtime.chat_history.messages import ChatSessionReadRefused, ExistingChatSession, existing_chat_session
+from agent_runtime.chat_history.messages import (
+    ChatSessionReadRefused, ExistingChatSession, existing_chat, existing_chat_session,
+)
 
 __layer__ = "lanes"
 
@@ -71,6 +73,15 @@ def exact_operator_target(params: dict[str, Any]):
     except ChatNotFound as exc:
         raise OperatorConversationRefused(exc.reason) from exc
     return instance
+
+
+def validate_operator_conversation(params: dict[str, Any]) -> dict:
+    """Control-path validation must not scan transcript or admission history."""
+    exact_operator_target(params)
+    history = existing_chat(params["session_id"], client_scope=params.get("client_scope"))
+    if not history.get("ok"):
+        raise OperatorConversationRefused(str(history.get("error_kind") or "history_unavailable"))
+    return history
 
 
 @contextmanager

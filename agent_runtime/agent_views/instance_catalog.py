@@ -44,7 +44,7 @@ def prepare_instance_catalog(seated: Callable[[str], frozenset[str] | None] = la
 
     *seated* answers an install's instances seated in a running room, or ``None`` when it cannot say;
     the RPC door passes the discussion run store's answer (a lane, above this store), and with *as_read* the roster
-    as the asking account reads it (``chat_views.as_read_by``)."""
+    as the asking account reads it (``rpc_methods.agent._as_read_by``)."""
     install_id = read_install_identity(roots.store_root()).install_id
     if not install_id:
         raise InstanceCatalogUnavailable("installation_unavailable")

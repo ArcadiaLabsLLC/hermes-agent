@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 3 / 230
 Extraction: done (`RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, chat-turn, install-roots, long-tool-calls, runtime-config, store, upstream-doors, vocabulary.
-- Waited on by: agent-requests, chat-history, chat-undo, chat-verbs, chat-views, discussions, messaging, rpc-methods, running-work, serve-process, turn-run, work, work-schedules.
+- Waited on by: agent-requests, chat-history, chat-undo, chat-verbs, discussions, messaging, rpc-methods, running-work, serve-process, turn-run, work, work-schedules.
 - Uses (links): chat-turn (6), vocabulary (6), long-tool-calls (5), store (5), install-roots (3), agents (1), runtime-config (1), upstream-doors (1).
-- Used by (links): agent-requests (28), work (14), messaging (7), running-work (5), serve-process (5), rpc-methods (4), chat-verbs (3), work-schedules (3), discussions (2), chat-history (1), chat-undo (1), chat-views (1), turn-run (1).
+- Used by (links): agent-requests (28), work (14), messaging (7), running-work (5), serve-process (5), rpc-methods (4), chat-verbs (3), work-schedules (3), chat-history (2), discussions (2), chat-undo (1), turn-run (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/turn_requests/__init__.py` |  |  | 72 | good | move whole | w1220j-hmcuts, two chat-turn engine circles cut: the CLI's binding table (verbs, turn resolvers) split out of mission_chat_door below the pipeline, the queued-send runner's wake split out of the runner below the send queue, and the chat verbs' method names with ChatTurnInvalid moved out of chat_turn below the first send's start and the operator execution; cancel_turn_dispatches moved into turn_stop | agent-requests, chat-history, chat-undo, chat-verbs, chat-views, discussions, messaging, plugin-doors, rpc-methods, running-work, serve-process, turn-run, work, work-schedules |  |
+| `agent_runtime/turn_requests/__init__.py` |  |  | 72 | good | move whole | w1220j-hmcuts, two chat-turn engine circles cut: the CLI's binding table (verbs, turn resolvers) split out of mission_chat_door below the pipeline, the queued-send runner's wake split out of the runner below the send queue, and the chat verbs' method names with ChatTurnInvalid moved out of chat_turn below the first send's start and the operator execution; cancel_turn_dispatches moved into turn_stop | agent-requests, chat-history, chat-undo, chat-verbs, discussions, messaging, plugin-doors, rpc-methods, running-work, serve-process, turn-run, work, work-schedules |  |
 | `agent_runtime/turn_requests/authority_client.py` | The fork's one client of upstream's session authority for a sender that is not a person (Work, schedules, Lens): submit, receipt, resolve an unknown turn; in-process or upstream's own client. |  | 353 | not sorted yet |  |  |  |  |
 | `agent_runtime/turn_requests/chat_busy.py` | Whether a chat may have a turn in it: what a change to the chat asks first. |  | 14 | not sorted yet |  |  |  |  |
 | `agent_runtime/turn_requests/chat_verb_names.py` | The chat-turn verbs' method names and the refusal a chat-turn request raises, spelled once. |  | 44 | good | move whole | w1220j-hmcuts, two chat-turn engine circles cut: the CLI's binding table (verbs, turn resolvers) split out of mission_chat_door below the pipeline, the queued-send runner's wake split out of the runner below the send queue, and the chat verbs' method names with ChatTurnInvalid moved out of chat_turn below the first send's start and the operator execution; cancel_turn_dispatches moved into turn_stop |  |  |
