@@ -5,8 +5,7 @@ A phone cannot start a process (iOS's ``subprocess`` raises ``OSError(ENOTSUP)``
 ``hermes_cli.config``, ``hermes_constants`` or ``agent.checkpoints.manager`` because the turn path
 imports them — and each carries one to ten functions that do. Rather than an upstream door per
 module, the phone entry rebinds exactly those named functions on their module to a stand-in
-(owner-delegated decision D1, 2026-09-30; plan: ``docs/downstream/phone-gate-to-zero-plan-2026-09-30.md``
-§2 M3, bucket D2 and lane s2-g1's carry-over). Upstream's bytes are untouched and nothing
+(owner-delegated decision D1, 2026-09-30). Upstream's bytes are untouched and nothing
 process-wide is patched — never ``subprocess.Popen`` itself.
 
 Each :class:`StandIn` row names a module and a function (``func`` or ``Class.method``) and says

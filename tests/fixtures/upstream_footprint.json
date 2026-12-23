@@ -179,14 +179,14 @@
       "grandfathered": true,
       "files": "173 -> 172: restore both native auth files; add one four-line native result seam.",
       "deleted_lines": "883 -> 883; heavy unchanged at 4.",
-      "reason": "Native classification stays authoritative. Removes the Harness error-capture wrapper and prose equality. The additive result field is a generic upstream candidate; no PR submitted. See docs/downstream/provider-closeout-2026-10-01.md."
+      "reason": "Native classification stays authoritative. Removes the Harness error-capture wrapper and prose equality. The additive result field is a generic upstream candidate; no PR submitted."
     },
     {
       "change": "Owner-approved provider-access cleanup: native readers use a neutral plugin contract; shared-sign-in policy stays in Eternia Harness.",
       "grandfathered": true,
       "files": "173 -> 173; no additional inherited file touched.",
       "deleted_lines": "881 -> 883; heavy unchanged at 4.",
-      "reason": "Two native OAuth fallback return sites must respect the explicitly selected credential authority. Red evidence: an empty owner otherwise borrowed another global account. Existing standalone fallback is preserved. Registry, credentials and model resolution are reused, not duplicated. See docs/downstream/provider-access-boundary-2026-10-01.md; generic extension seams are upstream candidates, not a submitted PR."
+      "reason": "Two native OAuth fallback return sites must respect the explicitly selected credential authority. Red evidence: an empty owner otherwise borrowed another global account. Existing standalone fallback is preserved. Registry, credentials and model resolution are reused, not duplicated. Generic extension seams are upstream candidates, not a submitted PR."
     },
     {
       "change": "lane s2-g5: agent/secret_sources/bitwarden.py's _derive_encrypted_cache_key imports cryptography ImportError-guarded (raises RuntimeError, which both callers' best-effort cache paths already absorb) \u2014 phone-gate plan 2026-09-30, lane G5, owner decision D3",
@@ -200,7 +200,7 @@
       "grandfathered": true,
       "files": "172 -> 172; all three native gateway files already carry fork seams.",
       "deleted_lines": "876 -> 879: agent factory wrapper (1) and compute response precondition (2); heavy stays 4.",
-      "reason": "Discovery must precede the agent tool snapshot. Native turns bind the existing request transport; isolated compute must transport and settle discovery before its full session is registered. Capability policy, registry and documents remain Launcher-owned. Ordinary gateway paths retain their existing factory. See docs/downstream/unified-document-native-tools-2026-09-30.md."
+      "reason": "Discovery must precede the agent tool snapshot. Native turns bind the existing request transport; isolated compute must transport and settle discovery before its full session is registered. Capability policy, registry and documents remain Launcher-owned. Ordinary gateway paths retain their existing factory."
     },
     {
       "change": "lane s2-g4: hermes_bootstrap's module-level relaunch moved into hermes_cli.venv_sync.relaunch_if_needed (imported guarded) and tui_gateway.methods_prompt's pdf.attach moved into the new fork-carried tui_gateway/methods_pdf.py (registered in tui_gateway/server.py behind a guarded import) \u2014 phone-gate plan 2026-09-30, lane G4, bucket D4 (M6 doors with fork carry)",
@@ -790,7 +790,7 @@
       "grandfathered": true,
       "files": "205 -> 206: tests/tui_gateway/test_serve_exit_flush.py",
       "deleted_lines": "1027 -> 1064; heavy 5 -> 5",
-      "reason": "Carry native 747f657234: bounded signal child, owned foreground PID receipt and cleanup on setup failure. Existing eight behavioral cases retained; production, shared fixtures and runners unchanged. Windows controls and native checks recorded in docs/downstream/shutdown-test-repair-2026-10-13.md. Retire on upstream adoption."
+      "reason": "Carry native 747f657234: bounded signal child, owned foreground PID receipt and cleanup on setup failure. Existing eight behavioral cases retained; production, shared fixtures and runners unchanged. Retire on upstream adoption."
     },
     {
       "change": "codex-transcript-repair (2026-10-14): typed input in the existing steer buffer",
@@ -924,7 +924,7 @@
         "deleted_lines": 1050,
         "heavy": 4
       },
-      "reason": "Exact-record predicates in native steer/interrupt require two helper signature replacements (new tools/delegate_tool_registry.py +6/-2). Existing-only HostSupervisor.control guards its existing start call (+4/-1); the compute receiver adds four lines. Reusing both native execution helpers and the existing sender avoids parallel authorities. Held hook candidates; per-seam proof and retirement conditions in docs/downstream/agent-console-subagents-controls-2026-10-15.md."
+      "reason": "Exact-record predicates in native steer/interrupt require two helper signature replacements (new tools/delegate_tool_registry.py +6/-2). Existing-only HostSupervisor.control guards its existing start call (+4/-1); the compute receiver adds four lines. Reusing both native execution helpers and the existing sender avoids parallel authorities. Held hook candidates."
     },
     {
       "change": "release merge v0.22.2 (lane rel-0222): upstream moved _managed_local_netloc out of agent/auxiliary_client.py into this new module",
