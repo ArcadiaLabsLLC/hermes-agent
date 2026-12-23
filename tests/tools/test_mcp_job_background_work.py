@@ -25,6 +25,7 @@ from tests.agent_runtime.long_tool_calls.test_mcp_job_wake import (  # `registry
     _finished,
     _notify,
     _rebuilding_envelope,
+    registry,
 )
 from agent_runtime.long_tool_calls import mcp_job_wake
 from unittest.mock import MagicMock
