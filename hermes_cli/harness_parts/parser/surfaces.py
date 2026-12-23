@@ -181,7 +181,7 @@ def add_office(subs) -> None:
     office_resolve.set_defaults(func=office_commands._cmd_office_resolve_conflict)
     office_archive_surface = office_subs.add_parser(
         "archive-surface",
-        help="Archive an ORPHANED office surface (a surface whose workspace no longer resolves); clears its orphaned_office parity warning",
+        help="Archive an ORPHANED office surface (a surface whose workspace no longer resolves)",
     )
     office_archive_surface.add_argument("--workspace", "--workspace-id", default=None)
     _add_stage42_global_args(
