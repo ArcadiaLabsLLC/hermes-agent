@@ -123,6 +123,7 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
     """Base names no model: its chats run the install's, except one a person picked a model for. An effort picked alone
     is kept, and leaves the chat following."""
     from agent_runtime.old_chats import adopt_chat, settled_effort
+    from agent_runtime.upstream_doors import session_next_run
     from gateway.owner_identity import host_owner_subject
     from hermes_cli.harness_parts.init_commands import init_harness_store
     from hermes_cli.profiles import get_profile_dir
@@ -161,6 +162,8 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
                       ("picked", place): older(db, first + 3, billed="picked", **pick),
                       ("effort", place): older(db, first + 6, billed="old-model", mission_control_chat_model_override={
                           "reasoning_effort": "high", "source": "operator"}),
+                      ("persistent", place): older(db, first + 7, billed="old-model", mission_control_chat_model_override={
+                          "reasoning_effort": "persistent", "source": "operator"}),
                       ("compressed", place): older(db, first + 4, billed="old-model")}
             db.sessions.end(chats["compressed", place], "compression")
             older(db, first + 5, root=chats["compressed", place], billed="old-model")
@@ -195,6 +198,20 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
                    {"old_engine_settled": True, "old_engine_effort": "loud"},
                    {"old_engine_settled": True, "old_engine_effort": "persistent"}):
         assert settled_effort(config) == {}
+
+    # "persistent" is one kind of model's alone: on test-model the chat took its agent's (above), on one that has it it stays.
+    with open_persistence(profile_scope(home=home)) as db:
+        kept = older(db, 8, billed="old-model", mission_control_chat_model_override={
+            "reasoning_effort": "persistent", "source": "operator"})
+    (home / "config.yaml").write_text("model:\n  provider: openai-codex\n  default: gpt-6.3-astra\n", encoding="utf-8")
+
+    async def opened():
+        rpc, _ = await authority.client()
+        await rpc("session.resume", session_id=kept)
+
+    authority.run(opened())
+    with open_persistence(profile_scope(home=home)) as db:
+        assert session_next_run(db, kept)[1:] == ("gpt-6.3-astra", "persistent")
 
 
 def test_a_finished_chat_the_old_engine_left_hidden_is_shown_once(tmp_path, monkeypatch):

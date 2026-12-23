@@ -49,6 +49,8 @@ _FINISHED_BUT_HIDDEN = """hidden=1 AND archived=0 AND json_valid(model_config)
 
 #: The effort a person picked for a chat that follows its agent's model, which upstream's opening drops.
 _EFFORT = "old_engine_effort"
+#: True when the agent runs the one kind of model that has the effort ``persistent``, asked as its chat is opened.
+_PERSISTENT_FITS = "old_engine_effort_fits"
 
 #: How long a second caller waits for the first one's move of the same chat, and how long for anything else that holds
 #: it: a turn runs for minutes, a check whether one does is over at once.
@@ -263,6 +265,8 @@ def _settle_before_opening(authority: Any, session: str) -> None:
             return
         session_id, ran_here = found
         _adopt(home, session_id, 0.0 if ran_here else None)
+        if not ran_here:
+            _note_whether_persistent_fits(home, session_id)
         if ran_here:
             follow_old_chat_parts(authority, session_id)
     except PersonaChatBusyError:
@@ -272,6 +276,29 @@ def _settle_before_opening(authority: Any, session: str) -> None:
         if ran_here and refused.reason == "chat_move_failed":
             return  # its own copy is whole; what the head holds beyond it waits for the next call
         raise AuthorityRefusal(refused.reason, field="old_chat", detail=refused.detail or str(refused.facts)) from refused
+
+
+def _note_whether_persistent_fits(home: Path, session_id: str) -> None:
+    """For :func:`settled_effort`: upstream refuses to open a chat that asks for ``persistent`` on a model without it, and
+    the agent's model may have changed since the chat was settled."""
+
+    from agent.reasoning_effort import route_supports_persistent_reasoning
+    from agent_runtime.runtime_config import configuration_at
+    from persistence_assembly import open_persistence, profile_scope
+
+    with open_persistence(profile_scope(home=home)) as store:
+        row = store.sessions.get(session_id)
+        config = (row.model_config if row is not None else None) or {}
+        if config.get(_EFFORT) != "persistent":
+            return
+        # The profile's own model, which is the one upstream checks: an agent that takes its install's has none there.
+        # With the install's read too, such a chat was refused as it was opened.
+        model = configuration_at(home).get("model")
+        model = model if isinstance(model, dict) else {"default": model}
+        fits = route_supports_persistent_reasoning(
+            model.get("provider"), model.get("default"), model.get("api_mode"), model.get("base_url"))
+        if config.get(_PERSISTENT_FITS) is not fits:
+            store.sessions.patch_model_config(session_id, {_PERSISTENT_FITS: fits})
 
 
 def _root_of(home: Path, session: str) -> tuple[str, bool] | None:
@@ -354,7 +381,7 @@ def _whose(db: Any, session_id: str) -> dict[str, str]:
 
 #: What the session owner writes about a chat's own runs and its settling.
 _OWNERS_FACTS = ("_context_route", "_usage_anchor", "gateway_runtime", "provider", "follow_profile_config",
-                 "reasoning_config", SETTLED_MARK, _EFFORT)
+                 "reasoning_config", SETTLED_MARK, _EFFORT, _PERSISTENT_FITS)
 
 
 def unsettled_config(config: Mapping[str, Any], picked: dict[str, Any] | None) -> dict[str, Any]:
@@ -369,11 +396,13 @@ def unsettled_config(config: Mapping[str, Any], picked: dict[str, Any] | None) -
 def settled_effort(model_config: Any) -> dict[str, str]:
     """``{"reasoning": effort}`` for upstream's create request of a chat settled here that follows its agent's model with
     an effort of its own; empty for every other chat, and for an effort that is no level. ``persistent`` is one model's
-    alone, and upstream opens no chat that asks for it on another: such a chat takes its agent's."""
+    alone, and upstream opens no chat that asks for it on another: there the chat takes its agent's
+    (:func:`_note_whether_persistent_fits`)."""
 
     kept = row_metadata({"model_config": model_config})
     effort = stored_reasoning_effort(kept.get(_EFFORT)) if kept.get(SETTLED_MARK) is True else None
-    return {"reasoning": effort} if effort and effort != "persistent" else {}
+    # MUTATION: drop the mark and a chat with "persistent" on another model no longer opens.
+    return {"reasoning": effort} if effort and (effort != "persistent" or kept.get(_PERSISTENT_FITS) is True) else {}
 
 
 def adopt_legacy_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any]:

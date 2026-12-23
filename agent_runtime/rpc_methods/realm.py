@@ -11,7 +11,7 @@ from agent_runtime.serve_methods import read_flag, read_strings, read_text
 
 from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext, defer_or_inline, defer_read, err, ok
 from agent_runtime.serve_methods import method
-from agent_runtime.rpc_methods.account_fence import changes
+from agent_runtime.rpc_methods.account_fence import changes, reads
 
 __layer__ = "lanes"
 
@@ -255,8 +255,13 @@ _CHANGE_THE_REALM = frozenset({
 })
 
 
+#: The ones that tell of the realm they name.
+_TELL_OF_THE_REALM = frozenset({"runtime.realm.sync.history", "runtime.realm.sync.status", "runtime.realm.agents.show"})
+
+
 def _register(name: str, body: Callable[[dict], dict]) -> None:
     @method(name, tier=TIER_CONSOLE)
+    @reads(*(("realm_id",) if name in _TELL_OF_THE_REALM else ()))
     @changes(*(("realm_id",) if name in _CHANGE_THE_REALM else ()), pulls=name == "runtime.realm.sync.pull")
     def _handler(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
         def _answer() -> dict:

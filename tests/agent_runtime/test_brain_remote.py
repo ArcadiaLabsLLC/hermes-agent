@@ -374,7 +374,7 @@ def test_capabilities_carry_each_bound_project_checkouts_offer(tmp_path, monkeyp
     monkeypatch.setattr(boards_store, "workspace_boards", lambda ws: found if ws == "ws_app" else [])
     monkeypatch.setattr(service, "workspace_ids", lambda: ["ws_app"])
     monkeypatch.setattr(service, "_brain_state", lambda ws, *, observe: {"state": "present"})
-    monkeypatch.setattr(service, "scopes", lambda install: [])
+    monkeypatch.setattr(service, "scopes", lambda install, reads=None: [])
     caps = service._work_capabilities("inst-1")
     assert caps["slot_brains"] == {"ws_app": {"app": {
         "state": "present", "reason": "remote_offered", "git_account": "octo", "repo_name": "my-app",

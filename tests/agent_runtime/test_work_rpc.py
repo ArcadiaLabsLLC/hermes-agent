@@ -16,7 +16,7 @@ def test_work_family_private_deferred_and_execution_guarded(monkeypatch):
     assert work.OPERATIONS == ("capabilities", "context", "list", "inspect", "start", "edit", "assign", "claim",
                                "release", "set_status", "move", "answer", "pull", "done", "close", "create_brain",
                                "lend_skills", "board_links", "link_board", "unlink_board", "copy_spec")
-    monkeypatch.setattr(work, "conversation_targets", lambda params, caller: execute("targets", params, caller))
+    monkeypatch.setattr(work, "conversation_targets", lambda params, caller, **_: execute("targets", params, caller))
     for operation in (*work.OPERATIONS, "targets"):
         name = "runtime.operator.conversation.targets" if operation == "targets" else "runtime.work." + operation
         request = {"jsonrpc": "2.0", "id": operation, "method": name, "params": {}}
