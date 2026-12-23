@@ -196,25 +196,30 @@ def _cmd_workspace_remove_agent(args) -> int:
 
 
 def _cmd_workspace_rename(args) -> int:
+    """``harness workspace rename <id> <name>`` (``runtime.workspace.rename``'s twin); a blank name is refused."""
+    from agent_runtime.workspace_admin import rename_workspace
+
     if getattr(args, "dry_run", False):
-        item = WorkspaceStore().get(args.workspace_id)
-    else:
-        item = WorkspaceStore().rename(args.workspace_id, args.name)
-    row = _workspace_row(item)
-    if getattr(args, "dry_run", False):
+        row = _workspace_row(WorkspaceStore().get(args.workspace_id))
         row["name"] = args.name
+    else:
+        # MUTATION: write through WorkspaceStore().rename and test_the_command_line_refuses_a_blank_name reddens.
+        row, _flags = rename_workspace(args.workspace_id, args.name)
     emit_envelope(object_envelope("workspace", row), args=args, default_output="json")
     return 0
 
 
 def _cmd_workspace_archive(args) -> int:
+    """``harness workspace archive <id>`` (``runtime.workspace.archive``'s twin)."""
+    from agent_runtime.workspace_admin import archive_workspace
+
     if not require_yes(args):
         return 8
     if getattr(args, "dry_run", False):
-        item = WorkspaceStore().get(args.workspace_id)
+        row = _workspace_row(WorkspaceStore().get(args.workspace_id), full=True)
     else:
-        item = WorkspaceStore().archive(args.workspace_id)
-    emit_envelope(object_envelope("workspace", _workspace_row(item, full=True)), args=args, default_output="json")
+        row, _flags = archive_workspace(args.workspace_id)
+    emit_envelope(object_envelope("workspace", row), args=args, default_output="json")
     return 0
 
 
