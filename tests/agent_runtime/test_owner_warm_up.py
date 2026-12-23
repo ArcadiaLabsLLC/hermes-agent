@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import asyncio
 import threading
-import types
 
 import pytest
 from gateway import run as gateway_run
 
-from agent_runtime.turn_run import warm_up_once_ready
-from agent_runtime.turn_run import authority_policy
+from agent_runtime.turn_run import authority_policy, be_ready_before_warm
 from agent_runtime.turn_run.owner_warm_up import wait_for_the_warm_up
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.session_owner import persona_turns  # noqa: F401  (fixture)
@@ -60,39 +58,28 @@ def test_a_first_message_sent_at_once_has_every_tool(slow_warm_up, persona_turns
 class _Startup:
     """What of upstream's start-up this wraps: a warm-up that ends when the test says so, or none."""
 
-    warms = True
-
-    def __init__(self, sessions_only):
-        self._sessions_only, self.warmed = sessions_only, 0
+    def __init__(self, sessions_only, warms=True):
+        self._sessions_only, self.warms, self.end = sessions_only, warms, asyncio.Event()
 
     def _start_startup_warmup(self):
-        self.warmed += 1
-        self.end = asyncio.Event()
         self._startup_warmup_task = asyncio.ensure_future(self.end.wait()) if self.warms else None
 
 
-def test_a_full_gateway_warms_up_before_it_is_ready():
-    """Only an owner of chats puts it off; there it begins once, at a turn that comes before ready too, and a Stop or a
-    person's own setting ends the wait."""
-    runtime = types.SimpleNamespace(publish_gateway_runtime_ready=lambda runner: None)
-    warm_up_once_ready(_Startup, runtime)
+def test_only_a_chat_owner_is_ready_before_it_is_warm():
+    """Upstream's start waits for the task it finds. An owner's turns wait instead, until its end or a Stop."""
+    be_ready_before_warm(_Startup)
 
     async def start():
-        full, owner, off = _Startup(False), _Startup(True), _Startup(True)
-        off.warms = False
+        full, owner, off = _Startup(False), _Startup(True), _Startup(True, warms=False)
         for runner in (full, owner, off):
             runner._start_startup_warmup()
-        assert (full.warmed, owner.warmed) == (1, 0)
-        wait_for_the_warm_up(full, lambda: False)  # upstream's own gate waited
-
-        await asyncio.to_thread(wait_for_the_warm_up, owner, lambda: owner.warmed)  # its turn was stopped
-        runtime.publish_gateway_runtime_ready(owner)
-        await asyncio.sleep(0)
-        assert owner.warmed == 1
+        assert full._startup_warmup_task is not None and owner._startup_warmup_task is None
+        for runner in (full, off):
+            wait_for_the_warm_up(runner, lambda: False)
+        await asyncio.to_thread(wait_for_the_warm_up, owner, lambda: True)  # its turn was stopped
         turn = asyncio.ensure_future(asyncio.to_thread(wait_for_the_warm_up, owner, lambda: False))
         assert not (await asyncio.wait({turn}, timeout=0.2))[0]
         owner.end.set()
         await asyncio.wait_for(turn, 5)
-        await asyncio.wait_for(asyncio.to_thread(wait_for_the_warm_up, off, lambda: False), 5)
 
     asyncio.run(start())
