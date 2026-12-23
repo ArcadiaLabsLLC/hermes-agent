@@ -189,7 +189,7 @@ class AuthorityClient:
     def running_turns(self, profile_home: Path, turn_ids: list[str]) -> dict[str, tuple[Any, frozenset[str]]]:
         """``{admission id: (what the turn is doing, the calls that can go to the background)}`` of the turns that run
         now. A list waits for it, so it gives up soon."""
-        from agent_runtime.chat_turn.engine.live_turns import live_turn_of
+        from agent_runtime.chat_turn import live_turn_of
 
         told = self._run(profile_home, lambda rpc: asyncio.wait_for(
             rpc(_RUNNING + "turns", turn_ids=turn_ids[:MAX_TURNS]), _LOOK_WITHIN_SECONDS))["turns"]

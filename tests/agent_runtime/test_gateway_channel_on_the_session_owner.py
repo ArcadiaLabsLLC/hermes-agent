@@ -31,15 +31,15 @@ ACCOUNT = "a" * 64
 @pytest.fixture
 def bots(persona_turns, monkeypatch):  # noqa: F811
     """Two gateways of the owner's, both bound to one agent, while access outside the launcher is on."""
-    from agent_runtime import chat_turn, rpc_methods  # noqa: F401 - registers the methods
+    from agent_runtime import rpc_methods, turn_requests  # noqa: F401 - registers the methods
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
     authority, model, persona = persona_turns
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     monkeypatch.setattr(gateway_channel, "external_access_on", lambda env=None: rig.access)
-    client = chat_turn.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
-    monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: client, raising=False)
+    client = turn_requests.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
+    monkeypatch.setattr(turn_requests, "AuthorityClient", lambda: client, raising=False)
     agent, root = mint_instance(persona).id, roots.store_root()
 
     def pair(name):

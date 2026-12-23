@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
-from agent_runtime.chat_turn import MAX_TURNS
+from agent_runtime.turn_requests.authority_client import MAX_TURNS
 from agent_runtime.chat_turn import interrupt_tool_call, live_turn_view, turn_of_chat
 
 __layer__ = "lanes"

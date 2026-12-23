@@ -1,6 +1,5 @@
-"""The sessions part of the chats feature: which session a chat is, its history, continuity and the conversations on the service.
+"""The sessions part of the chats feature: which session a chat is, its continuity and the conversations on the service.
 
-- ``persona_chat_history/``: the roster of a persona's chats, one chat's transcript, the trace tail.
 - ``persona_chat_continuity/``: native persona-chat continuity primitives.
 - ``conversations/``: independent native conversations on the authenticated Hermes service.
 Which store is the chat store:
@@ -34,11 +33,8 @@ One chat's session and settings:
 
 Opening, moving and listing chats:
 
-- ``chat_refusal_codes.py``: the wire code of a chat verb's refusal, by its reason.
 - ``chat_bind.py``: binds an instance to a durable chat (``bind_chat``), opens a titled operator chat, adds a placed
   instance with its chat and persists the chat root they bind.
-- ``staff.py``: staffs a workspace with N instances of an agent, reusing idle seated instances before placing new
-  ones.
 - ``chat_list_moves.py``: announces a listed chat's move (created, archived, renamed, deleted) once on the event
   log, from whichever process made it.
 - ``chat_activity.py``: tells in-process listeners when a chat's turn starts or ends or a question is asked or
@@ -61,11 +57,7 @@ Who may read a chat:
 - ``settled_input_text.py``: masks the secrets in a message the session owner keeps, once its turn is over.
 - ``owner_events.py``: tells the event log, from inside the session owner, when a chat's turn starts and ends and when
   its question or approval opens and settles.
-- ``agent_recall.py``: says which saved chats an agent's own tools may read in the turn it runs.
-- ``agent_chat_list.py``: lists an agent's chats for the agent tools and a paired install's roster.
 - ``chat_owners.py``: picks which of a set of chats an account may read, by each chat's recorded owner.
-- ``instance_history.py``: answers account-scoped pages of an instance's past conversations from native
-  history.
 
 Native persistence:
 

@@ -43,11 +43,11 @@ MODEL_SELECTION_RECEIPT = (
 )
 
 
-_CHAT_MODEL_OVERRIDE_CONFIG_KEY = "mission_control_chat_model_override"
+CHAT_MODEL_OVERRIDE_CONFIG_KEY = "mission_control_chat_model_override"
 
 
 def chat_model_fingerprint(session_id, config):
-    override = config.get(_CHAT_MODEL_OVERRIDE_CONFIG_KEY)
+    override = config.get(CHAT_MODEL_OVERRIDE_CONFIG_KEY)
     if not session_id or not isinstance(override, dict) or not override.get("model"):
         return None
     encoded = json.dumps(override, sort_keys=True, separators=(",", ":")).encode()
@@ -63,12 +63,12 @@ def effective_chat_config(session_id, config):
     identity = chat_model_fingerprint(session_id, config)
     instance = config.get("persona_instance_id")
     if identity and instance and PersonaInstanceStore.chat_model_reset(instance, *identity):
-        override = config[_CHAT_MODEL_OVERRIDE_CONFIG_KEY]
+        override = config[CHAT_MODEL_OVERRIDE_CONFIG_KEY]
         config = dict(config)
         if override.get("reasoning_effort"):
-            config[_CHAT_MODEL_OVERRIDE_CONFIG_KEY] = dict(override, provider=None, model=None)
+            config[CHAT_MODEL_OVERRIDE_CONFIG_KEY] = dict(override, provider=None, model=None)
         else:
-            config.pop(_CHAT_MODEL_OVERRIDE_CONFIG_KEY)
+            config.pop(CHAT_MODEL_OVERRIDE_CONFIG_KEY)
     return config
 
 
@@ -103,19 +103,19 @@ def persist_chat_model_override(
 def apply_chat_model_override(current: dict[str, object], override: dict[str, object] | None) -> dict[str, object]:
     if override is not None:
         if override.get("clear") is True:
-            current.pop(_CHAT_MODEL_OVERRIDE_CONFIG_KEY, None)
+            current.pop(CHAT_MODEL_OVERRIDE_CONFIG_KEY, None)
         else:
             if "reasoning_effort" not in override:
                 # A model-only write (a turn's own --provider/--model, a picker choice) keeps
                 # the chat's effort tier; only an explicit effort or a clear moves it.
                 kept = (chat_model_override_from_config(current) or {}).get("reasoning_effort")
                 override = {**override, "reasoning_effort": kept} if kept else override
-            current[_CHAT_MODEL_OVERRIDE_CONFIG_KEY] = override
+            current[CHAT_MODEL_OVERRIDE_CONFIG_KEY] = override
     return current
 
 
 def chat_model_override_from_config(model_config: dict[str, object]) -> dict[str, object] | None:
-    raw = model_config.get(_CHAT_MODEL_OVERRIDE_CONFIG_KEY)
+    raw = model_config.get(CHAT_MODEL_OVERRIDE_CONFIG_KEY)
     if not isinstance(raw, dict):
         return None
     provider = safe_chat_model_override_value(raw.get("provider"), field="provider")

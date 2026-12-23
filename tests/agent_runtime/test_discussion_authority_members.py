@@ -84,7 +84,7 @@ def mimi(monkeypatch):
 @pytest.fixture
 def table(mimi, persona_turns):  # noqa: F811
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.chats import bind_chat
     from agent_runtime.install_roots import ensure_install_identity, roots
     from hermes_constants import get_hermes_home

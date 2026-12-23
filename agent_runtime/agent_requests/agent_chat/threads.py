@@ -46,7 +46,7 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
 
     from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance, sender_scope_workspace_id
     from agent_runtime.vocabulary import canonical_persona_instance_id, safe_assignment_text
-    from agent_runtime.chats import saved_chat_rows
+    from agent_runtime.chat_history import saved_chat_rows
 
     # Optional filter → the canonical persona the caller means (accepts a handle).
     # A bare persona id lists ALL of that persona's instances; a personainst_*

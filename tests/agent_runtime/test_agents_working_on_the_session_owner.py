@@ -185,9 +185,9 @@ def test_an_owners_turn_is_told_under_its_running_rows_id(two_nekos, submission_
 
 def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, monkeypatch):
     """A question of before the switch waits for nobody."""
-    from agent_runtime.chat_turn import open_clarify_tickets
-    from agent_runtime.chat_turn.engine import authority_client
-    from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
+    from agent_runtime.turn_requests import open_clarify_tickets
+    from agent_runtime.turn_requests import authority_client
+    from agent_runtime.chat_history.live_chats import live_chats
     from tests.agent_runtime.chat_seed import ask
 
     authority, model, _store = two_nekos
@@ -226,7 +226,7 @@ def test_only_a_dead_owners_reply_ends(start_owner, persona_turns, monkeypatch):
     import signal
     import uuid
 
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.chats import add_chat_activity_listener
     from agent_runtime.serve.socket import owner_activity
     from agent_runtime.store import OwnerWork, owner_work
@@ -301,9 +301,9 @@ def test_an_unattended_question_waits_until_the_person_moves_on(persona_turns, m
     """A schedule's or Work's turn asks nobody live: its chat waits like one whose agent asks now, until somebody writes
     in it or the person writes in the agent's current chat."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chat_turn.engine import authority_client
+    from agent_runtime.turn_requests import authority_client
     from agent_runtime.turn_requests.run_record import run_record_path
-    from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
+    from agent_runtime.chat_history.live_chats import live_chats
     from tests.agent_runtime.test_authority_given import _chat, _seat
 
     authority, model, persona = persona_turns

@@ -3,8 +3,12 @@
 The door of the fork feature ``turn-requests``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its modules:
 
+- ``authority_client``: The fork's one client of upstream's session authority for a sender that is not a person
+  (Work, schedules, Lens): submit, receipt, resolve an unknown turn; in-process or upstream's own client.
 - ``chat_busy``: Whether a chat may have a turn in it: what a change to the chat asks first.
 - ``chat_verb_names``: The chat-turn verbs' method names and the refusal a chat-turn request raises, spelled once.
+- ``clarify_waiting``: Whether a chat's open question still waits for the operator (MC-A-QUESTION-THE-CHAT-MOVED-PAST-
+  STILL-WAITS-FOR-YOUR-ANSWER).
 - ``left_in_background``: What a chat said later about work a turn left in the background, for a sender that waits
   outside the chat.
 - ``owner_calls``: One tool call of a turn the session owner runs, asked by the serve: what it shows, its Stop and
@@ -54,6 +58,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "stop_run": "agent_runtime.turn_requests.run_record",
     "submit_lent_run": "agent_runtime.turn_requests.run_record",
     "take_spent": "agent_runtime.turn_requests.run_record",
+    "AuthorityClient": "agent_runtime.turn_requests.authority_client",
+    "open_clarify_tickets": "agent_runtime.turn_requests.clarify_waiting",
+    "submit_alone": "agent_runtime.turn_requests.authority_client",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

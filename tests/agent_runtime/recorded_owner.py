@@ -206,8 +206,8 @@ def _in(home, call):
 @pytest.fixture
 def recorded_owner(monkeypatch):
     """A :class:`RecordedOwner` that runs nothing yet, for the root this process has now."""
-    from agent_runtime import agent_requests, chat_turn
-    from agent_runtime.chat_turn.engine import authority_client
+    from agent_runtime import agent_requests, turn_requests
+    from agent_runtime.turn_requests import authority_client
     from agent_runtime.agent_requests import install_owner_route
     from gateway import control_socket
     from hermes_constants import get_default_hermes_root, get_hermes_home
@@ -219,7 +219,7 @@ def recorded_owner(monkeypatch):
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     monkeypatch.setattr(control_socket, "query_gateway_control_checked",
                         owner.control(control_socket.query_gateway_control_checked))
-    for door in (chat_turn, authority_client):
+    for door in (turn_requests, authority_client):
         monkeypatch.setattr(door, "AuthorityClient", lambda *_a: owner)
     install_owner_route(agent_requests)
     return owner

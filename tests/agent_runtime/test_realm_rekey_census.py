@@ -59,7 +59,7 @@ def _git(repo: Path, *args: str) -> str:
 @contextmanager
 def replying():
     """A chat's turn runs on the session owner meanwhile (``recorded_owner``)."""
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
 
     owner = AuthorityClient()
     with closing(chat_store()) as db:

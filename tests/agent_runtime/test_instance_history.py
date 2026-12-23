@@ -292,7 +292,7 @@ def test_a_search_finds_a_chat_on_a_page_never_loaded(placed_agent):
 def test_a_chat_that_moves_while_the_list_is_read_stays_on_it(placed_agent, monkeypatch):
     """The move takes every old chat to its agent's own store. A list read meanwhile, page by page, archived or by a
     word, shows each chat once: one whose page is still to come, one on the page being read, one already shown."""
-    from agent_runtime.chats.sessions import instance_history
+    from agent_runtime.chat_history import instance_history
     from hermes_cli.profiles import create_profile, get_profile_dir
     from lineage_adoption import adopt_session_lineage
     from persistence_assembly import open_persistence, profile_scope
@@ -331,7 +331,8 @@ def test_a_chat_that_moves_while_it_is_opened_is_found(placed_agent, monkeypatch
     account's agent may be bound to it. It is never the answer for a chat on its way, nor for a store that did not open."""
     from contextlib import contextmanager
 
-    from agent_runtime.chats import chat_agent, chat_owner_refusal, chat_session_db, chat_store_home
+    from agent_runtime.chats import chat_agent, chat_session_db, chat_store_home
+    from agent_runtime.chat_history import chat_owner_refusal
     from agent_runtime.chats.sessions.chat_record import ChatNotFound
     from hermes_cli.profiles import create_profile, get_profile_dir
     from lineage_adoption import adopt_session_lineage
@@ -374,14 +375,14 @@ def test_a_chat_that_moves_while_it_is_opened_is_found(placed_agent, monkeypatch
 
 def test_an_old_chat_that_runs_or_waits_is_on_the_first_page(placed_agent, monkeypatch):
     """After the page's own rows, with its cursor as it was, and only for the page and the account it is for."""
-    from agent_runtime.chats.sessions.persona_chat_history.summary import LiveChats
+    from agent_runtime.chat_history.live_chats import LiveChats
 
     runs, waits, last = (create(placed_agent, str(i)) for i in range(3))
     theirs = create(placed_agent, "theirs", OTHER)
     plain = read_history(limit=1)["result"]
     assert [row["session_id"] for row in plain["conversations"]] == [last]
     live = LiveChats(frozenset({runs, waits, theirs, last, "gone"}), {waits: "question"}, frozenset({runs, theirs}))
-    monkeypatch.setattr("agent_runtime.chats.sessions.instance_history.live_chats", lambda: live)
+    monkeypatch.setattr("agent_runtime.chat_history.instance_history.live_chats", lambda: live)
 
     page = read_history(limit=1)["result"]
     assert [row["session_id"] for row in page["conversations"]] == [last, waits, runs]

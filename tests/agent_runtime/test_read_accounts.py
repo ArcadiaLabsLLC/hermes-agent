@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from agent_runtime.chats.sessions.persona_chat_history.messages import ArtifactReader
+from agent_runtime.chat_history.messages import ArtifactReader
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_membership import realm_membership
 from agent_runtime.serve_methods import RpcContext, serve_rpc

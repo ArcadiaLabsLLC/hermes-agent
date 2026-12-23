@@ -279,7 +279,7 @@ def _store_the_phone_agent() -> str:
 
     AgentStore().save(AgentPersona("phone_agent", "Default", "profile", hermes_profile="default"))
     init_harness_store()  # as the phone's boot does
-    from agent_runtime.chats import reuse_or_place
+    from agent_runtime.chat_start import reuse_or_place
 
     placed, refused = reuse_or_place("phone_agent")
     assert placed, refused

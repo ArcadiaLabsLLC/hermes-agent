@@ -81,11 +81,12 @@ def _chat_admits(params: dict) -> Any:
 
     The account is the dispatcher's checked ``client_scope`` (a paired device is held to the one it
     paired with); the rule is the one every chat read takes
-    (``persona_chat_history.messages.chat_owner_refusal``): the account's own chats and untagged
+    (``chat_history.messages.chat_owner_refusal``): the account's own chats and untagged
     ones admit, another account's do not (row
     ``RT-PKG-A-CHATS-PICTURES-AND-FILES-BY-HANDLE-CHECK-WHICH-ACCOUNT-ASKS``)."""
 
-    from agent_runtime.chats import chat_owner_refusal, request_client_scope
+    from agent_runtime.chats import request_client_scope
+    from agent_runtime.chat_history import chat_owner_refusal
 
     asker = request_client_scope(params)
     return None if asker is None else lambda session_id: chat_owner_refusal(session_id, asker) is None

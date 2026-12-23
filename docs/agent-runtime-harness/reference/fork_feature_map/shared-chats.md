@@ -15,11 +15,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 22 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, app-functions, chat-media, chats, install-roots, observability, store, upstream-doors, vocabulary, work, workspaces.
+- Waits on: agents, app-functions, chat-history, chat-media, chats, install-roots, observability, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: harness-cli, realm-sync, rpc-methods, serve-process, workspace-admin.
-- Uses (links): workspaces (18), vocabulary (9), chats (7), work (7), chat-media (6), observability (5), store (5), upstream-doors (5), agents (3), app-functions (1), install-roots (1).
+- Uses (links): workspaces (18), vocabulary (9), work (7), chat-media (6), chats (5), observability (5), store (5), upstream-doors (5), agents (3), chat-history (2), app-functions (1), install-roots (1).
 - Used by (links): rpc-methods (3), serve-process (2), workspace-admin (2), harness-cli (1), realm-sync (1).
 
 ### Upward edges it owns

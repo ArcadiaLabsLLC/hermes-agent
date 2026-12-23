@@ -62,6 +62,7 @@ try:  # imported as ``scripts.god_file_probe`` (the gates)
     from scripts import god_file_feature_arms as _arms
     from scripts import god_file_scope as _scope
     from scripts import god_file_door_operations as _operations
+    from scripts import god_file_door_rows as _door_rows
     from scripts import god_file_layer_facts as _facts
     from scripts import god_file_update_door as _update_door
     from scripts import kept_facts as _kept
@@ -73,6 +74,7 @@ except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
     import god_file_feature_arms as _arms
     import god_file_scope as _scope
     import god_file_door_operations as _operations
+    import god_file_door_rows as _door_rows
     import god_file_layer_facts as _facts
     import god_file_update_door as _update_door
     import kept_facts as _kept
@@ -881,6 +883,15 @@ def door_operation_drift(root: Path = ROOT) -> Drift:
     return compare_sets("W0-G6 door operations", verified, set(_operations.OPERATIONS))
 
 
+def door_row_drift(root: Path = ROOT) -> Drift:
+    """A lazy door's row that names nothing: NEW every time, no fixture can hold one (``god_file_door_rows``)."""
+    doors = [path for path in fork_production_files(root) if "lazy_door(" in _source(root, path)]
+    kept = _kept.Kept(_kept.shared_folder(root), "door-rows", _door_rows.door_facts, (_door_rows.__file__,))
+    dead = _door_rows.dead_rows(root, doors, lambda path: kept(path, _source(root, path)))
+    kept.save()
+    return compare_sets("W0-G6 door rows", dead, set())
+
+
 def update_door_drift(root: Path = ROOT) -> Drift:
     """Judge the update door independently so --write-fixtures cannot absorb its dependencies."""
     tree = _tree(root, _update_door.DOOR) if (root / _update_door.DOOR).is_file() else None
@@ -901,6 +912,7 @@ def all_drift(root: Path = ROOT) -> list[Drift]:
     out.append(compare_name_groups("W0-G3 helper names", names, fixture_names))
     out.append(update_door_drift(root))
     out.append(door_operation_drift(root))
+    out.append(door_row_drift(root))
     layers = layer_census(root)
     fixture_layers = layer_fixture()
     for key in LAYER_ARMS:

@@ -47,11 +47,11 @@ class _Refused(Exception):
 
 class DeviceGate:
     def __init__(self, caller: Any, computer: Any = None, *, grant: Any = None) -> None:
-        """``computer`` calls the owner as this computer itself (``chat_turn.AuthorityClient``): the owner shows and
+        """``computer`` calls the owner as this computer itself (``turn_requests.AuthorityClient``): the owner shows and
         hands over a chat it has not opened yet to nobody else. ``grant``: a calling computer's proven one
         (``peer_calls.ComputerBinding``)."""
 
-        from agent_runtime.chat_turn import AuthorityClient
+        from agent_runtime.turn_requests import AuthorityClient
 
         self._caller, self._computer, self._grant = caller, computer or AuthorityClient(), grant
         self.scope = self._standing()

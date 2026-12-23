@@ -107,7 +107,7 @@ def test_approvals_off_runs_it(chat, judge, victim):  # noqa: F811
 @own_owner  # the room it takes over names profile neko
 def test_a_room_asks_the_person_though_a_client_that_may_answer_is_attached(room, judge, victim, monkeypatch):  # noqa: F811
     """The serve's own client holds ``session:approve`` on a real install. Killing mutation: the same seam."""
-    from agent_runtime.chat_turn.engine import authority_client
+    from agent_runtime.turn_requests import authority_client
 
     plain = authority_client._in_process
     monkeypatch.setattr(authority_client, "_in_process", lambda gateway, home, subject, *_a, **_k: plain(

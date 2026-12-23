@@ -11,8 +11,8 @@ from __future__ import annotations
 from contextlib import nullcontext
 from typing import Any
 
-from agent_runtime.chats.sessions.chat_record import ChatNotFound, open_chat
-from agent_runtime.chats.sessions.persona_chat_history.text import _curate_chat_message_text, safe_display_body_text
+from agent_runtime.chats import ChatNotFound, open_chat
+from agent_runtime.chat_history.text import _curate_chat_message_text, safe_display_body_text
 from agent_runtime.upstream_doors import transcript_rows
 from agent_runtime.vocabulary import iso_timestamp, safe_assignment_text
 from persistence.conversation.messages import TranscriptRead, TranscriptView
@@ -84,7 +84,7 @@ def stored_messages(db: Any, session_id: str) -> list[dict[str, Any]]:
     """The chat's stored rows across its compressed parts, archived ones included, each as its own chat shows it."""
 
     from agent_runtime.chat_media import shown_message
-    from agent_runtime.chats.sessions.chat_session_policy import is_canonical_session_persistence
+    from agent_runtime.chats import is_canonical_session_persistence
     from agent_runtime.upstream_doors import session_store
     from session_rules.turns import project_compaction_message_for_display
 
@@ -108,7 +108,7 @@ def _said(raw: dict[str, Any]) -> tuple[str, str]:
     """``(role, words)`` of one stored row; no words for one nobody wrote: a tool's, a hidden or an empty one."""
 
     from agent_runtime.chat_turn import printable_reply_text
-    from agent_runtime.chats.sessions.persona_chat_history.operator_envelopes import strip_operator_envelopes
+    from agent_runtime.chat_history.operator_envelopes import strip_operator_envelopes
     from agent_runtime.upstream_doors import RUNTIME_NOTE_ENVELOPE
 
     role, content, kind = raw.get("role"), raw.get("content"), raw.get("display_kind")

@@ -23,12 +23,12 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: app-functions, build-identity, install-roots, mcp, runtime-config, skills, tool-guards, upstream-doors, vocabulary.
-- Waited on by: agent-views, chat-settings, chat-undo, chat-verbs, chats, harness-cli, lens, plugin-doors, rpc-methods, serve-process, turn-context, turn-run.
+- Waited on by: agent-views, chat-history, chat-settings, chat-undo, chat-verbs, harness-cli, lens, plugin-doors, rpc-methods, serve-process, turn-context, turn-run.
 - Uses (links): vocabulary (49), mcp (26), install-roots (20), tool-guards (12), app-functions (8), runtime-config (8), agents (7), skills (5), upstream-doors (5), chat-turn (4), chats (2), build-identity (1).
-- Used by (links): agent-views (17), harness-cli (9), chat-settings (8), turn-run (8), lens (6), serve-process (5), chat-verbs (4), rpc-methods (4), turn-context (4), chat-undo (2), chats (2), plugin-doors (1).
+- Used by (links): agent-views (17), harness-cli (9), chat-settings (8), turn-run (8), lens (6), serve-process (5), chat-verbs (4), rpc-methods (4), turn-context (4), chat-history (2), chat-undo (2), plugin-doors (1).
 
 ### Upward edges it owns
 
@@ -40,7 +40,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_tools/__init__.py` |  | scope | 205 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agent-views, chat-settings, chat-undo, chat-verbs, chats, harness-cli, lens, plugin-doors, rpc-methods, serve-process, turn-context, turn-run, upstream | approval/ (2), tools/ (3), tui_gateway/ (2) |
+| `agent_runtime/chat_tools/__init__.py` |  | scope | 205 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agent-views, chat-history, chat-settings, chat-undo, chat-verbs, harness-cli, lens, plugin-doors, rpc-methods, serve-process, turn-context, turn-run, upstream | approval/ (2), tools/ (3), tui_gateway/ (2) |
 | `agent_runtime/chat_tools/approval_read_only_code.py` | inline ``python -c`` / ``powershell -Command`` code that only reads or waits. | permissions | 259 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/approval_surface_policy.py` | the task-scoped approval policy of an interactive surface (Mission Chat's root). | permissions | 103 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/bridge_rebinds.py` | the fork's rebinds of upstream's tool-search bridge functions. | scope | 164 | good | move whole | Rebuilt from tool_search_downstream.py (its BM25 copy already gone through _upstream_doors): one module per job, the never-defer set with its once-per-process warning store (UNMATCHED_WARNED, declared with its reset; its allowlist row gone), the turn's defer set, the tool_describe schema and describe index, and the bridge rebinds. |  |  |

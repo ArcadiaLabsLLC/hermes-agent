@@ -27,7 +27,7 @@ from agent_runtime.work.boards.work_store.grammar import RowRef
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 if TYPE_CHECKING:
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.turn_requests import LentRun
 
 __layer__ = "lanes"
@@ -102,7 +102,7 @@ class PersonaTurnExecutor:
         """The assignment's brief as one lent turn of its agent's home chat, under the row's own author; ``origin`` is
         added to the run's origin and ``workdir`` (a batch lane's worktree) is the turn's own working directory."""
 
-        from agent_runtime.chat_turn import AuthorityClient
+        from agent_runtime.turn_requests import AuthorityClient
 
         origin = {**dict(origin), "owner": None, "gateway": False, "kind": "work", "work": a.request_id,
                   "persona_instance_id": a.persona_instance_id,

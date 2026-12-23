@@ -6,22 +6,19 @@ import logging
 import math
 from typing import Any
 
-from agent_runtime.chats.sessions import chat_heads
+from agent_runtime.chats import chat_heads
 from agent_runtime.upstream_doors import session_chain_search_where, session_db_read_all
-from agent_runtime.chats.sessions.episode_marks import mark_lens_episodes
-from agent_runtime.chats.sessions.conversation_owner import (
-    ConversationOwnerError, request_client_scope, require_session_owner,
-)
+from agent_runtime.chats import mark_lens_episodes
+from agent_runtime.chats import ConversationOwnerError, request_client_scope, require_session_owner
 from agent_runtime.agents import verify_instance_install, InstanceSelectionError
-from agent_runtime.chats.sessions.instance_sessions import instance_session_clause
+from agent_runtime.chats import instance_session_clause
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import Refusal, chat_session_owner_instance_id
 from agent_runtime.agents import normalize_persona_or_template_id
-from agent_runtime.chats.sessions.chat_record import (
-    ChatNotFound, agent_chat_sql, chat_holder, open_chat, open_chat_stores)
-from agent_runtime.chats.sessions.persona_chat_history.chat_list import chat_list_row
-from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row, _model_config
-from agent_runtime.chats.sessions.persona_chat_history.summary import live_chats
+from agent_runtime.chats import ChatNotFound, agent_chat_sql, chat_holder, open_chat, open_chat_stores
+from agent_runtime.chat_history.chat_list import chat_list_row
+from agent_runtime.chat_history.history_rows import chat_history_row, _model_config
+from agent_runtime.chat_history.live_chats import live_chats
 from agent_runtime.agents import effective_workspace_id
 from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
 from agent_runtime.chat_tools import ChatToolPermissionStore, permission_options_for_subject

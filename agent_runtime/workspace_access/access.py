@@ -41,7 +41,7 @@ connection (this computer's own console or pipe; never a paired device, never a 
 account it names (``None`` for none), and ``own``, whether that account is proven to be the one this namespace
 belongs to (``devices.on_own_account``, never the call's say). The operator naming no account is :attr:`AccessReader.unbounded`: it
 reads and changes every workspace. Naming an account, it answers by that account, as any account does, and
-keeps one power of its own: it changes what no account owns (revision 24). ``chats.ArtifactReader`` is the
+keeps one power of its own: it changes what no account owns (revision 24). ``chat_history.ArtifactReader`` is the
 reader the serve builds (``rpc_methods/artifact_readers.py::artifact_reader``); this install's own code (the
 CLI) passes :data:`OPERATOR` from its own entry. A reader that is neither the operator nor scoped may read
 nothing.

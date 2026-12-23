@@ -54,7 +54,7 @@ Scope contract (V2 — chained relays enabled 2026-07-08):
 """
 
 from agent_runtime.agent_requests.agent_chat.detached import agent_chat_dispatches
-from agent_runtime.chats import recall_reader
+from agent_runtime.chat_history import recall_reader
 from agent_runtime.agent_requests.agent_chat.instances import (
     AGENT_ADD_INSTANCE_SCHEMA,
     agent_add_instance,

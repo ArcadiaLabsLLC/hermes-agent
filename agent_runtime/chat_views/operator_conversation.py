@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.chats import existing_chat
+from agent_runtime.chat_history import existing_chat
 from agent_runtime.chat_history import OperatorConversationRefused, exact_operator_target
 
 __layer__ = "lanes"

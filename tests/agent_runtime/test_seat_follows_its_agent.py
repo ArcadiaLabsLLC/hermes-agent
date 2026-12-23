@@ -19,7 +19,7 @@ import pytest
 
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import ensure_install_identity
-from agent_runtime.chats import list_instance_conversations
+from agent_runtime.chat_history import list_instance_conversations
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore

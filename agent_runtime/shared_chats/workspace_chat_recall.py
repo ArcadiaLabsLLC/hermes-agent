@@ -176,9 +176,9 @@ def close_stores(stores: list[SharedStore]) -> None:
 def _recall(search, *, asker: str | None, profile: Any, session_id: Any, limit: Any,
             shared_stores: list[SharedStore] | None) -> str:
     """The recall, over ``search(**overrides)`` — one upstream ``session_search`` call with these overrides.
-    The agent's own stores are read as the chat *asker* may (``chats.recall_reader``); a shared store is shared whole."""
+    The agent's own stores are read as the chat *asker* may (``chat_history.recall_reader``); a shared store is shared whole."""
 
-    from agent_runtime.chats import recall_reader, recall_scope
+    from agent_runtime.chat_history import recall_reader, recall_scope
     from tools.registry import tool_error
 
     # MUTATION: hand None on and test_an_agent_reads_its_accounts_chats_alone's searches answer the other account's.

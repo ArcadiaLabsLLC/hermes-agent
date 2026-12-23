@@ -118,6 +118,7 @@ order:
   - old-chats
   - agent-views
   - agent-edits
+  - chat-start
   - devices
   - device-media
   - console
@@ -618,7 +619,6 @@ features:
     # Files the design sends to another current feature; the map keeps them here until the landing
     # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
     #   agent_runtime/chats/sessions/persona_chat_continuity/lease.py -> chat-turn
-    #   agent_runtime/chats/sessions/persona_chat_history/vocabulary.py -> chat-turn
     parts:
       - id: chats.sessions
         name: The chat store
@@ -664,18 +664,6 @@ features:
           - agent_runtime/chats/sessions/persona_chat_durability.py
           - agent_runtime/chats/sessions/persona_chat_session.py
           - agent_runtime/chats/sessions/stored_chat_row.py
-      # Final feature chat-history (L2): home agent_runtime/chat_history/, door
-      # agent_runtime/chat_history/__init__.py with its door classes; slot: TARGET_MAP's slot, above
-      # workspace-checkpoints (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chats.chat-history
-        name: Reading a saved chat back
-        does: >-
-          Reads a saved chat back: its curated transcript, search, tool trace, who may address it.
-        paths:
-          - agent_runtime/chats/sessions/persona_chat_history/__init__.py
-          - agent_runtime/chats/sessions/persona_chat_history/messages.py
-          - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
-          - agent_runtime/chats/sessions/persona_chat_history/text.py
       # Final feature chat-mint (L2): home agent_runtime/chat_mint/, door agent_runtime/chat_mint/__init__.py with
       # its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
       - id: chats.chat-mint
@@ -692,30 +680,9 @@ features:
           Keeps a chat's standing goal going: sets it, judges each turn against it, continues until it is met.
         paths:
           - agent_runtime/chats/sessions/mission_goals.py
-      # Final feature chat-lists (L2): home agent_runtime/chat_lists/, door agent_runtime/chat_lists/__init__.py
-      # with its door classes; slot: chat-actions' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chats.chat-lists
-        name: Lists of an agent's chats
-        does: >-
-          Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
-        paths:
-          - agent_runtime/chats/sessions/instance_history.py
-          - agent_runtime/chats/sessions/persona_chat_history/chat_list.py
-          - agent_runtime/chats/sessions/persona_chat_history/history_rows.py
-          - agent_runtime/chats/sessions/persona_chat_history/summary.py
       # Final feature operator-turn (L2): home agent_runtime/operator_turn/, door
       # agent_runtime/operator_turn/__init__.py with its door classes; slot: below turn-engine (TARGET_MAP_REVIEW,
       # accepted). Its files have not moved yet.
-      # Final feature chat-start (L2): home agent_runtime/chat_start/, door agent_runtime/chat_start/__init__.py
-      # with its door classes; slot: chat-warmup and chat-open's slots, merged (TARGET_MAP_REVIEW, accepted). Its
-      # files have not moved yet.
-      - id: chats.chat-start
-        name: Starting a chat
-        does: >-
-          Starts a chat: opens it, warms its agent, sends its first message.
-        paths:
-          - agent_runtime/chats/sessions/chat_refusal_codes.py
-          - agent_runtime/chats/sessions/staff.py
   - id: chat-history
     name: Reading saved chats back
     does: >-
@@ -756,6 +723,19 @@ features:
     extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
     paths:
       - agent_runtime/chat_settings/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
+  - id: chat-start
+    name: Starting a chat
+    does: >-
+      Seats the instances of an agent a chat needs, idle ones first, and says why a chat verb was refused.
+    layer: L2
+    home: agent_runtime/chat_start/
+    door: agent_runtime/chat_start/__init__.py
+    truth: hermes
+    extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
+    paths:
+      - agent_runtime/chat_start/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: old-chats
@@ -832,14 +812,6 @@ features:
           Keeps a chat's standing goal going: sets it, judges each turn against it, continues until it is met.
         paths:
           - agent_runtime/chat_turn/engine/chat_goal.py
-      # Final feature chat-lists (L2): home agent_runtime/chat_lists/, door agent_runtime/chat_lists/__init__.py
-      # with its door classes; slot: chat-actions' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chat-turn.chat-lists
-        name: Lists of an agent's chats
-        does: >-
-          Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
-        paths:
-          - agent_runtime/chat_turn/engine/clarify_waiting.py
       # Final feature turn-engine (L2): home agent_runtime/turn_engine/, door agent_runtime/turn_engine/__init__.py
       # with its door classes; slot: above operator-turn (TARGET_MAP_REVIEW, accepted). Its files have not moved
       # yet.

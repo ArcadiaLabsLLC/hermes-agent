@@ -37,7 +37,7 @@ def _queues(scope, slot):
 
 
 def _directory(scope, client):
-    from agent_runtime.chats import list_instance_conversations
+    from agent_runtime.chat_history import list_instance_conversations
 
     cursor = None
     while True:

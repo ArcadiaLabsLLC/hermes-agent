@@ -17,7 +17,7 @@ fiction.** It runs as the same OS user as the agent it reviews. At the CLI
 doors the identity is the agent whose terminal runs the verb (its chat
 session's ``HERMES_SESSION_ID``), else ``--requested-by`` from the operator's
 own shell (``chat_coordinator._coordinator_actor_id``); the scope is read only
-from the store and the settings (``chats.sessions.staff.coordinator_scope``) —
+from the store and the settings (``chat_start.staff.coordinator_scope``) —
 the four argv flags that once widened it are gone (review w1118a.62 D1). But
 an agent with a raw shell can still strip its session id or write the store,
 and :data:`OPERATOR_ACTORS` short-circuits everything on a NAME. That is a

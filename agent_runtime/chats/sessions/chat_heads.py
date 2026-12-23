@@ -229,8 +229,7 @@ class RetiredHolders:
     tombstone decoded at most once, and every decoded row handed to whoever asks next.
 
     The one memo behind :func:`holder_read_heads` (which heads to open) and the readers' own
-    projection (``instance_history._project_instance_history``,
-    ``persona_chat_history.summary.HistorySummary._retired_holder``), so a page that opens a
+    projection (``chat_history.instance_history``), so a page that opens a
     retired holder's head and then flags its row reads that tombstone once
     (RT-FU-A-RETIRED-HOLDERS-CHAT-IN-ITS-OWN-PROFILE-STAYS-IN-THE-CHAT-LISTS). The live half of the
     retirement predicate is the caller's: it asks only for an id its live roster missed.

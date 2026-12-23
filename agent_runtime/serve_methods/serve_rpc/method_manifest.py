@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from agent_runtime.vocabulary import PERMISSION_MODES
 from agent_runtime.serve_methods.serve_rpc.protocol import RPC_CONTRACT_VERSION
 from agent_runtime.serve_methods.serve_rpc.registry import method_names, published_params
 
@@ -73,9 +74,9 @@ def manifest() -> dict[str, Any]:
     """
 
     from agent_runtime.agents import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS, EDIT_METHOD_PARAMS
-    from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS, files_capability
+    from agent_runtime.chats import files_capability
+    from agent_runtime.chat_history import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS
     from agent_runtime.chat_views import MISSION_PARAMS
-    from agent_runtime.vocabulary import PERMISSION_MODES
     from agent_runtime.chat_media import operator_text_admission
     from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
     from agent_runtime.realms import REALM_PARAMS

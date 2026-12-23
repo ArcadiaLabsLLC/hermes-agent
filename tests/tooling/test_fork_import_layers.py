@@ -51,6 +51,8 @@ Plan: ``docs/agent-runtime-harness/archive/god-file-program-2026-09-24.md`` rule
   ``RT-PKG-A-NEW-IMPORT-CYCLE-BETWEEN-A-FEATURES-OWN-MODULES-IS-CAUGHT``): every edge inside a strongly connected group
   of a package's modules is counted per ``package|module a|module b`` under ``inner_cycles``, exact and shrink-only.
 
+* Every row of a lazy door names something its module has (``scripts/god_file_door_rows.py``); no baseline.
+
 Baseline: ``tests/fixtures/import_layers_grandfathered.json``.
 """
 
@@ -94,6 +96,29 @@ def test_a_fixed_site_loses_its_row(census, key):
 def test_every_single_dependency_operation_uses_its_declared_target():
     drift = probe.door_operation_drift()
     assert not drift.red, drift.render()
+
+
+def test_every_name_a_lazy_door_serves_is_one_its_module_has():
+    drift = probe.door_row_drift()
+    assert not drift.new, "these door rows name nothing; point each at the module that has the name:\n" + drift.render()
+
+
+def test_the_door_row_arm_flags_a_moved_name_and_not_a_submodule_an_alias_or_a_computed_name(tmp_path):
+    """Killing mutation: skip the lookup in ``dead_rows`` and the two dead rows below pass."""
+    from scripts import god_file_door_rows as door_rows
+
+    (tmp_path / "rt" / "a").mkdir(parents=True)
+    (tmp_path / "rt" / "b.py").write_text(
+        "try:\n    from x import borrowed\nexcept ImportError:\n    borrowed = None\nLEFT, RIGHT = 1, 2\n"
+        "def __getattr__(name):\n    if name == 'late': return 1\n    raise AttributeError(name)\n", encoding="utf-8")
+    (tmp_path / "rt" / "a" / "inner.py").write_text("def work(): ...\n", encoding="utf-8")
+    (tmp_path / "rt" / "a" / "__init__.py").write_text(
+        "_ROWS = {'inner': 'rt.a.inner', 'work': 'rt.a.inner', 'run': 'rt.a.inner:work', 'borrowed': 'rt.b',\n"
+        "         'RIGHT': 'rt.b', 'late': 'rt.b', 'moved': 'rt.b', 'gone': 'rt.deleted'}\n"
+        "__getattr__ = lazy_door(__name__, _ROWS)\n", encoding="utf-8")
+    dead = door_rows.dead_rows(
+        tmp_path, ["rt/a/__init__.py"], lambda path: door_rows.door_facts(path, (tmp_path / path).read_text(encoding="utf-8")))
+    assert dead == {"rt/a/__init__.py|moved|rt.b", "rt/a/__init__.py|gone|rt.deleted"}
 
 
 def test_private_reaches_cannot_be_grandfathered_outside_the_door(census):

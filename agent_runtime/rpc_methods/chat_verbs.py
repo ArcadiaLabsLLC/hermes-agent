@@ -2,7 +2,7 @@
 
 **Refusals.** The row's ``error`` is the message; ``data.reason`` is its ``error_kind`` (else its ``reason``,
 else its ``status``, else ``<verb>_refused``); every other key on the row rides ``data`` unchanged. The code is
-``chats.chat_refusal_code(reason)``.
+``chat_start.chat_refusal_code(reason)``.
 
 **Tiers.** Both are ``console``: one writes, the other hands back commands and paths.
 """
@@ -31,7 +31,7 @@ def row_reply(rid: Any, row: dict, verb: str) -> dict:
     reason = str(row.get("error_kind") or row.get("reason") or row.get("status") or f"{verb}_refused")
     data = {key: value for key, value in row.items() if key not in {"ok", "error"}}
     data["reason"] = reason
-    from agent_runtime.chats import chat_refusal_code
+    from agent_runtime.chat_start import chat_refusal_code
 
     return err(rid, chat_refusal_code(reason), str(row.get("error") or reason), data)
 

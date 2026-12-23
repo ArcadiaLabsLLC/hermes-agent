@@ -11,7 +11,7 @@ import types
 
 import pytest
 
-from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.turn_requests import AuthorityClient
 from agent_runtime.vocabulary import extract_runtime_context_envelope
 from gateway.owner_identity import host_owner_subject
 from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
@@ -329,7 +329,7 @@ def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     authority, model, persona = persona_turns
     client, agent = AuthorityClient(authority.held["runner"], authority.loop), mint_instance(persona).id
-    monkeypatch.setattr("agent_runtime.chat_turn.AuthorityClient", lambda: client)
+    monkeypatch.setattr("agent_runtime.turn_requests.AuthorityClient", lambda: client)
     turns, at, ref = PersonaTurnExecutor(), datetime(2026, 10, 18, 12, tzinfo=UTC), RowRef("repo", "q.md", "RT-1")
 
     def until(done):

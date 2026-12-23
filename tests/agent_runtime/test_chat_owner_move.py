@@ -185,7 +185,7 @@ def test_a_device_moves_its_own_chat_alone(persona_turns, seat, monkeypatch):  #
 
 @pytest.mark.timeout(150)  # a real gateway start in a process of its own, and three turns
 def test_a_running_reply_keeps_its_chat_and_its_copy(start_owner, persona_turns, seat, monkeypatch):  # noqa: F811
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
     from gateway.owner_identity import host_owner_subject
     from hermes_cli.gateway_client import GatewayRPCError, connect_gateway
     from hermes_constants import set_hermes_home_override

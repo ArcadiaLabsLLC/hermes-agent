@@ -17,15 +17,15 @@ from agent_runtime.vocabulary import iso_timestamp
 from agent_runtime.agents import persona_instance_display_name
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.vocabulary import positive_int
-from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
-from agent_runtime.chats.sessions.persona_chat_history.thread_reader import chat_lines
-from agent_runtime.chats.sessions.persona_chat_history.text import INTERNAL_SCAFFOLDING_MARKERS, _safe_display_text
-from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
+from agent_runtime.chats import recorded_client_scope
+from agent_runtime.chat_history.thread_reader import chat_lines
+from agent_runtime.chat_history.text import INTERNAL_SCAFFOLDING_MARKERS, _safe_display_text
+from agent_runtime.chats import CHAT_MODEL_OVERRIDE_CONFIG_KEY
+from agent_runtime.chat_history.read_words import (
     CHAT_READ_FAILED,
     CHAT_READ_UNAVAILABLE,
     CHAT_REDACTION_UNKNOWN,
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
-    _CHAT_MODEL_OVERRIDE_CONFIG_KEY,
     canonical_chat_persona_id,
 )
 
@@ -75,7 +75,7 @@ def chat_history_row(
     except Exception:
         pass
     try:
-        from agent_runtime.chats.sessions.persona_chat_continuity import native_lineage_summary
+        from agent_runtime.chats import native_lineage_summary
 
         lineage = native_lineage_summary(session_db, session_id)
     except Exception:
@@ -251,7 +251,7 @@ def chat_lineage_aggregate(
 
 
 def _history_model_fields(raw, session_id):
-    from agent_runtime.chats.sessions.persona_chat_session import effective_chat_config
+    from agent_runtime.chats import effective_chat_config
 
     config = _model_config(raw.get("model_config"))
     effective = effective_chat_config(session_id, config)
@@ -289,7 +289,7 @@ def _cache_policy_fields(raw: dict[str, Any], model_fields=None) -> dict[str, An
 
 def _chat_model_fields(raw: dict[str, Any]) -> dict[str, Any]:
     model_config = _model_config(raw.get("model_config"))
-    override = model_config.get(_CHAT_MODEL_OVERRIDE_CONFIG_KEY)
+    override = model_config.get(CHAT_MODEL_OVERRIDE_CONFIG_KEY)
     if not isinstance(override, dict):
         override = {}
     provider = safe_assignment_text(override.get("provider"), limit=220) or None

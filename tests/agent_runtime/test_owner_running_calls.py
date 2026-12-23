@@ -30,13 +30,13 @@ class _Desk:
     """The verbs, as this computer's console or as a paired device of an account; and turns to press Stop on."""
 
     def __init__(self, authority, model, chat, monkeypatch):
-        from agent_runtime import chat_turn
+        from agent_runtime import turn_requests
         from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_CONSOLE, RpcCaller
         from tests.agent_runtime.test_device_chat_link import _pair
 
         self.authority, self.model, self.chat = authority, model, chat
-        client = chat_turn.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
-        monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: client, raising=False)
+        client = turn_requests.AuthorityClient(authority.held["runner"], authority.loop)  # no socket to dial here
+        monkeypatch.setattr(turn_requests, "AuthorityClient", lambda: client, raising=False)
         self.mine, self.other = (
             RpcCaller(kind=CALLER_DEVICE, device_id=_pair(scope).device_id, device_tier=TIER_CONSOLE,
                       device_kind=DEVICE_KIND_DEVICE, transport="gateway") for scope in (MINE, OTHER))

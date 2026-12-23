@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 
 
 def owner_client() -> Any:
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
 
     return AuthorityClient()
 

@@ -81,7 +81,7 @@ def _permission_subject(subject):
 
 def _permission(params, preview):
     from agent_runtime import chat_tools
-    from agent_runtime.chats import chat_owner_refusal
+    from agent_runtime.chat_history import chat_owner_refusal
 
     for key in ("persona_id", "session_id"):
         _console_text(params, key, required=True)

@@ -22,7 +22,8 @@ def notified(persona_turns, monkeypatch):  # noqa: F811
     """An agent whose tool server is down, and a turn that raises the time and the token notice beside that one."""
     from agent_runtime.agents import AgentStore
     from agent_runtime.turn_run import authority_policy
-    from agent_runtime.chats import RUNTIME_NOTICE_TOKEN_BUDGET, RUNTIME_NOTICE_WALL_CHECKPOINT, steer_runtime_notice
+    from agent_runtime.chat_turn import (
+        RUNTIME_NOTICE_TOKEN_BUDGET, RUNTIME_NOTICE_WALL_CHECKPOINT, steer_runtime_notice)
 
     authority, model, _persona = persona_turns
     AgentStore().save(replace(AgentStore().get("neko"), required_mcp_servers=["brokensrv"]))

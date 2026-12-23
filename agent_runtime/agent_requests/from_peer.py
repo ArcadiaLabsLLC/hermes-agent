@@ -158,7 +158,7 @@ def _run_peer_turn(send: PeerChatSend, submission_id: str, chat: str | None, sto
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
 
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.turn_requests import submit_lent_run
     from agent_runtime.agent_requests.chat_turn_target import run_turn_target
     from agent_runtime.agent_requests.agent_chat.threads import resolve_chat_lane_target
@@ -206,7 +206,7 @@ def _wake(held: tuple[Path, Any]) -> None:
 
     from hermes_cli.gateway_client import GatewayClientError
 
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
 
     home, row = held
     if _due_now("wake", row.request_id, _WAKE_S):
@@ -252,7 +252,7 @@ def stop_peer_request(peer: str, turn_request_id: str) -> dict[str, Any]:
     """Stop the turn install ``peer`` asked for; what it wrote so far is kept. ``not_running`` for an id that install
     never sent, whoever else did."""
 
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
 
     submission_id = _submission(peer, turn_request_id)
     with _LOCK:

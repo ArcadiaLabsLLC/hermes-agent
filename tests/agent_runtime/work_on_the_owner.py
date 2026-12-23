@@ -21,7 +21,7 @@ class _Board:
 
     def __init__(self, home, work, number):  # noqa: F811
         from agent_runtime.agents import PersonaInstanceStore
-        from agent_runtime.chat_turn import AuthorityClient
+        from agent_runtime.turn_requests import AuthorityClient
         from agent_runtime.chats import bind_chat
         from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_CONSOLE, RpcCaller
         from agent_runtime.work import PersonaTurnExecutor
@@ -96,7 +96,7 @@ def _notes():
 
 def _lose(monkeypatch, error, *, arrives):
     """The owner's answer to the next submits is lost: ``arrives`` says whether it had the message."""
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
 
     submit = AuthorityClient.submit
 

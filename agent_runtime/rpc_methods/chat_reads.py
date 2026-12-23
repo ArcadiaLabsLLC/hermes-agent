@@ -35,7 +35,7 @@ def _runtime_persona_chat_get(rid: Any, params: dict, context: RpcContext | None
         return bad_param(rid, "client_scope")
 
     def read() -> dict:
-        from agent_runtime.chats import read_persona_chat
+        from agent_runtime.chat_history import read_persona_chat
 
         chat = read_persona_chat(session_id, client_scope=asker)
         if chat is None:

@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 import pytest
 
 from agent_runtime.chat_tools.bundled_toolsets import write_approval
-from agent_runtime.chat_turn import AuthorityClient
+from agent_runtime.turn_requests import AuthorityClient
 from agent_runtime.turn_requests import submit_lent_run
 from agent_runtime.discussions import console_actor_id
 from agent_runtime.vocabulary import RpcCaller
@@ -99,13 +99,13 @@ def _says(model, setting):
 def test_a_schedules_prompt_is_refused_by_cron_mode_and_runs_when_a_person_set_it_to_approve(
         owner, bundled, judge, victim, monkeypatch):
     """The real scheduler's fire. Killing mutation: drop the seam in ``_is_cron_approval_context``."""
-    from agent_runtime import chat_turn
+    from agent_runtime import turn_requests
     from agent_runtime.work import PersonaPrompt, Trigger
     from agent_runtime.work_schedules import ServeTickScheduler
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
     authority, model = owner
-    monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: authority.sender)
+    monkeypatch.setattr(turn_requests, "AuthorityClient", lambda: authority.sender)
     scheduler = ServeTickScheduler(machine=lambda: "here")
     agent = mint_instance(authority.persona).id
 
@@ -179,9 +179,9 @@ def _placed(name):
 
 
 def _requests_go_through(authority, monkeypatch):
-    from agent_runtime import agent_requests, chat_turn
+    from agent_runtime import agent_requests, turn_requests
 
-    monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: authority.sender)
+    monkeypatch.setattr(turn_requests, "AuthorityClient", lambda: authority.sender)
     agent_requests.install_owner_route(agent_requests)
 
 

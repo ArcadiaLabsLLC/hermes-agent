@@ -2,7 +2,7 @@
 from tests.serve_authority import minted
 import pytest
 
-from agent_runtime import chat_views, chats
+from agent_runtime import chat_history, chat_views
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.work import Reason, WorkRefused, conversation_targets
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
@@ -25,7 +25,7 @@ def test_target_binds_source_account_queue_and_instance(work, monkeypatch):
                  dict(chat(alice, "private"), openable=False)]
     seen = []
     monkeypatch.setattr(chat_views, "validate_operator_conversation", lambda ref: seen.append(ref))
-    monkeypatch.setattr(chats, "list_instance_conversations", lambda params: {"conversations": directory,
+    monkeypatch.setattr(chat_history, "list_instance_conversations", lambda params: {"conversations": directory,
                                                                            "next_cursor": None})
     def page(**params):
         return conversation_targets({**work.scope, "conversation": source, "limit": 1, **params}, minted("runtime.operator.conversation.targets", caller=STDIO_OWNER))

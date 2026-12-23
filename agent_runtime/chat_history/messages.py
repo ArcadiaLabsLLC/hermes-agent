@@ -7,13 +7,12 @@ from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from typing import Any
 
-from agent_runtime.chats.sessions.chat_record import ChatNotFound, chat_in, open_chat
-from agent_runtime.chats.sessions.episode_marks import owner_row
+from agent_runtime.chats import ChatNotFound, chat_in, open_chat
+from agent_runtime.chats import owner_row
 from agent_runtime.workspace_access import AccessReader
-from agent_runtime.chats.sessions.conversation_owner import (
-    ConversationOwnerError, recorded_client_scope, require_episode_owner, require_session_owner,
-)
-from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
+from agent_runtime.chats import (
+    ConversationOwnerError, recorded_client_scope, require_episode_owner, require_session_owner)
+from agent_runtime.chat_history.read_words import (
     ChatReadStatus,
 )
 

@@ -22,7 +22,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.chat_history.harness_query import core
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, placed_instance_for
-from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row
+from agent_runtime.chat_history.history_rows import chat_history_row
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
 

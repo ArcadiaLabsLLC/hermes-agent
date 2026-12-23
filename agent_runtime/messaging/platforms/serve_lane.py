@@ -265,7 +265,7 @@ class MessagingLane:
                 running.bridge.approvals.refresh()
 
     def _start(self, platform: Platform, token: str, fingerprint: bytes) -> None:
-        from agent_runtime.chat_turn import AuthorityClient
+        from agent_runtime.turn_requests import AuthorityClient
         from agent_runtime.messaging.platforms.approvals import ApprovalCards
         from agent_runtime.messaging.platforms.bridge import MessagingBridge
         from agent_runtime.messaging.platforms.owner_turns import OwnerTurns

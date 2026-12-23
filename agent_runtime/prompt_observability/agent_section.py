@@ -98,7 +98,8 @@ def prompt_observability_for_instance(instance_id: str, *, reader, session_id: s
     # reddens (an unknown id answers ``found: true`` with an empty section).
     if not any(str(getattr(instance, "id", "") or "") == token for instance in roster):
         return None
-    from agent_runtime.chats import ChatNotFound, chat_agent, newest_chat
+    from agent_runtime.chats import ChatNotFound, chat_agent
+    from agent_runtime.chat_history import newest_chat
 
     try:
         chat = session_id or newest_chat(reader, token)
@@ -117,7 +118,7 @@ def prompt_observability_for_instance(instance_id: str, *, reader, session_id: s
 def own_chats_skills_catalog(content_hash: str, *, reader, readable) -> list[dict[str, Any]] | None:
     """The skill list of that hash, when an agent *reader* has a chat of its own with shows it now; ``readable``
     says which agents it may read. A digest alone opens no private catalog."""
-    from agent_runtime.chats import chats_with
+    from agent_runtime.chat_history import chats_with
 
     roster = _offered_roster()
     own = chats_with(reader)

@@ -111,7 +111,7 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.office.get": (_W, "fenced: the workspace's office"),
     "runtime.office.subscribe": (_W, "fenced: the workspace's office, at subscribe"),
     "runtime.office.unsubscribe": (_I, "drops this connection's own watch; answers no fact"),
-    "runtime.persona.chat.get": (_C, "chats.read_persona_chat(client_scope): the chat's owner rule"),
+    "runtime.persona.chat.get": (_C, "chat_history.read_persona_chat(client_scope): the chat's owner rule"),
     "runtime.persona.get": (_W, "the install's template; its placements fenced to the readable workspaces"),
     "runtime.persona.instance.detail": (_W, "fenced: the agent's workspace (a persona id answers its template)"),
     "runtime.persona.instance.list": (_W, "fenced: the workspace or realm asked, or the readable workspaces' newest"),

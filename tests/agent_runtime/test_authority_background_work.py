@@ -152,7 +152,7 @@ def test_work_lost_with_its_process_tells_its_chat_when_the_gateway_takes_over(p
 
 @pytest.mark.timeout(180)  # a real gateway start and four turns
 def test_a_result_beside_the_persons_message_is_not_shown_as_their_words(persona_turns):  # noqa: F811
-    from agent_runtime.chats.sessions.persona_chat_history.thread_reader import stored_messages
+    from agent_runtime.chat_history.thread_reader import stored_messages
     from agent_runtime.serve_process.gateway_view import device_result
     from agent_runtime.shared_chats.workspace_chat_export import pending_lines
     from persistence_assembly import open_persistence_reader

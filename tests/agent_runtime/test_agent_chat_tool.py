@@ -277,7 +277,7 @@ def test_open_propagates_an_unreadable_transcript_instead_of_count_zero(
     placed = mint_placed_instance("qa", placement="agent_1")  # the bare open routes to the one in reach
     _seed_persona_chat("qa", [("hi", "ack")], persona_instance_id=placed.id)
     monkeypatch.setattr(
-        "agent_runtime.chats.sessions.persona_chat_history.thread_reader.read_thread",
+        "agent_runtime.chat_history.thread_reader.read_thread",
         lambda *_args, **_kwargs: {
             "ok": False,
             "error_kind": "session_db_read_failed",

@@ -35,7 +35,7 @@ def _start_lens_workers(stop: threading.Event) -> None:
         start_lens_poller(stop_event=stop, push_bound_since=listener_bound_since)
 
     def _forge() -> None:
-        from agent_runtime.chat_turn import AuthorityClient
+        from agent_runtime.turn_requests import AuthorityClient
         from agent_runtime.lens import start_lens_forge
         from agent_runtime.serve_process.lens_session_turn import session_episode_forge
 

@@ -38,7 +38,7 @@ def _digest(*parts):
 
 
 def _waiting(sessions, owner_chats):
-    from agent_runtime.chat_turn import open_clarify_tickets
+    from agent_runtime.turn_requests import open_clarify_tickets
     from agent_runtime.chat_settings import pending_session_approvals
 
     try:

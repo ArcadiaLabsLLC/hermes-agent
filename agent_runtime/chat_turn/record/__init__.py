@@ -3,6 +3,8 @@
 - ``turn_token_budget``: A token and provider-call ceiling for ONE turn, checked between provider calls.
 - ``plan_fields``: The tool element's bounded scalars: the todo checklist, the plan count, the exit code and the
   file labels.
+- ``runtime_notices``: The notices the harness steers into a running turn: their kind, their codes, and the one way one
+  is sent and kept.
 - ``summary_call_usage``: The iteration-summary call's usage, read at the HTTP client the fork already hooks.
 - ``tool_turn_history``: The last few tool turns' model input per persona chat, kept on disk so a later turn can read them back.
 - ``turn_outcome``: What one persona turn left behind: tests run, commits made, files written.

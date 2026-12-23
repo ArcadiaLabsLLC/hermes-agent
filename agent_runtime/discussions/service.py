@@ -42,7 +42,7 @@ class DiscussionService:
     def __init__(self, context: NativeContext, *, active_poll_interval: float = 0.5,
                  lease_ttl: float = 30.0, feed: WorkspaceSubscriptions | None = None,
                  authority: Any) -> None:
-        """``authority`` (a ``chat_turn.AuthorityClient``) runs the members' turns on the session authority.
+        """``authority`` (a ``turn_requests.AuthorityClient``) runs the members' turns on the session authority.
         ``lease_ttl`` is the room driver lease's lifetime: a successor serve adopts a room
         whose previous owner left a task running only once that lease expires, so this
         bounds restart recovery (tests shorten it rather than wait the production 30 s).
@@ -411,6 +411,6 @@ def bind(root: Path, home: Path, install_id: str, *, feed: WorkspaceSubscription
     (an app process holds one serve and no socket lane). The serve holds it (``discussion_owner``), hands it to the
     ``runtime.discussion.*`` methods as ``RpcContext.discussions`` and closes it at shutdown; no process global keeps
     it. ``feed`` is the serve's change subscriptions."""
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
 
     return DiscussionService(NativeContext(root, home, install_id), feed=feed, authority=AuthorityClient())

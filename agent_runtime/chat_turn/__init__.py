@@ -20,9 +20,7 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "AuthorityClient": "agent_runtime.chat_turn.engine.authority_client",
     "FILE_TOOL_OPS": "agent_runtime.chat_turn.record.turn_outcome",
-    "submit_alone": "agent_runtime.chat_turn.engine.authority_client",
     "arm_summary_usage": "agent_runtime.chat_turn.record.summary_call_usage",
     "chat_folder": "agent_runtime.chat_turn.locations",
     "CHAT_FOLDERS_DIRNAME": "agent_runtime.chat_turn.locations",
@@ -44,7 +42,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "checkpoint_reserve_seconds": "agent_runtime.chat_turn.engine.turn_budget",
     "CHECKPOINT_TRIGGER_TIMER": "agent_runtime.chat_turn.engine.turn_budget",
     "CHECKPOINT_TRIGGER_TOOL_GATE": "agent_runtime.chat_turn.engine.turn_budget",
-    "open_clarify_tickets": "agent_runtime.chat_turn.engine.clarify_waiting",
     "classify_command": "agent_runtime.chat_turn.record.turn_outcome",
     "classify_turn_visibility": "agent_runtime.chat_turn.record.turn_visibility",
     "CommandKind": "agent_runtime.chat_turn.record.turn_outcome",
@@ -119,7 +116,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "evaluate_relay": "agent_runtime.chat_turn.engine.relay_policy",
     "LENT_PREFIX": "agent_runtime.chat_turn.engine.turn_attendance",
     "max_relay_depth": "agent_runtime.chat_turn.engine.relay_policy",
-    "MAX_TURNS": "agent_runtime.chat_turn.engine.authority_client",
     "MIN_RELAY_BUDGET_SECONDS": "agent_runtime.chat_turn.engine.relay_policy",
     "NO_WALL_BUDGET_SECONDS": "agent_runtime.chat_turn.engine.run_errors",
     "normalize_chain": "agent_runtime.chat_turn.engine.relay_policy",
@@ -139,6 +135,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "todo_items_of": "agent_runtime.chat_turn.engine.live_turns",
     "turn_of_chat": "agent_runtime.chat_turn.engine.live_turns",
     "usage_of_calls": "agent_runtime.chat_turn.record.turn_usage",
+    "live_turn_of": "agent_runtime.chat_turn.engine.live_turns",
+    "runtime_notice": "agent_runtime.chat_turn.record.runtime_notices",
+    "RUNTIME_NOTICE_TOKEN_BUDGET": "agent_runtime.chat_turn.record.runtime_notices",
+    "RUNTIME_NOTICE_TOOL_AVAILABILITY": "agent_runtime.chat_turn.record.runtime_notices",
+    "RUNTIME_NOTICE_WALL_CHECKPOINT": "agent_runtime.chat_turn.record.runtime_notices",
+    "steer_runtime_notice": "agent_runtime.chat_turn.record.runtime_notices",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

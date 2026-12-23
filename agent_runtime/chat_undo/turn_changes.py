@@ -122,7 +122,7 @@ def _preview_attributed_restore(manager, workdir, sources, turns):
 
 def preview_operator_undo(params):
     from agent.context_compressor import user_originated_turn_view
-    from agent_runtime.chats import logical_persona_chat_client_message_id
+    from agent_runtime.chat_history import logical_persona_chat_client_message_id
 
     with operator_session_read(params) as (_, session):
         require_history_idle(params)

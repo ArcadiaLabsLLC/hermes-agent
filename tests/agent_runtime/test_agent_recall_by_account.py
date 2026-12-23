@@ -160,7 +160,7 @@ def test_a_run_beside_a_chat_is_nobodys(chats):
 
 
 def test_another_accounts_chats_do_not_shorten_a_page(chats, monkeypatch):
-    from agent_runtime.chats.sessions import agent_chat_list
+    from agent_runtime.chat_history import agent_chat_list
 
     monkeypatch.setattr(agent_chat_list, "_WEIGHED", 20)
     _agent, store, chat = chats
@@ -196,8 +196,8 @@ def test_a_chat_whose_record_does_not_read_leaves_the_others_to_browse(chats):
 
 
 def test_an_old_chat_that_runs_is_listed_for_its_own_account_alone(chats, monkeypatch):
-    from agent_runtime.chats.sessions import agent_chat_list, instance_history
-    from agent_runtime.chats.sessions.persona_chat_history.summary import LiveChats
+    from agent_runtime.chat_history import agent_chat_list, instance_history
+    from agent_runtime.chat_history.live_chats import LiveChats
 
     agent, _store, chat = chats
     theirs, mine = chat("1", OTHER, SECRET), chat("2", MINE, "old")
@@ -216,7 +216,7 @@ def test_an_old_chat_that_runs_is_listed_for_its_own_account_alone(chats, monkey
 
 
 def test_sessions_that_cannot_be_read_are_said_so(chats, monkeypatch):
-    from agent_runtime.chats.sessions import instance_history
+    from agent_runtime.chat_history import instance_history
 
     agent, _store, chat = chats
     mine = chat("1", MINE, "hello")

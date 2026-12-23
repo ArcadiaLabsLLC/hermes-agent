@@ -49,7 +49,7 @@ def test_a_restart_and_an_update_wait_for_a_running_reply_and_none_starts_after(
     """A real owner in a process of its own. MUTATIONS: ``read_owner_hold`` answering an idle hold -> both drains go
     through under the reply, red; ``stop_session_owner`` skipping its ``busy`` check -> it is not ``replying``, red;
     ``_op_stop_session_owner`` letting go of ``no_new_owner`` once answered -> the next message is taken, red."""
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.serve.lifecycle import owner_change
     from gateway.owner_identity import host_owner_subject
     from hermes_cli.gateway_client import GatewayUnavailableError

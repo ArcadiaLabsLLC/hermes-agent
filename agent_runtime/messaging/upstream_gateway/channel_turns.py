@@ -41,7 +41,7 @@ def channel_turn(*, device_id: str, name: str, client_scope: str | None, instanc
     it had left in the background (``later_expected`` while more may come)."""
     from persistence_assembly import open_persistence_reader
 
-    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.chats import redacted_chat_text
     from agent_runtime.work import PersonaTurnExecutor, Reason, WorkRefused
 
