@@ -96,7 +96,9 @@ def test_what_cannot_be_read_is_off(tmp_path, monkeypatch, edition):
     record = tmp_path / "approvals" / "toolsets.json"
     record.write_text("{not json", encoding="utf-8")
     assert set(withheld_toolsets.toolsets_withheld_from(tmp_path)) == set(SHELL_FAMILY)
-    record.write_text(json.dumps({"approvals": [{"toolset": "terminal"}]}), encoding="utf-8")
+    record.write_text(json.dumps({"schema_version": 1, "approvals": [{"toolset": "terminal"}]}), encoding="utf-8")
+    assert "terminal" in withheld_toolsets.toolsets_withheld_from(tmp_path)  # another form's
+    record.write_text(json.dumps({"schema_version": 2, "approvals": [{"toolset": "terminal"}]}), encoding="utf-8")
     assert "terminal" not in withheld_toolsets.toolsets_withheld_from(tmp_path)
 
     def broken(_name):

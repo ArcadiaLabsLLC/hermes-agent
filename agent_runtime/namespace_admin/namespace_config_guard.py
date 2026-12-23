@@ -23,11 +23,11 @@ An agent the shell is withheld from (``withheld_toolsets``) is also refused ever
 its file tools would otherwise be a shell with a delay.
 
 The eternia-harness plugin's ``pre_tool_call`` hook asks :func:`namespace_config_write_refusal` for
-``write_file`` and ``patch``. A path is resolved exactly as the file tools resolve it (the task's cwd,
+``write_file``, ``patch`` and every tool of an MCP server. A path is resolved exactly as the file tools resolve it (the task's cwd,
 ``~``), then through ``os.path.realpath``, so ``..`` and symlinks land on the real file; an existing
 target is also compared by inode to every protected config, so a hard link does not get around it.
 A developer install keeps upstream's behaviour (its terminal is normally on, so the write gains
-nothing there). A container or remote task writes a different filesystem and is left alone.
+nothing there), but for the approval records, which the bundled edition may read in the same home. A container or remote task writes a different filesystem and is left alone.
 """
 
 from __future__ import annotations
@@ -54,6 +54,7 @@ __all__ = [
 #: The fork's own bundled plugins (``plugins/eternia-*``); the harness one carries this guard.
 FORK_PLUGIN_PREFIX = "eternia-"
 _CONFIG = "config.yaml"
+APPROVAL_RECORD = "the record of what the person allowed an agent"
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +103,7 @@ def _lexical_reason(real: Path, root: Path) -> str | None:
     if len(parts) == 3 and parts[0] == "profiles" and parts[2] == _CONFIG:
         return f"profile {real.parent.name}'s config.yaml"
     if (parts[2:] if parts[:1] == ("profiles",) else parts)[:1] == ("approvals",):
-        return "the record of what the person allowed an agent"
+        return APPROVAL_RECORD
     home_rest = parts[1:] if parts[:1] == ("plugins",) else (
         parts[3:] if len(parts) > 3 and parts[0] == "profiles" and parts[2] == "plugins" else ())
     if home_rest and home_rest[0].startswith(FORK_PLUGIN_PREFIX):
@@ -151,7 +152,7 @@ def protected_reason(path: Path | str, roots: Iterable[Path]) -> str | None:
     return None
 
 
-def _runs_without_a_shell(path: Path) -> str | None:
+def _runs_without_a_shell(path: Path, *, elsewhere: bool = False) -> str | None:
     """Why an agent without the shell may not write *path*: something runs it. None for one that has the shell."""
 
     from hermes_constants import get_hermes_home
@@ -169,7 +170,7 @@ def _runs_without_a_shell(path: Path) -> str | None:
     except OSError:
         others = []
     homes = {Path(os.path.realpath(home)) for home in (*namespace_roots(), base, *others)}
-    return path_runs_by_itself(path, homes, store_root())
+    return path_runs_by_itself(path, homes, store_root(), elsewhere=elsewhere)
 
 
 def write_paths(tool_name: str, args: dict) -> list[str]:
@@ -189,6 +190,46 @@ def write_paths(tool_name: str, args: dict) -> list[str]:
     return [p for p in paths if isinstance(p, str) and p.strip()]
 
 
+def _texts_in(value: Any) -> Iterable[str]:
+    if isinstance(value, str):
+        yield value.strip()
+    elif isinstance(value, (dict, list, tuple)):
+        for inner in value.values() if isinstance(value, dict) else value:
+            yield from _texts_in(inner)
+
+
+def _names_in(args: Any) -> list[str]:
+    """What in an MCP call's arguments may be a path: no web address, and ``~`` and ``file:`` read."""
+
+    from urllib.parse import unquote, urlsplit
+    from urllib.request import url2pathname
+
+    named = [text for text in _texts_in(args) if text and len(text) < 4096 and "\n" not in text]
+    named = [url2pathname(unquote(urlsplit(text).path)) if text.casefold().startswith("file:") else text for text in named]
+    return [os.path.expanduser(text) for text in named if "://" not in text]
+
+
+def _is_an_approval_record(name: str) -> bool:
+    """By its last two parts alone: a server's own folder is not always known here."""
+
+    return tuple(map(_fold, os.path.normpath(name.replace("\\", "/")).replace("\\", "/").split("/")[-2:])) == (
+        "approvals", "toolsets.json")
+
+
+def mcp_paths(named: list[str]) -> list[Path]:
+    """Every path of this computer *named* may mean. A relative one is the server's, which knows its own folder: it is
+    read from each folder the profile's servers are configured with."""
+
+    from hermes_cli.config import load_config_readonly
+
+    absolute = [text for text in named if os.path.isabs(text)]
+    relative = [text for text in named if not os.path.isabs(text) and (
+        "/" in text or os.sep in text or text.casefold() == _CONFIG)]
+    folders = {os.path.expanduser(text) for text in _texts_in(load_config_readonly().get("mcp_servers") or {})} if relative else ()
+    return [Path(text) for text in absolute] + [
+        Path(folder, text) for folder in folders if os.path.isabs(folder) and os.path.isdir(folder) for text in relative]
+
+
 def _host_path(filepath: str, task_id: str) -> Path | None:
     """The host path the file tool writes, or None for a container or remote task."""
 
@@ -204,17 +245,20 @@ def _host_path(filepath: str, task_id: str) -> Path | None:
 def namespace_config_write_refusal(tool_name: Any, args: Any, task_id: str = "", *,
                                    bundled: Callable[[], bool] | None = None,
                                    roots: Callable[[], list[Path]] | None = None) -> dict | None:
-    """``pre_tool_call``: a ``write_file`` / ``patch`` on a bundled install that names the namespace
+    """``pre_tool_call``: a ``write_file`` / ``patch`` / MCP call on a bundled install that names the namespace
     root's or any profile's ``config.yaml`` (or a fork plugin's directory under a home) is blocked;
-    else None."""
+    else None. In the Developer Edition only the approval records are: the bundled one may read the same home."""
 
-    if tool_name not in ("write_file", "patch") or not isinstance(args, dict):
-        return None
-    paths = write_paths(tool_name, args)
-    if not paths or not (bundled or bundled_install)():
+    mcp = str(tool_name or "").startswith("mcp__")
+    if not isinstance(args, dict) or not (mcp or tool_name in ("write_file", "patch")):
         return None
     roots = roots or namespace_roots
-    for filepath in paths:
+    if not (bundled or bundled_install)():
+        # MUTATION: answer None and test_a_developer_install_keeps_only_the_approval_records reddens.
+        return None if mcp else _approval_record_refusal(write_paths(tool_name, args), task_id, roots)
+    if mcp:
+        return _mcp_refusal(tool_name, args, roots)
+    for filepath in write_paths(tool_name, args):
         try:  # a hook that raises lets the call through (upstream fails open), so this fails closed
             host = _host_path(filepath.strip(), task_id)
             reason = None if host is None else protected_reason(host, roots())
@@ -232,3 +276,33 @@ def namespace_config_write_refusal(tool_name: Any, args: Any, task_id: str = "",
                 "the settings, MCP servers, hooks or plugins of the install or of another agent; "
                 "nothing was written. Ask the person to change it in Eternia's settings.")}
     return None
+
+
+def _approval_record_refusal(paths: list[str], task_id: str, roots: Callable[[], list[Path]]) -> dict | None:
+    try:
+        hosts = [host for path in paths if (host := _host_path(path.strip(), task_id)) is not None]
+        named = any(protected_reason(host, roots()) == APPROVAL_RECORD for host in hosts)
+    except Exception:  # health: allow BLE001 -- this edition's agent has the shell; a path that does not read is upstream's
+        logger.warning("approval record guard: could not check a path", exc_info=True)
+        return None
+    return {"action": "block", "message": f"Refusing to write {APPROVAL_RECORD}; nothing was written."} if named else None
+
+
+def _mcp_refusal(tool_name: str, args: dict, roots: Callable[[], list[Path]]) -> dict | None:
+    """An MCP server's tools write wherever its program may, and which of them write is its own word: a call that names
+    a protected place is refused, a read too."""
+
+    reason = None
+    try:
+        named = _names_in(args)
+        # MUTATION: drop it and test_an_mcp_servers_tool_is_held_to_the_same_places reddens.
+        reason = APPROVAL_RECORD if any(map(_is_an_approval_record, named)) else None
+        for path in mcp_paths(named):
+            # MUTATION: drop either half and test_an_mcp_servers_tool_is_held_to_the_same_places reddens.
+            reason = reason or protected_reason(path, roots()) or _runs_without_a_shell(path, elsewhere=True)
+    except Exception:  # health: allow BLE001 -- the boundary refuses what it cannot check
+        logger.warning("namespace config guard: could not check %s; refused", tool_name, exc_info=True)
+        reason = "a path that could not be checked"
+    return None if reason is None else {"action": "block", "message": (
+        f"Refusing {tool_name}: it names {reason}. An agent on this install does not reach that through an MCP server; "
+        "nothing was done. Ask the person to do it.")}

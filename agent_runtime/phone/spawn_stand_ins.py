@@ -35,15 +35,16 @@ interpreter with the phone's absences in place, so a stale name fails the gate, 
 from __future__ import annotations
 
 import errno
-import importlib.abc
-import importlib.machinery
+import functools
 import inspect
 import subprocess
 import sys
-import threading
 import types
 from dataclasses import dataclass
 from typing import Any, Callable
+
+from agent_runtime.vocabulary import RebindStale as SpawnSeamStale
+from agent_runtime.vocabulary import forget_rebind, function_in, on_import, owner_in
 
 __layer__ = "lanes"
 __all__ = [
@@ -72,10 +73,6 @@ class SpawnNotAvailable(OSError):
     def __init__(self, target: str) -> None:
         super().__init__(errno.ENOTSUP, f"{target} starts a process, which is not available on the phone")
         self.target = target
-
-
-class SpawnSeamStale(LookupError):
-    """A stand-in row names a function its module does not have (upstream renamed or moved it)."""
 
 
 @dataclass(frozen=True)
@@ -332,73 +329,12 @@ def _stand_in(row: StandIn, module: types.ModuleType, original: Callable[..., An
     return stand_in
 
 
-def _stand_in_owner(row: StandIn, module: types.ModuleType) -> tuple[Any, str]:
-    *owners, name = row.qualname.split(".")
-    owner: Any = module
-    for part in owners:
-        owner = getattr(owner, part, None)
-        if not isinstance(owner, type):
-            raise SpawnSeamStale(f"{row.target}: {part!r} is not a class in {row.module}")
-    return owner, name
-
-
 def _rebind(row: StandIn, module: types.ModuleType) -> None:
-    owner, name = _stand_in_owner(row, module)
-    raw = vars(owner).get(name)
-    if is_spawn_stand_in(raw):
+    owner, name, function, wrapper = function_in(module, row.qualname)
+    if is_spawn_stand_in(function):
         return
-    wrapper = type(raw) if isinstance(raw, (staticmethod, classmethod)) else None
-    function = raw.__func__ if wrapper else raw
-    if not isinstance(function, types.FunctionType):
-        raise SpawnSeamStale(f"{row.target}: {row.module} defines no function {row.qualname!r}")
     stand_in = _stand_in(row, module, function)
     setattr(owner, name, wrapper(stand_in) if wrapper else stand_in)
-
-
-class _RebindingLoader(importlib.abc.Loader):
-    """The module's own loader, then the rows for it — before the import statement returns."""
-
-    def __init__(self, loader: importlib.abc.Loader, rows: tuple[StandIn, ...]) -> None:
-        self._loader, self._rows = loader, rows
-
-    def create_module(self, spec):
-        return self._loader.create_module(spec)
-
-    def exec_module(self, module) -> None:
-        self._loader.exec_module(module)
-        for row in self._rows:
-            _rebind(row, module)
-
-    def __getattr__(self, name: str):  # get_source, is_package, get_resource_reader, …
-        return getattr(self._loader, name)
-
-
-class _RebindOnImport(importlib.abc.MetaPathFinder):
-    def __init__(self, rows: dict[str, tuple[StandIn, ...]]) -> None:
-        self.rows = rows
-
-    def find_spec(self, name, path=None, target=None):
-        rows = self.rows.get(name)
-        if rows is None:
-            return None
-        for finder in sys.meta_path:
-            if finder is self or not hasattr(finder, "find_spec"):
-                continue
-            spec = finder.find_spec(name, path, target)
-            if spec is not None:
-                if spec.loader is not None and hasattr(spec.loader, "exec_module"):
-                    spec.loader = _RebindingLoader(spec.loader, rows)
-                return spec
-        return None
-
-
-_LOCK = threading.Lock()
-
-
-def _installed_finder() -> _RebindOnImport | None:
-    """The one hook this process carries, read off ``sys.meta_path`` itself: the import system holds the
-    state (which rows rebind on import), so no module global shadows it and a removed hook is simply gone."""
-    return next((finder for finder in sys.meta_path if isinstance(finder, _RebindOnImport)), None)
 
 
 def install_spawn_stand_ins(table: tuple[StandIn, ...] = SPAWN_STAND_INS) -> tuple[str, ...]:
@@ -407,43 +343,28 @@ def install_spawn_stand_ins(table: tuple[StandIn, ...] = SPAWN_STAND_INS) -> tup
     Unconditional — the phone entry reaches it through :func:`ensure_spawn_stand_ins`. Raises
     :class:`SpawnSeamStale` for a row naming a function its (imported) module lacks.
     """
-    with _LOCK:
-        for row in table:  # a stale row raises before any hook row is added
-            loaded = sys.modules.get(row.module)
-            if loaded is not None:
-                _rebind(row, loaded)
-        finder = _installed_finder()
-        if finder is None:
-            finder = _RebindOnImport({})
-            sys.meta_path.insert(0, finder)
-        for row in table:
-            kept = tuple(r for r in finder.rows.get(row.module, ()) if r.qualname != row.qualname)
-            finder.rows[row.module] = (*kept, row)
+    for row in table:  # a stale row raises before any hook row is added
+        loaded = sys.modules.get(row.module)
+        if loaded is not None:
+            _rebind(row, loaded)
+    for row in table:
+        on_import(row.module, ("phone", row.qualname), functools.partial(_rebind, row))
     return tuple(row.target for row in table)
 
 
 def remove_spawn_stand_ins(table: tuple[StandIn, ...] = SPAWN_STAND_INS) -> None:
     """Undo :func:`install_spawn_stand_ins` for ``table`` (tests; a phone never removes them)."""
-    with _LOCK:
-        finder = _installed_finder()
-        for row in table:
-            if finder is not None and row.module in finder.rows:
-                kept = tuple(r for r in finder.rows[row.module] if r.qualname != row.qualname)
-                if kept:
-                    finder.rows[row.module] = kept
-                else:
-                    del finder.rows[row.module]
-            module = sys.modules.get(row.module)
-            if module is None:
-                continue
-            owner, name = _stand_in_owner(row, module)
-            raw = vars(owner).get(name)
-            if is_spawn_stand_in(raw):
-                wrapper = type(raw) if isinstance(raw, (staticmethod, classmethod)) else None
-                original = (raw.__func__ if wrapper else raw).__wrapped__
-                setattr(owner, name, wrapper(original) if wrapper else original)
-        if finder is not None and not finder.rows:
-            sys.meta_path.remove(finder)
+    for row in table:
+        forget_rebind(row.module, ("phone", row.qualname))
+        module = sys.modules.get(row.module)
+        if module is None:
+            continue
+        owner, name = owner_in(module, row.qualname)
+        raw = vars(owner).get(name)
+        if is_spawn_stand_in(raw):
+            wrapper = type(raw) if isinstance(raw, (staticmethod, classmethod)) else None
+            original = (raw.__func__ if wrapper else raw).__wrapped__
+            setattr(owner, name, wrapper(original) if wrapper else original)
 
 
 def ensure_spawn_stand_ins(table: tuple[StandIn, ...] | None = None) -> tuple[str, ...]:

@@ -19,13 +19,15 @@ from agent_runtime.install_roots import installed_profile
 from agent_runtime.vocabulary import cached_by_mtime
 
 __layer__ = "policy"  # reads the shipped bundle profile manifest (policy)
-__all__ = ["TOOLSET_RECORD_PARTS", "approved_toolsets", "installed_toolset_profile", "no_platform", "read_approvals",
+__all__ = ["TOOLSET_RECORD_PARTS", "TOOLSET_RECORD_VERSION", "approved_toolsets", "installed_toolset_profile", "no_platform", "read_approvals",
            "toolsets_withheld_from", "with_withheld_toolsets"]
 
 logger = logging.getLogger(__name__)
 
 #: The record's place under a profile home.
 TOOLSET_RECORD_PARTS = ("approvals", "toolsets.json")
+#: The record's form. Another one grants nothing; the person's next grant writes this one.
+TOOLSET_RECORD_VERSION = 2
 #: Messaging-platform toolsets: their tools need a platform adapter, and a profile whose config sets
 #: ``gateway.platform_adapters: false`` starts none, so an opt-in would enable tools with no platform.
 PLATFORM_TOOLSETS = frozenset({"discord", "discord_admin", "feishu_doc", "feishu_drive"})
@@ -52,6 +54,10 @@ def no_platform(toolset: str, profile: Any) -> bool:
 def _bundled_approval_rows(path: Path) -> tuple[dict, ...]:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
+        # MUTATION: take any version and test_what_cannot_be_read_is_off reddens.
+        if data.get("schema_version") != TOOLSET_RECORD_VERSION:
+            logger.warning("bundled_toolsets_record_of_another_version path=%s grants nothing", path)
+            return ()
         return tuple(row for row in data.get("approvals") or () if isinstance(row, dict) and row.get("toolset"))
     except (OSError, ValueError, AttributeError):
         logger.warning("bundled_toolsets_record_unreadable path=%s", path)
