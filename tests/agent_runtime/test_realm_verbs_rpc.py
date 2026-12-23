@@ -8,7 +8,7 @@ envelope.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone, UTC
+from datetime import datetime, timedelta, UTC
 from types import SimpleNamespace
 
 import pytest
@@ -23,6 +23,7 @@ from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from agent_runtime.rpc_methods.realm import REALM_METHODS
 from agent_runtime.store import RealmStore
 from hermes_cli.harness_parts import realm_commands
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 SECRET = "tok-must-never-echo"
 
@@ -49,7 +50,7 @@ def test_the_nine_are_registered_console_and_remote_answerable():
     assert len(REALM_METHODS) == 9
     for name in REALM_METHODS:
         assert name in manifest["methods"]
-        assert manifest["tiers"][name] == TIER_CONSOLE
+        assert method_tier(name) == TIER_CONSOLE
         assert name not in LOCAL_CONSOLE_METHODS
 
 

@@ -26,8 +26,6 @@ that a send refused on its own arguments mints nothing at all.
 from __future__ import annotations
 from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
 
-from persistence.conversation.sessions import NewSession
-from persistence.conversation.messages import NewMessage
 
 from agent_runtime.upstream_doors import session_store_path
 from pathlib import Path
@@ -36,14 +34,9 @@ import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
 from agent_runtime.vocabulary import canonical_chat_instance_id, persona_chat_session_id_for
-from agent_runtime.chats import (
-    PERSONA_CHAT_SESSION_SOURCE,
-    persona_chat_history_summary,
-)
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding
 from agent_runtime.chats.sessions import persona_chat_durability
-from agent_runtime.chats import ensure_persona_chat_session
 
 
 @pytest.fixture(autouse=True)
@@ -154,48 +147,6 @@ def test_instance_shaped_target_canonicalizes_and_does_not_mint_a_variant(
     assert from_drift == existing.default_chat_session_id
 
 
-def test_relay_exchange_is_visible_in_the_snapshot_projection(
-    isolate_agent_runtime_root,
-):
-    # End-to-end proof of the contract: after the handler-equivalent steps
-    # (resolve → open_chat → ensure SessionDB row → append the relayed message +
-    # reply), the exchange renders as ONE persona-chat history row, and a second
-    # relay threads into the SAME row rather than orphaning a new session.
-    from tests._downstream.state_db_scope import open_test_store
-
-    store = PersonaInstanceStore()
-    db = open_test_store()
-
-    def _relay(message: str, reply: str) -> str:
-        session_id = _session_for_test(store, persona_id="qa")
-        bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA")
-        db.sessions.create(
-            NewSession(
-                session_id=session_id,
-                source=PERSONA_CHAT_SESSION_SOURCE,
-                model=None,
-                system_prompt="Mission Control persona chat for qa",
-            )
-        )
-        db.messages.append(session_id, NewMessage(role="user", content=message))
-        db.messages.append(session_id, NewMessage(role="assistant", content=reply))
-        return session_id
-
-    first_session = _relay("From Neko: hi", "QA here — hi Neko.")
-    second_session = _relay("From Neko: follow up", "QA here — ack.")
-    assert first_session == second_session  # threaded, not orphaned
-
-    rows = persona_chat_history_summary(persona_instances=store.list_all(), session_db=db)
-    qa_rows = [row for row in rows if row["persona_id"] == "qa"]
-    assert len(qa_rows) == 1, "the relay exchange must render as one visible chat row"
-    row = qa_rows[0]
-    assert row["session_id"] == first_session
-    assert row["persona_instance_id"] == _placed('qa')
-    texts = [message["text"] for message in row["messages"]]
-    assert "From Neko: hi" in texts and "QA here — hi Neko." in texts
-    assert "From Neko: follow up" in texts and "QA here — ack." in texts
-
-
 # --------------------------------------------------------------------------- #
 # new_session lane (mint= mode) + the read verbs' non-minting resolve          #
 # --------------------------------------------------------------------------- #
@@ -226,45 +177,6 @@ def test_mint_mode_forces_a_fresh_canonical_session_even_with_a_default(
     assert fresh.startswith(f"persona_chat_{_placed('qa')}_")
     tail = fresh[len(f"persona_chat_{_placed('qa')}_"):]
     assert len(tail) == 12 and all(ch in "0123456789abcdef" for ch in tail)
-
-
-def test_new_session_mint_is_canonical_and_visible_in_the_projection(
-    isolate_agent_runtime_root,
-):
-    # End-to-end: minting a fresh session (new_session lane) and running the
-    # handler-equivalent steps repoints the canonical instance and renders as a
-    # visible chat row under the canonical instance id — no orphaned session.
-    from tests._downstream.state_db_scope import open_test_store
-
-    store = PersonaInstanceStore()
-    db = open_test_store()
-
-    def _relay(message: str, reply: str, *, mint: bool) -> str:
-        session_id = _session_for_test(store, persona_id="qa", mint=mint)
-        bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA")
-        db.sessions.create(
-            NewSession(
-                session_id=session_id,
-                source=PERSONA_CHAT_SESSION_SOURCE,
-                model=None,
-                system_prompt="Mission Control persona chat for qa",
-            )
-        )
-        db.messages.append(session_id, NewMessage(role="user", content=message))
-        db.messages.append(session_id, NewMessage(role="assistant", content=reply))
-        return session_id
-
-    first = _relay("thread one", "ack one", mint=False)
-    fresh = _relay("thread two — clean", "ack two", mint=True)
-    assert fresh != first, "new_session must start a distinct thread"
-    # The fresh session became the instance's default going forward.
-    assert resolve_default_chat_session_id_for_instance(store, persona_id="qa", persona_instance_id=_placed('qa')) == fresh
-    assert _session_for_test(store, persona_id="qa") == fresh
-
-    rows = persona_chat_history_summary(persona_instances=store.list_all(), session_db=db)
-    fresh_rows = [row for row in rows if row["session_id"] == fresh]
-    assert len(fresh_rows) == 1, "the fresh thread must render as a visible chat row"
-    assert fresh_rows[0]["persona_instance_id"] == _placed('qa')
 
 
 # --------------------------------------------------------------------------- #
@@ -454,50 +366,6 @@ def test_override_without_any_head_authority_still_fails_closed(
         reset_hermes_home_override(token)
 
 
-def test_relay_under_profile_override_persists_transcript_to_the_projection_home(
-    isolate_agent_runtime_root, tmp_path
-):
-    # End-to-end: run the handler-equivalent persistence UNDER a profile-home
-    # override, then read the projection from the head home. The relayed message
-    # + reply must render as conversation, and the profile home must hold NO
-    # chat state.db at all.
-    from tests._downstream.state_db_scope import open_test_store
-
-    from hermes_constants import get_hermes_home
-
-    head_home = get_hermes_home()
-    profile_home = tmp_path / "qa_profile"
-    profile_home.mkdir()
-    store = PersonaInstanceStore()
-
-    with persona_profile_context(_qa_profile_binding(profile_home)):
-        session_id = _session_for_test(store, persona_id="qa")
-        bind_chat(store, persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA Agent")
-        db = persona_chat_durability.default_persona_session_db()
-        # The write path resolved the head home even though the override is live.
-        assert session_store_path(db) == head_home / "state.db"
-        ensure_persona_chat_session(
-            session_db=db,
-            session_id=session_id,
-            persona_id="qa",
-            title="QA Agent chat",
-        )
-        db.messages.append(session_id, NewMessage(role="user", content="From Neko: status?"))
-        db.messages.append(session_id, NewMessage(role="assistant", content="QA here — all green."))
-
-    # The profile home never received a chat DB — the whole point.
-    assert not (profile_home / "state.db").exists()
-
-    # The projection (head home) sees the relayed exchange as one visible row.
-    rows = persona_chat_history_summary(persona_instances=store.list_all(), session_db=open_test_store())
-    qa_rows = [row for row in rows if row["persona_id"] == "qa"]
-    assert len(qa_rows) == 1, "the relay exchange must project as one visible chat row"
-    row = qa_rows[0]
-    assert row["session_id"] == session_id
-    texts = [message["text"] for message in row["messages"]]
-    assert "From Neko: status?" in texts and "QA here — all green." in texts
-
-
 def test_head_home_is_the_outermost_across_nested_relay_hops(
     isolate_agent_runtime_root, tmp_path
 ):
@@ -520,29 +388,3 @@ def test_head_home_is_the_outermost_across_nested_relay_hops(
             assert get_hermes_home() == qa_home  # deepest override
             assert get_hermes_head_home() == head_home  # still the operator home
             assert session_store_path(persona_chat_durability.default_persona_session_db()) == head_home / "state.db"
-
-
-# --------------------------------------------------------------------------- #
-# Relay SENDER attribution (finish_reason marker → relayed_message projection)  #
-#                                                                             #
-# A relayed incoming message persists as a role="user" row. Without a sender    #
-# marker the target's chat renders it as the OPERATOR ("Tony") instead of the   #
-# sending agent. The handler resolves the caller once and stamps the sending    #
-# identity onto the row's finish_reason; the read side + conversation           #
-# projection attribute the message to the sending agent, role stays "operator". #
-# --------------------------------------------------------------------------- #
-
-
-# --------------------------------------------------------------------------- #
-# The relay sender-attribution WIRE (2026-07-31)                              #
-#                                                                             #
-# The four tests above pin the two ENDS: the resolver produces a marker, and a #
-# row that already carries one projects as the sending agent. They pinned      #
-# nothing in between — so when native session continuity (c60413e17) deleted   #
-# the mission-chat lane's own `_append_persona_operator_turn(relay_marker=)`   #
-# call site, all seven stayed green while every live relay went back to        #
-# rendering as the OPERATOR. These tests walk the middle: CLI chokepoint ->    #
-# mission_chat_reply -> AgentRunRequest -> the staged user-row dict -> the     #
-# native message projection -> the persisted row -> history parse ->          #
-# attribution.                                                                 #
-# --------------------------------------------------------------------------- #

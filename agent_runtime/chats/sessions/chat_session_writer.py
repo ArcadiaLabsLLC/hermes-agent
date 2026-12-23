@@ -14,30 +14,18 @@ __layer__ = "stores"
 
 class ChatSessionWriterLease:
     """One writer on the scope's store: a native handle sharing the
-    profile's refcounted backend, released once. ``expected_db`` pins the generation that writer serves."""
+    profile's refcounted backend, released once."""
 
-    def __init__(self, scope: ChatSessionScope, *, expected_db=None):
+    def __init__(self, scope: ChatSessionScope):
         self.scope = scope
         self._lock = Lock()
         self.db = open_head_writer(scope)
         try:
-            if expected_db is not None and not self.serves(expected_db):
-                raise RuntimeError("canonical chat writer generation changed before resident pin")
             prepare_chat_session_writer(self.db, scope)
         except BaseException:
             self.db.close()
             raise
         self._released = False
-
-    def serves(self, db) -> bool:
-        """Whether ``db`` reads and writes the store generation this lease's writer does (upstream's
-        ``serves_same_store``); a closed or storeless ``db`` does not."""
-        from agent_runtime.upstream_doors import session_store
-
-        try:
-            return session_store(self.db).serves_same_store(session_store(db))
-        except (RuntimeError, AttributeError, TypeError):
-            return False
 
     def close(self) -> None:
         with self._lock:
@@ -48,7 +36,7 @@ class ChatSessionWriterLease:
 
 
 class ChatSessionWriterOwner:
-    """A turn owns its references until finally or explicit tail transfer."""
+    """A turn owns its references until finally."""
 
     def __init__(self):
         self._leases = {}
@@ -66,20 +54,6 @@ class ChatSessionWriterOwner:
     def owns(self, db) -> bool:
         """Whether ``db`` is a writer this request owner leased."""
         return any(lease.db is db for lease in self._leases.values())
-
-    def resident_pin(self, db):
-        """Own the exact constructor generation independently of this request."""
-        for lease in self._leases.values():
-            if lease.db is db:
-                return ChatSessionWriterLease(lease.scope, expected_db=db)
-        raise RuntimeError("resident constructor writer has no request owner")
-
-    def transfer_to(self, deferred, db) -> bool:
-        for key, lease in self._leases.items():
-            if lease.db is db and deferred.attach_cleanup(lease.close):
-                del self._leases[key]
-                return True
-        return False
 
     def close(self) -> None:
         self.closed = True

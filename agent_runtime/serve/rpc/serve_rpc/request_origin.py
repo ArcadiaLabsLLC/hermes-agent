@@ -54,7 +54,6 @@ def origin_token(req: Any) -> str:
 def _part(value: Any) -> str:
     if not isinstance(value, (str, int)) or isinstance(value, bool):
         return NO_ORIGIN
-    # MUTATION: drop the substitution and test_an_origin_is_reduced_to_one_bounded_token reddens.
     text = _UNSAFE.sub("_", str(value).strip())[:PART_LIMIT]
     return text or NO_ORIGIN
 

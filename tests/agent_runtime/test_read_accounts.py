@@ -21,7 +21,9 @@ from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
 from tests.agent_runtime.realm_reviews import reviewed
 from tests.agent_runtime.test_persona_instance_identity import _seed_row
-from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
+from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace
+from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
+from tests.agent_runtime.test_serve_rpc_agent_create import dev_persona, qa_persona  # noqa: F401 - fixtures
 
 MEMBER, STRANGER = "a" * 64, "b" * 64
 TEAM, GHOST = "ws_team_reads", "ws_nobody_here"
@@ -164,7 +166,7 @@ def test_lists_answer_only_the_readers_rows(world):
     assert world["realm"] not in json.dumps(realms) and realms["complete"] is True
     assert world["realm"] in json.dumps(result(MEMBER, "runtime.realm.list"))
     assert "complete" not in result(None, "runtime.realm.list")
-    for method in ("runtime.persona.instance.list", "runtime.operator.channel.list", "runtime.persona.list"):
+    for method in ("runtime.persona.instance.list", "runtime.persona.list"):
         assert world["team"] in json.dumps(result(MEMBER, method)), method
         assert world["team"] not in json.dumps(result(STRANGER, method)), method
     assert TEAM not in json.dumps(result(STRANGER, "runtime.persona.list"))
@@ -232,7 +234,7 @@ def test_every_read_says_whose_facts_it_answers():
     from agent_runtime.serve.rpc.serve_rpc.dispatch import _hears_client_scope
     from agent_runtime.vocabulary import TIER_READ
 
-    reads = {name for name, tier in serve_rpc.method_tiers().items() if tier == TIER_READ}
+    reads = {name for name, tier in {name: method_tier(name) for name in method_names()}.items() if tier == TIER_READ}
     # MUTATION: drop a declaration and this test names the read nobody decided.
     assert reads == set(READ_ACCOUNTS)
     for name, (answers, evidence) in READ_ACCOUNTS.items():

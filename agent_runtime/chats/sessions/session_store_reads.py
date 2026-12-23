@@ -7,7 +7,7 @@ memo and history's undo, redo and branch verbs read the same answers.
 """
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import is_session_store, session_db_resume_lineage_ids, session_store_holder
+from agent_runtime.upstream_doors import is_session_store, session_store_holder
 
 __layer__ = "stores"
 
@@ -15,11 +15,6 @@ __layer__ = "stores"
 def store_holder(store):
     """The SQLite holder behind ``store`` (``upstream_doors.session_store_holder``)."""
     return session_store_holder(store)
-
-
-def is_store(store) -> bool:
-    """Whether a holder is reachable behind ``store`` (a fake or absent store is not)."""
-    return is_session_store(store)
 
 
 def resume_tip(store, session_id: str) -> str:
@@ -38,14 +33,3 @@ def persona_chat_native_tip(session_db, root_session_id: str) -> str:
         return root_session_id
     return session_store(session_db).lineage.resolve_resume_target(root_session_id)
 
-
-def archived_history_message_ids(store, session_id: str) -> list[str]:
-    """Only identity columns for rewind archives; never reload message bodies."""
-    holder = store_holder(store)
-    lineage = session_db_resume_lineage_ids(store, session_id)
-    with holder._read_ctx() as conn:
-        return [row[0] for row in conn.execute(
-            "SELECT platform_message_id FROM messages WHERE session_id IN ("
-            + ", ".join("?" for _ in lineage)
-            + ") AND active = 0 AND COALESCE(compacted, 0) = 0 AND platform_message_id IS NOT NULL",
-            tuple(lineage))]

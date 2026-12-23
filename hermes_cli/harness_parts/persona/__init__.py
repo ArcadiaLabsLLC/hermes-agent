@@ -29,7 +29,6 @@ Lanes:
   or off.
 - ``chat_coordinator``: the coordinator's scope and refusals for console verbs, and the ``mission-chat steer``
   verb.
-- ``chat_tickets_commands``: ``mission-chat audit``.
 - ``slots_commands``: ``persona slots show`` and ``set``: the argv mirror of the persona-instance repo-slot RPCs.
 
 The turn itself — its front door, admission, send queue, target, request refusals, reply stamps,

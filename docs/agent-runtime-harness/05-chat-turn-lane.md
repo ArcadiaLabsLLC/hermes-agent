@@ -1071,9 +1071,6 @@ was summarised, never that the visible transcript changed. The path: upstream's 
 `status_callback(kind, text)` → `profile_runner.status.StatusEmitter.status` (only the compaction
 kinds cross; `conversation_observability.compaction_progress_payload`) → `ChatProgressSink`
 (`_forward_compaction_state`, `step` alone) → `ChatProtocolV2Emitter._compaction`.
-The agent's `status_callback` has that ONE convention: the fork's dict timing receipts go through
-`agent_runtime/observability/receipt_sink.py::receipt_callback` to the profile runner's `ReceiptSink.receipt`
-only, so a CLI / gateway / TUI / api_server callback never receives one.
 
 ### 5c. A provider retry wait on the `provider.retry_wait` frame (2026-11-02)
 

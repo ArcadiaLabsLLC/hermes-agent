@@ -39,15 +39,8 @@ from agent_runtime.chats import (
     declared_chat_head_home,
     publish_chat_head_home,
     recorded_chat_head_home,
-    resolve_chat_session_scope,
     resolve_process_chat_scope,
 )
-from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.chats import (
-    PERSONA_CHAT_SESSION_SOURCE,
-    persona_chat_history_summary,
-)
-from agent_runtime.vocabulary import ProjectionAccountant
 
 
 @pytest.fixture
@@ -88,18 +81,6 @@ def _cli_lane(monkeypatch, runtime_root) -> None:
 
     monkeypatch.setenv("HERMES_HOME", str(runtime_root["other_home"]))
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
-
-
-def _instance(session_id: str) -> PersonaInstance:
-    return PersonaInstance(
-        id="personainst_qa_agent",
-        persona_id="qa",
-        role="qa",
-        display_name="QA Agent",
-        runtime_root="test-runtime",
-        mode="chat",
-        default_chat_session_id=session_id,
-    )
 
 
 # ── the ladder ──────────────────────────────────────────────────────────────
@@ -364,89 +345,6 @@ def test_a_process_that_pins_its_own_runtime_root_skips_the_declaration(
 
     assert declared_chat_head_home() is None
     assert resolve_process_chat_scope().source is ChatHeadSource.AMBIENT_HOME
-
-
-# ── the live gap: mint on the CLI lane, read on the serve lane ───────────────
-
-
-def _mint_on_the_cli_lane(session_id: str) -> None:
-    """Mint a persona-chat session through the REAL CLI-lane acquisition.
-
-    The session-DB acquisition the CLI lane itself calls, imported from the
-    module that looks it up (``agent_runtime.chats``).
-    """
-
-    from agent_runtime.chats import default_persona_session_db as _default_persona_session_db
-
-    db = _default_persona_session_db()
-    db.sessions.create(NewSession(session_id=session_id, source=PERSONA_CHAT_SESSION_SOURCE))
-
-
-def _projected_session_ids(instance) -> tuple[list[str], ProjectionAccountant]:
-    """The serve/read-model projection, resolving its own database (no injection)."""
-
-    accountant = ProjectionAccountant("persona_chat_history")
-    rows = persona_chat_history_summary(
-        persona_instances=[instance], accountant=accountant
-    )
-    return [row.get("session_id") for row in rows], accountant
-
-
-def _drop_codes(accountant: ProjectionAccountant) -> list[str]:
-    return sorted((accountant.summary() or {}).get("reasons") or {})
-
-
-def test_a_cli_lane_session_is_listed_by_the_serve_projection(
-    monkeypatch, runtime_root
-):
-    """THE CHECK THAT FAILED TWICE LIVE.
-
-    Serve publishes its head; a CLI turn under a DIFFERENT profile home, naming
-    no head of its own, mints a transcript; the serve projection lists it.
-    """
-
-    session_id = "persona_chat_personainst_qa_agent_deadbeef"
-
-    _serve_lane(monkeypatch, runtime_root)
-    publish_chat_head_home()
-
-    _cli_lane(monkeypatch, runtime_root)
-    _mint_on_the_cli_lane(session_id)
-    # The transcript landed in the HEAD database, not the CLI turn's own profile.
-    assert (runtime_root["head_home"] / "state.db").exists()
-    assert not (runtime_root["other_home"] / "state.db").exists()
-
-    _serve_lane(monkeypatch, runtime_root)
-    session_ids, accountant = _projected_session_ids(_instance(session_id))
-
-    assert session_id in session_ids
-    assert "session_not_in_db" not in _drop_codes(accountant)
-
-
-def test_without_the_pointer_the_same_turn_reproduces_the_gap(
-    monkeypatch, runtime_root
-):
-    """The bug itself, pinned. Remove the pointer and the row goes dark again —
-    proof that the published head is what closes the gap, not an accident of
-    the fixture."""
-
-    session_id = "persona_chat_personainst_qa_agent_deadbeef"
-
-    _cli_lane(monkeypatch, runtime_root)
-    _mint_on_the_cli_lane(session_id)
-    assert (runtime_root["other_home"] / "state.db").exists()
-
-    _serve_lane(monkeypatch, runtime_root)
-    session_ids, accountant = _projected_session_ids(_instance(session_id))
-
-    assert session_id not in session_ids
-    # The serve lane's head has no store at all, and a READ no longer creates
-    # one, so the dark row is accounted as ``session_db_absent`` (it was
-    # ``session_not_in_db`` over a store the read itself had just created).
-    assert "session_db_absent" in _drop_codes(accountant)
-
-
-# ── D1: the serve read-model cache key ──────────────────────────────────────
 
 
 # ── D2: the continuity summary write ────────────────────────────────────────

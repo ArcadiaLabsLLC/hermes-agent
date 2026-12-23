@@ -15,7 +15,6 @@ from agent_runtime.vocabulary import register_process_state
 from agent_runtime.upstream_doors import skills_walker
 from agent_runtime.vocabulary import safe_assignment_token
 from .context_budget import _profile_snapshot_skill_names
-from .spans import _SPAN_CATALOG_WALK, _SPAN_SHARED_CATALOG, _accumulate_span, _note_catalog_walk
 
 __layer__ = "stores"
 __all__ = [
@@ -69,17 +68,12 @@ class _SkillObservabilityResolver:
         build, 2026-07-23).  Read-only for callers — the same dict is shared."""
         if self._shared_catalog is None:
             catalog: list[dict[str, Any]] = []
-            # Stage 6 item 2: the content-hash walk, billed where it runs. On a
-            # TURN this memo never hits — the turn lane constructs a fresh
-            # resolver per call — so this span is the whole of it every time,
-            # which is the fact §0.3 measured at 336 ms cold and Stage 8 fixes.
-            with _accumulate_span(_SPAN_SHARED_CATALOG):
-                try:
-                    from agent_runtime.skills import build_shared_catalog
+            try:
+                from agent_runtime.skills import build_shared_catalog
 
-                    _, _, catalog = build_shared_catalog()
-                except Exception:
-                    catalog = []
+                _, _, catalog = build_shared_catalog()
+            except Exception:
+                catalog = []
             self._shared_catalog = {
                 str(item.get("slug") or ""): item
                 for item in catalog
@@ -401,12 +395,7 @@ def _installed_skill_catalog() -> list:
             # MUTATION: answer without the refresh and a skill installed later never shows.
             _schedule_skill_catalog_refresh(walker, rows)
         return rows
-    # A COLD miss. Timed here rather than at the call sites because there are
-    # three of them and only one of them is in this module's turn-lane builder
-    # — see the Stage 6 note at the top of this file.
-    _note_catalog_walk()
-    with _accumulate_span(_SPAN_CATALOG_WALK):
-        rows = _walk_skill_catalog(walker)
+    rows = _walk_skill_catalog(walker)
     _skill_catalog_memo["rows"] = rows
     _skill_catalog_memo["at"] = now
     _skill_catalog_memo["walker"] = walker

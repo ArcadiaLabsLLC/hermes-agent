@@ -57,6 +57,7 @@ def test_a_typed_key_does_not_outlive_its_turn(persona_turns):
     assert authority.run(again("something else", refused=True))["message"] == "admission_conflict"
     assert len(model.requests) == asked
     assert authority.turn("next", session_id=first.session_id).outcome == "completed"
+    assert key not in str(model.requests[-1]) and kept in str(model.requests[-1])  # nor does the model read it again
 
     async def answer_again():  # as Eternia does: the chat goes back to before the message, which is sent once more
         rpc, _ = await authority.client()

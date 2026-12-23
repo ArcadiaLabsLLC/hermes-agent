@@ -6,10 +6,8 @@ runner never wires, so a Mission Control turn waiting out an HTTP 429 reached th
 "Thinking · 1m elapsed" for the whole wait (runtime row ``RT-CHAT-PROVIDER-RETRY-WAIT-FRAME``,
 launcher ``MC-CONSOLE-PROVIDER-429-BACKOFF-SHOWS-THINKING``, live 2026-11-01).
 
-The path, the compaction frame's one door over (``docs/agent-runtime-harness/05-chat-turn-lane.md``
-§5c): ``agent.turn_api_error.handle_api_error`` → :func:`emit_provider_retry_wait` → the agent's
-``ReceiptSink.receipt`` (``agent_runtime/observability/receipt_sink.py``; any other ``status_callback`` never sees
-it) → the run's progress callback.
+``agent.turn_api_error.handle_api_error`` calls :func:`emit_provider_retry_wait`, which tells the chat's
+viewers by the plugin event ``plugin.eternia-harness.retry_wait``.
 """
 
 from __future__ import annotations
@@ -17,20 +15,15 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from agent_runtime.observability import agent_receipt_callback
-
 __layer__ = "policy"
 
 __all__ = [
-    "PROVIDER_RETRY_WAIT_PHASE",
     "emit_provider_retry_wait",
     "provider_reset_seconds",
     "provider_retry_wait_payload",
     "reset_outlasts_retries",
 ]
 
-#: The ``run.progress`` phase a retry-wait receipt carries between the agent and the stream.
-PROVIDER_RETRY_WAIT_PHASE = "provider_retry_wait"
 _logger = logging.getLogger(__name__)
 
 
@@ -53,7 +46,7 @@ def provider_retry_wait_payload(
     max_attempts: Any,
     now: Optional[float] = None,
 ) -> Optional[dict[str, Any]]:
-    """The ``run.progress`` receipt for one retry wait, or ``None`` when the numbers are unreadable.
+    """What is said of one retry wait, or ``None`` when the numbers are unreadable.
 
     ``provider_refusal`` is the same block a settled refusal carries
     (``ProviderRefusal.as_dict``, ``resets_in_seconds`` included) and is present only when the
@@ -68,7 +61,7 @@ def provider_retry_wait_payload(
     }
     if any(value is None for value in counts.values()):
         return None
-    payload: dict[str, Any] = {"type": "run.progress", "phase": PROVIDER_RETRY_WAIT_PHASE, **counts}
+    payload: dict[str, Any] = dict(counts)
     if classified is not None:
         # Lazy: ``agent.turn_api_error`` imports this module at load, and the refusal
         # vocabulary is only needed once a wait actually runs.
@@ -90,7 +83,7 @@ def emit_provider_retry_wait(
     attempt: Any,
     max_attempts: Any,
 ) -> None:
-    """Send the retry wait to the run's receipt door, and to the chat's viewers as the plugin event
+    """Send the retry wait to the chat's viewers as the plugin event
     ``plugin.eternia-harness.retry_wait`` (``{wait_seconds, attempt, max_attempts, code}``, ``code`` the
     refusal's reason, else the classified error's). Best-effort: an instrument never fails a turn."""
 
@@ -100,9 +93,6 @@ def emit_provider_retry_wait(
         )
         if payload is None:
             return
-        callback = agent_receipt_callback(agent)
-        if callback is not None:
-            callback(payload)
         session_id = getattr(agent, "session_id", None)
         if isinstance(session_id, str) and session_id:
             from hermes_cli.plugin_events import emit_plugin_session_event

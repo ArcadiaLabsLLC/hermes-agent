@@ -199,7 +199,6 @@ def has_text_secret_assignment(text: str) -> bool:
 
     for match in TEXT_SECRET_ASSIGNMENT_RE.finditer(str(text or "")):
         value = match.group(2).strip(_VALUE_WRAPPING)
-        # MUTATION: return True here and test_delivered_question_is_shown_in_history reddens.
         if CLARIFY_TOKEN_RE.fullmatch(value) or _CUT_CLARIFY_TOKEN_RE.fullmatch(value):
             continue
         return True
@@ -241,8 +240,6 @@ def mask_secret_lines(text: str) -> str:
     after this, so a cut never halves a key the scrubber would have seen whole.
     """
 
-    # MUTATION: return the joined lines without mask_known_key_shapes and
-    # test_a_child_s_returned_bare_key_is_masked_in_the_live_chat_log reddens.
     return mask_known_key_shapes("\n".join(
         REDACTED_SECRET_LINE if has_text_secret_assignment(line) else line
         for line in text.split("\n")
@@ -267,8 +264,6 @@ def mask_known_key_shapes(text: str) -> str:
     (RT-FU-EVERY-NEKO-REPLY-RE-READS-THE-WHOLE-LIVE-CHAT-BEFORE-ETERNIA-SHOWS-IT)."""
 
     text = str(text)
-    # MUTATION: return ``_redact_upstream(text)`` here and
-    # test_a_stored_rows_text_is_scrubbed_once_across_reads reddens.
     return _MASK_MEMO.mask(text)
 
 

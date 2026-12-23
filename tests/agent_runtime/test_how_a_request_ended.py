@@ -67,7 +67,7 @@ ENDINGS = {
 @pytest.mark.parametrize("asks", [list(ENDINGS)[:3], list(ENDINGS)[3:8], list(ENDINGS)[8:]],
                          ids=["silent-or-stopped", "refused-or-cut", "out-of-steps"])
 def test_a_request_that_got_no_reply_says_so_and_why(start_owner, two, asks):  # noqa: F811
-    from agent_runtime.running_work import agent_chat_dispatch, delivery_reader_parts, in_flight_requests, request_of
+    from agent_runtime.running_work import agent_chat_dispatch, in_flight_requests, request_of
 
     start_owner()
     script, chat, tell, _homes = two
@@ -86,10 +86,6 @@ def test_a_request_that_got_no_reply_says_so_and_why(start_owner, two, asks):  #
         # Upstream's advice to the person at the chat is not the asking agent's, nor is a key or a folder of Mika's.
         kept_back = ("continue`", "/model", "/reasoning", "/new", "hermes ", KEY, "/home/ada", "Operation interrupted")
         assert not [each for each in kept_back if each in told], (words, told)
-        # The person who reads the asker's chat is told the same ending.
-        person = delivery_reader_parts(told)
-        assert person["reply"].startswith(own) and bool(person["reply"]) == bool(own), (words, person)
-        assert why in person["error"] or why == "No reply text", (words, person)
 
 
 def test_the_words_told_are_this_turns_own():

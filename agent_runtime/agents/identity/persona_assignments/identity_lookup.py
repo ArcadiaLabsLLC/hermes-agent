@@ -57,8 +57,6 @@ def identity_aliases_for_rows(rows: list[dict[str, Any]] | None) -> dict[str, st
 
 
 def _aliases(instances: Iterable[PersonaInstance]) -> dict[str, str]:
-    # MUTATION: pass ``[]`` (the registry alone) and test_an_id_resolves_as_the_frames_identity_map
-    # reddens: a live drifted row's alias is derived from the rows.
     return identity_aliases_for_rows(
         [
             {"persona_instance_id": instance.id, "persona_id": instance.persona_id, "mode": instance.mode}

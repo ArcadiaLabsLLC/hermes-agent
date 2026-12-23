@@ -125,8 +125,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness persona slots](#hermes-harness-persona-slots)
 - [hermes harness persona slots show](#hermes-harness-persona-slots-show)
 - [hermes harness persona slots set](#hermes-harness-persona-slots-set)
-- [hermes harness mission-chat](#hermes-harness-mission-chat)
-- [hermes harness mission-chat audit](#hermes-harness-mission-chat-audit)
 - [hermes harness status](#hermes-harness-status)
 - [hermes harness providers](#hermes-harness-providers)
 - [hermes harness usage](#hermes-harness-usage)
@@ -178,10 +176,10 @@ before changing state. Alias paths share the canonical command's flags.
 
 ```text
 usage: hermes harness [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color] [--fields FIELDS]
-                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,contracts,persona-instance,query,agent,install-harness-skills,serve,work,pets,characters} ...
+                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,office,level,map,persona,status,providers,usage,health,verify,config,contracts,persona-instance,query,agent,install-harness-skills,serve,work,pets,characters} ...
 
 positional arguments:
-  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,office,level,map,persona,mission-chat,status,providers,usage,health,verify,config,contracts,persona-instance,query,agent,install-harness-skills,serve,work,pets,characters}
+  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,office,level,map,persona,status,providers,usage,health,verify,config,contracts,persona-instance,query,agent,install-harness-skills,serve,work,pets,characters}
     execution-identity  Identify this Hermes installation without starting a service
     auth                Connect a provider without a terminal prompt
     init                Initialize the harness store
@@ -203,7 +201,6 @@ positional arguments:
     map                 Map CATALOGUE: the named scenes this install knows about, carried by the
                         realm (list/writes are runtime.map.*)
     persona             Run bounded live-token diagnostics for one persona
-    mission-chat        Canonical Mission Control chat path
     status              Show harness status
     providers           List credential pools with typed auth health (machine-readable via --json)
     usage               Per-provider account usage/limit windows (machine-readable via --json)
@@ -2519,37 +2516,6 @@ options:
   -q, --quiet
   --no-color
   --fields FIELDS
-```
-
-## hermes harness mission-chat
-
-```text
-usage: hermes harness mission-chat [-h] {audit} ...
-
-positional arguments:
-  {audit}
-    audit     Audit a persona instance's or chat's turns: tool calls, files, worktrees, commits,
-              model and tokens
-
-options:
-  -h, --help  show this help message and exit
-```
-
-## hermes harness mission-chat audit
-
-```text
-usage: hermes harness mission-chat audit [-h] [--persona-instance-id PERSONA_INSTANCE_ID]
-                                         [--session-id SESSION_ID] [--turn-id TURN_ID]
-                                         [--limit LIMIT] [--json]
-
-options:
-  -h, --help            show this help message and exit
-  --persona-instance-id PERSONA_INSTANCE_ID
-  --session-id SESSION_ID
-                        A chat's root or active session id
-  --turn-id TURN_ID
-  --limit LIMIT         Turns, newest first (clamped 1..200)
-  --json
 ```
 
 ## hermes harness status

@@ -15,7 +15,6 @@ from agent_runtime.chats import (
     WIRE_BOUNDARY,
     WireBoundaryRow,
     native_wire_row,
-    safe_native_message,
 )
 from agent_runtime.vocabulary import (
     SKILL_PRELOAD_CODEC,
@@ -136,8 +135,6 @@ def test_tool_call_arguments_arrive_whole_without_bound_notes():
     assert bound.holds
 
 
-
-
 def test_applying_the_boundary_twice_is_stable_and_loses_nothing_further():
     """Warm memory and cold persistence share this boundary, so a second pass
     must be a no-op. If it were not, a resumed session would drift from a live
@@ -190,21 +187,3 @@ def test_redaction_is_not_reported_as_an_unaccounted_bound():
     assert bound.submitted_chars != bound.redacted_chars or bound.holds
     assert bound.unaccounted_loss == 0
     assert bound.holds
-
-
-
-
-# --------------------------------------------------------------------------- #
-# The coupling site itself
-# --------------------------------------------------------------------------- #
-
-
-
-def test_safe_native_message_still_returns_the_plain_row():
-    """Back-compat: every existing caller keeps working, and gets the same row
-    the typed form carries."""
-
-    message = {"role": "assistant", "content": "w" * 30_000}
-
-    assert safe_native_message(message) == native_wire_row(message).row
-    assert isinstance(safe_native_message(message), dict)

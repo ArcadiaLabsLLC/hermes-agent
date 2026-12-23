@@ -23,7 +23,6 @@ __layer__ = "policy"
 __all__ = [
     "WallBudgetCheckpoint",
     "_ToolBudgetGuard",
-    "_emit_budget_pressure_warning",
     "_enforce_result_budgets",
 ]
 
@@ -57,12 +56,10 @@ class WallBudgetCheckpoint:
         self,
         budget: TurnWallBudget,
         *,
-        progress_callback: Callable[[dict[str, Any]], None] | None = None,
         clock: Callable[[], float] | None = None,
         ledger: RunBudgetLedger | None = None,
     ):
         self.budget = budget
-        self._progress_callback = progress_callback
         self._clock = clock or time.time
         # The run's budget ledger, for accounting only — the checkpoint's own
         # decision path is untouched by it. Defaulted so a directly-constructed
@@ -131,7 +128,6 @@ class WallBudgetCheckpoint:
             consumed=self.consumed_seconds(),
             detail=f"trigger={trigger}",
         )
-        self._emit_progress()
         return True
 
     def consumed_seconds(self) -> float:
@@ -154,29 +150,6 @@ class WallBudgetCheckpoint:
                     max(0.0, self._remaining_at_engage), 1
                 )
             return block
-
-    def _emit_progress(self) -> None:
-        callback = self._progress_callback
-        if callback is None:
-            return
-        try:
-            callback(
-                {
-                    "type": "run.progress",
-                    "phase": "wall_budget_checkpoint",
-                    "severity": "warning",
-                    "step": "wall_budget_checkpoint_opened",
-                    "status": "warning",
-                    "summary": (
-                        "Wall budget nearly exhausted — no further tool calls will run; "
-                        "asking the agent for a final checkpoint reply "
-                        f"({self.budget.summary(now=self._clock())})."
-                    ),
-                    "wall_budget": self.summary(),
-                }
-            )
-        except Exception:
-            return
 
 
 @dataclass(slots=True)
@@ -251,36 +224,3 @@ def _enforce_result_budgets(
             raise RunBudgetExceeded(
                 message, session_id=result.session_id, run_budget=ledger.accounting()
             )
-
-
-def _emit_budget_pressure_warning(result: AgentRunResult, request: AgentRunRequest) -> None:
-    callback = request.progress_callback
-    if callback is None:
-        return
-    max_total_tokens = positive_int(request.max_total_tokens)
-    total_tokens = positive_int(result.total_tokens)
-    if max_total_tokens is None or total_tokens is None:
-        return
-    if total_tokens > max_total_tokens:
-        return
-    threshold = int(max_total_tokens * 0.8)
-    if total_tokens < threshold:
-        return
-    try:
-        callback(
-            {
-                "type": "run.progress",
-                "phase": "runaway_warning",
-                "severity": "warning",
-                "step": "budget_pressure",
-                "status": "warning",
-                "summary": "Run is approaching the live token budget; stop broad exploration and pivot to proof, a bounded handoff, or an exact blocker.",
-                "budget_kind": "total_tokens",
-                "budget_used": total_tokens,
-                "budget_limit": max_total_tokens,
-                "budget_ratio": round(total_tokens / max_total_tokens, 3),
-                "next_expected": "proof_or_block_now",
-            }
-        )
-    except Exception:
-        return

@@ -47,6 +47,7 @@ from agent_runtime.serve import (
     PEER_DIRECTORY_SUBSCRIPTIONS,
     subscribe_peer_directory,
 )
+from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
 
 PEER_A = "inst_aaaaaaaaaaaa"
 PEER_B = "inst_bbbbbbbbbbbb"
@@ -507,5 +508,5 @@ def test_the_three_methods_are_published_on_the_manifest():
 
     published = set(serve_rpc.manifest()["methods"])
     assert set(METHODS) <= published
-    tiers = serve_rpc.manifest()["tiers"]
+    tiers = {name: method_tier(name) for name in method_names()}
     assert tiers["runtime.gateway.peers.roster"] == TIER_CONSOLE

@@ -97,7 +97,7 @@ def retired_instance_archive_path(
     method instead of re-deriving it.
 
     It exists because ``open_chat`` answers the question only by RAISING,
-    and by then a caller like ``mint_chat_root`` has
+    and by then a caller may have
     already created a titled session row. A refusal decidable without
     writing anything must be decidable WITHOUT writing anything.
 
@@ -189,7 +189,6 @@ def hidden_copy_agent(holder_id: str | None) -> str | None:
     agent = (holder_id or "").removeprefix(PERSONA_INSTANCE_ID_PREFIX)
     if agent == holder_id or InstanceKind.of(holder_id or "", agent) is not InstanceKind.RESERVED_CHANNEL:
         return None
-    # MUTATION: answer None and test_a_saved_chat_on_an_agents_bare_name_replaces_the_idle_instances_chat reddens.
     return agent if agent_path(agent).is_file() else None
 
 

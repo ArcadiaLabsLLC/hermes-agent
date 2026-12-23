@@ -65,9 +65,8 @@ and `references/operations.md`, "Roots".
 
 Treat `session_id` in chat commands as the stable root. Native compression may
 rotate `active_session_id`; it does not change the root selected by Mission
-Control. Runtime-state projections are observer-qualified: only the owning
-long-lived serve process may report `hot`, `busy`, `cold`, or `failed` from its
-resident registry; external CLI snapshots report `unknown`.
+Control. A chat's
+`runtime_state` is `busy` while a turn runs in it, else `cold`, whoever asks.
 
 If a turn returns `chat_turn_may_have_run`, the model may already have run it and
 its id never runs again: check what its last tool left behind, then ask again as a new

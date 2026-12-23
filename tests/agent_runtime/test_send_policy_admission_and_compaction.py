@@ -1,40 +1,14 @@
-"""T2 + T5 of ``PERF_SEND_ANALYSIS_2026-08-09``: admission attribution + chat compaction.
-
-**T2** asked for an admission-outcome CACHE keyed on (persona, server set,
-manifest hash), on a premise that per-turn re-registration costs 2.35-3.4 s.
-Measured against a real 60-tool stdio MCP server on 2026-08-09, that premise does
-not hold: a WARM re-registration of all 60 tools is **6-8 ms** and teardown is
-0.2-0.3 ms, while a COLD admission — spawn + MCP handshake + ``tools/list`` — is
-**3,197 ms**. The analysis' three probe turns each ran in a fresh CLI process, so
-all three paid a cold spawn and reported turn-1 numbers as steady state. A cache
-of registered tool definitions cannot remove a spawn (a tool call needs a live
-session, not a remembered schema), so it would buy ~6 ms in exchange for a new
-cross-persona leak surface on the isolation chokepoint. It was not built.
-
-What was built instead is the attribution that makes the claim CHECKABLE in
-production — ``transport_paths`` on the outcome, ``mcp_admission_transport`` /
-``mcp_admission_cold_servers`` on the turn's ``profile_timing`` — plus the
-isolation pin the cache would have needed, aimed at the reuse path that actually
-exists: the warm re-registration must apply THIS run's tool filter, never the
-one the transport was first registered under.
-
-**T5** gives the mission-chat lane a compaction threshold it can actually reach
-(``agent_runtime.mission_chat.compaction_threshold_tokens``, default 150,000)
-and makes the number the operator surface renders a READING off the live
-compressor rather than a ``window x ratio`` derivation that cannot see the cap.
-"""
+"""When a chat compacts at the latest, and one run's MCP tool filter on a server that is already connected."""
 
 from __future__ import annotations
 
 import pytest
 
 from agent_runtime.runtime_config.sections import _mission_chat_config
-from agent_runtime.mcp import LANE_MISSION_CHAT, TRANSPORT_COLD, admit_mcp_servers
-from agent_runtime.mcp.vocabulary import TRANSPORT_WARM
+from agent_runtime.mcp import LANE_MISSION_CHAT, admit_mcp_servers
 from agent_runtime.mcp.admission.outcomes import McpAdmission
-from agent_runtime.mcp.admission.transport import classify_admission_transport
 from agent_runtime.mcp.admission.release import teardown_mcp_admission
-from agent_runtime.chat_turn.engine.profile_runner.chat_compaction_receipt import _apply_chat_compaction_threshold
+from agent_runtime.chat_turn.engine.profile_runner.chat_compaction_cap import cap_chat_compaction
 from agent_runtime.prompt_observability.context_budget import (
     COMPACTION_BASIS_LIVE_COMPRESSOR,
     COMPACTION_BASIS_MODEL_RATIO,
@@ -45,7 +19,7 @@ from agent_runtime.runtime_config.runtime_config import MissionChatConfig
 
 
 class _FakeCompressor:
-    """The four attributes ``_apply_chat_compaction_threshold`` touches.
+    """The four attributes ``cap_chat_compaction`` touches.
 
     Mirrors ``agent.context_compressor.ContextCompressor``'s *contract*, not its
     internals: ``threshold_tokens`` is read/written, ``threshold_tokens_cap`` is
@@ -62,120 +36,20 @@ class _FakeCompressor:
         self.threshold_tokens_cap = None
 
 
-def _luna_compressor() -> _FakeCompressor:
-    """The lane's real shape: a 1.05 M window compacting at 892,500.
-
-    These are the measured live values, and the gap between them is the whole
-    finding — a chat root reaches 892,500 approximately never, so compaction is
-    a bound that exists on paper only.
-    """
-
-    return _FakeCompressor(threshold_tokens=892_500, context_length=1_050_000)
-
-
-def test_lane_cap_pulls_the_unreachable_threshold_down_to_something_a_root_hits():
-    compressor = _luna_compressor()
-
-    receipt = _apply_chat_compaction_threshold(compressor, 150_000, source="lane_default")
-
-    assert compressor.threshold_tokens == 150_000
-    # The cap — not just the live value — because that is what survives a model
-    # switch. Writing only `threshold_tokens` would silently restore 892,500 the
-    # first time the turn switched models.
-    assert compressor.threshold_tokens_cap == 150_000
-    assert receipt["applied"] is True
-    assert receipt["source"] == "lane_default"
-    assert receipt["model_threshold_tokens"] == 892_500
-    assert receipt["effective_threshold_tokens"] == 150_000
-
-
-def test_lane_cap_never_raises_a_small_window_models_own_threshold():
-    """The cap can only make compaction fire EARLIER.
-
-    Discriminating on purpose: a 32 k-window model already compacts at 27,200,
-    and an implementation that simply assigned the lane number would push it out
-    to 150,000 — nearly 5x the model's entire window — and the turn would blow
-    the context instead of compacting. That is the failure this direction exists
-    to prevent, so the fixture is a model where the two directions DISAGREE.
-    """
-
-    compressor = _FakeCompressor(threshold_tokens=27_200, context_length=32_000)
-
-    receipt = _apply_chat_compaction_threshold(compressor, 150_000, source="lane_default")
-
-    assert compressor.threshold_tokens == 27_200
-    assert receipt["applied"] is False
-    assert receipt["reason"] == "model_threshold_already_lower"
-    assert receipt["effective_threshold_tokens"] == 27_200
-
-
-def test_a_turn_override_still_wins_in_both_directions():
-    """The override is an operator instruction, not a second cap.
-
-    Both directions are asserted because only the RAISING one discriminates: an
-    implementation that routed the override through the cap would pass the
-    lowering case (a cap lowers) and silently ignore every raise — including the
-    ``--compression-threshold-tokens`` compression-proof seam turns that set a
-    threshold deliberately far from the model's own.
-    """
-
-    lowering = _luna_compressor()
-    _apply_chat_compaction_threshold(lowering, 1_000, source="turn_override")
-    assert lowering.threshold_tokens == 1_000
-
-    raising = _FakeCompressor(threshold_tokens=27_200, context_length=32_000)
-    receipt = _apply_chat_compaction_threshold(raising, 30_000, source="turn_override")
-    assert raising.threshold_tokens == 30_000
-    assert receipt["applied"] is True
-    assert receipt["source"] == "turn_override"
-
-
-def test_the_receipt_still_says_applied_on_a_reused_actors_second_turn():
-    """``applied`` describes the STATE, not whether this call moved a number.
-
-    The warm serve lane reuses a resident actor across turns, so from turn 2
-    onward the compressor already holds the capped value and nothing is written.
-    A did-it-change reading would report ``applied: False`` with
-    ``model_threshold_already_lower`` on every turn but the first — telling an
-    operator the cap was inactive, and blaming the model, on the exact lane the
-    cap exists for. This is the second call against ONE compressor, which is the
-    only fixture where the two readings disagree.
-    """
-
-    compressor = _luna_compressor()
-    _apply_chat_compaction_threshold(compressor, 150_000, source="lane_default")
-
-    second = _apply_chat_compaction_threshold(compressor, 150_000, source="lane_default")
-
-    assert compressor.threshold_tokens == 150_000
-    assert second["applied"] is True
-    assert "reason" not in second
-
-
-def test_zero_is_the_documented_rollback_and_leaves_the_model_threshold_alone():
-    compressor = _luna_compressor()
-
-    receipt = _apply_chat_compaction_threshold(compressor, 0, source="lane_default")
-
-    assert compressor.threshold_tokens == 892_500
-    assert compressor.threshold_tokens_cap is None
-    assert receipt["applied"] is False
-    assert receipt["reason"] == "lane_cap_disabled"
-
-
-def test_an_unusable_compressor_yields_a_receipt_instead_of_failing_the_turn():
-    class _Opaque:
-        @property
-        def threshold_tokens(self):  # pragma: no cover - raised, never returned
-            raise RuntimeError("no compressor here")
-
-    receipt = _apply_chat_compaction_threshold(_Opaque(), 150_000, source="lane_default")
-
-    assert receipt["applied"] is False
-    assert receipt["reason"] == "unavailable"
-
-
 # ── T5: the config knob ─────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(("own", "window", "cap", "held", "kept"), [
+    (892_500, 1_050_000, 150_000, 150_000, 150_000),  # a big window compacts at the lane's cap, also after a model switch
+    (27_200, 32_000, 150_000, 27_200, 150_000),  # a small one keeps its own, earlier number: never later
+    (892_500, 1_050_000, 0, 892_500, None),  # 0 is "no cap"
+])
+def test_a_chat_compacts_at_the_lanes_cap_or_earlier(own, window, cap, held, kept):
+    """MUTATION: assign the cap whatever the model's own number is -> the small window's case, red."""
+    compressor = _FakeCompressor(threshold_tokens=own, context_length=window)
+    for _turn in range(2):  # a kept agent is capped again on its next turn
+        cap_chat_compaction(compressor, cap)
+    assert (compressor.threshold_tokens, compressor.threshold_tokens_cap) == (held, kept)
 
 
 def test_absent_stanza_ships_the_default_threshold():
@@ -340,67 +214,6 @@ def _registered(registry, server: str = "bench") -> set[str]:
     }
 
 
-def test_a_server_with_no_live_session_classifies_cold(monkeypatch):
-    from tools.mcp.models import get_runtime_store
-
-    monkeypatch.setattr(get_runtime_store(), "servers", {}, raising=False)
-
-    assert classify_admission_transport(["bench"]) == {"bench": TRANSPORT_COLD}
-
-
-def test_a_connected_server_classifies_warm_and_a_parked_one_does_not(monkeypatch):
-    """Parked (``session is None``) must read COLD, not warm.
-
-    That is not a naming quibble: ``_default_registrar`` routes on exactly this
-    predicate and sends a parked server through ``register_mcp_servers`` (the
-    only path with wake handling). A label that said "warm" for a server the
-    registrar treats as cold would be a receipt that disagrees with the code it
-    describes — worse than no receipt.
-    """
-
-    from tools.mcp.models import get_runtime_store
-
-    parked = _FakeConnectedServer("parked", _SURFACE)
-    parked.session = None
-    monkeypatch.setattr(get_runtime_store(), "servers",
-        {"bench": _FakeConnectedServer("bench", _SURFACE), "parked": parked},
-        raising=False,
-    )
-
-    assert classify_admission_transport(["bench", "parked"]) == {
-        "bench": TRANSPORT_WARM,
-        "parked": TRANSPORT_COLD,
-    }
-
-
-def test_the_outcome_carries_the_transport_path_the_turn_actually_took(
-    monkeypatch, clean_registry
-):
-    from tools.mcp.models import get_runtime_store
-
-    monkeypatch.setattr(get_runtime_store(), "servers", {"bench": _FakeConnectedServer("bench", _SURFACE)}, raising=False
-    )
-
-    outcome = admit_mcp_servers(_admission())
-
-    assert outcome.admitted == ("bench",)
-    assert dict(outcome.transport_paths) == {"bench": TRANSPORT_WARM}
-    teardown_mcp_admission(outcome.admitted)
-
-
-def test_a_caller_supplied_registrar_gets_no_transport_label(monkeypatch, clean_registry):
-    """Silence beats a confident label for a path that was never taken."""
-
-    from tools.mcp.models import get_runtime_store
-
-    monkeypatch.setattr(get_runtime_store(), "servers", {"bench": _FakeConnectedServer("bench", _SURFACE)}, raising=False
-    )
-
-    outcome = admit_mcp_servers(_admission(), register=lambda servers: [])
-
-    assert dict(outcome.transport_paths) == {}
-
-
 def test_a_warm_transport_re_registers_under_THIS_runs_tool_filter(
     monkeypatch, clean_registry
 ):
@@ -436,7 +249,6 @@ def test_a_warm_transport_re_registers_under_THIS_runs_tool_filter(
 
     narrow = admit_mcp_servers(_admission(include=["bench_read"]))
     try:
-        assert dict(narrow.transport_paths) == {"bench": TRANSPORT_WARM}
         assert _registered(clean_registry) == {"bench_read"}
     finally:
         teardown_mcp_admission(narrow.admitted)

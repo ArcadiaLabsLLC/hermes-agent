@@ -160,7 +160,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "park_conflict_sidecar": "agent_runtime.store.conflicts",
     "parse_cache": "agent_runtime.store.parse_cache",
     "persona_chat_instance_lock": "agent_runtime.store.locks",
-    "persona_chat_mint_lock": "agent_runtime.store.locks",
     "prune_settled_ledger": "agent_runtime.store.ledgers",
     "read_after": "agent_runtime.store.event_cursor",
     "read_model_json": "agent_runtime.store.base",

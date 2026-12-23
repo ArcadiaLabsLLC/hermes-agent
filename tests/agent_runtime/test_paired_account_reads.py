@@ -23,10 +23,9 @@ from tests.agent_runtime.test_read_accounts import (  # noqa: F401 - the fixture
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE
 
 LISTS = ("runtime.workspace.list", "runtime.realm.list", "runtime.persona.instance.list",
-         "runtime.operator.channel.list", "runtime.persona.list")
+         "runtime.persona.list")
 #: The lists above that say whether they are complete.
-SAYS_COMPLETE = ("runtime.workspace.list", "runtime.realm.list", "runtime.operator.channel.list",
-                 "runtime.persona.list")
+SAYS_COMPLETE = ("runtime.workspace.list", "runtime.realm.list", "runtime.persona.list")
 
 
 def _ask(context, method, **params):

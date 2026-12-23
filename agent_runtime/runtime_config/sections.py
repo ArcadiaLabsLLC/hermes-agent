@@ -16,13 +16,12 @@ from agent_runtime.vocabulary import (
     SUPPORTED_PERMISSION_MODES,
     normalize_permission_mode,
 )
-from agent_runtime.vocabulary import positive_float, positive_int
+from agent_runtime.vocabulary import positive_float
 from agent_runtime.runtime_config.runtime_config import (
     CoordinatorPermissionConfig,
     EventLogConfig,
     McpAdmissionConfig,
     MissionChatConfig,
-    PersonaChatConfig,
     TerminalEnvelopeConfig,
     ToolPermissionConfig,
 )
@@ -59,28 +58,6 @@ def _string_list(value: Any) -> list[str]:
     if not isinstance(value, list):
         return []
     return [str(item).strip() for item in value if str(item).strip()]
-
-
-def _persona_chat_config(raw: dict[str, Any]) -> PersonaChatConfig:
-    raw = _mapping(raw)
-    defaults = PersonaChatConfig()
-    return PersonaChatConfig(
-        hot_sessions_enabled=bool(
-            raw.get("hot_sessions_enabled", defaults.hot_sessions_enabled)
-        ),
-        max_hot_sessions=_clamped_positive_int(
-            raw.get("max_hot_sessions"),
-            defaults.max_hot_sessions,
-            minimum=1,
-            maximum=64,
-        ),
-        idle_ttl_seconds=_clamped_positive_int(
-            raw.get("idle_ttl_seconds"),
-            defaults.idle_ttl_seconds,
-            minimum=30,
-            maximum=86_400,
-        ),
-    )
 
 
 def _mission_chat_config(raw: dict[str, Any]) -> MissionChatConfig:
@@ -265,11 +242,6 @@ def _terminal_envelope_config(raw: dict[str, Any]) -> TerminalEnvelopeConfig:
     return TerminalEnvelopeConfig(grants=grants)
 
 
-def _clamped_positive_int(value: Any, default: int, *, minimum: int, maximum: int) -> int:
-    number = positive_int(value, default=default)
-    return max(minimum, min(maximum, number))
-
-
 def _clamped_positive_float(value: Any, default: float, *, minimum: float, maximum: float) -> float:
     number = positive_float(value)
     if number is None:
@@ -282,7 +254,6 @@ def _clamped_positive_float(value: Any, default: float, *, minimum: float, maxim
 #: it; ``tests/agent_runtime/test_config.py`` pins its keys to the dataclass's
 #: section fields, because a missing row is silent — the field keeps its default.
 SECTION_PARSERS: Mapping[str, Callable[[Any], Any]] = {
-    "persona_chat": _persona_chat_config,
     "event_log": _event_log_config,
     "coordinator_permissions": _coordinator_permission_config,
     "mission_chat": _mission_chat_config,

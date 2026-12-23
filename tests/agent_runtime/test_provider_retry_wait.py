@@ -16,9 +16,6 @@ import pytest
 from agent.error_classifier import classify_api_error
 from agent.turn_api_error import settle_unrecovered_error
 from agent.turn_retry_state import TurnRetryState
-from agent_runtime.providers.retry_wait import (
-    emit_provider_retry_wait,
-)
 
 
 class _Err(Exception):
@@ -104,25 +101,6 @@ def test_a_5xx_wait_says_when_the_retry_runs_and_claims_no_refusal(told):
 
     [(_plugin, _chat, _event, wait)] = told
     assert wait == {"wait_seconds": 30, "attempt": 1, "max_attempts": 3, "code": "overloaded"}
-
-
-def test_an_agent_without_the_receipt_door_gets_nothing_new():
-    """CLI, gateway, TUI and api_server callbacks never receive a dict receipt."""
-    seen = []
-    agent = _Agent(status_callback=lambda *a: seen.append(a))
-    _settle_backoff(agent, _anthropic_429(120))
-    assert seen == []
-    assert agent.waits, "the upstream live wait line is unchanged"
-
-
-def test_a_failing_receipt_door_never_fails_the_turn():
-    def boom(_payload):
-        raise RuntimeError("sink down")
-
-    from agent_runtime.observability import ReceiptSink
-
-    agent = SimpleNamespace(status_callback=ReceiptSink(boom))
-    emit_provider_retry_wait(agent, None, {}, wait_seconds=5, attempt=1, max_attempts=3)
 
 
 # ── RT-RETRY-AFTER-CAP-RETRIES-WEEK-LIMIT: a reset no capped retry can reach ends the cycle ──

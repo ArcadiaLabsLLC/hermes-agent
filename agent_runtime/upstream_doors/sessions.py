@@ -21,12 +21,10 @@ __all__ = [
     "session_clone_message_rows",
     "session_db_display_messages",
     "session_db_execute_write",
-    "session_db_list_row",
     "session_db_read_all",
     "session_db_resume_lineage_ids",
     "session_dedupe_display_generations",
     "session_fetch_conversation_rows",
-    "session_list_columns_sql",
     "session_rows_to_conversation",
     "session_store",
     "session_store_holder",
@@ -103,8 +101,7 @@ def is_session_store(store: object) -> bool:
 def session_db_read_all(session_db: object, sql: str, params: object = ()) -> list:
     """``StoreHolder._read_all`` — upstream's pooled read connection, for a fork read
     upstream has no public door for. Read by
-    ``persona_chat_history/history_rows.py::_session_rows_by_id`` and
-    ``persona_chat_history/deliveries.py::chat_dispatch_deliveries``."""
+    ``persona_chat_history/history_rows.py::_session_rows_by_id``."""
     return session_store_holder(session_db)._read_all(sql, params)
 
 
@@ -178,31 +175,11 @@ def session_active_transcript_counts(conn: object, session_id: str) -> tuple[int
     return _active_transcript_counts(conn, session_id)
 
 
-def session_db_list_row(row: object) -> dict:
-    """Apply the SQLite list projection to a row selected by the history query.
-
-    Kept, with :func:`session_list_columns_sql`, over the public ``SQLiteSessionRepository.list_row`` /
-    ``last_active``: those read one session each and ``list_row`` answers the picker columns only, while
-    ``history_rows._session_rows_by_id`` reads every wanted row with the list's full projection in one query."""
-    from persistence.sqlite.conversation._store.sessions import _list_row
-
-    return _list_row(row)
-
-
 def session_db_resume_lineage_ids(session_db: object, session_id: str) -> list[str]:
     """The verified compression lineage a display resume loads, through upstream's public lineage
     verb (``SQLiteLineageRepository.resume_lineage_ids``); read by
-    ``deliveries.py::chat_dispatch_deliveries`` and ``history_controls.py``."""
+    ``history_controls.py``."""
     return list(session_store(session_db).lineage.resume_lineage_ids(session_id))
-
-
-def session_list_columns_sql(alias: str = "s") -> str:
-    """``list_sessions_rich``'s preview and ``last_active`` columns for a
-    ``sessions {alias}`` row (``persistence.sqlite.conversation._store.sql_common._sql_preview_raw`` /
-    ``_sql_session_last_active``); read by ``history_rows.py::_session_rows_by_id``."""
-    from persistence.sqlite.conversation._store.sql_common import _sql_preview_raw, _sql_session_last_active
-
-    return f"{_sql_preview_raw(f'{alias}.id')}, {_sql_session_last_active(alias)} AS last_active"
 
 
 def session_chain_search_where(where_sql: str, id_needle: str, search_needle: str) -> tuple[str, list]:

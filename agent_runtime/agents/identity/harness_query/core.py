@@ -19,13 +19,11 @@ reply read off a CLI one-shot can never be mistaken for a live observation.
 
 from __future__ import annotations
 
-import os
 from typing import Any, Callable, Final
 
 __layer__ = "lanes"
 
 __all__ = [
-    "LIVE_RUNTIME_STATES",
     "QA_PERSONA_ID",
     "QUESTIONS",
     "answer",
@@ -33,8 +31,6 @@ __all__ = [
     "resolve_instance",
 ]
 
-#: The runtime states that mean an actor is resident in the serve right now.
-LIVE_RUNTIME_STATES: Final[frozenset[str]] = frozenset({"hot", "busy"})
 #: The persona whose sessions ``live_qa`` reports.
 QA_PERSONA_ID: Final = "qa"
 #: Default and ceiling for how many sessions one answer hydrates.
@@ -43,17 +39,13 @@ MAX_SESSION_LIMIT: Final = 50
 
 
 def observer() -> dict[str, Any]:
-    """Who is answering, and whether it can see resident actors at all."""
+    """Which store and home the answer is from."""
 
     from hermes_constants import get_hermes_home
 
     from agent_runtime.install_roots import roots
-    from agent_runtime.chats import persona_chat_runtime_observer
 
-    observes = persona_chat_runtime_observer() is not None
     return {
-        "runtime_observer_id": f"serve:{os.getpid()}" if observes else "external_cli",
-        "observes_runtime_state": observes,
         # Which store and which home produced this answer: roster answers are
         # home-independent, admission answers are not (operations.md, "Roots").
         "store_root": str(roots.store_root()),
@@ -232,7 +224,7 @@ def _session_rows(instance: Any, limit: int, reader: Any) -> list[dict[str, Any]
 
     rows = agent_chat_rows(instance.id, limit=limit, default_chat=instance.default_chat_session_id or None, reader=reader)
     return [{"persona_instance_id": instance.id, **{key: row.get(key) for key in (
-        "session_id", "active_session_id", "title", "state", "runtime_state", "runtime_observer_id", "message_count",
+        "session_id", "active_session_id", "title", "state", "runtime_state", "message_count",
         "updated_at")}} for row in rows]
 
 
@@ -257,10 +249,8 @@ def _sessions(args: dict[str, Any]) -> dict[str, Any]:
 def _live_qa(args: dict[str, Any]) -> dict[str, Any]:
     """Is there a QA session an agent can USE right now — by id, or no.
 
-    ``live`` holds sessions the serve observes resident (hot/busy). ``resumable``
-    holds open sessions that exist but are not resident (or whose state this
-    process cannot see). A persona definition, or a grep hit for ``qa``, is
-    neither.
+    ``live`` holds sessions a turn runs in now, ``resumable`` the other open ones. A persona definition, or a grep hit
+    for ``qa``, is neither.
     """
 
     from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
@@ -272,23 +262,21 @@ def _live_qa(args: dict[str, Any]) -> dict[str, Any]:
     rows = [row for instance in qa for row in _session_rows(instance, limit, args.get("reader"))]
     rows = sorted(rows, key=lambda row: str(row["updated_at"] or ""), reverse=True)[:limit]
     open_rows = [row for row in rows if row["state"] == "open"]
-    live = [row for row in open_rows if row["runtime_state"] in LIVE_RUNTIME_STATES]
-    resumable = [row for row in open_rows if row["runtime_state"] not in LIVE_RUNTIME_STATES]
+    live = [row for row in open_rows if row["runtime_state"] == "busy"]
+    resumable = [row for row in open_rows if row["runtime_state"] != "busy"]
     return {
         "qa_instance_ids": sorted(instance.id for instance in qa),
         "live": live,
         "resumable": resumable,
-        "verdict": _qa_verdict(live, resumable, observes=observer()["observes_runtime_state"]),
+        "verdict": _qa_verdict(live, resumable),
     }
 
 
-def _qa_verdict(live: list, resumable: list, *, observes: bool) -> str:
+def _qa_verdict(live: list, resumable: list) -> str:
     if live:
         return "live_session"
     if not resumable:
         return "no_qa_session"
-    if not observes:
-        return "runtime_state_unobservable_here"
     return "no_live_session"
 
 

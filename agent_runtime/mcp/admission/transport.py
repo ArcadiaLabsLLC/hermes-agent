@@ -5,7 +5,7 @@ reads, the parked wake and the warm re-registration."""
 from __future__ import annotations
 
 import time
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Mapping, Sequence
 
 from agent_runtime.upstream_doors import (
     mcp_key_name,
@@ -16,7 +16,7 @@ from agent_runtime.upstream_doors import (
     mcp_wait_for_session,
 )
 
-from agent_runtime.mcp.vocabulary import TRANSPORT_COLD, TRANSPORT_WARM, _PARKED_WAKE_TIMEOUT_SECONDS, logger
+from agent_runtime.mcp.vocabulary import _PARKED_WAKE_TIMEOUT_SECONDS, logger
 
 __layer__ = "stores"
 
@@ -73,35 +73,6 @@ def _default_registrar(servers: Mapping[str, Mapping[str, Any]]) -> list[str]:
 
         names.extend(register_mcp_servers({name: dict(cfg) for name, cfg in cold.items()}) or [])
     return names
-
-
-def classify_admission_transport(servers: Iterable[str] | None) -> dict[str, str]:
-    """``{server: warm|cold}`` for an admitted set, read before registration.
-
-    Pure observation over ``tools/mcp_tool._servers``: it decides nothing and
-    changes nothing. It exists so a turn can SAY which of the two costs it paid
-    instead of leaving a reader to infer it from a millisecond count — see
-    :data:`TRANSPORT_WARM` for the measurements that make the distinction worth
-    recording, and the analysis it corrects.
-
-    Uses the same liveness predicate :func:`_default_registrar` starts from
-    (``_live_mcp_sessions``), read at the same instant, so ``warm`` here is
-    always a real live session and never a hopeful one.
-
-    ONE label is a snapshot rather than an outcome, and it is worth saying which:
-    a PARKED entry (cached, no session) reads ``cold`` here, and the registrar
-    may then wake it and re-register it off the session it gets back. The label
-    is honest about what was true when the turn started — which is the question
-    it was added to answer, "what did this turn have to pay for" — and a wake is
-    a cost on the cold side of that line either way. The registrar logs the
-    parked names it woke; that is where the finer distinction lives.
-    """
-
-    names = [str(name).strip() for name in servers or () if str(name or "").strip()]
-    if not names:
-        return {}
-    live = _live_mcp_sessions()
-    return {name: (TRANSPORT_WARM if name in live else TRANSPORT_COLD) for name in names}
 
 
 def mcp_sdk_available() -> bool:

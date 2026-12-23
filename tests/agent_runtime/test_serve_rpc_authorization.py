@@ -50,6 +50,7 @@ from agent_runtime.vocabulary import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
+from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
 
 
 def _request(name: str, rid: str = "r1") -> dict:
@@ -147,7 +148,7 @@ def test_every_registered_method_dispatches_through_the_gate():
 
     refused = serve_rpc.RpcContext(caller=UNKNOWN_CALLER)
 
-    for name, tier in serve_rpc.method_tiers().items():
+    for name, tier in {name: method_tier(name) for name in method_names()}.items():
         frame = serve_rpc.handle_request(_request(name), refused)
         if name in LOCAL_CONSOLE_METHODS:
             # A KIND restriction, and the gate answers it at whatever tier the

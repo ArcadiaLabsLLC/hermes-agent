@@ -85,56 +85,7 @@ def contract_hash() -> str:
     ).hexdigest()
 
 
-# S66 removed ``verify_registry``. It was the report body of the retired
-# ``hermes harness contracts verify`` lane; S65 took the last production entry
-# point with the decision-contract island, leaving one test caller
-# asserting ``event_count`` — a fact the
-# line above it already asserted directly off ``event_catalog()``. That is the
-# ledger's settled closed-loop rule (item 2): a symbol whose whole importer set
-# is the test written to exercise it is not covered code. ``contract_manifest``
-# stays — it has a production reader.
-#
-# 2026-08-19: that production reader is ``hermes harness contracts dump``, and
-# the dead-code audit proposed cutting the verb (0 invocations in either repo
-# or the shared skills root) while its own ruling 5 said to KEEP
-# ``contract_manifest``. Both together are not a coherent position: with the
-# verb gone the constant's whole importer set is ``test_s15_event_contract_
-# pruning``, which asserts the manifest is a faithful projection of
-# ``event_catalog()`` / ``contract_hash()`` — the closed loop the rule above
-# names. So it is one decision, not two, and it was resolved KEEP-BOTH:
-#
-#   * "no committed invocation" is weak evidence for a read-only DIAGNOSTIC.
-#     Operators run `observe`, `migrate`, `snapshot` and this by hand; none of
-#     those appears in a committed script either, and nobody proposes cutting
-#     them.
-#   * this is the ONLY door onto the canonical contract registry. A registry
-#     you cannot dump is a registry you cannot audit, and 12 lines is a poor
-#     trade for that.
-#
-# The principle the two H-CLI-3 verbs that DID go were judged on: cut a verb
-# whose data has another door (`workspace actors` — `persona list` reads the
-# same store through the same summary), keep a verb that IS the only door.
-
-
 _EVENT_CONTRACTS: dict[str, EventContract] = {
-    # S53 (2026-08-01) de-registered foreground_runtime.closed, lane.created,
-    # lane.transitioned and lane.transition_rejected with their sole emitter:
-    # the GoalRuntimeInstanceStore WRITE lane (create_lane / transition /
-    # park_lane / resume_lane / park_open_task / mark_terminal_for_task and the
-    # `save` chokepoint they funnelled through). None had a production caller.
-    # Cut ORDER mattered: park_lane's one non-test caller was operator_control.py,
-    # deleted at S49 earlier in this same wave, so it only became callerless once
-    # that landed. S15 already de-registered the other six foreground_runtime.*
-    # types when the mission lane went; this is the last of that family. The
-    # store's READ side stays live -- status.py projects lanes off list_all. See
-    # tests/agent_runtime/test_s53_lane_write_lane_removal.py (deleted 2026-09-24).
-    # S17 de-registered run.heartbeat (RunStore.heartbeat) and run.approved
-    # (RunStore.approve_continuation) with their writers; S25 finished the set
-    # with run.opened once the two filler appends that were its last minters
-    # (tests/agent_runtime/test_events.py) were retargeted onto live types — see
-    # tests/agent_runtime/test_s25_run_opened_retirement.py, which owns that
-    # delta. Round 4 removed the last production caller of RunStore.cancel ->
-    # close_run and de-registered run.closed; historical rows remain readable.
     "run.progress": EventContract("run.progress", "Run progress", ("phase", "step", "status", "summary"), ("next_expected", "proof_id")),
     "run.tool.started": EventContract("run.tool.started", "Tool started", ("tool_name",), ("run_id",)),
     "run.tool.finished": EventContract("run.tool.finished", "Tool finished", ("tool_name", "status"), ("duration_ms",)),
@@ -147,15 +98,6 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # or formatter arm to retire with it.
     # NOT the same thing: agent_runtime/vocabulary/projection_accountant.py is the read-model
     # ProjectionAccountant and never emitted this (or any) event type.
-    # S44 de-registered the six role_envelope.* / role_checklist.* contracts that
-    # sat on this line. Their ONLY emitters were RoleEnvelopeStore.save and
-    # RoleChecklistStore.save, both deleted with the store family; the two runtime
-    # directories had already been archived aside as writer-less on 2026-07-30.
-    # Same rule as S25/S36/S37: a contract with no writer is a shape
-    # EventLog.append accepts and no reader will ever see. Historical rows are
-    # unaffected (append type-checks on WRITE only), and none of the six was in
-    # event_summary.OPERATOR_SUMMARY_EVENT_TYPES, so no summary arm went with them. See
-    # tests/agent_runtime/test_s44_role_envelope_family_removal.py (deleted 2026-09-24).
     "persona_instance.created": EventContract("persona_instance.created", "Persona instance created", ("persona_instance_id",), ("persona_id",)),
     # A replication mint is a THIRD intent class, neither authored create nor
     # diagnostic repair (instance-replication plan §3.5), so it gets its own
@@ -184,14 +126,6 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # envelope: by construction the owner no longer resolves to a row.
     "flow_graph.changed": EventContract("flow_graph.changed", "Chart committed", ("graph_id", "owner_instance_id", "revision")),
     "steer.returned": EventContract("steer.returned", "Steer returned", ("action_id", "verb", "source_node_id", "target_node_id"), ("result", "stage_id", "persona_instance_id")),
-    # S49 de-registered the three operator.takeover.* contracts with their SOLE
-    # emitter, agent_runtime/operator_control.py. That module's only importers
-    # were two tests and an S41 binding pin; no production caller ever reached
-    # `operator_takeover_worker`, and "worker.takeover" was never a registered
-    # capability id — it was a string in the function's own return dict. Same
-    # rule as S25/S36/S37/S44: a contract with no writer is a shape
-    # EventLog.append accepts and no reader will ever see. See
-    # tests/agent_runtime/test_s49_operator_control_removal.py (deleted 2026-09-24).
     "persona_instance.chat_opened": EventContract("persona_instance.chat_opened", "Persona instance chat opened", ("persona_instance_id", "session_id"), ("persona_id",)),
     "persona_chat.metadata_updated": EventContract("persona_chat.metadata_updated", "Persona chat session metadata updated", ("persona_instance_id", "root_chat_session_id", "change_kind"), ("client_scope",)),
     # C1h-bis (2026-09-05). The turn's own two publishes, and the reason they are
@@ -237,37 +171,6 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     "persona_instance.profile_updated": EventContract("persona_instance.profile_updated", "Persona instance runtime profile updated", ("persona_instance_id",), ("persona_id", "display_name", "current_chat_goal", "goal_id", "skill_overrides", "provider", "model", "api_mode", "requested_by")),
     "persona_assignment.created": EventContract("persona_assignment.created", "Persona assignment created", ("assignment_id", "persona_instance_id", "kind"), ("state",)),
     "persona_assignment.closed": EventContract("persona_assignment.closed", "Persona assignment closed", ("assignment_id", "state"), ("kind",)),
-    # S25 de-registered repo_bundle.delivered one commit behind its emitter: S24
-    # (354d7555a) deleted RepoBundleStore.mark_delivered with the
-    # delivery-capture path, and it was the only writer that ever produced the
-    # type. At the time, every OTHER repo_bundle.* still rode a live
-    # RepoBundleStore.update call.
-    #
-    # S49-54 wave (2026-08-01): that is no longer true. S52 deleted the
-    # RepoBundleStore WRITE lane whole -- update, create_or_update_from_task,
-    # attach_assignment, mark_running, mark_verified, mark_rejected,
-    # wake_ready_dependencies -- because not one had a production caller. The
-    # remaining SEVEN repo_bundle.* contracts followed their emitters out:
-    # created / updated / assigned / running / verified / rejected / woke.
-    # Unlike S44, two of them (updated, assigned) WERE operator-summary types,
-    # so event_summary.OPERATOR_SUMMARY_EVENT_TYPES and their shared formatter arm in
-    # operator_event_summary went with them -- the S21/S25 rule that the
-    # frozenset may not name a de-registered type. The store's READ side stays
-    # live; status.py still projects bundles off list_all. See
-    # tests/agent_runtime/test_s52_repo_bundle_write_lane_removal.py (deleted 2026-09-24).
-    # S56 (2026-08-01) de-registered ALL TEN worker_session.* contracts --
-    # opened / assigned / resumed / heartbeat / context_absorbed / steered /
-    # possessed / released / watchdog_warning / closed -- in the SAME commit
-    # that deleted their emitters. `agent_runtime/worker_sessions.py` went
-    # whole: the write lane had no production caller, and once it was gone the
-    # module's entire remaining importer set was its own tests plus the
-    # worker-derived persona-instance surface, which went with it.
-    # Emitter and registration move together on purpose: S55's gate asserts
-    # every registered type HAS an emitter, so splitting the two across commits
-    # would turn this cut red rather than let it land silently.
-    # See tests/agent_runtime/test_s56_worker_session_lane_removal.py (deleted 2026-09-24). The final
-    # dead-code pass also retired the callerless IncidentStore writers, so
-    # incident.opened/closed are read-compatible historical types only.
     # Realm store mutations. Every RealmStore write MUST ride one of
     # these: the stream/read-model pipeline is watermark-gated on the
     # EventLog, so an event-less mutation is invisible to every consumer

@@ -2,9 +2,8 @@
 result blocks, dispatch order and changed paths, its shapes, and the caps each side bounds them by.
 
 Row RT-PKG-ONE-REDACTION-PATH-MASKS-EVERY-TOOL-VIEW-AND-CHAT-TEXT. The producer
-(``profile_runner.operator_redaction``), the progress event boundary (``agents.progress_payload``), the saved
-turn (``mission_chat_turns.records``) and the trace read (``persona_chat_history.trace_rows``) each had their
-own rule: the producer and the boundary scrubbed secret VALUES and kept the line, the read side hid a whole
+(``profile_runner.operator_redaction``), the progress event boundary (``agents.progress_payload``), and the saved
+turn (``mission_chat_turns.records``) each had their own rule: the producer and the boundary scrubbed secret VALUES and kept the line, the read side hid a whole
 line on a secret assignment and kept absolute paths. They now all run :func:`operator_text`, the stricter of
 both: every line value-scrubbed (upstream's shapes, bearer and header credentials, signed URLs, prose
 assignments), then a line still carrying a secret assignment goes whole and bare key shapes are hidden
@@ -31,11 +30,9 @@ __all__ = [
     "OPERATOR_COMMAND_MAX",
     "OPERATOR_DISPATCH_ORDER_BOUNDARY_MAX",
     "OPERATOR_DISPATCH_ORDER_MAX",
-    "OPERATOR_DISPATCH_ORDER_READ_MAX",
     "OPERATOR_DISPATCH_TARGET_MAX",
     "OPERATOR_OUTPUT_MAX_CHARS",
     "OPERATOR_OUTPUT_MAX_LINES",
-    "OPERATOR_OUTPUT_READ_MAX",
     "OPERATOR_OUTPUT_TAIL_MAX",
     "OPERATOR_PATCH_ARTIFACT_MAX",
     "OPERATOR_PATHS_MAX",
@@ -47,7 +44,6 @@ __all__ = [
     "OPERATOR_TOOL_RESULT_MAX",
     "OPERATOR_TOOL_RESULT_READ_MAX",
     "operator_block_head",
-    "operator_file_labels",
     "operator_line",
     "operator_observed_text",
     "operator_output_tail",
@@ -83,18 +79,11 @@ OPERATOR_DISPATCH_ORDER_BOUNDARY_MAX = OPERATOR_DISPATCH_ORDER_MAX + _MARKER_MAR
 # The read side's bounds (the saved turn and the trace rows): one margin above the boundary.
 OPERATOR_TOOL_INPUT_READ_MAX = OPERATOR_TOOL_INPUT_BOUNDARY_MAX + _MARKER_MARGIN
 OPERATOR_TOOL_RESULT_READ_MAX = OPERATOR_TOOL_RESULT_BOUNDARY_MAX + _MARKER_MARGIN
-OPERATOR_OUTPUT_READ_MAX = OPERATOR_OUTPUT_TAIL_MAX + _MARKER_MARGIN
-OPERATOR_DISPATCH_ORDER_READ_MAX = OPERATOR_DISPATCH_ORDER_BOUNDARY_MAX + _MARKER_MARGIN
-
 _HEAD_TRUNCATED = "\n…(rest truncated)…"
 _TAIL_TRUNCATED = "…(earlier output truncated)…\n"
 
 #: An absolute path's root: such a path names the operator's machine and is never listed.
 _ABSOLUTE_PATH_RE = re.compile(r"^([A-Za-z]:/|//|/|~)")
-_FILE_LABEL_RE = re.compile(r"[A-Za-z0-9_.-]{1,96}")
-_RELATIVE_PATH_RE = re.compile(r"(^|\s)([A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+")
-
-
 def _lines(text: Any) -> str:
     return str(text or "").replace("\r\n", "\n").replace("\r", "\n")
 
@@ -181,24 +170,3 @@ def operator_relative_paths(values: Iterable[Any], *, max_items: int = OPERATOR_
             break
     return paths
 
-
-def operator_file_labels(values: Any, *, max_items: int = OPERATOR_PATHS_MAX) -> list[str]:
-    """Bare file NAMES the operator may see: a value that is a path (absolute or relative) or carries any
-    secret is dropped whole, as is a name outside ``[A-Za-z0-9_.-]{1,96}``; at most ``max_items``."""
-
-    if not isinstance(values, list):
-        return []
-    labels: list[str] = []
-    for item in values:
-        text = " ".join(str(item or "").strip().split())
-        if not text or _carries_secret(text):
-            continue
-        if ":/" in text or "\\" in text or _ABSOLUTE_PATH_RE.match(text) or _RELATIVE_PATH_RE.search(text):
-            continue
-        label = text.rsplit("/", 1)[-1]
-        if not _FILE_LABEL_RE.fullmatch(label):
-            continue
-        labels.append(label)
-        if len(labels) >= max_items:
-            break
-    return labels

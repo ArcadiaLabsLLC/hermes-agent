@@ -18,7 +18,6 @@ from unittest.mock import MagicMock
 
 from agent.conversation_loop import _restore_or_build_system_prompt
 from agent_runtime.chats import ensure_persona_chat_session
-from agent_runtime.chats.sessions.persona_chat_history.history_rows import _infer_persona_id
 from tests._downstream.state_db_scope import open_test_store
 
 BUILT = "BUILT AGENT PROMPT\n\n## app — CLAUDE.md\nrepo rules"
@@ -54,17 +53,6 @@ def _mint(db: Persistence, session_id: str = CHAT) -> None:
     )
 
 
-def test_a_minted_chat_stores_no_prompt_and_its_owner_still_reads(tmp_path):
-    db = open_test_store(tmp_path / "state.db")
-    _mint(db)
-
-    row = session_record_row(db, CHAT)
-
-    # MUTATION: the placeholder back at the mint → the stored prompt is that one line.
-    assert row["system_prompt"] is None
-    assert _infer_persona_id(dict(row), session_id=CHAT) == "profile_neko"
-
-
 def test_a_chat_whose_first_turn_failed_sends_its_agents_prompt_on_its_next_turn(tmp_path):
     db = open_test_store(tmp_path / "state.db")
     _mint(db)
@@ -75,15 +63,4 @@ def test_a_chat_whose_first_turn_failed_sends_its_agents_prompt_on_its_next_turn
 
     # MUTATION: the placeholder back at the mint → the turn replays it (cached == STUB, built never called).
     assert agent._cached_system_prompt == BUILT
-    assert agent._system_prompt_restored_from_session is False
     assert session_record_row(db, CHAT)["system_prompt"] == BUILT
-
-
-def test_ownership_reads_from_model_config_then_the_id_then_a_legacy_placeholder():
-    owned = {"model_config": '{"source": "persona_chat", "persona_id": "profile_neko"}', "system_prompt": BUILT}
-    # MUTATION: drop the model_config read → a built-prompt chat whose id names no persona has no owner.
-    assert _infer_persona_id(owned, session_id=CHAT) == "profile_neko"
-    assert _infer_persona_id({}, session_id="persona_chat_personainst_dev_0123456789ab") is not None
-    # A legacy row that carries neither still reads through the old placeholder.
-    assert _infer_persona_id({"system_prompt": "Mission Control persona chat for qa"}, session_id=CHAT) == "qa"
-    assert _infer_persona_id({"system_prompt": BUILT}, session_id=CHAT) is None

@@ -29,10 +29,11 @@ from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_serve_gateway_lane import (  # `gateway_on` is a fixture
     _rpc,
     device_client,
-    gateway_on,
     pair_device,
     running_serve,
 )
+from agent_runtime.serve.rpc.serve_rpc import method_tier
+from tests.agent_runtime.test_serve_gateway_lane import gateway_on  # noqa: F401 - fixtures
 
 
 @pytest.fixture()
@@ -57,8 +58,8 @@ def test_a_real_serve_publishes_both_methods_in_its_greeting(scope):
     assert WORKSPACE_USE_METHOD in rpc["methods"]
     assert REALM_USE_METHOD in rpc["methods"]
     assert rpc["contract"] == 1
-    assert rpc["tiers"][WORKSPACE_USE_METHOD] == TIER_CONSOLE
-    assert rpc["tiers"][REALM_USE_METHOD] == TIER_CONSOLE
+    assert method_tier(WORKSPACE_USE_METHOD) == TIER_CONSOLE
+    assert method_tier(REALM_USE_METHOD) == TIER_CONSOLE
 
 
 def test_the_machine_owner_parks_the_pointer_over_the_loopback_socket(scope):

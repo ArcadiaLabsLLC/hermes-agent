@@ -9,9 +9,6 @@ Symbols that tests patch on ``run_agent.*`` (``OpenAI``, ``get_tool_definitions`
 
 from __future__ import annotations
 
-from agent_runtime.observability import (
-    _emit_tool_defs_receipt, init_timing_callback, tool_defs_cache_misses_this_thread as _tool_defs_cache_misses,
-)
 from agent_runtime.local_llm import allows_main_context
 import logging
 import os
@@ -997,12 +994,8 @@ def _load_tools(agent, enabled_toolsets, disabled_toolsets):
         disabled_toolsets, getattr(agent, "platform", None), oneshot=agent_is_oneshot(agent))  # pin restore reads both
     agent.disabled_toolsets = disabled_toolsets  # so the tool_search bridge and delegate children drop them too
     agent._tool_snapshot_selection = tool_selection_key(enabled_toolsets, disabled_toolsets)  # tools[] freeze gate
-    _tool_defs_started = time.perf_counter()
-    _tool_defs_misses_before = _tool_defs_cache_misses()
     agent.tools = agent_tool_surface(agent, tool_schemas.get_tool_definitions(
         enabled_toolsets=enabled_toolsets, disabled_toolsets=disabled_toolsets, quiet_mode=agent.quiet_mode) or [])
-    _emit_tool_defs_receipt(getattr(agent, "status_callback", None), started=_tool_defs_started,
-        misses_before=_tool_defs_misses_before, misses_after=_tool_defs_cache_misses())
     agent.valid_tool_names = {tool["function"]["name"] for tool in agent.tools} if agent.tools else set()
     # Kanban guidance is session-static for the dispatcher-owned worker only. Profiles may
     # expose kanban_show interactively, and children/cron runs inherit the env var, without
@@ -2044,8 +2037,6 @@ def init_agent(
     side_agent: bool = False, memory_manager=None, memory_agent_context: str | None = None,
     tool_result_metadata_callback: Optional[Callable[..., dict]] = None,
 ):
-    _emit_init_timing = init_timing_callback(status_callback)
-
     from agent.safe_worker_policy import safe_worker_enabled
 
     if safe_worker_enabled():
@@ -2093,7 +2084,6 @@ def init_agent(
     agent.acp_args = list(acp_args or args or [])
     _resolve_api_mode(agent, api_mode, provider_name, base_url)
     _finalize_routing(agent, api_mode, credential_pool)
-    _emit_init_timing("api_mode_setup")
 
     # Platform callbacks are stored under their parameter names verbatim.
     for _cb in _CALLBACK_PARAMS:
@@ -2120,19 +2110,15 @@ def init_agent(
     _init_prompt_cache_config(agent)
     _init_turn_state(agent, run_budget_seconds)
     _set_defaults(agent, _STREAM_STATE)
-    _emit_init_timing("core_state_setup")
     _build_client(agent, api_key, base_url, fallback_model)
-    _emit_init_timing("provider_client_setup")
     _init_fallback_chain(agent, fallback_model)
     _load_tools(agent, enabled_toolsets, disabled_toolsets)
-    _emit_init_timing("tool_setup")
     persistence = persistence if persistence is not None else stand_in_interface(session_db)
     _init_session_state(
         agent, session_id, session_db, parent_session_id, reasoning_config, max_tokens,
         checkpoints_enabled, checkpoint_max_snapshots, checkpoint_max_total_size_mb, checkpoint_max_file_size_mb,
         persistence=persistence)
 
-    _emit_init_timing("session_setup")
     # Load config once for memory, skills, and compression sections
     try:
         from hermes_cli.config import load_config_readonly as _load_agent_config
@@ -2151,7 +2137,6 @@ def init_agent(
 
     _apply_display_config(agent, _agent_cfg, platform)
     _init_memory(agent, _agent_cfg, skip_memory, platform, memory_manager=memory_manager)
-    _emit_init_timing("memory_skill_setup")
     _apply_agent_section(agent, _agent_cfg)
     cs = _parse_compression_config(agent, _agent_cfg)
     _config_context_length, _custom_providers, _effective_context_length, _model_cfg = _resolve_context_length(
@@ -2163,12 +2148,10 @@ def init_agent(
     _enforce_minimum_context(agent)
     _warn_nonagentic_hermes_model(agent)
     _inject_context_engine_tools(agent)
-    _emit_init_timing("context_engine_setup")
     _init_usage_state(agent)
     _clamp_compressor_to_ollama_num_ctx(agent)
     _emit_compression_summary(agent, cs)
     _snapshot_primary_runtime(agent)
-    _emit_init_timing("final_state_setup")
 
 
 __all__ = ["init_agent"]

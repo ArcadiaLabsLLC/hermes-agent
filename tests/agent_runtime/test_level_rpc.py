@@ -46,6 +46,7 @@ from tests.agent_runtime.test_serve_rpc_office import (
     _rpc,
     _run,
 )
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 WORKSPACE = "ws_rpc_level_test"
 
@@ -415,4 +416,4 @@ def test_the_family_is_registered_and_declares_its_tier():
 
     for name in ("runtime.level.get", "runtime.level.set", "runtime.level.clear"):
         assert name in serve_rpc.method_names()
-        assert serve_rpc.method_tiers()[name] == TIER_CONSOLE
+        assert method_tier(name) == TIER_CONSOLE

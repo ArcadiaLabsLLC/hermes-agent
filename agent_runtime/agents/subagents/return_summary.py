@@ -16,7 +16,7 @@ from hermes_time import now
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.subagents import SUMMARY_LIMIT, bounded_refs
 from agent_runtime.store import EventLog
-from agent_runtime.vocabulary import Event, safe_assignment_text
+from agent_runtime.vocabulary import Event, mask_known_key_shapes, safe_assignment_text
 
 __layer__ = "lanes"
 
@@ -41,7 +41,8 @@ def return_summary_to_parent_session(
 
     safe_instance = safe_assignment_text(persona_instance_id, limit=160)
     safe_session = safe_assignment_text(parent_session_id, limit=200)
-    safe_summary = safe_assignment_text(summary, limit=SUMMARY_LIMIT)
+    # A bare key is hidden before the cut and before it is stored: every reader of the parent's chat reads this row.
+    safe_summary = safe_assignment_text(mask_known_key_shapes(str(summary or "")), limit=SUMMARY_LIMIT)
     if not safe_instance:
         raise ValueError("persona_instance_id is required")
     if not safe_session:

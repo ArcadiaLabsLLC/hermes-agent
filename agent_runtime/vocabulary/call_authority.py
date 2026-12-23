@@ -109,7 +109,6 @@ def authority_refusal(authority: Any, *, method: str, tier: str) -> CallAuthoriz
     """
 
     admitted = AuthorizedCaller._admitted
-    # MUTATION: use isinstance here and test_a_look_alike_authority_is_refused sees a Mock(spec=...) run the call.
     if admitted is None or type(authority) is not admitted:
         return CallAuthorization(ok=False, reason=REASON_SCOPE_DENIED, tier=tier, caller_kind=CALLER_UNKNOWN)
     answer = authority.permits(method, tier)

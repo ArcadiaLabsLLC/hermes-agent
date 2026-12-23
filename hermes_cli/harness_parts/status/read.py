@@ -8,37 +8,24 @@ from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import CONTRACT_SCHEMA_VERSION, contract_hash
 from hermes_cli.harness_parts.status.dirty import build_dirty_state
 from agent_runtime.store import CachedEventLog, EventLog
-from agent_runtime.chat_views import operator_channel_summary
 from agent_runtime.agents import PersonaInstanceStore, active_persona_instance_agent_summaries, persona_instance_summary
-from agent_runtime.chats import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, persona_chat_history_summary, persona_chat_trace_summary
 from agent_runtime.agents import is_runtime_persona
 from agent_runtime.agents import persona_profile_model, profile_readiness_for_persona
 from agent_runtime.providers import provider_health_for_models
 from agent_runtime.runtime_config import effective_config_summary
 from agent_runtime.agents import AgentStore
-from agent_runtime.chats import chat_session_db_read_scope
 from agent_runtime.install_roots import runtime_resolution_scope
 
 __layer__ = "lanes"
 
 
 def build_status(agent_store: AgentStore | None = None, event_log: EventLog | None = None) -> dict:
-    # Owns the chat SessionDB for the life of the status build and closes it —
-    # the second of the two call sites MCF-27 named; see
-    # ``chats.chat_session_db_read_scope`` for why the release is key-neutral.
-    with runtime_resolution_scope(), chat_session_db_read_scope() as session_db:
-        return _build_status_in_runtime_scope(
-            agent_store=agent_store,
-            event_log=event_log,
-            session_db=session_db,
-        )
+    with runtime_resolution_scope():
+        return _build_status_in_runtime_scope(agent_store=agent_store, event_log=event_log)
 
 
-def _build_status_in_runtime_scope(agent_store: AgentStore | None = None, event_log: EventLog | None = None, *, session_db) -> dict:
+def _build_status_in_runtime_scope(agent_store: AgentStore | None = None, event_log: EventLog | None = None) -> dict:
     agent_store = agent_store or AgentStore()
-    # Status calls persona_chat_trace/for_session dozens of times on the same
-    # log; CachedEventLog reads events.jsonl once and serves all of them from
-    # memory (same as build_snapshot — this was the 2s hog of a warm status).
     event_log = event_log or CachedEventLog()
     cfg = load_agent_runtime_config()
     catalog_agents = agent_store.list_all() or ensure_persisted_personas(cfg)
@@ -98,21 +85,6 @@ def _build_status_in_runtime_scope(agent_store: AgentStore | None = None, event_
     data["persona_instances"] = [
         persona_instance_summary(instance, roster=ensure_persisted_personas) for instance in instances
     ]
-    data["persona_chat_history"] = persona_chat_history_summary(
-        persona_instances=instances,
-        session_db=session_db,
-        transcript=False,
-    )
-    data["persona_chat_trace"] = persona_chat_trace_summary(
-        persona_instances=instances,
-        event_log=event_log,
-        message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
-    )
-    data["operator_channels"] = operator_channel_summary(
-        persona_instances=instances,
-        persona_chat_history=data["persona_chat_history"],
-        persona_chat_trace=data["persona_chat_trace"],
-    )
     return data
 
 

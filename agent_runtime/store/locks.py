@@ -85,17 +85,6 @@ def office_lock(workspace_id: str) -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def persona_chat_mint_lock(key_digest: str) -> Iterator[None]:
-    """Serialize one chat-root mint idempotency key across CLI/serve processes."""
-    with _file_lock(
-        lock_dir()
-        / "persona_chat_mints"
-        / f"{roots.safe_path_token(key_digest)}.lock"
-    ):
-        yield
-
-
-@contextlib.contextmanager
 def persona_chat_instance_lock(persona_instance_id: str) -> Iterator[None]:
     """Serialize chat-root selection changes for one persona instance."""
     with _file_lock(

@@ -1,5 +1,4 @@
 
-import agent.prompt_builder as _owner_agent_prompt_builder
 from pathlib import Path
 
 import pytest
@@ -14,72 +13,6 @@ from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _age
 from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_adapter
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload, _tool_started_payload, _todo_items_from, _todo_state_payload
 from agent_runtime.chat_turn.record.plan_fields import _TODO_STATE_MAX_CONTENT, _TODO_STATE_MAX_ITEMS
-
-
-def test_system_prompt_section_receipts_address_exact_three_tiers(monkeypatch):
-    from types import SimpleNamespace
-
-    from agent_runtime.chat_turn.engine.profile_runner.system_prompt_sections import _system_prompt_section_receipts
-    import agent.system_prompt as system_prompt_module
-
-    parts = {
-        "stable": "stable foundation",
-        "context": "mission context\nwith two lines",
-        "volatile": "volatile profile",
-    }
-    monkeypatch.setattr(
-        system_prompt_module,
-        "build_system_prompt_parts",
-        lambda agent, system_message=None: parts,
-    )
-    joined = "\n\n".join(parts.values())
-
-    sections = _system_prompt_section_receipts(
-        agent=SimpleNamespace(),
-        system_message="mission context",
-        system_prompt=joined,
-        captured_content=joined,
-    )
-
-    assert [section["kind"] for section in sections] == [
-        "stable",
-        "context",
-        "volatile",
-    ]
-    assert [
-        joined[section["start_char"] : section["end_char"]]
-        for section in sections
-    ] == list(parts.values())
-    assert all(section["truncated"] is False for section in sections)
-
-
-def test_system_prompt_section_receipts_fail_closed_on_cached_prompt_drift(
-    monkeypatch,
-):
-    from types import SimpleNamespace
-
-    from agent_runtime.chat_turn.engine.profile_runner.system_prompt_sections import _system_prompt_section_receipts
-    import agent.system_prompt as system_prompt_module
-
-    monkeypatch.setattr(
-        system_prompt_module,
-        "build_system_prompt_parts",
-        lambda agent, system_message=None: {
-            "stable": "new stable",
-            "context": "new context",
-            "volatile": "new volatile",
-        },
-    )
-
-    assert (
-        _system_prompt_section_receipts(
-            agent=SimpleNamespace(),
-            system_message="new context",
-            system_prompt="cached prompt from an older turn",
-            captured_content="cached prompt from an older turn",
-        )
-        == []
-    )
 
 
 def _terminal_default_timeout() -> int:
@@ -1047,84 +980,7 @@ def test_tool_result_bounded_head_with_marker():
     assert len(payload["tool_result"]) <= 1600 + len("\n…(rest truncated)…")
 
 
-# T8 (2026-07-18): the rendered skills-index chars captured on final_model_input.
-
-
-def test_rendered_skills_prompt_chars_guards_and_measures(monkeypatch):
-    from types import SimpleNamespace
-    from agent_runtime.chat_turn.engine.profile_runner.prompt_surface_accounting import _rendered_skills_prompt_chars
-    import run_agent
-
-    # No tool set at all -> None (never fabricated).
-    assert _rendered_skills_prompt_chars(SimpleNamespace(valid_tool_names=None)) is None
-    # A lane with no skills tools -> None (the index does not render).
-    assert (
-        _rendered_skills_prompt_chars(
-            SimpleNamespace(valid_tool_names={"web_search", "terminal"}, platform="cli")
-        )
-        is None
-    )
-
-    # A lane that ships skill_view renders -> the length of the rendered index,
-    # measured against the agent's OWN resolved tool set (mirrors
-    # agent/system_prompt.py; a guaranteed in-process cache hit at runtime).
-    rendered_text = "## Skills (mandatory)\n" + "x" * 9000
-    monkeypatch.setattr(run_agent, "get_toolset_for_tool", lambda name: "skills")
-    monkeypatch.setattr(
-        _owner_agent_prompt_builder, "build_skills_system_prompt", lambda **kwargs: rendered_text
-    )
-    agent = SimpleNamespace(
-        valid_tool_names={"skill_view", "skills_list", "web_search"}, platform="cli"
-    )
-    assert _rendered_skills_prompt_chars(agent) == len(rendered_text)
-
-
-def test_rendered_skills_prompt_chars_swallows_render_failure(monkeypatch):
-    from types import SimpleNamespace
-    from agent_runtime.chat_turn.engine.profile_runner.prompt_surface_accounting import _rendered_skills_prompt_chars
-    import run_agent
-
-    monkeypatch.setattr(run_agent, "get_toolset_for_tool", lambda name: "skills")
-
-    def _boom(**kwargs):
-        raise RuntimeError("render exploded")
-
-    monkeypatch.setattr(_owner_agent_prompt_builder, "build_skills_system_prompt", _boom)
-    agent = SimpleNamespace(valid_tool_names={"skill_view"}, platform="cli")
-    assert _rendered_skills_prompt_chars(agent) is None
-
-
 # ── T10c: cache_scope_id threading (request → factory → agent) ───────────────
-
-def test_default_agent_factory_applies_cache_scope_without_ctor_kwarg(monkeypatch):
-    """The operator chat's one builder (``operator_agent_build.build_agent``) pops cache_scope_id and
-    sets it on the constructed agent — it is NEVER forwarded to the (upstream) AIAgent constructor, and
-    it never touches the session_id the agent loads its transcript from."""
-    from agent_runtime.chat_turn import build_agent
-
-    seen_kwargs = {}
-
-    class _RecordingAgent:
-        def __init__(self, **kwargs):
-            seen_kwargs.update(kwargs)
-            self.session_id = kwargs.get("session_id")
-
-    monkeypatch.setattr("run_agent.AIAgent", _RecordingAgent, raising=False)
-
-    agent = build_agent(session_id=None, cache_scope_id="chat-persona-xyz")
-
-    # Applied as an attribute the codex seam reads…
-    assert agent.cache_scope_id == "chat-persona-xyz"
-    # …but NOT passed into the upstream constructor, and session_id untouched.
-    assert "cache_scope_id" not in seen_kwargs
-    assert seen_kwargs.get("session_id") is None
-
-    # Unset scope leaves no attribute (getattr default None at the seam).
-    seen_kwargs.clear()
-    agent2 = build_agent(session_id="worker-1", cache_scope_id=None)
-    assert getattr(agent2, "cache_scope_id", None) is None
-    assert "cache_scope_id" not in seen_kwargs
-
 
 # --------------------------------------------------------------------------- #
 # Status honesty: the ok:false harness envelope must project as failed.

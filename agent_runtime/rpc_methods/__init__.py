@@ -28,7 +28,7 @@ Modules (verb families and their shared helpers):
   sends.
 - ``chat_verbs``: a chat's standing rule and its turns' audit.
 - ``chat_goal``: ``runtime.chat.goal.*``: sets, reads, pauses, resumes and clears upstream's goal engine on a chat.
-- ``chat_prompt_context``: ``runtime.prompt_context.chat``: one chat's latest prompt context in one call.
+- ``artifact_readers``: who reads what a chat or a workspace holds, taken from the request's connection.
 - ``channel``: ``runtime.channel.message``: takes one inbound message from the owner's own external gateway
   (Telegram and the like) into an agent.
 - ``client``: ``runtime.client.capabilities``: records which server-to-client requests a connected client can
@@ -140,7 +140,6 @@ from agent_runtime.rpc_methods import (
     console_suggestions,
     operator_subagents,
     console_operations,
-    chat_prompt_context,
     running_work_scoped,
     instance_history,
     scope,

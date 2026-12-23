@@ -10,7 +10,7 @@ import pytest
 
 from agent.context_compressor import _DB_PERSISTED_MARKER
 from agent.session_persistence import SessionPersistenceMixin
-from agent_runtime.chats import native_wire_row, safe_native_history
+from agent_runtime.chats import native_wire_row
 from agent_runtime.chats import persona_chat_native_history
 from tests._downstream.state_db_scope import open_test_store
 
@@ -54,7 +54,7 @@ def _tool_turn(count=1):
 
 
 def _replay(agent):
-    return safe_native_history(persona_chat_native_history(agent._session_db, agent.session_id))
+    return persona_chat_native_history(agent._session_db, agent.session_id)
 
 
 def test_every_valid_call_and_result_survives_live_flush_and_cold_replay(db):
@@ -192,14 +192,6 @@ def test_api_text_sidecar_keeps_its_shape_and_redacts_on_live_and_cold_projectio
         assert rows[0]["api_content"].startswith("context " * 4000)
         assert "sidecar-secret" not in rows[0]["api_content"]
         assert rows[0]["content"] == "display text"
-
-
-def test_distinct_durable_messages_are_not_deduplicated_by_equal_text():
-    rows = [
-        {"role": "assistant", "client_message_id": "turn", "content": "same", "message_uid": "first"},
-        {"role": "assistant", "client_message_id": "turn", "content": "same", "message_uid": "second"},
-    ]
-    assert safe_native_history(rows) == rows
 
 
 @pytest.mark.parametrize("native", [True, False])

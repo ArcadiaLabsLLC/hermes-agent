@@ -8,16 +8,13 @@ exception-wrapped and never directly asserted, so a regression would fail silent
 
 from tests._downstream.state_db_scope import stored_config
 
-from agent_runtime.upstream_doors import transcript_rows
 from persistence.conversation.sessions import NewSession
-from persistence.conversation.messages import NewMessage
 
 import pytest
 
 from agent_runtime.chat_turn import redact_persona_chat_text
 from agent_runtime.chats import ensure_persona_chat_session as _ensure_persona_chat_session
 from agent_runtime.chats import persona_chat_session_owner
-from agent_runtime.chats import safe_native_history
 from agent_runtime.upstream_doors import session_store
 
 
@@ -102,21 +99,6 @@ def test_persona_chat_owner_rejects_non_chat_source_and_conflicting_metadata():
         )
     )
     assert persona_chat_session_owner(conflicting, session_id) is None
-
-
-def test_no_history_returns_empty_native_structure():
-    db = _test_chat()
-    assert safe_native_history(transcript_rows(db, "s1")) == []
-
-
-def test_redaction_on_native_continuity_history():
-    db = _test_chat()
-    # A prior turn containing a secret must not be echoed verbatim into the
-    # enriched context handed to the model.
-    db.messages.append("s1", NewMessage(role="user", content="password: hunter2secret"))
-    history = safe_native_history(transcript_rows(db, "s1"))
-    assert "hunter2secret" not in str(history)
-    assert "***" in str(history)
 
 
 def test_redactor_passes_clean_text():

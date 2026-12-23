@@ -11,9 +11,8 @@ from typing import Any
 
 import agent_runtime.chat_turn.engine.live_turns as live_turns
 from agent_runtime.chat_turn.engine.operator_turn_runtime import _run_transport
-from agent_runtime.chat_turn.engine.profile_runner.chat_compaction_receipt import _apply_chat_compaction_threshold
+from agent_runtime.chat_turn.engine.profile_runner.chat_compaction_cap import cap_chat_compaction
 from agent_runtime.chat_turn.engine.profile_runner.progress import ToolFinishJoin, _progress_adapter
-from agent_runtime.chat_turn.engine.profile_runner.status import _profile_status_callback
 
 if TYPE_CHECKING:
     from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
@@ -31,7 +30,6 @@ def build_turn_state(turn: OperatorTurn) -> None:
     tool_finish_join = ToolFinishJoin()
     echo = turn.reply_echo
     turn.turn_state = {
-        "status_callback": _profile_status_callback(request, turn.timing),
         "tool_progress_callback": _progress_adapter(request.progress_callback, "run.progress", guard=budget_guard, join=tool_finish_join, echo=echo),
         "tool_start_callback": _progress_adapter(request.progress_callback, "run.tool.started", guard=budget_guard, observe=partial(observe_tool_started, turn), echo=echo),
         "tool_complete_callback": _progress_adapter(
@@ -106,11 +104,10 @@ def bind_chat_root(turn: OperatorTurn) -> None:
     agent.compression_in_place = False
     compressor = getattr(agent, "context_compressor", None)
     if compressor is not None:
-        apply_compaction(turn, compressor)
+        apply_compaction(compressor)
 
 
-def apply_compaction(turn: OperatorTurn, compressor: Any) -> None:
+def apply_compaction(compressor: Any) -> None:
     from agent_runtime.runtime_config import mission_chat_compaction_threshold_tokens
 
-    turn.timing["chat_compaction"] = _apply_chat_compaction_threshold(
-        compressor, mission_chat_compaction_threshold_tokens(), source="lane_default")
+    cap_chat_compaction(compressor, mission_chat_compaction_threshold_tokens())

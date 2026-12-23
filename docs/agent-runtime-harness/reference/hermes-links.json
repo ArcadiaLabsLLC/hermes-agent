@@ -81,9 +81,7 @@
    "door": "agent_runtime/subagents/__init__.py",
    "calls": [],
    "commands": [],
-   "pushes": [
-    "runtime.operator.conversation"
-   ]
+   "pushes": []
   },
   "characters": {
    "package": "agent_runtime",
@@ -213,10 +211,7 @@
     "runtime.chat.queue_skill",
     "runtime.conversation.send",
     "runtime.persona.chat.archive",
-    "runtime.persona.chat.history",
-    "runtime.persona.chat.list",
-    "runtime.persona.chat.trace",
-    "runtime.persona.instance.open_chat"
+    "runtime.persona.chat.history"
    ]
   },
   "chat-turn": {
@@ -228,12 +223,9 @@
     "runtime.chat.goal.pause",
     "runtime.chat.goal.resume",
     "runtime.chat.goal.set",
-    "runtime.chat.goal.status",
-    "runtime.chat.turn_audit"
+    "runtime.chat.goal.status"
    ],
-   "commands": [
-    "harness mission-chat audit"
-   ],
+   "commands": [],
    "pushes": [
     "runtime.chat.message",
     "runtime.persona.instance.open_chat"
@@ -814,8 +806,6 @@
    "calls": [
     "runtime.channel.message",
     "runtime.mission.list",
-    "runtime.operator.channel.get",
-    "runtime.operator.channel.list",
     "runtime.operator.conversation.approval.respond",
     "runtime.operator.conversation.approvals",
     "runtime.operator.conversation.approvals.subscribe",
@@ -843,19 +833,8 @@
     "runtime.operator.conversation.redo.preview",
     "runtime.operator.conversation.settings",
     "runtime.operator.conversation.skills",
-    "runtime.operator.conversation.subagents.capabilities",
-    "runtime.operator.conversation.subagents.history",
-    "runtime.operator.conversation.subagents.list",
-    "runtime.operator.conversation.subagents.receipt",
-    "runtime.operator.conversation.subagents.result",
     "runtime.operator.conversation.subagents.settings",
     "runtime.operator.conversation.subagents.settings.set",
-    "runtime.operator.conversation.subagents.spawning",
-    "runtime.operator.conversation.subagents.spawning.set",
-    "runtime.operator.conversation.subagents.steer",
-    "runtime.operator.conversation.subagents.stop",
-    "runtime.operator.conversation.subagents.tail",
-    "runtime.operator.conversation.subagents.tree",
     "runtime.operator.conversation.turn.changes",
     "runtime.operator.conversation.undo.apply",
     "runtime.operator.conversation.undo.preview",
@@ -1042,7 +1021,6 @@
    "door": "agent_runtime/prompt_observability/__init__.py",
    "calls": [
     "runtime.persona.set_context",
-    "runtime.prompt_context.chat",
     "runtime.prompt_context.show",
     "runtime.prompt_observability.agent"
    ],
@@ -1153,7 +1131,6 @@
     "runtime.messaging.lane.changed",
     "runtime.office.patch",
     "runtime.office.surface_update",
-    "runtime.operator.channel.deliveries.subscribe",
     "runtime.persona.instance.changed",
     "runtime.speech.recognize.partial",
     "runtime.speech.synthesize.chunk"

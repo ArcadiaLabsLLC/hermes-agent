@@ -14,6 +14,7 @@ from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.chat_media.grammar import handle_for_bytes
 from agent_runtime.serve import handle_request, manifest
 from agent_runtime.serve import RpcContext
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 
 def portrait(color="red", size=(20, 30), fmt="PNG"):
@@ -118,13 +119,13 @@ def test_write_is_console_only_and_discovery_is_explicit(home):
     assert "error" in call(portrait(), caller=UNKNOWN_CALLER)
     assert not (home / "assets/avatar.png").exists()
     published = manifest()
-    assert published["tiers"]["runtime.profiles.avatar.set"] == "console"
+    assert method_tier("runtime.profiles.avatar.set") == "console"
     assert published["params"]["runtime.profiles.avatar.set"] == ["data_base64", "expected_handle", "profile", "client_scope", "review"]
 
 
 def test_portrait_write_preserves_real_persona_and_instance_records(home, isolate_agent_runtime_root):
     from agent_runtime.agents import CharacterAssignmentChange, resolve_character_assignment
-    from agent_runtime.vocabulary import AgentPersona, PersonaInstance
+    from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.agents import AgentStore
 

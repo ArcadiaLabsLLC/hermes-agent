@@ -445,17 +445,6 @@ def add_serve(subs) -> None:
 
 def add_work(subs) -> None:
     """``hermes harness work``."""
-    # STAGE 6 (duplicate-implementation retirement, 2026-08-22): the two
-    # `read_model.db` verbs stood here — `rebuild-read-model` (Projector.full_rebuild)
-    # and `read` (ReadModel.read_projection). Both were the ONLY production
-    # entries into `agent_runtime/read_model.py`, a lane that populated a
-    # database nothing on the serve path ever read: `hermes serve` builds cores
-    # through `build_snapshot()` and persists them under `<store_root>/serve_read_model/`
-    # via `core_cache.write_back()`, which is a different store with a different
-    # validity model. Operator ruling: RETIRE. Absence is pinned by
-    # `tests/agent_runtime/test_s46_incremental_projection_lane_removal.py` (deleted 2026-09-24) and
-    # by the `agent_runtime.read_model` / `.projector` MODULE tombstones.
-
     # `harness work` — the operator's view of what is RUNNING NOW (terminal
     # processes, subagent delegations, in-flight chat turns, MCP servers, cron
     # jobs). Never board tasks: a Task is a row of a workspace board, read by

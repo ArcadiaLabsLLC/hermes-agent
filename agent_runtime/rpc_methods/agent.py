@@ -38,15 +38,31 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
     from functools import partial
 
     from agent_runtime.agents import prepare_instance_catalog, enrich_agent_read
-    from agent_runtime.chat_views import as_read_by
     from agent_runtime.serve import ERR_INVALID_PARAMS
 
     if set(params) - {"client_scope"}:
         return err(rid, ERR_INVALID_PARAMS, "Invalid directory parameters.")
     # MUTATION: drop ``as_read`` and test_a_device_reaches_only_its_accounts_chats reads another account's goal.
     catalog = prepare_instance_catalog(seated=_running_group_chat_seats,
-                                       as_read=partial(as_read_by, client_scope=params.get("client_scope")))
+                                       as_read=partial(_as_read_by, client_scope=params.get("client_scope")))
     return ok(rid, enrich_agent_read(catalog, authority=getattr(context, "authority", None), client_scope=params.get("client_scope")))
+
+
+def _as_read_by(instances: list, client_scope: str | None) -> list:
+    """The roster as *client_scope* reads it: an agent whose bound chat the owner rule does not open to that
+    account keeps no chat and none of that chat's goal, as if it had none."""
+
+    if client_scope is None:
+        return instances
+    from dataclasses import replace
+
+    from agent_runtime.chats import readable_chat_ids
+
+    readable = readable_chat_ids((item.default_chat_session_id for item in instances), client_scope=client_scope)
+    # MUTATION: return *instances* unchanged and test_a_device_reaches_only_its_accounts_chats reads another account's goal.
+    return [item if not item.default_chat_session_id or item.default_chat_session_id in readable
+            else replace(item, default_chat_session_id=None, current_chat_goal=None, goal_id=None)
+            for item in instances]
 
 
 def _running_group_chat_seats(install_id: str) -> frozenset[str] | None:
@@ -228,7 +244,6 @@ def _log_created_placement(result: Any, *, op: str = "runtime.agent.create") -> 
         return
     from agent_runtime.rpc_methods.office_read import log_office_write
 
-    # MUTATION: drop this call and test_a_create_logs_its_office_write_naming_the_token reddens.
     log_office_write(
         op=op,
         correlation_id=result.get("correlation_id"),

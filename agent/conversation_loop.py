@@ -36,12 +36,6 @@ from agent.runtime_cwd import resolve_agent_cwd
 from agent.surface_switch import (
     identity_line_value, note_inert_pinned_tools, runtime_host_value, stage_surface_switch_note,
 )
-from agent_runtime.observability import _emit_conversation_timing, _emit_phase_marker, emit_turn_context_timing
-from agent_runtime.observability import (
-    CONVERSATION_PREFLIGHT_DONE_STEP, CONVERSATION_REQUEST_BUILT_STEP, CONVERSATION_STARTED_STEP,
-    CONVERSATION_TURN_CONTEXT_BUILT_STEP,
-)
-
 from agent.turn_context import PRE_LLM_BLOCK_EXIT_REASON, PreflightCompressionTimedOut, build_turn_context
 from hermes_cli.observability.shared_metrics_efficiency import record_cache_break, record_prompt_rebuild
 from hermes_cli.plugins_dispatch import held_stream_transforms
@@ -829,8 +823,6 @@ def _restore_or_build_system_prompt(agent, system_message, conversation_history)
     Mutates ``agent._cached_system_prompt`` and persists a freshly-built prompt on first
     build. Row states ``missing``/``null``/``empty``/``present`` are logged and DB
     failures log at WARNING so silent prefix-cache misses show in ``agent.log``."""
-    _prompt_started = time.perf_counter()
-    agent._system_prompt_restored_from_session = False
     stored_prompt = None
     stored_state = "missing"
     session_row = None
@@ -878,7 +870,6 @@ def _restore_or_build_system_prompt(agent, system_message, conversation_history)
                 pass
             _refresh_bot_chat_tools(agent)
             agent._cached_system_prompt = agent._build_system_prompt(system_message)
-            _emit_conversation_timing(agent, "system_prompt_build", _prompt_started, stored_state="capability_refresh")
             record_cache_break(agent, "toolset_change")
             stage_surface_switch_note(agent, agent._cached_system_prompt, conversation_history)
             # Persist so the NEXT turn restores the new bytes verbatim (cache break is
@@ -926,8 +917,6 @@ def _restore_or_build_system_prompt(agent, system_message, conversation_history)
         from agent.system_prompt import reconstruct_static_prefix, restore_plugin_prompt_sections
         restore_plugin_prompt_sections(agent, stored_prompt)
         reconstruct_static_prefix(agent, system_message=system_message)
-        agent._system_prompt_restored_from_session = True
-        _emit_conversation_timing(agent, "system_prompt_restore", _prompt_started, stored_state=stored_state)
         return
     if stored_prompt:
         stored_state = "stale_runtime"
@@ -955,7 +944,6 @@ def _restore_or_build_system_prompt(agent, system_message, conversation_history)
     # Read before the build: a refresh request landing mid-build still fires next turn.
     refresh_epoch = requested_epoch(agent)
     agent._cached_system_prompt = agent._build_system_prompt(system_message)
-    _emit_conversation_timing(agent, "system_prompt_build", _prompt_started, stored_state=stored_state)
     if conversation_history:
         record_prompt_rebuild(agent, stored_prompt, stored_state, agent._cached_system_prompt)
 
@@ -1598,7 +1586,6 @@ def _run_api_retry_loop(agent, s: _LoopState) -> Optional[dict[str, Any]]:
             return None
         try:
             _run_phase(build_api_request, agent, s)
-            _emit_phase_marker(agent, CONVERSATION_REQUEST_BUILT_STEP)
             if _run_phase(perform_api_call, agent, s).action == "break":
                 return None
             _rc = _run_phase(check_api_response, agent, s)
@@ -1689,7 +1676,6 @@ def _run_conversation_turn(
     ``prelude``: scripted tool calls played before the first model call (``agent/turn_scripted_prelude.py``)."""
     # The gateway caches agents across turns; compression state is per-turn, or a stale
     # in-place boundary would make a later uncompressed result look compacted.
-    _emit_phase_marker(agent, CONVERSATION_STARTED_STEP)
     agent._last_compaction_in_place = agent._last_compression_attempt_recorded = False
     agent._last_compression_attempt_in_place = None
     begin_fast_mode_turn(agent, conversation_history)
@@ -1701,7 +1687,6 @@ def _run_conversation_turn(
     except Exception:
         logger.debug("per-turn env credential refresh failed", exc_info=True)
 
-    _turn_context_started = time.perf_counter()
     # A loaded ``hold_stream`` transform in this profile: the user sees only its rewritten final, made
     # by the transforms live now (a plugin reload mid-turn cannot drop them before the final). Set
     # before any exit, so an early one never reads the previous turn's hold.
@@ -1729,9 +1714,6 @@ def _run_conversation_turn(
         )
     except PreflightCompressionTimedOut as _preflight_timeout_exc:
         return _preflight_timeout_result(agent, _preflight_timeout_exc, conversation_history)
-    emit_turn_context_timing(agent, _turn_context_started)
-    _emit_phase_marker(agent, CONVERSATION_TURN_CONTEXT_BUILT_STEP)
-
     # Voice turns may run on auxiliary.voice_chat: bound after the prompt/row/compaction were settled
     # against the main model, undone in finalize_turn (and run_conversation's finally on early exits).
     from agent.voice_turn_route import begin_voice_turn_route
@@ -1776,7 +1758,6 @@ def _run_conversation_turn(
             break
         if _pg.action == "continue":
             continue
-        _emit_phase_marker(agent, CONVERSATION_PREFLIGHT_DONE_STEP)
         _run_phase(announce_api_call, agent, s)
 
         s.api_start_time, s.retry_count, s.max_retries = time.time(), 0, agent._api_max_retries

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import io
 import json
-import logging
 from pathlib import Path
 
 import pytest
@@ -18,7 +17,6 @@ import pytest
 from agent_runtime.serve import register_serve_instance
 from agent_runtime.serve import list_serve_instances
 from agent_runtime.serve import SocketOwnerLock, read_socket_owner, socket_owner_path
-from agent_runtime.observability import receipts
 from agent_runtime.install_roots import namespace_layout as ns_boot
 
 NS = "acct-0123456789abcdef"
@@ -73,15 +71,3 @@ def test_the_ready_frame_names_its_namespace(namespaced: Path):
     (ready,) = [frame for frame in frames if frame.get("event") == "ready"]
     assert ready["namespace"] == NS
     assert ready["runtime_root"] == str(namespaced)
-
-
-def test_service_log_lines_and_receipts_name_the_namespace(namespaced: Path, capsys, caplog):
-    from agent_runtime.serve_process.session import ServeSession
-
-    ServeSession._service_log(object(), {"event": "serve_socket_owner_stale", "pid": 1})
-    line = json.loads(capsys.readouterr().err.strip().splitlines()[-1])
-    assert line["namespace"] == NS and line["event"] == "serve_socket_owner_stale"
-    with caplog.at_level(logging.INFO, logger=receipts.logger.name):
-        record = receipts.emit("schedule.fire", key="k")
-    assert json.loads(caplog.records[-1].getMessage())["namespace"] == NS
-    assert "namespace" not in record  # the returned record's shape is unchanged; the log line is the receipt

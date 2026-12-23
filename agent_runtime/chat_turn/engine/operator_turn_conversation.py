@@ -8,15 +8,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from threading import Event, Timer
-import time
 from typing import Any
 
 import agent_runtime.chat_turn.engine.turn_budget as turn_budget
 from agent_runtime.chat_turn.engine.operator_turn_runtime import _run_conversation_with_usage_ledger
 from agent_runtime.chat_turn.engine.run_budget import RunBudgetEnforcement, RunBudgetKind, RunBudgetTripReason
 from agent_runtime.chat_turn.engine.profile_runner.errors import RunBudgetExceeded
-from agent_runtime.chat_turn.engine.profile_runner.model_input_observability import _attach_model_input_observability
-from agent_runtime.chat_turn.engine.profile_runner.status import _emit_request_timing
 
 if TYPE_CHECKING:
     from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
@@ -31,29 +28,19 @@ def conversation_kwargs(turn: OperatorTurn) -> dict[str, Any]:
     return {"user_message": request.user_message, "system_message": request.system_message, "task_id": request.task_id}
 
 
-def converse_unbounded(turn: OperatorTurn) -> tuple[Any, Any, dict[str, Any]]:
-    request, agent, timing = turn.request, turn.agent, turn.timing
-    conversation_started = time.perf_counter()
-    raw_result = _run_conversation_with_usage_ledger(agent, conversation_kwargs(turn))
-    _attach_model_input_observability(raw_result, agent=agent, request=request)
-    timing["conversation_call_ms"] = _emit_request_timing(request, "conversation_call", conversation_started)
-    timing["run_budget"] = turn.ledger.accounting()
-    return raw_result, agent, timing
+def converse_unbounded(turn: OperatorTurn) -> Any:
+    return _run_conversation_with_usage_ledger(turn.agent, conversation_kwargs(turn))
 
 
-def converse_under_wall(turn: OperatorTurn, max_wall_seconds: float) -> tuple[Any, Any, dict[str, Any]]:
-    request, agent, timing = turn.request, turn.agent, turn.timing
+def converse_under_wall(turn: OperatorTurn, max_wall_seconds: float) -> Any:
+    agent = turn.agent
     wall_checkpoint = turn.wall_checkpoint
     expired = Event()
     wall_checkpoint.bind(agent)
     timers = start_wall_timers(turn, max_wall_seconds, expired)
     try:
-        conversation_started = time.perf_counter()
         raw_result = _run_conversation_with_usage_ledger(agent, conversation_kwargs(turn))
-        _attach_model_input_observability(raw_result, agent=agent, request=request)
-        timing["conversation_call_ms"] = _emit_request_timing(request, "conversation_call", conversation_started)
     except BaseException:
-        timing["conversation_call_ms"] = _emit_request_timing(request, "conversation_call", conversation_started, status="failed")
         if expired.is_set():
             raise wall_exceeded(turn, max_wall_seconds)
         raise
@@ -68,8 +55,7 @@ def converse_under_wall(turn: OperatorTurn, max_wall_seconds: float) -> tuple[An
     # budget-ended turn instead of a plain completion.
     if wall_checkpoint.engaged and isinstance(raw_result, dict):
         raw_result["wall_budget_checkpoint"] = wall_checkpoint.summary()
-    timing["run_budget"] = turn.ledger.accounting()
-    return raw_result, agent, timing
+    return raw_result
 
 
 def start_wall_timers(turn: OperatorTurn, max_wall_seconds: float, expired: Event) -> list[Timer]:
@@ -141,17 +127,6 @@ def interrupt_for_budget(turn: OperatorTurn, max_wall_seconds: float, expired: E
             agent.interrupt("live run budget exceeded")
         except Exception:
             pass
-    if turn.request.progress_callback is not None:
-        turn.request.progress_callback(
-            {
-                "type": "run.progress",
-                "phase": "runaway_warning",
-                "severity": "critical",
-                "step": "wall_clock_budget_exceeded",
-                "status": "failed",
-                "summary": f"Live run exceeded wall-clock budget: wall_seconds={max_wall_seconds:g}",
-            }
-        )
 
 
 def wall_exceeded(turn: OperatorTurn, max_wall_seconds: float) -> RunBudgetExceeded:

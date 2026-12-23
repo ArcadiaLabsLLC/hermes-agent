@@ -4,12 +4,10 @@ pool and session store, and the MCP admission calls the turn policy makes; and t
 
 from __future__ import annotations
 
-import time
 from typing import Any, Callable
 
 
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest, AgentRunResult
-from agent_runtime.chat_turn.engine.profile_runner.status import _emit_request_timing
 
 __layer__ = "lanes"
 
@@ -33,7 +31,6 @@ class ProfileAgentRunner:
     def _admit_mcp_servers(
         self,
         request: AgentRunRequest,
-        timing: dict[str, Any],
     ):
         """Register this run's admitted MCP servers; return the typed outcome.
 
@@ -48,72 +45,15 @@ class ProfileAgentRunner:
             return None
         from agent_runtime.mcp import admit_mcp_servers
 
-        started = time.perf_counter()
         try:
-            outcome = admit_mcp_servers(
-                admission,
-            )
+            outcome = admit_mcp_servers(admission)
         except Exception:  # pragma: no cover - admit_mcp_servers already swallows
-            timing["mcp_admission_ms"] = _emit_request_timing(
-                request, "mcp_admission", started, status="failed"
-            )
             return None
-        timing["mcp_admission_ms"] = _emit_request_timing(request, "mcp_admission", started)
-        timing["mcp_admitted_servers"] = len(outcome.admitted)
-        # D1.01: 1 when every admitted server's resident scope was reused (no
-        # registration, no registry generation move), 0 when any was registered.
-        reused = bool(outcome.admitted) and set(outcome.admitted) <= set(outcome.reused)
-        if outcome.admitted:
-            timing["mcp_admission_reused"] = int(reused)
-        # T2 (2026-08-09): WHY this turn's admission cost what it did. The
-        # millisecond count alone cannot distinguish "MCP admission is
-        # expensive" from "one server had to be started", so the LABEL is
-        # recorded per server and as a count, and the label is read off the live
-        # transport map, never off the clock. The one measured cold spawn
-        # (~3,200 ms, one 60-tool stdio server) is NOT a threshold either way:
-        # launcher_qa is a compiled Dart exe that spawns cold in ~100 ms, and
-        # reading that as a fast failure sent a whole investigation down the
-        # wrong branch (corrected 2026-08-26; see mcp_admission.TRANSPORT_COLD).
-        # The honest discriminator is the admitted SET below.
-        transport_paths = dict(getattr(outcome, "transport_paths", None) or {})
-        if transport_paths:
-            from agent_runtime.mcp import TRANSPORT_COLD
-
-            timing["mcp_admission_transport"] = transport_paths
-            timing["mcp_admission_cold_servers"] = sum(
-                1 for path in transport_paths.values() if path == TRANSPORT_COLD
-            )
-        if request.progress_callback is not None and (outcome.admitted or outcome.denied):
-            try:
-                request.progress_callback(
-                    {
-                        "type": "run.progress",
-                        "phase": "mcp_admission",
-                        "severity": "info" if outcome.admitted else "warning",
-                        "step": "mcp_admission_resolved",
-                        "status": "ok" if outcome.admitted else "warning",
-                        "summary": (
-                            ("MCP admission (reused): " if reused else "MCP admission (registered): ")
-                            + (", ".join(outcome.admitted) if outcome.admitted else "nothing admitted")
-                        ),
-                        "mcp_admission": {
-                            "admitted": list(outcome.admitted),
-                            "denied": outcome.denial_rows(),
-                            "duration_ms": outcome.duration_ms,
-                            "transport": transport_paths,
-                            "reused": list(outcome.reused),
-                        },
-                    }
-                )
-            except Exception:
-                pass
         return outcome
 
     def _release_mcp_admission(
         self,
-        request: AgentRunRequest,
         servers: tuple[str, ...],
-        timing: dict[str, Any],
     ) -> None:
         """Release this run's MCP admission; the resident scope stays. Advisory.
 
@@ -130,36 +70,9 @@ class ProfileAgentRunner:
             return
         from agent_runtime.mcp import release_mcp_admission
 
-        started = time.perf_counter()
         try:
-            outcome = release_mcp_admission(servers)
+            release_mcp_admission(servers)
         except Exception:  # pragma: no cover - release_mcp_admission already swallows
-            timing["mcp_release_ms"] = _emit_request_timing(
-                request, "mcp_release", started, status="failed"
-            )
-            return
-        timing["mcp_release_ms"] = _emit_request_timing(
-            request, "mcp_release", started, status="ok" if outcome.ok else "warning"
-        )
-        if outcome.ok or request.progress_callback is None:
-            return
-        try:
-            request.progress_callback(
-                {
-                    "type": "run.progress",
-                    "phase": "mcp_admission",
-                    "severity": "warning",
-                    "step": "mcp_admission_released",
-                    "status": "warning",
-                    "summary": "MCP admission release: " + ", ".join(outcome.servers),
-                    "mcp_release": {
-                        "servers": list(outcome.servers),
-                        "failures": outcome.failure_rows(),
-                        "duration_ms": outcome.duration_ms,
-                    },
-                }
-            )
-        except Exception:
             pass
 
 

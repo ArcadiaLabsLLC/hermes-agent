@@ -1,10 +1,10 @@
 """Native twins of the Agent Console's local operations, behind existing owners."""
 from functools import partial
 
-from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
+from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
-from agent_runtime.serve import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_NOT_FOUND, ERR_CONFLICT
+from agent_runtime.serve import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_CONFLICT
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve import method
 from agent_runtime.serve import read_text

@@ -7,11 +7,14 @@ import time
 
 import pytest
 
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, handle_request, serve_rpc
+from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, handle_request
 from hermes_constants import get_hermes_home
-from tests.agent_runtime.test_provider_dependencies import sdks
-from tests.agent_runtime.test_provider_packs import COMMIT, bundled
-from tests.agent_runtime.test_serve_rpc_provider_source import GRANT, KEY, home
+from tests.agent_runtime.test_provider_packs import COMMIT
+from tests.agent_runtime.test_serve_rpc_provider_source import GRANT, KEY
+from agent_runtime.serve.rpc.serve_rpc import method_tier
+from tests.agent_runtime.test_provider_dependencies import sdks  # noqa: F401 - fixtures
+from tests.agent_runtime.test_provider_packs import bundled  # noqa: F401 - fixtures
+from tests.agent_runtime.test_serve_rpc_provider_source import home  # noqa: F401 - fixtures
 
 SECRET = "sk-fake-provider-connection-987654"
 
@@ -47,10 +50,8 @@ def spent(monkeypatch, tmp_path):
 
 def test_catalogue_offers_and_console_methods(sdks):
     """Kill a read-tier write, lost method, default kind, missing key mode or dropped SDK condition."""
-    manifest = serve_rpc.manifest()
-    assert manifest["revision"] >= 10
     for verb in ("reset", "credential.remove"):
-        assert manifest["tiers"]["runtime.provider." + verb] == "console"
+        assert method_tier("runtime.provider." + verb) == "console"
     sdks({("azure-foundry", "entra_id"): ["azure-identity"]})
     result = _call("list")["result"]
     lanes = {row["id"]: row for row in result["lanes"]}

@@ -44,8 +44,6 @@ budgets it, and pushes when it settles. Its modules:
 - ``mission_chat_slots``: The composer of a turn's context resolvers the CLI binds, one per process.
 - ``mission_chat_outcome``: Mission-chat turn OUTCOME vocabulary — ``execution_state`` / ``error_kind``.
 - ``mission_chat_persona``: Which persona a mission-chat target names — the runtime's own resolver.
-- ``mission_chat_phase_vocabulary``: The ``phases`` block's closed vocabulary: its keys, their bounds and the read-side
-  sanitizer.
 - ``mission_chat_prompts``: The Mission Control chat lane's system-prompt text.
 - ``mission_chat_skill_preload``: The turn's skill preload: consume the queued skills, load the required and queued
   ones, wrap them in their envelope.
@@ -62,9 +60,6 @@ budgets it, and pushes when it settles. Its modules:
   the receipt and the workdir.
 - ``operator_agent_build``: The one builder of an operator chat's agent: upstream's ``AIAgent`` under the operator
   lane's construction policy.
-- ``operator_files``: Reviewed files on the operator chat send: staged on disk, named to the agent by a path line.
-- ``operator_images``: Pasted images on the operator chat send: bounded PNG/JPEG parts in, image parts to a vision
-  model.
 - ``operator_message``: Admission for operator-authored text, shared by RPC, CLI and steer.
 - ``operator_turn_agent``: The operator turn's agent: its callbacks, its one construction, the chat's speed and the
   chat-root binding with its compaction threshold.

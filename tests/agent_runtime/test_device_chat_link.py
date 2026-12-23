@@ -562,7 +562,7 @@ def test_unpairing_access_off_and_a_gone_owner_each_end_a_live_link(gateway_on, 
     phone, tablet = _pair(MINE), _pair(OTHER)
     with running_serve() as serve:
         with device_client(serve, phone) as (connection, hello):
-            assert hello["gateway_frames"] == 1 and hello["session_owner_chats"] is True
+            assert hello["gateway_frames"] == 1
             _ask(connection)
             assert _until(connection, "gw")["gw"]["error"]["data"]["reason"] == "profile_not_available"
             owner = dialed.get(timeout=20)

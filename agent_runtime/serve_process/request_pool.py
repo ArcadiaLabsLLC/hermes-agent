@@ -139,11 +139,8 @@ class RequestPool:
                     self._running[name] -= 1
                 queue_ms = int((started - submitted) * 1000)
                 run_ms = int((ended - started) * 1000)
-                # MUTATION: drop this receipt and
-                # test_a_reply_queued_behind_busy_workers_names_its_wait reddens.
                 if queue_ms >= SHARED_LANE_SLOW_MS or run_ms >= SHARED_LANE_SLOW_MS:
                     logger.info(SHARED_LANE_SLOW_RECEIPT, name, label, queue_ms, run_ms, busy, origin)
-                # MUTATION: drop this record and test_the_rollup_counts_every_request reddens.
                 self.rollup.record(name, label, origin, queue_ms, run_ms, now=ended)
 
         return lane.submit(_timed)

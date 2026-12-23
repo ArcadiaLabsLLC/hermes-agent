@@ -20,7 +20,6 @@ from agent_runtime.serve import CHAT_VERB_METHOD_PARAMS
 __layer__ = "lanes"
 
 __all__ = [
-    "_runtime_chat_turn_audit",
     "set_chat_standing_rule_method",
     "row_reply",
 ]
@@ -66,26 +65,3 @@ def set_chat_standing_rule_method(rid: Any, params: dict, _context: RpcContext |
                          "rule_set")
     return ok(rid, set_chat_standing_rule(session_id=session_id, text=params["text"], expected_revision=expected,
                                           client_scope=request_client_scope(params)))
-
-
-@method("runtime.chat.turn_audit", tier=TIER_CONSOLE)
-def _runtime_chat_turn_audit(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness mission-chat audit`` — see :mod:`agent_runtime.chat_views.audit`. Console tier:
-    it hands back commands and paths. Params: ``persona_instance_id`` / ``session_id`` / ``turn_id``
-    (one required), ``limit`` (int, clamped 1..200), ``client_scope`` (a scoped caller sees only
-    the turns of chats its account may read)."""
-    from agent_runtime.chats import request_client_scope
-    from agent_runtime.chat_views import turn_audit
-
-    params = _params(params)
-    limit = params.get("limit")
-    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, int)):
-        return _invalid(rid, "turn_audit", "limit is an integer")
-    row = turn_audit(
-        persona_instance_id=params.get("persona_instance_id"),
-        session_id=params.get("session_id"),
-        turn_id=params.get("turn_id"),
-        limit=limit,
-        client_scope=request_client_scope(params),
-    )
-    return row_reply(rid, row, "turn_audit")

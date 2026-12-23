@@ -83,6 +83,29 @@ def _rejected(error_kind: str, error: str, **fields) -> dict[str, Any]:
     }
 
 
+#: Joins the two halves of an operator channel id: ``<persona_id>::<chat or instance id>``.
+_CHANNEL_ID_SEPARATOR = "::"
+
+
+def _split_operator_channel_id(value: Any) -> tuple[str, str] | None:
+    """``(persona_id, tail)`` of an operator channel id, or ``None`` for anything else.
+
+    ``tail`` is the channel's
+    chat session id, or — for an instance with no chat yet — its canonical
+    instance id. A chat session id never contains the separator, so a value that
+    does is a channel id handed back where a session id was expected (a fresh
+    seeded instance's first send, 2026-10-02), never a session.
+    """
+
+    text = safe_assignment_text(value, limit=400)
+    if not text or _CHANNEL_ID_SEPARATOR not in text:
+        return None
+    persona_id, _, tail = text.partition(_CHANNEL_ID_SEPARATOR)
+    if not persona_id or not tail or _CHANNEL_ID_SEPARATOR in tail:
+        return None
+    return persona_id, tail
+
+
 def _session_target(args, persona_instance_id: str | None, normalized_persona: str) -> tuple[str, str | None]:
     """``(session_id, persona_instance_id)`` this send targets, as the caller wrote it — or adopted.
 
@@ -98,13 +121,12 @@ def _session_target(args, persona_instance_id: str | None, normalized_persona: s
     written back onto ``args`` so every later reader agrees with the turn.
     """
 
-    from agent_runtime.chats import split_operator_channel_id
     from agent_runtime.vocabulary import canonical_persona_instance_id
     from agent_runtime.agents import personas_equal
     from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX
 
     session_id = safe_assignment_text(getattr(args, "session_id", None), limit=200)
-    channel = split_operator_channel_id(session_id)
+    channel = _split_operator_channel_id(session_id)
     if channel is None:
         return session_id, persona_instance_id
     channel_persona, tail = channel

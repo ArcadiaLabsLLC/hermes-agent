@@ -76,13 +76,6 @@ runtime.realm.list               ``{realms: [{id, name, archived,             ``
                                  default_realm_id}`` — every realm, archived
                                  too (a handful), most recently updated first
 runtime.realm.get (``realm_id``) ``{realm}`` — the frame's realm row          ``workspace_lists.read_realm``
-runtime.operator.channel.list    ``{channels: [{channel_id,                   ``operator_channels.listing.
-                                 persona_instance_id, persona_id, session_id, read_operator_channel_list``
-                                 display_name, state, conversation_status}]}``
-                                 — one per agent (an account's: the
-                                 agents it may read, and ``complete``)
-runtime.operator.channel.get     ``{channel}`` — the frame's channel row      ``operator_channels.listing.
-(``channel_id``)                                                              read_operator_channel``
 runtime.persona.instance.resolve ``{canonical: {id: canonical_id}}`` — each   ``persona_assignments.
 (``persona_instance_ids``)       asked id looked up in the frame's            identity_lookup.
                                  ``identity_map`` (itself when no alias)      resolve_persona_instance_ids``
@@ -101,10 +94,6 @@ runtime.skills.installed.get     ``{skill}`` — the installed catalog's row an 
 ``steered_by`` in fan-in order, the saved flow chart that set each
 edge (null: none) and the agents it steers in that workspace.
 
-``runtime.operator.channel.deliveries.subscribe`` (``watch?``) answers ``{subscribed}``, then pushes
-``runtime.operator.channel.deliveries.changed {session_id, persona_instance_id, dispatch_id}`` each time a
-delivery turn is forged into a chat: re-read ``runtime.operator.channel.get``.
-
 ``runtime.lists.subscribe`` (``watch?``) answers ``{subscribed}``, then pushes ``runtime.lists.changed {kind, ...}``
 when a list moves: ``workspaces {workspace_id, realm_id?, change}``, ``realms {realm_id, change}``, ``agents
 {persona_instance_id, workspace_ids}``, ``chats {persona_instance_id, session_id}`` (``serve.list_changes``).
@@ -115,10 +104,9 @@ reader read (``account_fence``, which declares every read-tier method): one it m
 missing one, a membership the backend could not answer is ``membership_unavailable``, and a list built for an
 account filters before its cut and says ``complete`` (false when a membership was unknown). A paired device is
 the account its pairing bound, named or not. The operator's answers are unchanged, except that a missing
-``workspace_id`` is ``not_found`` for it too. An operator channel read by an account carries only the chats the
-chats' one owner rule opens to it (revision 24, ``operator_channels.listing``).
+``workspace_id`` is ``not_found`` for it too.
 
-``limit`` (1-200) cuts a list to its first rows. An unknown ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` / ``instance_id`` (the prompt revision) is
+``limit`` (1-200) cuts a list to its first rows. An unknown ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` / ``instance_id`` (the prompt revision) is
 ``not_found`` (4001). The honoured params
 are :data:`READ_METHOD_PARAMS`, published in the manifest's ``params`` block; any other
 key, or a value of the wrong type, is ``invalid_params``.
@@ -195,9 +183,6 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.realm.get": ("install_id", "realm_id", "client_scope"),
     "runtime.realm.agent_rekeys.resolve": ("realm_id", "persona_instance_ids", "client_scope"),
     "runtime.persona.chat.get": ("session_id", "client_scope"),
-    "runtime.operator.channel.list": ("client_scope",),
-    "runtime.operator.channel.get": ("channel_id", "client_scope"),
-    "runtime.operator.channel.deliveries.subscribe": ("watch", "client_scope"),
     "runtime.lists.subscribe": ("watch", "client_scope"),
     "runtime.persona.instance.resolve": ("persona_instance_ids", "install_id", "client_scope", "targets"),
     "runtime.skills.installed.get": ("skill",),

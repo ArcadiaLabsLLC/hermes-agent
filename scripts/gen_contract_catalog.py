@@ -10,8 +10,7 @@ list or map of one, or a union of several (with its discriminator), and whether 
 are forbidden. Values' types are not recorded: the catalog answers "which keys", never "what
 value" (the contract seam's docstring says why that is the phone's boundary).
 
-It is rendered from the live pydantic models — upstream's catalog plus the fork's own
-(``agent_runtime.chats.sessions.conversations.worker_skills``) — so it cannot be a second source of truth:
+It is rendered from the live pydantic models, so it cannot be a second source of truth:
 ``tests/tui_gateway/test_contract_catalog.py`` re-renders and diffs it, and measures the
 pure validator against pydantic on every declared model.
 
@@ -33,11 +32,8 @@ TARGET = ROOT / "agent_runtime" / "install_roots" / "contract_catalog_data.py"
 
 
 def _registry():
-    from agent_runtime.chats import worker_skills, worker_subagents
     from tui_gateway.contracts import registry
 
-    worker_skills.declare_contracts()
-    worker_subagents.declare_contracts()
     return registry
 
 

@@ -50,10 +50,6 @@ def current_serve_request_id() -> str | None:
     delivery drain's forged turns, background threads.
 
     This is the honest "did this turn arrive via serve" fact, and the only one.
-    One proxy has already been retired for impersonating it (live 2026-08-09
-    finding): ``persona_chat_runtime_registry() is not None`` is really "the
-    hot-sessions CACHE is enabled" (default off, so every live serve read
-    False).
     """
 
     return _request_id.get()

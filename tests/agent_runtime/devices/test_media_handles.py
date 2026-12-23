@@ -205,3 +205,14 @@ def test_the_image_set_and_the_cap_have_not_drifted_from_the_gateways():
 def test_the_mint_is_spelled_once():
     assert grammar.handle_for_bytes(b"abc") == "sha256:" + hashlib.sha256(b"abc").hexdigest()
     assert grammar.HANDLE_RE.match(grammar.handle_for_bytes(b""))
+
+
+def test_a_file_line_declares_only_a_file_directly_in_the_operator_file_store(isolate_agent_runtime_root):
+    from agent_runtime.chat_media import declarations
+    from agent_runtime.chat_media.grammar import OPERATOR_FILES_DIRNAME
+    from agent_runtime.install_roots import roots
+
+    stored = roots.store_root() / OPERATOR_FILES_DIRNAME / f"{'a' * 64}.txt"
+    assert declarations.parse_media_declaration(f"FILE:{stored}") == str(stored)
+    for line in (f"FILE:{stored.parent.parent / stored.name}", f"FILE:{stored.parent}/../{stored.name}", f"MEDIA:{stored}"):
+        assert declarations.parse_media_declaration(line) is None

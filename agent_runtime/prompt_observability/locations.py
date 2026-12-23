@@ -14,7 +14,6 @@ __all__ = [
     "prompt_observability_archive_dir",
     "prompt_observability_catalogs_dir",
     "prompt_observability_dir",
-    "prompt_observability_index_path",
 ]
 
 
@@ -35,9 +34,3 @@ def prompt_observability_archive_dir() -> Path:
     them."""
     return install_roots.store_root() / "prompt_observability_archive"
 
-
-def prompt_observability_index_path() -> Path:
-    """C2 latest-pointer index: (instance, session) -> newest context ids.
-    A CACHE, never authority — the persist chokepoint is its only writer; a
-    missing/corrupt index falls back to the directory scan."""
-    return install_roots.store_root() / "prompt_observability_index.json"

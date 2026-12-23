@@ -381,20 +381,16 @@ def test_a_chat_replying_on_the_session_owner_is_not_changed_under_its_reply(two
 
 def test_a_chat_replying_on_the_session_owner_is_not_moved_to_another_agent(two_nekos, monkeypatch):
     from contextlib import closing
-    from types import SimpleNamespace
 
     from agent_runtime.chats import PersonaChatBusyError, move_chat
-    from agent_runtime.chats.sessions.open_chat import _move_off_a_busy_holder
     from tests._downstream.state_db_scope import open_test_store
 
     def move():
         with closing(open_test_store(db_path=two_nekos[0].home / "state.db")) as db:
             return move_chat(session_db=db, session_id=chat, to_instance_id="personainst_neko_two").instance.id
 
-    with _a_replying_chat(two_nekos, monkeypatch) as (chat, holder):
-        # MUTATION: answer False from store.owner_runs_chat and the open lands on the other agent's instance.
-        assert _move_off_a_busy_holder(SimpleNamespace(session_id=chat, idempotency_key="open", client_scope=None),
-                                       None, holder, "neko") is None
+    with _a_replying_chat(two_nekos, monkeypatch) as (chat, _holder):
+        # MUTATION: answer False from store.owner_runs_chat and the chat lands on the other agent's instance.
         with pytest.raises(PersonaChatBusyError):
             move()
     assert move() == "personainst_neko_two"

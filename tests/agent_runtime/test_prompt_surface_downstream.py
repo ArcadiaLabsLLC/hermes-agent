@@ -19,30 +19,11 @@ import pytest
 from agent_runtime.provider_connections.cache_routing import (
     apply_persona_cache_routing, persona_cache_scope_id,
 )
-from agent_runtime.chat_tools import compact_skill_categories
 from agent_runtime.chat_turn import LEAN_OPERATIVE_RULES, mission_chat_operative_rules
 from agent_runtime.agents import profile_persona_request
 from tests._downstream.split_package_source import patch_where_bound
 
 # ── S3 ──────────────────────────────────────────────────────────────────────
-
-
-def _skill(root, rel: str, name: str) -> None:
-    path = root / rel / "SKILL.md"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"---\nname: {name}\ndescription: d\n---\n", encoding="utf-8")
-
-
-def test_compact_categories_are_every_top_category_without_a_kept_skill(tmp_path):
-    root = tmp_path / "skills"
-    _skill(root, "software-development/plans", "plans")
-    _skill(root, "software-development/nested/deep", "deep")
-    _skill(root, "creative/comic", "comic")
-    _skill(root, "mission-lead", "harness-mission-lead")  # frontmatter name differs from the dir
-
-    demote = compact_skill_categories(["plans", "harness-mission-lead"], roots=[root])
-
-    assert demote == frozenset({"creative"})
 
 
 # ── S6 ──────────────────────────────────────────────────────────────────────

@@ -15,9 +15,7 @@ from __future__ import annotations
 from agent_runtime.upstream_doors import session_record_row
 
 import logging
-from collections.abc import Iterable, Iterator
-from contextlib import ExitStack, contextmanager
-from dataclasses import dataclass
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -28,20 +26,15 @@ from agent_runtime.chats.sessions.chat_scope_model import (
     ChatSessionScope,
     InstanceChatHead,
     InstanceChatHeadStatus,
-    _normalized,
     _same_path,
 )
-from agent_runtime.chats.sessions.chat_session_db import SESSION_DB_ABSENT
 
 __layer__ = "stores"
 
 __all__ = [
-    "HeadRead",
     "RetiredHolders",
     "chat_head_for",
     "first_bind_chat_head",
-    "holder_read_heads",
-    "per_profile_read_heads",
     "resolve_conversation_chat_scope",
 ]
 
@@ -231,62 +224,6 @@ def _per_profile_kind() -> str:
     return CHAT_HEAD_KIND_PER_PROFILE
 
 
-@dataclass(frozen=True, slots=True)
-class HeadRead:
-    """One ``per_profile`` head opened for a cross-agent read: its scope and READ handle.
-
-    ``db`` is ``None`` when the head refused (its home is gone) or holds no
-    store yet; :attr:`unavailable` names which, for the reader's accounting.
-    """
-
-    scope: ChatSessionScope
-    db: Any | None
-
-    @property
-    def unavailable(self) -> str:
-        return self.scope.refusal or SESSION_DB_ABSENT
-
-
-@contextmanager
-def per_profile_read_heads(
-    instances: Iterable[Any], *, process_db: Any = None
-) -> Iterator[dict[str, HeadRead]]:
-    """Instance id -> its ``per_profile`` head, each distinct head opened ONCE, read-only.
-
-    The fan-out a cross-agent read (the roster, the history list) runs beside
-    its process handle (plan §2.4): instances whose head is the process one —
-    every record that is not ``per_profile``, and a ``per_profile`` record whose
-    home IS ``process_db``'s — are absent, so the caller's process handle serves
-    them exactly as before. Handles close on exit. N is the number of agent
-    profiles, so nothing is indexed.
-    """
-
-    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
-
-    from agent_runtime.upstream_doors import session_store_path
-
-    process_path = session_store_path(process_db)
-    process_key = _normalized(Path(process_path)) if process_path else None
-    by_path: dict[str, HeadRead] = {}
-    reads: dict[str, HeadRead] = {}
-    with ExitStack() as readers:
-        for instance in instances:
-            if getattr(instance, "chat_head_kind", None) != CHAT_HEAD_KIND_PER_PROFILE:
-                continue
-            instance_id = str(getattr(instance, "id", "") or "")
-            scope = _scope.resolve_instance_chat_scope(instance)
-            key = _normalized(scope.db_path)
-            if not instance_id or not scope.per_profile or key == process_key:
-                continue
-            read = by_path.get(key)
-            if read is None:
-                read = by_path[key] = HeadRead(
-                    scope, readers.enter_context(_db.chat_session_db_read_scope(scope))
-                )
-            reads[instance_id] = read
-        yield reads
-
-
 class RetiredHolders:
     """The retired holders one chat-list read meets: the archive listing read at most once, each
     tombstone decoded at most once, and every decoded row handed to whoever asks next.
@@ -333,23 +270,3 @@ class RetiredHolders:
         return [row for instance_id in sorted(self.ids() - live)
                 if (row := self.row(instance_id)) is not None]
 
-
-@contextmanager
-def holder_read_heads(
-    instances: Iterable[Any], *, retired: RetiredHolders, process_db: Any = None
-) -> Iterator[dict[str, HeadRead]]:
-    """Instance id -> its ``per_profile`` head for every LIVE instance AND every RETIRED holder.
-
-    :func:`per_profile_read_heads` over the live roster plus the rows the retirement archive
-    names (``retired``, read once, each tombstone decoded once), so a chat saved in a retired
-    holder's own profile is still read after no live instance of its agent shares that head
-    (RT-FU-A-RETIRED-HOLDERS-CHAT-IN-ITS-OWN-PROFILE-STAYS-IN-THE-CHAT-LISTS). Each distinct
-    head is still opened once, read-only; a head whose home is gone answers
-    :attr:`HeadRead.unavailable` as a live one does.
-    """
-
-    live = list(instances)
-    live_ids = {str(getattr(instance, "id", "") or "") for instance in live}
-    # MUTATION: drop ``retired.rows(...)`` here and both readers' retired-profile tests redden.
-    with per_profile_read_heads([*live, *retired.rows(live_ids=live_ids)], process_db=process_db) as reads:
-        yield reads

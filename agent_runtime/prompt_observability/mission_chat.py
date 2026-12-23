@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import time
 from dataclasses import dataclass, field
 from typing import Any, Iterable
 
@@ -38,16 +37,6 @@ from .skills_resolver import (
     _accessible_skills_context,
     _installed_skill_catalog,
 )
-from .spans import (
-    PROMPT_OBSERVABILITY_TIMINGS_KEY,
-    _SPAN_CATALOG_WALK,
-    _SPAN_SHARED_CATALOG,
-    _mission_chat_memory_loaded,
-    _observability_catalog_walks,
-    _observability_span_ms,
-    _reset_observability_spans,
-)
-
 __layer__ = "lanes"
 __all__ = [
     "MissionChatObservability",
@@ -87,30 +76,13 @@ def _safe_workspace_receipt(receipt: Any) -> dict[str, Any] | None:
     return scrub(receipt)
 
 
-def _observability_timings(skill_block_started: float) -> dict[str, int]:
-    """The skill block's three disjoint sub-spans and the catalog-cache bit.
+def _mission_chat_memory_loaded(persona: Any) -> bool:
+    """Whether the mission-chat lane loads this persona's bound-profile memory.
 
-    The three spans are DISJOINT by construction: the two walks are subtracted
-    out of the block's total, so ``skill_rows`` is the resolve and the row
-    composition and nothing else, and an operator adding the three up gets the
-    block back rather than a number larger than it.
-    """
-
-    _skill_block_ms = max(0, int((time.monotonic() - skill_block_started) * 1000))
-    _catalog_walk_ms = _observability_span_ms(_SPAN_CATALOG_WALK)
-    _shared_catalog_ms = _observability_span_ms(_SPAN_SHARED_CATALOG)
-    return {
-        "observability_skill_rows_ms": max(
-            0, _skill_block_ms - _catalog_walk_ms - _shared_catalog_ms
-        ),
-        "observability_catalog_walk_ms": _catalog_walk_ms,
-        "observability_shared_catalog_ms": _shared_catalog_ms,
-        # A MEASUREMENT, not a default: ``1`` says the 15 s TTL held for every
-        # catalog read this build made, ``0`` says at least one of them walked.
-        # §0.3's two floors (≈430 ms warm against ≈840 ms 17 s later) are this
-        # bit; without it the two are indistinguishable on the record.
-        "observability_catalog_cached": 0 if _observability_catalog_walks() else 1,
-    }
+    Mirrors ``GPTPersonaRuntime.mission_chat_reply`` (skip_memory is gated on
+    ``include_profile_memory``); kept here so the observability report reflects
+    the real prompt flag instead of a hardcoded assumption."""
+    return bool(getattr(persona, "include_profile_memory", False))
 
 
 def _tokens(items: Iterable[Any] | None) -> list[str]:
@@ -227,10 +199,6 @@ class MissionChatObservability:
     def skills(self) -> None:
         skill_profile_context = _skill_profile_context(self.persona)
         self.skill_resolver = self.skill_resolver or _SkillObservabilityResolver()
-        # Stage 6 item 2 opens here: everything between this reset and the read
-        # below is the skill half of ``observability_built − context_built``.
-        _reset_observability_spans()
-        _skill_block_started = time.monotonic()
         from agent_runtime.skills import skill_pointer_scope, skill_pointers
 
         # A used skill's receipt resolves a pointed name in its pointer's folder, as the turn loaded it.
@@ -243,8 +211,6 @@ class MissionChatObservability:
                 required_preload_skills=self.required_names,
                 root_registries=self.skill_resolver._root_registries,
             )
-        # …and closes here (see :func:`_observability_timings`).
-        self.observability_timings = _observability_timings(_skill_block_started)
         self.skill_manifest_hash = hashlib.sha256(
             json.dumps(
                 {
@@ -629,14 +595,6 @@ class MissionChatObservability:
                     "Secrets and raw provider credentials are not included.",
                 ],
             },
-            # chat-turn-prep Stage 6 item 2, riding OUT on the built object and no
-            # further: the turn handler folds it onto ``profile_timing`` (where the
-            # store bounds it) and :func:`persist_prompt_observability_context`
-            # strips it, so this mapping never reaches a persisted row. It is here
-            # rather than on a side channel because the builder is called through
-            # one return value and a second one would be a seam every caller has to
-            # remember.
-            PROMPT_OBSERVABILITY_TIMINGS_KEY: self.observability_timings,
         }
 
 

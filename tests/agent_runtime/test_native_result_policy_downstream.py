@@ -20,7 +20,7 @@ from agent.session_persistence import SessionPersistenceMixin
 from agent_runtime.chats import native_persistence
 from agent_runtime.chats import (
     BOUND_ACTION_TRUNCATED, BOUND_PART_SKILL_PRELOAD, ContentBoundNote,
-    native_wire_row, safe_native_history,
+    native_wire_row,
 )
 from tests._downstream.state_db_scope import open_test_store
 from tools.results import (
@@ -73,7 +73,7 @@ def _flush_and_replay(agent, messages):
     # Repeat persistence too: removal of clipping must not disturb dedup.
     assert agent._flush_messages_to_session_db(messages) is True
     history = conversation_messages(agent._session_db, agent.session_id, ConversationRequest())
-    replay = safe_native_history(history)
+    replay = history
     assert len(replay) == len(messages)
     return replay
 

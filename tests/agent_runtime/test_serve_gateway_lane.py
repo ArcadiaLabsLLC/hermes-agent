@@ -59,6 +59,7 @@ from agent_runtime.serve_process import gateway_listener as serve_gateway_listen
 from agent_runtime.serve_process import serve_loop
 from tests._downstream import load_wait
 from tests.agent_runtime.serve_hellos import pair_hello
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 WAIT = 20.0
 
@@ -662,8 +663,8 @@ def test_a_paired_device_completes_the_handshake_over_tls_with_a_pinned_cert(
             assert "shutdown" not in reply["ops"]["ops"]
             assert reply["ops"]["transport"] == "gateway"
             # It can read the tier map it will be held to, off the same frame.
-            assert reply["rpc"]["tiers"]["runtime.agent.retire"] == TIER_CONSOLE
-            assert reply["rpc"]["tiers"]["runtime.office.get"] == TIER_READ
+            assert method_tier("runtime.agent.retire") == TIER_CONSOLE
+            assert method_tier("runtime.office.get") == TIER_READ
 
 
 def test_a_client_that_pins_the_wrong_fingerprint_refuses_before_it_speaks(gateway_on):

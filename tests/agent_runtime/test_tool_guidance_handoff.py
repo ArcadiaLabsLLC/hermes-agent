@@ -8,24 +8,17 @@ persona lane blocks the kanban toolset.
 
 Killing mutations (2026-10-19), reds recorded in the landing commit:
 ``_gate_open`` -> ``any`` reds ``test_the_line_renders_only_with_both_hand_off_tools``;
-``_work_clause_gate`` without the Work verbs reds ``test_the_work_clause_waits_for_a_work_verb``;
-the hand-off row removed from ``_TOOL_GUIDANCE`` reds ``test_the_receipt_block_grows_by_the_line``.
+``_work_clause_gate`` without the Work verbs reds ``test_the_work_clause_waits_for_a_work_verb``.
 """
 
 from __future__ import annotations
 
 import importlib
-from types import SimpleNamespace
-from unittest.mock import patch
 
 import pytest
 
-from agent_runtime.chat_turn.engine.profile_runner.model_input_observability import _model_input_observability
-from agent_runtime.chat_turn import AgentRunRequest
 from agent_runtime.chat_turn import DELEGATION_HANDOFF_GUIDANCE, DELEGATION_HANDOFF_WORK_CLAUSE, TOOL_DESCRIBE_GUIDANCE, WORK_SUBMIT_TOOLS
-from tests.agent.test_system_prompt import _make_agent
 
-_SECTION = "eternia-harness.tool-guidance"
 _HANDOFF = ("delegate_task", "agent_chat_send")
 
 
@@ -72,39 +65,3 @@ def test_the_four_fixed_lines_render_as_before():
         "SKILL_MANAGE_CONFIRM_GUIDANCE"]
     assert all(isinstance(gate, str) for gate, _ in plugin._TOOL_GUIDANCE[:4])
     assert _render() == TOOL_DESCRIBE_GUIDANCE
-
-
-def _tool_guidance_block_chars(tools: list[str]) -> int:
-    """The receipt's ``system_prompt_sections`` block chars for the tool-guidance section."""
-
-    agent = _make_agent(valid_tool_names=tools)
-    with (
-        patch("agent.prompt_builder.load_soul_md", return_value=""),
-        patch("agent.prompt_builder.build_environment_hints", return_value=""),
-        patch("agent.prompt_builder.build_context_files_prompt", return_value=""),
-        patch("agent.system_prompt._timestamp_line", return_value=""),
-    ):
-        from agent.system_prompt import build_system_prompt_parts
-
-        parts = build_system_prompt_parts(agent)
-        merged = SimpleNamespace(**vars(agent), tools=[], messages=[{"role": "user", "content": "hi"}],
-                                 _persist_user_message_idx=0,
-                                 _cached_system_prompt="\n\n".join(v for v in (
-                                     parts.get("stable"), parts.get("context"), parts.get("volatile")) if v))
-        record = _model_input_observability(agent=merged, request=AgentRunRequest(profile="p", user_message="hi"))
-    blocks = [b for section in record.get("system_prompt_sections", []) for b in section["blocks"]
-              if b["heading"].endswith(_SECTION)]
-    assert len(blocks) == 1, f"no single {_SECTION} block in the receipt: {record.get('system_prompt_sections')}"
-    return blocks[0]["chars"]
-
-
-def test_the_receipt_block_grows_by_the_line():
-    baseline = _tool_guidance_block_chars(["read_file", "tool_describe"])
-    with_line = _tool_guidance_block_chars(["read_file", "tool_describe", *_HANDOFF])
-    # the line plus the newline joining it to the line before; the section's char
-    # header keeps its digit count across both (both contents are 3-digit lengths)
-    assert len(str(len(TOOL_DESCRIBE_GUIDANCE))) == len(str(len(TOOL_DESCRIBE_GUIDANCE) + 1 + len(DELEGATION_HANDOFF_GUIDANCE)))
-    delta = with_line - baseline
-    assert delta == len(DELEGATION_HANDOFF_GUIDANCE) + 1, delta
-    print(f"hand-off line: {len(DELEGATION_HANDOFF_GUIDANCE)} chars, block +{delta} chars, "
-          f"~{len(DELEGATION_HANDOFF_GUIDANCE) // 4} tokens (chars/4)")

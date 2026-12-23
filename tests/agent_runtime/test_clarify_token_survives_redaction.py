@@ -15,8 +15,13 @@ import json
 import pytest
 
 from agent_runtime.running_work.dispatch.delivery_turn import _clarify_lines
-from agent_runtime.chats import safe_native_message
+from agent_runtime.chats import native_wire_row
 from agent_runtime.chats import bound_composed_user_content
+
+
+def _stored(message: dict) -> dict:
+    """The row as the chat keeps it."""
+    return native_wire_row(message).row
 
 #: What a dispatch's asking turn's ``client_message_id`` — the clarify token — looks like.
 TOKEN = "agent-dispatch-dispatch-2f87bf3e7f38"
@@ -36,12 +41,12 @@ def test_the_delivery_turn_reaches_the_model_with_the_token_whole():
 
 
 def test_the_delivery_turn_is_stored_with_the_token_whole():
-    _says_the_token_whole(safe_native_message({"role": "user", "content": _delivery_block()})["content"])
+    _says_the_token_whole(_stored({"role": "user", "content": _delivery_block()})["content"])
 
 
 def test_a_waited_sends_clarify_request_keeps_the_token_on_the_native_wire():
     result = json.dumps({"ok": True, "clarify_request": {"question": "Blue or green?", "clarify_token": TOKEN}})
-    row = safe_native_message({"role": "tool", "tool_call_id": "call_1", "content": result})
+    row = _stored({"role": "tool", "tool_call_id": "call_1", "content": result})
     assert json.loads(row["content"])["clarify_request"]["clarify_token"] == TOKEN
 
 
@@ -53,28 +58,5 @@ def test_a_placeholder_shaped_string_already_in_the_text_is_left_alone():
 @pytest.mark.parametrize("secret", ["clarify-2f87bf3e7f38deadbeef", "ghp_abcdefghijklmnopqrstuvwxyz0123"])
 def test_a_secret_under_a_token_key_is_still_masked(secret):
     assert secret not in bound_composed_user_content(f"clarify_token: {secret}").text
-    row = safe_native_message({"role": "tool", "tool_call_id": "c", "content": json.dumps({"auth_token": secret})})
+    row = _stored({"role": "tool", "tool_call_id": "c", "content": json.dumps({"auth_token": secret})})
     assert secret not in row["content"]
-
-
-# ---------------------------------------------------------------------------
-# RT-DELIVERED-QUESTION-HIDDEN-IN-CONSOLE — the console's history read draws the question
-# ---------------------------------------------------------------------------
-# Seen live 2026-11-12 (w1112b-ctt-hm2, real model): the delivery carrying QA Agent A's question
-# was drawn "Message hidden by redaction boundary." — the history read's secret check hid the whole
-# row for its ``clarify_token: <ticket>`` line (whole, and in the cut form stored before b636d3b44b).
-
-
-def _stored_block() -> str:
-    """The block as a chat stored it until 2026-12-22."""
-
-    return _delivery_block().replace("The id of their question:", "clarify_token:")
-
-
-def test_the_conversation_lane_keeps_the_question_line_and_masks_a_secret_line():
-    from agent_runtime.chats.console.operator_channels.vocabulary import safe_conversation_text
-
-    text = safe_conversation_text(_stored_block() + "\nauth_token: ghp_abcdefghijklmnopqrstuvwxyz0123",
-                                   limit=10_000)
-    assert f"clarify_token: {TOKEN}" in text and "Blue or green?" in text
-    assert "ghp_" not in text and "[redacted line — contained a secret]" in text

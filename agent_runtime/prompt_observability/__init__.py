@@ -16,7 +16,6 @@ Models:
 
 Policy:
 
-- ``spans``: Times the observability build's own sub-steps, per thread, for the row's timings.
 - ``hoist``: Shapes stored rows for reading: hoists skill lists to content-addressed refs and evicts large debug
   payloads to stubs.
 - ``context_budget``: Works out the context-window budget a row reports.
@@ -55,7 +54,6 @@ from .agent_section import (
 from .catalog_store import skills_catalog_by_hash
 from .context_budget import capture_answer
 from .context_store import (
-    load_chat_latest_context_row,
     load_persisted_context_row,
 )
 from .installed_skills import read_installed_skill, read_installed_skill_list
@@ -63,22 +61,18 @@ from .locations import (
     prompt_observability_archive_dir,
     prompt_observability_catalogs_dir,
     prompt_observability_dir,
-    prompt_observability_index_path,
 )
 from .mission_chat import mission_chat_prompt_observability
 from .skills_resolver import _SkillObservabilityResolver
-from .spans import PROMPT_OBSERVABILITY_TIMINGS_KEY
 from .turn_resolvers import chat_turn_resolvers
 from .workspace_agents import load_workspace_agents_context
 
 __layer__ = "lanes"
 __all__ = [
-    "PROMPT_OBSERVABILITY_TIMINGS_KEY",
     "_SkillObservabilityResolver",
     "capture_answer",
     "chat_turn_resolvers",
     "live_context_frames",
-    "load_chat_latest_context_row",
     "load_persisted_context_row",
     "load_workspace_agents_context",
     "materialize_prompt_skills_catalogs",
@@ -88,7 +82,6 @@ __all__ = [
     "prompt_observability_catalogs_dir",
     "prompt_observability_dir",
     "prompt_observability_for_instance",
-    "prompt_observability_index_path",
     "read_installed_skill",
     "read_installed_skill_list",
     "skills_catalog_by_hash",

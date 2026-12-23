@@ -37,7 +37,6 @@ def arm_wall_checkpoint(turn: OperatorTurn, ledger: RunBudgetLedger) -> None:
             deadline_epoch=time.time()
             + (positive_float(request.max_wall_seconds) or _NO_WALL_BUDGET_SECONDS),
         ),
-        progress_callback=request.progress_callback,
         ledger=ledger,
     )
     turn.budget_guard.wall_checkpoint = turn.wall_checkpoint
@@ -63,19 +62,12 @@ def admit_mcp(turn: OperatorTurn) -> None:
     # so every degradation comes back as a typed row and the turn
     # continues on the fallback lane.
     request = turn.request
-    # A turn admits twice when its session is built (the build, then the turn on the engine): the
-    # second finds the scope the first registered, and the turn's record keeps that it paid for one.
-    registered_before = turn.timing.get("mcp_admission_reused") == 0
-    turn.admission_outcome = turn.runner._admit_mcp_servers(request, turn.timing)
-    if registered_before:
-        turn.timing["mcp_admission_reused"] = 0
+    turn.admission_outcome = turn.runner._admit_mcp_servers(request)
     turn.admitted_servers = turn.admission_outcome.admitted if turn.admission_outcome else ()
     if not turn.admitted_servers:
         return
     turn.mcp_scope.callback(
         turn.runner._release_mcp_admission,
-        request,
         turn.admitted_servers,
-        turn.timing,
     )
 

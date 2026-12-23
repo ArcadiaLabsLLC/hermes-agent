@@ -40,8 +40,7 @@ _BUMP = (
 #: triggers and repairs); see :data:`PAYLOAD_COLUMNS`.
 DERIVED_COLUMNS = ("display_order", "display_identity", "message_uid")
 #: Every other ``messages`` column. An UPDATE bumps unless it changed derived columns
-#: only. A column upstream adds later still bumps when written alone; a gate
-#: (``test_every_messages_column_is_classified``) reds until it is listed here.
+#: only. A column upstream adds later still bumps when written alone.
 PAYLOAD_COLUMNS = (
     "id", "session_id", "role", "content", "tool_call_id", "tool_calls", "tool_name",
     "effect_disposition", "timestamp", "token_count", "finish_reason", "reasoning",

@@ -28,7 +28,6 @@ __all__ = [
     "ProviderRefusal",
     "provider_refusal",
     "provider_refusal_from_block",
-    "refusal_never_left_hermes",
     "safe_provider_refusal",
 ]
 
@@ -48,21 +47,6 @@ PROVIDER_UNAVAILABLE_REASON = "provider_unavailable"
 #: ``LocalLlamaError.reason`` when a picked local model's llama server is off or the model is not loaded.
 LOCAL_MODEL_NOT_READY_REASON = "model_not_ready"
 PROVIDER_UNAVAILABLE_STATUS_CODE = 0
-
-
-def refusal_never_left_hermes(block: object) -> bool:
-    """A persisted ``provider_refusal`` block the HARNESS authored: the request never left Hermes.
-
-    Keyed on the harness-authored status code (:data:`PROVIDER_UNAVAILABLE_STATUS_CODE`), never on
-    the reason: a dependency refusal carries its own ``runtime_dependency_*`` reason and settled
-    ``chat_turn_provider_unavailable`` just like ``provider_unavailable`` and ``model_unset``
-    (RT-DEPENDENCY-REFUSAL-RESEND-REPLAYS-REFUSED).
-    """
-
-    if not isinstance(block, dict):
-        return False
-    code = block.get("status_code")
-    return type(code) is int and code == PROVIDER_UNAVAILABLE_STATUS_CODE
 
 
 #: A 400 is the one status that is a refusal on the WIRE and not a refusal in

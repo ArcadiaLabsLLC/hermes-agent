@@ -54,7 +54,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DEFAULT_DISPATCH_SESSION_POLICY": "agent_runtime.runtime_config.runtime_config",
     "McpAdmissionConfig": "agent_runtime.runtime_config.runtime_config",
     "PLUGIN_ID": "agent_runtime.runtime_config.harness_settings",
-    "PersonaChatConfig": "agent_runtime.runtime_config.runtime_config",
     "ROOT_ONLY_CONFIG_KEYS": "agent_runtime.runtime_config.schema",
     "RuntimeConfig": "agent_runtime.runtime_config.runtime_config",
     "SETTINGS_PATH": "agent_runtime.runtime_config.harness_settings",

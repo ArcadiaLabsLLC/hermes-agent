@@ -10,18 +10,15 @@ from agent_runtime.subagents.model import REQUIRED_PARAMS
 
 __layer__ = "models"
 
-_READ = ("expected_generation", "child_ref")
 #: The identity params of a ``runtime.operator.conversation.*`` method.
 OPERATOR_IDENTITY_PARAMS = ("install_id", "workspace_id", "persona_id", "persona_instance_id", "session_id", "client_scope")
-SKILLS_OPERATIONS = ("list", "detail", "history", "lend")
+SKILLS_OPERATIONS = ("list", "detail", "history")
 
-#: ``runtime.operator.conversation.skills`` (one verb, ``operation`` = one of :data:`SKILLS_OPERATIONS`):
-#: the conversation's skills, or with ``child_ref`` (from ``runtime.operator.conversation.subagents.list``)
-#: a worker child's; ``operation: lend`` always names a child (RT-SERVE-SKILLS-OPERATOR-CHILD-ADDRESS).
+#: ``runtime.operator.conversation.skills``: one verb, ``operation`` one of :data:`SKILLS_OPERATIONS`.
 METHOD_PARAMS = MappingProxyType({
     **{"runtime.operator.conversation.subagents." + operation:
-           (*OPERATOR_IDENTITY_PARAMS, *_READ, *(key for key in required if key not in _READ))
+           (*OPERATOR_IDENTITY_PARAMS, *(required or ("expected_generation",)))
        for operation, required in REQUIRED_PARAMS.items()},
     "runtime.operator.conversation.skills": (
-        *OPERATOR_IDENTITY_PARAMS, "operation", "child_ref", "skill_id", "skills", "mode", "request_id"),
+        *OPERATOR_IDENTITY_PARAMS, "operation", "skill_id"),
 })

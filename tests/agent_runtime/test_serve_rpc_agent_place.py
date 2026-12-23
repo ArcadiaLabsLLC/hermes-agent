@@ -18,8 +18,9 @@ from tests.agent_runtime.test_serve_rpc_agent_create import (
     _instances,
     _params,
     _seed_workspace,
-    qa_persona,
 )
+from agent_runtime.serve.rpc.serve_rpc import method_tier
+from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona  # noqa: F401 - fixtures
 
 
 def _place(params: dict, rid: str = "p1") -> dict:
@@ -108,7 +109,7 @@ def test_the_place_verb_is_advertised_without_a_source_instance(qa_persona):
     # Mutation: list ``runtime.agent.place`` under ``AGENT_CREATE_METHOD_PARAMS``
     # in ``serve_rpc.registry`` → ``source_instance_id`` is advertised and reds.
     manifest = serve_rpc.manifest()
-    assert manifest["tiers"]["runtime.agent.place"] == "console"
+    assert method_tier("runtime.agent.place") == "console"
     params = manifest["params"]["runtime.agent.place"]
     assert "source_instance_id" not in params
     create = set(manifest["params"]["runtime.agent.create"])

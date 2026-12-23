@@ -29,10 +29,11 @@ from tests.agent_runtime.test_serve_gateway_lane import (  # fixtures
     WAIT,
     _rpc,
     device_client,
-    gateway_on,
     pair_device,
     running_serve,
 )
+from agent_runtime.serve.rpc.serve_rpc import method_tier
+from tests.agent_runtime.test_serve_gateway_lane import gateway_on  # noqa: F401 - fixtures
 
 #: A byte string that is not a decodable PNG and does not have to be: nothing in
 #: this lane decodes an image. What it has to be is BYTES that survive a base64
@@ -88,7 +89,7 @@ def test_a_paired_device_fetches_a_real_artifact_and_the_bytes_are_the_file(
             # not a negotiation — the set-plus-integer rule, unchanged.
             assert "runtime.media.index" in hello_ok["rpc"]["methods"]
             assert "runtime.media.get" in hello_ok["rpc"]["methods"]
-            assert hello_ok["rpc"]["tiers"]["runtime.media.get"] == "console"
+            assert method_tier("runtime.media.get") == "console"
             assert hello_ok["rpc"]["contract"] == 1
 
             index = _rpc(connection, "runtime.media.index")["result"]

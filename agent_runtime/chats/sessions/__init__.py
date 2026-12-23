@@ -29,10 +29,6 @@ One chat's session and settings:
 - ``persona_chat_identity.py``: names the ``source`` tag of a persona-chat row.
 - ``persona_chat_durability.py``: makes sure a chat root's SessionDB row and ownership exist before its pointer
   is bound, and heals a minted stub prompt.
-- ``persona_chat_mints.py``: keeps the chat-root mint receipt: reserves a mint under its cross-process lock,
-  validates its key and marks it bound.
-- ``persona_chat_root_mint.py``: mints a chat root once, idempotently, through recorded phases, and records its
-  dispatch lineage.
 - ``chat_model_override.py``: validates a requested chat model and builds its session override.
 - ``chat_standing_rule.py``: stores a chat's standing rule (owner-written guidance), reads it and binds it onto
   each turn's model requests.
@@ -41,10 +37,7 @@ One chat's session and settings:
 
 Opening, moving and listing chats:
 
-- ``persona_open_chat.py``: the ``runtime.persona.instance.open_chat`` method: reads its params and runs the
-  open-chat sequence (``open_chat.py``).
-- ``open_chat.py``: the open-chat sequence every door runs (``OpenChatAsk`` in, ``VerbAnswer`` out), picking or
-  minting its session and answering its first page.
+- ``chat_refusal_codes.py``: the wire code of a chat verb's refusal, by its reason.
 - ``chat_bind.py``: binds an instance to a durable chat (``bind_chat``), opens a titled operator chat, adds a placed
   instance with its chat and persists the chat root they bind.
 - ``staff.py``: staffs a workspace with N instances of an agent, reusing idle seated instances before placing new
@@ -107,7 +100,6 @@ Native persistence:
 - ``compression_metadata.py``: keeps a chat's persona ownership on the new session when native compression
   rotates it.
 - ``session_extensions.py``: purges retired scratch sessions.
-- ``transcript_order.py``: orders a transcript's rows, the one ordering rule every reader uses.
 
 Outside code imports ``agent_runtime.chats``, never this folder.
 """

@@ -10,49 +10,7 @@ __layer__ = "models"
 __all__ = [
     "delegation_knobs",
     "delegation_managed_keys",
-    "subagent_compute_supervisor",
-    "subagent_registry",
-    "subagent_session_authority",
-    "subagent_transport_matches",
-    "subagent_uses_compute",
-    "subagent_visible_records",
 ]
-
-
-def subagent_registry():
-    from agent.subagents.registry import _active_subagents, _active_subagents_lock
-
-    return _active_subagents, _active_subagents_lock
-
-
-def subagent_transport_matches(record, transport):
-    from agent.subagents.registry import _subagent_transport_matches
-
-    return _subagent_transport_matches(record, transport)
-
-
-def subagent_session_authority(session_id):
-    from tui_gateway.server import _current_session_steer_authority
-
-    return _current_session_steer_authority(session_id)
-
-
-def subagent_visible_records(session_id, transport, session):
-    from tui_gateway.methods_subagents import _visible_subagent_records
-
-    return _visible_subagent_records(session_id, transport, session)
-
-
-def subagent_uses_compute(session):
-    from tui_gateway.server import _session_uses_compute_host
-
-    return _session_uses_compute_host(session)
-
-
-def subagent_compute_supervisor():
-    from tui_gateway import server
-
-    return server.existing_compute_host_supervisor()
 
 
 def delegation_knobs() -> dict:

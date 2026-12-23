@@ -13,18 +13,12 @@ Models:
 
 - ``errors``: The runner's failures: profile admission, native execution and a spent run budget.
 - ``models``: ``AgentRunRequest`` and ``AgentRunResult``: what one agent run is asked and what it answers.
-- ``chat_compaction_receipt``: Decides when this chat root compacts, returns its receipt, and reads back what the
-  live compressor will actually compact at.
-- ``system_prompt_sections``: Records where each prompt tier and block sits in the captured system prompt, and
-  which slots a reused prompt carried.
-- ``prompt_surface_accounting``: Measures what a turn's request is made of: wire tool schemas, the skills index and
-  the prompt surface, by part in chars.
+- ``chat_compaction_cap``: When this chat compacts at the latest: the lane's cap on the compressor's own threshold.
 
 Policy:
 
-- ``budget``: Enforces a run's budgets: the wall-clock checkpoint, the tool-call guard, result budgets and the
-  budget-pressure warning.
-- ``status``: Emits request timing and the profile status callback, and looks up a profile's binding.
+- ``budget``: Enforces a run's budgets: the wall-clock checkpoint, the tool-call guard and the result budgets.
+- ``status``: Looks up a profile's binding.
 - ``operator_redaction``: Scrubs commands, outputs, tool inputs and results, targets and paths to what an operator's
   tool view may show.
 
@@ -35,7 +29,6 @@ Stores:
   and exit codes.
 - ``dispatch_payloads``: Builds an agent-chat dispatch's payload fields: the target label and the scrubbed order.
 - ``progress``: Turns the agent's callbacks into the progress payloads the turn streams.
-- ``model_input_observability``: Builds the redaction-safe record of what this turn actually sent the model.
 
 Lanes:
 

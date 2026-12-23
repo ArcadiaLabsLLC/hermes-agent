@@ -219,7 +219,6 @@ class OwnerTurns:
                 raise
             return self._write(path, note, state="reply", tries=0, reply="(no reply: the chat was deleted)")
         if receipt["status"] == "unknown":
-            # MUTATION: leave it unsettled and test_a_turn_lost_with_its_owner's chat never answers again.
             self.client.resolve_unknown(home, root, admission_id, receipt["execution_generation"])
         elif receipt["status"] != "terminal":
             return None
@@ -228,7 +227,6 @@ class OwnerTurns:
 
     def _reply(self, path: Path, note: dict[str, Any]) -> None:
         text = (MAYBE_TWICE if note.get("sending") else "") + note["reply"]
-        # MUTATION: skip this mark and test_a_reply_is_sent_once_across_a_restart's second copy says nothing.
         self._write(path, note, sending=True)
         try:
             taken = bool(self.transport.send(note["chat_id"], text, note["thread_id"], note["message_id"]).refs)

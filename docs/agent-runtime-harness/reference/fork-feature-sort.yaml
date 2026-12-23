@@ -61,11 +61,6 @@ sorts:
     why: "w1220j-hmcuts, the serve RPC families import one way: the manifest, which reads every family's params, moved out of the registry the families register through; the caller's account scope (with the device-identity read tests bind) moved out of channel, and the chat refusal-to-code mapping out of chat, below the families that answer with them"
     by: lane w1220j-hmcuts
   - paths:
-      - agent_runtime/chats/sessions/persona_chat_root_mint.py
-    kind: good
-    why: "w1220j-hmcuts, the chats sessions graph one way: the chat-root mint moved out of the persona_chat_continuity primitives (which persona_chat_session and persona_chat_durability build on) up beside them, since it builds on durability, the session's model config and the standing rule; PERSONA_CHAT_SESSION_SOURCE moved down to persona_chat_identity and persona_chat_native_tip into session_store_reads"
-    by: lane w1220j-hmcuts
-  - paths:
       - agent_runtime/shared_chats/workspace_chat_turn_end.py
     kind: good
     why: "w1220j-hmcuts, workspace-shared chats one way: the turn-end hook (export the turn, then fold each home from its remote) moved above both the export and the fold, so the export stops reaching up into the fold"
@@ -124,11 +119,6 @@ sorts:
       - hermes_cli/harness_parts/status/read.py
     kind: good
     why: "w1219aj-hmmods3: harness status's read, moved home into its only consumers' feature (the status and verify commands); it composes eight features' doors and imports no snapshot (the old verdict's premise was gone) and no inner module"
-    by: lane w1219aj-hmmods3
-  - paths:
-      - agent_runtime/chats/sessions/open_chat.py
-    kind: good
-    why: "w1219aj-hmmods3: opening and deleting a chat are the chats feature's sequences (a typed ask in, the verb's code, row and plain line out), called by the CLI verbs, the methods and work without a mission-chat binding; the CLI verbs only read their flags and print"
     by: lane w1219aj-hmmods3
   - paths:
       - agent_runtime/chat_turn/engine/chat_sends.py
@@ -977,19 +967,11 @@ sorts:
       - agent_runtime/agents/identity/seat_follow.py
       - agent_runtime/agents/identity/install_fallback.py
       - agent_runtime/agents/create/seed_souls/neko.md
-      - agent_runtime/subagents/skill_lends.py
       - agent_runtime/agents/subagents/__init__.py
       - agent_runtime/subagents/__init__.py
-      - agent_runtime/subagents/commands.py
-      - agent_runtime/subagents/completion.py
       - agent_runtime/subagents/compute.py
-      - agent_runtime/subagents/history.py
-      - agent_runtime/subagents/history_projection.py
-      - agent_runtime/subagents/history_store.py
       - agent_runtime/subagents/model.py
-      - agent_runtime/subagents/native.py
       - agent_runtime/agents/subagents/operator.py
-      - agent_runtime/subagents/output.py
       - agent_runtime/subagents/params.py
       - agent_runtime/subagents/references.py
       - agent_runtime/subagents/settings.py
@@ -997,11 +979,6 @@ sorts:
     why: "Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog."
     by: sort sweep (w1127m-hmsort1)
   # chats
-  - paths:
-      - agent_runtime/chats/sessions/persona_chat_continuity/runtime_registry.py
-    kind: good
-    why: 'The resident-chat registry lives in one _RegistrySlot owner; per-root actors are keyed inside it.'
-    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chats/sessions/session_controls.py
     kind: good
@@ -1016,11 +993,6 @@ sorts:
       - agent_runtime/chat_undo/operator_history.py
     kind: good
     why: 'Operator chat history previews and applies; imports no transport (premise re-checked by w1127m-hmdoors-chats-2).'
-    by: lane w1127m-hmdoors-chats-2
-  - paths:
-      - agent_runtime/chats/sessions/persona_open_chat.py
-    kind: good
-    why: 'Opens or mints an agent chat and answers a typed refusal kind; the serve_rpc methods pick the code.'
     by: lane w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/chat_verbs/operator_session_models.py
@@ -1053,31 +1025,6 @@ sorts:
     why: 'Says when a session persists canonically and when an ambient read is allowed.'
     by: lane w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/sessions/persona_chat_history/curation.py
-    kind: good
-    why: 'Reads a chat''s raw messages and curates them for display, with revision and cursors.'
-    by: lane w1127m-hmdoors-chats-2
-  - paths:
-      - agent_runtime/chats/sessions/persona_chat_history/curation_memo.py
-    kind: good
-    why: 'Memoises curated chat history.'
-    by: lane w1127m-hmdoors-chats-2
-  - paths:
-      - agent_runtime/chats/sessions/persona_chat_history/role_curators.py
-    kind: good
-    why: 'One curator per message role, in one table.'
-    by: lane w1127m-hmdoors-chats-2
-  - paths:
-      - agent_runtime/chats/sessions/persona_chat_history/curation_state.py
-    kind: good
-    why: 'The curation state and the shared row steps.'
-    by: lane w1127m-hmdoors-chats-2
-  - paths:
-      - agent_runtime/chats/console/__init__.py
-    kind: good
-    why: 'The console part''s package: a docstring naming its modules, no behaviour.'
-    by: lane w1127m-hmdoors-chats-2
-  - paths:
       - agent_runtime/chats/history/__init__.py
     kind: good
     why: 'The history part''s package: a docstring naming its modules, no behaviour.'
@@ -1093,16 +1040,6 @@ sorts:
     why: 'The workspace-shared part''s package: a docstring naming its modules, no behaviour.'
     by: lane w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/sessions/persona_chat_history/markers.py
-    kind: good
-    why: 'Words a never-left turn''s marker from one failure-reason table; one job, no ladder.'
-    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
-  - paths:
-      - agent_runtime/chats/sessions/transcript_order.py
-    kind: good
-    why: 'Orders a turn''s transcript rows and words the pre-trace acknowledgement from one tool table; one job, no ladder.'
-    by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
-  - paths:
       - agent_runtime/chats/sessions/persona_chat_history/text.py
     kind: good
     why: 'Curates a chat message''s display text through one redaction verdict and one presentable-body filter; no copy.'
@@ -1111,15 +1048,6 @@ sorts:
       - agent_runtime/chats/sessions/auxiliary_chat.py
       - agent_runtime/chats/sessions/chat_heads.py
       - agent_runtime/chats/sessions/chat_session_writer.py
-      - agent_runtime/chats/console/operator_channels/__init__.py
-      - agent_runtime/chat_views/conversation.py
-      - agent_runtime/chat_views/history_messages.py
-      - agent_runtime/chats/console/operator_channels/instances.py
-      - agent_runtime/chat_views/listing.py
-      - agent_runtime/chat_views/summary.py
-      - agent_runtime/chat_views/trace_messages.py
-      - agent_runtime/chat_views/turn_interleave.py
-      - agent_runtime/chats/console/operator_channels/vocabulary.py
       - agent_runtime/chat_views/operator_conversation.py
       - agent_runtime/chat_verbs/operator_session_controls.py
       - agent_runtime/chat_views/operator_session_inspection.py
@@ -1136,12 +1064,9 @@ sorts:
       - agent_runtime/chats/history/turn_checkpoints.py
       - agent_runtime/chat_verbs/__init__.py
       - agent_runtime/chats/sessions/queue_skill.py
-      - agent_runtime/chat_views/audit.py
       - agent_runtime/chats/sessions/conversations/__init__.py
       - agent_runtime/chats/sessions/conversations/model.py
       - agent_runtime/chats/sessions/conversations/prompt.py
-      - agent_runtime/chats/sessions/conversations/worker_skills.py
-      - agent_runtime/chats/sessions/conversations/worker_subagents.py
       - agent_runtime/chats/sessions/persona_chat_continuity/__init__.py
       - agent_runtime/chats/sessions/persona_chat_continuity/bounds.py
       - agent_runtime/chats/sessions/persona_chat_continuity/content.py
@@ -1149,16 +1074,11 @@ sorts:
       - agent_runtime/chats/sessions/persona_chat_continuity/wire.py
       - agent_runtime/chats/sessions/persona_chat_history/__init__.py
       - agent_runtime/chats/sessions/persona_chat_history/chat_list.py
-      - agent_runtime/chats/sessions/persona_chat_history/deliveries.py
-      - agent_runtime/chats/sessions/persona_chat_history/history_evidence.py
       - agent_runtime/chats/sessions/persona_chat_history/history_rows.py
       - agent_runtime/chats/sessions/persona_chat_history/messages.py
       - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
       - agent_runtime/chats/sessions/persona_chat_history/media_messages.py
       - agent_runtime/chats/sessions/persona_chat_history/summary.py
-      - agent_runtime/chats/sessions/persona_chat_history/trace.py
-      - agent_runtime/chats/sessions/persona_chat_history/trace_journal.py
-      - agent_runtime/chats/sessions/persona_chat_history/trace_rows.py
       - agent_runtime/chats/sessions/persona_chat_history/vocabulary.py
       - agent_runtime/shared_chats/workspace_chat_export.py
       - agent_runtime/shared_chats/workspace_chat_fold.py
@@ -1182,7 +1102,6 @@ sorts:
       - agent_runtime/chats/sessions/native_persistence.py
       - agent_runtime/chats/sessions/persona_chat_durability.py
       - agent_runtime/chats/sessions/persona_chat_identity.py
-      - agent_runtime/chats/sessions/persona_chat_mints.py
       - agent_runtime/chats/sessions/current_chat.py
       - agent_runtime/chats/sessions/persona_chat_move.py
       - agent_runtime/chats/sessions/persona_chat_session.py
@@ -1196,17 +1115,13 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # chat-turn
   - paths:
-      - agent_runtime/chat_turn/engine/mission_chat_phase_vocabulary.py
       - agent_runtime/chat_turn/engine/mission_chat_turn_context.py
       - agent_runtime/chat_turn/engine/mission_chat_skill_preload.py
       - agent_runtime/chat_turn/engine/mission_chat_tail_roster.py
       - agent_runtime/chat_turn/engine/mission_chat_workspace_context.py
       - agent_runtime/chat_turn/engine/mission_chat_outcome.py
       - agent_runtime/chat_turn/engine/operator_agent_build.py
-      - agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py
-      - agent_runtime/chat_turn/engine/profile_runner/chat_compaction_receipt.py
-      - agent_runtime/chat_turn/engine/profile_runner/prompt_surface_accounting.py
-      - agent_runtime/chat_turn/engine/profile_runner/system_prompt_sections.py
+      - agent_runtime/chat_turn/engine/profile_runner/chat_compaction_cap.py
     kind: good
     why: "The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d)."
     by: lane w1127m-hmdoors-chat-turn
@@ -1263,8 +1178,6 @@ sorts:
       - agent_runtime/chat_turn/engine/mission_chat_turns/storage.py
       - agent_runtime/chat_turn/engine/mission_chat_workdir.py
       - agent_runtime/chat_turn/engine/mission_chat_workdir_words.py
-      - agent_runtime/chat_turn/engine/operator_files.py
-      - agent_runtime/chat_turn/engine/operator_images.py
       - agent_runtime/chat_turn/engine/operator_message.py
       - agent_runtime/chat_turn/record/patch_diff_artifacts.py
       - agent_runtime/chat_turn/engine/persona_turn_binding.py
@@ -1283,7 +1196,6 @@ sorts:
       - agent_runtime/chat_turn/engine/profile_runner/tool_payloads.py
       - agent_runtime/chat_turn/engine/prompt_guidance.py
       - agent_runtime/agents/readiness_demand.py
-      - agent_runtime/observability/receipt_sink.py
       - agent_runtime/chat_turn/engine/reply_cut_off.py
       - agent_runtime/chat_turn/engine/repo_context.py
       - agent_runtime/chat_turn/engine/run_budget.py
@@ -1361,7 +1273,6 @@ sorts:
       - agent_runtime/chat_tools/chat_lane_bundle.py
       - agent_runtime/chat_tools/chat_lane_defer.py
       - agent_runtime/chat_tools/chat_lane_scope.py
-      - agent_runtime/chat_tools/chat_lane_skill_index.py
       - agent_runtime/chat_tools/chat_lane_tool_form.py
       - agent_runtime/chat_tools/chat_lane_toolsets.py
       - agent_runtime/agents/coordinator_permissions.py
@@ -1984,22 +1895,20 @@ sorts:
       - agent_runtime/prompt_observability/mission_chat.py
       - agent_runtime/prompt_observability/safe_views.py
       - agent_runtime/prompt_observability/skills_context.py
-      - agent_runtime/prompt_observability/spans.py
       - agent_runtime/prompt_observability/workspace_agents.py
     kind: good
     why: "Used prompt-observability modules with one job each, as their docstrings state, and no design fault found."
     by: sort sweep (w1127m-hmsort1)
   # observability
   - paths:
-      - agent_runtime/observability/codex_stream.py
+      - agent_runtime/observability/stream_observer.py
     kind: good
-    why: "rebuilt lean by lane w1127m-hmdoors-observability: codex_stream's globals are declared process state; turn_latency_check reads the census's widened parsers; turn_timing_census no longer reaches serve."
+    why: "rebuilt lean by lane w1127m-hmdoors-observability: stream_observer's globals are declared process state; turn_latency_check reads the census's widened parsers; turn_timing_census no longer reaches serve."
     by: lane w1127m-hmdoors-observability
   - paths:
       - agent_runtime/observability/__init__.py
       - agent_runtime/observability/conversation.py
       - agent_runtime/observability/correlation_acceptance.py
-      - agent_runtime/observability/agent_init.py
       - agent_runtime/vocabulary/redaction.py
       - agent_runtime/observability/send_window_receipt.py
       - agent_runtime/observability/stream_gap_receipt.py
@@ -2067,7 +1976,7 @@ sorts:
       - agent_runtime/rpc_methods/channel.py
       - agent_runtime/rpc_methods/character_assignment.py
       - agent_runtime/rpc_methods/chat_goal.py
-      - agent_runtime/rpc_methods/chat_prompt_context.py
+      - agent_runtime/rpc_methods/artifact_readers.py
       - agent_runtime/rpc_methods/chat_reads.py
       - agent_runtime/rpc_methods/chat_send_params.py
       - agent_runtime/rpc_methods/chat_verbs.py
@@ -2259,7 +2168,6 @@ sorts:
       - hermes_cli/harness_parts/persona/__init__.py
       - hermes_cli/harness_parts/persona/chat_coordinator.py
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_request.py
-      - hermes_cli/harness_parts/persona/chat_tickets_commands.py
       - agent_runtime/chat_turn/engine/chat_turn_target.py
       - hermes_cli/harness_parts/persona/context_memory_commands.py
       - hermes_cli/harness_parts/persona/inspect_commands.py
@@ -2395,14 +2303,6 @@ sorts:
       fork's drift check (fork-same-jobs.yaml mcp-templates).
     by: same-job sweep (w1127m-hmdedupe1); re-sorted by w1127m-hmdoors-mcp
   - paths:
-      - agent_runtime/chat_views/trace_messages.py
-    kind: good
-    why: Rebuilt 2026-12-20 (RT-PKG-A-CHATS-TURN-STEPS-ARE-WORDED-BY-ETERNIA-FROM-A-TYPED-STEP-KIND); each turn step row
-      sends its typed kind and status (a subagent prompt its own kind and assignment fields), no title or sentence of
-      Hermes's making; Eternia words them (fork-same-jobs.yaml chat-trace-wording).
-    by: lane w1220d-hmrewrite
-
-  - paths:
       - hermes_cli/fork_postinstall/base_profile_config.py
       - hermes_cli/harness_parts/parser/update.py
       - hermes_cli/harness_parts/update/
@@ -2410,7 +2310,6 @@ sorts:
     why: Harness init uses the profile and config writers. Source update uses Hermes admission, checkout recovery and completion.
     by: w1211h-hermes-prereqs
   - paths:
-      - agent_runtime/subagents/spawning.py
       - agent_runtime/agents/create/persona_seed_defaults.py
       - agent_runtime/agents/create/agent_copy_delete.py
       - agent_runtime/agents/create/agent_delete_plan.py

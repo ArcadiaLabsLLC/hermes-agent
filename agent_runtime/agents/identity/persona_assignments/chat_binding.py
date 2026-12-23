@@ -10,10 +10,9 @@ Functions taking the ``PersonaInstanceStore`` writer as their first argument. Ev
 
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.vocabulary import InstanceMode, PersonaInstance, holds_chat, safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import InstanceMode, PersonaInstance, holds_chat, safe_assignment_text
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
 from agent_runtime.vocabulary import (
@@ -32,7 +31,6 @@ __layer__ = "stores"
 __all__ = [
     "assert_bindable",
     "clear_chat_session_binding",
-    "rollback_chat_root_bind",
 ]
 
 
@@ -50,9 +48,7 @@ def clear_chat_session_binding(
     ``persona_instance.chat_binding_cleared``. Returns the repair record, or
     ``None`` when the instance never pointed at that session.
 
-    :func:`rollback_chat_root_bind` is the one other unbind: it RESTORES the
-    pointer a failed mint replaced and must never raise inside its caller's
-    failure handler, so it cannot route through here. The count is fenced by
+    It is the only unbind; the count is fenced by
     ``test_only_two_paths_may_move_an_instances_chat_pointers``.
     """
 
@@ -124,46 +120,3 @@ def _bind_target_id(persona_id: str, persona_instance_id: str | None) -> str:
         if persona_instance_id
         else None
     ) or persona_instance_id_for(normalized_persona)
-
-
-def rollback_chat_root_bind(
-    store: PersonaInstanceStore,
-    *,
-    persona_instance_id: str,
-    root_session_id: str,
-    previous: PersonaInstance | None,
-) -> bool:
-    """Retract a ``bind_chat`` bind whose transcript row never landed; returns whether it wrote.
-
-    ``mint_chat_root`` binds BEFORE its first session-visible write (the bind proves
-    the target live); when that write then fails, this puts back the row's
-    ``previous`` pointer and mode (``None`` when the bind made the row: no pointer,
-    ``configured``), so the next mint makes a fresh root. It retracts on IDENTITY —
-    only while the live pointer still names ``root_session_id`` — and never raises:
-    it runs inside a failure handler that already holds the real cause.
-    """
-
-    instance_id = safe_assignment_token(persona_instance_id)
-    root = safe_assignment_text(root_session_id, limit=200)
-    if not instance_id or not root:
-        return False
-    try:
-        live = store.get(instance_id)
-    except Exception:
-        return False
-    if safe_assignment_text(live.default_chat_session_id, limit=200) != root:
-        return False
-    live.default_chat_session_id = previous.default_chat_session_id if previous else None
-    # The mode moves with the pointer: a row left ``chat`` with no chat out-ranks an idle sibling in Eternia.
-    live.mode = (previous.mode if previous else None) or InstanceMode.CONFIGURED.value
-    try:
-        store.update(live)
-    except Exception:
-        logging.getLogger(__name__).warning(
-            "could not retract the chat-root bind for %s; "
-            "its default chat pointer may name an unwritten transcript",
-            instance_id,
-            exc_info=True,
-        )
-        return False
-    return True

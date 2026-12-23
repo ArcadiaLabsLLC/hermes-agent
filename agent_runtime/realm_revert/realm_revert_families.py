@@ -376,8 +376,7 @@ _BY_KIND: dict[str, tuple[RevertDecision, RevertDecision]] = {
 #: A desk this install edited that the team's copy no longer has: a teammate deleted it, and
 #: reverting to the team's copy archives it here (no tombstone), as a pull of an unedited one does;
 #: dropping only the baseline left it reading "added", and the next publish put the teammate's delete
-#: back (TASK-REALM-DELETE-MEETS-AN-EDIT). MUTATION: map it to _DROP_BASELINE and
-#: test_transition_table reddens at the office_actor changed row.
+#: back (TASK-REALM-DELETE-MEETS-AN-EDIT).
 #: A family with no local-only archive lane refuses an ``added`` row upstream lacks.
 _ABSENT_EXCEPTIONS: dict[tuple[str, str], RevertDecision] = {
     **{(family, DRIFT_KIND_CHANGED): _ARCHIVE_LOCAL for family in DELETED_BY_THE_TEAM_FAMILIES},

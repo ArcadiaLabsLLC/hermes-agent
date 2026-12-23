@@ -210,23 +210,6 @@ def resolve_dispatch_session_decision(
     )
 
 
-def superseded_session_id(predecessor, *, established) -> str | None:
-    """The thread a fresh mint SUPERSEDED — never the thread itself.
-
-    ONE rule, applied where a mint records lineage, so the session meta's
-    ``_dispatched_from`` and the envelope's ``predecessor_session_id`` (which
-    reports what the mint recorded) cannot disagree. It guards the thing a
-    lineage reader can never recover from: a self-reference (``A superseded
-    A``) is a loop that following the chain never escapes. A replay does not
-    rely on it — a retry keeps the lineage the thread was born with rather than
-    recomputing one from a pointer that has since moved."""
-
-    predecessor_id = str(predecessor or "").strip()
-    if not predecessor_id or predecessor_id == str(established or "").strip():
-        return None
-    return predecessor_id
-
-
 def derive_dispatch_title(message, *, limit: int = DISPATCH_TITLE_MAX_CHARS) -> str | None:
     """Name a fresh dispatch thread after the task it carries.
 

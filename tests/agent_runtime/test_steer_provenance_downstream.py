@@ -55,34 +55,6 @@ def test_native_steer_keeps_identity_and_parent_turn_position():
     assert row["display_metadata"] == {"turn_id": "prompt", "turn_seq": 3}
 
 
-def test_steer_stays_between_tools_and_reply_after_projection(isolate_agent_runtime_root):
-    from tests._downstream.state_db_scope import message_repository
-    from agent_runtime.upstream_doors import PendingSteer
-    from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
-    from agent_runtime.chat_views.history_messages import _conversation_history_message
-    from agent_runtime.chats.sessions.persona_chat_history.markers import _ordered_message_rows
-
-    rows = [
-        {"role": "user", "content": "Start", "platform_message_id": "prompt"},
-        PendingSteer.from_text("Check tests", platform_id="steer-1",
-                               metadata={"turn_id": "prompt", "turn_seq": 3}).rows()[0],
-        {"role": "assistant", "content": "Done", "platform_message_id": "prompt:assistant:8"},
-    ]
-    db = SimpleNamespace(messages=message_repository(lambda _: rows))
-    history, _, error = _safe_curated_messages(db, session_id="chat")
-    assert error is None
-    projected = [_conversation_history_message(row, channel_id="channel", index=index,
-                 persona_id="profile_dev", persona_instance_id="dev") for index, row in enumerate(history)]
-    projected.extend([{"id": "before", "turn_id": "prompt", "turn_seq": 2},
-                      {"id": "after", "turn_id": "prompt", "turn_seq": 4}])
-    ordered = _ordered_message_rows(projected)
-    assert [row.get("client_message_id", row["id"]) for row in ordered] == [
-        "prompt", "before", "steer-1", "after", "prompt:assistant:8"]
-    steer = ordered[2]
-    assert steer["display_text"] == "Check tests"
-    assert steer["steered"] is True
-
-
 def test_requeue_keeps_arrival_order_and_notification_identity():
     from agent.agent_runtime_helpers import _requeue_pending_steer
     agent = Agent()

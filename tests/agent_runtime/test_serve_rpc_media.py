@@ -32,6 +32,7 @@ from agent_runtime.vocabulary import (
     RpcCaller,
 )
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 #: Paired devices here are bound to an account, as account pairing binds them.
 pytestmark = pytest.mark.usefixtures("bound_device_scope")
@@ -306,8 +307,8 @@ def test_the_family_joined_the_set_without_moving_the_integer():
     assert {INDEX, GET} <= set(manifest["methods"])
     for method in (GET, "runtime.media.context_file.write"):
         assert {"resource_id", "handle", "client_scope"} <= set(manifest["params"][method])
-    assert manifest["tiers"][INDEX] == TIER_CONSOLE
-    assert manifest["tiers"][GET] == TIER_CONSOLE
+    assert method_tier(INDEX) == TIER_CONSOLE
+    assert method_tier(GET) == TIER_CONSOLE
     assert manifest["contract"] == 1
     assert serve_rpc.RPC_CONTRACT_VERSION == 1
     # R-C8 joined params to the shape, additively: a client that ignores
@@ -375,7 +376,7 @@ def test_the_keyhole_joined_the_manifest_without_moving_the_integer():
     manifest = serve_rpc.manifest()
 
     assert PEER_GET in manifest["methods"]
-    assert manifest["tiers"][PEER_GET] == TIER_CONSOLE
+    assert method_tier(PEER_GET) == TIER_CONSOLE
     assert manifest["contract"] == 1
 
 

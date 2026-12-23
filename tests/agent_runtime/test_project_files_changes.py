@@ -24,6 +24,7 @@ import pytest
 from agent_runtime.serve import serve_rpc
 from agent_runtime.project_files import changes
 from agent_runtime.project_files import ProjectFileRefusal
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 pytestmark = pytest.mark.usefixtures("sync_git_backend")
 
@@ -108,6 +109,6 @@ def test_a_paired_device_never_names_this_devices_folder(project):
     device = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev_1", device_tier=TIER_CONSOLE)
     for name in ("runtime.files.status", "runtime.files.diff"):
         assert name in LOCAL_CONSOLE_METHODS
-        assert serve_rpc.manifest()["tiers"][name] == TIER_CONSOLE
+        assert method_tier(name) == TIER_CONSOLE
         assert authorize_call(TIER_CONSOLE, device, method=name).ok is False
         assert authorize_call(TIER_CONSOLE, LOCAL_CONSOLE, method=name).ok

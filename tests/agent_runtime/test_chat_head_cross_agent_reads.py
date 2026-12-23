@@ -16,14 +16,12 @@ import pytest
 
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.install_roots import roots
-from agent_runtime.chats import CHAT_HEAD_MISSING, SessionDbAccess, resolve_process_chat_scope
+from agent_runtime.chats import SessionDbAccess, resolve_process_chat_scope
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.chats import list_instance_conversations
-from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
+from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import ensure_persona_chat_session
-from agent_runtime.chats import persona_chat_history_summary
-from agent_runtime.vocabulary import ProjectionAccountant
 
 BASE_ROOT = "persona_chat_personainst_dev_agent_1_00000000000a"
 ALICE_ROOTS = ("persona_chat_personainst_qa_agent_1_00000000000b", "persona_chat_personainst_ops_agent_1_00000000000c")
@@ -83,43 +81,6 @@ def opens(monkeypatch):
 
     monkeypatch.setattr(chat_session_db, "open_chat_session_db", counted)
     return seen
-
-
-def _summary(instances):
-    accountant = ProjectionAccountant("persona_chat_history")
-    with chat_session_db.chat_session_db_read_scope() as db:
-        rows = persona_chat_history_summary(persona_instances=instances, session_db=db, accountant=accountant)
-    return {row["session_id"]: row for row in rows}, accountant
-
-
-def test_the_roster_reads_each_agents_chat_from_its_own_head_opening_each_head_once(heads, opens):
-    rows, _ = _summary(_agents(heads, CHAT_HEAD_KIND_PER_PROFILE))
-
-    assert set(rows) == {BASE_ROOT, ALICE_OLDER, *ALICE_ROOTS}
-    assert rows[ALICE_ROOTS[0]]["messages"][-1]["text"] == "from alice qa"
-    assert rows[BASE_ROOT]["messages"][-1]["text"] == "from base"
-    assert opens.count(str(heads["alice"] / "state.db")) == 1
-
-
-def test_positive_control_process_records_read_only_the_process_head(heads, opens):
-    """Same chats, one variable changed: the kind. Alice's store is never opened."""
-
-    rows, _accountant = _summary(_agents(heads, CHAT_HEAD_KIND_PROCESS))
-
-    assert set(rows) == {BASE_ROOT}
-    assert str(heads["alice"] / "state.db") not in opens
-
-
-def test_a_per_profile_head_that_is_gone_is_a_typed_drop_never_a_base_read(heads):
-    import shutil
-
-    instances = _agents(heads, CHAT_HEAD_KIND_PER_PROFILE)
-    shutil.rmtree(heads["alice"])
-
-    rows, accountant = _summary(instances)
-
-    assert set(rows) == {BASE_ROOT}
-    assert accountant.summary()["reasons"].get(CHAT_HEAD_MISSING) == 2
 
 
 def test_the_history_list_merges_every_head_newest_first(heads, opens):

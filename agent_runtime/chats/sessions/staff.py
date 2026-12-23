@@ -33,7 +33,6 @@ __all__ = [
     "StaffRefused",
     "coordinator_scope",
     "idle_instances",
-    "reuse_idle_or_place",
     "reuse_or_place",
     "running_group_chat_seats",
     "spawn_refusal",
@@ -155,30 +154,6 @@ def reuse_or_place(
             "message": str(outcome.refusal.message),
         }
     return outcome.result["persona_instance_id"], None
-
-
-def reuse_idle_or_place(
-    persona_id: str, workspace_id: str, *, place_key: str, exclude: frozenset[str] = frozenset(),
-    client_scope: str | None = None, requested_by: str = "operator",
-) -> tuple[str, bool]:
-    """``(instance id, placed)``: the agent's idle instance in ``workspace_id`` other than ``exclude``,
-    else one placed under ``place_key`` (a retry with the same key finds the same seat). The caller
-    holds the agent's staffing fence. Raises :class:`StaffRefused` with the placement's own reason."""
-
-    idle = [instance for instance in idle_instances(persona_id, workspace_id) if instance.id not in exclude]
-    if idle:
-        return idle[0].id, False
-    from agent_runtime.agents import place_agent_seat
-
-    outcome = place_agent_seat(
-        {"persona_id": persona_id, "workspace_id": workspace_id, "idempotency_key": place_key,
-         **({"client_scope": client_scope} if client_scope else {})},
-        requested_by=requested_by,
-    )
-    if outcome.refusal is not None:
-        reason = (outcome.refusal.data or {}).get("reason") or "place_refused"
-        raise StaffRefused(reason, str(outcome.refusal.message))
-    return outcome.result["persona_instance_id"], True
 
 
 def _resolve_agent(agent: str) -> Any:

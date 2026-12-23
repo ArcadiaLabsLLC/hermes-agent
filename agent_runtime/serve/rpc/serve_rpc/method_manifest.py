@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.serve.rpc.serve_rpc.protocol import RPC_CONTRACT_VERSION, RPC_REVISION
-from agent_runtime.serve.rpc.serve_rpc.registry import method_names, method_tiers, published_params
+from agent_runtime.serve.rpc.serve_rpc.protocol import RPC_CONTRACT_VERSION
+from agent_runtime.serve.rpc.serve_rpc.registry import method_names, published_params
 
 __layer__ = "lanes"
 
@@ -66,26 +66,17 @@ def manifest() -> dict[str, Any]:
     every operator-text door admits, and the unit it counts in, so a composer can
     refuse before send instead of copying the number.
     ``files`` is ``files_capability()``, one owner of the number (D2.01).
-    ``images`` is ``operator_images.images_limits()``: the count, decoded bytes per
-    picture and media types a message's pictures may have.
 
     ``permission_modes`` is ``permission_modes.PERMISSION_MODES``: the modes a person
     may pick for a session (``runtime.persona.permission.set``), in the order a
     chooser lists them. A constant, so it rides the manifest rather than a call.
-
-    ``revision`` is :data:`~agent_runtime.serve.rpc.serve_rpc.protocol.RPC_REVISION`: how
-    new the answers are, rising with each answer a client is built to rely on.
-    A client floors on it and asks its user to update the harness below the
-    floor, so an older answer reads as "update" and never as an empty or
-    refused one. Additive like the blocks above; a manifest without it is a
-    runtime from before it, revision 0.
     """
 
     from agent_runtime.agents import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS, EDIT_METHOD_PARAMS
     from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS, files_capability
     from agent_runtime.chat_views import MISSION_PARAMS
     from agent_runtime.vocabulary import PERMISSION_MODES
-    from agent_runtime.chat_turn import images_limits, operator_text_admission
+    from agent_runtime.chat_turn import operator_text_admission
     from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
     from agent_runtime.realms import REALM_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.twin_params import (COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_MODE_METHOD_PARAMS,
@@ -106,9 +97,7 @@ def manifest() -> dict[str, Any]:
 
     return {
         "contract": RPC_CONTRACT_VERSION,
-        "revision": RPC_REVISION,
         "methods": installed,
-        "tiers": method_tiers(),
         "params": {
             name: list(keys) for name, keys in sorted({
                 **published_params(),
@@ -134,6 +123,6 @@ def manifest() -> dict[str, Any]:
             }.items())
         },
         "required": _required(),
-        "limits": {"operator_text": operator_text_admission(), "files": files_capability(), "images": images_limits()},
+        "limits": {"operator_text": operator_text_admission(), "files": files_capability()},
         "permission_modes": list(PERMISSION_MODES),
     }

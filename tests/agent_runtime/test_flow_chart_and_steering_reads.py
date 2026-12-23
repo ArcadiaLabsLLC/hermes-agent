@@ -11,6 +11,7 @@ from __future__ import annotations
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
 from agent_runtime.agents.identity.persona_assignments.steering import add_parent
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 __all__ = ["dev_persona", "qa_persona"]
 
@@ -89,8 +90,8 @@ def test_flow_reads_refuse_bad_params_and_sit_on_the_manifest():
     assert _call("runtime.flow.list", {"workspace_id": "x"})["error"]["data"]["reason"] == "invalid_parameters"
     manifest = serve_rpc.manifest()
     assert {"runtime.flow.get", "runtime.flow.list", "runtime.persona.instance.steering"} <= set(manifest["methods"])
-    assert manifest["tiers"]["runtime.flow.get"] == manifest["tiers"]["runtime.flow.list"] == "console"
-    assert manifest["tiers"]["runtime.persona.instance.steering"] == "read"
+    assert method_tier("runtime.flow.get") == method_tier("runtime.flow.list") == "console"
+    assert method_tier("runtime.persona.instance.steering") == "read"
 
 
 def test_steering_answers_each_agents_parents_as_the_frame_row_carries_them(qa_persona, dev_persona):

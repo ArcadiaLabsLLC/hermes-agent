@@ -85,10 +85,8 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
         # MUTATION: keep every placed agent here and test_a_realms_instance_list_is_its_workspaces_agents reddens.
         agents = [(agent_id, instance) for agent_id, instance in agents if instance.workspace_id in realm_workspaces]
     elif workspace_id is not None:
-        # MUTATION: drop this filter and test_one_workspaces_instance_list_is_its_own_agents reddens.
         agents = [(agent_id, instance) for agent_id, instance in agents if instance.workspace_id == workspace_id]
     else:
-        # MUTATION: keep every instance here and test_an_unscoped_instance_list_is_the_five_newest reddens.
         agents = sorted(
             agents, key=lambda agent: (to_jsonable(agent[1].updated_at) or "", agent[0]), reverse=True,
         )[:UNSCOPED_RECENT_INSTANCES]

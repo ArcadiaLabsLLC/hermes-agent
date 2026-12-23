@@ -28,7 +28,6 @@ _CORE = "agent_runtime.agents.identity.harness_query.core"
 
 #: The door's names, each served from ``core`` (their one owner) on first read.
 _LAZY_EXPORTS: dict[str, str] = {
-    "LIVE_RUNTIME_STATES": _CORE,
     "QA_PERSONA_ID": _CORE,
     "QUESTIONS": _CORE,
     "answer": _CORE,

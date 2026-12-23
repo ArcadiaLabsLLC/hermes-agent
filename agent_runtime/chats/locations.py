@@ -12,23 +12,12 @@ __layer__ = "models"
 
 __all__ = [
     "PERSONA_CHAT_LEASES_DIRNAME",
-    "persona_chat_mint_receipt_path",
-    "persona_chat_mint_receipts_dir",
     "workspace_chat_export_path",
     "workspace_chat_exports_dir",
     "workspace_chat_fold_path",
     "workspace_chat_store_home",
     "workspace_chat_store_path",
 ]
-
-
-def persona_chat_mint_receipts_dir() -> Path:
-    """Durable idempotency receipts for server-minted persona chat roots."""
-    return install_roots.store_root() / "persona_chat_mint_receipts"
-
-
-def persona_chat_mint_receipt_path(key_digest: str) -> Path:
-    return persona_chat_mint_receipts_dir() / f"{install_roots.safe_path_token(key_digest)}.json"
 
 
 def workspace_chat_exports_dir() -> Path:

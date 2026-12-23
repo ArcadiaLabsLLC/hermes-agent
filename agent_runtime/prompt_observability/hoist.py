@@ -10,13 +10,11 @@ import json
 from typing import Any
 
 from agent_runtime.vocabulary import to_jsonable
-from .spans import PROMPT_OBSERVABILITY_TIMINGS_KEY
 
 __layer__ = "policy"
 __all__ = [
     "HOISTED_SKILL_LIST_FIELDS",
     "SKILLS_REF_HASH_LEN",
-    "_evict_builder_timings",
     "_hoist_skills_catalogs",
     "_skills_list_content_hash",
 ]
@@ -84,12 +82,3 @@ def _hoist_skills_catalogs(
             row["accessible_skills_ref"] = ref
         for field in HOISTED_SKILL_LIST_FIELDS:
             row.pop(field, None)
-
-
-def _evict_builder_timings(chat_contexts: list[dict[str, Any]]) -> None:
-    """Drop the builder's own sub-spans (:data:`PROMPT_OBSERVABILITY_TIMINGS_KEY`), in place: the turn handler's
-    receipt, and a wall-clock value no reader may see."""
-
-    for row in chat_contexts:
-        if isinstance(row, dict):
-            row.pop(PROMPT_OBSERVABILITY_TIMINGS_KEY, None)

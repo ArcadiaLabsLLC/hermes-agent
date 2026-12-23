@@ -28,6 +28,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, TIERS
+from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
 
 
 def test_every_registered_method_declares_a_tier() -> None:
@@ -61,17 +62,10 @@ def test_an_unknown_tier_fails_at_registration_not_at_call_time() -> None:
     assert "runtime.test.typo" not in serve_rpc._METHOD_TIERS
 
 
-def test_the_manifest_carries_a_tier_for_every_advertised_method() -> None:
-    """A client reads ONE block and knows both what exists and what it costs."""
-
-    manifest = serve_rpc.manifest()
-    assert set(manifest["tiers"]) == set(manifest["methods"])
-
-
 def test_level_mutations_are_console_and_reads_are_read() -> None:
     """The prose claim in canon 06 and in both service docstrings, pinned."""
 
-    tiers = serve_rpc.manifest()["tiers"]
+    tiers = {name: method_tier(name) for name in method_names()}
     assert tiers["runtime.agent.create"] == TIER_CONSOLE
     assert tiers["runtime.agent.retire"] == TIER_CONSOLE
     assert tiers["runtime.office.upsert"] == TIER_CONSOLE

@@ -51,11 +51,10 @@ def _reads(target: dict) -> dict[str, dict]:
     session = target["session_id"]
     return {
         "runtime.persona.chat.rule.set": {"session_id": session, "text": "Answer in French.", "expected_revision": 0},
-        "runtime.prompt_context.chat": {"session_id": session, "persona_instance_id": target["persona_instance_id"]},
     }
 
 
-@pytest.mark.parametrize("method", ["runtime.persona.chat.rule.set", "runtime.prompt_context.chat"])
+@pytest.mark.parametrize("method", ["runtime.persona.chat.rule.set"])
 def test_a_device_of_another_account_cannot_read_the_chat(tmp_path, monkeypatch, method):
     """Kill-mutation: ``return None`` before ``require_session_owner`` in ``chat_owner_refusal`` -> the
     rule is written and the context row answers account B, red."""
@@ -81,17 +80,14 @@ def test_a_same_install_caller_naming_no_account_reads_any_chat(tmp_path, monkey
         assert "result" in (reply := _call(method, params, _console())), (method, reply)
 
 
-def test_a_device_of_another_account_sees_none_of_the_chats_turns_in_the_audit(tmp_path, monkeypatch):
-    """Kill-mutation: answer ``True`` in ``turn_audit._readable_chats`` -> account B lists A's turn, red."""
-    from agent_runtime import chat_turn
+def test_the_signed_in_console_reads_only_its_accounts_chat(tmp_path, monkeypatch):
+    """This computer's console is the operator, yet a chat answers by the account the console names."""
+    from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 
-    target = _chat(tmp_path, monkeypatch, ACCOUNT_A)
-    record = {"turn_id": "t1", "client_message_id": "t1", "persona_instance_id": target["persona_instance_id"],
-              "root_chat_session_id": target["session_id"], "started_at": "2026-12-12T00:00:00Z"}
-    monkeypatch.setattr(chat_turn, "all_mission_chat_turn_records", lambda: [record])
-    params = {"session_id": target["session_id"]}
-    assert _call("runtime.chat.turn_audit", params, _device(monkeypatch, ACCOUNT_B))["result"]["count"] == 0
-    assert _call("runtime.chat.turn_audit", params, _device(monkeypatch, ACCOUNT_A))["result"]["count"] == 1
+    chat = _chat(tmp_path, monkeypatch, ACCOUNT_A)["session_id"]
+    reads = [artifact_reader({"client_scope": scope} if scope else {}, _console()).admits(chat)
+             for scope in (ACCOUNT_A, ACCOUNT_B, None)]
+    assert reads == [True, False, True]
 
 
 def test_a_device_of_another_account_cannot_share_the_chat_into_a_workspace(tmp_path, monkeypatch):

@@ -1,4 +1,4 @@
-"""A chat's turns do not resolve an unchanged provider twice, and what was sent is measured against the meter."""
+"""A chat's remembered provider answer is dropped when the model, provider, config, profile home or sign-in changes."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import pytest
 from agent_runtime.chat_turn import AgentRunRequest
 from agent_runtime.chat_turn import RUNTIME_RESOLVE_CACHE_TTL_SECONDS
 from agent_runtime.chat_turn.engine.operator_turn_runtime import _resolve_request_runtime, _runtime_resolve_cache_key
-from tests._downstream._seams import reset_runtime_resolve_cache
 
 
 @pytest.fixture
@@ -37,97 +36,17 @@ def _request(**overrides) -> AgentRunRequest:
     return AgentRunRequest(**fields)
 
 
-# ---------------------------------------------------------------------------
-# T4 — the alarm rows the frame carries
-# ---------------------------------------------------------------------------
-
-
-def _budget(final_model_input, *, metered):
-    from agent_runtime.prompt_observability.context_budget import _context_budget
-
-    return _context_budget(
-        {"effective_model": "gpt-5.1", "effective_provider": "openai"},
-        final_model_input,
-        {"first_call_prompt_tokens": metered, "api_calls": 1},
-    )
-
-
-def _input(*, user_chars, composed_chars=None):
-    payload = {
-        "messages": [{"role": "user", "content": "u" * user_chars, "bytes": user_chars}],
-        "message_count": 1,
-    }
-    if composed_chars is not None:
-        payload["user_message_wire"] = {
-            "schema_version": 1,
-            "source": "agent_wire",
-            "composed_chars": composed_chars,
-            "wire_chars": user_chars,
-            "bounded": composed_chars != user_chars,
-        }
-    return payload
-
-
-def test_a_bounded_turn_raises_a_typed_wire_drift_row_on_the_frame():
-    budget = _budget(_input(user_chars=4_000, composed_chars=56_000), metered=1_000)
-
-    drift = budget["wire_drift"]
-    assert drift["kind"] == "user_message_bounded_before_wire"
-    assert (drift["composed_chars"], drift["wire_chars"]) == (56_000, 4_000)
-    assert drift["dropped_chars"] == 52_000
-
-
-def test_a_healthy_turn_stays_quiet():
-    budget = _budget(_input(user_chars=4_000, composed_chars=4_000), metered=1_000)
-
-    assert "wire_drift" not in budget
-    assert "estimate_drift_alarm" not in budget
-
-
-def test_a_record_that_accounts_for_far_less_than_the_meter_alarms():
-    budget = _budget(_input(user_chars=4_000), metered=40_000)
-
-    alarm = budget["estimate_drift_alarm"]
-    assert alarm["direction"] == "metered_exceeds_record"
-    assert alarm["ratio"] == budget["estimate_drift_ratio"] >= alarm["high"]
-
-
-def test_a_record_that_accounts_for_far_more_than_the_meter_alarms():
-    budget = _budget(_input(user_chars=400_000), metered=1_000)
-
-    assert budget["estimate_drift_alarm"]["direction"] == "record_exceeds_metered"
-
-
-# ---------------------------------------------------------------------------
-# T3 — a reused resident actor constructs nothing
-# ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
-# T6 — the runtime resolves once for an unchanged profile
-# ---------------------------------------------------------------------------
-
-
 def _resolved(**overrides):
-    """``(runtime, whether it was cached)`` for a turn's request, as every turn resolves it (``OperatorTurn``)."""
-    timing: dict = {}
-    return _resolve_request_runtime(_request(**overrides), timing), timing["runtime_resolve_cached"]
-
-
-def test_the_second_send_reuses_the_resolved_runtime(stub_runtime):
-    first, second = _resolved(), _resolved()
-
-    assert stub_runtime == [("openai-codex", "gpt-5.6-luna")]
-    assert (first[1], second[1]) == (0, 1)
-    assert second[0] == first[0] and second[0]["provider"] == "openai-codex"
+    """A turn's runtime, as every turn resolves it (``OperatorTurn``)."""
+    return _resolve_request_runtime(_request(**overrides))
 
 
 def test_a_model_switch_re_resolves(stub_runtime):
     _resolved()
-    runtime, cached = _resolved(model="gpt-5.6-nova")
+    runtime = _resolved(model="gpt-5.6-nova")
 
     assert len(stub_runtime) == 2
-    assert (runtime["model"], cached) == ("gpt-5.6-nova", 0)
+    assert runtime["model"] == "gpt-5.6-nova"
 
 
 def test_a_provider_switch_re_resolves(stub_runtime):
@@ -181,15 +100,7 @@ def test_an_expired_memo_re_resolves(stub_runtime, monkeypatch):
     clock = time.monotonic() + RUNTIME_RESOLVE_CACHE_TTL_SECONDS + 1
     monkeypatch.setattr("agent_runtime.chat_turn.engine.operator_turn_runtime.time.monotonic", lambda: clock)
 
-    assert _resolved()[1] == 0
-    assert len(stub_runtime) == 2
-
-
-def test_resetting_the_memo_forces_a_re_resolve(stub_runtime):
     _resolved()
-    reset_runtime_resolve_cache()
-    _resolved()
-
     assert len(stub_runtime) == 2
 
 

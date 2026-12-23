@@ -175,6 +175,18 @@ def persona_session_db_for(scope, *, process=None):
     return _acquire_chat_writer(scope)
 
 
+def instance_session_db(instance):
+    """THE writer for *instance*'s own chat head, where a create roots its chat.
+
+    Acquired through the one conversation resolver, so a never-bound instance (no chat pointer, no recorded head)
+    writes where its first bind will stamp the head (``chat_heads.first_bind_chat_head``)
+    (RT-FU-A-NEW-CHAT-WITH-AN-AGENT-ON-ITS-OWN-PROFILE-CANNOT-TAKE-ITS-FIRST-MESSAGE)."""
+
+    from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
+
+    return persona_session_db_for(resolve_conversation_chat_scope(instance=instance), process=default_persona_session_db)
+
+
 def persona_chat_ownership(
     session_id: str, persona_id: str | None, *, client_scope: str | None = None, peer_install_id: str | None = None,
     independent: bool = False,
@@ -199,23 +211,6 @@ def persona_chat_ownership(
     if independent:
         ownership["independent_conversation"] = True
     return ownership
-
-
-#: The one-line placeholder the mint stored as a chat's system prompt until 2026-11-21. Upstream reuses a
-#: stored prompt verbatim once the chat has history, so a chat whose first turns failed before the built
-#: prompt persisted sent this line, not its agent's prompt, on every turn after.
-MINT_STUB_PROMPT_PREFIX = "Mission Control persona chat for "
-
-
-def is_mint_stub_prompt(prompt: Any) -> bool:
-    """Whether ``prompt`` is the old mint placeholder (one line, nothing a build ever writes alone)."""
-
-    return (
-        isinstance(prompt, str)
-        and prompt.startswith(MINT_STUB_PROMPT_PREFIX)
-        and "\n" not in prompt
-        and len(prompt) <= len(MINT_STUB_PROMPT_PREFIX) + 160
-    )
 
 
 def ensure_persona_chat_session(
@@ -264,7 +259,6 @@ def ensure_persona_chat_session(
         )
     if existing is None and (instance_id := ownership.get("persona_instance_id")):
         # On the event log, so a chat minted by the command line reaches the serve's chats push too.
-        # MUTATION: drop this and test_a_chat_made_from_the_command_line_is_heard_as_created reddens.
         announce_chat_list_move(session_id=session_id, persona_instance_id=instance_id, persona_id=persona_id,
                                 change_kind="created", client_scope=session_client_scope({"model_config": ownership}))
 
@@ -339,12 +333,11 @@ def ensure_durable_persona_chat_root(
 
 
 __all__ = [
-    "MINT_STUB_PROMPT_PREFIX",
     "PersonaChatPersistenceError",
     "default_persona_session_db",
     "ensure_durable_persona_chat_root",
     "ensure_persona_chat_session",
-    "is_mint_stub_prompt",
+    "instance_session_db",
     "persona_chat_ownership",
     "persona_chat_persistence_failed",
     "persona_session_db_for",

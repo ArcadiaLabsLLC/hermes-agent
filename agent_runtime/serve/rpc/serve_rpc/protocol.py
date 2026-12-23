@@ -150,7 +150,6 @@ __all__ = [
     "JSONRPC_VERSION",
     "READ_LANE",
     "RPC_CONTRACT_VERSION",
-    "RPC_REVISION",
     "RUNTIME_STOPPING",
     "RpcContext",
     "defer_or_inline",
@@ -175,93 +174,6 @@ logger = logging.getLogger(__name__)
 # The method-surface contract. Bump ONLY when an existing method's request or
 # result shape changes incompatibly; adding a method does not move it.
 RPC_CONTRACT_VERSION = 1
-
-
-# How new this runtime's answers are. It rises by one whenever an answer gains
-# something a client is built to rely on, or an answer changes shape in place
-# (owner rule: no compatibility path), and never falls. A client keeps one
-# floor — the lowest revision whose answers it reads — and tells its user to
-# update the harness below it, instead of misreading an older shape as an
-# empty or refused answer. ``RPC_CONTRACT_VERSION`` still says whether the
-# client understands the lane at all; this says whether the runtime is new
-# enough for it. Ledger:
-#   1 — runtime.persona.instance.detail carries the agent's ``persona_instance``
-#       row; the persona, instance, workspace and realm lists are lean and
-#       scoped (4a20036f1a, 2026-12-03).
-#   2 — the manifest publishes ``limits.images`` and ``permission_modes``
-#       (2026-12-08).
-#   3 — ``runtime.batch.status`` names each batch's ``offers`` (land, approve,
-#       abort) and each lane's (stop), ``{offered, reason, detail}``, and a stop
-#       of a lane whose stop is already asked refuses (2026-12-10,
-#       RT-FU-A-WAVES-STATUS-READ-NAMES-THE-MOVES-EACH-BATCH-AND-LANE-OFFERS-NOW).
-#   4 — the office read and subscription baseline carry unresolved realm-sync holds.
-#   5 — runtime.local_llama.status offers server and per-model operations;
-#       runtime.local_llama.config.get publishes the validating field constraints.
-#   6 — the desktop gateway reports listener snapshots and applies saved settings live.
-#   7 — runtime.realm.agent_rekeys.resolve answers private install-local agent transitions.
-#   8 — every Lens verb and subscription accepts client_scope. Drafts are
-#       owned at creation and account reads carry a private revision.
-#   9 — Scoped project files, prompt revisions and skill reviews. Media
-#       writes require the indexed resource_id and the SHA-256 handle.
-#  10 — Provider lanes carry connection and spend options. Credential ids
-#       target runtime.provider.reset and runtime.provider.credential.remove.
-#  11 — Work Board authority contracts.
-#  12 — Profile gateway liveness, realm and workspace actions, scoped inventory completeness.
-#  13 — Exact agent targets, action offers, reviewed edits and single-create map drops.
-#  14 — Scoped Realms, reviewed changes, last-taken pulls and bounded sync history.
-#  15 — Root chat missions, live phase, exact membership and reader-scoped notices.
-#  16 — G9 chat: first send reuses or places one instance once (start on runtime.chat.message, status by
-#       turn_request_id before the chat is known), open_chat moves on its own, runtime.agent.idle_instances
-#       retired; standing rule (runtime.persona.chat.rule.set), queued-sends read (runtime.persona.chat.queue),
-#       turn counts and span, catalogue family and release date, approval expires_at, Home's ready chat taken
-#       at accept.
-#  17 — Office items carry actor identity and kind. Resolve requires the reviewed
-#       hold version. Level, map and prefab CAS serializes with realm adoption.
-#  18 — Guarded chart saves, scoped revisions and change notices, replay, typed edges and steering coverage.
-#  19 — Private discussion catalogs, paged runs, scoped change notices, room offers,
-#       replayable edits and guarded member model choices on the existing methods.
-#  20 — Agent status, profile facts, exact Resume targets, guarded edits and effective characters.
-#  21 — runtime.chat.turn.resolve takes ``turn_id`` as optional: the sender's own
-#       ``client_message_id`` names the turn (2026-12-18,
-#       RT-PKG-A-CHAT-TURN-IS-ABANDONED-OR-DISMISSED-BY-THE-ID-ITS-SENDER-MINTED).
-#  22 — A turn that may have run says so after a restart: ``interrupted`` is the one terminal state,
-#       its facts (``provider_submitted``, ``stopped``, ``last_tool``) ride the status read, the history
-#       marker and the ``chat_turn_may_have_run`` refusal; that id never runs again on any lane.
-#       ``action: "abandon"``, ``outcome_unknown``/``abandoned`` and ``chat_turn_outcome_unknown`` retired
-#       (2026-12-18, RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART).
-#  23 — A read about a workspace answers only what the asking account may read: a workspace, realm, board,
-#       channel or agent it may not read answers as a missing one, an unchecked membership is
-#       ``membership_unavailable`` (a list: ``complete: false``); an account's ``runtime.workspace.list`` scope is
-#       ``account``; every such read publishes ``client_scope`` (2026-12-18,
-#       RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-SEE).
-#  24 — An operator channel read by an account carries only its own and untagged chats (another account's chat
-#       answers as no chat: no ``session_id``, conversation, trace or deliveries; the channel id is then the
-#       agent's), and a delivery is pushed only about such a chat; only this install's operator changes a
-#       workspace no account owns (local, or an agent or chart placed nowhere): an account's flow chart or
-#       agent file write there is refused as for a missing one. The operator is this computer's own console or
-#       pipe whether or not it names an account, never a paired device; naming one, its chats and an
-#       account-owned workspace answer by that account. A discussion sits in its workspace with read intent:
-#       any account starts one in a local workspace; saving a member's agent default stays a content write
-#       (2026-12-18,
-#       RT-PKG-A-CHANNEL-READ-FROM-A-PAIRED-DEVICE-CARRIES-ONLY-ITS-ACCOUNTS-CHAT,
-#       RT-PKG-ONLY-THIS-COMPUTERS-OPERATOR-CHANGES-A-WORKSPACE-NO-ACCOUNT-OWNS).
-#  25 — In a shared realm read only means read only: in a workspace whose realm has a server, placing a
-#       discussion record (table, preset, member default) and starting or commanding a run need the member's
-#       ``publish``; a member who may only pull reads, and is refused ``workspace_not_found`` as for a missing
-#       one; a running room whose owner lost ``publish`` takes no next turn. A local instance (no realm, or a
-#       realm with no server) is unchanged (2026-12-18,
-#       RT-PKG-A-REALM-MEMBER-WHO-MAY-ONLY-PULL-STARTS-NO-DISCUSSION-RUN-ON-THE-REALMS-AGENTS).
-#  26 — A device paired through the account's own sign-in (``runtime.gateway.introduce``), a computer on that
-#       account's live grant and this computer's console naming that account (paired or not) read, change and run in every
-#       workspace and realm the namespace holds, as its operator reads them, with no realm credential; what no
-#       account owns stays the operator's to change. A list that left a server realm's thing out because no
-#       credential could ask about it answers ``complete: false`` (a steering list: ``membership_unproven``)
-#       (2026-12-21, RT-FU-YOUR-OWN-PAIRED-DEVICE-SEES-THE-SHARED-WORKSPACES-YOUR-COMPUTER-HOLDS).
-#  27 — ``runtime.realm.rights.set`` (this computer's console alone): Eternia hands over what its signed-in account may
-#       publish, per realm, in memory only. Where the backend cannot be asked it decides whether that account runs a
-#       discussion or changes something in a server realm: may not publish is refused as a pull-only member is;
-#       a run with nothing said is refused ``membership_unavailable`` (2026-12-21, the pull-only ruling of revision 25).
-RPC_REVISION = 27
 
 
 JSONRPC_VERSION = "2.0"
@@ -392,7 +304,6 @@ def deferred_reply(
     #: (RT-FU-EVERY-REQUEST-SAYS-WHO-IN-ETERNIA-ASKED-AND-HOW-LONG-IT-WAITED).
     from agent_runtime.serve.rpc.serve_rpc.request_origin import current_origin
 
-    # MUTATION: stamp NO_ORIGIN here and test_a_deferred_reply_names_its_origin_on_its_slow_line reddens.
     _run.origin = current_origin()
     return _run
 

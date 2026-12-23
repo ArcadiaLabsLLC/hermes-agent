@@ -6,7 +6,6 @@ from __future__ import annotations
 from pathlib import Path
 
 
-from agent_runtime.serve import serve_rpc
 from agent_runtime.runtime_config import harness_settings
 from agent_runtime.serve import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import (
@@ -21,6 +20,7 @@ from agent_runtime.vocabulary import (
 from agent_runtime.rpc_methods import messaging as messaging_rpc
 from agent_runtime.serve import handle_request
 from agent_runtime.serve import RpcContext
+from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
 
 ROOT = Path(__file__).resolve().parents[3]
 CONSOLE_DEVICE = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev_1", device_tier=TIER_CONSOLE)
@@ -32,7 +32,7 @@ def _call(method, params=None, caller=STDIO_OWNER):
 
 
 def test_the_manifest_carries_the_ops_table_and_its_tiers():
-    tiers = {name: tier for name, tier in serve_rpc.manifest()["tiers"].items() if name.startswith(messaging_rpc.METHOD_PREFIX)}
+    tiers = {name: tier for name, tier in {name: method_tier(name) for name in method_names()}.items() if name.startswith(messaging_rpc.METHOD_PREFIX)}
     assert tiers == messaging_rpc.TIERS
     assert [name for name, tier in tiers.items() if tier == TIER_READ] == [
         "runtime.messaging.status", "runtime.messaging.status.subscribe", "runtime.messaging.status.unsubscribe",

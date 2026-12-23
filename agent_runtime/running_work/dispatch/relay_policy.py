@@ -32,10 +32,8 @@ from __future__ import annotations
 import os
 import time
 from dataclasses import dataclass
-from typing import Any
 from urllib.parse import unquote
 
-from agent_runtime.vocabulary import LENS_EPISODE_FINISH_REASON_PREFIX
 
 __layer__ = "models"
 
@@ -354,21 +352,6 @@ def harness_delivery_origin_from_segments(parts: list[str]) -> HarnessDeliveryOr
 # The prefix word is vocabulary's (message_markers), so a feature below this one can recognise it.
 
 
-@dataclass(frozen=True)
-class LensEpisodeMarker:
-    """Provenance decoded from a Lens marker; ``episode_id`` None when unreadable."""
-
-    episode_id: str | None = None
-
-
-def parse_lens_episode_marker(value) -> LensEpisodeMarker | None:
-    """Decode a ``finish_reason`` value, or ``None`` for every non-Lens value."""
-    if not isinstance(value, str) or not value.startswith(LENS_EPISODE_FINISH_REASON_PREFIX):
-        return None
-    episode_id = value[len(LENS_EPISODE_FINISH_REASON_PREFIX):].strip()
-    return LensEpisodeMarker(episode_id=episode_id or None)
-
-
 # ── the delivery block's sections, written by the forge and read back for a person ──
 
 #: The block's first-line prefix (:func:`format_dispatch_delivery`).
@@ -380,41 +363,3 @@ DELIVERY_QUESTION_HEADER = "--- THEY ASKED YOU A QUESTION (clarify) ---"
 DELIVERY_ERROR_HEADER = "--- ERROR ---"
 #: The paragraph that closes a ``notify_operator`` block — model-facing, never a reply.
 DELIVERY_NOTIFY_OPENER = "OPERATOR IS WAITING ON THIS:"
-_CHOICE_PREFIX = "  - "
-
-
-def delivery_reader_parts(text: str) -> dict[str, Any] | None:
-    """What a PERSON reads of a delivery block: the teammate's reply, the question
-    they asked (and its choices), the error — without the instructions the block
-    gives the asking MODEL (MC-DELIVERED-RESULT-SHOWS-MODEL-INSTRUCTIONS).
-
-    ``None`` when *text* is not a delivery block (a hidden/redacted row, an old
-    shape): the reader then keeps the body as stored. Every key is present
-    otherwise, ``""`` / ``[]`` when that section is absent — "no reply" is an
-    answer the console words itself.
-    """
-
-    lines = str(text or "").split("\n")
-    if not lines or not lines[0].startswith(DELIVERY_BLOCK_OPENER):
-        return None
-    headers = {DELIVERY_REPLY_HEADER, DELIVERY_QUESTION_HEADER, DELIVERY_ERROR_HEADER}
-    sections: dict[str, list[str]] = {}
-    current: str | None = None
-    for line in lines[1:]:
-        if line in headers:
-            current = line
-            sections[current] = []
-        elif line.startswith(DELIVERY_NOTIFY_OPENER):
-            current = None
-        elif current is not None:
-            sections[current].append(line)
-    question_lines = sections.get(DELIVERY_QUESTION_HEADER, [])
-    question = question_lines[0].strip() if question_lines else ""
-    choices = [line[len(_CHOICE_PREFIX):].strip() for line in question_lines[1:]
-               if line.startswith(_CHOICE_PREFIX)]
-    return {
-        "reply": "\n".join(sections.get(DELIVERY_REPLY_HEADER, [])).strip(),
-        "question": question,
-        "choices": choices,
-        "error": "\n".join(sections.get(DELIVERY_ERROR_HEADER, [])).strip(),
-    }

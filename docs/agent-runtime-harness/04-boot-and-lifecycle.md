@@ -634,10 +634,7 @@ already existed; nothing called them off the turn.
 **Boot pass** — third on the one prewarm thread (Stage 6), warming at most
 `persona_chat.max_hot_sessions` chats, most-recently-active first, from instances with a bound
 `default_chat_session_id`. It only QUEUES; the constructions run on this module's own single
-daemon worker. **Chat-open** — both arms of `persona instance open-chat`
-(`open_persona_chat` in `agent_runtime/chats/sessions/open_chat.py`, and its mint arm `_open_new_chat`,
-which is the higher-value one: a freshly minted root has no turn that is not its first).
-Deliberately NOT `PersonaInstanceStore.open_chat`, which the send path re-enters on every turn.
+daemon worker.
 Gated on `hot_sessions_enabled` alone and inert without it — no registry, nowhere to put an
 actor, no thread started; that is the state of every CLI one-shot.
 

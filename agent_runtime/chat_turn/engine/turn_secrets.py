@@ -44,7 +44,6 @@ def bound(turn_request_id: str, secrets: Mapping[str, Any] | None = None) -> Ite
     try:
         yield
     finally:
-        # MUTATION: skip this reset and test_the_serve_wrapper_binds_the_turns_secrets_for_its_run_only reds.
         _CURRENT.reset(token)
 
 

@@ -213,7 +213,6 @@ groups:
     job: Title and word each step of an agent's turn in the chat.
     keeps: Eternia for the words, Hermes for a typed step kind and status
     goes:
-      - 'agent_runtime/chat_views/trace_messages.py: the display_title and display_text prose'
       - 'EterniaLauncher/packages/agents/eternia_agent_chat/lib/src/policy/agent_console_conversation_trace_messages.dart: the runtime prefix list, _runtimeChatTitle and _runtimeChatText'
       - 'EterniaLauncher/packages/agents/eternia_agent_chat/lib/src/policy/agent_console_conversation_history_messages.dart: the "Fallback classification" block for lines from before typed turn elements (_runtimeUpdateWords, _lowLevelRawPrefixes, _runtimeChatTitleFor, _processLineRewording and siblings, about 125 lines)'
     rec: Hermes sends a typed kind; Eternia words it and stops guessing titles from Hermes' prose (both prefix lists go).
@@ -258,7 +257,6 @@ groups:
     keeps: agent_runtime/vocabulary/redaction.py (mask_secret_lines, clip_display_text) under agent_runtime/chat_turn/engine/profile_runner/operator_redaction.py (one block, tail and path scrub)
     goes:
       - "agent_runtime/agents/identity/progress_payload.py: _safe_operator_block_head, _safe_operator_output_tail, _safe_operator_path_list, _observe_text, _safe_operator_line, _collapsed (caps 1100/1700 tuned against operator_redaction's 1000/1600)"
-      - "agent_runtime/chats/sessions/persona_chat_history/trace_rows.py: _safe_trace_operator_line, _safe_trace_operator_block, _safe_trace_operator_paths, _safe_trace_file_labels (drops a whole value on any secret hit and keeps absolute paths)"
       - "agent_runtime/chat_turn/engine/mission_chat_turns/records.py: _tool_fields, a second admission table for the same tool fields"
     rec: >-
       Done (lane w1219aw-hmjobmap): agent_runtime/vocabulary/operator_view.py holds the one rule (every line
@@ -441,13 +439,6 @@ groups:
     keeps: agent_runtime/vocabulary/persona_identity.py (display_name_for_profile)
     goes: []
     rec: Done (lane w1219aw-hmjobmap b6d551e564) - the roster's, identity's and template rows' copies call it; template rows now name a profile the same way.
-  - id: legacy-mint-receipt-seed
-    side: fork
-    sort: legacy
-    job: Seed a chat-root mint from the retired second receipt store.
-    keeps: agent_runtime/chats/sessions/persona_chat_mints.py (the one receipt store)
-    goes: []
-    rec: Done (lane w1219aw-hmjobmap e5d544c10f) under the no-legacy ruling.
   - id: lens-episode-owner-migration
     side: fork
     sort: legacy
@@ -796,15 +787,6 @@ groups:
     goes:
       - "agent_runtime/providers/credential_health.py: namespace_auth_stores' hand walk of <root>/profiles"
     rec: Not folded - list_profiles takes no root and skips leftover profile folders, so folding would change which auth stores are read (a fix that waits, owner 2026-12-19); joins the small-twins row.
-  - id: chat-root-mint-refusals
-    side: fork
-    sort: twice
-    job: Mint a new chat root and turn the mint's typed refusals (and a failed session write) into an answer, with the default "<display name> chat" title.
-    keeps: agent_runtime/chats/sessions/persona_chat_continuity/mint_receipts.py (mint_chat_root, behind the chats door)
-    goes:
-      - "agent_runtime/chats/sessions/open_chat.py: the refusal mapping (~l.516) and the default title (~l.134, l.523)"
-    rec: The chats feature answers the mint's refusals and the default title once (a refusal shape on its door); the three callers pass it through (found by lane w1219au-hmsplit splitting chat_turn_message.py).
-    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
   - id: agent-change-push
     side: fork
     sort: twice

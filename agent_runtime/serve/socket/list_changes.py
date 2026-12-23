@@ -214,7 +214,6 @@ def _follow(offset: int) -> None:
             publish_list_change(ListKind.BUILD, {})
         try:
             for offset, event in EventLog().iter_from_offset(offset):
-                # MUTATION: skip this and test_a_chats_delete_archive_and_rename_each_push_one_notice reddens.
                 if event is not None and event.type == ListKind.FLOW:
                     publish_list_change(ListKind.FLOW, event.payload)
                 if (move := _chat_move(event)) is not None:
@@ -258,7 +257,6 @@ def _chat_activity(session_id: str, change: Any, _persona_instance_id: str | Non
 
     if not session_id or not LIST_SUBSCRIPTIONS.has_subscribers():
         return
-    # MUTATION: publish with no owner here and test_the_chat_list_says_running_and_waiting's other account hears it.
     here = threading.current_thread() is _follower
     if (chat := (_holders.get(session_id) if here else None) or listed_chat_owner(session_id)) is None:
         return

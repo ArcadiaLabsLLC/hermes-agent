@@ -136,7 +136,7 @@ ROOT_ONLY_CONFIG_KEYS: tuple[tuple[tuple[str, ...], str], ...] = (
     (("personas", "*", "chat_lane_defer_tools"), "agent_runtime.runtime_config.chat_lane_defer_tools"),
     (("mission_chat", "lean_operative_rules"), "agent_runtime.runtime_config.mission_chat_lean_operative_rules"),
     # The five ``mission_chat`` knobs ``knobs._root_knob`` reads; a new ``_root_knob`` name joins
-    # here (test_every_root_knob_name_is_on_the_root_only_list), and a profile copy of one is a
+    # here, and a profile copy of one is a
     # typed ``root_only_knob_in_profile_config`` issue on each agent's declaration
     # (RT-A-CHAT-LANE-SETTING-IN-A-PROFILE-CONFIG-DOES-NOTHING-AND-SAYS-NOTHING).
     (("mission_chat", "compaction_threshold_tokens"), "agent_runtime.runtime_config.mission_chat_compaction_threshold_tokens"),

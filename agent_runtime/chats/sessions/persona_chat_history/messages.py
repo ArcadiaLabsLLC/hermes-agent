@@ -1,60 +1,31 @@
-"""``persona_chat_session_messages``: one conversation's curated transcript, with an honest read status.
-
-Separate because it is the transcript entry point (the harness CLI, the live
-log backfill, the peer directory) — one conversation, not the roster.
-"""
+"""One saved chat for a caller that names it: whether it is there, whose it is, and whether they may read it."""
 
 from __future__ import annotations
 
-from pathlib import PurePath
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from typing import Any
 
-from agent_runtime.chat_turn import (
-    INFLIGHT_TURN_STATES, TURN_STATE_PROJECTED,
-    latest_delivered_turn, operator_files, operator_images,
-)
-from agent_runtime.chats.sessions.chat_activity import reserve_chat_read_revision
-from agent_runtime.chats.sessions.transcript_order import TURN_SEQ_OPERATOR, TURN_SEQ_TERMINAL
-from agent_runtime.chats.sessions.persona_chat_history.thread_reader import stored_messages
-from agent_runtime.chats.sessions.persona_chat_history.history_evidence import history_turn_records
-from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_record import ChatNotFound, chat_in, open_chat
-from agent_runtime.upstream_doors import session_record_row
 from agent_runtime.chats.sessions.episode_marks import owner_row
-from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.workspace_access import AccessReader
 from agent_runtime.chats.sessions.conversation_owner import (
     ConversationOwnerError, recorded_client_scope, require_episode_owner, require_session_owner,
 )
-from agent_runtime.chats.sessions.persona_chat_history.curation import (
-    _decode_history_cursor,
-    _encode_history_cursor,
-    _history_revision,
-    _safe_curated_messages,
-)
-from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     ChatReadStatus,
-    DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
-    MessageRole,
-    TERMINAL_TURN_MARKERS,
-    logical_persona_chat_client_message_id,
 )
 
 __layer__ = "lanes"
 __all__ = [
     "ArtifactReader",
-    "RetryAdmission",
     "ChatSessionReadRefused",
     "ExistingChatSession",
     "chat_owner_refusal",
     "episode_chat_matches",
     "existing_chat_session",
-    "existing_persona_chat_messages",
-    "persona_chat_session_messages",
+    "existing_chat",
     "share_owned_chat",
     "verified_turn_account",
 ]
@@ -98,8 +69,6 @@ class ArtifactReader(AccessReader):
     _sessions: dict[str, bool] = field(default_factory=dict, init=False, compare=False, repr=False)
 
     def admits(self, session_id: Any) -> bool:
-        # MUTATION: admit the operator's connection here and test_operator_channel_owner's desktop signed in as
-        # another account reads the chat.
         if self.unbounded:
             return True
         if not self.scope or not isinstance(session_id, str) or not session_id.strip():
@@ -195,284 +164,15 @@ def chat_owner_refusal(session_id: str, client_scope: str | None, *, session_db:
     return None
 
 
-def existing_persona_chat_messages(*, session_id: str, before: str | None = None,
-                                  check_only: bool = False, client_scope: str | None = None) -> dict[str, Any]:
-    """Attach to an existing transcript without creating a database or session."""
+def existing_chat(session_id: str, *, client_scope: str | None = None) -> dict[str, Any]:
+    """``ok`` when the chat is saved and the account may read it, with ``client_scope`` when it has an owner; else the
+    typed refusal."""
     try:
         with existing_chat_session(session_id=session_id, client_scope=client_scope) as session:
-            evidence = {"client_scope": session.owner} if session.owner is not None else {}
-            if check_only:
-                return {"ok": True, "session_id": session_id, **evidence}
-            return {**_with_chat_scope(persona_chat_session_messages(
-                session_id=session_id, before=before, limit=_bounded_message_tail(40),
-                session_db=session.db, client_scope=client_scope), session.scope), **evidence}
+            return {"ok": True, "session_id": session_id,
+                    **({"client_scope": session.owner} if session.owner is not None else {})}
     except ChatSessionReadRefused as exc:
         return exc.envelope
-
-
-def persona_chat_session_messages(
-    *,
-    session_id: str,
-    limit: int = DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
-    before: str | None = None,
-    session_db: Any | None = None,
-    client_scope: str | None = None,
-) -> dict[str, Any]:
-    """Paged on-demand read of one persona chat session's complete transcript.
-
-    ``client_scope``: the account asking; another account's chat is refused before anything is
-    read (:func:`chat_owner_refusal`).
-
-    Backs ``harness persona chat history`` — the fetch that replaces the message
-    tail S2 evicts from the steady-state frame. Each page is bounded, but the
-    opaque ``before`` cursor can walk all curated rows across the root's native
-    compression lineage. The log IS the history: no new storage, just a
-    per-session read of the durable SessionDB the frame previously projected.
-
-    Three steps: :func:`_resolve_scope` (which store answers, or a typed
-    refusal), the curated read, :func:`_page` (the cursor and the envelope).
-    """
-
-    revision = reserve_chat_read_revision()
-    bounded = _bounded_message_tail(limit)
-    scope = None
-    db = session_db
-    if db is None:
-        scope, refusal = _resolve_scope(session_id, bounded)
-        if refusal is not None:
-            return refusal
-    with (nullcontext(db) if db is not None else chat_session_db.chat_session_db_read_scope(scope)) as db:
-        if db is not None and (refusal := chat_owner_refusal(session_id, client_scope, session_db=db)) is not None:
-            return _with_chat_scope(refusal, scope)
-        messages, status, unread = _safe_curated_messages(db, session_id=session_id)
-        if unread is not None:
-            # A read that did not happen is NOT an empty conversation. This used to
-            # return the full success envelope — ``ok: True``, ``count: 0``,
-            # ``redaction_status: "safe"`` — byte-identical to a genuinely empty
-            # chat, so an operator concluded their messages were lost and an agent
-            # hunting a missing turn was told authoritatively there were none.
-            return _with_chat_scope(
-                {
-                    "ok": False,
-                    "error_kind": unread["error_kind"],
-                    "error": unread["detail"],
-                    "session_id": session_id,
-                    "limit": bounded,
-                },
-                scope,
-            )
-        return _with_chat_scope(
-            {**_page(messages, session_id=session_id, bounded=bounded, before=before, status=status, db=db,
-                     client_scope=client_scope),
-             "read_revision": revision},
-            scope,
-        )
-
-
-def _resolve_scope(session_id: str, bounded: int) -> tuple[Any, dict[str, Any] | None]:
-    """The store that holds the chat (``chat_record.open_chat``), or a typed refusal envelope when none does: a chat
-    that is not saved never reads as an empty one."""
-
-    try:
-        with open_chat(session_id) as (chat, _):
-            return chat.scope, None
-    except ChatNotFound as exc:
-        return None, {"ok": False, "error_kind": exc.reason, "error": "This chat is no longer saved.",
-                      "session_id": session_id, "limit": bounded}
-
-
-@dataclass(frozen=True)
-class _RetryDecision:
-    action: str = "none"
-    reason: str | None = None
-    images: tuple[str, ...] = ()
-    files: tuple[Any, ...] = ()
-    missing: tuple[str, ...] = ()
-
-    def wire(self, target):
-        return {"action": self.action, "retry_of": target if self.action != "none" else None,
-                "reason": self.reason}
-
-
-class RetryAdmission:
-    """One journal snapshot per page or lease-held send. Never cache attachment availability."""
-
-    def __init__(self, session_id, db, *, current=None, messages=None, origin_for=None):
-        visible = stored_messages(db, session_id) if messages is None else messages
-        records = history_turn_records(db, session_id, visible, origin_for=origin_for)
-        self.current = current
-        self.by_id = {r["client_message_id"]: r for r in records}
-        own = [r for r in records if not r.get("_history_source_session")]
-        self.latest = latest_delivered_turn(own, current=current or "")
-        self.successors = {}
-        for row in own:
-            if row.get("retry_of") and row["client_message_id"] != current:
-                self.successors.setdefault(row["retry_of"], set()).add(row["state"])
-
-    def decide(self, target, *, supplied_media=False):
-        record = self.by_id.get(target)
-        if not record or target == self.current:
-            return _RetryDecision(reason="evidence_missing")
-        if record.get("_history_source_session"):
-            return _RetryDecision(reason="wrong_root")
-        state = record["state"]
-        successors = self.successors.get(target, set())
-        if state in TERMINAL_TURN_MARKERS:
-            if successors:
-                return _RetryDecision(reason="superseded")
-            action = "retry"
-        elif state == TURN_STATE_PROJECTED:
-            if TURN_STATE_PROJECTED in successors:
-                return _RetryDecision(reason="superseded")
-            if target != self.latest:
-                return _RetryDecision(reason="not_latest")
-            if successors & INFLIGHT_TURN_STATES:
-                return _unsettled_retry(successors)
-            action = "redo_on_model"
-        else:
-            return _unsettled_retry({state})
-        return _RetryDecision(action) if supplied_media else _retry_media(record, action)
-
-
-def _unsettled_retry(states):
-    return _RetryDecision(reason="in_flight" if states & INFLIGHT_TURN_STATES else "evidence_missing")
-
-
-def _retry_media(record, action):
-    # Stored paths are evidence of a name only. Resolve through the content stores again.
-    images, files, missing = [], [], []
-    for kind, resolver, sink in (
-        ("pending_user_images", operator_images.resolve_refs, images),
-        ("pending_user_files", operator_files.resolve_refs, files),
-    ):
-        for stored in record.get(kind) or ():
-            name = PurePath(str(stored)).name
-            try:
-                sink.extend(resolver([f"sha256:{name}"]))
-            except (operator_images.OperatorImagesInvalid, operator_files.OperatorFilesInvalid, OSError):
-                missing.append(name)
-    if missing:
-        return _RetryDecision(reason="attachment_missing", missing=tuple(missing))
-    return _RetryDecision(action, images=tuple(map(str, images)), files=tuple(files))
-
-
-def _origin_reader(db, session_id, client_scope):
-    if client_scope and recorded_client_scope(session_record_row(db, session_id) or {}) == client_scope:
-        from agent_runtime.agents import install_id
-
-        return install_id(), client_scope, session_id
-    return None
-
-
-def _page_with_evidence(messages, start, end, db, session_id, client_scope):
-    """Choose a single boundary per logical turn before slicing. Keep the memo and digest pristine."""
-    page = messages[start:end]
-    if not page:
-        return page
-    boundary = {}
-    for index, row in enumerate(messages):
-        raw = row.get("client_message_id")
-        if not raw:
-            continue
-        if row.get("turn_seq") == TURN_SEQ_TERMINAL:
-            target = logical_persona_chat_client_message_id(raw) if row["role"] == MessageRole.AGENT else raw
-            boundary[target] = index
-        elif row.get("turn_seq") == TURN_SEQ_OPERATOR:
-            boundary.setdefault(raw, index)
-    decisions = RetryAdmission(session_id, db, messages=messages,
-                               origin_for=_origin_reader(db, session_id, client_scope))
-    for index, row in enumerate(page):
-        # Display ordering can renumber even a final row when tokens collide.
-        # Only the recorded native row and the raw request key establish membership.
-        if row["role"] != MessageRole.AGENT:
-            continue
-        key = logical_persona_chat_client_message_id(row.get("client_message_id"))
-        record = decisions.by_id.get(key, {})
-        if (record.get("origin") and not record.get("_history_source_session")
-                and row.get("turn_id") == record["turn_id"]
-                and row.get("id") == record.get("native_assistant_message_id")):
-            page[index] = {**row, "origin": record["origin"]}
-    for target, index in boundary.items():
-        if start <= index < end:
-            row = messages[index]
-            choice = decisions.decide(target)
-            if row.get("turn_seq") != TURN_SEQ_TERMINAL and choice.action != "none":
-                choice = _RetryDecision(reason="evidence_missing")
-            page[index - start] = {**page[index - start], "retry_offer": choice.wire(target)}
-    return page
-
-
-def _page(
-    messages: list[dict[str, Any]],
-    *,
-    session_id: str,
-    bounded: int,
-    before: str | None,
-    status: str,
-    db: Any,
-    client_scope: str | None,
-) -> dict[str, Any]:
-    """One page ending before the ``before`` cursor's row (or at the newest), as the read's envelope."""
-
-    end = len(messages)
-    if before:
-        cursor = _decode_history_cursor(before)
-        if cursor is None or cursor.get("session_id") != session_id:
-            return _cursor_refusal(
-                "history cursor is malformed or belongs to another session", session_id
-            )
-        before_id = safe_assignment_text(cursor.get("before_id"), limit=160)
-        match = next(
-            (index for index, row in enumerate(messages) if row.get("id") == before_id),
-            None,
-        )
-        if match is None:
-            return _cursor_refusal("history cursor no longer resolves in this session", session_id)
-        end = match
-    start = max(0, end - bounded)
-    page = _page_with_evidence(messages, start, end, db, session_id, client_scope)
-    has_more = start > 0
-    return {
-        "ok": True,
-        "session_id": session_id,
-        "limit": bounded,
-        "count": len(page),
-        "total_count": len(messages),
-        "has_more": has_more,
-        "next_before": (
-            _encode_history_cursor(session_id, page[0]["id"])
-            if has_more and page
-            else None
-        ),
-        "history_revision": _history_revision(session_id, messages, session_db=db),
-        "redaction_status": status,
-        "messages": page,
-    }
-
-
-def _cursor_refusal(error: str, session_id: str) -> dict[str, Any]:
-    return {
-        "ok": False,
-        "error_kind": ChatReadStatus.INVALID_CURSOR,
-        "error": error,
-        "session_id": session_id,
-    }
-
-
-def _with_chat_scope(envelope: dict[str, Any], scope: Any) -> dict[str, Any]:
-    """Stamp the ACTUAL per-conversation scope onto a self-resolved envelope.
-
-    ``attach_root_observability`` at the CLI verb resolves the PROCESS-level
-    scope and never overwrites an existing key, so stamping here is what makes
-    the envelope state the conversation's true frame of reference — including
-    the ``instance_recorded`` rung the process-level resolution cannot see.
-    ``scope`` is ``None`` when the caller supplied its own ``session_db``; its
-    provenance is unknown here, so nothing is claimed about it.
-    """
-
-    if scope is not None:
-        envelope["chat_scope"] = scope.payload()
-    return envelope
 
 
 def share_owned_chat(session_id: str, shared: Any, *, client_scope: str | None,

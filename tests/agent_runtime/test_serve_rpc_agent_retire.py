@@ -29,6 +29,7 @@ from agent_runtime.agents import persona_instance_path
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 WORKSPACE = "ws_agent_retire_rpc"
 
@@ -108,7 +109,7 @@ def test_the_advertised_tier_is_console_because_this_is_a_level_mutation():
     prose (owner decision D10-iv) is now a machine-readable fact a connector can
     read BEFORE it tries the call. Widening it to ``read`` reds here."""
 
-    assert serve_rpc.manifest()["tiers"]["runtime.agent.retire"] == "console"
+    assert method_tier("runtime.agent.retire") == "console"
 
 
 def test_a_caller_without_the_console_tier_is_refused_before_the_service_runs():

@@ -38,7 +38,6 @@ are NOT registered".
 
 from __future__ import annotations
 
-import pytest
 
 from agent_runtime.vocabulary import event_catalog, validate_event_payload
 from agent_runtime.vocabulary import Event
@@ -49,8 +48,6 @@ from hermes_time import now
 
 
 NEWLY_REGISTERED = ("realm.archived", "persona_chat.deleted")
-
-STILL_UNREGISTERED = ("worktree.task_reaped", "bundle.worktree_reaped")
 
 # The ABSOLUTE registered-contract count has a single owner:
 # tests/agent_runtime/test_s15_event_contract_pruning.SURVIVING_EVENT_COUNT
@@ -114,12 +111,3 @@ def test_realm_archive_now_lands_its_event_through_the_live_store_path():
     assert event.payload["name"] == "Alpha"
     assert store.get(realm.id).archived is True
     assert isinstance(realm, Realm)
-
-
-def test_the_residue_half_emitters_stay_unregistered():
-    for event_type in STILL_UNREGISTERED:
-        assert event_type not in ALLOWED_EVENT_TYPES, event_type
-        with pytest.raises(ValueError):
-            EventLog().append(
-                Event(ts=now(), type=event_type, task_id=None, run_id=None, persona_id=None, payload={})
-            )

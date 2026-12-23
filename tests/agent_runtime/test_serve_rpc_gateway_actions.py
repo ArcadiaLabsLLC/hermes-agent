@@ -32,6 +32,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.serve import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER, TIER_CONSOLE, TIER_READ, RpcCaller
 from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 PEER = "inst_aaaaaaaaaaaa"
 METHODS = (
@@ -256,10 +257,10 @@ def test_attach_with_no_owner_to_dial_is_a_conflict_naming_upstreams_verdict(mon
 def test_the_manifest_publishes_them_with_their_tiers_and_params():
     published = serve_rpc.manifest()
     assert set(METHODS) <= set(published["methods"])
-    assert published["tiers"]["runtime.gateway.id"] == TIER_READ
-    assert published["tiers"]["runtime.gateway.devices.list"] == TIER_READ
+    assert method_tier("runtime.gateway.id") == TIER_READ
+    assert method_tier("runtime.gateway.devices.list") == TIER_READ
     for method in METHODS[1:4]:
-        assert published["tiers"][method] == TIER_CONSOLE
+        assert method_tier(method) == TIER_CONSOLE
     assert published["params"]["runtime.gateway.peers.revoke"] == ["peer_install_id"]
     assert published["params"]["runtime.gateway.peers.join"] == [
         "correlation", "expect_fingerprint", "host", "payload", "port"]

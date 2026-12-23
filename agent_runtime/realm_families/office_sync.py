@@ -63,8 +63,7 @@ class OfficeSyncRefusal:
     Per-workspace, never global: unreadability in one office says nothing about
     the next one, and a refusal that froze the whole realm would be a worse
     failure than the one being prevented — the bystander rule the class-key
-    fence already spends (``test_an_unreadable_sibling_does_not_refuse_the_
-    writes_it_cannot_be_about``).
+    fence already spends.
     """
 
     workspace_id: str
@@ -515,7 +514,6 @@ def _actor_keep_local(row: _ActorRow) -> None:
     row.summary.kept_local += 1
     # The team's side is back at the baseline (a desk it deleted, put back as it was): only this
     # member changed it, so the hold a pull left is retired and the move stays theirs to publish.
-    # MUTATION: drop this call and test_a_desk_the_team_put_back_is_no_longer_held reddens.
     _retire_hold(row.store, row.summary, row.workspace_id, row.actor_key)
 
 

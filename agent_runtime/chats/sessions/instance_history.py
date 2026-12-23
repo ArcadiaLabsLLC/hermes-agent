@@ -296,7 +296,6 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, retired=
                # MUTATION: answer False here and test_a_retired_holders_chat_says_so_in_the_directory reddens.
                holder_retired=bare or archived is not None and archived.persona_id == persona_id,
                openable=_openable(raw, asker),
-               # MUTATION: stamp None here and test_the_account_list_says_which_chat_waits_on_your_answer reddens.
                clarify_token=live.waiting.get(raw["id"]),
                # The chat's effective permission mode, the one resolution ``runtime.persona.permission.*`` reads.
                # MUTATION: stamp None here and test_a_chats_permission_change_tells_its_owner_and_moves_its_row reddens.
@@ -368,7 +367,6 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, befo
     elif not include_archived:
         # A chat a person archived (``runtime.persona.chat.archive``, RT-A-PERSONA-CHAT-CAN-BE-ARCHIVED-
         # FROM-ETERNIA) leaves the default page; the idle sweep's own archive (``auto_archived``) does not.
-        # MUTATION: drop this clause and test_an_archived_chat_leaves_the_history_and_unarchive_brings_it_back reddens.
         clauses.append("NOT " + _USER_ARCHIVED_SQL)
     if owner is not None or asker is not None:
         clauses.append("json_type(model_config,'$.peer_install_id') IS NULL")

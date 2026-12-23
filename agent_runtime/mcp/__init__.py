@@ -62,7 +62,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "render_stale_manual_clause": "agent_runtime.mcp.admission.outcomes",
     "resolve_mcp_admission": "agent_runtime.mcp.admission.resolve",
     "scope_toolsets_to_admission": "agent_runtime.mcp.admission.resolve",
-    "TRANSPORT_COLD": "agent_runtime.mcp.vocabulary",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

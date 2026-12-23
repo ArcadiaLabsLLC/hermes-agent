@@ -39,13 +39,6 @@ class SkillRootRegistry:
     resolved_files: dict[Path, Path] = field(default_factory=dict)
 
 
-@dataclass(frozen=True, slots=True)
-class SkillRootManifest:
-    skill_dir: Path | None
-    manifest: Path
-    aliases: frozenset[str]
-
-
 class _RootRegistryCache:
     """Every physical root's registry, keyed by the resolved root.
 
@@ -118,17 +111,6 @@ def registries_for_call(explicit: Optional[dict[str, Any]]) -> dict[str, Any]:
         return explicit
     scoped = _SCOPED_ROOT_REGISTRIES.get()
     return scoped if scoped is not None else {}
-
-
-def skill_root_manifests(root: Path) -> tuple[SkillRootManifest, ...]:
-    """Public, signature-validated manifests and resolver aliases for one root."""
-    registry = skill_root_registry(root)
-    aliases: dict[Path, set[str]] = {}
-    for alias, entries in registry.manifests_by_alias.items():
-        for _, manifest in entries:
-            aliases.setdefault(manifest, set()).add(alias)
-    return tuple(SkillRootManifest(directory, manifest, frozenset(aliases.get(manifest, ())))
-                 for directory, manifest in registry.manifests)
 
 
 def _group_by_path(entries: tuple[Entry, ...]) -> dict[Path, tuple[Entry, ...]]:
@@ -277,6 +259,6 @@ def skill_root_registry(root: Path) -> SkillRootRegistry:
 
 
 __all__ = [
-    "Entry", "SkillRootManifest", "SkillRootRegistry", "clear_root_registry_cache",
-    "registries_for_call", "reset_skill_root_walks_for_tests", "skill_root_manifests", "skill_root_rebuilds_this_thread",
+    "Entry", "SkillRootRegistry", "clear_root_registry_cache",
+    "registries_for_call", "reset_skill_root_walks_for_tests", "skill_root_rebuilds_this_thread",
     "skill_root_registry", ]
