@@ -9,6 +9,7 @@ loopback OpenAI-compatible model whose replies the test scripts.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import dataclasses
 import hashlib
 import json
@@ -76,7 +77,8 @@ class _Model:
                 self.send_header("Content-Type", mime)
                 self.send_header("Content-Length", str(len(payload)))
                 self.end_headers()
-                self.wfile.write(payload)
+                with contextlib.suppress(ConnectionError):  # whoever asked was stopped meanwhile
+                    self.wfile.write(payload)
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()

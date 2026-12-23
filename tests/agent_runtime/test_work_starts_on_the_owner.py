@@ -7,13 +7,13 @@ import threading
 
 import pytest
 
-from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
-from tests.agent_runtime.test_authority_client import WORK, _answered, _wait, start_owner  # noqa: F401 (the fixture)
+from tests.agent_runtime.one_owner import world  # noqa: F401  (the fixture)
+from tests.agent_runtime.test_authority_client import WORK, _answered, _wait
 from tests.agent_runtime.test_owner_running_calls import _until
 from tests.agent_runtime.test_work_service import work  # noqa: F401 (the fixture)
 from tests.agent_runtime.work_on_the_owner import _lose, _passes, _refused, board  # noqa: F401 (the fixture)
 
-pytestmark = pytest.mark.timeout(480)  # a gateway process started twice
+pytestmark = pytest.mark.timeout(240)  # a gateway process started twice
 
 
 def test_a_row_whose_start_is_not_known_stays_taken_until_it_is(board, monkeypatch):  # noqa: F811

@@ -5,9 +5,6 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
-import os
-import subprocess
-import sys
 import threading
 import time
 import types
@@ -19,7 +16,7 @@ from agent_runtime.vocabulary import extract_runtime_context_envelope
 from gateway.owner_identity import host_owner_subject
 from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
 from tests.agent_runtime import test_authority_turn_policy as policy
-from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401  (fixtures)
+from tests.agent_runtime.one_owner import own_owner, owner_process, persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 (the fixture)
 
 pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
@@ -86,25 +83,6 @@ def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(p
     assert _wait(client, home, session_id, other["admission_id"], "terminal")["outcome"] == "completed"
     assert _asked(model) == ["hello", "task 1", "task 2", "task 3"]  # two senders waiting together: never one turn
     assert reach == [LOCAL_CONSOLE, LOCAL_CONSOLE, UNKNOWN_CALLER]
-
-
-def owner_process(base):
-    """The gateway of this process's install root in a disposable child of its own, once it answers. Its Hermes home and
-    its HOME are both under ``base``; whoever started it kills it."""
-    from hermes_cli.gateway_runtime import attachable, discover_gateway_endpoint
-    from hermes_constants import get_hermes_home
-
-    (base / "home").mkdir(exist_ok=True)
-    with (base / "owner.log").open("ab") as log:
-        child = subprocess.Popen([sys.executable, "-m", "gateway.run"], stdout=log, stderr=log,
-                                 env={**os.environ, "HOME": str(base / "home")})
-    for _ in range(600):
-        if attachable(discover_gateway_endpoint(get_hermes_home())):
-            return child
-        assert child.poll() is None, (base / "owner.log").read_text(encoding="utf-8")[-3000:]
-        time.sleep(0.1)
-    child.kill()
-    raise AssertionError("the owner never answered")
 
 
 @pytest.fixture

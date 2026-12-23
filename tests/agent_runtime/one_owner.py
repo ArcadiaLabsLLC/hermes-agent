@@ -12,9 +12,14 @@ of either (each chat in the chat head, every call the owner waits on), or needs 
 from __future__ import annotations
 
 import copy
+import os
+import subprocess
+import sys
+import time
 
 import pytest
 
+from tests._downstream.no_disk_flush.sitecustomize import CHILD_PATH
 from tests.agent_runtime import test_authority_turn_policy as policy
 
 _OWNER = policy._Authority
@@ -105,3 +110,63 @@ def persona_turns(shared_owner, tmp_path, monkeypatch, request):
         yield authority, model, persona
     model.close()
     shared_owner.put_back()
+
+
+def owner_process(base):
+    """The gateway of this process's install root in a disposable child of its own, once it answers. Its Hermes home and
+    its HOME are both under ``base``; whoever started it kills it."""
+    from hermes_cli.gateway_runtime import attachable, discover_gateway_endpoint
+    from hermes_constants import get_hermes_home
+
+    (base / "home").mkdir(exist_ok=True)
+    path = os.pathsep.join(filter(None, (CHILD_PATH, os.environ.get("PYTHONPATH"))))
+    with (base / "owner.log").open("ab") as log:
+        child = subprocess.Popen([sys.executable, "-m", "gateway.run"], stdout=log, stderr=log,
+                                 env={**os.environ, "HOME": str(base / "home"), "PYTHONPATH": path})
+    for _ in range(600):
+        if attachable(discover_gateway_endpoint(get_hermes_home())):
+            return child
+        assert child.poll() is None, (base / "owner.log").read_text(encoding="utf-8")[-3000:]
+        time.sleep(0.1)
+    child.kill()
+    raise AssertionError("the owner never answered")
+
+
+class _World:
+    """An install, its store and one model, with the owner of its chats in a process of its own."""
+
+    def __init__(self, base):
+        self.base, self.model, self.home, self.owner, self.tests = base, None, None, None, 0
+
+    def enter(self, monkeypatch):
+        """This test's process belongs to the install; True for the first test, which makes what must be there before
+        ``start``."""
+        (self.base / "install").mkdir(exist_ok=True)
+        policy._environment(monkeypatch, self.base / "install", self.base / "store")
+        monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+        self.tests += 1
+        if self.model is None:
+            self.model = policy._Model()
+            self.home, _persona = policy._neko(self.model)
+            return True
+        self.model.script, _asked = [], self.model.requests.clear()
+        return False
+
+    def start(self):
+        self.owner = owner_process(self.base)
+
+    def kill(self):
+        self.owner.kill()
+        self.owner.wait()
+
+
+@pytest.fixture(scope="module")
+def world(tmp_path_factory):
+    """One owner process for a file: to start one takes 12 to 30 s, a turn about one. Agent ``neko`` is there; every
+    test uses chats of its own and leaves nothing running."""
+    held = _World(tmp_path_factory.mktemp("world"))
+    yield held
+    if held.owner is not None:
+        held.kill()
+    if held.model is not None:
+        held.model.close()
