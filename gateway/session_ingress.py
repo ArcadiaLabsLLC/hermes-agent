@@ -325,7 +325,7 @@ async def execute_admission(authority, ref, row):
 
 async def _execute_claimed(authority, ref, row):
     raw = authority.take_admission_raw(row['admission_id'])  # every path below ends the row
-    from agent_runtime.chat_turn import with_only_typed_marks  # fork seam
+    from agent_runtime.turn_run import with_only_typed_marks  # fork seam
     row = await with_only_typed_marks(authority, ref, row)
     from gateway.session_completion_notes import note_if_unviewed
     noted = await note_if_unviewed(authority, ref, row)  # #134889 LC-7: no viewer, no turn
@@ -355,7 +355,7 @@ async def _execute_claimed(authority, ref, row):
         if 'local_automation_v1' in row['payload']:
             from gateway.session_automation import restore_local_automation
             event = restore_local_automation(authority, ref, row)
-        from agent_runtime.chat_turn import take_as_words  # fork seam
+        from agent_runtime.turn_run import take_as_words  # fork seam
         take_as_words(event, authority, ref, row)
     # The claim passed the admission gate, which refuses once a drain begins: a wake claimed here was
     # receipted before any drain and is never re-sent, so a drain starting now runs it rather than

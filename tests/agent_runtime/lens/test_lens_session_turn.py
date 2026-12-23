@@ -92,7 +92,7 @@ def test_an_act_episodes_calls_are_judged_where_the_turn_runs(persona_turns, mon
 
 
 def test_only_lens_lends_a_lens_turn(persona_turns, monkeypatch, tmp_path):  # noqa: F811
-    from agent_runtime.chat_turn import submit_lent_run
+    from agent_runtime.turn_requests import submit_lent_run
 
     authority, model, _persona = persona_turns
     client = AuthorityClient(authority.held["runner"], authority.loop)

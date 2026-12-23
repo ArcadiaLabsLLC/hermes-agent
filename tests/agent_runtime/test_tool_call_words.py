@@ -7,8 +7,8 @@ import json
 
 import pytest
 
-from agent_runtime.chat_turn import safe_operator_output, safe_operator_result, tool_extra
-from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import safe_label, started_call
+from agent_runtime.turn_run import safe_operator_output, safe_operator_result, tool_extra
+from agent_runtime.turn_run.profile_runner.tool_payloads import safe_label, started_call
 from agent_runtime.chat_turn.record.plan_fields import _TODO_STATE_MAX_CONTENT, _TODO_STATE_MAX_ITEMS, todo_state_items
 from agent_runtime.vocabulary import REDACTED_SECRET_LINE, is_secret_field_name, scrub_secret_value_tree
 from tools.todo_tool import TodoStore, todo_tool

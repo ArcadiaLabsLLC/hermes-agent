@@ -137,7 +137,8 @@ def settle_runs(sync: Callable[[str], Any] | None = None, workspaces: Callable[[
     """The serve's pass over what rows' runs left on the session owner (``chat_turn.settle_lent_runs``): a row whose
     run never arrived is free again, unless somebody else's by now."""
 
-    from agent_runtime.chat_turn import AuthorityClient, settle_lent_runs
+    from agent_runtime.chat_turn import AuthorityClient
+    from agent_runtime.turn_requests import settle_lent_runs
 
     def release(note: dict[str, Any]) -> None:
         from agent_runtime.work.boards.work_store.writer import RowOp
@@ -186,7 +187,7 @@ def fire_row(executor: Any, ref: RowRef, persona: str, request_id: str, goal_mod
     refusal = start_refusal(executor, workspace_id, persona)
     if refusal is not None:
         raise WorkRefused(refusal, persona)
-    from agent_runtime.chat_turn import LentRun
+    from agent_runtime.turn_requests import LentRun
     from agent_runtime.work.boards.work_store.writer import RowOp
 
     free = row.taken is None

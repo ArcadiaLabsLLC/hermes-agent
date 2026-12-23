@@ -17,8 +17,8 @@ pytestmark = pytest.mark.timeout(240)  # a gateway process started twice
 
 
 def test_a_row_whose_start_is_not_known_stays_taken_until_it_is(board, monkeypatch):  # noqa: F811
-    from agent_runtime.chat_turn.engine import run_record
-    from agent_runtime.chat_turn.engine.run_record import run_record_path
+    from agent_runtime.turn_requests import run_record
+    from agent_runtime.turn_requests.run_record import run_record_path
 
     board, model, owner, start_owner = board  # noqa: F811
     settle = _passes(monkeypatch)

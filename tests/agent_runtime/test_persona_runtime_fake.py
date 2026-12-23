@@ -34,8 +34,8 @@ def test_clarify_enabled_and_unblocked_on_chat_lane_but_blocked_on_runs():
 
 
 def test_mission_chat_surface_message_always_carries_operative_rules():
-    from agent_runtime.chat_turn import mission_chat_identity_prompt, mission_chat_operative_rules
-    from agent_runtime.agents import mission_chat_surface_message
+    from agent_runtime.turn_context import mission_chat_identity_prompt, mission_chat_operative_rules
+    from agent_runtime.turn_run import mission_chat_surface_message
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
 
@@ -67,7 +67,7 @@ def test_mission_chat_ack_is_the_first_hard_rule():
     # §7 acknowledge-before-acting promotion: the ack requirement is the FIRST
     # bullet of the operative rules and phrased as a hard requirement, so a
     # model that skims the rules still meets it before its first tool call.
-    from agent_runtime.chat_turn import mission_chat_operative_rules
+    from agent_runtime.turn_context import mission_chat_operative_rules
 
     rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
@@ -86,7 +86,7 @@ def test_mission_chat_operative_rules_treat_a_clear_order_as_the_go_ahead():
     # must survive here: a clear non-destructive order is itself the go-ahead,
     # and any pause that IS earned has to restate a concrete plan — so a bare
     # hold is never the shape of a compliant turn. The ack rule stays first.
-    from agent_runtime.chat_turn import mission_chat_operative_rules
+    from agent_runtime.turn_context import mission_chat_operative_rules
 
     rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
@@ -123,7 +123,7 @@ def test_mission_chat_operative_rules_own_the_confirm_back_scope():
     #   * a complete, unambiguous instruction is NOT that case even when it has
     #     side effects. Relaying a dictated one-liner behind a "go ahead?" is
     #     the friction that started this (2026-08-10 operator report).
-    from agent_runtime.chat_turn import mission_chat_operative_rules
+    from agent_runtime.turn_context import mission_chat_operative_rules
 
     rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
@@ -157,7 +157,7 @@ def test_operator_channel_permission_policy_has_exactly_one_layer():
     # permission / go-ahead behavior. A future edit that teaches the identity
     # hat (or any sibling layer) its own permission rule reintroduces the
     # 2026-08-10 two-rules-one-prompt defect, so it fails here.
-    from agent_runtime.chat_turn import mission_chat_identity_prompt, mission_chat_operative_rules
+    from agent_runtime.turn_context import mission_chat_identity_prompt, mission_chat_operative_rules
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
     vocabulary = ("go-ahead", "go ahead", "permission", "confirmation", "approval")
@@ -184,8 +184,8 @@ def test_workspace_agents_may_not_redefine_operator_channel_policy():
     # repo's AGENTS.md. The only thing knowable on this side is the boundary,
     # and the preamble states it once, ahead of the body: repo instructions
     # describe the repo and never govern this channel's confirmation behavior.
-    from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, mission_chat_operative_rules
-    from agent_runtime.agents import mission_chat_surface_message
+    from agent_runtime.turn_context import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, mission_chat_operative_rules
+    from agent_runtime.turn_run import mission_chat_surface_message
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
 
@@ -230,7 +230,7 @@ def test_mission_chat_operative_rules_teach_the_chat_session_verbs():
     # and the three thread lanes of agent_chat_send (omit / session_id /
     # new_session) plus the read verbs are spelled out. Rule #1 must STILL be the
     # ack rule — the new bullet may not displace it.
-    from agent_runtime.chat_turn import mission_chat_operative_rules
+    from agent_runtime.turn_context import mission_chat_operative_rules
 
     rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
@@ -247,7 +247,7 @@ def test_mission_chat_operative_rules_teach_the_chat_session_verbs():
 
 
 def test_mission_chat_operative_rules_route_named_agents_without_creating_goals():
-    from agent_runtime.chat_turn import mission_chat_operative_rules
+    from agent_runtime.turn_context import mission_chat_operative_rules
 
     # The RULE, not the paragraph. c2320b73e ("keep normal persona chat
     # task-free") rewrote this bullet to match the code change that made
@@ -291,7 +291,7 @@ def test_mission_chat_operative_rules_delegate_charsheet_authoring():
     # verbatim, and do not drive the `characters` verbs. Plus the self-exemption:
     # without it this same channel-wide rule would tell the authoring agent to
     # delegate its own job.
-    from agent_runtime.chat_turn import mission_chat_operative_rules
+    from agent_runtime.turn_context import mission_chat_operative_rules
 
     rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
@@ -343,7 +343,7 @@ def test_mission_chat_operative_rules_preserve_media_lines_verbatim():
     # overstating its own mechanism, because that discredits it exactly where it
     # is right. It must also read as the explicit carve-out to the clean-prose
     # rule that precedes it (not as a competing instruction).
-    from agent_runtime.chat_turn import mission_chat_operative_rules
+    from agent_runtime.turn_context import mission_chat_operative_rules
 
     rules = mission_chat_operative_rules()
     bullets = [line for line in rules.splitlines() if line.startswith("- ")]
@@ -385,8 +385,8 @@ def test_persona_soul_overlay_layers_between_identity_and_rules(tmp_path, monkey
     # mission-chat surface.
     from dataclasses import replace
 
-    from agent_runtime.chat_turn import mission_chat_prompts as prompts
-    from agent_runtime.agents import persona_runtime as pr
+    from agent_runtime.turn_context import mission_chat_prompts as prompts
+    from agent_runtime.turn_run import persona_runtime as pr
 
     profile_home = tmp_path / "profiles" / "neko"
     profile_home.mkdir(parents=True)
@@ -429,7 +429,7 @@ def test_a_turn_reads_the_agents_prompt_from_its_profile_soul(tmp_path, monkeypa
     # profile home is never read.
     from dataclasses import replace
 
-    from agent_runtime.chat_turn import mission_chat_prompts as prompts
+    from agent_runtime.turn_context import mission_chat_prompts as prompts
 
     home = tmp_path / "profiles" / "neko"
     (home / "personas").mkdir(parents=True)
@@ -447,8 +447,8 @@ def test_profile_backed_soul_never_falls_through_to_operator_home(tmp_path, monk
     # operator-home fallback (that would put Alice's soul on Neko).
     from dataclasses import replace
 
-    from agent_runtime.chat_turn import mission_chat_prompts as prompts
-    from agent_runtime.agents import persona_runtime as pr
+    from agent_runtime.turn_context import mission_chat_prompts as prompts
+    from agent_runtime.turn_run import persona_runtime as pr
 
     operator_home = tmp_path / "profiles" / "alice"
     operator_home.mkdir(parents=True)
@@ -472,7 +472,7 @@ def test_mission_chat_identity_prompt_names_persona_and_forbids_self_relay():
     # the model learns which persona it is. It must name the persona, name the
     # persona id (so a self-directed agent_chat_send is recognizable), and
     # forbid relaying to itself.
-    from agent_runtime.chat_turn import mission_chat_identity_prompt
+    from agent_runtime.turn_context import mission_chat_identity_prompt
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
     identity = mission_chat_identity_prompt(neko)
@@ -496,7 +496,7 @@ def test_mission_chat_behavior_is_role_agnostic_and_profile_owned():
 
     from dataclasses import replace
 
-    from agent_runtime.agents import mission_chat_surface_message
+    from agent_runtime.turn_run import mission_chat_surface_message
 
     base = next(persona for persona in sample_personas() if persona.id == "qa")
     custom = replace(base, role="operator_authored_custom_role")

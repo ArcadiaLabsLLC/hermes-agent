@@ -171,7 +171,7 @@ def _runtime_media_index(
 
 def _index_answer(rid, params, context):
     from agent_runtime.chat_media import MAX_FETCH_BYTES
-    from agent_runtime.chat_turn import far_pictures
+    from agent_runtime.turn_run import far_pictures
     from agent_runtime.device_media import build_media_scope
 
     correlation_id = _correlation_id_param(params)
@@ -327,7 +327,7 @@ def _runtime_media_get(
 
 def _get_answer(rid, params, reader, readable, context):
     from agent_runtime.chat_media import MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact
-    from agent_runtime.chat_turn import far_pictures
+    from agent_runtime.turn_run import far_pictures
     from agent_runtime.device_media import read_artifact_bytes, resolve_media_handle
 
     correlation_id = _correlation_id_param(params)

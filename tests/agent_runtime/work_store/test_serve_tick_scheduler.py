@@ -19,7 +19,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import lent_runs
+from agent_runtime.turn_requests import lent_runs
 from agent_runtime.work import schedules_dir
 from agent_runtime.work import schedule_store
 from agent_runtime.work_schedules import schedule_ops

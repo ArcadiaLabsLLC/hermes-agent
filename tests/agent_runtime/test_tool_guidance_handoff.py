@@ -17,7 +17,8 @@ import importlib
 
 import pytest
 
-from agent_runtime.chat_turn import DELEGATION_HANDOFF_GUIDANCE, DELEGATION_HANDOFF_WORK_CLAUSE, TOOL_DESCRIBE_GUIDANCE, WORK_SUBMIT_TOOLS
+from agent_runtime.turn_context import (
+    DELEGATION_HANDOFF_GUIDANCE, DELEGATION_HANDOFF_WORK_CLAUSE, TOOL_DESCRIBE_GUIDANCE, WORK_SUBMIT_TOOLS)
 
 _HANDOFF = ("delegate_task", "agent_chat_send")
 

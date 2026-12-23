@@ -6,9 +6,9 @@ import time
 
 import pytest
 
-from agent_runtime.chat_turn import AgentRunRequest
-from agent_runtime.chat_turn import RUNTIME_RESOLVE_CACHE_TTL_SECONDS
-from agent_runtime.chat_turn.engine.operator_turn_runtime import _resolve_request_runtime, _runtime_resolve_cache_key
+from agent_runtime.turn_run import AgentRunRequest
+from agent_runtime.turn_run import RUNTIME_RESOLVE_CACHE_TTL_SECONDS
+from agent_runtime.turn_run.operator_turn_runtime import _resolve_request_runtime, _runtime_resolve_cache_key
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def stub_runtime(monkeypatch):
         }
 
     monkeypatch.setattr(
-        "agent_runtime.chat_turn.engine.operator_turn_runtime.resolve_runtime_provider", _resolve
+        "agent_runtime.turn_run.operator_turn_runtime.resolve_runtime_provider", _resolve
     )
     return calls
 
@@ -98,7 +98,7 @@ def test_an_expired_memo_re_resolves(stub_runtime, monkeypatch):
     assert len(stub_runtime) == 1
 
     clock = time.monotonic() + RUNTIME_RESOLVE_CACHE_TTL_SECONDS + 1
-    monkeypatch.setattr("agent_runtime.chat_turn.engine.operator_turn_runtime.time.monotonic", lambda: clock)
+    monkeypatch.setattr("agent_runtime.turn_run.operator_turn_runtime.time.monotonic", lambda: clock)
 
     _resolved()
     assert len(stub_runtime) == 2

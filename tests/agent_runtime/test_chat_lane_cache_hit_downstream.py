@@ -95,7 +95,7 @@ def chat(lane, monkeypatch):  # the imported fixture
     from agent.turn_context import _refresh_mcp_tools_between_turns
     from agent_runtime.provider_connections.cache_routing import persona_cache_scope_id
     from agent_runtime.vocabulary import bind_persona_turn_agent
-    from agent_runtime.chat_turn import build_agent as _default_agent_factory
+    from agent_runtime.turn_run import build_agent as _default_agent_factory
     from tools.registry import registry
 
     raw, _build = lane
@@ -221,7 +221,7 @@ def test_two_new_chats_turn_one_differ_first_inside_the_user_turn(chat):
     *Killing mutation:* scope the cache by the chat (``persona_cache_scope_id`` returns its
     fallback, the pre-S6 routing) -- the two chats' headers differ.
     """
-    from agent_runtime.agents import mission_chat_surface_message
+    from agent_runtime.turn_run import mission_chat_surface_message
     from tests.agent_runtime.persona_samples import sample_personas
 
     neko = next(p for p in sample_personas() if p.id == "neko_supervisor")

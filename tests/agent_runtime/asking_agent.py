@@ -29,7 +29,7 @@ class Asker:
     @contextmanager
     def in_a_turn(self, *chain):
         """Send inside this agent's own turn, which answers a request that came by way of ``chain``."""
-        from agent_runtime.chat_turn.engine.run_record import run_record_path
+        from agent_runtime.turn_requests.run_record import run_record_path
         from agent_runtime.chat_turn.engine.run_context import turn_authority_scope
         from agent_runtime.vocabulary import AGENT_CALLER
 
@@ -51,7 +51,7 @@ class Asker:
 
     def notes(self) -> list[dict]:
         """The requests whose answer is owed."""
-        from agent_runtime.chat_turn import sent_runs
+        from agent_runtime.turn_requests import sent_runs
         from agent_runtime.agent_requests import REQUEST_ORIGIN_KEY
 
         return [note["origin"][REQUEST_ORIGIN_KEY] for note in sent_runs(REQUEST_ORIGIN_KEY)]

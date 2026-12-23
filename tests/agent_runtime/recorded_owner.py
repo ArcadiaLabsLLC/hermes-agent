@@ -87,7 +87,7 @@ class RecordedOwner:
         its admission id."""
         from agent_runtime.agent_requests.on_owner import agent_subject
         from agent_runtime.agents import install_id
-        from agent_runtime.chat_turn import note_run
+        from agent_runtime.turn_requests import note_run
         from agent_runtime.agent_requests import REQUEST_ORIGIN_KEY
 
         home = self._home(home)

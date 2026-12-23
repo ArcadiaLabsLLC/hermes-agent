@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from agent_runtime.chat_turn import with_commit_trailers
+from agent_runtime.turn_run import with_commit_trailers
 from agent_runtime.chat_turn import live_turn
 from agent_runtime.vocabulary import bind_persona_turn_agent
 

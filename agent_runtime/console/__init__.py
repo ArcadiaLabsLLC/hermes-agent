@@ -1,9 +1,8 @@
-"""The Mission Control runtime strip, the suggestion setting and one-shot text summaries.
+"""The suggestion setting and one-shot text summaries.
 
 The door of the fork feature ``console``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders so far:
 
-- ``hud/``: the Mission Control runtime strip (the situational HUD, capability and ambient blocks).
 - ``drafts/``: the suggestion setting with its notices, and one-shot text summaries through the user's own model.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
@@ -17,26 +16,11 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "_age_phrase": "agent_runtime.console.hud.hud",
-    "ambient": "agent_runtime.console.hud.ambient",
-    "CAPABILITY_HUD_KEY": "agent_runtime.console.hud.fields",
     "ConsoleSuggestions": "agent_runtime.console.drafts.service",
-    "HUD_FIELDS": "agent_runtime.console.hud.fields",
-    "installs_block": "agent_runtime.console.hud.ambient",
-    "is_volatile_hud_key": "agent_runtime.console.hud.fields",
-    "lane_workspace_for_instance": "agent_runtime.console.hud.ambient",
     "plugin_context": "agent_runtime.console.drafts.plugin_llm",
     "register_summary_tasks": "agent_runtime.console.drafts.text_summary",
-    "render_capability_block": "agent_runtime.console.hud.capability",
-    "render_situational_hud_block": "agent_runtime.console.hud.hud",
-    "resolve_situational_hud": "agent_runtime.console.hud.hud",
     "service": "agent_runtime.console.drafts.service",
     "SETTINGS_PREFIX": "agent_runtime.console.drafts.service",
-    "SITUATIONAL_HUD_CAPABILITY_CAP": "agent_runtime.console.hud.fields",
-    "situational_hud_for_instance": "agent_runtime.console.hud.ambient",
-    "situational_hud_revision": "agent_runtime.console.hud.fields",
-    "SITUATIONAL_HUD_ROSTER_CAP": "agent_runtime.console.hud.fields",
-    "stable_hud_fields": "agent_runtime.console.hud.fields",
     "suggestion_home": "agent_runtime.console.drafts.settings",
     "SUGGESTION_OPERATIONS": "agent_runtime.console.drafts.service:OPERATIONS",
     "SuggestionRefused": "agent_runtime.console.drafts.settings",
@@ -45,7 +29,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "summarize": "agent_runtime.console.drafts.text_summary",
     "SummaryRefused": "agent_runtime.console.drafts.text_summary",
     "text_summary": "agent_runtime.console.drafts.text_summary",
-    "with_tool_surface": "agent_runtime.console.hud.capability",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

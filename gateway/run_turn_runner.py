@@ -1463,7 +1463,7 @@ class TurnRunner(GatewayTurnProgressMixin, GatewaySessionAgentMixin):
             else:
                 scope.enter_context(api_policy_scope())
                 bind_turn_workspace(policy, self._ctx.session_id)
-                from agent_runtime.chat_turn import authority_turn  # fork seam: the persona's turn policy
+                from agent_runtime.turn_run import authority_turn  # fork seam: the persona's turn policy
                 scope.enter_context(authority_turn(self))
                 from gateway.session_terminal_cwd import persist_turn_cwd, restore_turn_cwd
                 cwd_owner = restore_turn_cwd(self._runner, self._ctx.session_key, policy)

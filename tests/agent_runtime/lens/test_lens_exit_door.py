@@ -220,7 +220,7 @@ class _Door:
         return self.owner.create_chat(home, instance_id, request_id=request_id, **asked)
 
     def submit(self, home, session_id, text, *, submission_id, **sent):
-        from agent_runtime.chat_turn.engine.run_record import run_record_path
+        from agent_runtime.turn_requests.run_record import run_record_path
         from agent_runtime.lens import act
 
         turn = SimpleNamespace(message=text, session_id=session_id, client_message_id=submission_id.removeprefix("lens:"),

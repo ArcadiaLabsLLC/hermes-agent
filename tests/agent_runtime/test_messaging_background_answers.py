@@ -83,7 +83,7 @@ def test_a_result_answered_with_a_message_is_not_told_twice_nor_the_others_words
     ("Operation interrupted.", "(no reply: the turn ended interrupted)"),
     ("Twelve stars so far", "Twelve stars so far")])
 def test_a_stopped_turn_sends_only_what_the_agent_wrote(said, told):
-    from agent_runtime.chat_turn import reply_text
+    from agent_runtime.turn_requests import reply_text
 
     ended = {"status": "terminal", "outcome": "interrupted"}
     assert reply_text({**ended, "result": {"interrupted": True, "final_response": said}}) == told

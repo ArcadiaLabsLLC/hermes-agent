@@ -266,6 +266,32 @@
     "runtime.persona.instance.open_chat"
    ]
   },
+  "turn-requests": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.turn_requests",
+   "door": "agent_runtime/turn_requests/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
+  "turn-context": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.turn_context",
+   "door": "agent_runtime/turn_context/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
+  "turn-run": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.turn_run",
+   "door": "agent_runtime/turn_run/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": [
+    "runtime.chat.message"
+   ]
+  },
   "app-functions": {
    "package": "agent_runtime",
    "module": "agent_runtime.app_functions",

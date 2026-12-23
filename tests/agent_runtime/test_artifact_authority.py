@@ -16,9 +16,9 @@ import pytest
 
 from agent_runtime import chat_media, prompt_observability
 from agent_runtime.agents import AgentStore, PersonaInstanceStore
-from agent_runtime.chat_turn.engine.operator_turn_agent import build_turn_state
-from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
-from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
+from agent_runtime.turn_run.operator_turn_agent import build_turn_state
+from agent_runtime.turn_run.operator_turn_policy import OperatorTurn
+from agent_runtime.turn_run.profile_runner.models import AgentRunRequest
 from agent_runtime.chat_media import digests
 from agent_runtime.realm_membership import realm_membership
 from agent_runtime.serve_methods import RpcContext, serve_rpc

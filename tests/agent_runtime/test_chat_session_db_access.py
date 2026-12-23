@@ -92,7 +92,7 @@ def test_the_operator_agent_borrows_the_exact_writer(scope, monkeypatch):
     from types import SimpleNamespace
 
     import run_agent
-    from agent_runtime.chat_turn.engine.operator_agent_build import build_agent
+    from agent_runtime.turn_run.operator_agent_build import build_agent
 
     monkeypatch.setattr(run_agent, "AIAgent", SimpleNamespace)
     with open_chat_session_db(scope, access=SessionDbAccess.WRITE) as writer:

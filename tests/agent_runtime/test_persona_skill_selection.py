@@ -152,7 +152,7 @@ def test_realm_only_skill_view_uses_the_same_pointer_as_the_index():
 
 
 def test_reopened_session_refreshes_its_stored_index_once():
-    from agent_runtime.chat_turn.engine.operator_turn_policy import prepare_persona_skill_prompt
+    from agent_runtime.turn_run.operator_turn_policy import prepare_persona_skill_prompt
     from agent_runtime.skills import skill_pointer_scope, skill_pointers
     from persistence_assembly import open_persistence, profile_scope
     from run_agent import AIAgent

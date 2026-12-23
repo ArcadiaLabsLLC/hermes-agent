@@ -21,7 +21,7 @@ from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock
 from agent_runtime.chats import OperatorConversationRefused, inspection_identity, operator_session_read
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
-from agent_runtime.chat_turn import chat_may_be_busy
+from agent_runtime.turn_requests import chat_may_be_busy
 from agent_runtime.chats import require_not_cancelled
 
 __layer__ = "lanes"

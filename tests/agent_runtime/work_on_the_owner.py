@@ -89,7 +89,7 @@ def board(monkeypatch, world, request):  # noqa: F811
 
 
 def _notes():
-    from agent_runtime.chat_turn.engine.run_record import run_record_path
+    from agent_runtime.turn_requests.run_record import run_record_path
 
     return list(run_record_path("").parent.glob("*.run"))
 
@@ -112,7 +112,7 @@ def _lose(monkeypatch, error, *, arrives):
 
 def _passes(monkeypatch):
     """The serve's pass over what its runs left, as if ``late`` seconds had gone by."""
-    from agent_runtime.chat_turn.engine import run_record
+    from agent_runtime.turn_requests import run_record
     from agent_runtime.serve_process.owed_pass import _pass
 
     def settle(*, late=False):

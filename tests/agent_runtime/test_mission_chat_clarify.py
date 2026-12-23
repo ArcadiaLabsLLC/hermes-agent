@@ -1,6 +1,6 @@
 import json
 
-from agent_runtime.chat_turn import MAX_CHOICES, OUTCOME_ROUTED, MissionChatClarifyCapture
+from agent_runtime.turn_run import MAX_CHOICES, OUTCOME_ROUTED, MissionChatClarifyCapture
 from tools.clarify_tool import clarify_tool
 
 

@@ -205,7 +205,7 @@ class OwnerTurns:
 
     def _sent(self, path: Path, note: dict[str, Any]) -> dict[str, Any] | None:
         """The turn's reply once it ended; None while it waits or runs."""
-        from agent_runtime.chat_turn import promises_an_answer, reply_text
+        from agent_runtime.turn_requests import promises_an_answer, reply_text
         from hermes_cli.gateway_client import GatewayRPCError
 
         home, root, admission_id = Path(note["home"]), note["root"], note["admission_id"]
@@ -248,7 +248,7 @@ class OwnerTurns:
 
     def _follow(self, path: Path, note: dict[str, Any]) -> None:
         """What the chat has said since of the work the turn left in the background, each answer as its own note."""
-        from agent_runtime.chat_turn import background_answers
+        from agent_runtime.turn_requests import background_answers
 
         said, waiting = background_answers(Path(note["home"]), note["admission_id"], mine=self._place(note))
         for admission_id, words in said:

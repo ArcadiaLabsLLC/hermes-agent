@@ -135,7 +135,7 @@ def test_a_phone_asks_no_git_program(phone):
 
 
 def test_a_phone_has_no_local_engine(phone):
-    from agent_runtime.chat_turn import operator_turn_runtime
+    from agent_runtime.turn_run import operator_turn_runtime
     from agent_runtime.local_llm import managed_local_floor
 
     assert operator_turn_runtime._local_engine_shipped() is False

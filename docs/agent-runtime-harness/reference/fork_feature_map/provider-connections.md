@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 11 / 2,
 Extraction: done (`RT-END-SIX-PARTS-THAT-SHARE-NO-IMPORTS-WITH-THEIR-FEATURE-MOVE-OUT`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, upstream-doors, vocabulary.
-- Waited on by: agents, phone, providers.
+- Waited on by: phone, providers, turn-run.
 - Uses (links): vocabulary (4), install-roots (1), upstream-doors (1).
-- Used by (links): phone (6), providers (2), agents (1).
+- Used by (links): phone (6), providers (2), turn-run (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/provider_connections/__init__.py` |  |  | 50 | good | move whole | Rebuilt 2026-12-11: one typed ConnectionTarget (connection_target) feeds three one-job modules: the pre-connect, its keep-warm chain, and the idle keeper, whose table is weakly keyed by the actor object (never id(agent)) and reset through process_state. | agents, phone, plugin-doors, providers, upstream | agent/ (5) |
+| `agent_runtime/provider_connections/__init__.py` |  |  | 50 | good | move whole | Rebuilt 2026-12-11: one typed ConnectionTarget (connection_target) feeds three one-job modules: the pre-connect, its keep-warm chain, and the idle keeper, whose table is weakly keyed by the actor object (never id(agent)) and reset through process_state. | phone, plugin-doors, providers, turn-run, upstream | agent/ (5) |
 | `agent_runtime/provider_connections/anthropic_keepalive.py` | puts the Anthropic request client on the process-shared keep-alive connection pool instead of one connection per turn. |  | 191 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/provider_connections/cache_routing.py` | routes a persona's requests to its prompt cache (cache key and scope) and records redaction-safe evidence of it. |  | 124 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/provider_connections/pool_verify.py` | the TLS trust (``verify``, from the provider's CA and verify settings) a fork-built keep-alive client uses so it shares the turn's connection pool. |  | 37 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |

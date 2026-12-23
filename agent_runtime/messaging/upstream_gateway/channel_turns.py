@@ -116,7 +116,7 @@ def _remember(sent: Path) -> None:
 
 
 def _stands(home: Path, row: Any, client: Any, mine: str) -> dict[str, Any]:
-    from agent_runtime.chat_turn import background_answers, reply_text
+    from agent_runtime.turn_requests import background_answers, reply_text
     from agent_runtime.store import owner_work
     from persistence_assembly import open_persistence_reader
 

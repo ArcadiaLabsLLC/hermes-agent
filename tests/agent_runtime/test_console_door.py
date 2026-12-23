@@ -24,7 +24,7 @@ def test_the_door_loads_none_of_its_modules_until_a_name_is_read():
         assert loaded == [], loaded
         door.SuggestionSettings
         assert "agent_runtime.console.drafts.settings" in sys.modules
-        assert "agent_runtime.console.hud.hud" not in sys.modules
+        assert "agent_runtime.turn_context.hud.hud" not in sys.modules
     """)
     done = subprocess.run([sys.executable, "-c", child], capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stderr[-2000:]

@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.course import course_tool
-from agent_runtime.chat_turn import turn_secrets
+from agent_runtime.turn_run import turn_secrets
 from tests._downstream.split_package_source import patch_where_bound
 from tests.agent_runtime.test_course_authoring import COURSE, GITHUB_URL, SECRET, FakeGitHub, _credential, _url
 from tests.agent_runtime.test_course_authoring import remote  # noqa: F401 -- a fixture, used by name

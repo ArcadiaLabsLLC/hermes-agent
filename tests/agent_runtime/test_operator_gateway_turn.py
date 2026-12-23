@@ -12,7 +12,7 @@ def test_an_agent_whose_transport_this_build_lacks_is_refused_before_a_token(mon
     # transport builds both pass.
     from agent import transports
 
-    from agent_runtime.chat_turn import refuse_an_unshipped_transport
+    from agent_runtime.turn_run import refuse_an_unshipped_transport
     from agent_runtime.providers.dependency_error import ProviderDependencyError
 
     claude = SimpleNamespace(api_mode="anthropic_messages", provider="anthropic", model="claude-opus-5-5")

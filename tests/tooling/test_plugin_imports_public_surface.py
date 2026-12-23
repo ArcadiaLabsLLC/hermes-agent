@@ -124,7 +124,7 @@ def test_the_fence_reds_on_a_private_upstream_name_and_passes_fork_modules():
     assert violations("from hermes_cli.plugins import _ensure_plugins_discovered\n") == [
         "<plugin>:1: hermes_cli.plugins._ensure_plugins_discovered is private upstream"
     ]
-    assert violations("from agent_runtime.chat_turn.engine.prompt_guidance import TOOL_DESCRIBE_GUIDANCE\n") == []
+    assert violations("from agent_runtime.turn_context.prompt_guidance import TOOL_DESCRIBE_GUIDANCE\n") == []
     assert violations("from hermes_cli.harness_parts.entry import setup_harness_parser\n") == []
     # A fork-only submodule of an upstream package (c994c87d26 moved the fork's old
     # ``hermes_cli._boot_clock`` into this package, so it is the one left to name).

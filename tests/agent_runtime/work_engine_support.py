@@ -22,7 +22,7 @@ class LendingExecutor:
         return self.refuse
 
     def start_from(self, a, origin, workdir=None):
-        from agent_runtime.chat_turn import LentRun, submit_lent_run
+        from agent_runtime.turn_requests import LentRun, submit_lent_run
         from agent_runtime.chats import chat_session_db_path
         from gateway.owner_identity import host_owner_subject
 

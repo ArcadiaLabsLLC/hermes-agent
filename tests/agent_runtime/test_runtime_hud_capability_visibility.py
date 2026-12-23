@@ -36,13 +36,9 @@ from agent_runtime.chat_tools.chat_lane_toolsets import (
     chat_lane_tool_drops,
     chat_lane_toolset_drops,
 )
-from agent_runtime.console import (
-    SITUATIONAL_HUD_CAPABILITY_CAP,
-    render_capability_block,
-    render_situational_hud_block,
-    resolve_situational_hud,
-    situational_hud_revision,
-)
+from agent_runtime.turn_context import (
+    SITUATIONAL_HUD_CAPABILITY_CAP, render_capability_block, render_situational_hud_block, resolve_situational_hud,
+    situational_hud_revision)
 from agent_runtime.vocabulary import render_runtime_context_envelope
 from agent_runtime.chat_tools.terminal_envelope import (
     COMMAND_CLASSES,

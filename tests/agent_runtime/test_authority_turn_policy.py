@@ -1,5 +1,5 @@
 """A persona's turn on upstream's session authority runs under the fork's turn policy, and is refused when a rule
-cannot hold (``agent_runtime.chat_turn.authority_turn``, entered by the seam in ``TurnRunner.run_sync``).
+cannot hold (``agent_runtime.turn_run.authority_turn``, entered by the seam in ``TurnRunner.run_sync``).
 
 Every case is a REAL authority turn: a sessions-only gateway started in this process at the install root, a
 ``prompt.submit`` on the persona profile's authority, the gateway's own turn runner and a real ``AIAgent`` against a
@@ -174,7 +174,7 @@ def test_the_token_limit_is_one_turns_not_the_whole_chats(persona_turns, caplog)
 @own_owner  # it names the profile
 def test_a_turn_no_one_persona_governs_is_refused_before_the_model(persona_turns, monkeypatch, caplog):
     from agent_runtime.agents import AgentStore
-    from agent_runtime.chat_turn.engine.run_record import run_record_path
+    from agent_runtime.turn_requests.run_record import run_record_path
     from agent_runtime.vocabulary import AgentPersona
 
     authority, model, _persona = persona_turns
@@ -202,7 +202,7 @@ def test_a_turn_no_one_persona_governs_is_refused_before_the_model(persona_turns
 def test_a_plain_profiles_turn_needs_no_session_owner(tmp_path, monkeypatch):
     """A gateway without one: a person's own profile runs, an agent's profile and any turn under the launcher do not."""
     from agent_runtime.agents import AgentStore
-    from agent_runtime.chat_turn import authority_turn
+    from agent_runtime.turn_run import authority_turn
     from agent_runtime.vocabulary import AgentPersona
     from hermes_cli.profiles import create_profile, get_profile_dir
 

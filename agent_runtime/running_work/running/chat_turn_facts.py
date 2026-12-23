@@ -11,7 +11,7 @@ def _plan_progress(items: Any) -> dict[str, Any] | None:
     """The live turn's plan summary, counted by the ``todo_state`` producer's own bounds; fail-safe."""
 
     try:
-        from agent_runtime.chat_turn import todo_plan_progress
+        from agent_runtime.turn_run import todo_plan_progress
 
         return todo_plan_progress(items)
     except Exception:  # a cosmetic summary never breaks the row

@@ -67,7 +67,7 @@ def _tool_wire_tokens() -> tuple[int, dict[str, int]]:
 
 
 def _system_share_tokens() -> int:
-    from agent_runtime.chat_turn import mission_chat_identity_prompt, mission_chat_operative_rules
+    from agent_runtime.turn_context import mission_chat_identity_prompt, mission_chat_operative_rules
     from tests.agent_runtime.persona_samples import sample_personas
 
     dev = next(p for p in sample_personas() if p.id == "dev")
@@ -78,7 +78,7 @@ def _tail_tokens() -> int:
     from agent_runtime.vocabulary import PERMISSION_MODE_UNBOUNDED
     from agent_runtime.runtime_config import TerminalEnvelopeConfig
     from agent_runtime.chat_tools import resolve_capability_block
-    from agent_runtime.console import render_capability_block
+    from agent_runtime.turn_context import render_capability_block
     from agent_runtime.chat_tools.terminal_envelope import LANE_MISSION_CHAT, explain_terminal_envelope
     from agent_runtime.chat_turn import TurnWallBudget, render_turn_budget_line
 

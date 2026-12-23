@@ -85,7 +85,7 @@ def test_the_asker_is_told_a_background_job_goes_on_and_what_ends_it(start_owner
 
 def test_what_the_terminal_says_makes_a_command_a_background_one():
     """The shapes ``tools.terminal_tool`` and ``process_manage`` answer with."""
-    from agent_runtime.chat_turn import started_in_background
+    from agent_runtime.turn_requests import started_in_background
 
     def turn(*calls, **more):
         rows = []

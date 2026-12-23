@@ -1,5 +1,5 @@
 """What a persona's turn on upstream's session authority leaves for Eternia beside its history rows
-(``agent_runtime.chat_turn.record_turn_facts``, written by the policy door): its facts line arrives on the chat's
+(``agent_runtime.turn_run.record_turn_facts``, written by the policy door): its facts line arrives on the chat's
 own stream before ``message.complete``, a reload's ``turn_facts`` RPC reads the same lines back, and the reply's
 spoken sentences end on one marked ``final``.
 
@@ -258,7 +258,7 @@ def test_a_reopened_chat_knows_how_far_its_plan_is(served):
 
 
 def test_an_outsiders_delivery_names_no_chat(monkeypatch):
-    from agent_runtime.chat_turn.engine import authority_turn_facts as facts
+    from agent_runtime.turn_run import authority_turn_facts as facts
 
     monkeypatch.setattr(facts, "_chat_that_answered", lambda ref: "chat-of-" + ref)
     assert "session_id" not in facts._origin("delivery:d1", "auth:v1:" + json.dumps(["x", "y", "z"]), None)

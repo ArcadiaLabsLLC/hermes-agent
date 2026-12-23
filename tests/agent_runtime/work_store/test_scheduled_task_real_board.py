@@ -30,7 +30,7 @@ from agent_runtime.work_schedules import execute
 from agent_runtime.work.boards.work_store.board import workspace_boards
 from agent_runtime.work import fire_row
 from agent_runtime.work.boards.work_store import engine
-from agent_runtime.chat_turn import LentRun
+from agent_runtime.turn_requests import LentRun
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef, parse_note

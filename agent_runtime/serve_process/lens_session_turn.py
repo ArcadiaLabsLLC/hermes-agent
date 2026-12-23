@@ -90,7 +90,7 @@ def _run(client: AuthorityClient, home: Any, session_id: str, message: str, subm
     """``(final receipt, what the turn spent)``. A turn whose owner died is ``unknown``: it is settled, never sent
     again."""
 
-    from agent_runtime.chat_turn import submit_lent_run, take_spent
+    from agent_runtime.turn_requests import submit_lent_run, take_spent
     from agent_runtime.vocabulary import LENS_SUBJECT_PROVIDER
 
     subject = "auth:v1:" + json.dumps([LENS_SUBJECT_PROVIDER, "", episode.monitor_id], separators=(",", ":"))

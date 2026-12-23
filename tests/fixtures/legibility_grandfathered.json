@@ -66,11 +66,6 @@
    "unit": "agent_runtime/chat_tools/tool_visibility.py|resolve_tool_visibility"
   },
   {
-   "depth": 1,
-   "lines": 144,
-   "unit": "agent_runtime/chat_turn/engine/mission_chat_prompts.py|mission_chat_operative_rules"
-  },
-  {
    "depth": 3,
    "lines": 111,
    "unit": "agent_runtime/chats/sessions/chat_session_scope.py|_resolve_chat_scope"
@@ -84,16 +79,6 @@
    "depth": 4,
    "lines": 102,
    "unit": "agent_runtime/chats/sessions/persona_chat_move.py|move_chat"
-  },
-  {
-   "depth": 2,
-   "lines": 130,
-   "unit": "agent_runtime/console/hud/capability.py|render_capability_block"
-  },
-  {
-   "depth": 3,
-   "lines": 102,
-   "unit": "agent_runtime/console/hud/hud.py|render_situational_hud_block"
   },
   {
    "depth": 4,
@@ -199,6 +184,21 @@
    "depth": 4,
    "lines": 110,
    "unit": "agent_runtime/serve_process/drain_ops.py|DrainOps._request_drain"
+  },
+  {
+   "depth": 2,
+   "lines": 130,
+   "unit": "agent_runtime/turn_context/hud/capability.py|render_capability_block"
+  },
+  {
+   "depth": 3,
+   "lines": 102,
+   "unit": "agent_runtime/turn_context/hud/hud.py|render_situational_hud_block"
+  },
+  {
+   "depth": 1,
+   "lines": 144,
+   "unit": "agent_runtime/turn_context/mission_chat_prompts.py|mission_chat_operative_rules"
   },
   {
    "depth": 1,

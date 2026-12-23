@@ -3,7 +3,7 @@ refused when it is bad: ``test_submission_lends.py``."""
 
 from __future__ import annotations
 
-from agent_runtime.chat_turn import turn_secrets
+from agent_runtime.turn_run import turn_secrets
 
 SECRET = "Basic c2VjcmV0LWNvdXJzZS1naXQtYXV0aA=="
 

@@ -8,11 +8,8 @@ from functools import partial
 
 import pytest
 
-from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import (
-    safe_operator_result,
-    safe_operator_output,
-)
-from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import started_call
+from agent_runtime.turn_run.profile_runner.operator_redaction import safe_operator_result, safe_operator_output
+from agent_runtime.turn_run.profile_runner.tool_payloads import started_call
 from agent_runtime.serve_process.gateway_gate import _files_of
 from agent_runtime.serve_process.gateway_view import device_event, device_result
 from agent_runtime.vocabulary import operator_relative_paths

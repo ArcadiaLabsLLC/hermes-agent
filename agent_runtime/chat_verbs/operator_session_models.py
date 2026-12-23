@@ -14,7 +14,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.chats import require_session_owner
 from agent_runtime.providers import credential_pool_snapshot
-from agent_runtime.chat_turn import chat_may_be_busy
+from agent_runtime.turn_requests import chat_may_be_busy
 from agent_runtime.chats import OperatorConversationRefused, operator_session_read, operator_session_writer
 from agent_runtime.chat_verbs.operator_session_inspection import inspect_operator_settings, inspection_persona
 from agent_runtime.agents import PersonaInstanceStore

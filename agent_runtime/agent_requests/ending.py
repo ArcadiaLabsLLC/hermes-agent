@@ -36,7 +36,8 @@ def _own_words(state: str, turn: dict[str, Any]) -> str:
     """What the agent itself said last in this turn, marked when it was no closing reply; ``""`` for nothing.
     ``final_response`` is that of an ordinary ending; of any other it may be upstream's words, so the rows are read."""
 
-    from agent_runtime.chat_turn import persisted_row_is_reply, printable_reply_text, rows_of_the_turn
+    from agent_runtime.chat_turn import persisted_row_is_reply, printable_reply_text
+    from agent_runtime.turn_requests import rows_of_the_turn
     from gateway.session_bot_outcome import FORGOTTEN_REPLY_PREFIX
 
     ending = str(turn.get("turn_exit_reason") or "")

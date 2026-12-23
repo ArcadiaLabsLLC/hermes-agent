@@ -23,7 +23,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import ProfileRunnerError
-from agent_runtime.chat_turn.engine.profile_runner.workdir import _posix_process_home
+from agent_runtime.turn_run.profile_runner.workdir import _posix_process_home
 
 pytestmark = [pytest.mark.timeout(180), pytest.mark.skipif(os.name == "nt", reason="HOME is not written on Windows")]
 _WAIT = 20.0
@@ -167,6 +167,6 @@ def test_a_nested_run_with_its_own_home_gets_home_to_itself_and_puts_the_outer_o
 
 
 def _gate_is_being_taken() -> bool:
-    from agent_runtime.chat_turn import workdir
+    from agent_runtime.turn_run import workdir
 
     return workdir._PROCESS_HOME._sole_owner is not None

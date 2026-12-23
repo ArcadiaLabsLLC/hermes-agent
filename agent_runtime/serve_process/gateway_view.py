@@ -336,7 +336,7 @@ def _changes_files(name: Any) -> bool:
 
 
 def _output(name: Any, raw: Any) -> str:
-    from agent_runtime.chat_turn import safe_operator_output, safe_operator_result
+    from agent_runtime.turn_run import safe_operator_output, safe_operator_result
 
     if _changes_files(name):
         # As this serve shows it: the changed files (:func:`_call_end`), never the diff or the paths on this computer.

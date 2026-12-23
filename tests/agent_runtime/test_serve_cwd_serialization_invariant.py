@@ -2,7 +2,7 @@
 
 **The invariant.** Mission-chat workdir grounding
 (``agent_runtime/chat_turn/engine/mission_chat_workdir.py`` → ``AgentRunRequest.workdir`` →
-``agent_runtime/chat_turn/engine/profile_runner/workdir.py::_agent_workdir``) grounds a turn by calling
+``agent_runtime/turn_run/profile_runner/workdir.py::_agent_workdir``) grounds a turn by calling
 ``os.chdir`` — which mutates **process-global** state. A ``hermes harness
 serve`` process handles every request in one process, so one turn's grounding
 is visible to any other turn running at the same time. That is safe today for
@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import ast
 
-from agent_runtime.chat_turn.engine import profile_runner
+from agent_runtime.turn_run import profile_runner
 from tests._downstream.split_package_source import package_tree
 
 def _module_tree() -> ast.Module:

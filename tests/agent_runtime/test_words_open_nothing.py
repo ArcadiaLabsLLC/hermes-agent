@@ -222,7 +222,7 @@ def test_an_agent_on_another_computer_opens_nothing_here_nor_does_the_reply_ther
 def test_a_row_nobody_can_show_to_be_typed_here_opens_nothing(row):
     import asyncio
 
-    from agent_runtime.chat_turn import with_only_typed_marks
+    from agent_runtime.turn_run import with_only_typed_marks
 
     authority = SimpleNamespace(runner=None, profile_id="/home/p", sessions={"s": SimpleNamespace(source=None)})
     ref = SimpleNamespace(session_id=row.pop("chat", "s"))

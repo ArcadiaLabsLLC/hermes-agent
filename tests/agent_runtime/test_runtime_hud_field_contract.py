@@ -20,12 +20,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.console import (
-    HUD_FIELDS,
-    render_situational_hud_block,
-    situational_hud_revision,
-    stable_hud_fields,
-)
+from agent_runtime.turn_context import (
+    HUD_FIELDS, render_situational_hud_block, situational_hud_revision, stable_hud_fields)
 
 _VOLATILE = frozenset(field.key for field in HUD_FIELDS if field.volatile)
 

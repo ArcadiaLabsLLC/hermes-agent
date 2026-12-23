@@ -116,6 +116,9 @@ order:
   - console
   - speech
   - chat-turn
+  - turn-requests
+  - turn-context
+  - turn-run
   - agent-requests
   - running-work
   - chat-views
@@ -493,7 +496,6 @@ features:
           - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
           - agent_runtime/agents/identity/persona_instance_changes.py
           - agent_runtime/agents/identity/persona_lifecycle.py
-          - agent_runtime/agents/identity/mission_chat_turn_inputs.py
           - agent_runtime/agents/identity/instance_selection.py
           - agent_runtime/agents/identity/request_actor.py
           - agent_runtime/agents/identity/actor_words.py
@@ -518,16 +520,6 @@ features:
           Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
         paths:
           - agent_runtime/agents/identity/harness_query/
-      # Final feature turn-engine (L2): home agent_runtime/turn_engine/, door agent_runtime/turn_engine/__init__.py
-      # with its door classes; slot: above operator-turn (TARGET_MAP_REVIEW, accepted). Its files have not moved
-      # yet.
-      - id: agents.turn-engine
-        name: The send pipeline
-        does: >-
-          Carries one chat send through Eternia's pipeline: accepts it once, queues, journals, frames, steers or stops
-          it, settles it.
-        paths:
-          - agent_runtime/agents/identity/persona_runtime.py
       # Final feature agent-lifecycle (L2): home agent_runtime/agent_lifecycle/, door
       # agent_runtime/agent_lifecycle/__init__.py with its door classes; slot: above running-work (TARGET_MAP). Its
       # files have not moved yet.
@@ -835,51 +827,6 @@ features:
           Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
         paths:
           - agent_runtime/chat_turn/engine/clarify_waiting.py
-      # Final feature turn-context (L2): home agent_runtime/turn_context/, door
-      # agent_runtime/turn_context/__init__.py with its door classes; slot: above speech (TARGET_MAP). Its files
-      # have not moved yet.
-      - id: chat-turn.turn-context
-        name: What the model is told
-        does: >-
-          Builds what the model is told for one turn: prompts, plan, preloaded skills, workspace context.
-        paths:
-          - agent_runtime/chat_turn/engine/mission_chat_prompts.py
-          - agent_runtime/chat_turn/engine/mission_chat_skill_preload.py
-          - agent_runtime/chat_turn/engine/mission_chat_tail_roster.py
-          - agent_runtime/chat_turn/engine/mission_chat_turn_context.py
-          - agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py
-          - agent_runtime/chat_turn/engine/mission_chat_workspace_context.py
-          - agent_runtime/chat_turn/engine/prompt_guidance.py
-          - agent_runtime/chat_turn/engine/surface_prompt_note.py
-      # Final feature operator-turn (L2): home agent_runtime/operator_turn/, door
-      # agent_runtime/operator_turn/__init__.py with its door classes; slot: below turn-engine (TARGET_MAP_REVIEW,
-      # accepted). Its files have not moved yet.
-      - id: chat-turn.operator-turn
-        name: One agent turn on upstream's engine
-        does: Runs one agent turn on upstream's engine under Eternia's per-turn policy.
-        paths:
-          - agent_runtime/chat_turn/engine/gateway/__init__.py
-          - agent_runtime/chat_turn/engine/gateway/answer_receipts.py
-          - agent_runtime/chat_turn/engine/gateway/compute_model_selection.py
-          - agent_runtime/chat_turn/engine/gateway/session_info_scope.py
-          - agent_runtime/chat_turn/engine/gateway/ssh_remote_cwd.py
-          - agent_runtime/chat_turn/engine/operator_agent_build.py
-          - agent_runtime/chat_turn/engine/operator_turn_agent.py
-          - agent_runtime/chat_turn/engine/operator_turn_bounds.py
-          - agent_runtime/chat_turn/engine/operator_turn_conversation.py
-          - agent_runtime/chat_turn/engine/operator_turn_policy.py
-          - agent_runtime/chat_turn/engine/operator_turn_runtime.py
-          - agent_runtime/chat_turn/engine/operator_turn_scopes.py
-          - agent_runtime/chat_turn/engine/persona_turn_binding.py
-          - agent_runtime/chat_turn/engine/profile_runner/__init__.py
-          - agent_runtime/chat_turn/engine/profile_runner/budget.py
-          - agent_runtime/chat_turn/engine/profile_runner/chat_compaction_cap.py
-          - agent_runtime/chat_turn/engine/profile_runner/dispatch_payloads.py
-          - agent_runtime/chat_turn/engine/profile_runner/mcp_lane.py
-          - agent_runtime/chat_turn/engine/profile_runner/runner.py
-          - agent_runtime/chat_turn/engine/profile_runner/status.py
-          - agent_runtime/chat_turn/engine/profile_runner/tool_payloads.py
-          - agent_runtime/chat_turn/engine/profile_runner/workdir.py
       # Final feature turn-engine (L2): home agent_runtime/turn_engine/, door agent_runtime/turn_engine/__init__.py
       # with its door classes; slot: above operator-turn (TARGET_MAP_REVIEW, accepted). Its files have not moved
       # yet.
@@ -892,18 +839,50 @@ features:
           - runtime.chat.*
         paths:
           - agent_runtime/chat_turn/engine/__init__.py
-          - agent_runtime/chat_turn/engine/agent_commit_attribution.py
-          - agent_runtime/chat_turn/engine/background_completion.py
-          - agent_runtime/chat_turn/engine/chat_sends.py
           - agent_runtime/chat_turn/engine/chat_text.py
-          - agent_runtime/chat_turn/engine/mission_chat_clarify.py
-          - agent_runtime/chat_turn/engine/mission_chat_slots.py
-          - agent_runtime/chat_turn/engine/title_upgrade_defer.py
           - agent_runtime/chat_turn/engine/standing_answers.py
           - agent_runtime/chat_turn/engine/turn_attendance.py
           - agent_runtime/chat_turn/engine/turn_pipeline/
-          - agent_runtime/chat_turn/engine/turn_secrets.py
-          - agent_runtime/chat_turn/engine/turn_stop.py
+
+  - id: turn-requests
+    name: Asking for a turn
+    does: >-
+      Asks the session owner for a turn on someone's behalf and says how it stands.
+    layer: L2
+    home: agent_runtime/turn_requests/
+    door: agent_runtime/turn_requests/__init__.py
+    truth: upstream
+    extraction: RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN
+    paths:
+      - agent_runtime/turn_requests/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
+  - id: turn-context
+    name: What the model is told
+    does: >-
+      Builds what the model is told for one turn: prompts, skills, folder and the Runtime Situation.
+    layer: L2
+    home: agent_runtime/turn_context/
+    door: agent_runtime/turn_context/__init__.py
+    truth: none
+    extraction: RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN
+    paths:
+      - agent_runtime/turn_context/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
+  - id: turn-run
+    name: One agent turn on upstream's engine
+    does: >-
+      Runs one agent turn on upstream's engine under Eternia's rules: tools, budgets, stop and facts.
+    layer: L2
+    home: agent_runtime/turn_run/
+    door: agent_runtime/turn_run/__init__.py
+    truth: upstream
+    extraction: RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN
+    paths:
+      - agent_runtime/turn_run/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
   - id: app-functions
     name: Eternia's app functions as tools
     does: >-
@@ -1879,7 +1858,7 @@ features:
   - id: console
     name: Console helpers
     does: >-
-      The Mission Control runtime strip, draft suggestions and one-shot text summaries.
+      Draft suggestions and one-shot text summaries.
     layer: L2
     home: agent_runtime/console/
     door: agent_runtime/console/__init__.py
@@ -1892,13 +1871,6 @@ features:
     paths:
       - agent_runtime/console/__init__.py
     parts:
-      - id: console.hud
-        name: The runtime strip
-        does: >-
-          The situational HUD Mission Control shows and the capability and ambient blocks a
-          turn carries.
-        paths:
-          - agent_runtime/console/hud/
       - id: console.drafts
         name: Drafts and summaries
         does: >-

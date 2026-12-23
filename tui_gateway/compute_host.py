@@ -27,7 +27,7 @@ from typing import Any, Callable, Collection
 from agent.deadline import poll_until
 from hermes_cli.config_backend import ConfigBackendUnavailable
 from tui_gateway.host_supervisor import MUTATOR_ROUTE_TABLE, _build_sha
-from agent_runtime.chat_turn import control
+from agent_runtime.turn_run import control
 
 
 def now_ns() -> int:
@@ -489,7 +489,7 @@ class ComputeHost:
         route_name = str(frame.get("route_name") or "")
         command = str(frame.get("command") or "")
         if route_name == "config.set.model":
-            from agent_runtime.chat_turn import apply
+            from agent_runtime.turn_run import apply
             return apply(server, frame, session)
         if route_name in {"session.save", "session.compress"}:
             params = {"session_id": sid}

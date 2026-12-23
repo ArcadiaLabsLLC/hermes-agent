@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn.engine.run_record import run_record_path
+from agent_runtime.turn_requests.run_record import run_record_path
 from agent_runtime.install_roots import roots
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief

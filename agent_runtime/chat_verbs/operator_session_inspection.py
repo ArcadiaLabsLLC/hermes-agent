@@ -114,7 +114,7 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
 
 
 def _operator_skill_history(db: Any, session_id: str) -> dict[str, Any]:
-    from agent_runtime.chat_turn import chat_may_be_busy
+    from agent_runtime.turn_requests import chat_may_be_busy
     from agent_runtime.skills import skill_load_history
 
     tip = persona_chat_native_tip(db, session_id)

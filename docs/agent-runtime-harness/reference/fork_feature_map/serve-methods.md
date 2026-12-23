@@ -14,11 +14,11 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 26 / 3,
 
 ## Dependencies
 
-Extraction: done; wave 24 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done; wave 23 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, build-identity, chat-turn, chat-views, chats, devices, discussions, install-roots, local-llm, messaging, phone, realms, store, subagents, vocabulary, work.
+- Waits on: agents, build-identity, chat-turn, chat-views, chats, devices, discussions, install-roots, local-llm, messaging, phone, realms, store, subagents, turn-run, vocabulary, work.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.
-- Uses (links): vocabulary (54), chats (11), devices (7), chat-turn (4), discussions (4), agents (3), realms (3), store (3), install-roots (2), work (2), build-identity (1), chat-views (1), local-llm (1), messaging (1), phone (1), subagents (1).
+- Uses (links): vocabulary (54), chats (11), devices (7), discussions (4), agents (3), realms (3), store (3), chat-turn (2), install-roots (2), turn-run (2), work (2), build-identity (1), chat-views (1), local-llm (1), messaging (1), phone (1), subagents (1).
 - Used by (links): rpc-methods (399), serve-process (27), harness-cli (4), peer-calls (1), public-access (1).
 
 ### Upward edges it owns

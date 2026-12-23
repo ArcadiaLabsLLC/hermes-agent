@@ -53,7 +53,7 @@ def _asked(model):
 
 
 def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(persona_turns, monkeypatch):  # noqa: F811
-    from agent_runtime.chat_turn.engine import authority_policy
+    from agent_runtime.turn_run import authority_policy
     from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 
     authority, model, _persona = persona_turns
@@ -149,7 +149,7 @@ def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_abo
 
 
 def test_a_lent_run_gets_its_folder_and_skills_once_and_a_refused_one_leaves_no_record(persona_turns, tmp_path):  # noqa: F811
-    from agent_runtime.chat_turn import lent_skills_prompt, submit_lent_run
+    from agent_runtime.turn_requests import lent_skills_prompt, submit_lent_run
     from agent_runtime.install_roots import roots
 
     authority, model, _persona = persona_turns
@@ -186,7 +186,7 @@ def test_a_lent_run_gets_its_folder_and_skills_once_and_a_refused_one_leaves_no_
 
 def test_a_run_nobody_watches_is_cut_at_the_default_time_and_a_persons_turn_is_not(persona_turns, monkeypatch):  # noqa: F811
     from agent_runtime import runtime_config
-    from agent_runtime.chat_turn import submit_lent_run
+    from agent_runtime.turn_requests import submit_lent_run
 
     authority, model, _persona = persona_turns
     client, home = AuthorityClient(authority.held["runner"], authority.loop), authority.home
@@ -315,7 +315,7 @@ def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_
     """A run reads as live while its owner holds it or its goal goes on."""
     from datetime import UTC, datetime
 
-    from agent_runtime.chat_turn import lent_runs
+    from agent_runtime.turn_requests import lent_runs
     from agent_runtime.running_work import KIND_SCHEDULED_TURN, build_running_work
     from agent_runtime.work import PersonaPrompt, PersonaTurnExecutor, RowRef, Trigger
     from agent_runtime.work.boards.work_store.executor import (

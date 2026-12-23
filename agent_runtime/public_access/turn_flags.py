@@ -17,7 +17,7 @@ A Lens monitor's turn is held the same way, except that agent changes are left t
 directive, so ``approval.gate.request_tool_approval`` asks you (CLI prompt, gateway card), fails closed with nobody
 to ask, and refuses on a deny. Nothing here decides: it only flags. Turns you started, from this machine or any of
 your paired devices, are untouched; on the session authority a turn whose author is not proven to be you is held
-(``agent_runtime.chat_turn.authority_turn``).
+(``agent_runtime.turn_run.authority_turn``).
 
 **Limits, plainly.** This matches words, so an encoded or scripted command (``base64 -d | sh``, a Python one-liner
 that builds the path, a variable that holds it) can still get past it, as can upstream's own bypasses (yolo,
