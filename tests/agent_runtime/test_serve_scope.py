@@ -13,7 +13,7 @@ import json
 import threading
 
 from agent_runtime.serve_process import serve_loop
-from agent_runtime.vocabulary import current_serve_scope, owner_of
+from agent_runtime.vocabulary import current_serve_scope, owner_of, start_serve_thread
 
 SHUTDOWN = json.dumps({"op": "shutdown"}) + "\n"
 
@@ -31,23 +31,18 @@ def _request(rid: str, argv: list[str]) -> str:
 
 
 def _serve_and_read() -> tuple[list[tuple], object]:
-    """One serve: two argv requests on its pool and its boot-started thread each read the scope and the owner."""
+    """One serve: two argv requests on its pool read the scope and the owner, and a thread each starts reads the scope."""
 
     requests: list[tuple] = []
     on_thread: list = []
-    counted = threading.Event()
 
     def dispatch(argv):
         requests.append((current_serve_scope(), owner_of(_Owner)))
+        start_serve_thread(lambda: on_thread.append(current_serve_scope()), name="scope-probe").join(10)
         return 0
 
-    def census():
-        on_thread.append(current_serve_scope())
-        counted.set()
-
     frames = [_request("r1", ["harness", "scope-one"]), _request("r2", ["harness", "scope-two"]), SHUTDOWN]
-    assert serve_loop(iter(frames), io.StringIO(), dispatch=dispatch, toolset_census=census) == 0
-    assert counted.wait(10)
+    assert serve_loop(iter(frames), io.StringIO(), dispatch=dispatch) == 0
     return requests, on_thread[0]
 
 

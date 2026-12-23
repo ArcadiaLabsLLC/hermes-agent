@@ -145,14 +145,13 @@ def agent_chat_sql(alias: str = "sessions", *, continuations: bool = False) -> s
 
 
 def _profile_store_scopes() -> list[ChatSessionScope]:
-    """Every profile's chat store that exists, the chat head's last."""
+    """Every profile's chat store, the chat head's last, whether or not it is there: opening it says that."""
 
     from hermes_cli.profiles import get_profile_dir, list_profile_names
 
     head = chat_session_db.chat_session_db_path().parent
     homes = [home for name in list_profile_names() if not same_path(home := get_profile_dir(name), head)]
-    scopes = (ChatSessionScope(home, ChatHeadSource.INSTANCE_RECORDED) for home in (*homes, head))
-    return [scope for scope in scopes if chat_session_db.chat_session_store_exists(scope)]
+    return [ChatSessionScope(home, ChatHeadSource.INSTANCE_RECORDED) for home in (*homes, head)]
 
 
 @contextmanager
@@ -160,8 +159,11 @@ def open_chat_stores() -> Iterator[list[tuple[ChatSessionScope, Any | None]]]:
     """Every chat store opened read-only, the chat head's last; ``None`` for one that is there and did not open."""
 
     with ExitStack() as readers:
-        yield [(scope, readers.enter_context(chat_session_db.chat_session_db_read_scope(scope)))
-               for scope in _profile_store_scopes()]
+        stores = ((scope, readers.enter_context(chat_session_db.chat_session_db_read_scope(scope)))
+                  for scope in _profile_store_scopes())
+        # Asked of the few that did not open alone: a list opens every agent's store, each once.
+        yield [(scope, db) for scope, db in stores
+               if db is not None or chat_session_db.chat_session_store_exists(scope)]
 
 
 def chat_in(db: Any, session_id: str, scope: ChatSessionScope | None = None) -> ChatRecord | None:
@@ -185,7 +187,7 @@ def open_chat(session_id: str) -> Iterator[tuple[ChatRecord, Any]]:
         for scope in _profile_store_scopes():
             with chat_session_db.chat_session_db_read_scope(scope) as db:
                 if db is None:
-                    unread = True
+                    unread = unread or chat_session_db.chat_session_store_exists(scope)
                 elif (chat := chat_in(db, session_id, scope)) is not None:
                     yield chat, db
                     return

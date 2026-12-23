@@ -82,7 +82,8 @@ def channel_turn(*, device_id: str, name: str, client_scope: str | None, instanc
                 turn_author={"id": mine + turn_id, "name": f"{sender} ({name})" if sender else name},
                 open_chat=lambda: _conversation(
                     client, home, instance_id, channel_session_key(device_id, channel_key), channel_key=channel_key,
-                    title=f"{source} · {channel_key}", client_scope=client_scope, channel_source=source))
+                    title=f"{source} · {channel_key}", client_scope=client_scope, channel_source=source,
+                    channel_sender=" ".join((sender or "").split())[:80]))
         except WorkRefused as refused:
             raise ChannelTurnRefused(refused.reason.value, str(refused), later=refused.reason in (
                 Reason.UNAVAILABLE, Reason.UNKNOWN, Reason.DRAIN_BEGUN)) from refused

@@ -85,7 +85,9 @@ def record_chat_turn(workspace_ids: Iterable[str | None], *, when: datetime | No
     done: list[str] = []
     for workspace_id in dict.fromkeys(item for item in workspace_ids if isinstance(item, str) and item):
         try:
+            used = read_activity(workspace_id)["last_activity_at"]
             write_json_atomic(_chat_path(workspace_id), {"last_chat_at": stamp})
+            _tell_used(workspace_id, used)
             done.append(workspace_id)
         except Exception:
             logger.warning("could not stamp chat activity on workspace %s", workspace_id, exc_info=True)
@@ -144,6 +146,15 @@ def _committed_at(view: Any) -> str | None:
     return _stamp(datetime.fromtimestamp(max(times), UTC))
 
 
+def _tell_used(workspace_id: str, before: str | None) -> None:
+    """``workspace.used`` when the workspace was last used in another minute than *before*: an open Eternia orders
+    its workspace list by it, and a busy workspace tells it at most once a minute."""
+
+    # MUTATION: tell every moved second and test_a_workspaces_last_use_is_told_once_a_minute reddens.
+    if (read_activity(workspace_id)["last_activity_at"] or "")[:16] != (before or "")[:16]:
+        emit_store_event(EventLog(), "workspace.used", {"workspace_id": workspace_id}, domain="store")
+
+
 def record_view(workspace_id: str, view: Any, read: Mapping[str, list[Row]],
                 *, event_log: EventLog | None = None) -> bool:
     """Keep the sidecar from one whole-workspace read: ``view`` (``work.store.Synced``) and ``read``,
@@ -151,8 +162,7 @@ def record_view(workspace_id: str, view: Any, read: Mapping[str, list[Row]],
 
     Nothing is recorded unless EVERY board of the view was read (a refused or worktree-less board would make
     the counts a partial truth). The file is written only when a field changed, and ``workspace.updated``
-    (``change: task_activity``) is appended only when a COUNT changed — a moved ``last_activity_at`` rides the
-    next snapshot build instead of forcing one per commit.
+    (``change: task_activity``) is appended only when a COUNT changed; a moved time alone is :func:`_tell_used`'s.
     """
 
     boards = list(view.boards)
@@ -163,8 +173,11 @@ def record_view(workspace_id: str, view: Any, read: Mapping[str, list[Row]],
     fresh["last_activity_at"] = _committed_at(view) or before["last_activity_at"]
     if fresh == before:
         return False
+    used = read_activity(workspace_id)["last_activity_at"]
     write_json_atomic(_path(workspace_id), fresh)
     if any(fresh[key] != before[key] for key in _COUNTS):
         emit_store_event(event_log or EventLog(), "workspace.updated",
                          {"workspace_id": workspace_id, "change": "task_activity"}, domain="store")
+    else:
+        _tell_used(workspace_id, used)
     return True

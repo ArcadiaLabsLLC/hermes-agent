@@ -114,8 +114,10 @@ def test_a_message_sent_while_files_are_restored_waits_or_is_refused(two_nekos, 
 
 
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 1\n"], indirect=True)
-def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path):
+def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path, monkeypatch):
     """The agent's light, the chat's listeners, an approvals watcher and the agent-turn webhook follow the turn."""
+    # A loaded computer's owner is no silent one, whose running chats are told once more when it answers.
+    monkeypatch.setattr("agent_runtime.store.session_owner._SHOWN_WITHIN_S", 10)
     from agent_runtime.agents import PersonaInstanceStore, readied_persona_ids
     from agent_runtime.chats import add_chat_activity_listener
     from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
@@ -131,7 +133,7 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path):
         chat.append(session_id)
         _name_the_chats_agent(authority, session_id, "personainst_neko_one")
         assert CHAT_APPROVAL_SUBSCRIPTIONS.register("watcher", watched.append, session_id)
-        list_changes.follow_chat_moves()
+        list_changes.follow_list_moves()
 
     def events(**params):
         reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "1", "method": "runtime.events.after",
@@ -220,7 +222,7 @@ def test_a_turn_that_never_reached_its_model_ends_for_every_listener(two_nekos, 
     def name(session_id):
         _name_the_chats_agent(authority, session_id, "personainst_neko_one")
         assert LIST_SUBSCRIPTIONS.register("watcher", lambda _frame: None, LIST_WATCH_KEY)
-        list_changes.follow_chat_moves()
+        list_changes.follow_list_moves()
 
     try:
         turn = authority.turn(before=name, submission_id="work:row:9" if why == "no record" else "msg-7")

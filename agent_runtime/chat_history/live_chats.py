@@ -17,14 +17,17 @@ __all__ = [
 @dataclass(frozen=True)
 class LiveChats:
     """What :func:`live_chats` read: the pinned roots, each waiting question's token by chat, and the chats the
-    session owner runs a turn of."""
+    session owner runs a turn of (``None``: it does not answer, so nobody knows)."""
 
     roots: frozenset[str]
     waiting: dict[str, str]
-    owner_running: frozenset[str] = frozenset()
+    owner_running: frozenset[str] | None = frozenset()
 
     def mark_running(self, row: dict[str, Any]) -> None:
-        if row.get("session_id") in self.owner_running:
+        # MUTATION: leave the row ``cold`` and test_a_silent_owners_agents_and_chats_are_not_said_to_be_idle reads idle.
+        if self.owner_running is None:
+            row["runtime_state"] = "unknown"
+        elif row.get("session_id") in self.owner_running:
             row["runtime_state"] = "busy"
 
 
@@ -38,17 +41,17 @@ def live_chats() -> LiveChats:
     never a gate.
     """
 
-    roots: set[str] = set()
+    from agent_runtime.store import shown_work
+
+    work = shown_work()
+    if not work.answered:
+        return LiveChats(frozenset(), {}, None)
     waiting: dict[str, str] = {}
     try:
         from agent_runtime.turn_requests import open_clarify_tickets
 
-        for ticket in open_clarify_tickets():
-            roots.add(ticket["chat_session_id"])
-            waiting[ticket["chat_session_id"]] = ticket["clarify_token"]
+        waiting = {ticket["chat_session_id"]: ticket["clarify_token"] for ticket in open_clarify_tickets(work=work)}
     except Exception:
         pass
-    from agent_runtime.store import owner_work
-
-    running = frozenset(chat.session_id for chat in owner_work().chats)
-    return LiveChats(frozenset(roots) | running, waiting, running)
+    running = frozenset(chat.session_id for chat in work.chats)
+    return LiveChats(frozenset(waiting) | running, waiting, running)

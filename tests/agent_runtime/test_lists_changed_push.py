@@ -13,12 +13,18 @@ import pytest
 
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.serve import LISTS_CHANGED_METHOD
+from tests.agent_runtime.test_chat_list_moves_push import _quiet_follower
 from tests.agent_runtime.test_serve_rpc_office import _read_rpc
 from tests.agent_runtime.test_serve_socket_lane import client, running_serve
 
 pytestmark = pytest.mark.timeout(120)
 
 SUBSCRIBE = "runtime.lists.subscribe"
+
+
+@pytest.fixture(autouse=True)
+def _no_earlier_follower():
+    _quiet_follower()
 
 
 def _heard(connection, rid: str) -> list[dict]:
@@ -28,6 +34,20 @@ def _heard(connection, rid: str) -> list[dict]:
         if frame.get("method") == LISTS_CHANGED_METHOD:
             frames.append(frame["params"])
     return frames
+
+
+def _notices(connection, last, *, count: int = 1, heard: list[dict] | None = None) -> list[dict]:
+    """*heard* and the notices after it up to the *count*-th one *last* names; they are read off the event log, so they come after the
+    answers of the calls that wrote."""
+
+    connection.set_timeout(15.0)
+    heard = list(heard or ())
+    while sum(map(last, heard)) < count:
+        frame = connection.read_frame()
+        assert frame is not None, heard
+        if frame.get("method") == LISTS_CHANGED_METHOD:
+            heard.append(frame["params"])
+    return heard
 
 
 def _subscribe(connection, rid: str = "sub") -> None:
@@ -60,73 +80,75 @@ def _of(heard: list[dict], kind: str) -> list[dict]:
 
 
 def test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list(isolate_agent_runtime_root, monkeypatch):
-    """KILLING MUTATION (seen red): ``emit_store_event`` not telling its listeners -> nothing heard."""
+    """KILLING MUTATIONS (each seen red): the follower not telling ``_list_move``'s notice -> nothing heard; the
+    ``slots.`` types left out of its table -> a workspace's folder slots go unheard."""
 
     from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.workspaces import load_document, write_document
 
     def _writes():
         realm = RealmStore().create(name="Side realm")
         workspace = WorkspaceStore().create(name="Team", realm_id=realm.id)
         WorkspaceStore().rename(workspace.id, "Team two")
+        write_document(workspace.id, load_document(workspace.id))
         RealmStore().set_active(realm.id)
         return realm, workspace
 
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \
             client(handle, name="bystander") as (bystander, _):
         _subscribe(watcher)
-        (realm, workspace), heard_writing = _in_serve(watcher, monkeypatch, "writes", _writes)
-        heard = heard_writing + _heard(watcher, "after")
-        heard_by_bystander = _heard(bystander, "after2")
+        (realm, workspace), heard = _in_serve(watcher, monkeypatch, "writes", _writes)
+        heard = _notices(watcher, lambda notice: notice.get("change") == "realm.activated", heard=heard)
         watcher.send({"jsonrpc": "2.0", "id": "stop", "method": SUBSCRIBE, "params": {"watch": False}})
         assert _read_rpc(watcher, "stop")["result"] == {"subscribed": False}
-        _, heard_writing_after_stop = _in_serve(
-            watcher, monkeypatch, "writes2", lambda: WorkspaceStore().rename(workspace.id, "Team three"))
-        heard_after_stop = heard_writing_after_stop + _heard(watcher, "after3")
+        _subscribe(bystander)
+        WorkspaceStore().rename(workspace.id, "Team three")  # outside the serve: as the command line writes
+        heard_by_the_next = _notices(bystander, lambda notice: True)
+        heard_after_stop = _heard(watcher, "after")
 
     workspaces = [(notice["workspace_id"], notice["change"]) for notice in _of(heard, "workspaces")]
     assert workspaces.count((workspace.id, "workspace.created")) == 1
     assert workspaces.count((workspace.id, "workspace.updated")) == 1  # the rename
+    assert workspaces.count((workspace.id, "slots.written")) == 1
     assert {notice.get("realm_id") for notice in _of(heard, "workspaces")
             if notice["change"] == "workspace.created"} == {realm.id}
     realms = [(notice["realm_id"], notice["change"]) for notice in _of(heard, "realms")]
     assert (realm.id, "realm.created") in realms
     assert (realm.id, "realm.activated") in realms
     assert {notice["kind"] for notice in heard} == {"workspaces", "realms"}
-    assert heard_by_bystander == []
+    # The bystander heard nothing of what was written before it subscribed.
+    assert heard_by_the_next == [{"kind": "workspaces", "workspace_id": workspace.id, "change": "workspace.updated"}]
     assert heard_after_stop == []
 
 
-def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isolate_agent_runtime_root):
-    """Each list-row write of an agent says so once, naming the workspaces it left or joined; a state-only
-    write says nothing.
+def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isolate_agent_runtime_root, monkeypatch):
+    """Each list-row write of an agent says so once, naming the workspaces it left or joined, whether another
+    process wrote it (the writes outside the serve here reach it by the event log alone, as the command line's do)
+    or the serve itself; a state-only write says nothing, and a profile's edit names the profile.
 
-    KILLING MUTATIONS (each seen red): the instance store's ``_write`` not calling
-    ``instance_listing_changed`` (the add, rename and move go unheard); ``_archive_instance_row`` not calling it
-    (the retire goes unheard)."""
+    KILLING MUTATIONS (each seen red): the instance store's ``_write`` not calling ``listing_changed`` (the add,
+    rename and move go unheard); ``_archive_instance_row`` not calling it (the retire goes unheard); the follower
+    not telling ``persona.updated`` (the profile's edit goes unheard)."""
 
-    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+    from agent_runtime.vocabulary import AgentPersona
 
     store = PersonaInstanceStore()
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _):
         _subscribe(watcher)
         agent = add_instance(store, persona_id="dev", placement_id="team_agent_1", display_name="Dev")
         store.patch_fields(agent.id, workspace_id="ws_one")
-        added = _of(_heard(watcher, "a1"), "agents")
-        store.patch_fields(agent.id, display_name="Dev renamed")
-        renamed = _of(_heard(watcher, "a2"), "agents")
+        _, heard = _in_serve(watcher, monkeypatch, "rename",
+                             lambda: store.patch_fields(agent.id, display_name="Dev renamed"))
         store.patch_fields(agent.id, workspace_id="ws_two")
-        moved = _of(_heard(watcher, "a3"), "agents")
         store.patch_fields(agent.id, token_budget_used=5)
-        state_only = _of(_heard(watcher, "a4"), "agents")
         store.retire(agent.id)
-        retired = _of(_heard(watcher, "a5"), "agents")
+        AgentStore().save(AgentPersona(id="dev", display_name="Dev", role="agent"))
+        heard = _of(_notices(watcher, lambda notice: "persona_id" in notice, heard=heard), "agents")
 
-    assert added == [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": []},
-                     {"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": ["ws_one"]}]
-    assert renamed == [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": ["ws_one"]}]
-    assert moved == [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": ["ws_one", "ws_two"]}]
-    assert state_only == []
-    assert retired == [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": ["ws_two"]}]
+    assert heard == [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": workspaces}
+                     for workspaces in ([], ["ws_one"], ["ws_one"], ["ws_one", "ws_two"], ["ws_two"])
+                     ] + [{"kind": "agents", "persona_id": "dev"}]
 
 
 @pytest.mark.parametrize("edit,heard_expected", [
@@ -148,10 +170,11 @@ def test_an_agents_model_or_skills_change_pushes_one_agents_notice(isolate_agent
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _):
         _subscribe(watcher)
         store.update_profile(agent.id, requested_by="operator", **edit)
-        heard = _of(_heard(watcher, "e1"), "agents")
+        store.patch_fields(agent.id, workspace_id=None)  # what comes next: the edit's own notice stands before it
+        heard = _of(_notices(watcher, lambda notice: True, count=1 + heard_expected), "agents")
 
-    expected = [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": ["ws_one"]}]
-    assert heard == (expected if heard_expected else [])
+    edited, left = ({"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": ["ws_one"]} for _ in range(2))
+    assert heard == ([edited, left] if heard_expected else [left])
 
 
 @pytest.mark.parametrize("params,reason", [({}, "no_push_channel"), ({"watch": "yes"}, "invalid_params"),

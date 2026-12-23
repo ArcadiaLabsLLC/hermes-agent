@@ -19,11 +19,14 @@ from agent_runtime.vocabulary import register_process_state, safe_assignment_tok
 
 __layer__ = "models"
 __all__ = ["OwnerChat", "OwnerHere", "OwnerWork", "chat_of_session_key", "owner_homes", "owner_in_this_process",
-           "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_work", "turn_name"]
+           "owner_profile_home", "owner_runs_chat", "owner_runs_here", "owner_speaks_again", "owner_work", "shown_work",
+           "turn_name"]
 
 logger = logging.getLogger(__name__)
 
 _ANSWER_WITHIN_S = 2.0
+#: A list a person looks at waits no longer than this for an owner that is starting or stuck; it answers in a few ms.
+_SHOWN_WITHIN_S = 0.3
 #: The units that are one chat's turn, and those that are other agent work that may be writing files.
 _TURN_KINDS = frozenset({"chat", "session", "managed", "side_agent"})
 _OTHER_KINDS = frozenset({"delegation", "cron", "api", "deferred"})
@@ -57,7 +60,16 @@ def owner_in_this_process() -> OwnerHere | None:
     return _here
 
 
-register_process_state(__name__, lambda: owner_runs_here(None), holds=("_here",))
+_silent = False  # somebody was shown "not known" because the owner did not answer, and was not told better yet
+
+
+def _forget() -> None:
+    global _silent
+    owner_runs_here(None)
+    _silent = False
+
+
+register_process_state(__name__, _forget, holds=("_here", "_silent"))
 
 
 class OwnerChat(NamedTuple):
@@ -88,9 +100,29 @@ class OwnerWork(NamedTuple):
         return bool(self.chats) or self.other or not self.answered
 
 
-def owner_work(root: Path | None = None) -> OwnerWork:
+def shown_work() -> OwnerWork:
+    """:func:`owner_work` for a list or a light a person looks at: it does not wait for a silent owner, and what it
+    showed as not known is told again once the owner answers (:func:`owner_speaks_again`)."""
+
+    global _silent
+    work = owner_work(within=_SHOWN_WITHIN_S)
+    _silent = _silent or not work.answered
+    return work
+
+
+def owner_speaks_again() -> bool:
+    """Whether the owner answers now, asked only after :func:`shown_work` found it silent; true once."""
+
+    global _silent
+    if not _silent or not owner_work(within=_SHOWN_WITHIN_S).answered:
+        return False
+    _silent = False
+    return True
+
+
+def owner_work(root: Path | None = None, *, within: float = _ANSWER_WITHIN_S) -> OwnerWork:
     """What the owner of ``root`` (this process's own runtime root unless named) runs now. Never raises: a read that
-    fails is no answer."""
+    fails, or takes longer than ``within`` seconds, is no answer."""
 
     try:
         from gateway.control_socket import query_gateway_control_checked
@@ -105,10 +137,10 @@ def owner_work(root: Path | None = None) -> OwnerWork:
             return OwnerWork() if running is None else _read(root, active_work_verb(*running)({})["active_work"])
         if not (root / "gateway.lock").exists():  # no owner ever started here
             return OwnerWork()
-        answer, reached = query_gateway_control_checked(root, "active-work", timeout=_ANSWER_WITHIN_S)
+        answer, reached = query_gateway_control_checked(root, "active-work", timeout=within)
         if answer is not None:
             return _read(root, answer["active_work"])
-        if not reached and discover_gateway_endpoint(root, timeout=_ANSWER_WITHIN_S).state == "absent":
+        if not reached and discover_gateway_endpoint(root, timeout=within).state == "absent":
             return OwnerWork()
     except Exception:
         logger.warning("the session owner's work could not be read; counted as busy", exc_info=True)
