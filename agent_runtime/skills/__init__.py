@@ -78,6 +78,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "harness_skill_source_root": "agent_runtime.skills.install",
     "HARNESS_SKILLS": "agent_runtime.skills.install",
     "inspection": "agent_runtime.skills.inspection",
+    "loader_name": "agent_runtime.skills.resolution",
     "install": "agent_runtime.skills.install",
     "install_harness_skill": "agent_runtime.skills.install",
     "install_harness_skills": "agent_runtime.skills.install",

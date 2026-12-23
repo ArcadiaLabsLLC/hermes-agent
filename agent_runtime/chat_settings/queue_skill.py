@@ -44,7 +44,7 @@ def rejected_chat_skills(skills: list[str], home: Path | None = None) -> dict[st
 def _unloadable(skill: str) -> str | None:
     from agent.skill_utils import get_disabled_skill_names
 
-    from agent_runtime.skills import resolve_skill, skill_manifest_compatibility
+    from agent_runtime.skills import loader_name, resolve_skill, skill_manifest_compatibility
 
     if ":" in skill:  # a plugin's skill lies in no skills folder: the plugins say where
         from hermes_cli.plugins import discover_plugins, get_plugin_manager
@@ -54,7 +54,7 @@ def _unloadable(skill: str) -> str | None:
         if manifest is None or not manifest.is_file():
             return "missing"
     else:
-        found = resolve_skill(skill)
+        found = resolve_skill(loader_name(skill))
         if found.candidate is None:
             return found.status
         manifest = found.candidate.skill_md
@@ -90,21 +90,10 @@ def _is_skill_name(name: str) -> bool:
 
 def require_loadable_turn_skills(raw: Any) -> list[str]:
     """The names the turn loads the picked skills by, all of them loadable."""
-    names = list(dict.fromkeys(map(_folder_name, turn_skill_names(raw))))
+    from agent_runtime.skills import loader_name
+
+    names = turn_skill_names(raw)
     rejected = rejected_chat_skills(names) if names else {}
     if rejected:
         raise ValueError(skills_refusal(rejected))
-    return names
-
-
-def _folder_name(name: str) -> str:
-    """``folder/name`` as the path the loader knows. The search names a skill in a folder by its declared name, which
-    its own folder need not have."""
-    from agent_runtime.skills import resolve_skill
-
-    category, _, declared = name.rpartition("/")
-    if not category or resolve_skill(name).candidates:
-        return name
-    paths = {found.skill_dir.relative_to(found.root) for found in resolve_skill(declared).candidates if found.skill_dir}
-    here = [path.as_posix() for path in paths if path.parent.as_posix() == category]
-    return here[0] if len(here) == 1 else name
+    return list(dict.fromkeys(map(loader_name, names)))
