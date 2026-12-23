@@ -40,15 +40,16 @@ _OPS: dict[str, Callable[[str, Mapping[str, Any]], dict[str, Any]]] = {
 BATCH_OPERATIONS = tuple(_OPS)
 
 
-def batch_request(operation: str, params: Mapping[str, Any], authority: Any) -> dict[str, Any]:
+def batch_request(operation: str, params: Mapping[str, Any], authority: Any,
+                  reads: Callable[[str], bool | None] | None = None) -> dict[str, Any]:
     """Authorize (*authority* is the serve's ``AuthorizedCaller``, asked here again), resolve the workspace from ``owner``, run ``operation``; the reply body.
 
     What ``runtime.batch.<operation>`` answers: the serve method checks nothing more, calls this and shapes a
-    :class:`WorkRefused` into its error."""
+    :class:`WorkRefused` into its error. ``reads``: as ``boards.service.work_request`` takes it."""
 
     from agent_runtime.install_roots import read_install_identity
     from agent_runtime.install_roots import store_root
-    from agent_runtime.work.boards.model import WorkScope, text
+    from agent_runtime.work.boards.model import WorkScope, refuse_a_board_it_may_not_read, text
     from agent_runtime.work.boards.work_store.board import workspace_ids
     from agent_runtime.work.boards.work_store.worktrees import git_shipped
 
@@ -63,7 +64,6 @@ def batch_request(operation: str, params: Mapping[str, Any], authority: Any) -> 
         raise WorkRefused(Reason.GIT_UNAVAILABLE, "git is switched off in this bundle")
     owner = text(params.get("owner"))
     scope = next((WorkScope(install, ws) for ws in workspace_ids() if WorkScope(install, ws).owner == owner), None)
-    if scope is None:
-        raise WorkRefused(Reason.OWNER_CHANGED)
+    refuse_a_board_it_may_not_read(scope, reads)
     body = _OPS[operation](scope.workspace_id, params)
     return {"version": BATCH_VERSION, "install_id": install, "owner": scope.owner, **body}
