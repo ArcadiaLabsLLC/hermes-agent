@@ -18,8 +18,8 @@ from agent_runtime.vocabulary import extract_runtime_context_envelope
 from gateway.owner_identity import host_owner_subject
 from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
 from tests.agent_runtime import test_authority_turn_policy as policy
+from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 (the fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 
 pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
 
@@ -295,6 +295,7 @@ def older_home_chat(persona_turns, older, request):  # noqa: F811
     return chat, seat.id, stored
 
 
+@own_owner  # its older chat lies in the install's own store
 def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authority(persona_turns, older_home_chat, monkeypatch):  # noqa: F811
     """A run that comes before anyone opened the chat takes it over and is not lost."""
     from agent_runtime.chats import persona_chat_root_lease

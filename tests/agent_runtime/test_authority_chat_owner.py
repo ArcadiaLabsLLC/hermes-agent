@@ -10,7 +10,7 @@ import uuid
 import pytest
 
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 STAMP, READABLE, ARCHIVED = ("plugin.eternia-harness.chat_owner." + verb for verb in ("stamp", "readable", "archived"))
 MINE, OTHER = "a" * 64, "b" * 64

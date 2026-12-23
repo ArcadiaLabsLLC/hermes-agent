@@ -10,9 +10,9 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.local_llm import model_alias
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_turn_local_model import local  # noqa: F401
-from tests.agent_runtime.test_authority_turn_policy import (  # noqa: F401
-    _Authority, _install, _Model, _signed_in, persona_turns)
+from tests.agent_runtime.test_authority_turn_policy import _Authority, _install, _Model, _signed_in
 from tests.agent_runtime.test_authority_turn_requester import _mutate, _owner, _resumed
 from tests.agent_runtime.test_local_llama_adapter import fixed_admission  # noqa: F401
 

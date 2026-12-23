@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_course_turn_secrets import SECRET, _credential
 
 pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway

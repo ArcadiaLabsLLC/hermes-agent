@@ -10,7 +10,7 @@ import pytest
 from agent.credential_pool import PooledCredential
 from agent_runtime.install_roots import process_home_scope
 from hermes_cli.auth import write_credential_pool
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 HIDDEN = "sk-ant-api03-made-up-key-0000\0"
 

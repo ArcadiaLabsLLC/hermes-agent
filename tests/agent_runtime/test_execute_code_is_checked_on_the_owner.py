@@ -8,7 +8,7 @@ import asyncio
 
 import pytest
 
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_discussion_runtime import wait_until
 from tests.agent_runtime.test_unattended_approvals_on_the_owner import _removes, bundled, room, victim  # noqa: F401
@@ -104,6 +104,7 @@ def test_approvals_off_runs_it(chat, judge, victim):  # noqa: F811
     assert not victim.exists() and judge.asked == []
 
 
+@own_owner  # the room it takes over names profile neko
 def test_a_room_asks_the_person_though_a_client_that_may_answer_is_attached(room, judge, victim, monkeypatch):  # noqa: F811
     """The serve's own client holds ``session:approve`` on a real install. Killing mutation: the same seam."""
     from agent_runtime.chat_turn.engine import authority_client

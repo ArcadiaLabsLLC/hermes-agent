@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_turn_requester import _owner
 from tests.agent_runtime.test_device_chat_link import _PNG
 

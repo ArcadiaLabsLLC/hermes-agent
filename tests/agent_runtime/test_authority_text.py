@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(180)  # a real gateway start and a turn per sender
 

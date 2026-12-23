@@ -13,8 +13,8 @@ import pytest
 
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import RecentBrowseQuery
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 from tests.fixtures.storage_seed import seed_session
 
 SECRET = "zanzibar"

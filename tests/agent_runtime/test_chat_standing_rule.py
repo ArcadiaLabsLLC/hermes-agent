@@ -8,6 +8,7 @@ they guard in ``chats/sessions/chat_standing_rule.py`` and ``chats/history/opera
 from __future__ import annotations
 
 import json
+import os
 from contextlib import closing
 
 import pytest
@@ -16,6 +17,7 @@ from agent_runtime.upstream_doors import session_record_row, transcript_rows
 from agent_runtime.serve import serve_rpc, release_all
 from agent_runtime.chats import default_persona_session_db
 from tests._downstream.state_db_scope import open_test_store
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_operator_session_inspection import inspect
 from tests.agent_runtime.test_operator_session_controls import chat  # noqa: F401
 from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
@@ -24,7 +26,6 @@ from tests.agent_runtime.placed_agent import chat_head  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
 from tests.agent_runtime.persona_instance_mint import mint_instance
 from tests.agent_runtime.test_authority_turn_account import _made
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_authority_turn_requester import _owner
 from tests.agent_runtime.chat_seed import call as history_call
 from tests.agent_runtime.chat_seed import fixture as attachment_fixture
@@ -96,7 +97,7 @@ def test_every_turns_request_carries_the_current_rule_and_a_clear_leaves_nothing
     ``bind_standing_rule`` in ``bind_turn_rules`` → no rule is sent; keep the last value when the rule is ``None`` →
     the cleared one still is."""
     authority, model, persona = persona_turns
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path / "install"))
+    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
     authority.identity = _owner()
     chat, rules = authority.run(_made(authority, mint_instance(persona).id, OWNER)), ("RULE-ONE", "RULE-TWO", None)
     for revision, rule in enumerate(rules):

@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 import json
-import time
 from types import SimpleNamespace
 
 import pytest
 
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_agent_messages_between_two_computers import two_computers  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import _send, _serve, two  # noqa: F401 (a fixture)
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401 (the fixtures)
 from tests.agent_runtime.test_messaging_on_the_session_owner import _say, _texts, _until, chat  # noqa: F401 (a fixture)
 from tests.waiting import wait_until

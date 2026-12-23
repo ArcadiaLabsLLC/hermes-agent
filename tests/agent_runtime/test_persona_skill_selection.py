@@ -8,7 +8,7 @@ import pytest
 from agent.skills_index_delta import index_entries
 from agent_runtime.install_roots import get_shared_skills_dir
 from hermes_constants import get_hermes_home
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.e2e.core.history._helpers import NO_BACKGROUND_REVIEW, OFFLINE_CONFIG
 from tests.fakes.fake_llm_provider import FakeLLMServer, write_hermes_home
 

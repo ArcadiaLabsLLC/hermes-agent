@@ -11,8 +11,9 @@ import time
 
 import pytest
 
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_turn_facts import served  # noqa: F401  (fixture)
-from tests.agent_runtime.test_authority_turn_policy import _Transport, persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.test_authority_turn_policy import _Transport
 
 pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
 IDEA = "Now write the tests for it"

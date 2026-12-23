@@ -6,6 +6,7 @@ A real authority makes and stamps the chat and runs its turn; the verbs are driv
 from __future__ import annotations
 
 import dataclasses
+import os
 import threading
 import uuid
 
@@ -16,7 +17,7 @@ from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.upstream_doors import transcript_rows
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
+from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 MINE, OTHER = "a" * 64, "b" * 64
 CONVERSATION = "runtime.operator.conversation."
@@ -44,7 +45,7 @@ def chat(persona_turns, monkeypatch, tmp_path):  # noqa: F811
     from tests.agent_runtime.persona_instance_mint import mint_instance
 
     authority, model, _persona = persona_turns
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path / "install"))
+    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
     seed_workspace_record("ws")
     seat = mint_instance("neko")
     seat.workspace_id = "ws"
@@ -195,6 +196,7 @@ def test_an_owner_that_does_not_answer_is_said_never_shown_as_nothing_running(mo
     assert (source["status"], source["reason"]) == ("unavailable", "session_owner_silent")
 
 
+@own_owner  # lists all of the account's
 @pytest.mark.timeout(120)  # a real gateway start and two turns
 def test_a_secret_in_a_reply_is_masked_where_it_is_spoken_saved_and_listed(persona_turns, chat):  # noqa: F811
     from persistence_assembly import open_persistence_reader
@@ -220,6 +222,7 @@ def test_a_secret_in_a_reply_is_masked_where_it_is_spoken_saved_and_listed(perso
     assert [row["session_id"] for row in listed] == [chat["session_id"]] and not shown(listed)
 
 
+@own_owner  # lists all of the account's
 @pytest.mark.timeout(180)  # a real gateway start and two turns
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 60\n"], indirect=True)
 def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(

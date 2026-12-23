@@ -12,10 +12,10 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import rpc_methods  # noqa: F401 - registers the methods
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_adopt_chat import _old_chat
 from tests.agent_runtime.test_authority_chat_owner import seat  # noqa: F401 - fixture
 from tests.agent_runtime.test_authority_client import _answered, _wait, start_owner  # noqa: F401 - fixture
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
 from tests.agent_runtime.test_device_chat_link import _Link
 from tests.waiting import wait_until

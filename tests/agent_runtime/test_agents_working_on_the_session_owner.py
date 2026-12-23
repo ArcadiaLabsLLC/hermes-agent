@@ -13,8 +13,8 @@ from contextlib import contextmanager
 import pytest
 
 from tests._downstream.load_wait import wait_for
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401  (fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_workspace_chat_export import _lines, _published, team  # noqa: F401  (fixture)
 
 

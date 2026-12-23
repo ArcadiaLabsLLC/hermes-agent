@@ -11,8 +11,8 @@ from dataclasses import replace
 import pytest
 
 from tests._downstream.load_wait import wait_for
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_turn_account import ACCOUNT, _phone, _stamped
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_authority_turn_requester import _PEER, _mutate, _owner, _resumed
 
 pytestmark = pytest.mark.timeout(280)  # a real gateway start

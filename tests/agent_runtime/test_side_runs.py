@@ -9,7 +9,7 @@ import dataclasses
 import pytest
 
 from agent_runtime.chat_turn import side_run_refusal
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(180)  # a real gateway start and its turns
 

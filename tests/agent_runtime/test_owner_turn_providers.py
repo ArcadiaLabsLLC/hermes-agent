@@ -14,7 +14,8 @@ from agent.credential_pool import PooledCredential
 from agent_runtime.install_roots import process_home_scope
 from hermes_cli.auth import write_credential_pool
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401  (fixture)
-from tests.agent_runtime.test_authority_turn_policy import _install, _Model, persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
+from tests.agent_runtime.test_authority_turn_policy import _install, _Model, home_of
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_unattended_approvals_on_the_owner import owner_client  # noqa: F401  (fixture)
 
@@ -200,9 +201,7 @@ def test_a_schedules_turn_asks_it(owner_client):  # noqa: F811
 
 
 def test_a_discussion_member_asks_it(table):  # noqa: F811
-    from hermes_cli.profiles import get_profile_dir
-
-    keys = _chosen_at_the_install(table.model, get_profile_dir("neko"), get_profile_dir("mimi"))
+    keys = _chosen_at_the_install(table.model, home_of("neko"), home_of("mimi"))
     table.model.script = [{"text": "Neko says A"}, {"text": "Mimi agrees"}]
     table.open("pick one")
     assert table.finished() == ["settled"] * 2 and table.said() == ["Neko says A", "Mimi agrees"]

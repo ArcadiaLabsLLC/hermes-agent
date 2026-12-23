@@ -24,7 +24,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.test_owner_running_calls import CANCEL, chat, desk, persona_turns  # noqa: F401  (fixtures)
+from tests.agent_runtime.test_owner_running_calls import CANCEL, chat, desk, persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(240)  # a real gateway start and its turns
 

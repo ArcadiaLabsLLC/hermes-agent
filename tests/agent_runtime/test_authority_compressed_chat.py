@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 - an agent's older chats in the chat head
 from tests.agent_runtime.test_authority_chat_owner import ARCHIVED, MINE, STAMP, seat  # noqa: F401
 from tests.agent_runtime.test_authority_chat_verbs import _call
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 
 FACTS = "plugin.eternia-harness.turn_facts"
 #: Openings of what the compressor writes for the model.
