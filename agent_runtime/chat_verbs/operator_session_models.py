@@ -22,7 +22,7 @@ from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats import chat_model_override_from_config, persist_chat_model_override, chat_session_model_config, log_model_selection
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
-from agent_runtime.chats import choices, session_model_facts, inventory_provider, model_key, provider_id
+from agent_runtime.chat_settings import choices, session_model_facts, inventory_provider, model_key, provider_id
 from agent_runtime.chats import ChatActivity, reserve_chat_read_revision, tell_chat_activity
 
 __layer__ = "lanes"

@@ -13,6 +13,11 @@
 
 sorts:
   - paths:
+      - agent_runtime/chat_settings/__init__.py
+    kind: good
+    why: "New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of a chat's own settings, a lazy table and no behaviour."
+    by: lane w1237-hmreaches
+  - paths:
       - agent_runtime/chat_binding/__init__.py
     kind: good
     why: "New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of putting a chat on an agent, a lazy table and no behaviour."
@@ -1060,7 +1065,7 @@ sorts:
       - agent_runtime/chat_undo/operator_undo.py
       - agent_runtime/workspace_checkpoints/turn_checkpoints.py
       - agent_runtime/chat_verbs/__init__.py
-      - agent_runtime/chats/sessions/queue_skill.py
+      - agent_runtime/chat_settings/queue_skill.py
       - agent_runtime/chats/sessions/conversations/__init__.py
       - agent_runtime/chats/sessions/conversations/model.py
       - agent_runtime/chats/sessions/conversations/prompt.py
@@ -1108,7 +1113,7 @@ sorts:
       - agent_runtime/chats/sessions/chat_standing_rule.py
       - agent_runtime/chats/sessions/session_extensions.py
       - agent_runtime/chats/sessions/session_lineage_stamp.py
-      - agent_runtime/chats/sessions/session_model_catalog.py
+      - agent_runtime/chat_settings/session_model_catalog.py
     kind: good
     why: Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs).
     by: sort sweep (w1127m-hmsort1)
@@ -1171,7 +1176,7 @@ sorts:
       - agent_runtime/chat_turn/record/plan_fields.py
       - agent_runtime/chat_turn/engine/mission_chat_workdir.py
       - agent_runtime/chat_turn/engine/mission_chat_workdir_words.py
-      - agent_runtime/chat_turn/engine/operator_message.py
+      - agent_runtime/chat_media/operator_message.py
       - agent_runtime/chat_media/patch_diff_artifacts.py
       - agent_runtime/turn_run/persona_turn_binding.py
       - agent_runtime/chat_tools/plugin_uses.json
@@ -1206,7 +1211,7 @@ sorts:
       - agent_runtime/chat_turn/record/turn_usage.py
       - agent_runtime/chat_turn/record/turn_visibility.py
       - agent_runtime/chat_turn/record/usage_ledger.py
-      - agent_runtime/chat_turn/engine/voice_call_rules.py
+      - agent_runtime/speech/voice_call_rules.py
     kind: good
     why: Used by the running serve, no same-job copy found, no design signal beyond the files listed separately.
     by: sort sweep (w1127m-hmsort1)

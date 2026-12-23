@@ -1,6 +1,6 @@
 """RT-MODEL-SELECT-CUSTOM-PROVIDER-UNCONFIRMED: a session on a Custom endpoint reports ``custom``,
 the choice it was picked from is ``custom:<slug>``; the facts must name the choice's id."""
-from agent_runtime.chats import session_model_facts, model_key
+from agent_runtime.chat_settings import session_model_facts, model_key
 
 INVENTORY = {"providers": [
     {"slug": "openrouter", "name": "OpenRouter", "models": ["m-1"]},

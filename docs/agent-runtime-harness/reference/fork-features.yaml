@@ -112,6 +112,7 @@ order:
   - chat-turn
   - turn-requests
   - chat-binding
+  - chat-settings
   - chat-history
   - old-chats
   - agent-views
@@ -682,13 +683,11 @@ features:
       - id: chats.chat-settings
         name: A chat's settings
         does: >-
-          Keeps a chat's settings: approval mode, speed, model choice, standing rule, skills queued for the next turn.
+          Keeps a chat's settings: approval mode, speed, standing rule.
         paths:
           - agent_runtime/chats/sessions/chat_standing_rule.py
-          - agent_runtime/chats/sessions/queue_skill.py
           - agent_runtime/chats/sessions/session_control_store.py
           - agent_runtime/chats/sessions/session_controls.py
-          - agent_runtime/chats/sessions/session_model_catalog.py
       # Final feature chat-mint (L2): home agent_runtime/chat_mint/, door agent_runtime/chat_mint/__init__.py with
       # its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
       - id: chats.chat-mint
@@ -757,6 +756,18 @@ features:
       - agent_runtime/chat_binding/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
+  - id: chat-settings
+    name: What a person set on one chat
+    does: Keeps what a person set on one chat, its model choices and the skills queued for its next turn.
+    layer: L2
+    home: agent_runtime/chat_settings/
+    door: agent_runtime/chat_settings/__init__.py
+    truth: hermes
+    extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
+    paths:
+      - agent_runtime/chat_settings/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
   - id: old-chats
     name: Chats from before the switch
     does: >-
@@ -795,7 +806,6 @@ features:
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     # Files the design sends to another current feature; the map keeps them here until the landing
     # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
-    #   agent_runtime/chat_turn/engine/voice_call_rules.py -> speech
     parts:
       - id: chat-turn.engine
         name: The turn's records
@@ -822,7 +832,6 @@ features:
           - agent_runtime/chat_turn/engine/chat_turn_redo.py
           - agent_runtime/chat_turn/engine/live_turns.py
           - agent_runtime/chat_turn/engine/mission_chat_workdir.py
-          - agent_runtime/chat_turn/engine/operator_message.py
           - agent_runtime/chat_turn/engine/run_context.py
           - agent_runtime/chat_turn/engine/turn_budget.py
       # Final feature chat-goals (L2): home agent_runtime/chat_goals/, door agent_runtime/chat_goals/__init__.py

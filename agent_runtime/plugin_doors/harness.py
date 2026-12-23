@@ -121,7 +121,7 @@ DOOR: dict[str, str] = {
     "forget_turn_facts": "agent_runtime.turn_run",
     "add_turn_text": "agent_runtime.turn_run",
     "SubmissionLends": "agent_runtime.turn_run",
-    "require_loadable_turn_skills": "agent_runtime.chats",
+    "require_loadable_turn_skills": "agent_runtime.chat_settings",
     "course_grant": "agent_runtime.course",
     "tool_extra": "agent_runtime.turn_run",
     "redact_persona_chat_text": "agent_runtime.chat_turn",

@@ -12,6 +12,7 @@ modules here import one another, never this door. Its modules, lowest first:
 - ``declarations``: which ``MEDIA:`` / ``FILE:`` lines in a message body declare a file.
 - ``digests``: the per-file digest memo, keyed on the stat triple (the process's one memo).
 - ``typed_remotely``: what a device or install typed, naming no file of this computer.
+- ``operator_message``: Admission for operator-authored text, shared by RPC, CLI and steer.
 - ``stored_marks``: what upstream writes into a stored message for its attachments, taken back out.
 - ``mint``: one declared path to an artifact, and the handles one reply mints.
 - ``patch_diff_artifacts``: the diff files a chat's patch calls wrote: where they are kept, how many stay live, and
@@ -72,6 +73,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "typed_and_attached": "agent_runtime.chat_media.stored_marks",
     "with_shown_text": "agent_runtime.chat_media.stored_marks",
     "unmarked": "agent_runtime.chat_media.typed_remotely",
+    "normalize_operator_message": "agent_runtime.chat_media.operator_message",
+    "operator_text_admission": "agent_runtime.chat_media.operator_message",
+    "OperatorMessageInvalid": "agent_runtime.chat_media.operator_message",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

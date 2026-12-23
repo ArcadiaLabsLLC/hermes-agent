@@ -47,7 +47,7 @@ def _refuse_unloadable(workspace_id: str, row: Any, skills: list[str]) -> None:
     those that no agent of the workspace on this machine could."""
 
     from agent_runtime.agents import PersonaInstanceStore, agent_home, instance_runs_here
-    from agent_runtime.chats import rejected_chat_skills, skills_refusal
+    from agent_runtime.chat_settings import rejected_chat_skills, skills_refusal
 
     named = row and (row.taken.persona_instance_id if row.taken else row.assignee and row.assignee.token)
     here = [agent for agent in PersonaInstanceStore().list_all() if instance_runs_here(agent.runtime_root)]

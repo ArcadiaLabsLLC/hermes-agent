@@ -33,8 +33,6 @@ One chat's session and settings:
 - ``chat_model_override.py``: validates a requested chat model and builds its session override.
 - ``chat_standing_rule.py``: stores a chat's standing rule (owner-written guidance), reads it and binds it onto
   each turn's model requests.
-- ``session_model_catalog.py``: lists the provider-owned model choices, and their usage, for native
-  conversation clients.
 
 Opening, moving and listing chats:
 
@@ -43,7 +41,6 @@ Opening, moving and listing chats:
   instance with its chat and persists the chat root they bind.
 - ``staff.py``: staffs a workspace with N instances of an agent, reusing idle seated instances before placing new
   ones.
-- ``queue_skill.py``: checks the skills asked for and queues them to load on the chat's next turn only.
 - ``session_controls.py``: decides a conversation's approval and speed policy (pending approvals, expiry, speed
   options) and routes approvals to off-desktop notifiers.
 - ``session_control_store.py``: stores a conversation's settings apart from the native session metadata.

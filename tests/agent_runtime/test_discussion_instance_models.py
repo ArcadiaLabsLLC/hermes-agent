@@ -6,7 +6,7 @@ import json
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import model_key
+from agent_runtime.chat_settings import model_key
 from agent_runtime.discussions import DiscussionError, NativeContext
 from agent_runtime.install_roots import ensure_install_identity, roots
 from agent_runtime.serve_methods import serve_rpc

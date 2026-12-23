@@ -27,7 +27,7 @@ def test_the_manifest_advertises_the_operator_text_admission_its_doors_enforce()
     advertised number and unit are the ones ``normalize_operator_message`` refuses on:
     a body of exactly ``max_length`` code points is admitted, one more is refused."""
 
-    from agent_runtime.chat_turn import OperatorMessageInvalid, normalize_operator_message
+    from agent_runtime.chat_media import OperatorMessageInvalid, normalize_operator_message
 
     admission = serve_rpc.manifest()["limits"]["operator_text"]
     assert admission["unit"] == "unicode_code_point"

@@ -76,7 +76,7 @@ def manifest() -> dict[str, Any]:
     from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS, files_capability
     from agent_runtime.chat_views import MISSION_PARAMS
     from agent_runtime.vocabulary import PERMISSION_MODES
-    from agent_runtime.chat_turn import operator_text_admission
+    from agent_runtime.chat_media import operator_text_admission
     from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
     from agent_runtime.realms import REALM_PARAMS
     from agent_runtime.serve_methods.serve_rpc.twin_params import (

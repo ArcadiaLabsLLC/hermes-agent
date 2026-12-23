@@ -227,7 +227,6 @@
    ],
    "commands": [],
    "pushes": [
-    "runtime.chat.queue_skill",
     "runtime.conversation.send",
     "runtime.persona.chat.archive",
     "runtime.persona.chat.history"
@@ -248,6 +247,16 @@
    "calls": [],
    "commands": [],
    "pushes": []
+  },
+  "chat-settings": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.chat_settings",
+   "door": "agent_runtime/chat_settings/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": [
+    "runtime.chat.queue_skill"
+   ]
   },
   "old-chats": {
    "package": "agent_runtime",
