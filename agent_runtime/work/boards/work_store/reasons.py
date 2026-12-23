@@ -22,6 +22,9 @@ class Reason(StrEnum):
     CONFLICT = "idempotency_conflict"
     DENIED = "scope_denied"
     UNKNOWN = "work_outcome_unknown"
+    # What is this computer's account's own, asked by a caller not proven to be on it (``accounts_own``).
+    OTHER_ACCOUNT = "other_account"
+    SIGNED_OUT_HERE = "signed_out_here"
     ROW_GONE = "row_gone"
     ALREADY_TAKEN = "already_taken"
     NOT_CLAIMANT = "not_claimant"

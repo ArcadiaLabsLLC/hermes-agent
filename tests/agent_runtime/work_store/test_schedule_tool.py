@@ -15,7 +15,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from agent_runtime.serve_methods import _METHODS, _METHOD_TIERS, refused_frame
-from agent_runtime.vocabulary import Refusal
+from agent_runtime.vocabulary import LOCAL_CONSOLE, Refusal
 from agent_runtime.work_schedules import schedule_store
 from agent_runtime.work_schedules import handle_schedule_manage
 
@@ -35,7 +35,7 @@ def _frame(build):
 
 def _call(verb, **params):
     replies: list = []
-    context = SimpleNamespace(spawn_reply=lambda reply: replies.append(_frame(reply)) or True, caller=None)
+    context = SimpleNamespace(spawn_reply=lambda reply: replies.append(_frame(reply)) or True, caller=LOCAL_CONSOLE)
     assert _METHODS[f"runtime.schedule.{verb}"](7, params, context) == {"deferred": True}
     [reply] = replies
     return reply

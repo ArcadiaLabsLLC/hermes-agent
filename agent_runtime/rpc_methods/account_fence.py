@@ -47,6 +47,7 @@ __all__ = [
     "access_check",
     "changes",
     "list_notice_readable",
+    "on_this_account",
     "readable_placements",
     "reads",
     "refusal",
@@ -106,6 +107,7 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
                                     "and missions by their owner rule; calls to the operator alone"),
     "runtime.local_llama.setup.capabilities": (_I, "this machine's local model runtime"),
     "runtime.local_llama.status": (_I, "this machine's local model runtime"),
+    "runtime.local_models.readiness": (_I, "whether this machine could run a local model"),
     "runtime.messaging.status": (_I, "this install's messaging gateways"),
     "runtime.messaging.status.subscribe": (_I, "this install's messaging gateways"),
     "runtime.messaging.status.unsubscribe": (_I, "this install's messaging gateways"),
@@ -258,15 +260,29 @@ def reads(*keys: str):
 
 def workspace_reader(context: RpcContext | None) -> Callable[[str | None], bool | None] | None:
     """Whether a paired caller's account may read what is placed in a workspace now (``None``: it could not be checked),
-    each asked once; ``None`` for this computer's own console, which reads all of it."""
+    each asked once; ``None`` for this computer's own console, which reads all of it. The personal board's id is asked
+    as :func:`on_this_account`."""
 
     from agent_runtime.serve_methods import is_machine_owner
+    from agent_runtime.work import PERSONAL_BOARD_ID
     from agent_runtime.workspace_access import Access, AccessCheck
 
     if context is None or is_machine_owner(context.caller):
         return None
     check, told = AccessCheck(_asker(context)), {Access.ALLOWED: True, Access.UNKNOWN: None}
-    return functools.cache(lambda workspace_id: told.get(check.placed(workspace_id), False))
+    # MUTATION: ask ``placed`` for it too and test_what_is_the_accounts_own's other account lists the personal board.
+    return functools.cache(lambda workspace_id: on_this_account(context) if workspace_id == PERSONAL_BOARD_ID
+                           else told.get(check.placed(workspace_id), False))
+
+
+def on_this_account(context: RpcContext | None) -> bool:
+    """Whether the caller is this computer's console or proven to be on its own account (``ChatPrincipal.own``): who
+    reads and changes what no workspace holds, the schedules and the personal board."""
+
+    from agent_runtime.serve_methods import is_machine_owner
+
+    return context is None or is_machine_owner(context.caller) or (
+        context.principal is not None and context.principal.own)
 
 
 def _asker(context: RpcContext):

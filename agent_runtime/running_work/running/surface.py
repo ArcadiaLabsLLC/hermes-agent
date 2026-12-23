@@ -263,7 +263,7 @@ _COLLECTORS = (
 
 
 def build_running_work(
-    accountant: ProjectionAccountant | None = None, *, sees: Callable[[dict[str, Any]], bool] | None = None,
+    accountant: ProjectionAccountant | None = None, *, sees: Callable[[dict[str, Any]], Any] | None = None,
 ) -> dict[str, Any]:
     """The ``running_work`` projection: rows + per-source health + counts + ambient.
 
@@ -276,7 +276,8 @@ def build_running_work(
     named block precisely so it can never again be concatenated into a field a
     consumer branches on.
 
-    ``sees`` is a paired account's rule: a row it refuses is in no row, count or accounting.
+    ``sees`` is a paired account's rule, a row as it may see it: one it answers with nothing is in no row, count or
+    accounting.
     """
 
     now = time.time()
@@ -296,7 +297,7 @@ def build_running_work(
             )
         if sees is not None:
             # MUTATION: skip this and a paired device reads another account's running rows and counts.
-            lane_rows = [row for row in lane_rows if sees(row)]
+            lane_rows = [seen for row in lane_rows if (seen := sees(row))]
             if accountant is not None:
                 accountant.consider(len(lane_rows))
                 accountant.include(len(lane_rows))
@@ -365,7 +366,7 @@ class UnknownWorkKind(Refusal, ValueError):
 
 
 def running_work_listing(*, kind: str = "", limit: int | None = None, sort: str | None = None,
-                         sees: Callable[[dict[str, Any]], bool] | None = None) -> dict[str, Any]:
+                         sees: Callable[[dict[str, Any]], Any] | None = None) -> dict[str, Any]:
     """``harness work list`` / ``runtime.work.running.list``: the running-now list envelope, ONE builder.
 
     The stage42 list envelope of the projection's rows (filtered by ``kind``, sorted by ``sort``, cut
