@@ -23,9 +23,6 @@ D1/D2 are fixed here too, and pinned below.
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row, transcript_rows
-from persistence.conversation.sessions import NewSession
-from persistence.conversation.messages import NewMessage
 
 from agent_runtime.upstream_doors import session_store_path
 import json
@@ -562,54 +559,6 @@ def test_the_gate_itself_sees_a_sniff_a_formatter_wrapped():
         "the accepted gap has closed — this gate now catches more than its "
         "docstring claims, so the docstring is stale"
     )
-
-
-def test_opening_the_chat_db_deletes_retired_scratch_rows_and_reports_them(
-    tmp_path, caplog
-):
-    """Retired-source scratch rows go at the ONE acquisition, with a count."""
-
-    import logging
-
-    from tests._downstream.state_db_scope import open_test_store
-
-    from agent_runtime.chats.sessions import chat_session_db as scope_mod
-    from agent_runtime.chats import ChatSessionScope, open_chat_session_db
-    from agent_runtime.chats import RETIRED_SCRATCH_SOURCE
-
-    home = tmp_path / "home"
-    home.mkdir()
-    scope = ChatSessionScope(head_home=home, source=ChatHeadSource.ENV_HEAD_HOME)
-    seed = open_test_store(db_path=scope.db_path)
-    seed.sessions.create(NewSession(session_id="old-scratch", source=RETIRED_SCRATCH_SOURCE))
-    seed.messages.append("old-scratch", NewMessage(role="user", content="raw scratch"))
-    seed.sessions.create(NewSession(session_id="child", source="tool", parent_session_id="old-scratch"))
-    # Positive control: the same shape on upstream's hidden source survives.
-    seed.sessions.create(NewSession(session_id="new-scratch", source="tool"))
-    seed.close()
-
-    with caplog.at_level(logging.WARNING, logger=scope_mod.__name__):
-        db = open_chat_session_db(scope, access=scope_mod.SessionDbAccess.WRITE)
-    try:
-        assert session_record_row(db, "old-scratch") is None
-        assert transcript_rows(db, "old-scratch") == []
-        assert session_record_row(db, "new-scratch") is not None
-        assert session_record_row(db, "child")["parent_session_id"] is None
-    finally:
-        db.close()
-    assert "retired_scratch_sessions_purged" in caplog.text
-    assert "count=1" in caplog.text
-
-    # A store replaced at the same path in this process (a restored copy) is purged
-    # at its next writer open, never skipped by an earlier open of that path.
-    seed = open_test_store(db_path=scope.db_path)
-    seed.sessions.create(NewSession(session_id="restored-scratch", source=RETIRED_SCRATCH_SOURCE))
-    seed.close()
-    db = open_chat_session_db(scope, access=scope_mod.SessionDbAccess.WRITE)
-    try:
-        assert session_record_row(db, "restored-scratch") is None
-    finally:
-        db.close()
 
 
 # ── a serve nothing names a head for (runtime-queue row, h3-runser 2026-10-16) ──

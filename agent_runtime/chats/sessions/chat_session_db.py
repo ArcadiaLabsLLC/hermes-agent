@@ -27,7 +27,6 @@ __all__ = [
     "chat_session_db_read_scope",
     "chat_session_store_exists",
     "open_chat_session_db",
-    "prepare_chat_session_writer",
 ]
 
 
@@ -101,16 +100,10 @@ def open_chat_session_db(
             lifetime.enter_context(opening.pop_all())
             return db
     try:
-        db = open_head_writer(resolved)
+        return open_head_writer(resolved)
     except Exception:
         logger.debug("chat writer unavailable", exc_info=True)
         return None
-    try:
-        prepare_chat_session_writer(db, resolved)
-    except BaseException:
-        db.close()
-        raise
-    return db
 
 
 def open_head_writer(scope: ChatSessionScope):
@@ -135,11 +128,6 @@ def chat_session_db_read_scope(scope: ChatSessionScope | None = None):
             lifetime.close()
         except Exception:
             logger.debug("closing the chat reader failed", exc_info=True)
-
-
-def prepare_chat_session_writer(db: Any, scope: ChatSessionScope) -> None:
-    """Apply the existing writer-only preparation to a bare or leased writer."""
-    _purge_retired_scratch(db, scope.db_path)
 
 
 def chat_session_store_exists(scope: ChatSessionScope | None = None) -> bool:
@@ -183,33 +171,3 @@ def _has_sessions_table(db_path: Path) -> bool:
     finally:
         conn.close()
     return found is not None
-
-
-def _purge_retired_scratch(db: Any, db_path: Any) -> None:
-    """The ONE chokepoint that deletes retired-source scratch sessions.
-
-    Runs at every writer open and asks the store itself whether any retired row
-    is left (an indexed read, no write transaction when none is), so a store
-    replaced at the same path or a purge that failed is purged at the next open;
-    it REPORTS the count on stderr, and a purge failure never costs the caller its handle.
-    """
-
-    key = str(db_path)
-    try:
-        from agent_runtime.chats.sessions.session_extensions import (
-            RETIRED_SCRATCH_SOURCE,
-            purge_retired_scratch_sessions,
-        )
-
-        removed = purge_retired_scratch_sessions(db)
-    except Exception as exc:  # reported, never fatal
-        logger.warning("retired_scratch_purge_failed db=%s error=%s", key, exc)
-        return
-    if removed:
-        logger.warning(
-            "retired_scratch_sessions_purged source=%s count=%d db=%s",
-            RETIRED_SCRATCH_SOURCE,
-            len(removed),
-            key,
-        )
-

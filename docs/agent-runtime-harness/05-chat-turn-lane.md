@@ -133,14 +133,8 @@ Four tiers, highest wins, resolved once in `agent_runtime/chat_settings/persona_
 chat-session override  >  instance override  >  persona default  >  config default
 ```
 
-A DISPATCHED thread (minted fresh per task, `agent_runtime/agent_requests/dispatch_session_policy.py`) with no override
-of its own takes the override of the thread it supersedes, walking `_dispatched_from` predecessors
-(every mint repoints the default thread, so the console thread the operator chose a model on can sit
-several dispatches back) — the model the sticky policy would have continued with — at the chat-session
-tier; and, when every tier is still empty, the dispatcher's own chat override (`requested_by_session`)
-as the last tier, so a relay never refuses `model_unset` while its sender has a model. Read every turn,
-never copied; the turn's model receipt names the tier `dispatch_predecessor` / `dispatcher`
-(RT-RELAY-DISPATCH-THREAD-NO-MODEL).
+A thread made for an agent's request follows its agent's profile: it takes neither the instance's own model nor one
+picked in another chat of that agent (`agent_runtime/turn_requests/authority_client.py`, `create_chat`).
 
 The chat-session override persists under `mission_control_chat_model_override`
 (`agent_runtime/chat_settings/persona_chat_session.py::persist_chat_model_override`), per chat, not per instance.
