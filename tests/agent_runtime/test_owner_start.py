@@ -66,10 +66,13 @@ def test_an_updated_plugin_shows_its_new_version(tmp_path):
     quicken_owner_start()
     manifest = tmp_path / "plugin.yaml"
     for version in ("1.10", "1.11"):
-        manifest.write_text(f"name: weather\nversion: {version}\n")
-        assert parse_manifest_file(manifest, tmp_path, "user", "").version == version
+        manifest.write_text(f"name: weather\nversion: {version}\nprovides_tools: [rain]\n")
+        read = parse_manifest_file(manifest, tmp_path, "user", "")
+        assert (read.version, read.provides_tools) == (version, ["rain"])
+        read.provides_tools.append("one agent's own")
     known = plugins_manifest.declared_version.cache_info().hits
-    assert parse_manifest_file(manifest, tmp_path, "user", "").version == "1.11"
+    again = parse_manifest_file(manifest, tmp_path, "user", "")
+    assert (again.version, again.provides_tools) == ("1.11", ["rain"])
     assert plugins_manifest.declared_version.cache_info().hits == known + 1  # upstream's own reader asked the kept answer
 
 

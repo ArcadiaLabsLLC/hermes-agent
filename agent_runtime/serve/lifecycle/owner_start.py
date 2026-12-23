@@ -6,6 +6,7 @@ needs before its first turn is put off or skipped here: its secrets, hooks and p
 
 from __future__ import annotations
 
+import copy
 import functools
 import socket
 import threading
@@ -22,10 +23,13 @@ def quicken_owner_start() -> None:
     """Called at each profile's registration; each half takes hold once a process."""
     from hermes_cli import plugins_manifest
 
-    # Upstream parses all its manifests a second time for their version alone, again for each profile. Kept by the
-    # text, so a changed file is read anew.
+    # Upstream parses all its manifests again for each profile, and each time once more for the version alone. Kept by
+    # the text, so a changed file is read anew.
     if not hasattr(plugins_manifest.declared_version, "cache_info"):
         plugins_manifest.declared_version = functools.lru_cache(maxsize=256)(plugins_manifest.declared_version)
+        parsed = functools.lru_cache(maxsize=256)(plugins_manifest.fast_safe_load)
+        # MUTATION: hand out the kept one and test_an_updated_plugin_shows_its_new_version finds one profile's change.
+        plugins_manifest.fast_safe_load = lambda text: copy.deepcopy(parsed(text))
     when_whole("agent.bedrock_adapter", "amazon-metadata", _ask_amazon_only_where_it_answers)
     when_whole("persistence.sqlite._state.dbfile", "one-look-at-a-time", _look_for_lost_logs_in_turn)
 
