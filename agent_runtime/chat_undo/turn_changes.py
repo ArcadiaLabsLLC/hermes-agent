@@ -8,7 +8,7 @@ from persistence.conversation.messages import ConversationRequest
 
 from agent_runtime.chats import resume_tip
 from agent_runtime.chat_undo.operator_checkpoints import _checkpoint_session
-from agent_runtime.chat_undo.operator_history import displayed_reply_boundary, _plan, _digest, require_history_idle
+from agent_runtime.chat_undo.operator_history import displayed_reply_boundary, stored_turn_id, _plan, _digest, require_history_idle
 from agent_runtime.chat_history import OperatorConversationRefused, operator_session_read
 from agent_runtime.workspace_checkpoints import checkpoint_for_tree, read_turn_checkpoint
 from agent_runtime.chats import require_session_owner
@@ -59,10 +59,11 @@ def operator_turn_changes(params):
         raise OperatorConversationRefused("invalid_history_target")
     with operator_session_read(params) as (_, session):
         displayed_reply_boundary(session.db, resume_tip(session.db, params["session_id"]), client_message_id=turn)
+        stored = stored_turn_id(session.db, turn)
         sources = _sources(session, params)
     try:
         with _checkpoint_session(params) as (identity, manager, workdir, _):
-            record = _turn_record(sources, turn)
+            record = _turn_record(sources, stored)
             workspace = (record or {}).get("workspaces", {}).get(workdir)
             tree = workspace["before_tree"] if workspace else None
             checkpoint = checkpoint_for_tree(manager, workdir, tree) if tree else None

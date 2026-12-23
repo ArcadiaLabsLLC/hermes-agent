@@ -88,12 +88,27 @@ def _starts_by_itself(rows, at):
             and before.get("role") != "tool" and not before.get("tool_calls"))
 
 
+def stored_turn_id(db, client_message_id):
+    """The id a turn's rows and its file record carry. A person's message is stored under its admission's id, a report
+    that starts a turn under its own: a client that saw the turn run knows it by the admission."""
+    held = db.admissions.get(admission_id=client_message_id)
+    # MUTATION: answer the given id alone and test_a_report_is_found_by_the_id_its_turn_ran_under reddens.
+    return held.request_id if held is not None and held.principal_id.startswith("automation:") else client_message_id
+
+
+def _ended_by_a_stop(row):
+    metadata = row.get("display_metadata")
+    return row.get("role") == "assistant" and isinstance(metadata, dict) and metadata.get("interrupted") is True
+
+
 def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
-    """Locate one completed turn in the same visible history that branch copies."""
+    """Locate one ended turn, answered or stopped, in the same visible history that branch copies."""
     from session_rules.turns import user_originated_turn_view
     from agent_runtime.chat_history import logical_persona_chat_client_message_id
     from agent_runtime.chat_turn import persisted_row_is_reply
 
+    if row_id is None:
+        client_message_id = stored_turn_id(db, client_message_id)
     rows = conversation_messages(
         db, tip, ConversationRequest(include_row_ids=True, view=TranscriptView.DISPLAY, include_lineage=True)
     )
@@ -119,7 +134,9 @@ def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
     if len(matches) != 1:
         raise OperatorConversationRefused("target_unavailable")
     ordinal, prompt, last = matches[0]
-    if last.get("role") != "assistant" or not last.get("content") or not persisted_row_is_reply(last):
+    answered = last.get("role") == "assistant" and last.get("content") and persisted_row_is_reply(last)
+    # MUTATION: ask for an answer alone and test_a_stopped_reply_is_branched_and_goes_on reddens.
+    if not answered and not _ended_by_a_stop(last):
         raise OperatorConversationRefused("reply_not_complete")
     return dict(row_id=prompt["_row_id"], boundary_row_id=last["_row_id"], ordinal=ordinal,
                 draft="", earlier_turns=ordinal + 1, affected_turns=0)

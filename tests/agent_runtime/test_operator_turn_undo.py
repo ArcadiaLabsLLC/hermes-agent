@@ -142,7 +142,6 @@ def test_rotated_reply_keeps_its_turn_file_attribution(tmp_path, monkeypatch):
 @pytest.mark.parametrize("prompts, ending, reason", [
     (["foreign"], {}, "target_unavailable"),
     ([None, None], {}, "target_unavailable"),
-    ([None], {"display_metadata": {"interrupted": True}}, "reply_not_complete"),
     ([None], {"finish_reason": "tool_calls"}, "reply_not_complete"),
 ])
 def test_reply_boundary_refusals(tmp_path, monkeypatch, prompts, ending, reason):
