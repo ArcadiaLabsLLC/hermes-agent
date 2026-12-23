@@ -965,7 +965,7 @@ def test_a_turns_admitted_servers_are_released_when_it_ends_or_fails(monkeypatch
                              requested=("launcher_qa",), server_names=("launcher_qa",),
                              server_configs={"launcher_qa": {"command": "noop"}})
     turn = types.SimpleNamespace(request=AgentRunRequest(profile=None, user_message="hi", mcp_admission=admission),
-                                 runner=ProfileAgentRunner(), timing={})
+                                 runner=ProfileAgentRunner(), timing={}, stopped=None, waits_for_servers=None)
     try:
         with ExitStack() as turn.mcp_scope:
             admit_mcp(turn)

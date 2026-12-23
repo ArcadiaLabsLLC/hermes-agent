@@ -9,6 +9,8 @@
   clean stop before an install's files are replaced.
 - ``owner_away``: no session owner in a data root that is emptied, removed or moved, and none may start there.
 - ``owner_start``: takes out of that owner's start what it does twice or for nothing.
+- ``owner_tool_servers``: has a chat owner take chats before it has reached its agents' tool servers, and end that
+  search before it closes them.
 - ``gateway_listener/``: keeps the desktop serve's LAN gateway listener bound to the saved listen and access
   settings and publishes each change to discovery and paired peers.
 

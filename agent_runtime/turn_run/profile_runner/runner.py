@@ -28,6 +28,9 @@ class ProfileAgentRunner:
     def _admit_mcp_servers(
         self,
         request: AgentRunRequest,
+        *,
+        stopped: Callable[[], Any] | None = None,
+        tell: Callable[[frozenset[str]], Any] | None = None,
     ):
         """Register this run's admitted MCP servers; return the typed outcome.
 
@@ -40,10 +43,12 @@ class ProfileAgentRunner:
         admission = request.mcp_admission
         if admission is None or getattr(admission, "is_empty", True):
             return None
+        from agent_runtime.chat_turn import answers_another_agent, sent_by_a_person
         from agent_runtime.mcp import admit_mcp_servers
 
         try:
-            outcome = admit_mcp_servers(admission)
+            outcome = admit_mcp_servers(
+                admission, watched=sent_by_a_person() and not answers_another_agent(), abandon=stopped, tell=tell)
         except Exception:  # pragma: no cover - admit_mcp_servers already swallows
             return None
         return outcome

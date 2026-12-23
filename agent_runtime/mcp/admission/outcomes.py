@@ -25,6 +25,8 @@ class McpAdmissionDenial:
     code: str
     summary: str
     fix_hint: str = ""
+    #: The owner's start is still connecting it (``start_search``): nobody's to fix.
+    starting: bool = False
 
     def __post_init__(self) -> None:
         # A denial is a typed reason from a closed vocabulary (rule 14): a code
@@ -237,10 +239,15 @@ def render_mcp_admission_line(
         "lane. There is no harness-side fallback contract to take instead — that lane no "
         "longer exists, so this route is closed for the turn. Say plainly in your reply "
         "that the tools were unavailable and what you could not verify without them, then "
-        "finish the turn. Only an operator can lift this, by fixing the condition the code "
-        "above names in the root or persona-profile config.yaml."
+        "finish the turn. "
+        + (_NOT_UP_YET if all(denial.starting for denial in denials) else _OPERATORS_TO_FIX)
         + _admitted_clause(admission, ordered)
     )
+
+
+_OPERATORS_TO_FIX = ("Only an operator can lift this, by fixing the condition the code above names in the root or "
+                     "persona-profile config.yaml.")
+_NOT_UP_YET = "It was still starting: the next message has its tools once it is up. If it never is, it is not running."
 
 
 def _admitted_clause(

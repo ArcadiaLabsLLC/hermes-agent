@@ -13,6 +13,7 @@ from agent_runtime.vocabulary import positive_float
 
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome
 from agent_runtime.mcp.admission.resident import RESIDENT_SCOPES
+from agent_runtime.mcp.admission.start_search import START_SEARCHES
 from agent_runtime.mcp.admission.transport import _default_registrar, mcp_sdk_available
 from agent_runtime.mcp.vocabulary import MCP_ADMISSION_LANE_BUSY, MCP_CLIENT_DISABLED, MCP_ADMISSION_TIMEOUT, MCP_SDK_UNAVAILABLE, logger
 
@@ -34,10 +35,15 @@ def admit_mcp_servers(
     register: Callable[[Mapping[str, Mapping[str, Any]]], Any] | None = None,
     timeout_seconds: float | None = None,
     abandon: Callable[[], Any] | None = None,
+    watched: bool = True,
+    tell: Callable[[frozenset[str]], Any] | None = None,
 ) -> McpAdmissionOutcome:
     """Register the admitted servers' tools for this run. Bounded, single-flight.
 
-    ``abandon`` (h-turn-wait; a prewarm's yield gauge) is polled while the caller
+    ``watched``: a person reads this turn as it runs, so it waits only a moment for a server the owner's start is
+    still connecting (``start_search``). ``tell`` hears what it waits for there.
+
+    ``abandon`` (h-turn-wait; a prewarm's yield gauge, a turn's Stop) is polled while the caller
     waits: a truthy answer stops the WAIT early and the outcome reads as a timeout
     (the registrar keeps running, as it does past the budget). A prewarm waits here
     inside ``WORKDIR_LOCK``; a turn behind it must not wait out a 20 s spawn.
@@ -68,6 +74,8 @@ def admit_mcp_servers(
         register=register,
         timeout_seconds=timeout_seconds,
         abandon=abandon,
+        watched=watched,
+        tell=tell,
     ).run()
 
 
@@ -134,8 +142,11 @@ class Admission:
         register: Callable[[Mapping[str, Mapping[str, Any]]], Any] | None,
         timeout_seconds: float | None,
         abandon: Callable[[], Any] | None = None,
+        watched: bool = True,
+        tell: Callable[[frozenset[str]], Any] | None = None,
     ) -> None:
         self.admission = admission
+        self.watched, self.tell = watched, tell
         self.register = register
         self.abandon = abandon
         self.budget = positive_float(timeout_seconds) or admission.connect_timeout_seconds
@@ -145,8 +156,15 @@ class Admission:
         self.box: dict[str, Any] = {}
         #: Servers whose resident scope this admission reused (no registrar, no generation move).
         self.reused: tuple[str, ...] = ()
+        #: Servers the owner's start is still connecting: this turn runs without them, a later one has them.
+        self.connecting: frozenset[str] = frozenset()
 
     def run(self) -> McpAdmissionOutcome:
+        # Before the mutex and out of the budget, so no other agent's turn waits with this one.
+        self.connecting = START_SEARCHES.still_connecting(
+            self.servers, watched=self.watched, stopped=self.abandon, tell=self.tell)
+        self.servers = {name: config for name, config in self.servers.items() if name not in self.connecting}
+        self.started = time.perf_counter()
         busy = self.acquire()
         if busy is not None:
             return busy
@@ -302,7 +320,9 @@ class Admission:
         # path: a caller-supplied ``register`` is not the SDK's registrar, so the
         # flag says nothing about what it did.
         sdk_missing = bool(missed) and self.register is None and not mcp_sdk_available()
-        unregistered = tuple(_unregistered_denial(name, sdk_missing=sdk_missing) for name in missed)
+        unregistered = tuple(
+            _connecting_denial(name) if name in self.connecting else _unregistered_denial(name, sdk_missing=sdk_missing)
+            for name in missed)
         return McpAdmissionOutcome(
             attempted=True,
             admitted=tuple(name for name in names if name in registered),
@@ -311,6 +331,17 @@ class Admission:
             execution_denied=unregistered,
             reused=tuple(name for name in self.reused if name in registered),
         )
+
+
+def _connecting_denial(name: str) -> McpAdmissionDenial:
+    return McpAdmissionDenial(
+        server=name,
+        code=MCP_ADMISSION_TIMEOUT,
+        summary=f"'{name}' is still connecting, so it is not available for this turn.",
+        fix_hint=("Finish this turn without it and say so. Once the server has answered, the next message has its "
+                  "tools; if it never does, check that it is running."),
+        starting=True,
+    )
 
 
 def _unregistered_denial(name: str, *, sdk_missing: bool) -> McpAdmissionDenial:

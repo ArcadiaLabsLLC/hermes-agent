@@ -121,6 +121,8 @@ Stores:
 - ``transport``: reads this process's warm MCP sessions through the upstream doors, classifies a server warm or
   cold, wakes a parked one and registers a warm server's tools again off its live session.
 - ``resident``: keeps an admitted server's registered tools between runs.
+- ``start_search``: runs a chat owner's first search for every agent's servers beside its start, and has a turn wait a
+  moment for one that is still connecting.
 
 Lanes:
 
