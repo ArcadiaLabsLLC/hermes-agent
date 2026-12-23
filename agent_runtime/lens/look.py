@@ -38,14 +38,14 @@ def look_message(store: LensStore, manifest: dict[str, Any], ask: str, *, since:
         "",
         f"[LENS LOOK — {monitor_id}]",
         (f"This is a scheduled look at the Eternia Lens monitor {monitor_id}, not an alert. Its readings up to "
-         f"{format_utc(now)} are written below, oldest first.{_left_out(window, now - span)} Answer in a few lines, "
+         f"{format_utc(now)} are written below, oldest first.{_oldest_left_out(window, now - span)} Answer in a few lines, "
          "and say so when there is no new reading."),
         "",
         *evidence_lines(typed, feeds),
     ])
 
 
-def _left_out(window: Any, wanted: datetime) -> str:
+def _oldest_left_out(window: Any, wanted: datetime) -> str:
     # MUTATION: answer "" and test_monitor_look's flood of readings says nothing of the ones left out.
     if window is None:
         return " They were too many to write in, so only the newest of each feed is here."
