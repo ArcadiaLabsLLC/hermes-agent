@@ -128,24 +128,45 @@ it into its own engine-packs folder and writes a `.ready` marker carrying the ar
 first time speech is enabled, a provider pack when the user signs in to a provider whose row in
 `runtime.provider.list` `dependencies` says `pack_available`
 (`EterniaLauncher/lib/core/services/hermes/hermes_provider_packs.dart`). A runtime started after the
-unpack finds every ready pack through `HERMES_ENGINE_PACKS`, which the core's
-`site-packages/hermes-engine-packs.pth` adds to the import path; a runtime already up takes one with
+unpack finds every ready pack through `HERMES_ENGINE_PACKS` and the core's
+`site-packages/hermes-engine-packs.pth` (next section); a runtime already up takes one with
 `runtime.provider.pack.activate` ([runtime-provider-methods](runtime-provider-methods.md),
 `agent_runtime/providers/packs.py`). No pack = the engine's imports fail = that provider or engine
 reports unavailable, never a crash and never a download by the runtime.
 
+**How a pack is held and checked** (`agent_runtime/install_roots/engine_door.py`; Eternia's decision page 0041 names the same
+facts). Eternia installs, repairs and removes the folders; Hermes only reads them.
+- **At the start of every Python of the bundle** the `.pth` line loads that one file. It takes a shared lock on
+  `<install folder>.lock`, beside each folder it was handed, and keeps it until the process ends, so Eternia removes no
+  engine a running process counts on. It does not wait, reads no engine file and puts nothing on the import path. An error
+  in it leaves the engines out and never stops Python. The lock is `fcntl.lockf` on Linux and macOS and `LockFileEx`
+  (offset 0, length 2^63 - 1) on Windows: Dart's file lock sees both.
+- **At first use**, when an import finds nothing in the core or a turn, a speech load or `pack.activate` asks, every file
+  in the pack is compared with `engine-packs.json` beside this very bundle: the same list, sizes and SHA-256, no link, no
+  file more or less. Once per process; then its folder joins the import path. That replaces the comparison of commits: a
+  pack's own records name none, and `-s` keeps the build folder out of its bytecode, so a pack that did not change is the
+  same in every build. A list (`runtime.provider.list`, `runtime.speech.status`) only says what is known already.
+- **A pack that does not fit is left out**, as if it were not installed, and only it: `damaged` (a file differs), `held`
+  (Eternia holds it alone; asked again at the next use) or `unverified` (no lock file, or no catalog of this build). The
+  hold is let go, so it can be repaired. A turn whose provider needs it ends before the model is asked, with the reason in
+  the chat; speech answers `engine_missing` with `engine_problem`; other chats go on.
+- **Bytecode:** a pack's modules run on the checked bytecode inside the pack, also where Python was given a cache of its
+  own outside the app (`pycache_prefix`, macOS and AppImage), and none is ever written.
+- **Cost, measured 2026-12-23 on Linux with the four real packs:** about 4 ms more for a Python that does nothing, of
+  which the locks are under 0.5 ms; a serve's time to `ready` is unchanged (2.6 s); a first use takes 0.1 to 1.5 s.
+
 **Which copy of a pack is used.** Each install of a pack has a folder of its own, so a repaired one stands beside the
 old. A process keeps the folder it has: another copy of the same pack (known by the name in its `engine-pack.json`) is
-refused `pack_copy_in_use` before anything changes, and a start that was handed two joins the first and passes only that
+refused `pack_copy_in_use` before anything changes, and a start that was handed two takes the first and passes only that
 one on. The way to a repaired copy is a restart of the serve. Its start compares the engine folders of the chats' process
 with its own; one of this same install that has others is asked to leave, once: it goes on answering, leaves by itself
 when nothing runs in it, and the next attach starts one with the current folders
 (`agent_runtime/serve/lifecycle/owner_change.py`). A pack turned on in a running serve is followed by the same look, in the
 background. `runtime.engines.in_use` (this machine's console alone) answers, for the serve and for the chats' process,
-the folder each really imports a pack from, whether it was started from this install, and whether it is replaced by
+the folder each really uses a pack from, whether it was started from this install, and whether it is replaced by
 itself once idle: `{contract, processes: [{process: "serve" | "chats", this_install, answered, restarts_when_idle,
-engines: {pack: folder}}]}` (`agent_runtime/serve/lifecycle/engine_report.py`). `this_install` is null when it cannot be
-told; `engines` is null, with `answered: false`, when the process does not say; `chats` is absent when none runs.
+engines: {pack: folder}, problems: {pack: "damaged" | "held" | "unverified"}}]}` (`agent_runtime/serve/lifecycle/engine_report.py`). `this_install` is null when it cannot be
+told; a pack in `problems` was handed to the process and is not used by it; `engines` and `problems` are null, with `answered: false`, when the process does not say; `chats` is absent when none runs.
 
 **The build phases, measured.** Every phase prints `phase <name>: <s>s` into the build log, flushed
 as it ends, and the build closes with `phase total` (`phase` in `scripts/bundle_profile_package.py`),

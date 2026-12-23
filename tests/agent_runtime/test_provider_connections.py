@@ -9,7 +9,7 @@ import pytest
 
 from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, handle_request
 from hermes_constants import get_hermes_home
-from tests.agent_runtime.test_provider_packs import COMMIT
+from tests.agent_runtime.engine_packs import COMMIT, engines  # noqa: F401 - fixtures
 from tests.agent_runtime.test_serve_rpc_provider_source import GRANT, KEY
 from agent_runtime.serve_methods.serve_rpc import method_tier
 from tests.agent_runtime.test_provider_dependencies import sdks  # noqa: F401 - fixtures
@@ -75,10 +75,10 @@ def test_catalogue_offers_and_console_methods(sdks):
 def test_only_the_matching_pack_reports_download_bytes(bundled, sdks):
     """Kill ignoring the sealed commit or dropping the archive size."""
     sdks({"bedrock": ["boto3"]})
-    catalog = bundled.parent.parent / "engine-packs.json"
+    bundled.catalog["packs"]["provider-bedrock"] = {"size_bytes": 42125}
     for commit, size, phase in [(COMMIT, 42125, "needed"), ("other", None, "unavailable")]:
-        catalog.write_text(json.dumps({"schema": 1, "hermes_commit": commit,
-                                       "packs": {"provider-bedrock": {"size_bytes": 42125}}}), encoding="utf-8")
+        bundled.catalog["hermes_commit"] = commit
+        bundled.ship()
         offer = _list()[0]["bedrock"]["add_on"]
         assert (offer["kind"], offer["size_bytes"], offer["phase"]) == ("pack", size, phase)
         assert offer["installable"] is (size is not None)

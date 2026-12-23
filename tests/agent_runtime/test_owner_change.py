@@ -42,7 +42,7 @@ def machine(tmp_path, monkeypatch):
 
     monkeypatch.setattr("gateway.control_socket.query_gateway_control", lambda *a, **k: (
         {"pid": 42, "instance_id": box.instance, "code_sha": box.owner, "eternia_whole": box.whole,
-         "eternia_engines": box.says} if box.alive else None))
+         "eternia_engines": box.says, "eternia_engine_problems": {"vertex": "damaged"}} if box.alive else None))
     monkeypatch.setattr("gateway.control_socket.pause_gateway_for_update", ask)
     monkeypatch.setattr(gateway_runtime, "ensure_gateway_runtime", ensure)
     monkeypatch.setattr(version_info, "installed_commit_sha", lambda: box.mine)
@@ -214,16 +214,16 @@ def test_two_installs_keep_their_own_engines_and_what_cannot_be_told_changes_not
     assert current_owner(repaired.root) == "i1" and repaired.asked == []
 
 
-USES = {"speech": "/new"}
+USES, LEFT_OUT = {"speech": "/new"}, {"vertex": "damaged"}
 
 
 @pytest.mark.parametrize("case, row", [
     ("none runs", None),
-    ("ours", dict(this_install=True, answered=True, restarts_when_idle=True, engines=USES)),
-    ("the other install's", dict(this_install=False, answered=True, restarts_when_idle=False, engines=USES)),
-    ("a person's gateway", dict(this_install=True, answered=True, restarts_when_idle=False, engines=USES)),
-    ("does not say", dict(this_install=True, answered=False, restarts_when_idle=True, engines=None)),
-    ("silent", dict(this_install=None, answered=False, restarts_when_idle=False, engines=None))])
+    ("ours", dict(this_install=True, answered=True, restarts_when_idle=True, engines=USES, problems=LEFT_OUT)),
+    ("the other install's", dict(this_install=False, answered=True, restarts_when_idle=False, engines=USES, problems=LEFT_OUT)),
+    ("a person's gateway", dict(this_install=True, answered=True, restarts_when_idle=False, engines=USES, problems=LEFT_OUT)),
+    ("does not say", dict(this_install=True, answered=False, restarts_when_idle=True, engines=None, problems=None)),
+    ("silent", dict(this_install=None, answered=False, restarts_when_idle=False, engines=None, problems=None))])
 def test_each_process_says_which_engine_folders_it_uses(repaired, monkeypatch, case, row):
     from agent_runtime.serve.lifecycle import engine_report
 
@@ -233,8 +233,8 @@ def test_each_process_says_which_engine_folders_it_uses(repaired, monkeypatch, c
     repaired.argv = ["gateway", "run"] if case == "a person's gateway" else repaired.argv
     monkeypatch.setattr("hermes_cli.gateway_runtime.discover_gateway_endpoint", lambda home: SimpleNamespace(
         state="absent" if case == "none runs" else "inaccessible"))
-    monkeypatch.setattr(engine_report, "engines_on_path", lambda: {})
-    serve = dict(process="serve", this_install=True, answered=True, restarts_when_idle=False, engines={})
+    monkeypatch.setattr(engine_report, "engines_here", lambda: ({}, {}))
+    serve = dict(process="serve", this_install=True, answered=True, restarts_when_idle=False, engines={}, problems={})
     assert engine_report.engines_in_use(repaired.root) == {
         "contract": 1, "processes": [serve] if row is None else [serve, {"process": "chats", **row}]}
 

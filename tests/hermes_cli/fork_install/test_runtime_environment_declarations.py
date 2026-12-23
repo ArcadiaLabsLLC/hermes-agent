@@ -41,7 +41,7 @@ def test_declared_names_are_distributions_not_import_paths():
 
 def test_missing_anthropic_is_reported_before_token_spend(monkeypatch):
     monkeypatch.setattr(
-        runtime_environment, "module_available", lambda module: module != "anthropic"
+        runtime_environment.engine_door, "there", lambda module: module != "anthropic"
     )
 
     status = runtime_environment_status(["anthropic"])
@@ -59,7 +59,7 @@ def test_missing_anthropic_is_reported_before_token_spend(monkeypatch):
 
 def test_missing_anthropic_reaches_readiness(monkeypatch):
     monkeypatch.setattr(
-        runtime_environment, "module_available", lambda module: module != "anthropic"
+        runtime_environment.engine_door, "there", lambda module: module != "anthropic"
     )
 
     assert missing_runtime_packages_for(provider="anthropic") == ["anthropic"]

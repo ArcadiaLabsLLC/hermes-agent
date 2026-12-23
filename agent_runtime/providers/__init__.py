@@ -160,7 +160,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "disconnect_command_for": "agent_runtime.providers.login_catalog",
     "emit_provider_retry_wait": "agent_runtime.providers.retry_wait",
     "engine_folders": "agent_runtime.providers.packs",
-    "engines_on_path": "agent_runtime.providers.packs",
+    "engines_here": "agent_runtime.providers.packs",
     "install_provider_dependency": "agent_runtime.providers.dependencies",
     "join_engine_packs": "agent_runtime.providers.packs",
     "memo_auth_reader": "agent_runtime.providers.pool_snapshot",

@@ -44,6 +44,8 @@ Which build and edition this is
 - ``withheld_toolsets``: the toolsets this install switches off minus those a person granted to one agent, which every
   agent build goes without.
 - ``module_presence``: whether a module ships in this installation, and whether git runs here.
+- ``engine_door``: holds each engine pack (provider SDKs, speech) from the start of a process and puts it on the import
+  path at first use, once every file in it is the one this bundle shipped.
 - ``claude_code_release``: the current Claude Code release, for a device with no ``claude`` command.
 - ``bundle_profiles/``: one manifest per Hermes distribution (desktop, phone), its forced tree, route gate,
   phone hint, model downloads, interpreter and wheel locks and licence texts.
@@ -248,6 +250,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "same_path": "agent_runtime.install_roots.namespace_layout",
     "sandbox_account": "agent_runtime.install_roots.namespace_layout",
     "validate_id": "agent_runtime.install_roots.namespace_layout",
+    "engine_door": "agent_runtime.install_roots.engine_door",
     "ensure_manifest": "agent_runtime.install_roots.namespace_manifest",
     "NAMESPACE_SCHEMA": "agent_runtime.install_roots.namespace_layout:SCHEMA",
     "install_is_bundled": "agent_runtime.install_roots.installed_profile",

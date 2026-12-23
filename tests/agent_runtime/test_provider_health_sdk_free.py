@@ -25,7 +25,7 @@ def _persona(provider: str, api_mode: str):
 def nothing_installed(monkeypatch):
     import agent_runtime.providers.runtime_environment as runtime_environment
 
-    monkeypatch.setattr(runtime_environment, "module_available", lambda _module: False)
+    monkeypatch.setattr(runtime_environment.engine_door, "there", lambda _module: False)
 
 
 def _sdks(monkeypatch, enabled: bool) -> None:

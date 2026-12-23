@@ -33,6 +33,7 @@ from agent_runtime.local_inference.models import (
     absent_engine_modules,
     model_folder,
 )
+from agent_runtime.install_roots import engine_door
 from agent_runtime.local_llm import AdmissionRefused, ModelAdmission, admission
 from agent_runtime.vocabulary import register_process_state
 
@@ -140,8 +141,10 @@ class LocalInferenceService:
     def _load(self, spec: LocalModelSpec, folder: Path, key: tuple[str, str]) -> _Loaded:
         absent = self._absent_modules()
         if absent:
-            raise LocalInferenceRefused("engine_missing", "not_found",
-                                        "the speech pack's onnxruntime is not installed", modules=absent)
+            left_out = engine_door.refusal(absent[0], check_now=False)
+            raise LocalInferenceRefused(
+                "engine_missing", "not_found", left_out[1] if left_out else "the speech pack's onnxruntime is not installed",
+                modules=absent, **({"engine_problem": left_out[0]} if left_out else {}))
         with self._lock:
             entry = self._loaded.get(key)
             if entry is not None:

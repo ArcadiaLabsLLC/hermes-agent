@@ -7,12 +7,12 @@ onnxruntime runner (:mod:`agent_runtime.speech.onnx_voice`). Tests pass a fake w
 
 from __future__ import annotations
 
-import importlib.util
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterator
 
 import agent_runtime.speech.stt_engines as stt_engines
+from agent_runtime.install_roots import engine_door
 from agent_runtime.speech.onnx_voice import load_voice
 from agent_runtime.upstream_doors import whisper_confident_text
 
@@ -59,7 +59,7 @@ class SpeechEngines:
         return stt_engines.engine_importable(stt_engines.STT_ENGINES[engine])
 
     def tts_importable(self) -> bool:
-        return all(importlib.util.find_spec(name) is not None for name in ("onnxruntime", "numpy"))
+        return all(engine_door.there(name) for name in ("onnxruntime", "numpy"))
 
     def load_stt(self, path: Path, *, device: str, compute_type: str) -> Any:
         """The model in ``path`` on the engine its artifact set names (``engine_for``)."""

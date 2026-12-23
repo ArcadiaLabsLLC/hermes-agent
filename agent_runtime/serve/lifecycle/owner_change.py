@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from agent_runtime.serve.lifecycle.owner_whole import ENGINES, WHOLE, missing_in
+from agent_runtime.serve.lifecycle.owner_whole import ENGINES, PROBLEMS, WHOLE, missing_in
 from agent_runtime.serve.registry.serve_liveness import pid_alive
 from agent_runtime.vocabulary import HarnessLockUnavailable, hold_file_lock, read_json_dict, write_json_atomic
 
@@ -77,7 +77,8 @@ class _Owner(NamedTuple):
     whole: bool = True
     ours: bool | None = None  # started from this very install
     engines: frozenset[str] | None = None  # the engine folders it was started with
-    uses: dict[str, str] | None = None  # the engine folders it says it imports from, by pack
+    #: What it says of its engines: ``({pack: folder}, {pack: why it is left out})``.
+    uses: tuple[dict[str, str], dict[str, str]] | None = None
 
 
 def current_owner(home: Path) -> Any:
@@ -140,7 +141,7 @@ def answering_owner(root: Path) -> _Owner | None:
                   said.get(WHOLE) is True,
                   None if folder is None else same_path(folder, project_root_str()),
                   None if env is None else engine_folders(env),
-                  said[ENGINES] if isinstance(said.get(ENGINES), dict) else None)
+                  (said[ENGINES], said.get(PROBLEMS) or {}) if isinstance(said.get(ENGINES), dict) else None)
 
 
 def _process(pid: int) -> tuple[list[str], dict[str, str] | None, str | None]:

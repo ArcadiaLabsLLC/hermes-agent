@@ -19,7 +19,7 @@ def installed_sdk_fixture(tmp_path, monkeypatch):
         probes.append(name)
         parent, _, leaf = name.rpartition(".")
         return PathFinder.find_spec(leaf if parent else name, [str(tmp_path / parent) if parent else str(tmp_path)]) is not None
-    monkeypatch.setattr(runtime, "module_available", available)
+    monkeypatch.setattr(runtime.engine_door, "there", available)
     return tmp_path, probes
 
 

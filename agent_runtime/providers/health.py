@@ -35,7 +35,7 @@ def missing_packages_for_model(choice: ModelChoice) -> list[str]:
     return list(dict.fromkeys(issue["package"] for issue in issues))
 
 
-def provider_health_for_models(choices: list[ModelChoice]) -> dict[str, Any]:
+def provider_health_for_models(choices: list[ModelChoice], *, before_use: bool = False) -> dict[str, Any]:
     """Return compact redaction-safe runtime/provider dependency health.
 
     This proves the exact interpreter running Harness can import the provider
@@ -44,7 +44,7 @@ def provider_health_for_models(choices: list[ModelChoice]) -> dict[str, Any]:
     credentials, provider config bodies, or tokens.
     """
     packages = _packages_this_build_needs_for(choices)
-    env = runtime_environment_status(packages)
+    env = runtime_environment_status(packages, before_use=before_use)
     issues = list(env.issues)
     return {
         "ok": not issues,
@@ -73,13 +73,9 @@ def runtime_health(models: list[ModelChoice]) -> dict[str, Any]:
     return provider_health_for_models(models)
 
 
-def provider_health_for_model(choice: ModelChoice) -> dict[str, Any]:
-    return provider_health_for_models([choice])
-
-
 def assert_provider_health_for_model(choice: ModelChoice) -> None:
     """Refuse before any token when the model choice a turn runs on needs a package this interpreter lacks."""
-    health = provider_health_for_model(choice)
+    health = provider_health_for_models([choice], before_use=True)
     if health["ok"]:
         return
     issue_bits = []

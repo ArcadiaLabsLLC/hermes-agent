@@ -166,7 +166,9 @@ def _refuse_a_chat_that_says_too_little(seen, store, chat):
 
 @contextmanager
 def _a_copy_that_is_here(seen, chat):
-    """Refuses the turn composed inside when its chat's agent copy was removed, or its record does not read."""
+    """Refuses the turn composed inside when its chat's agent copy was removed or its record does not read, and when the
+    engine its provider needs is left out."""
+    from agent_runtime.providers import ProviderDependencyError, unsent_reason
     from agent_runtime.vocabulary import NotFound, PersonaInstancesUnreadable
 
     try:
@@ -178,6 +180,11 @@ def _a_copy_that_is_here(seen, chat):
                                                   "chat with an agent to go on.")
     except PersonaInstancesUnreadable:
         _refuse(seen, "agent_unreadable", "The record of this chat's agent can't be read, so nothing was sent.")
+    except ProviderDependencyError as lacking:
+        # MUTATION: raise it as it is and test_a_turn_on_a_damaged_engine_says_so_before_the_model_is_asked has no words.
+        if (unsent := unsent_reason(lacking, lacking.provider)) is not None:
+            _refuse(seen, *unsent)
+        raise
 
 
 @contextmanager

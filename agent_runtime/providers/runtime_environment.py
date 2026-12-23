@@ -26,13 +26,14 @@ This module is the half that makes a missing package actionable: it names the
 
 from __future__ import annotations
 
-import importlib.util
 import re
 import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Iterator
+
+from agent_runtime.install_roots import engine_door
 
 __layer__ = "stores"
 
@@ -96,14 +97,6 @@ def import_name_for(distribution: str) -> str:
     return _IMPORT_NAME.get(canonical_distribution(distribution), str(distribution))
 
 
-def module_available(module: str) -> bool:
-    """``find_spec`` that cannot raise (a dotted probe raises when its parent is absent)."""
-    try:
-        return importlib.util.find_spec(module) is not None
-    except Exception:
-        return False
-
-
 def required_packages_for(
     *, provider: str | None = None, api_mode: str | None = None, model: str | None = None,
     auth_mode: str | None = None,
@@ -163,20 +156,28 @@ def runtime_environment_status_scope() -> Iterator[None]:
         _STATUS_SCOPE.reset(token)
 
 
-def runtime_environment_status(packages: list[str]) -> RuntimeEnvironmentStatus:
+def runtime_environment_status(packages: list[str], *, before_use: bool = False) -> RuntimeEnvironmentStatus:
+    """``before_use``: the packages are used next, so an engine pack that holds one is checked now. A list says what is
+    there without starting a check."""
     memo = _STATUS_SCOPE.get()
-    if memo is None:
-        return _runtime_environment_status(packages)
+    if memo is None or before_use:
+        return _runtime_environment_status(packages, before_use)
     key = tuple(packages)
     status = memo.get(key)
     if status is None:
-        status = memo[key] = _runtime_environment_status(packages)
+        status = memo[key] = _runtime_environment_status(packages, False)
     return status
 
 
-def _runtime_environment_status(packages: list[str]) -> RuntimeEnvironmentStatus:
-    availability = {package: module_available(import_name_for(package)) for package in packages}
+def _runtime_environment_status(packages: list[str], before_use: bool) -> RuntimeEnvironmentStatus:
+    # MUTATION: never check and test_a_turn_on_a_damaged_engine_says_so_before_the_model_is_asked is not refused.
+    left_out = {package: said for package in packages
+                if (said := engine_door.refusal(import_name_for(package), check_now=before_use)) is not None}
+    availability = {package: package not in left_out and engine_door.there(import_name_for(package)) for package in packages}
     issues = [
+        {"kind": f"runtime_dependency_{left_out[package][0]}", "package": canonical_distribution(package),
+         "summary": left_out[package][1]}
+        if package in left_out else
         {
             "kind": "runtime_dependency_missing",
             "package": canonical_distribution(package),

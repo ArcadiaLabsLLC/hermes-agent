@@ -268,18 +268,18 @@ def _copy_distributions(names, dists: dict[str, Dist], stage: Path, site: Path, 
 
 def write_pack(manifest, pack: str, names: set[str], dists: dict[str, Dist], stage: Path, out: Path,
                target: str, python_version: str) -> dict:
-    """An engine pack directory: ``site-packages/`` holding only ``names``, and its record."""
+    """An engine pack directory: ``site-packages/`` holding only ``names``, and its record. Nothing in it names this
+    commit or this folder: a pack that did not change is the same, byte for byte, in every build."""
     if out.exists():
         shutil.rmtree(out)
     copied = _copy_distributions(names, dists, stage, out / "site-packages", manifest.excluded_data)
-    commit = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True,
-                            text=True, check=True).stdout.strip()
+    # MUTATION: put a commit in and test_the_same_pack_built_twice_is_the_same_files finds two packs.
     record = {"schema": 1, "pack": pack, "profile": manifest.profile, "target": target,
-              "python_version": python_version, "commit": commit,
+              "python_version": python_version,
               "extras": list(manifest.packaging_packs[pack]), "env": ENGINE_PACKS_ENV,
               "distributions": {n: dists[n].version for n in sorted(names)}, "files": copied}
     (out / PACK_MANIFEST).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    write_licence_records(out, pack, names, target, commit, core=False)
+    write_licence_records(out, pack, names, target, None, core=False)
     return record
 
 
@@ -332,9 +332,10 @@ def write_bundle(plan: Plan, manifest, dists: dict[str, Dist], stage: Path, out:
 
 
 def bake_dir(directory: Path, python: Path) -> None:
-    """Compile with the TARGET interpreter (``unchecked-hash``), as upstream's payload does."""
+    """Compile with the TARGET interpreter (``unchecked-hash``), as upstream's payload does. The bytecode names its
+    source from the output's root, never the folder it was built in."""
     subprocess.run([str(python), "-I", "-m", "compileall", "-q", "--invalidation-mode", "unchecked-hash",
-                    str(directory)], check=False, timeout=1800, stdin=subprocess.DEVNULL)
+                    "-s", str(directory.parent), str(directory)], check=False, timeout=1800, stdin=subprocess.DEVNULL)
 
 
 def bake(out: Path, python: Path) -> int:

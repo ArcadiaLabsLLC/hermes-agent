@@ -113,7 +113,7 @@ def test_a_pack_record_names_its_distributions_and_its_licence_files_exist(tmp_p
     _install(site, "piper-tts", "MIT")
     _install(site, "numpy", "BSD-3-Clause")
     wheels = {("piper-tts", "1.0"): [_wheel("https://h/piper_tts-1.0-py3-none-any.whl", "cc")]}
-    record = write_licence_records(tmp_path, "speech", {"piper-tts", "numpy"}, "win32-x64", "c0ffee",
+    record = write_licence_records(tmp_path, "speech", {"piper-tts", "numpy"}, "win32-x64", None,
                                    core=False, wheels=wheels)
     rows = {r["distribution"]: r for r in record["components"]}
     assert rows["piper-tts"]["wheel_sha256"] == "cc"
@@ -134,7 +134,7 @@ def test_a_pack_record_names_its_distributions_and_its_licence_files_exist(tmp_p
 
 def test_a_distribution_without_licence_text_is_flagged(tmp_path: Path):
     _install(tmp_path / "site-packages", "bare", "MIT", with_file=False)
-    record = write_licence_records(tmp_path, "p", {"bare"}, "win32-x64", "c0ffee", core=False, wheels={})
+    record = write_licence_records(tmp_path, "p", {"bare"}, "win32-x64", None, core=False, wheels={})
     assert record["components"][0]["review_reasons"] == ["no licence text in the output"]
 
 
@@ -205,7 +205,7 @@ def test_a_wheel_without_licence_text_gets_its_override_only_at_the_vetted_versi
     texts, out = tmp_path / "texts", tmp_path / "out"
     _bare(out / "site-packages", "bare", "1.0")
     overrides = {"bare": _override(texts, "bare", "1.0")}
-    record = write_licence_records(out, "p", {"bare"}, "win32-x64", "c0ffee", core=False, wheels={},
+    record = write_licence_records(out, "p", {"bare"}, "win32-x64", None, core=False, wheels={},
                                    overrides=overrides, override_root=texts)
     row = record["components"][0]
     assert row["licence_files"] == ["licence-texts/bare/1.0/LICENSE"]
@@ -218,7 +218,7 @@ def test_a_wheel_without_licence_text_gets_its_override_only_at_the_vetted_versi
     # The same wheel, bumped: the override is stale, so it is not applied and the verify fails.
     stale = tmp_path / "stale"
     _bare(stale / "site-packages", "bare", "1.1")
-    record = write_licence_records(stale, "p", {"bare"}, "win32-x64", "c0ffee", core=False, wheels={},
+    record = write_licence_records(stale, "p", {"bare"}, "win32-x64", None, core=False, wheels={},
                                    overrides=overrides, override_root=texts)
     row = record["components"][0]
     assert row["licence_files"] == [] and not (stale / "licence-texts").exists()
@@ -232,12 +232,12 @@ def test_an_override_the_wheel_metadata_contradicts_stays_in_review(tmp_path: Pa
     texts, out = tmp_path / "texts", tmp_path / "out"
     _bare(out / "site-packages", "bare", "1.0", "License: MIT\n")
     overrides = {"bare": _override(texts, "bare", "1.0")}
-    row = write_licence_records(out, "p", {"bare"}, "win32-x64", "c0ffee", core=False, wheels={},
+    row = write_licence_records(out, "p", {"bare"}, "win32-x64", None, core=False, wheels={},
                                 overrides=overrides, override_root=texts)["components"][0]
     assert row["review_reasons"] == ["vetted licence text is Apache-2.0; the wheel metadata says MIT"]
     # Positive control: a spelling of the same licence is not a contradiction.
     _bare(tmp_path / "o2" / "site-packages", "bare", "1.0", "License: Apache 2.0\n")
-    row = write_licence_records(tmp_path / "o2", "p", {"bare"}, "win32-x64", "c0ffee", core=False,
+    row = write_licence_records(tmp_path / "o2", "p", {"bare"}, "win32-x64", None, core=False,
                                 wheels={}, overrides=overrides, override_root=texts)["components"][0]
     assert row["review"] is False
 

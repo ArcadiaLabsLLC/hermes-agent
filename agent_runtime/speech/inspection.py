@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 import agent_runtime.speech.stt_engines as stt_engines
+from agent_runtime.install_roots import engine_door
 from agent_runtime.speech.onnx_voice import (KOKORO_DEFAULT_PRESET, KOKORO_SAMPLE_RATE, KOKORO_VOICES,
                                              kokoro_presets, voice_family)
 from agent_runtime.speech.phonemize import artifact_files
@@ -23,6 +24,13 @@ __layer__ = "stores"
 
 def unavailable(reason: str, path: Path | str | None, **extra: Any) -> dict:
     return {"state": "unavailable", "reason": reason, "model_path": None if path is None else str(path), **extra}
+
+
+def _no_engine(path: Path, engine: str) -> dict:
+    """``engine_missing``, with ``engine_problem`` when it is installed and Hermes leaves it out: ``damaged``, ``held``
+    (being changed) or ``unverified``."""
+    left_out = engine_door.refusal("onnxruntime", check_now=False)
+    return unavailable("engine_missing", path, engine=engine, **({"engine_problem": left_out[0]} if left_out else {}))
 
 
 def local_path(value: Any) -> Path | None:
@@ -48,7 +56,7 @@ def inspect_stt(path: Path | None, *, importable: Callable[[str], bool]) -> dict
     if model_type is not None:
         return unavailable("model_unsupported", path, engine=engine.name, model_type=model_type)
     if not importable(engine.name):
-        return unavailable("engine_missing", path, engine=engine.name)
+        return _no_engine(path, engine.name)
     size = sum(f.stat().st_size for f in path.iterdir() if f.is_file())
     return {"state": "available", "reason": None, "model_path": str(path), "disk_bytes": size,
             "engine": engine.name}
@@ -111,7 +119,7 @@ def inspect_tts(path: Path | None, *, engine_ok: bool, preset: str | None = None
     elif preset is not None:
         return unavailable("preset_unsupported", path, voice_family=family, presets=presets)
     if not engine_ok:
-        return unavailable("engine_missing", path, engine="onnxruntime")
+        return _no_engine(path, "onnxruntime")
     return {"state": "available", "reason": None, "model_path": str(path), "voice_family": family,
             "disk_bytes": path.stat().st_size + companion.stat().st_size, "sample_rate": rate,
             "presets": presets, "preset": preset}

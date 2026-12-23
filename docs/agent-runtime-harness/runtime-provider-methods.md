@@ -30,7 +30,7 @@ moving `RPC_CONTRACT_VERSION`.
 | `runtime.provider.configure` | console | `provider`, `auth_mode`; `base_url?` | `agent_runtime/providers/account.py::provider_configure`: writes `model.provider`, `model.auth_mode` (and `model.base_url`) on the bound provider home's `config.yaml` through the round-trip YAML writer — only a provider `PROVIDER_AUTH_MODES` declares, only a declared mode, no secret (a `needs_key` mode is keyed through `auth set-key`); it selects the provider because the mode is read only for the selected one |
 | `runtime.provider.source.set` | console | `provider`, `source` | `agent_runtime/providers/account.py::provider_source_set`: writes `providers.<provider>.credential_source` on the bound provider home's `config.yaml` through the round-trip YAML writer — only a provider `PROVIDER_CREDENTIAL_SOURCES` declares, only a declared source with a credential stored; chooses which STORED credential turns spend (`agent_runtime/providers/credential_source.py`) and selects nothing else (not `model.provider`: that is `configure`) |
 | `runtime.provider.dependency.install` | console | `provider` | `agent_runtime/providers/dependencies.py`: `uv pip install` of the provider's one extra into this runtime's environment; `pm` sync (new generation) only on a resolver conflict |
-| `runtime.provider.pack.activate` | console | `site_packages` (absolute) | `agent_runtime/providers/packs.py`: `site.addsitedir` of an unpacked provider pack this bundle built (its `engine-pack.json` names a pack in `bundle-manifest.json` `packs`, same commit), so the SDK imports without a restart |
+| `runtime.provider.pack.activate` | console | `site_packages` (absolute) | `agent_runtime/providers/packs.py`: takes in an unpacked provider pack this bundle offers (its `engine-pack.json` names a pack in `bundle-manifest.json` `packs`), held and checked file by file against `engine-packs.json` ([04](04-boot-and-lifecycle.md)), so the SDK imports without a restart |
 
 `provider` is lower-cased. Unknown params are ignored.
 
@@ -68,7 +68,7 @@ table (`HermesProviderMethod.timeoutFor`).
 | `runtime.provider.signin.complete` | one line handed to the driver | 10 s |
 | `runtime.provider.signin.cancel` | stops the driver's thread | 10 s |
 | `runtime.provider.dependency.install` | one `uv pip install` bounded at 300 s, re-run twice on `os error 32` (2 s, 5 s), or a `pm` sync | 960 s |
-| `runtime.provider.pack.activate` | two small file reads and one `site.addsitedir` | 10 s |
+| `runtime.provider.pack.activate` | every file of the pack is read once, on the worker lane (0.1 to 2 s) | 10 s |
 
 ## Results
 
@@ -300,7 +300,9 @@ and removes the `env:VAR` pool entry, as `hermes auth remove` does for that sour
 | -32000 | `not_a_bundle` | `pack.activate` outside a bundle (a checkout installs extras) |
 | -32000 | `pack_not_found` | `pack.activate`: not an absolute directory with an `engine-pack.json` one level up |
 | -32000 | `pack_unknown` (+`pack`) | `pack.activate`: a pack this bundle does not offer |
-| -32000 | `pack_mismatch` (+`pack`) | `pack.activate`: built from another commit than this bundle |
+| -32000 | `pack_damaged` (+`pack`) | `pack.activate`: its files are not exactly the ones this bundle's `engine-packs.json` lists. A repaired copy in another folder can be activated |
+| -32000 | `pack_held` (+`pack`) | `pack.activate`: another program holds its lock file alone (it is being changed) |
+| -32000 | `pack_unverified` (+`pack`) | `pack.activate`: no lock file beside the folder, or no `engine-packs.json` of this build |
 | -32000 | `pack_copy_in_use` (+`pack`) | `pack.activate`: this process already has another folder of that pack; nothing changed, a restarted runtime takes the new one |
 | 4001 | `agent_unknown` (+`persona_instance_id` / `persona_id`) | `list`, `usage`: the named agent is not one this runtime knows (or the two ids disagree) |
 | 4090 | `agent_profile_unavailable` (+`persona_id`, `profile`) | `list`, `usage`: the agent's Hermes profile does not exist |

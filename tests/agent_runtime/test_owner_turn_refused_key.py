@@ -10,6 +10,7 @@ import pytest
 from agent.credential_pool import PooledCredential
 from agent_runtime.install_roots import process_home_scope
 from hermes_cli.auth import write_credential_pool
+from tests.agent_runtime.engine_packs import engines  # noqa: F401  (fixture)
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 HIDDEN = "sk-ant-api03-made-up-key-0000\0"
@@ -38,6 +39,29 @@ def test_a_provider_that_cannot_be_used(persona_turns, provider, key, code, word
     assert notice["code"] == code and words in notice["text"]
     said = str(facts["notices"])
     assert not [leak for leak in ("made-up-key", model.base_url, str(authority.home)) if leak in said]
+
+
+@pytest.mark.timeout(90)  # a real gateway start
+def test_a_turn_on_a_damaged_engine_says_so_before_the_model_is_asked(persona_turns, engines, monkeypatch):  # noqa: F811
+    from agent_runtime.install_roots import engine_door
+
+    site = engines.install("provider-bedrock", {"boto3/__init__.py": ""})
+    (site / "boto3" / "__init__.py").write_text("changed", encoding="utf-8")
+    monkeypatch.setenv(engine_door.ENGINE_PACKS_ENV, str(site))
+    engine_door.open_door()
+    authority, model, _persona = persona_turns
+    config = authority.home / "config.yaml"
+    working = config.read_text(encoding="utf-8")
+    config.write_text("model:\n  provider: bedrock\n  default: claude-sonnet-5\n", encoding="utf-8")
+    turn = authority.turn("hello")
+    [facts] = [event["payload"] for event in turn.events if event.get("type") == "plugin.eternia-harness.turn.facts"]
+    assert turn.outcome == "failed" and model.requests == []
+    [notice] = facts["notices"]
+    assert (notice["code"], notice["text"]) == (
+        "runtime_dependency_damaged",
+        "The Amazon Bedrock add-on's files are damaged. Repair it in Settings. Nothing was sent.")
+    config.write_text(working, encoding="utf-8")
+    assert authority.turn("hello").outcome == "completed"  # a chat that does not need the engine goes on
 
 
 @pytest.mark.timeout(90)  # a real gateway start

@@ -29,14 +29,30 @@ BUNDLE_MANIFEST = "bundle-manifest.json"
 BAKED_MARKER = ".hermes-baked-pycache"
 #: ``agent_runtime.build_identity.process_stamp``'s baked stamp, read beside the package when no git is consulted.
 BUILD_SHA_FILE = ".hermes_build_sha"
-#: Core site-packages file that adds every installed engine pack to the import path at start.
-#: ``site`` runs a .pth line that starts with ``import``; a missing directory is skipped, so
-#: no pack means the engine's imports fail and its provider reports unavailable.
+#: Core site-packages file through which every process of the bundle holds the engine packs it was handed
+#: (``agent_runtime/install_roots/engine_door.py``, whose import finder checks a pack at its first use).
 ENGINE_PACKS_ENV = "HERMES_ENGINE_PACKS"
 ENGINE_PACKS_PTH = "hermes-engine-packs.pth"
-ENGINE_PACKS_PTH_LINE = (
-    f"import os, site; [site.addsitedir(p) for p in os.environ.get({ENGINE_PACKS_ENV!r}, '').split(os.pathsep) "
-    "if p and os.path.isdir(p)]\n")
+_ENGINE_DOOR = "agent_runtime.install_roots.engine_door"
+#: ``site`` runs a .pth line that starts with ``import``, after ``hermes-agent.pth`` put ``app/`` on the path. The file is
+#: loaded alone under its own name: its package would cost a short process more than all of this. Once per process, though
+#: Hermes runs the .pth again when it picks its environment (``pm.environments.activate_dependencies``): a second copy
+#: of it would open the lock files again, and closing one of the two drops the hold of both. Whatever fails here
+#: leaves the packs out and Python starts; the serve and the chats' process ask again and say it in their log.
+ENGINE_PACKS_PTH_LINE = "import os, sys; os.environ.get({env!r}) and exec({code!r}, {{'os': os, 'sys': sys}})\n".format(
+    env=ENGINE_PACKS_ENV, code=f"""
+name = {_ENGINE_DOOR!r}
+try:
+    if name not in sys.modules:
+        from importlib.util import module_from_spec, spec_from_file_location
+        file = next(f for f in (os.path.join(d, *name.split(".")) + ".py" for d in sys.path) if os.path.isfile(f))
+        spec = spec_from_file_location(name, file)
+        sys.modules[name] = module_from_spec(spec)
+        spec.loader.exec_module(sys.modules[name])
+    sys.modules[name].open_door()
+except Exception:
+    sys.modules.pop(name, None)
+""")
 #: Files the packaging step itself writes into a site-packages (owned by no distribution).
 PACKAGER_FILES = {ENGINE_PACKS_PTH}
 PACK_MANIFEST = "engine-pack.json"

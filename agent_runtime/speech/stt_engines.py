@@ -39,7 +39,6 @@ decoded (faster-whisper's VAD did that job before).
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import re
 import threading
@@ -48,6 +47,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 import itertools
+
+from agent_runtime.install_roots import engine_door
 
 __layer__ = "stores"
 
@@ -174,7 +175,7 @@ def unsupported_model_type(engine: SttEngine, path: Path) -> str | None:
 
 
 def engine_importable(engine: SttEngine) -> bool:
-    return all(importlib.util.find_spec(module) is not None for module in engine.modules)
+    return all(engine_door.there(module) for module in engine.modules)
 
 
 def nonempty(path: Path) -> bool:

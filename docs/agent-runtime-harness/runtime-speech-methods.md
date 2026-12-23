@@ -185,7 +185,7 @@ A client adds no setting of its own.
 
 | state | meaning |
 |---|---|
-| `unavailable` | `reason` ∈ `model_unset`, `model_not_local`, `model_missing`, `model_partial` (stt: `engine` names whose file list `missing` is), `model_unsupported` (stt: a NeMo folder whose `model_type` is not TDT; `+model_type`), `phonemizer_missing` (tts; `missing` names the artifact files, `voice_family` which voice wanted them), `engine_missing` (tts: onnxruntime / numpy, i.e. no speech pack), `preset_unknown` (tts: `tts_preset` is not in the Kokoro voices file; `+presets`), `preset_unsupported` (tts: a `tts_preset` on a Piper voice), `load_failed` |
+| `unavailable` | `reason` ∈ `model_unset`, `model_not_local`, `model_missing`, `model_partial` (stt: `engine` names whose file list `missing` is), `model_unsupported` (stt: a NeMo folder whose `model_type` is not TDT; `+model_type`), `phonemizer_missing` (tts; `missing` names the artifact files, `voice_family` which voice wanted them), `engine_missing` (tts: onnxruntime / numpy, i.e. no speech pack; `+engine_problem` = `damaged`, `held` or `unverified` when the pack is installed and [left out](04-boot-and-lifecycle.md)), `preset_unknown` (tts: `tts_preset` is not in the Kokoro voices file; `+presets`), `preset_unsupported` (tts: a `tts_preset` on a Piper voice), `load_failed` |
 | `available` | files complete, engine importable, not loaded |
 | `loading` | a load is running |
 | `loaded` | ready; `reserved_bytes` is its admission reservation |

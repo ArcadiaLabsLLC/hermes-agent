@@ -333,8 +333,10 @@ def copy_first_party_licence(app: Path) -> None:
                 (info / "licenses" / source.name).write_bytes(source.read_bytes())
 
 
-def cyclonedx(output: str, commit: str, rows: list[dict]) -> dict:
-    """A CycloneDX 1.5 JSON BOM for ``rows``; the serial number is derived, so rebuilds are stable."""
+def cyclonedx(output: str, commit: str | None, rows: list[dict]) -> dict:
+    """A CycloneDX 1.5 JSON BOM for ``rows``; the serial number is derived, so rebuilds are stable.
+    A pack has no ``commit``: its serial number and version come from what it holds."""
+    of = commit or hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()
     components = []
     for row in rows:
         kind = row.get("kind")
@@ -363,26 +365,26 @@ def cyclonedx(output: str, commit: str, rows: list[dict]) -> dict:
         components.append(component)
     return {
         "bomFormat": "CycloneDX", "specVersion": "1.5",
-        "serialNumber": f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, f'hermes-bundle:{output}:{commit}')}",
+        "serialNumber": f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, f'hermes-bundle:{output}:{of}')}",
         "version": 1,
         "metadata": {"component": {"type": "application", "bom-ref": f"hermes-bundle:{output}",
-                                   "name": f"hermes-bundle-{output}", "version": commit}},
+                                   "name": f"hermes-bundle-{output}", "version": of}},
         "components": components,
     }
 
 
-def write_licence_records(out: Path, output: str, names, target: str, commit: str,
+def write_licence_records(out: Path, output: str, names, target: str, commit: str | None,
                           *, core: bool, wheels: dict | None = None, overrides: dict | None = None,
                           override_root: Path = LICENCE_TEXTS) -> dict:
     """``licenses.json`` + ``sbom.cdx.json`` in ``out`` for ``names`` (and, for the core, the
-    interpreter and first-party app). Returns the licences record."""
+    interpreter and first-party app, and the ``commit`` they are from). Returns the licences record."""
     from agent_runtime.install_roots import PHONE_TARGETS
 
     rows = distribution_rows(out, names, wheels, overrides, override_root)
     if core:  # a phone embeds the host app's CPython: no interpreter pin, so no interpreter row here
         interpreter = [] if target in PHONE_TARGETS else [interpreter_row(target)]
         rows = [*interpreter, first_party_row(out, commit), *rows]
-    record = {"schema": 1, "output": output, "target": target, "commit": commit,
+    record = {"schema": 1, "output": output, "target": target, **({"commit": commit} if core else {}),
               "review_required": [r["distribution"] for r in rows if r["review"]], "components": rows}
     (out / LICENSES_JSON).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     (out / SBOM_JSON).write_text(json.dumps(cyclonedx(output, commit, rows), indent=2) + "\n",

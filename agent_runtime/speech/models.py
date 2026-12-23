@@ -14,6 +14,7 @@ from typing import Any, Callable
 
 import agent_runtime.speech.stt_engines as stt_engines
 from agent_runtime.local_llm import AdmissionRefused, ModelAdmission, admission
+from agent_runtime.install_roots import engine_door
 from agent_runtime.speech.contract import INPUT_ENCODING, INPUT_SAMPLE_RATE, SpeechRefused
 from agent_runtime.speech.inspection import inspect_stt, inspect_tts, local_path, unavailable
 
@@ -29,7 +30,7 @@ _TTS_DISK_FACTOR = 1.5
 _TTS_OVERHEAD = 64 * 1024 * 1024
 
 #: The keys of an ``unavailable`` inspection a refused load passes on.
-_REFUSAL_KEYS = ("missing", "engine", "model_type", "voice_family", "presets")
+_REFUSAL_KEYS = ("missing", "engine", "engine_problem", "model_type", "voice_family", "presets")
 
 
 @dataclass
@@ -163,6 +164,8 @@ class SpeechModels:
     def load(self, params: dict) -> dict:
         """Each slot ``which`` names, loaded from its resolved path: its result by kind."""
         which = which_param(params)
+        # MUTATION: leave the check to the import and test_a_damaged_speech_engine_says_so loads as if it were fine.
+        engine_door.refusal("onnxruntime")  # checked here, outside the lock; the slot's view then says what is wrong
         stt_path, tts_path, notes = self._resolve(params)
         preset = _preset(params)
         paths = {"stt": (stt_path, notes.get("stt_model"), None), "tts": (tts_path, notes.get("tts_voice"), preset)}

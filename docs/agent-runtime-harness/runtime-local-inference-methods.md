@@ -31,7 +31,8 @@ the Hugging Face API, not here. The tokenizer is pure Python
 
 Nothing is fetched: a missing folder is `model_missing`, a folder short of a file is
 `model_partial` with `missing` naming the files, and an interpreter without onnxruntime / numpy
-(the speech pack not installed) is `engine_missing` with `modules`. A runner that fails to build
+(the speech pack not installed) is `engine_missing` with `modules`, and with `engine_problem` when the pack is installed and
+[left out](04-boot-and-lifecycle.md). A runner that fails to build
 is `load_failed` with `error_class`.
 
 At most two runners stay loaded (least recently used idle runner dropped). **Every load is
@@ -59,7 +60,7 @@ v1.5 needs no query instruction; a client that wants one prepends it to the text
 | code | reasons |
 |---|---|
 | `-32602` invalid params | `model_unknown` (+ `models`), `models_dir_invalid`, `texts_empty`, `texts_too_many`, `text_invalid`, `text_too_long` |
-| `4001` not found | `model_missing`, `model_partial` (+ `missing`), `engine_missing` (+ `modules`) — each with `model_path` where one exists |
+| `4001` not found | `model_missing`, `model_partial` (+ `missing`), `engine_missing` (+ `modules`, `engine_problem`) — each with `model_path` where one exists |
 | `4090` conflict | `over_budget` (+ `pool`, `requested_bytes`, `capacity_bytes`, `reserved_bytes`, `holders`) — the model budget cannot hold the load |
 | `-32000` handler failed | `load_failed` (+ `error_class`), `handler_failed` (+ `error_class`) |
 

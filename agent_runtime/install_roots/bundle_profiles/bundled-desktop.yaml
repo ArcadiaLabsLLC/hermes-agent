@@ -321,7 +321,8 @@ packaging:
   # Engine packs: extras the core bundle does NOT carry. Each is built as its
   # own output (only the distributions the core lacks) and downloaded on first
   # use (owner, 2026-09-28); bundled Hermes finds an installed pack through
-  # HERMES_ENGINE_PACKS (site-packages/hermes-engine-packs.pth), or, once the
+  # HERMES_ENGINE_PACKS (site-packages/hermes-engine-packs.pth: held at start,
+  # checked at first use, agent_runtime.install_roots.engine_door), or, once the
   # runtime is up, `runtime.provider.pack.activate` (agent_runtime.providers.packs).
   # No pack = the engine's imports fail = that provider reports unavailable.
   packs:

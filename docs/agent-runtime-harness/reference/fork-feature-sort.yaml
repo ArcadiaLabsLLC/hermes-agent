@@ -784,6 +784,7 @@ sorts:
       - agent_runtime/install_roots/distribution_switch.py
       - agent_runtime/install_roots/installed_profile.py
       - agent_runtime/install_roots/machine_identity.py
+      - agent_runtime/install_roots/engine_door.py
       - agent_runtime/install_roots/module_presence.py
       - agent_runtime/install_roots/namespace.py
       - agent_runtime/namespace_admin/__init__.py

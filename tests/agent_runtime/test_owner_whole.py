@@ -1,6 +1,6 @@
 """An owner says it has all of Eternia's part only when it does."""
 
-import sys
+import os
 
 import gateway.run  # noqa: F401  -- Eternia's part goes on at once
 import pytest
@@ -8,6 +8,7 @@ from gateway import control_socket
 from hermes_constants import get_hermes_home
 
 from agent_runtime.serve.lifecycle import owner_whole
+from tests.agent_runtime.engine_packs import engines  # noqa: F401  (fixture)
 
 
 @pytest.fixture
@@ -42,12 +43,22 @@ def test_an_owner_that_lacks_a_change_to_the_gateway_does_not_say_it_is_whole(ow
     assert said() is None
 
 
-def test_an_owner_says_the_engine_folder_it_imports_from_and_not_the_one_it_was_handed(owner, monkeypatch, tmp_path):
-    used, handed = (tmp_path / attempt / "site-packages" for attempt in ("speech-1", "speech-2"))
-    for folder in (used, handed):
-        folder.mkdir(parents=True)
-        (folder.parent / "engine-pack.json").write_text('{"pack": "speech"}')
-    monkeypatch.setattr(sys, "path", [*sys.path, str(used)])
+def test_an_owner_says_the_engine_folder_it_uses_and_not_the_one_it_was_handed(owner, engines, monkeypatch):  # noqa: F811
+    from agent_runtime.install_roots import engine_door
+    from agent_runtime.providers import join_engine_packs
+
+    used, handed = (engines.install("speech", {"w_engine.py": ""}, attempt) for attempt in ("1-ab", "2-cd"))
+    damaged = engines.install("provider-vertex", {"w_vertex.py": ""})
+    (damaged / "w_vertex.py").write_text("changed", encoding="utf-8")
+    monkeypatch.setenv("HERMES_ENGINE_PACKS", os.pathsep.join(map(str, (used, damaged))))
+    join_engine_packs()
     monkeypatch.setenv("HERMES_ENGINE_PACKS", str(handed))
     owner_whole.put_on_the_owner(lambda: None)
-    assert control_socket.build_identify_payload()[owner_whole.ENGINES] == {"speech": str(used.resolve())}
+
+    def said():
+        answer = control_socket.build_identify_payload()
+        return answer[owner_whole.ENGINES], answer[owner_whole.PROBLEMS]
+
+    assert said() == ({"speech": str(used), "provider-vertex": str(damaged)}, {})
+    engine_door.check("provider-vertex")
+    assert said() == ({"speech": str(used)}, {"provider-vertex": "damaged"})

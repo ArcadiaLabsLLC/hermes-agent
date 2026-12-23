@@ -7,11 +7,11 @@ under), its output dimension and its token limit. The folder is ``<models_dir>/<
 
 from __future__ import annotations
 
-import importlib.util
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.install_roots import engine_door
 from agent_runtime.vocabulary import Refusal
 
 __layer__ = "models"
@@ -91,5 +91,7 @@ def model_folder(params: dict, table: dict[str, LocalModelSpec]) -> tuple[LocalM
 
 
 def absent_engine_modules() -> list[str]:
-    """The :data:`ENGINE_MODULES` this interpreter cannot import (the speech pack is absent)."""
-    return [module for module in ENGINE_MODULES if importlib.util.find_spec(module) is None]
+    """The :data:`ENGINE_MODULES` this interpreter cannot import (the speech pack is absent, or
+    checked now and left out)."""
+    engine_door.refusal(ENGINE_MODULES[0])
+    return [module for module in ENGINE_MODULES if not engine_door.there(module)]

@@ -493,20 +493,28 @@ def test_a_profile_naming_a_target_the_packager_lacks_is_refused():
         validate_manifest(parse_manifest(data, validate=False))
 
 
-def test_the_engine_pack_path_file_adds_only_installed_packs(tmp_path: Path, monkeypatch):
-    import os
-    import sys
+def test_the_same_pack_built_twice_is_the_same_files(tmp_path: Path):
+    """In another folder, from another commit. Its name is then the only thing the runtime reads from its record."""
+    import scripts.bundle_profile_package as pkg
+    from agent_runtime.install_roots import engine_door
 
-    from scripts.bundles.bundle_files import ENGINE_PACKS_ENV, ENGINE_PACKS_PTH_LINE
+    stage = tmp_path / "pool"
+    (stage / "w-1.0.dist-info").mkdir(parents=True)
+    (stage / "w-1.0.dist-info" / "METADATA").write_text("Name: w\nVersion: 1.0\nLicense-Expression: MIT\n", encoding="utf-8")
+    (stage / "w.py").write_text("def f():\n    return 1\n", encoding="utf-8")
+    dists = {"w": Dist("w", "1.0", "w-1.0.dist-info", ["w.py", "w-1.0.dist-info/METADATA"])}
+    manifest = SimpleNamespace(profile="p", packaging_packs={"speech": ("x",)}, excluded_data={})
 
-    pack, missing = tmp_path / "speech" / "site-packages", tmp_path / "absent" / "site-packages"
-    pack.mkdir(parents=True)
-    monkeypatch.setenv(ENGINE_PACKS_ENV, os.pathsep.join([str(pack), str(missing)]))
-    monkeypatch.setattr(sys, "path", list(sys.path))
-    assert ENGINE_PACKS_PTH_LINE.startswith("import ")  # site only executes .pth lines that do
-    exec(ENGINE_PACKS_PTH_LINE)  # exactly what site.addpackage runs
-    assert str(pack) in sys.path
-    assert str(missing) not in sys.path
+    def built(out: Path) -> dict:
+        pkg.write_pack(manifest, "speech", {"w"}, dists, stage, out, "linux-x64", "3.14.7")
+        # MUTATION: compile without ``-s`` and the bytecode of the two differs.
+        pkg.bake_dir(out / "site-packages", Path(sys.executable))
+        return {path.relative_to(out).as_posix(): path.read_bytes() for path in out.rglob("*") if path.is_file()}
+
+    first, second = built(tmp_path / "one"), built(tmp_path / "another" / "place")
+    assert first == second and any(name.endswith(".pyc") for name in first)
+    assert engine_door._name_of(str(tmp_path / "one" / "site-packages")) == "speech"
+    assert not [name for name, said in first.items() if b'"commit"' in said]
 
 
 def test_the_engine_pack_path_file_is_not_a_stray_file():

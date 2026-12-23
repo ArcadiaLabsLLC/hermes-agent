@@ -29,6 +29,7 @@ from agent_runtime.speech.contract import OUT_CHUNK_BYTES
 from agent_runtime.local_llm import model_admission
 from agent_runtime.local_llm.model_admission import AdmissionRefused, ModelAdmission
 from agent_runtime.serve_methods import RpcContext, handle_request
+from tests.agent_runtime.engine_packs import engines  # noqa: F401  (fixture)
 
 MiB = 1 << 20
 #: The Whisper engine's measured estimate (``speech.stt_engines.STT_ENGINES``), restated here so
@@ -685,20 +686,36 @@ def test_kokoro_is_a_voice_with_its_voices_file_and_its_own_phonemizer(tmp_path,
 def test_the_bundled_tts_engine_is_onnxruntime_never_piper_tts(monkeypatch):
     """The pack ships no ``piper`` package: availability asks for onnxruntime + numpy only.
     Mutation: route ``tts_importable`` back through ``piper_engine_importable`` -> red here."""
-    import importlib.util
+    from agent_runtime.install_roots import engine_door
 
-    real = importlib.util.find_spec
-    asked = []
-
-    def spec(name, *args):
-        asked.append(name)
-        return object() if name in ("onnxruntime", "numpy") else None
-
-    monkeypatch.setattr(importlib.util, "find_spec", spec)
+    there = {"onnxruntime", "numpy"}
+    monkeypatch.setattr(engine_door, "there", there.__contains__)
     assert SpeechEngines().tts_importable() is True
-    assert "piper" not in asked
-    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: None if name == "onnxruntime" else real(name))
+    there.remove("onnxruntime")
     assert SpeechEngines().tts_importable() is False
+
+
+def test_a_damaged_speech_engine_says_so(engines, tmp_path, monkeypatch):  # noqa: F811
+    from agent_runtime.install_roots import engine_door
+
+    site = engines.install("speech", {f"{name}.py": "" for name in ("onnxruntime", "numpy", "onnx_asr")})
+    (site / "onnxruntime.py").write_text("changed", encoding="utf-8")
+    monkeypatch.setenv(engine_door.ENGINE_PACKS_ENV, str(site))
+    engine_door.open_door()
+    voice = tmp_path / "voice.onnx"
+    voice.write_bytes(b"x")
+    voice.with_name("voice.onnx.json").write_text(
+        '{"audio": {"sample_rate": 16000}, "phoneme_type": "text"}', encoding="utf-8")
+    _install(SpeechService(engines=SpeechEngines(), configured=lambda: (None, None)))
+    try:
+        asked = {"tts_voice": str(voice)}
+        assert Wire().result("runtime.speech.status", asked)["tts"]["state"] == "available"  # a look checks nothing
+        loaded = Wire().result("runtime.speech.load", {**asked, "which": "tts"})["tts"]
+        seen = Wire().result("runtime.speech.status", asked)["tts"]
+    finally:
+        _install(None)
+    assert [(view["state"], view["reason"], view["engine_problem"]) for view in (loaded, seen)] == [
+        ("unavailable", "engine_missing", "damaged")] * 2
 
 
 # ── Whisper on onnx-asr (no ctranslate2, no Intel OpenMP) ──────────────────

@@ -21,7 +21,7 @@ from typing import Any
 from agent_runtime.vocabulary import when_whole
 
 __layer__ = "lanes"
-__all__ = ["ENGINES", "WHOLE", "missing_in", "missing_in_this_process", "put_on_the_owner"]
+__all__ = ["ENGINES", "PROBLEMS", "WHOLE", "missing_in", "missing_in_this_process", "put_on_the_owner"]
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +29,8 @@ logger = logging.getLogger(__name__)
 WHOLE = "eternia_whole"
 #: In the same answer: ``{pack: folder}``.
 ENGINES = "eternia_engines"
+#: And ``{pack: why this process does not use it}``.
+PROBLEMS = "eternia_engine_problems"
 _FAILED = re.compile(rb"Failed to load plugin 'eternia-harness': ([^\r\n]+)")
 _LOG_TAIL = 256 * 1024
 
@@ -71,7 +73,7 @@ def missing_in_this_process(home: Path) -> str | None:
 def _tell_it_is_whole() -> None:
     from gateway import control_socket
 
-    from agent_runtime.providers import engines_on_path
+    from agent_runtime.providers import engines_here
 
     identify = control_socket.build_identify_payload
     if hasattr(identify, "__wrapped__"):
@@ -79,8 +81,9 @@ def _tell_it_is_whole() -> None:
 
     @functools.wraps(identify)
     def with_the_word() -> dict[str, Any]:
-        # MUTATION: answer HERMES_ENGINE_PACKS and test_an_owner_says_the_engine_folder_it_imports_from reads the other one.
-        said = {**identify(), ENGINES: engines_on_path()}
+        # MUTATION: answer HERMES_ENGINE_PACKS and test_an_owner_says_the_engine_folder_it_uses reads the other one.
+        engines, problems = engines_here()
+        said = {**identify(), ENGINES: engines, PROBLEMS: problems}
         # MUTATION: say it always and test_an_owner_whose_plugin_failed_does_not_say_it_is_whole reddens.
         whole = missing_in_this_process(Path(said.get("hermes_home") or ".")) is None
         return {**said, WHOLE: True} if whole else said
