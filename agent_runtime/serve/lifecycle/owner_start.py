@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import functools
 import socket
+import threading
 import time
 
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
@@ -26,6 +27,7 @@ def quicken_owner_start() -> None:
     if not hasattr(plugins_manifest.declared_version, "cache_info"):
         plugins_manifest.declared_version = functools.lru_cache(maxsize=256)(plugins_manifest.declared_version)
     when_whole("agent.bedrock_adapter", "amazon-metadata", _ask_amazon_only_where_it_answers)
+    when_whole("persistence.sqlite._state.dbfile", "one-look-at-a-time", _look_for_lost_logs_in_turn)
 
 
 def shorten_the_gateways_start() -> None:
@@ -52,6 +54,32 @@ def _leave_messaging_platforms_unread(gateway) -> None:
             await start(self)
 
     gateway._start_primary_platform_watch = unless_sessions_only
+
+
+#: A look takes about 30 ms alone. One that hangs holds the others up no longer than this; they look as before then.
+_TURN_WITHIN_S = 5.0
+
+
+def _look_for_lost_logs_in_turn(dbfile) -> None:
+    """Before a chat store opens, upstream looks through every process's open files for a deleted log of it. An owner
+    opens all its agents' stores at once, and that many threads looking together each take ten times as long. In turn
+    each still looks for itself, right before its own store opens."""
+    look = dbfile.iter_deleted_sqlite_sidecar_holders
+    if hasattr(look, "__wrapped__"):
+        return
+    turn = threading.Lock()
+
+    @functools.wraps(look)
+    def in_turn(db_path):
+        # MUTATION: look without the turn and test_stores_that_open_together_look_in_turn_each_for_itself reddens.
+        mine = turn.acquire(timeout=_TURN_WITHIN_S)
+        try:
+            return look(db_path)
+        finally:
+            if mine:
+                turn.release()
+
+    dbfile.iter_deleted_sqlite_sidecar_holders = in_turn
 
 
 #: Where an Amazon machine hands its programs their sign-in. It answers there within a millisecond.
