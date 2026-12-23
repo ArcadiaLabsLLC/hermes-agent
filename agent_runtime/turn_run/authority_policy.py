@@ -210,7 +210,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.chat_turn import live_turns
     from agent_runtime.turn_run import operator_turn_scopes
     from agent_runtime.turn_context import TurnGiven, given_to_turn, own_character
-    from agent_runtime.turn_run.authority_turn_facts import own_message
+    from agent_runtime.turn_run.authority_turn_facts import own_message, skipped_question_note
     from agent_runtime.chat_turn import chat_folder_path_for
     from agent_runtime.turn_run.owner_suggestions import suggestion_after
     from agent_runtime.chat_tools import bound_tool_block
@@ -253,7 +253,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     if binding.readiness != "ready":
         raise ProfileRunnerError(binding.summary)
     turn = seen["turn"] = OperatorTurn(runner, binding, request)
-    turn.note = given.note
+    turn.note = "\n\n".join(filter(None, (given.note, skipped_question_note(root))))
     typed, composed = ctx.message, request.user_message
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
     with _counted_agent_run(), operator_turn_scopes.scopes(turn) as scope:

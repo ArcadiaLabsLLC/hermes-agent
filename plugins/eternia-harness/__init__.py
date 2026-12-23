@@ -499,6 +499,16 @@ def turn_facts_rpc(params, *, session_id=None, **_context):
     return {"facts": facts}
 
 
+def skip_question_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.question.skip {session_id, submission_id}`` -> ``{status}``: a person skips the question
+    an unwatched turn (a schedule, Work) left open. The gateway checked that the connection may control the chat."""
+    from agent_runtime.plugin_doors.harness import skip_question
+
+    if not session_id or not isinstance(params.get("submission_id"), str):
+        raise ValueError("a question is skipped in one chat, by the submission_id of the turn that asked it")
+    return skip_question(session_id, params["submission_id"])
+
+
 def request_suggestion_rpc(params, *, session_id=None, **_context):
     """``plugin.eternia-harness.suggestion.request {session_id}`` -> ``{text, submission_id}`` or ``{reason}``: the
     next message the model expects, asked for by a person. The gateway checked that the connection may control the chat."""
@@ -759,6 +769,7 @@ def register(ctx) -> None:
     ctx.register_hook("on_session_delete", forget_deleted_chats)
     ctx.register_hook("post_compaction", mark_compaction)
     ctx.register_rpc("turn_facts", turn_facts_rpc)
+    ctx.register_rpc("question.skip", skip_question_rpc)
     ctx.register_rpc("chat_page", chat_page_rpc)
     ctx.register_rpc("running.turns", running_turns_rpc)
     ctx.register_rpc("running.stop_call", stop_call_rpc)
