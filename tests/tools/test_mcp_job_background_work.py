@@ -25,7 +25,6 @@ from tests.agent_runtime.long_tool_calls.test_mcp_job_wake import (  # `registry
     _finished,
     _notify,
     _rebuilding_envelope,
-    registry,
 )
 from agent_runtime.long_tool_calls import mcp_job_wake
 from unittest.mock import MagicMock
@@ -101,11 +100,10 @@ def test_the_finish_notification_marks_the_row_failed_with_elapsed_and_tail(regi
     assert job["finished_at"]
 
 
-def test_a_qa_build_binds_its_wake_but_writes_no_mcp_job_row(registry, head):
-    """H9: the QA build is a ``build`` row (its writer announces it); here only the route remains."""
+def test_a_qa_build_wakes_its_agent_and_shows_as_no_second_row(registry, head):
+    """H9: the QA build is a ``build`` row (its writer announces it); its row here only says whom to wake."""
     _call_qa_tool(MagicMock(), _qa_envelope())
     assert _rows("mcp_job") == []
-    assert not (head / mcp_job_wake.CHECKPOINT_FILENAME).exists()
     _notify(_finished())  # the route is still bound: the starting session is woken, once
     [(evt, text)] = registry.drain_notifications(session_key=SESSION)
     assert (evt["job_id"], evt["job_kind"]) == (JOB, "qa_build") and text.startswith("[IMPORTANT: QA build ready")
