@@ -4,7 +4,7 @@
 - ``persona_assignments/``: the persona-assignment package: instance rows, identity, roster, profile writes, retire, repair, replicate, chat binding and steering.
 - ``harness_query/``: the one read-only core answering roster, instance, sessions and live QA questions for the
   in-turn ``harness_query`` tool and the ``hermes harness query`` verb.
-- ``personas.py``: the agent persona model and its role coercion.
+- ``personas.py``: the tools no agent may use, and the toolsets a profile declares.
 - ``persona_instance_prune_rules.py``: which instances the office places live (the seeder's placement reader).
 - ``persona_instance_changes.py``: who hears that an agent's working state may have moved: a listener list the stores call down into.
 - ``instance_working.py``: whether each agent is working, as Hermes judges it, read for one agent by its id.
@@ -20,7 +20,11 @@
 - ``account_name.py``: the signed-in Eternia account's name, for the ``{user}`` placeholder in an agent's prompt text.
 - ``seat_follow.py``: a seat's office placement and chats name the agent its instance record names.
 - ``roster_reach.py``: the roster offers only agents a message can reach.
-- ``edits/``: the reviewed agent edits: the edit vocabulary, the admission check, the one apply boundary, signed
+- ``edit_contracts.py``: the edit vocabulary: the allowlist of reviewable edit kinds, their shapes and the fingerprint
+  that binds a review to one intent.
+- ``edit_preimage.py``: the check, inside a store's write lock, that a record still is what a reviewed edit was checked
+  against.
+- ``edits/``: the reviewed agent edits: the admission check, the one apply boundary, signed
   reviews and receipts, and the settings, instructions and copy writes.
 - ``actions.py``: which actions (open, edit, copy, delete and so on) each agent offers a caller, and the fresh check
   that authorizes one at the write.

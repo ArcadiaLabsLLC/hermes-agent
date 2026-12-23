@@ -1,7 +1,7 @@
 """Apply a reviewed change to a full named duplicate without moving the source seat."""
 from agent_runtime.agents.create.agent_create.perform import place_agent_seat
 from agent_runtime.agents.create.agent_duplicate import duplicate_agent
-from agent_runtime.agents.identity.edits.contracts import ART, AgentEditRefused, Edit, fingerprint
+from agent_runtime.agents.identity.edit_contracts import ART, AgentEditRefused, Edit, fingerprint
 from agent_runtime.agents.identity.edits.profile import Subject, exact_instance
 
 __layer__ = "lanes"

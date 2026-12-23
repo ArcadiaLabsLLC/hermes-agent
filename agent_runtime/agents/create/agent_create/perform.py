@@ -16,7 +16,7 @@ from typing import Any
 
 from agent_runtime.agents.create.agent_create import recovery
 from agent_runtime.agents.create.agent_create.outcome import ERR_CONFLICT, ERR_NOT_FOUND, AgentCreateOutcome, refused
-from agent_runtime.agents.identity.edits.contracts import AgentEditRefused
+from agent_runtime.agents.identity.edit_contracts import AgentEditRefused
 from agent_runtime.agents.identity.targets import ExactInstances, install_id
 from agent_runtime.agents.create.agent_create.display_name import placed_seat_display_name
 from agent_runtime.agents.create.agent_create.attempt import CreateAttempt, MintedAgent, SeatedMint

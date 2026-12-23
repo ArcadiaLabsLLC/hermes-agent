@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 
 from agent_runtime.agents.catalog import shipped_agent
-from agent_runtime.agents.identity.edits.contracts import AgentEditRefused, fingerprint
+from agent_runtime.agents.identity.edit_contracts import AgentEditRefused, fingerprint
 from agent_runtime.agents.locations import identity_data_path
 from agent_runtime.store import agent_record_write_lock
 from utils import atomic_json_write
@@ -39,7 +39,7 @@ def read_instructions(persona):
 
 
 def save_instructions(persona, text):
-    from agent_runtime.agents.identity.edits.receipts import check_preimage
+    from agent_runtime.agents.identity.edit_preimage import check_preimage
     from agent_runtime.agents.locations import agent_path
     validate_instructions(text)
     with agent_record_write_lock("persona", persona.id):

@@ -496,6 +496,8 @@ features:
           - agent_runtime/agents/identity/agent_store.py
           - agent_runtime/agents/identity/install_fallback.py
           - agent_runtime/agents/identity/targets.py
+          - agent_runtime/agents/identity/edit_contracts.py
+          - agent_runtime/agents/identity/edit_preimage.py
           - agent_runtime/agents/identity/edits/
           - agent_runtime/agents/identity/persona_templates/
           - agent_runtime/agents/identity/persona_assignments/

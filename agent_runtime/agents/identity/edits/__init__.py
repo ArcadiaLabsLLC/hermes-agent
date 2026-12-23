@@ -1,10 +1,8 @@
-"""Identity edits. Contracts describe intents, admission checks them, apply commits them.
+"""Identity edits. The edit vocabulary (``identity.edit_contracts``) describes intents, admission checks them, apply commits them.
 
 Profile and instructions own the editor projection and persistent guidance.
 Settings, copy and receipts keep their own persistence boundaries.
 
-- ``contracts``: the edit vocabulary: the allowlist of reviewable edit kinds, their shapes and the fingerprint
-  that binds a review to one intent.
 - ``admission``: reviews a proposed agent edit (profile, settings, art, avatar, files, copy, place, delete)
   and issues the signed review (``runtime.agent.edit.preview``).
 - ``placement_check``: may this agent be placed: the place admission, whole, and the review check every edit shares.

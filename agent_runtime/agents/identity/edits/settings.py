@@ -10,8 +10,8 @@ from datetime import UTC, datetime
 
 from agent_runtime.agents.create.agent_create.roster import persona_by_id
 from agent_runtime.agents.identity.agent_store import AgentStore
-from agent_runtime.agents.identity.edits.contracts import AgentEditRefused, BODIES, Edit, fingerprint
-from agent_runtime.agents.identity.edits.receipts import guard_preimage
+from agent_runtime.agents.identity.edit_contracts import AgentEditRefused, BODIES, Edit, fingerprint
+from agent_runtime.agents.identity.edit_preimage import guard_preimage
 from agent_runtime.agents.identity.persona_assignments.errors import StaleModelOverrideWrite
 from agent_runtime.agents.identity.persona_assignments.profile import _as_utc, safe_skill_overrides
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore

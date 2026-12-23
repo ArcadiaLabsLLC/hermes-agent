@@ -7,7 +7,7 @@ way.
 from __future__ import annotations
 
 from agent_runtime.agents.create.agent_create.request import AGENT_PLACE_METHOD_PARAMS
-from agent_runtime.agents.identity.edits.contracts import AgentEditRefused, Edit, fingerprint, require_shape
+from agent_runtime.agents.identity.edit_contracts import AgentEditRefused, Edit, fingerprint, require_shape
 from agent_runtime.agents.identity.edits.profile import Subject
 from agent_runtime.agents.identity.edits.receipts import principal, verified
 from agent_runtime.chats import request_client_scope
