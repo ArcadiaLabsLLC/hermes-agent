@@ -21,7 +21,8 @@ when it ran — a refusal of the asked id rides its ``refusal`` field); exit 2: 
   ``root``; the caller then saves its own namespaces dir (row RT-PKG-HERMES-MOVES-AN-ACCOUNT-FOLDER-ITSELF).
   Refused like ``delete``, and for a destination inside a namespace, the namespaces dir or the install, a
   symlink, or a non-empty folder.
-* ``reset <id>`` / ``delete <id>`` — refused while a serve holds the namespace, for ``base`` and for
+* ``reset <id>`` / ``delete <id>`` — refused while a serve holds the namespace or a session owner works in it (an
+  idle one is ended first), for ``base`` and for
   this process's own namespace. ``reset`` also takes a lane folder hermes never made a namespace of (no
   ``namespace.json``, directly under the namespaces dir), empties it and writes a fresh manifest
   (``made_now``), so the one-time seed can follow (RT-QA-LANE-FOLDER-NEITHER-SEEDABLE-NOR-RESETTABLE).
@@ -119,13 +120,14 @@ def _admin():
 
 def serve_evidence():
     """Where a separate serve leaves its marks in a store root: its socket lock and owner file, and its
-    registry rows. The CLI hands this to the namespace verbs, which never import the serve themselves and
+    registry rows; and how the namespace's session owners are asked and kept away. The CLI hands this to the namespace verbs, which never import the serve themselves and
     decide which rows hold a namespace; the desktop always ships both modules."""
-    from agent_runtime.serve import list_serve_instances, serve_instances_dir
+    from agent_runtime.serve import list_serve_instances, owners_away, owners_busy, serve_instances_dir
     from agent_runtime.namespace_admin import ServeEvidence
     from agent_runtime.serve import socket_lock_path, socket_owner_path
 
-    return ServeEvidence(socket_lock_path, socket_owner_path, list_serve_instances, serve_instances_dir)
+    return ServeEvidence(socket_lock_path, socket_owner_path, list_serve_instances, serve_instances_dir,
+                         owners_busy, owners_away)
 
 
 #: verb -> its runner (argparse's ``set_defaults(run=…)``: a table, not a ladder).

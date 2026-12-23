@@ -6,17 +6,19 @@ namespace leaves the disk only by ``delete``). The one-time seed lives in
 :mod:`agent_runtime.namespace_admin.namespace_seed`.
 
 Every verb names its namespaces explicitly; nothing here enumerates ``hermes-namespaces/`` to pick
-a source (``list`` reports, it never chooses). ``reset`` and ``delete`` hold the namespace's socket
+a source (``list`` reports, it never chooses). ``reset``, ``delete`` and ``move`` hold the namespace's socket
 lock while they remove, and refuse while a serve holds it or a registered serve is live or
-unclassifiable. Where a serve leaves those marks is the caller's :class:`ServeEvidence`, never an import here.
+unclassifiable, and while a session owner of the namespace works or can not be asked; an idle one is ended first and
+none may start until they are done. Where a serve and an owner leave those marks is the caller's
+:class:`ServeEvidence`, never an import here.
 """
 
 from __future__ import annotations
 
 import json
 import os
-from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
+from collections.abc import Callable, Iterable, Iterator, Mapping, Set as AbstractSet
+from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -51,6 +53,11 @@ class ServeEvidence(NamedTuple):
     #: is decided here (:data:`BUSY_CLASSIFICATIONS`), never by the caller.
     rows: Callable[[Path], list[dict[str, Any]]]
     instances_dir: Callable[[Path], Path | None]
+    #: Why a session owner of a namespace's ROOT can not be ended now; None: there is none, or it is idle.
+    owners_busy: Callable[[Path], str | None] = lambda _root: None
+    #: Ends the idle ones and lets none start for the body, or raises :class:`LockUnavailable` with the reason; yields
+    #: the files that hold them off.
+    owners_away: Callable[[Path], AbstractContextManager[Iterable[Path]]] = lambda _root: nullcontext(())
 
 
 #: A registry row holds its namespace while its serve is live, or while it cannot be classified (the unknown counts
@@ -83,7 +90,8 @@ def existing_namespace(ns_id: str, env: Mapping[str, str]) -> Layout:
 
 
 def busy_reason(item: Layout, *, serve: ServeEvidence) -> str | None:
-    """Why a serve may be using this namespace now, or ``None``. Unclassifiable counts as busy."""
+    """Why a serve or a session owner may be using this namespace now, or ``None``. Unclassifiable counts as busy; an
+    idle owner does not, as the verbs end it."""
     lock = serve.lock_path(item.store_root)
     if lock is not None and lock.is_file():
         with open(lock, "a+b") as handle:
@@ -92,7 +100,7 @@ def busy_reason(item: Layout, *, serve: ServeEvidence) -> str | None:
             except LockUnavailable:
                 return "socket_lock_held"
             unlock(handle)
-    return _rows_busy(item, serve)
+    return _rows_busy(item, serve) or serve.owners_busy(item.root)
 
 
 @contextmanager
@@ -118,6 +126,20 @@ def _exclusive(item: Layout, serve: ServeEvidence) -> Iterator[None]:
             handle.close()
 
 
+@contextmanager
+def _nobody_in(item: Layout, serve: ServeEvidence) -> Iterator[frozenset[Path]]:
+    """:func:`_exclusive`, with no session owner left either and none that may start, or ``namespace_busy`` before
+    anything is touched. Yields the files that hold the namespace: the body leaves them alone (Windows removes no file
+    that is held) and :func:`_let_go` removes them after it."""
+    with _exclusive(item, serve), ExitStack() as hold:
+        try:
+            files = hold.enter_context(serve.owners_away(item.root))
+        except LockUnavailable as exc:
+            raise NamespaceRefused(Reason.BUSY, f"namespace {item.id!r} is in use ({exc})") from None
+        lock = serve.lock_path(item.store_root)
+        yield frozenset(files) if lock is None else frozenset((*files, lock))
+
+
 def _rows_busy(item: Layout, serve: ServeEvidence) -> str | None:
     # MUTATION: drop "unknown" from BUSY_CLASSIFICATIONS and test_an_unclassifiable_serve_row_holds_its_namespace reddens.
     for row in serve.rows(item.store_root):
@@ -138,18 +160,25 @@ def _rm(path: Path) -> None:
         path.unlink(missing_ok=True)
 
 
-def _empty_keeping_lock(item: Layout, serve: ServeEvidence) -> None:
-    """Remove every entry of the namespace except the manifest and the (held) socket lock file."""
-    lock = serve.lock_path(item.store_root)
-    for entry in item.root.iterdir():
-        if entry.name == MANIFEST_NAME:
+def _empty(folder: Path, keep: AbstractSet[Path]) -> None:
+    """Remove every entry of ``folder`` except the files in ``keep`` and the folders they lie in."""
+    for entry in folder.iterdir():
+        if entry in keep:
             continue
-        if entry == item.store_root:
-            for child in entry.iterdir():
-                if child != lock:
-                    _rm(child)
-            continue
-        _rm(entry)
+        if any(entry in kept.parents for kept in keep) and entry.is_dir() and not entry.is_symlink():
+            _empty(entry, keep)
+        else:
+            _rm(entry)
+
+
+def _let_go(item: Layout, held: AbstractSet[Path]) -> None:
+    """Remove the files that held the namespace, and the folders that were left for them."""
+    for path in held:
+        _rm(path)
+    for folder in sorted({parent for path in held for parent in path.parents if item.root in parent.parents},
+                         key=lambda parent: -len(parent.parts)):
+        with suppress(OSError):
+            folder.rmdir()
 
 
 def _resettable(ns_id: str, env: Mapping[str, str]) -> tuple[Layout, bool]:
@@ -176,13 +205,9 @@ def reset(ns_id: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[s
     folder under the namespaces dir too, which then becomes a namespace (``made_now``)."""
     _refuse_own(validate_id(ns_id), env)
     item, made = _resettable(ns_id, env)
-    with _exclusive(item, serve):
-        _empty_keeping_lock(item, serve)
-    lock = serve.lock_path(item.store_root)
-    if lock is not None:
-        _rm(lock)
-    if item.store_root.is_dir() and not any(item.store_root.iterdir()):
-        item.store_root.rmdir()
+    with _nobody_in(item, serve) as held:
+        _empty(item.root, held | {item.manifest_path})
+    _let_go(item, held)
     origin = namespace_origin(_namespace_manifest(item), item.id)  # a reset keeps what kind of namespace it is
     write_manifest(item.manifest_path, stamped({"schema": 1, "id": item.id, "created_at": _now(), "reset_at": _now(),
                                      "origin": origin}))
@@ -194,8 +219,8 @@ def delete(ns_id: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[
     """Remove a namespace from the disk (Q10: the explicit action or an erasure signal, never sign-out)."""
     _refuse_own(validate_id(ns_id), env)
     item = existing_namespace(ns_id, env)
-    with _exclusive(item, serve):
-        _empty_keeping_lock(item, serve)
+    with _nobody_in(item, serve) as held:
+        _empty(item.root, held | {item.manifest_path})
     origin = namespace_origin(_namespace_manifest(item), item.id)
     _rm(item.root)
     return {"ok": True, "verb": "delete", "id": item.id, "origin": origin, "root": str(item.root)}
@@ -224,11 +249,11 @@ def _move_destination(item: Layout, to_dir: str, env: Mapping[str, str]) -> Layo
     return target
 
 
-def _tree(root: Path, skip: Path | None) -> dict[str, int]:
-    """Every file under *root* (symlinks as links) by relative path, with its size; *skip* left out."""
+def _tree(root: Path, skip: AbstractSet[Path]) -> dict[str, int]:
+    """Every file under *root* (symlinks as links) by relative path, with its size; those in *skip* left out."""
     found: dict[str, int] = {}
     for path in root.rglob("*"):
-        if skip is not None and path == skip:
+        if path in skip:
             continue
         if path.is_symlink() or path.is_file():
             found[path.relative_to(root).as_posix()] = path.lstat().st_size
@@ -237,8 +262,8 @@ def _tree(root: Path, skip: Path | None) -> dict[str, int]:
 
 def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[str, Any]:
     """Move a namespace's folder into another namespaces dir (row RT-PKG-HERMES-MOVES-AN-ACCOUNT-FOLDER-ITSELF):
-    under the namespace's exclusive hold (refused ``namespace_busy`` while a serve holds it), copy, verify
-    every file and its size, then delete the source. Hermes keeps no per-namespace pointer (a namespace is the
+    under the namespace's exclusive hold (refused ``namespace_busy`` while a serve or a working session owner holds it),
+    copy, verify every file and its size, then delete the source. Hermes keeps no per-namespace pointer (a namespace is the
     namespaces dir plus its id), so the answer names the new root and the caller saves its own namespaces dir
     (``HERMES_NAMESPACES_DIR``). Refused for this process's own namespace and ``base``."""
     import shutil
@@ -246,20 +271,19 @@ def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidenc
     _refuse_own(validate_id(ns_id), env)
     item = existing_namespace(ns_id, env)
     target = _move_destination(item, to_dir, env)
-    with _exclusive(item, serve):
-        lock = serve.lock_path(item.store_root)
+    with _nobody_in(item, serve) as held:
         try:
             target.root.parent.mkdir(parents=True, exist_ok=True)
             shutil.copytree(item.root, target.root, symlinks=True, dirs_exist_ok=True,
-                            ignore=lambda folder, names: [n for n in names if lock is not None and Path(folder) / n == lock])
+                            ignore=lambda folder, names: [n for n in names if Path(folder) / n in held])
             # MUTATION: skip the verify and test_a_move_that_copies_short_leaves_the_source reddens.
-            if _tree(target.root, None) != _tree(item.root, lock):
+            if _tree(target.root, frozenset()) != _tree(item.root, held):
                 raise OSError("copy differs from its source")
         except OSError as exc:
             _rm(target.root)
             raise NamespaceRefused(Reason.MOVE_FAILED, f"copying {item.root} failed ({type(exc).__name__}); "
                                                        "the namespace stays where it was") from None
-        _empty_keeping_lock(item, serve)
+        _empty(item.root, held | {item.manifest_path})
     _rm(item.root)
     return {"ok": True, "verb": "move", "id": item.id, "from": str(item.root), "root": str(target.root),
             "namespaces_dir": str(target.namespaces_dir)}
