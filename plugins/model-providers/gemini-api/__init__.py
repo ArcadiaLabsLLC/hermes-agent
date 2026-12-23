@@ -3,8 +3,8 @@
 Its id is ``gemini-api``: ``gemini`` belongs to upstream's ``google`` catalog plugin, and a home that names it is
 told to install that plugin (``hermes_cli/left_core_migration``). Both can be there at once.
 
-The standard Chat Completions clients speak this wire, the SDK's and the phone's raw-HTTP one; :mod:`.wire` mends
-the places where Google's answers differ. No Google sign-in: the key is stored and resolved as every other key.
+The standard Chat Completions clients speak this wire, the SDK's and the phone's raw-HTTP one;
+``agent_runtime.provider_connections.gemini_wire`` mends the places where Google's answers differ. No Google sign-in: the key is stored and resolved as every other key.
 """
 
 from __future__ import annotations
@@ -44,14 +44,14 @@ class GeminiApiProfile(ProviderProfile):
         return {"extra_body": {"google": {"thinking_config": config}}}
 
     def prepare_messages(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        from .wire import mark_unsigned_tool_calls
+        from agent_runtime.plugin_doors.gemini_api import sign_unsigned_tool_calls
 
-        return mark_unsigned_tool_calls(messages)
+        return sign_unsigned_tool_calls(messages)
 
     def create_client(self, **client_kwargs: Any) -> Any:
-        from .wire import build_client
+        from agent_runtime.plugin_doors.gemini_api import gemini_api_client
 
-        return build_client(client_kwargs)
+        return gemini_api_client(client_kwargs)
 
     def fetch_models(
         self, *, api_key: str | None = None, base_url: str | None = None, timeout: float = 8.0,
@@ -65,9 +65,9 @@ class GeminiApiProfile(ProviderProfile):
 
 
 def _classify_api_error(error: Any, **facts: Any) -> dict[str, Any] | None:
-    from .wire import classify
+    from agent_runtime.plugin_doors.gemini_api import classify_gemini_refusal
 
-    return classify(error, **facts)
+    return classify_gemini_refusal(error, **facts)
 
 
 register_provider(GeminiApiProfile(

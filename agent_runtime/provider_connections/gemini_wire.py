@@ -10,6 +10,8 @@ Both clients are built through the doors the core uses for every other provider,
 
 from __future__ import annotations
 
+__layer__ = "stores"
+
 import contextlib
 import json
 import time
@@ -30,11 +32,11 @@ _LIMITS_PAGE = "https://aistudio.google.com/rate-limit"
 # ── the client ────────────────────────────────────────────────────────────────────────────────
 
 
-def build_client(client_kwargs: dict[str, Any]) -> Any:
+def gemini_api_client(client_kwargs: dict[str, Any]) -> Any:
     """The build's own Chat Completions client (the SDK's, or raw HTTP where no SDK ships), wrapped."""
     from agent import process_bootstrap
     from agent.ssl_verify import resolve_httpx_verify
-    from agent_runtime.provider_connections import sdk_free_client
+    from agent_runtime.provider_connections.sdk_free.client import sdk_free_client
     from hermes_cli.config_providers import get_custom_provider_tls_settings
 
     kwargs = {k: v for k, v in client_kwargs.items() if k != "auxiliary_chain"}
@@ -144,7 +146,7 @@ class _Thoughts:
 # ── history ───────────────────────────────────────────────────────────────────────────────────
 
 
-def mark_unsigned_tool_calls(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def sign_unsigned_tool_calls(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """*messages*, the first tool call of each answer signed: Google wants one signature per answer, on its first."""
     from agent.reasoning_carriers import thought_signature
 
@@ -198,7 +200,7 @@ def _daily_limit(refusal: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
-def classify(error: Any, *, status_code: int | None = None, **_facts: Any) -> dict[str, Any] | None:
+def classify_gemini_refusal(error: Any, *, status_code: int | None = None, **_facts: Any) -> dict[str, Any] | None:
     """The two refusals a person can do something about; None leaves the rest to the core."""
     body = getattr(error, "body", None)
     ends_here = {"retryable": False, "should_rotate_credential": True, "should_fallback": True}
