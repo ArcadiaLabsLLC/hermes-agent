@@ -11,7 +11,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **live-turn** (A turn while it runs): Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir, settle outbox.
 - **turn-engine** (The send pipeline): Carries one chat send through Eternia's pipeline: accepts it once, queues, journals, frames, steers or stops it, settles it.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 27 / 3,482; not sorted yet 2 / 139.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 27 / 3,482; not sorted yet 2 / 143.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.goal.clear`: agent-chat.chat
@@ -42,7 +42,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/__init__.py` |  | engine | 149 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-lifecycle, agent-requests, chat-binding, chat-history, chat-undo, chat-verbs, discussions, harness-cli, lens, phone, plugin-doors, public-access, realm-rekey, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, upstream, work | agent/ (2), approval/ (1), terminal_backends/ (1) |
 | `agent_runtime/chat_turn/engine/__init__.py` |  | turn-engine | 29 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/admission_sender.py` | who an admission on the session owner proves sent it. | engine | 44 | not sorted yet |  |  |  |  |
-| `agent_runtime/chat_turn/engine/chat_folder_choice.py` | which folder a chat works in: its short one, or the one it had before the short names. | engine | 95 | not sorted yet |  |  |  |  |
+| `agent_runtime/chat_turn/engine/chat_folder_choice.py` | which folder a chat works in: its short one, or the one it had before the short names. | engine | 99 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/chat_text.py` | Redacts a reply's full text before it is spoken or saved as a persona chat message. | turn-engine | 34 | good | move whole | The chat frame writer, split by job from the event-log publishes, moved out of the command-line layer behind the chat-turn door with its heartbeat and redactor. |  |  |
 | `agent_runtime/chat_turn/engine/chat_turn_redo.py` | Redo a delivered reply on another model, once, without moving the chat's model (RT-CHAT-TURN- MODEL-AND-REDO). | live-turn | 20 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/live_turns.py` | Live chat turns in THIS process: who is executing, what tool call is in flight, and the turn's interrupt seam. | live-turn | 391 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: the per-chat turns, stop handles and pending stops live in one _LiveTurnRegistry owner with one registered reset | long-tool-calls |  |
