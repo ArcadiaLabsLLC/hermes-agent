@@ -88,7 +88,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     good, asker = client_scope_param(params)
     if not good:
         return bad_param(rid, "client_scope")
-    from agent_runtime.serve import list_changes, publish_instance_change
+    from agent_runtime.serve import list_changes
     from agent_runtime.serve import PERSONA_INSTANCE_SUBSCRIPTIONS
 
     if context is None or not PERSONA_INSTANCE_SUBSCRIPTIONS.register(context.connection_key, context.emit,

@@ -23,7 +23,6 @@ A local slot (the default brain) has no remote: steps 2 and 8 become a local tip
 
 from __future__ import annotations
 
-import os
 import json
 import re
 import subprocess
