@@ -108,7 +108,7 @@ def test_a_guarded_agent_verb_refuses_a_call_with_no_serve_authority(authority):
     """Case 2 for the agent verbs: create, place and retire refuse before reading anything. Mutations: answer None in
     ``refuse_unauthorized``; skip ``perform_agent_retire``'s check."""
 
-    from agent_runtime.agents import perform_agent_create, perform_agent_place, perform_agent_retire
+    from agent_runtime.agent_lifecycle import perform_agent_create, perform_agent_place, perform_agent_retire
 
     for verb in (perform_agent_create, perform_agent_place, perform_agent_retire):
         outcome = verb({"persona_id": "persona_x", "persona_instance_id": "personainst_x_1"}, authority=authority)
@@ -120,7 +120,7 @@ def test_only_runtime_steps_place_a_seat_without_a_call_check():
     One added is a visible line here with its reason."""
 
     steps = {
-        "agent_runtime/agents/create/agent_create/perform.py",  # where the body lives
+        "agent_runtime/agent_lifecycle/perform.py",  # where the body lives
         "agent_runtime/chat_start/staff.py",  # staffing, from open_chat and agent_add_instance
         "agent_runtime/agent_edits/copy.py",  # an edit's copy places its new seat
     }

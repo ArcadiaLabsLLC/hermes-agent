@@ -425,7 +425,7 @@ def _create_agent(persona_id: str, placement_id: str) -> dict:
     """Place through the create service — the function ``runtime.agent.create``
     answers with (the argv ``harness agent create`` was deleted 2026-10-02)."""
 
-    from agent_runtime.agents import perform_agent_create
+    from agent_runtime.agent_lifecycle import perform_agent_create
     from tests.serve_authority import authorized_verb
     perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 

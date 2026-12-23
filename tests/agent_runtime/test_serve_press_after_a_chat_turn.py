@@ -62,7 +62,7 @@ def test_a_press_after_a_chat_turn_acts_as_you(qa_persona, dev_persona, monkeypa
     # The live incident: a propose-only lead (zero budget) ran a turn; your presses come after it.
     monkeypatch.setenv("HERMES_SESSION_ID", "")  # records "was unset", so teardown removes the turn's write
     monkeypatch.delenv("HERMES_SESSION_ID")  # restored after the turn's process-wide write
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 

@@ -26,7 +26,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.agents import persona_instance_path
-from agent_runtime.agents import perform_agent_retire
+from agent_runtime.agent_lifecycle import perform_agent_retire
 from tests.serve_authority import authorized_verb
 perform_agent_retire = authorized_verb(perform_agent_retire, "runtime.agent.retire")
 from tests.agent_runtime.office_seed import seed_workspace_record
@@ -62,7 +62,7 @@ def seeded_workspace():
 def _place(placement_id: str = "qa_retire_1_agent_2", persona_id: str = "qa") -> dict:
     """A REAL placement through the real create door. Returns its ack."""
 
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 
@@ -880,7 +880,7 @@ def test_the_conflict_vocabulary_is_the_stores_own_raise_sites():
     import inspect
     import textwrap
 
-    from agent_runtime.agents import CONFLICT_REASONS
+    from agent_runtime.agent_lifecycle import CONFLICT_REASONS
     from agent_runtime.agents.identity.persona_assignments.retire import retire
 
     tree = ast.parse(textwrap.dedent(inspect.getsource(retire)))
@@ -941,7 +941,8 @@ def test_a_store_code_nobody_listed_is_not_silently_a_conflict(
     unlisted one answers the generic handler failure with its word intact.
     """
 
-    from agent_runtime.agents import CONFLICT_REASONS, ERR_HANDLER_FAILED
+    from agent_runtime.agents import ERR_HANDLER_FAILED
+    from agent_runtime.agent_lifecycle import CONFLICT_REASONS
     from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
 
     assert "guard_nobody_listed" not in CONFLICT_REASONS

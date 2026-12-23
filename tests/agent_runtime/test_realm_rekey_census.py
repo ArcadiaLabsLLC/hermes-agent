@@ -22,7 +22,7 @@ from agent_runtime.work import work_workspace_dir, default_brain_dir, work_workt
 from agent_runtime.office import office_dir
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.realm_rekey import realm_rekey
-from agent_runtime.agents import perform_agent_place
+from agent_runtime.agent_lifecycle import perform_agent_place
 from tests.serve_authority import authorized_verb
 perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 from agent_runtime.flow_charts import FlowGraphStore, parse_flow_graph_doc

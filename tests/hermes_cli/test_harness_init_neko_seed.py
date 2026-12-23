@@ -11,10 +11,10 @@ from __future__ import annotations
 import argparse
 import json
 
-from agent_runtime.agents import fresh_install_seed
+from agent_runtime.agent_lifecycle import fresh_install_seed
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents import AgentStore
+from agent_runtime.agents import AgentStore, shipped_agent
 from hermes_cli.harness_parts.parser import build_parser
 from hermes_cli.profiles import get_profile_dir
 
@@ -45,7 +45,7 @@ def test_a_fresh_root_gets_neko_mission_lead_with_her_profile_and_soul(capsys):
     assert neko.skills == ["local/harness-runtime-model"]  # a pointer to where the skill lives (b6b7506a97)
     assert neko.role == "alice_supervisor"
     home = get_profile_dir("neko")
-    shipped = fresh_install_seed._SOUL_SOURCE.read_text(encoding="utf-8")
+    shipped = shipped_agent("neko_supervisor").soul_text()
     assert (home / "SOUL.md").read_text(encoding="utf-8") == shipped
     assert (home / "config.yaml").is_file()
 
@@ -96,7 +96,7 @@ def test_a_root_that_already_has_agents_gets_neko_and_base_beside_them(capsys):
 
     assert data["personas"] == ["base", "neko_supervisor", "someone"]
     assert AgentStore().get("someone") == someone
-    shipped = fresh_install_seed._SOUL_SOURCE.read_text(encoding="utf-8")
+    shipped = shipped_agent("neko_supervisor").soul_text()
     assert (get_profile_dir("neko") / "SOUL.md").read_text(encoding="utf-8") == shipped
     assert AgentStore().get("neko_supervisor").display_name == "Neko Mission Lead"
     home, record, before = get_profile_dir("neko"), AgentStore().get("neko_supervisor"), _tree(get_profile_dir("neko"))
@@ -132,7 +132,7 @@ def test_a_neko_profile_the_seed_did_not_stage_is_never_overwritten(capsys):
 
 
 def test_the_shipped_soul_says_nothing_about_the_owner():
-    soul = fresh_install_seed._SOUL_SOURCE.read_text(encoding="utf-8")
+    soul = shipped_agent("neko_supervisor").soul_text()
 
     assert soul.strip()
     assert "tony" not in soul.lower()

@@ -174,7 +174,7 @@ def _runtime_agent_create(
     escape.
     """
 
-    from agent_runtime.agents import perform_agent_create
+    from agent_runtime.agent_lifecycle import perform_agent_create
 
     # ``context.authority`` travels INTO the service (Stage A6, option A): the
     # front-door gate minted it on its allow, and the service asks the same
@@ -201,7 +201,7 @@ def _runtime_agent_place(
     A translation shim over ``agent_create.perform_agent_place``.
     """
 
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
 
     outcome = perform_agent_place(
         params, authority=context.authority if context is not None else None
@@ -301,7 +301,7 @@ def _runtime_agent_retire(
     changes incompatibly.
     """
 
-    from agent_runtime.agents import perform_agent_retire
+    from agent_runtime.agent_lifecycle import perform_agent_retire
 
     # Stage A6's backstop, exactly as ``_runtime_agent_create`` threads it.
     outcome = perform_agent_retire(

@@ -16,7 +16,7 @@ from agent_runtime.vocabulary import emit_json
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.workspaces import ensure_default_scope
-from agent_runtime.agents import seed_fresh_install_persona
+from agent_runtime.agent_lifecycle import seed_fresh_install_persona
 from agent_runtime.skills import sync_harness_skills
 from hermes_cli.fork_postinstall import ensure_base_profile_runtime_config
 from hermes_cli.harness_parts.errors import emit_harness_error

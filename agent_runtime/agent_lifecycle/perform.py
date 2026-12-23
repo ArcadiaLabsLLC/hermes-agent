@@ -13,16 +13,14 @@ import time
 from dataclasses import replace
 from typing import Any
 
-from agent_runtime.agents.create.agent_create.outcome import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_NOT_FOUND, PHASE_INSTANCE, AgentCreateOutcome, refused
-from agent_runtime.agents.identity.edit_contracts import AgentEditRefused
-from agent_runtime.agents.identity.persona_assignments.independent import planned_identity
-from agent_runtime.agents.identity.targets import install_id
-from agent_runtime.agents.create.agent_create.display_name import placed_seat_display_name
-from agent_runtime.agents.create.agent_create.finish import place, seated_result, standing_actor, try_desk, unseated_result
-from agent_runtime.agents.create.agent_create.gates import parse_request, refuse_reservation, refuse_standing, refuse_unauthorized, refuse_unknown_workspace
-from agent_runtime.agents.create.agent_create.mint import MINT_FAULTS, mint_new_agent, mint_seated, mint_template, refuse_mint, standing_instance
-from agent_runtime.agents.create.agent_create.phases import _reply
-from agent_runtime.agents.create.agent_create_reservations import AgentCreateReservationError, digest_of, placement_lock, reserve_agent_create
+from agent_runtime.agents import (
+    ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_NOT_FOUND, PHASE_INSTANCE, _reply, AgentCreateOutcome,
+    AgentCreateReservationError, AgentEditRefused, digest_of, install_id, place, placed_seat_display_name,
+    placement_lock, planned_identity, refused, reserve_agent_create, seated_result, standing_actor, try_desk,
+    unseated_result,
+)
+from agent_runtime.agent_lifecycle.gates import parse_request, refuse_reservation, refuse_standing, refuse_unauthorized, refuse_unknown_workspace
+from agent_runtime.agent_lifecycle.mint import MINT_FAULTS, mint_new_agent, mint_seated, mint_template, refuse_mint, standing_instance
 from agent_runtime.chats import add_instance
 from agent_runtime.vocabulary import STDIO_OWNER, persona_chat_session_id_for
 
@@ -198,7 +196,7 @@ class AgentCreate:
         return outcome
 
     def authorize_access(self) -> None:
-        from agent_runtime.agents.identity.actions import authorize_action_ids
+        from agent_runtime.agents import authorize_action_ids
 
         request = self.request
         reason = authorize_action_ids("copy", request.persona_id, request.source_instance_id,
@@ -305,7 +303,7 @@ class AgentCreate:
     def make_seated(self, fresh: bool) -> dict[str, Any] | AgentCreateOutcome:
         """The seat and its desk, each made only when it does not stand yet."""
 
-        from agent_runtime.agents.identity.roster import persona_profiles
+        from agent_runtime.agents import persona_profiles
 
         request, instance, instance_ms = self.request, None, 0
         if not fresh:
@@ -341,7 +339,7 @@ class AgentCreate:
         return unseated_result(self.request, agent, phases={"agent_ms": _ms(started), "total_ms": _ms(self.started)})
 
     def anything_made(self) -> bool:
-        from agent_runtime.agents.locations import agent_path, persona_instance_path
+        from agent_runtime.agents import agent_path, persona_instance_path
 
         return (self.NAMES_A_NEW_AGENT and agent_path(self.persona_id).exists()) or (
             self.request.seated and persona_instance_path(self.request.persona_instance_id).exists())
@@ -382,12 +380,12 @@ class AgentPlace(AgentCreate):
     SEAT_OPTIONAL = False
 
     def authorize_access(self) -> None:
-        from agent_runtime.agents.identity.edits.placement_check import authorize_placement
+        from agent_runtime.agents import authorize_placement
 
         authorize_placement(self.params, authority=self.authority, live_only=True, step=not self.call)
 
     def authorize(self, *, resume: bool = False) -> None:
-        from agent_runtime.agents.identity.edits.placement_check import authorize_placement
+        from agent_runtime.agents import authorize_placement
 
         authorize_placement(self.params, authority=self.authority, resume=resume, step=not self.call)
 

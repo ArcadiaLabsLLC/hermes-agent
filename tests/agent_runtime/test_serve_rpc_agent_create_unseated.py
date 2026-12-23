@@ -254,7 +254,7 @@ def test_the_cli_create_flags_lower_to_the_one_sequence(monkeypatch, capsys, fla
     ``add_instance`` case reds (the sequence is never asked)."""
 
     from agent_runtime.agents import AgentCreateOutcome
-    from agent_runtime.agents.create.agent_create import perform as agent_create
+    from agent_runtime.agent_lifecycle import perform as agent_create
     from hermes_cli.harness_parts.persona import lifecycle_commands
 
     asked: list[tuple[str, dict, dict]] = []

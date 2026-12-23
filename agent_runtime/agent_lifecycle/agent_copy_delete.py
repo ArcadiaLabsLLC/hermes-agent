@@ -43,12 +43,10 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
-from agent_runtime.agents.locations import agent_path
-from agent_runtime.agents.create.agent_duplicate import AGENT_NAME_LOCK
+from agent_runtime.agents import (
+    AGENT_NAME_LOCK, _delete_plan, agent_path, AgentDeleteRefused, DeletePlan, PersonaInstanceStore, request_actor,
+)
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
-from agent_runtime.agents.create.agent_delete_plan import AgentDeleteRefused, DeletePlan, _delete_plan
-from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.identity.request_actor import request_actor
 
 __layer__ = "stores"
 
@@ -109,7 +107,7 @@ def delete_agent_copy(
         batch.mkdir(parents=True, exist_ok=True)
         definition = batch / "persona.json"
         with agent_record_write_lock("persona", persona_id):
-            from agent_runtime.agents.identity.edits.instructions import guidance_path
+            from agent_runtime.agents import guidance_path
             os.replace(agent_path(persona_id), definition)
             guidance = guidance_path(persona_id)
             if guidance.exists():

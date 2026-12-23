@@ -22,7 +22,7 @@ import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve_methods import serve_rpc
-from agent_runtime.agents import perform_agent_create
+from agent_runtime.agent_lifecycle import perform_agent_create
 from tests.serve_authority import authorized_verb
 perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 from agent_runtime.vocabulary import AgentPersona

@@ -19,7 +19,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.agents import agents_dir
 from agent_runtime.agents import catalog
 from agent_runtime.runtime_config import load_agent_runtime_config
-from agent_runtime.agents import seed_fresh_install_persona
+from agent_runtime.agent_lifecycle import seed_fresh_install_persona
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.turn_context import mission_chat_soul_overlay
 from agent_runtime.agents import PersonaInstanceStore

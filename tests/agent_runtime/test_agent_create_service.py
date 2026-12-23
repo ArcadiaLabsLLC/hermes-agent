@@ -19,7 +19,7 @@ import pytest
 # level import would make every test below pass even if the shim were the only
 # real implementation and the service a dead copy.
 from agent_runtime.agents import persona_instances_dir, persona_instance_path, agent_create_reservation_path
-from agent_runtime.agents import perform_agent_create
+from agent_runtime.agent_lifecycle import perform_agent_create
 from tests.serve_authority import authorized_verb
 perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 from tests.agent_runtime.office_seed import seed_workspace_record
@@ -266,12 +266,12 @@ def test_the_services_error_codes_are_serve_rpcs_error_codes():
     spellings from drifting into two different wire contracts."""
 
     from agent_runtime.serve_methods import serve_rpc
-    from agent_runtime.agents import agent_create
+    from agent_runtime.agents.create.agent_create import outcome as create_words
 
-    assert agent_create.ERR_INVALID_PARAMS == serve_rpc.ERR_INVALID_PARAMS
-    assert agent_create.ERR_HANDLER_FAILED == serve_rpc.ERR_HANDLER_FAILED
-    assert agent_create.ERR_NOT_FOUND == serve_rpc.ERR_NOT_FOUND
-    assert agent_create.ERR_CONFLICT == serve_rpc.ERR_CONFLICT
+    assert create_words.ERR_INVALID_PARAMS == serve_rpc.ERR_INVALID_PARAMS
+    assert create_words.ERR_HANDLER_FAILED == serve_rpc.ERR_HANDLER_FAILED
+    assert create_words.ERR_NOT_FOUND == serve_rpc.ERR_NOT_FOUND
+    assert create_words.ERR_CONFLICT == serve_rpc.ERR_CONFLICT
 
 
 # ── the roster fault is not the roster's answer (reviewer addition) ──────────
@@ -293,7 +293,8 @@ def test_an_unreadable_roster_is_its_own_reason_not_persona_not_found(
 ):
     """A runtime fault must not wear a bad id's costume."""
 
-    from agent_runtime.agents import agent_create
+    from agent_runtime.agents import normalize_agent_create
+    from agent_runtime.agents.create.agent_create import outcome as create_words
 
     # Patched at the CONFIG loader, not at ``persona_roster`` — so the real
     # wrapping runs and the test proves the typed fault is actually minted
@@ -306,8 +307,8 @@ def test_an_unreadable_roster_is_its_own_reason_not_persona_not_found(
 
     patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", _explode)
 
-    with pytest.raises(agent_create.AgentCreateInvalid) as caught:
-        agent_create.normalize_agent_create(
+    with pytest.raises(create_words.AgentCreateInvalid) as caught:
+        normalize_agent_create(
             {
                 "persona_id": "qa",
                 "workspace_id": "ws_probe",
@@ -316,8 +317,8 @@ def test_an_unreadable_roster_is_its_own_reason_not_persona_not_found(
             }
         )
 
-    assert caught.value.reason == agent_create.PERSONA_ROSTER_UNAVAILABLE_REASON
-    assert caught.value.reason != agent_create.PERSONA_NOT_FOUND_REASON
+    assert caught.value.reason == create_words.PERSONA_ROSTER_UNAVAILABLE_REASON
+    assert caught.value.reason != create_words.PERSONA_NOT_FOUND_REASON
     # The message must not send the operator hunting a typo.
     assert "not in the agent roster" not in str(caught.value)
 
@@ -331,12 +332,13 @@ def test_an_empty_roster_that_LOADED_still_refuses_as_persona_not_found(
     blanket excuse that reopens the hole UC-H2 closed.
     """
 
-    from agent_runtime.agents import agent_create
+    from agent_runtime.agents import normalize_agent_create
+    from agent_runtime.agents.create.agent_create import outcome as create_words, roster as create_roster
 
-    monkeypatch.setattr(agent_create.roster, "persona_roster", list)
+    monkeypatch.setattr(create_roster, "persona_roster", list)
 
-    with pytest.raises(agent_create.AgentCreateInvalid) as caught:
-        agent_create.normalize_agent_create(
+    with pytest.raises(create_words.AgentCreateInvalid) as caught:
+        normalize_agent_create(
             {
                 "persona_id": "qa",
                 "workspace_id": "ws_probe",
@@ -345,8 +347,8 @@ def test_an_empty_roster_that_LOADED_still_refuses_as_persona_not_found(
             }
         )
 
-    assert caught.value.reason == agent_create.PERSONA_NOT_FOUND_REASON
-    assert caught.value.reason != agent_create.PERSONA_ROSTER_UNAVAILABLE_REASON
+    assert caught.value.reason == create_words.PERSONA_NOT_FOUND_REASON
+    assert caught.value.reason != create_words.PERSONA_ROSTER_UNAVAILABLE_REASON
 
 
 # ── every pre-store refusal stamps ``rolled_back: true`` (plan F3) ────────────
@@ -372,7 +374,9 @@ def _invalid_reasons_declared_in_the_module() -> set[str]:
 
     import ast
 
-    from agent_runtime.agents import agent_create
+    from agent_runtime import vocabulary
+    from agent_runtime.agents.create import agent_create
+    from agent_runtime.agents.create.agent_create import outcome as create_words
 
     from tests._downstream.split_package_source import package_tree
 
@@ -402,7 +406,7 @@ def _invalid_reasons_declared_in_the_module() -> set[str]:
         elif isinstance(first, ast.Name):
             # A module-level constant (``PERSONA_NOT_FOUND_REASON``); resolved
             # through the module so a renamed constant cannot go unnoticed.
-            reasons.add(getattr(agent_create, first.id))
+            reasons.add(getattr(create_words, first.id, None) or getattr(vocabulary, first.id))
         else:  # pragma: no cover - a shape nobody has written
             raise AssertionError(f"unrecognised reason expression: {ast.dump(first)}")
     # A FLOOR, not a roster. Its job is to fail a walk that stopped matching —
@@ -440,12 +444,12 @@ def test_every_invalid_arm_has_a_case():
     by being forgotten.
     """
 
-    from agent_runtime.agents import agent_create
+    from agent_runtime.agents.create.agent_create import outcome as create_words
 
     declared = _invalid_reasons_declared_in_the_module()
     assert declared, "the AST walk found no arms at all"
     covered = set(_INVALID_ARM_PARAMS) | {
-        agent_create.PERSONA_ROSTER_UNAVAILABLE_REASON
+        create_words.PERSONA_ROSTER_UNAVAILABLE_REASON
     }
     assert declared == covered, {
         "unparametrised": sorted(declared - covered),
@@ -485,7 +489,7 @@ def test_the_roster_fault_arm_stamps_rolled_back(monkeypatch, qa_persona):
     absence rather than the typed fault's presence.
     """
 
-    from agent_runtime.agents import agent_create
+    from agent_runtime.agents.create.agent_create import outcome as create_words
     from agent_runtime import runtime_config as runtime_config
 
     _seed_workspace()
@@ -500,7 +504,7 @@ def test_the_roster_fault_arm_stamps_rolled_back(monkeypatch, qa_persona):
     assert outcome.refusal is not None
     assert (
         outcome.refusal.data["reason"]
-        == agent_create.PERSONA_ROSTER_UNAVAILABLE_REASON
+        == create_words.PERSONA_ROSTER_UNAVAILABLE_REASON
     )
     assert outcome.refusal.data["rolled_back"] is True
 
@@ -910,7 +914,7 @@ def test_extra_seats_are_numbered_with_a_dot_across_every_workspace(qa_persona):
     third lands in a second workspace and still counts the first two; a replay
     of the second's key and a re-place of its placement id mint no number."""
 
-    from agent_runtime.agents import perform_agent_place
+    from agent_runtime.agent_lifecycle import perform_agent_place
     from tests.serve_authority import authorized_verb
     perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
 

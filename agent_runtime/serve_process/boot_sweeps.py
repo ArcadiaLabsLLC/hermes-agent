@@ -24,7 +24,8 @@ def _place_shipped_agents() -> list[str]:
     complete. Nothing records that an agent was deleted, and nothing has to: a shipped one cannot be
     (``agent_delete_plan``), and taking it off a workspace leaves its record."""
 
-    from agent_runtime.agents import ensure_persisted_personas, seed_all_persona_profiles, seed_fresh_install_persona
+    from agent_runtime.agents import ensure_persisted_personas, seed_all_persona_profiles
+    from agent_runtime.agent_lifecycle import seed_fresh_install_persona
     from agent_runtime.runtime_config import load_agent_runtime_config
 
     cfg = load_agent_runtime_config()

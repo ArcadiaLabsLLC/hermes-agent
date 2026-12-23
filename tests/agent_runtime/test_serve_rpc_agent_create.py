@@ -1159,10 +1159,10 @@ def test_the_phase_vocabulary_is_the_one_the_launcher_documents():
     THIS side or nowhere.
     """
 
-    from agent_runtime.agents import agent_create
+    from agent_runtime.agents.create.agent_create import outcome as create_words
 
-    assert agent_create.PHASE_INSTANCE == "instance"
-    assert agent_create.PHASE_PLACEMENT == "placement"
+    assert create_words.PHASE_INSTANCE == "instance"
+    assert create_words.PHASE_PLACEMENT == "placement"
 
 
 @pytest.mark.parametrize(

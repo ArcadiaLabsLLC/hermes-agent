@@ -1,6 +1,11 @@
 {
  "functions": [
   {
+   "depth": 1,
+   "lines": 109,
+   "unit": "agent_runtime/agent_lifecycle/agent_retire.py|_already_retired_ack"
+  },
+  {
    "depth": 2,
    "lines": 127,
    "unit": "agent_runtime/agent_requests/agent_chat/threads.py|agent_chat_threads"
@@ -14,11 +19,6 @@
    "depth": 1,
    "lines": 126,
    "unit": "agent_runtime/agent_views/summary.py|persona_instance_summary"
-  },
-  {
-   "depth": 1,
-   "lines": 109,
-   "unit": "agent_runtime/agents/create/agent_retire.py|_already_retired_ack"
   },
   {
    "depth": 1,

@@ -13,6 +13,11 @@
 
 sorts:
   - paths:
+      - agent_runtime/agent_lifecycle/__init__.py
+    kind: good
+    why: "New 2026-12-23 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of which agents exist, a lazy table and no behaviour."
+    by: lane hmagents2
+  - paths:
       - agent_runtime/chat_start/__init__.py
     kind: good
     why: "New 2026-12-23 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of starting a chat, a lazy table and no behaviour."
@@ -925,7 +930,7 @@ sorts:
       - agent_runtime/agent_views/agent_file_handles.py
       - agent_runtime/agents/look/agent_portrait.py
       - agent_runtime/agents/create/agent_profile_create.py
-      - agent_runtime/agents/create/agent_retire.py
+      - agent_runtime/agent_lifecycle/agent_retire.py
       - agent_runtime/agent_views/agent_settings_summary.py
       - agent_runtime/agents/create/bundled_agents/__init__.py
       - agent_runtime/agents/catalog.py
@@ -937,7 +942,7 @@ sorts:
       - agent_runtime/agents/character_choice.py
       - agent_runtime/agents/look/character_assignment_service.py
       - agent_runtime/subagents/child_events.py
-      - agent_runtime/agents/create/fresh_install_seed.py
+      - agent_runtime/agent_lifecycle/fresh_install_seed.py
       - agent_runtime/chat_history/harness_query/__init__.py
       - agent_runtime/chat_history/harness_query/core.py
       - agent_runtime/agent_views/__init__.py
@@ -2307,11 +2312,11 @@ sorts:
     by: w1211h-hermes-prereqs
   - paths:
       - agent_runtime/agents/create/persona_seed_defaults.py
-      - agent_runtime/agents/create/agent_copy_delete.py
+      - agent_runtime/agent_lifecycle/agent_copy_delete.py
       - agent_runtime/agents/create/agent_delete_plan.py
-      - agent_runtime/agents/create/agent_create/perform.py
-      - agent_runtime/agents/create/agent_create/gates.py
-      - agent_runtime/agents/create/agent_create/mint.py
+      - agent_runtime/agent_lifecycle/perform.py
+      - agent_runtime/agent_lifecycle/gates.py
+      - agent_runtime/agent_lifecycle/mint.py
       - agent_runtime/agents/create/agent_create/finish.py
       - agent_runtime/agent_edits/persona_profile_binding.py
       - agent_runtime/agents/identity/persona_instance_prune_rules.py
