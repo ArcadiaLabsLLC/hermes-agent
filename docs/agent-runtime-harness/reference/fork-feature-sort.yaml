@@ -13,6 +13,11 @@
 
 sorts:
   - paths:
+      - agent_runtime/chat_history/__init__.py
+    kind: good
+    why: "New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of reading saved chats back, a lazy table and no behaviour."
+    by: lane w1237-hmreaches
+  - paths:
       - agent_runtime/realm_git/realm_clone.py
       - agent_runtime/realm_kit/sync_state.py
       - agent_runtime/realm_kit/rekey_journal.py
@@ -78,7 +83,7 @@ sorts:
     why: "w1220j-hmcuts, the providers graph one way: ProviderRefused, the one refusal every provider verb and read raises, moved out of account so credential_source, default_model, packs, dependencies and agent_scope stop importing account back; provider_source_set moved into credential_source and the serve-start default-model reconcile up into account"
     by: lane w1220j-hmcuts
   - paths:
-      - agent_runtime/chats/sessions/operator_session_access.py
+      - agent_runtime/chat_history/operator_session_access.py
       - agent_runtime/chats/sessions/session_store_reads.py
       - agent_runtime/chat_undo/undo_record.py
     kind: good
@@ -924,8 +929,8 @@ sorts:
       - agent_runtime/agents/look/character_assignment_service.py
       - agent_runtime/subagents/child_events.py
       - agent_runtime/agents/create/fresh_install_seed.py
-      - agent_runtime/agents/identity/harness_query/__init__.py
-      - agent_runtime/agents/identity/harness_query/core.py
+      - agent_runtime/chat_history/harness_query/__init__.py
+      - agent_runtime/chat_history/harness_query/core.py
       - agent_runtime/agent_views/__init__.py
       - agent_runtime/agent_views/instance_catalog.py
       - agent_runtime/agents/identity/instance_selection.py
@@ -1017,11 +1022,6 @@ sorts:
     why: 'Says when a session persists canonically and when an ambient read is allowed.'
     by: lane w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/history/__init__.py
-    kind: good
-    why: 'The history part''s package: a docstring naming its modules, no behaviour.'
-    by: lane w1127m-hmdoors-chats-2
-  - paths:
       - agent_runtime/chats/sessions/__init__.py
     kind: good
     why: 'The sessions part''s package: a docstring naming its modules, no behaviour.'
@@ -1045,9 +1045,9 @@ sorts:
       - agent_runtime/chats/sessions/session_control_store.py
       - agent_runtime/workspace_checkpoints/__init__.py
       - agent_runtime/workspace_checkpoints/checkpoint_config.py
-      - agent_runtime/chats/history/history_cancellation.py
-      - agent_runtime/chats/history/history_controls.py
-      - agent_runtime/chats/history/history_recovery.py
+      - agent_runtime/chat_undo/history_cancellation.py
+      - agent_runtime/chat_undo/history_controls.py
+      - agent_runtime/chat_undo/history_recovery.py
       - agent_runtime/chat_undo/operator_checkpoints.py
       - agent_runtime/chat_undo/operator_history_recovery.py
       - agent_runtime/chat_undo/operator_redo.py
@@ -1069,7 +1069,7 @@ sorts:
       - agent_runtime/chats/sessions/persona_chat_history/history_rows.py
       - agent_runtime/chats/sessions/persona_chat_history/messages.py
       - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
-      - agent_runtime/chats/sessions/persona_chat_history/media_messages.py
+      - agent_runtime/chat_history/media_messages.py
       - agent_runtime/chats/sessions/persona_chat_history/summary.py
       - agent_runtime/chats/sessions/persona_chat_history/vocabulary.py
       - agent_runtime/shared_chats/workspace_chat_export.py
@@ -1078,7 +1078,7 @@ sorts:
       - agent_runtime/chats/sessions/authority_chat_owner.py
       - agent_runtime/chats/sessions/chat_record.py
       - agent_runtime/chats/sessions/stored_chat_row.py
-      - agent_runtime/chats/sessions/compaction_marks.py
+      - agent_runtime/chat_history/compaction_marks.py
       - agent_runtime/chats/sessions/agent_chat_list.py
       - agent_runtime/chats/sessions/agent_recall.py
       - agent_runtime/old_chats/__init__.py
@@ -1089,7 +1089,7 @@ sorts:
       - agent_runtime/chats/sessions/chat_owners.py
       - agent_runtime/chats/sessions/continuation_owner.py
       - agent_runtime/chats/sessions/compression_metadata.py
-      - agent_runtime/chats/sessions/conversation_access.py
+      - agent_runtime/chat_history/conversation_access.py
       - agent_runtime/chats/sessions/conversation_owner.py
       - agent_runtime/chats/sessions/instance_history.py
       - agent_runtime/chats/sessions/instance_sessions.py

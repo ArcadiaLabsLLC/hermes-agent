@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from agent_runtime.install_roots import roots
 from agent_runtime.runtime_config import load_agent_runtime_config
-from agent_runtime.chats import OperatorConversationRefused, exact_operator_target, inspection_identity, operator_session_read
+from agent_runtime.chat_history import (
+    OperatorConversationRefused, exact_operator_target, inspection_identity, operator_session_read)
 from agent_runtime.chats import reserve_chat_read_revision
 from agent_runtime.chats import ConversationOwnerError, request_client_scope
 from agent_runtime.chats import chat_standing_rule

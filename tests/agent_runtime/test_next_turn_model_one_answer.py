@@ -81,7 +81,7 @@ def test_the_lead_tool_answers_with_the_helpers_next_models(monkeypatch):
 
     from agent_runtime.chats.sessions import chat_record
     from agent_runtime import runtime_config as config_module
-    from agent_runtime.agents.identity.harness_query import core
+    from agent_runtime.chat_history.harness_query import core
     from tests._downstream.split_package_source import patch_where_bound
 
     db = Sessions(console=chose("openai-codex", "gpt-6.2-sol"))

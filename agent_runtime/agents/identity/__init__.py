@@ -1,8 +1,6 @@
 """The identity part of the agents feature: the agent templates, the agent instances and their aliases, which agent is working, and who asked for a change.
 
 - ``persona_assignments/``: the persona-assignment package: instance rows, identity, roster, profile writes, retire, repair, replicate, chat binding and steering.
-- ``harness_query/``: the one read-only core answering roster, instance, sessions and live QA questions for the
-  in-turn ``harness_query`` tool and the ``hermes harness query`` verb.
 - ``persona_instance_prune_rules.py``: which instances the office places live (the seeder's placement reader).
 - ``persona_instance_changes.py``: who hears that an agent's working state may have moved: a listener list the stores call down into.
 - ``persona_lifecycle.py``: the retired and disabled role vocabulary and which personas are independent agents, copies or runtime personas.

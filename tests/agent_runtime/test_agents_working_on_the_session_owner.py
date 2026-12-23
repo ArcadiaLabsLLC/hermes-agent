@@ -45,7 +45,7 @@ def _name_the_chats_agent(authority, session_id, instance_id):
 def test_an_agent_replying_on_the_session_owner_is_guarded_as_working(two_nekos):
     from agent_runtime.agents import PersonaInstanceRetireError
     from agent_runtime.chat_undo import restore_operator_checkpoint
-    from agent_runtime.chats import OperatorConversationRefused
+    from agent_runtime.chat_history import OperatorConversationRefused
 
     authority, model, store = two_nekos
     restore = {"operation_id": "op" * 10, "selected_paths": ["a.txt"]}
@@ -373,7 +373,7 @@ def _a_replying_chat(two_nekos, monkeypatch):
 def test_a_chat_replying_on_the_session_owner_is_not_changed_under_its_reply(two_nekos, monkeypatch):
     from agent_runtime.chat_undo.operator_history import require_history_idle
     from agent_runtime.chat_verbs.operator_session_models import _require_idle
-    from agent_runtime.chats import OperatorConversationRefused
+    from agent_runtime.chat_history import OperatorConversationRefused
 
     with _a_replying_chat(two_nekos, monkeypatch) as (chat, holder):
         guards = (lambda: require_history_idle({"session_id": chat, "persona_id": "neko", "persona_instance_id": holder.id}),
@@ -409,7 +409,7 @@ def test_what_the_old_engine_left_open_holds_nothing_on_the_session_owner(two_ne
     from tests.agent_runtime.chat_seed import ask, old_turn
     from agent_runtime.chat_undo.operator_history import require_history_idle
     from agent_runtime.chat_verbs.operator_session_models import _require_idle
-    from agent_runtime.chats import OperatorConversationRefused
+    from agent_runtime.chat_history import OperatorConversationRefused
 
     _authority, _model, store = two_nekos
     agent, chat = store.get("personainst_neko_one"), "persona_chat_personainst_neko_one_0123456789ab"

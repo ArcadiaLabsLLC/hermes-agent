@@ -116,7 +116,7 @@ DOOR: dict[str, str] = {
     # the chat's turn facts and live extras on the session authority's stream
     "read_turn_facts": "agent_runtime.turn_run",
     "price_turn_usage": "agent_runtime.chat_turn",
-    "mark_compacted_rows": "agent_runtime.chats",
+    "mark_compacted_rows": "agent_runtime.chat_history",
     "is_worker_process": "agent.runtime_session_store",
     "forget_turn_facts": "agent_runtime.turn_run",
     "add_turn_text": "agent_runtime.turn_run",

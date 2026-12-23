@@ -233,6 +233,14 @@
     "runtime.persona.chat.history"
    ]
   },
+  "chat-history": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.chat_history",
+   "door": "agent_runtime/chat_history/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "old-chats": {
    "package": "agent_runtime",
    "module": "agent_runtime.old_chats",

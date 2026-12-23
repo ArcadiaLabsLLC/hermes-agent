@@ -13,16 +13,16 @@ import re
 import uuid
 
 from agent_runtime.chats import chat_session_db
-from agent_runtime.chats import history_controls
+from agent_runtime.chat_undo import history_controls
 from agent_runtime.chats import resume_tip
 from agent_runtime.chats import require_session_owner
 from agent_runtime.chats import STANDING_RULE_CONFIG_KEY
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock
-from agent_runtime.chats import OperatorConversationRefused, inspection_identity, operator_session_read
+from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.turn_requests import chat_may_be_busy
-from agent_runtime.chats import require_not_cancelled
+from agent_runtime.chat_undo.history_cancellation import require_not_cancelled
 
 __layer__ = "lanes"
 
@@ -49,7 +49,7 @@ def _scopes(params):
 
 def require_history_idle(params):
     session = params["session_id"]
-    from agent_runtime.chats import pending_history_operation
+    from agent_runtime.chat_undo.history_recovery import pending_history_operation
     pending = pending_history_operation(session)
     if pending is not None and pending != params.get("operation_id"):
         raise OperatorConversationRefused("history_recovery_required")

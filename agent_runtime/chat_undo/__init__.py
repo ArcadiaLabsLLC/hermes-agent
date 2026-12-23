@@ -3,6 +3,9 @@
 The door of the fork feature ``chat-undo``: the serve's RPC methods and every other fork feature import only the
 names in ``__all__``; the modules here import one another, never this door. Its modules:
 
+- ``history_cancellation.py``: durable refusal of an unapplied history request, serialized by its writer.
+- ``history_controls.py``: native, revision-pinned history previews, the receipted undo, redo and atomic prefix branches.
+- ``history_recovery.py``: admission fence for a recoverable history operation, not its outcome store.
 - ``operator_history.py``: preview/apply history controls on one explicitly addressed operator chat.
 - ``operator_history_recovery.py``: discovers an unfinished command by durable session, without client storage.
 - ``operator_undo.py``: one recoverable command coordinating native file restore and chat rewind.
@@ -40,6 +43,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "recover_operator_checkpoint": "agent_runtime.chat_undo.operator_checkpoints",
     "recover_operator_undo": "agent_runtime.chat_undo.operator_undo",
     "restore_operator_checkpoint": "agent_runtime.chat_undo.operator_checkpoints",
+    "fence_history_operation": "agent_runtime.chat_undo.history_recovery",
+    "history_controls": "agent_runtime.chat_undo.history_controls",
+    "HistoryControlError": "agent_runtime.chat_undo.history_controls",
+    "pending_history_operation": "agent_runtime.chat_undo.history_recovery",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

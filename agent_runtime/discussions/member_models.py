@@ -31,7 +31,7 @@ def _member_model_binding(service, run, member, own):
 
 
 def member_models(service, params, actor, *, select=False, granted, reader):
-    from agent_runtime.chats import OperatorConversationRefused
+    from agent_runtime.chat_history import OperatorConversationRefused
 
     rid, mid = params["run_id"], params["member_id"]
     run = service.runs.get(rid, params["workspace_id"])

@@ -10,9 +10,9 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.chat_media import DECLARATION_ADMITS, shown_message
-from agent_runtime.chats.sessions.chat_record import agent_chat_sql, chat_in, open_chat_stores
-from agent_runtime.chats.sessions.persona_chat_history.operator_envelopes import strip_operator_envelopes
-from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats import agent_chat_sql, chat_in, open_chat_stores
+from agent_runtime.chats import strip_operator_envelopes
+from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.upstream_doors import session_db_read_all
 
 __layer__ = "stores"

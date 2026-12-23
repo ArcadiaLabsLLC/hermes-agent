@@ -346,7 +346,8 @@ def _peer_media_get(
 
     # Local rows only: a handle this install holds as a REMOTE row is
     # ``unknown_handle`` here, never a second proxy hop (``read_peer_media``).
-    from agent_runtime.chats import ConversationOwnerError, require_peer_chat
+    from agent_runtime.chats import ConversationOwnerError
+    from agent_runtime.chat_history import require_peer_chat
 
     def admits(session: str) -> bool:
         try:

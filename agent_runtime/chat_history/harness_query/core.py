@@ -92,7 +92,7 @@ def resolve_instance(token: str | None) -> Any | None:
     placed nowhere — never a write.
     """
 
-    from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore, placed_instance_for
+    from agent_runtime.agents import PersonaInstanceStore, placed_instance_for
 
     value = str(token or "").strip()
     if not value:
@@ -108,9 +108,9 @@ def resolve_instance(token: str | None) -> Any | None:
 
 
 def _roster(args: dict[str, Any]) -> dict[str, Any]:
-    from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
-    from agent_runtime.agents.identity.roster import persona_profiles
+    from agent_runtime.agents import persona_profiles
 
     scan = PersonaInstanceStore().scan_all()
     profiles = persona_profiles()
@@ -131,7 +131,7 @@ def _mcp_resolution(instance: Any) -> dict[str, Any]:
     """
 
     from agent_runtime.mcp import MCP_SDK_UNAVAILABLE, mcp_sdk_available, resolve_mcp_admission
-    from agent_runtime.agents.identity.agent_store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     base = {
         "basis": "resolved_now",
@@ -152,7 +152,7 @@ def _mcp_resolution(instance: Any) -> dict[str, Any]:
 
 
 def _instance(args: dict[str, Any]) -> dict[str, Any]:
-    from agent_runtime.agents.identity.roster import persona_profiles
+    from agent_runtime.agents import persona_profiles
 
     instance = resolve_instance(args.get("instance"))
     if instance is None:
@@ -196,7 +196,7 @@ def _next_models(instance: Any, *, withheld: bool = False) -> dict[str, Any]:
 
     try:
         from agent_runtime.runtime_config import load_agent_runtime_config
-        from agent_runtime.agents.identity.roster import ensure_persisted_personas
+        from agent_runtime.agents import ensure_persisted_personas
         from agent_runtime.vocabulary import apply_instance_model_overrides
 
         config = load_agent_runtime_config()
@@ -253,7 +253,7 @@ def _live_qa(args: dict[str, Any]) -> dict[str, Any]:
     for ``qa``, is neither.
     """
 
-    from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.chats import canonical_chat_persona_id
 
     limit = _limit(args)

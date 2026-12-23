@@ -312,7 +312,7 @@ def test_a_new_chats_model_and_speed_are_the_ones_its_turns_run(
 
     # Its agent's other chats and tools find it: the default thread is this chat, and what it runs is read there.
     from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
-    from agent_runtime.agents.identity.harness_query.core import answer
+    from agent_runtime.chat_history.harness_query.core import answer
     from agent_runtime.chats import bind_chat
 
     store, seat = PersonaInstanceStore(), chat["persona_instance_id"]

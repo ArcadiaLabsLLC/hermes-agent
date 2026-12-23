@@ -109,6 +109,7 @@ order:
   - characters
   - agents
   - chats
+  - chat-history
   - old-chats
   - agent-views
   - agent-edits
@@ -514,14 +515,6 @@ features:
           - runtime.files.*
         paths:
           - agent_runtime/agents/profiles/
-      # Final feature chat-lists (L2): home agent_runtime/chat_lists/, door agent_runtime/chat_lists/__init__.py
-      # with its door classes; slot: chat-actions' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: agents.chat-lists
-        name: Lists of an agent's chats
-        does: >-
-          Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
-        paths:
-          - agent_runtime/agents/identity/harness_query/
       # Final feature agent-lifecycle (L2): home agent_runtime/agent_lifecycle/, door
       # agent_runtime/agent_lifecycle/__init__.py with its door classes; slot: above running-work (TARGET_MAP). Its
       # files have not moved yet.
@@ -637,11 +630,6 @@ features:
           - agent_runtime/chats/__init__.py
           - agent_runtime/chats/locations.py
           - agent_runtime/chats/sessions/
-      - id: chats.history
-        name: A history operation's fence
-        does: Fences a recoverable history operation so a crash cannot apply it twice.
-        paths:
-          - agent_runtime/chats/history/
       # Final feature chat-wire (L2): home agent_runtime/chat_wire/, door agent_runtime/chat_wire/__init__.py with
       # its door classes; slot: chats' slot, above it (MIDSIZE_UPPER). Its files have not moved yet.
       - id: chats.chat-wire
@@ -683,12 +671,9 @@ features:
         does: >-
           Reads a saved chat back: its curated transcript, search, tool trace, who may address it.
         paths:
-          - agent_runtime/chats/sessions/conversation_access.py
-          - agent_runtime/chats/sessions/operator_session_access.py
           - agent_runtime/chats/sessions/persona_chat_history/__init__.py
           - agent_runtime/chats/sessions/persona_chat_history/messages.py
           - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
-          - agent_runtime/chats/sessions/persona_chat_history/media_messages.py
           - agent_runtime/chats/sessions/persona_chat_history/text.py
       # Final feature chat-settings (L2): home agent_runtime/chat_settings/, door
       # agent_runtime/chat_settings/__init__.py with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its
@@ -745,6 +730,20 @@ features:
         paths:
           - agent_runtime/chats/sessions/chat_refusal_codes.py
           - agent_runtime/chats/sessions/staff.py
+  - id: chat-history
+    name: Reading saved chats back
+    does: >-
+      Reads a saved chat back: what was said in it, which media it names, who may address it, and an agent's own
+      questions about its chats.
+    layer: L2
+    home: agent_runtime/chat_history/
+    door: agent_runtime/chat_history/__init__.py
+    truth: upstream
+    extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
+    paths:
+      - agent_runtime/chat_history/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
   - id: old-chats
     name: Chats from before the switch
     does: >-

@@ -61,15 +61,10 @@ Who may read a chat:
 
 - ``conversation_owner.py``: records and checks a chat's opaque client owner in native session metadata, and
   the current chat principal.
-- ``operator_session_access.py``: resolves which operator chat a console call addresses and opens the checked read
-  and owner-checked write handles on it, refusing with ``OperatorConversationRefused``.
 - ``session_store_reads.py``: reads a chat's native session store: its holder, the resume tip, a persona chat's native tip and the message ids
   a rewind archived.
-- ``conversation_access.py``: checks a console caller may read a peer chat through the native transcript
-  reader.
 - ``episode_marks.py``: reads a chat row for the owner check, flagging an owner-less chat an old Lens Episode
   opened, so the check holds it operator-only.
-- ``compaction_marks.py``: says in each row a compression rewrote what a person is shown of it.
 - ``authority_chat_owner.py``: stamps a chat made on the session authority with its agent and account, and answers which
   of a profile's chats an account may read.
 - ``acting_account.py``: holds a connection of this computer's Eternia to the account it says it acts for: what Eternia sends,
