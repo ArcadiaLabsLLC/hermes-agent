@@ -50,7 +50,7 @@ def test_a_granted_toolset_leaves_the_list_and_a_revoke_restores_it(home, monkey
     _edition(monkeypatch, True)
     record = bt.write_approval(home, "terminal", mode="grant", reason="build the site", granted_by="operator")
     row = record["approvals"][0]
-    assert record["schema_version"] == 1
+    assert record["schema_version"] == 2
     assert {k: row[k] for k in ("toolset", "granted_by", "edition", "reason")} == {
         "toolset": "terminal", "granted_by": "operator", "edition": "bundled", "reason": "build the site"}
     on_disk = json.loads((home / "approvals" / "toolsets.json").read_text(encoding="utf-8"))
@@ -107,6 +107,6 @@ def test_a_hand_edited_row_outside_the_family_is_not_honoured(home, monkeypatch)
     _edition(monkeypatch, True)
     (home / "approvals").mkdir()
     (home / "approvals" / "toolsets.json").write_text(json.dumps(
-        {"schema_version": 1, "approvals": [{"toolset": "discord"}, {"toolset": "browser"}]}), encoding="utf-8")
+        {"schema_version": 2, "approvals": [{"toolset": "discord"}, {"toolset": "browser"}]}), encoding="utf-8")
     disabled = set(bt.bundled_disabled_toolsets(_persona()))
     assert "discord" in disabled and "browser" not in disabled

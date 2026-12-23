@@ -71,6 +71,7 @@ Process helpers
 - ``uv_retry``: Re-run a ``uv`` call that failed only on a Windows sharing violation (ledger row ``pm/environment.py``).
 - ``lazy_doors``: A package door that serves its names lazily (PEP 562), shared by every door that must not import
   eagerly.
+- ``rebind_on_import``: Puts a fork function in place of a named upstream one as its module is imported.
 - ``host_tools``: Which tool on this host: the fork's ONE answer for git, node and the platform-default root
   (FH-ONE-HOST-TOOL-RESOLVER, task one-tool-resolver-per-host).
 - ``process_start``: When a process started, read without ``psutil``: the identity a turn reservation records.
@@ -102,6 +103,10 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 _LAZY_EXPORTS: dict[str, str] = {
     "call_peer_method": "agent_runtime.vocabulary.peer_call",
     "CAPABILITY_MISSING_REASON": "agent_runtime.vocabulary.peer_call",
+    "forget_rebind": "agent_runtime.vocabulary.rebind_on_import",
+    "function_in": "agent_runtime.vocabulary.rebind_on_import",
+    "on_import": "agent_runtime.vocabulary.rebind_on_import",
+    "owner_in": "agent_runtime.vocabulary.rebind_on_import",
     "PEER_READ_DIAL_TIMEOUT_SECONDS": "agent_runtime.vocabulary.peer_call",
     "PEER_READ_REPLY_TIMEOUT_SECONDS": "agent_runtime.vocabulary.peer_call",
     "PEER_UNREACHABLE_REASON": "agent_runtime.vocabulary.peer_call",
@@ -130,6 +135,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ERR_INVALID_PARAMS": "agent_runtime.vocabulary.errors",
     "ERR_NOT_FOUND": "agent_runtime.vocabulary.errors",
     "reason_code": "agent_runtime.vocabulary.errors",
+    "RebindStale": "agent_runtime.vocabulary.rebind_on_import",
     "Refusal": "agent_runtime.vocabulary.errors",
     "augment_windows_system_path": "agent_runtime.vocabulary.windows_system_path",
     "AutonomyLevel": "agent_runtime.vocabulary.persona_records",

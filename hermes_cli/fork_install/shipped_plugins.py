@@ -1,0 +1,143 @@
+"""The bundled edition runs only the plugins and hooks that come with it.
+
+They run in Hermes's own process, and Eternia has no page that installs one. What comes with the program is told by
+where the code lies, never by its name. The files in a Hermes home and ``plugins.enabled`` stay as they are.
+
+Upstream finds them in several ways, and each asks here:
+
+* the general sweep: its manifests, before a home's copy can win over the bundled one;
+* the bundled folder, which the environment may name;
+* memory, context, cron, computer use and secret stores: their one reader of a home's folder, ``plugin_loader``;
+* model providers of a home, and packages that declare an entry point: upstream's ``installed_plugin_removal`` and
+  ``in_process_import_refusal``, asked before code that did not come with Hermes is imported;
+* the hook folders of a home.
+
+:func:`hold_to_shipped_plugins` puts these in place as each module is imported. ``hermes_bootstrap`` calls it before
+any of them is, and the phone's start does. The edition is asked at each call: at a process's start its stamp may not
+be readable yet. The Developer Edition is upstream's.
+"""
+
+from __future__ import annotations
+
+import functools
+import logging
+import os
+import sys
+from pathlib import Path
+
+from agent_runtime.vocabulary import function_in, on_import
+
+logger = logging.getLogger(__name__)
+_PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
+_WHY = "this edition runs only what comes with it"
+_said: set[str] = set()
+
+
+def only_shipped_plugins() -> bool:
+    from agent_runtime.install_roots import installed_profile
+
+    return installed_profile.toolsets_withheld()
+
+
+def _comes_with_the_program(path: object) -> bool:
+    # MUTATION: answer True and test_the_bundled_edition_runs_only_its_own_plugins reddens.
+    # A package's own "path" is a module name, which is none of ours.
+    return os.path.isabs(str(path or "")) and Path(os.path.realpath(str(path))).is_relative_to(_PLUGINS)
+
+
+def _say(what: str) -> None:
+    if what not in _said:
+        _said.add(what)
+        logger.warning("not loaded: %s (%s)", what, _WHY)
+
+
+def _its_own_folders(collect):
+    def manifests(*args, **kwargs):
+        found = collect(*args, **kwargs)
+        if not only_shipped_plugins():
+            return found
+        for manifest in found:
+            if not _comes_with_the_program(manifest.path):
+                _say(f"plugin {manifest.name} at {manifest.path}")
+        return [manifest for manifest in found if _comes_with_the_program(manifest.path)]
+
+    return manifests
+
+
+def _its_own_folder(named):
+    def folder():
+        return _PLUGINS if only_shipped_plugins() else named()
+
+    return folder
+
+
+def _no_folder(users):
+    def folder():
+        return None if only_shipped_plugins() else users()
+
+    return folder
+
+
+def _removed(check):
+    def removal(name, plugin_dir):
+        if only_shipped_plugins() and not _comes_with_the_program(plugin_dir):
+            from hermes_cli.plugin_catalog import RemovedEntry
+
+            _say(f"plugin {name} at {plugin_dir}")
+            return RemovedEntry(name=str(name), reason=_WHY)
+        return check(name, plugin_dir)
+
+    return removal
+
+
+def _refused(check):
+    def refusal(what, *, source="user", config=None):
+        if source != "bundled" and only_shipped_plugins():
+            _say(what)
+            return f"{what} was not loaded: {_WHY}"
+        return check(what, source=source, config=config)
+
+    return refusal
+
+
+def _no_home_hooks(load):
+    def held(registry):
+        if not only_shipped_plugins():
+            return load(registry)
+        from hermes_constants import get_hermes_home
+
+        folder = get_hermes_home() / "hooks"
+        if folder.is_dir() and any(folder.iterdir()):
+            _say(f"the hooks in {folder}")
+        return None
+
+    return held
+
+
+#: Module, function, and what holds it.
+_HELD = (
+    ("hermes_cli.plugins_discovery", "collect_directory_manifests", _its_own_folders),
+    ("hermes_cli.plugin_identity", "bundled_plugins_dir", _its_own_folder),
+    ("plugins.plugin_loader", "user_plugins_dir", _no_folder),
+    ("hermes_cli.plugins_cmd_catalog", "installed_plugin_removal", _removed),
+    ("hermes_cli.plugin_isolation", "in_process_import_refusal", _refused),
+    ("gateway.hooks", "HookRegistry.discover_and_load", _no_home_hooks),
+)
+
+
+def _hold(qualname: str, hold, module) -> None:
+    owner, name, function, _wrapper = function_in(module, qualname)
+    if not getattr(function, "asks_for_shipped", False):
+        held = functools.wraps(function)(hold(function))
+        held.asks_for_shipped = True
+        setattr(owner, name, held)
+
+
+def hold_to_shipped_plugins() -> None:
+    """Once a process, before upstream's loaders are imported."""
+
+    for module, qualname, hold in _HELD:
+        rebind = functools.partial(_hold, qualname, hold)
+        if module in sys.modules:
+            rebind(sys.modules[module])
+        on_import(module, ("shipped", qualname), rebind)

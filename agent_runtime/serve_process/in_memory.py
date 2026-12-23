@@ -303,6 +303,9 @@ def prepare_embedded_process() -> None:
     from agent_runtime.phone import ensure_spawn_stand_ins
 
     ensure_spawn_stand_ins()  # upstream functions that start a process answer as a phone must
+    from hermes_cli.fork_install import hold_to_shipped_plugins
+
+    hold_to_shipped_plugins()  # this start does not go through hermes_bootstrap, which does it elsewhere
     from agent_runtime.phone import ensure_phone_file_tools
 
     # The phone's process-free file tools under upstream's names, before any plugin loads
