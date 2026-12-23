@@ -185,7 +185,9 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
     dotted for a nested one). A paired caller's call on a SERVER realm's workspace, realm or agent then runs only if
     its account may ``publish`` that realm now, asked of THE access rule; else it answers as a missing thing does,
     before any param is judged. The proof is this install's own credential: one sent inline names the server that
-    vouches for it, so it proves nothing here. What no account owns is unchanged by this: any paired account. A call that only takes
+    vouches for it, so it proves nothing here. What no account owns any paired device changes, as the owner's own
+    (owner ruling 2026-12-21, in place of 2026-12-18's; row
+    ``RT-PKG-A-PAIRED-ACCOUNT-CHANGES-NO-LOCAL-AGENTS-MODEL-PROFILE-SKILLS-OR-PERMISSIONS``). A call that only takes
     what the realm already shares (*pulls*) needs no ``publish`` of this namespace's own account."""
 
     def declare(handler):
