@@ -15,7 +15,7 @@ verdict on every host. The Companion forms:
 * ``delta`` — last minus the exact window anchor breaches (never extrapolated).
 * ``consecutive_samples`` — the last ``samples`` observations all breach.
 
-The watch-a-deal forms (plan ``eternia-lens-in-hermes.md`` §6a), each over the
+The watch-a-deal forms (manual ``docs/agent-runtime-harness/lens.md#rules``), each over the
 two newest unbroken reads unless stated:
 
 * ``changed`` — the newest read differs from the one before it (direction ``either``).
@@ -30,7 +30,7 @@ two newest unbroken reads unless stated:
   ``now``. Evaluated on the runtime clock (W7): the poller asks it every tick,
   not only when the feed is read.
 
-The absence form (plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §5):
+The absence form (manual ``docs/agent-runtime-harness/lens.md#rules``):
 
 * ``missing_data`` — FIRING only on ATTESTED absence: no valid read in
   ``(now - window_ms, now]`` while the watch covered the whole window
@@ -110,23 +110,24 @@ _COMPANION_FORMS = frozenset({RuleForm.THRESHOLD, RuleForm.DELTA, RuleForm.FOR_D
                               RuleForm.CONSECUTIVE_SAMPLES})
 _TIMED_FORMS = frozenset({RuleForm.DELTA, RuleForm.FOR_DURATION})
 #: Forms the runtime clock moves without a new read (the poller asks them every tick): a deadline
-#: approaches, and a silent feed records no rows, so only the clock can notice it (§5 decision 3).
+#: approaches, and a silent feed records no rows, so only the clock can notice it.
 CLOCK_FORMS = frozenset({RuleForm.ENDS_WITHIN, RuleForm.MISSING_DATA})
 #: The clock forms whose feed carries a DEADLINE: W7's adaptive cadence and confirming read are
 #: theirs alone (a confirming read of a missing source is only another attesting gap).
 DEADLINE_FORMS = frozenset({RuleForm.ENDS_WITHIN})
-#: Gap reasons that ATTEST absence: the watcher asked and got no value (§5 decision 2).
+#: Gap reasons that ATTEST absence: the watcher asked and got no value.
 ATTESTING_REASONS = frozenset({
     "http_status", "timeout", "network", "redirect_refused", "too_large", "not_json", "selector_missing",
     "not_a_number", "private_address_refused", "credential_missing", "credential_host_mismatch", "no_series", "ambiguous_series",
     "query_failed", "type_mismatch", "implausible", "outlier", "fx_stale",
     "statement_refused", "command_refused", "command_failed", "source_failed",
+    "no_product_data", "ambiguous_product", "currency_mismatch", "robots_refused",
 })
 #: Any other gap reason attests nothing (nobody could ask): absence that cannot be told from a blind
 #: spot never fires.
 
-#: The reserved rule id of a feed's source-drift Episode (W1, plan
-#: ``planned/LENS_EXTENSIONS_2026-10-27.md`` §1 decision 5): ``source_broken:<feed_id>``. The poller
+#: The reserved rule id of a feed's source-drift Episode (W1, manual
+#: ``docs/agent-runtime-harness/lens.md#rules``): ``source_broken:<feed_id>``. The poller
 #: opens it; :func:`read_rule` refuses the prefix, so no manifest can author it.
 SOURCE_BROKEN_PREFIX = "source_broken:"
 
@@ -438,7 +439,7 @@ def _previous_read(rule: dict[str, Any], observations: Sequence[Observation]) ->
 
 def evaluate_missing_data(rule: dict[str, Any], observations: Sequence[Observation], *, now: datetime,
                           expected_interval: timedelta, watched_since: datetime | None, pushed: bool) -> Verdict:
-    """``missing_data`` at ``now``. Pure (§5 decision 2).
+    """``missing_data`` at ``now``. Pure.
 
     HEALTHY — a valid observation inside ``(now - window_ms, now]``. FIRING — none, and the watch
     covered the window: ``watched_since`` (the watcher's start for a pulled feed, the ingress

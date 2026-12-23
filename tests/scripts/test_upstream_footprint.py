@@ -1,6 +1,6 @@
 """The ``[up-fp]`` ratchet: the fork's footprint in upstream files only goes down.
 
-Plan: ``docs/agent-runtime-harness/planned/harness-plugin-and-upstream-seams.md``
+Rules: ``docs/agent-runtime-harness/reference/fork-extraction-runbook.md`` ("Edits to upstream files")
 §1 rule 2. The fixture is the ceiling AND the floor of record: a number above it
 is a new or wider edit to an upstream file; a number below it is progress the
 fixture has not been lowered to yet. A core change the operator wants raises the

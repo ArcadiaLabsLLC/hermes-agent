@@ -1,6 +1,6 @@
 """``runtime.lens.recipe.*`` — a workspace's shared Lens recipes (tier ``console``).
 
-Plan ``docs/agent-runtime-harness/planned/lens-shared-recipes-2026-11-15.md`` §4 and §5 (slice 1,
+Manual ``docs/agent-runtime-harness/lens.md#shared-recipes`` (slice 1,
 row ``RT-LENS-RECIPE-SHELF-SHARE-AND-ADD``). The shelf is ``lens/recipe_shelf.py``; what this PC
 runs stays ``lens/store.py``. A recipe becomes a monitor here only through ``add``, and then as a
 DRAFT written by the one create door: nothing runs until its person signs in the sources, seals

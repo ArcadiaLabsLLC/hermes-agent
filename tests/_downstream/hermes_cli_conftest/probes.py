@@ -72,8 +72,7 @@ def _web_build_prereq_failure() -> str | None:
 # Probed LAZILY, the first time an item of a file that needs it is collected,
 # never at conftest import: this module is imported by every one of the ~1,260
 # per-file processes under tests/hermes_cli, and only two files consult it.
-# Measured 2026-09-24 (lane SPEED, `docs/agent-runtime-harness/planned/
-# suite-cost-centres-2026-09-24.md`): the import-time probes cost every
+# Measured 2026-09-24: the import-time probes cost every
 # hermes_cli process a `node --version` spawn (and a local-model port probe,
 # since deleted with the tests it guarded) — ~2.5 s x 1,260 files.
 @functools.cache

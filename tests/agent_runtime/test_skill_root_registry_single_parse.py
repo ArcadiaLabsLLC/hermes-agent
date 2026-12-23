@@ -4,8 +4,7 @@
 ``skill_utils.parse_frontmatter(manifest.read_text())`` directly, while the
 compatibility pass read the same files through ``cached_skill_frontmatter``
 (``file_memo.cached_by_mtime``). Two parsers of one file: every manifest was
-parsed twice in a cold build (2,004 parses, ~4.8 s on the operator's store,
-plan ``design-sweep-d1-2026-10-10.md`` § D1.05).
+parsed twice in a cold build (2,004 parses, ~4.8 s on the operator's store).
 
 Killing mutation: restore the direct ``parse_frontmatter`` call in
 ``root_registry.skill_root_registry`` -> 80 parses for 40 manifests, not 40.

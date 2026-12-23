@@ -33,8 +33,9 @@ def here() -> Address | None:
 def persona_instance_address(instance_id: str | None) -> Address | None:
     """Where an agent instance lives: ``here()`` + ``persona-instance:<id>``; ``None`` when unknown or malformed.
 
-    The one owner of an instance's address (plan ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md``
-    D1, D2). Derived, never stored: the instance record sits in this namespace's data on this machine, so that
+    The one owner of an instance's address (manual ``docs/agent-runtime-harness/02-runtime-data-and-shapes.md`` §
+    Names and addresses). Derived, never stored: the instance record sits in this namespace's data on this machine, so
+    that
     location IS the prefix, and a stored copy would drift the first time a namespace is reseeded or a record
     copied. A realm-synced copy is its own instance here, so it is addressed where it runs (owner 2026-12-04).
     The workspace is not a segment: where an instance is placed is a separate lookup.

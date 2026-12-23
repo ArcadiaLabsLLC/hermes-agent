@@ -1,6 +1,6 @@
 """What an Episode's turn left behind: its folder, the receipt's two lists, and the one read door.
 
-Plan ``p10-agent-2026-10-19.md`` §5.2 decision 4. Every Episode owns a folder,
+Manual ``docs/agent-runtime-harness/lens.md#the-report``. Every Episode owns a folder,
 ``<head home>/lens/episodes/<episode_id>/`` (resolved at call time). After the
 turn, :func:`collect` gives the receipt
 
@@ -10,8 +10,8 @@ turn, :func:`collect` gives the receipt
   so a ``report.md`` is on the receipt without a handle.
 
 The forged turn is read-only (owner RULED 2026-10-22) and writes nothing, so the door writes
-its reply as that ``report.md`` (:func:`write_reply_report`, plan
-``planned/lens-deadline-schedule-equivalence-report-2026-10-27.md`` §4) before ``collect``.
+its reply as that ``report.md`` (:func:`write_reply_report`, manual
+``docs/agent-runtime-harness/lens.md#the-report``) before ``collect``.
 
 :func:`read_artifact` (``runtime.lens.artifact``) serves one of those files and
 only from inside that folder: an absolute name, a ``..`` walk and a symlink that

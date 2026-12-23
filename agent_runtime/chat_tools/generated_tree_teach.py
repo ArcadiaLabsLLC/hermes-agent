@@ -1,12 +1,12 @@
 """A generated-document path handed to a host file tool is taught, never routed.
 
-Plan ``docs/agent-runtime-harness/planned/generated-tree-host-path-teach-2026-10-31.md``
+Manual ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § Generated-document paths in host file tools
 (RT-GENERATED-TREE-TEACH-READ / -WRITE / -NEW-VERBS). The Launcher's generated-document tree is rooted
 at ``/doc``, ``/runtime`` and ``/ref``; a model that hands one of those paths to
 ``read_file`` / ``search_files`` gets a HOST miss it then reasons about, and one that hands
 it to ``write_file`` / ``patch`` can CREATE it (``C:\\doc\\x`` on Windows).
 
-A call is a generated-tree call only when all three hold (plan §1 Q1):
+A call is a generated-tree call only when all three hold:
 
 1. **Shape** — the path AS GIVEN is POSIX-absolute with a first segment of exactly
    ``doc`` / ``runtime`` / ``ref``; for a V4A ``patch`` every header path is tested.
@@ -148,7 +148,7 @@ def generated_tree_write_refusal(tool_name: Any, args: Any, *, offered: Offered,
     offers no twin; else None.
 
     ``host_paths`` is whether the file tools write the host filesystem (a sandbox backend
-    keeps upstream's behaviour, plan §1 Q1 clause 2).
+    keeps upstream's behaviour).
     """
 
     if tool_name not in ("write_file", "patch") or not host_paths:

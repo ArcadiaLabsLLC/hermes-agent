@@ -4,8 +4,8 @@
  * numbers out. The library never takes a path, never walks a folder, never writes and never starts
  * a process. No Rust panic crosses these functions: each answers one with an error code.
  *
- * The one caller today is hermes' agent_runtime/workspaces/project_files/native_match.py (ctypes). Plan
- * docs/agent-runtime-harness/planned/phone-regex-engine-in-process-2026-11-21.md section 5.
+ * The one caller today is hermes' agent_runtime/project_files/native_match.py (ctypes). See
+ * docs/agent-runtime-harness/04-boot-and-lifecycle.md, the bundled-phone build.
  */
 #ifndef PROJECT_FILES_MATCH_H
 #define PROJECT_FILES_MATCH_H

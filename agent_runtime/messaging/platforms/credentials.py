@@ -1,4 +1,4 @@
-"""The platform bot tokens (p10-messaging §2.4) — one file in the serve HEAD profile, behind the host-store seam.
+"""The platform bot tokens — one file in the serve HEAD profile, behind the host-store seam.
 
 ``<get_hermes_head_home()>/messaging/credentials.json`` = ``{"telegram": {"bot_token": …, "set_at": …}}``.
 A bot token is a RUNTIME identity (one poller per token), so it lives in the head home, never in a

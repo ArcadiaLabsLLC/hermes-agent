@@ -8,7 +8,7 @@ device may read a workspace's slots, never write the operator's paths or environ
 ``credential`` object the realm verbs do. Every refusal is a typed ``data.reason``.
 ``slot.env.set`` REPLACES the fill; ``env_keep: [names]`` carries named stored values over, so
 an editor that reads only ``slots.show``'s non-secret ``fill`` shape can change one key.
-The setup recipe lives in the repository (plan ``slot-setup-recipe-2026-11-15.md`` §3):
+The setup recipe lives in the repository:
 ``recipe.show`` is this machine's readiness plus the checkout's recipe for this platform,
 ``recipe.script`` the install script's text, both read-only (a recipe changes by a commit).
 """

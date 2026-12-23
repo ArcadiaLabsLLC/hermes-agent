@@ -1,5 +1,9 @@
 # Allow embedders to select skills for a conversation prompt
 
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
+The fork carries it in `agent/prompt_builder.py` (`selection`, `discovery_hint`) and `agent/system_prompt.py`.
+
 ## What this changes
 
 Let an embedder supply a resolved selection to the skill index builder and thread
@@ -45,18 +49,3 @@ Exercise an empty selection and compare the default prompt bytes with the
 existing contract. Show that an omitted installed skill is still searchable
 and loadable. Reassign a package with the same name from a different source
 and verify the next turn of the existing session describes the new package.
-
-
-## Fork measurement
-
-Matched first requests used an isolated copy of the installed `amelia` skill
-catalog and the same request, tool definitions, and loopback provider. The
-profile had no effective skill pointers. Token counts use `o200k_base`.
-
-| Measure | Full index | Persona index |
-| --- | ---: | ---: |
-| Offered skills | 90 | 1 |
-| Index bytes (UTF-8) | 7,214 | 266 |
-| Index tokens | 1,778 | 54 |
-| System prompt bytes (UTF-8) | 15,085 | 8,001 |
-| System prompt tokens | 3,545 | 1,796 |

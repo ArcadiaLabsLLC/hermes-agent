@@ -1,7 +1,7 @@
 # feat(config): public `iter_env_refs(text)` and `config_credential_env_refs(raw)` — name the env vars a config references
 
-Draft PR body, drafted by lane w1127m-hmupdoors1 for row FH-UP-CONFIG-NAMES-THE-CREDENTIALS-IT-REFERENCES.
-Posted only by the owner; the code and its tests are cut on an `up/` branch when the owner says.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
@@ -29,4 +29,5 @@ the grammar and drift from the loader.
 ## What the fork drops when it merges
 
 `agent_runtime/upstream_doors/cli_home.py::config_env_ref_pattern`, `config_env_ref_var_name` and
-`config_credential_env_refs` call the public names; three W0-G6 rows leave the fixture.
+`config_credential_env_refs` call the public names; their rows leave
+`tests/fixtures/import_layers_grandfathered.json`.

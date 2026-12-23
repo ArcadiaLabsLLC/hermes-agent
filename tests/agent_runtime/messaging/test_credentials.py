@@ -1,4 +1,4 @@
-"""p10-messaging M1 §2.4: the bot token lives in the head profile behind the host-store seam, and it never
+"""The bot token lives in the head profile behind the host-store seam, and it never
 leaves through a reply, a receipt or a log."""
 
 from __future__ import annotations

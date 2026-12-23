@@ -1,6 +1,6 @@
 """A slot's READINESS on this machine — the checkout alone — and the credential checks every slot record runs.
 
-Plan ``docs/agent-runtime-harness/planned/slot-setup-recipe-2026-11-15.md`` (owner rulings
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Workspace slot methods (owner rulings
 2026-11-15/16). The setup recipe lives IN THE REPOSITORY (``.eternia/setup/``, read by
 ``workspace_slot_repo_recipe.read_recipe``), never in the slot declaration: the declaration's
 old ``toolchain.tools`` / ``env_keys`` / ``dotenv`` and ``recipe.steps`` are read nowhere. What is

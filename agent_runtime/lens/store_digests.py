@@ -1,6 +1,6 @@
 """W6 digest windows: Episodes of one monitor owed inside one window share ONE turn.
 
-Plan ``LENS_EXTENSIONS_2026-10-27.md`` §3 decision 3. A monitor with
+Manual ``docs/agent-runtime-harness/lens.md#episodes-and-the-exit-door``. A monitor with
 ``automation.digest_window_ms > 0`` opens a window when its first owed Episode reaches the
 exit door; every Episode of that monitor owed before the window ends waits; at the end the
 door settles them together (``trigger.LensForge._digest``).

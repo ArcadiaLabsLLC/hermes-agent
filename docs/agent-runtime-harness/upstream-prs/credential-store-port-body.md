@@ -1,15 +1,14 @@
 # feat(plugins): `ctx.register_credential_store()` — a pluggable backend for credential and `.env` files
 
-Draft PR body, drafted by lane w1127m-hmfoot1 for row FH-UP-A-PLUGIN-CAN-SUPPLY-THE-CREDENTIAL-STORE.
-Posted only by the owner; the code and its tests are cut on an `up/` branch once the files below
-are outside the upstream-sync fence.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
 Every credential Hermes keeps is a file under `HERMES_HOME`, and each module builds its own path and
 does its own I/O: `auth.json` (`hermes_cli.auth`), the Codex, Nous and Qwen stores
 (`auth_codex`, `auth_nous`, `auth_qwen`), `.anthropic_oauth.json` (`agent.anthropic_credentials`),
-the MCP OAuth files (`tools.mcp.oauth`), `.env` (`hermes_cli.config`, `env_loader`,
+the MCP OAuth files (`tools.mcp.auth.storage`), `.env` (`hermes_cli.config`, `env_loader`,
 `agent.secret_scope`), the pairing store (`gateway.pairing`) and webhook subscriptions
 (`hermes_cli.webhook`). The only shared primitives are `pathlib.Path`, `open()` and
 `utils.atomic_json_write`.
@@ -47,10 +46,9 @@ is read-only, fetches named environment values into the dotenv layer, and never 
 
 ## Downstream use
 
-The fork routes these through `agent_runtime.secret_files.host_store.secret_files` (`view`, `bound`, `write_json`,
-`external_logins_refused`) and would register one `CredentialStore` over it. Returning wholly to upstream
-bytes: `agent/credential_sources.py`, `agent/secret_scope.py`, `gateway/pairing.py`,
-`hermes_cli/env_loader.py`, `hermes_cli/webhook.py`, `tools/mcp/oauth.py` (their fork diff is only
+The fork routes these through its `agent_runtime.secret_files` door (`secret_files.view`, `bound`, `write_json`) and would register one `CredentialStore` over it. Returning wholly to upstream
+bytes: `agent/credential_sources.py`, `gateway/pairing.py`,
+`hermes_cli/env_loader.py`, `hermes_cli/webhook.py`, `tools/mcp/auth/storage.py` (their fork diff is only
 these seams).
 
 Only partly retired — the store hunks go, the rest of the diff stays:

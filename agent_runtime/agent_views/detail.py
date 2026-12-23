@@ -4,9 +4,7 @@ The detail behind a lean list row (owner 2026-12-03: a list call "should return 
 instance ids with a quick reminder of an instances properties to pull if need be"): the
 frame's full ``persona_instances`` row (``persona_instance``), the tool-detail payloads R2
 evicted from it (``visibility_ref``), the directory fields and the agent's safe settings.
-Also served by ``harness persona-instance detail``. Moved here from ``snapshot/details.py``
-(plan ``hermes-knots-and-layered-packages-2026-12-03.md``: the existing reads' builders out
-of the snapshot), so neither reader reaches into ``agent_runtime.snapshot``.
+Also served by ``harness persona-instance detail``.
 """
 
 from __future__ import annotations

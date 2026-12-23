@@ -126,7 +126,7 @@ def test_bind_writes_the_machine_root_and_reports(workspace, checkout):
     assert reply["bound_here"] is True and reply["warnings"] == []
     row = reply["report"]
     assert row["checkout"] == "matches"
-    # No tool or key state is published: the synced row is the checkout alone (plan slot-setup-recipe, decision 6).
+    # No tool or key state is published: the synced row is the checkout alone.
     # Killing mutation: keep ``tools`` in ``_SlotProbe.row`` -> red.
     assert set(row) == {"bound", "checkout", "status", "unknowns"}
     assert "adopted_existing_root" not in row  # freshly bound, not adopted
@@ -193,7 +193,7 @@ def test_the_written_document_carries_no_value_and_no_path(workspace, checkout, 
 
 
 def test_a_secret_key_value_is_refused_in_the_fill(workspace, checkout):
-    """The repository recipe marks the key secret (plan slot-setup-recipe §5). Killing mutation: read the
+    """The repository recipe marks the key secret. Killing mutation: read the
     secret keys from the declaration's ``toolchain`` again -> the fill takes the value, red."""
 
     _declare(workspace, [_slot()])

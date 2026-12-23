@@ -1,7 +1,7 @@
 """RT-CHAT-HEAD-CH2B-WRITERS — every per-conversation chat writer acquires the instance's head.
 
-Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
-§7.2 decisions 5 and 7; test plan §7.4 (CH2B).
+Manual: ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 8. Session scope and continuity
+(the writers).
 """
 
 from __future__ import annotations

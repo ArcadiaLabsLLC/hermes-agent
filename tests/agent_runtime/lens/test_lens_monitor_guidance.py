@@ -1,5 +1,6 @@
 """A monitor's plain-language rules and the workspace default (row ``RT-LENS-MONITOR-RULES``,
-``agent_runtime/lens/guidance.py``, design ``planned/lens-act-and-safe-investigate.md`` §2).
+``agent_runtime/lens/guidance.py``, manual
+``docs/agent-runtime-harness/lens.md#the-monitors-rules-and-the-rules-check``).
 
 Gates and their killing mutations (each red recorded in the row's commit):
 

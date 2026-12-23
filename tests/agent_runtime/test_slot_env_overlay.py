@@ -32,7 +32,7 @@ def slot(tmp_path):
     (checkout / "lib").mkdir(parents=True)
     (checkout / ".env").write_text('ETERNIA_API_BASE=https://api.test\nKEYCLOAK_CLIENT_SECRET="from-dotenv"\n',
                                    encoding="utf-8")
-    # The repository's own setup recipe names the .env and marks the secret (plan slot-setup-recipe §2).
+    # The repository's own setup recipe names the .env and marks the secret.
     (checkout / ".eternia" / "setup").mkdir(parents=True)
     (checkout / ".eternia" / "setup" / "recipe.json").write_text(json.dumps({
         "version": 1, "env_keys": [{"key": "FLUTTER_ROOT"}],

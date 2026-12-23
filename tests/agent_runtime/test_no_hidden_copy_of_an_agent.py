@@ -1,7 +1,7 @@
 """Hermes makes no hidden copy of an agent; an agent's template is its persona.
 
-Row ``RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT`` (plan
-``agent-template-vs-canonical-instance-2026-11-21`` §2, §3(c), §3(e), §4; owner RULED 2026-11-21: Base is a
+Row ``RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT`` (manual
+``docs/agent-runtime-harness/01-system-architecture.md`` § The entity chain; owner RULED 2026-11-21: Base is a
 template like any persona, and every new instance gets a workspace). Read in code before it:
 ``PersonaInstanceStore.ensure_for_persona(s)`` minted ``personainst_<persona>`` on discovery, prewarm, every
 snapshot build, status, the peer roster, every send and the CLI, and the canonical predicate special-cased

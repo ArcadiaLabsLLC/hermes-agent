@@ -63,9 +63,9 @@ def test_two_installs_with_one_name_refuse_with_both_ids(tmp_path):
     """Stage 6's field note #4 as a test: `display_name` defaults to the
     hostname, so two roots on one machine really do collide."""
 
-    _pair(tmp_path, install_id="install-b", name="DESKTOP-QJ7DDV2")
-    _pair(tmp_path, install_id="install-c", name="DESKTOP-QJ7DDV2")
-    refusal = gt.resolve_install_ref(tmp_path, "DESKTOP-QJ7DDV2")
+    _pair(tmp_path, install_id="install-b", name="my-computer")
+    _pair(tmp_path, install_id="install-c", name="my-computer")
+    refusal = gt.resolve_install_ref(tmp_path, "my-computer")
     assert isinstance(refusal, gt.TargetRefusal)
     assert refusal.reason == gt.REASON_AMBIGUOUS_INSTALL
     assert refusal.candidates == ("install-b", "install-c")

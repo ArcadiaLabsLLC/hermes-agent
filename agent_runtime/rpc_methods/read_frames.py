@@ -110,9 +110,7 @@ key, or a value of the wrong type, is ``invalid_params``.
 
 Tier ``read``; the unscoped lists take no params (any is refused ``invalid_params``). All answer on
 the read lane; read-only (``runtime.persona.list`` admits new local profiles first, as a frame
-build does). A failed read is ``handler_failed`` with ``error_class`` only. This module
-imports nothing under ``agent_runtime.snapshot`` (plan
-``docs/agent-runtime-harness/planned/hermes-knots-and-layered-packages-2026-12-03.md`` §4).
+build does). A failed read is ``handler_failed`` with ``error_class`` only.
 """
 
 from __future__ import annotations

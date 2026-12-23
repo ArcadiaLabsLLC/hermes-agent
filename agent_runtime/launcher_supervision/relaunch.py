@@ -1,6 +1,6 @@
 """The relaunch's I/O: verify the beat's executable, kill one hung pid, spawn the launcher detached.
 
-Plan ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` decisions 5 and 8
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher
 (slice W2). :mod:`.policy` decides WHEN; this module is the only code that touches another process.
 
 * **Identity** — a beat's ``executable`` must real-path to the same file as ``psutil.Process(pid).exe()``.

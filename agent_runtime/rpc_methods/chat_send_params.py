@@ -47,7 +47,7 @@ _flag = partial(read_flag, refuse=_invalid)
 
 def _correlation_id(params: dict) -> str | None:
     """Validated at the boundary and echoed on the ack; it does not join the turn's events yet (no
-    ``--correlation-id`` on the chat verb, a gap ``planned/correlation-id-coverage.md`` owns). A token that fails
+    ``--correlation-id`` on the chat verb, a gap nothing plans to close). A token that fails
     the charset and cap every other verb uses is refused out loud, never repaired."""
 
     from agent_runtime.store import CORRELATION_ID_MAX_LEN, normalize_correlation_id

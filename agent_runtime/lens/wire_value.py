@@ -1,7 +1,7 @@
 """Strict, bounded, canonical JSON — the wire floor every Lens contract stands on.
 
 Ported from Companion's ``eternia_monitor_contracts/lib/src/wire_value.dart``
-(plan ``docs/agent-runtime-harness/planned/eternia-lens-in-hermes.md`` §3). The
+(manual ``docs/agent-runtime-harness/lens.md#monitors``). The
 rules are the reference's: an unknown key, a missing key, a duplicate key, a
 non-finite number and an oversize document all REFUSE — nothing is coerced,
 dropped or defaulted. Every refusal is a :class:`WireError` carrying a typed
@@ -63,7 +63,7 @@ class WireRefusal(str, Enum):
     INVALID_TIME = "invalid_time"
     INVALID_DIGEST = "invalid_digest"
     INVALID_VALUE = "invalid_value"
-    #: An ``investigate`` monitor sealed with no ``persona_id`` (p10-agent §5.2 decision 1).
+    #: An ``investigate`` monitor sealed with no ``persona_id``.
     PERSONA_REQUIRED = "persona_required"
     #: A money ``best_of`` sealed with a member lacking ``product`` labels, or labelled ``unknown`` (W5).
     EQUIVALENCE_UNLABELLED = "equivalence_unlabelled"

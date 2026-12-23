@@ -132,8 +132,8 @@ COMPUTER_GRANT_ACCOUNT = "account"
 #: ``chat`` word reads as no grant (its computer's hello is refused). ``peer_calls.grants`` reads it here.
 COMPUTER_GRANTS: tuple[str, ...] = (COMPUTER_GRANT_ACCOUNT,)
 
-#: **What a paired device row IS** (``RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL``, plan
-#: ``planned/external-gateway-namespace-access-2026-11-05.md`` §2 D1, owner ruling C 2026-11-05).
+#: **What a paired device row IS** (``RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL``;
+#: ``09-multi-device-runtime.md`` § Channel credentials, owner ruling C 2026-11-05).
 #: ``device`` is a person's screen (every row written before the rule reads as one); ``channel``
 #: is the owner's own external gateway — a bot process that relays a platform's messages to the
 #: persona instances it was bound to at pairing. A channel holds ``console`` (a chat turn runs

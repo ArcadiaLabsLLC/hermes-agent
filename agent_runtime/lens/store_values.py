@@ -117,6 +117,8 @@ class StoreRefusal(str, Enum):
     ACTION_CANNOT_BE_UNDONE = "action_cannot_be_undone"
     #: ``runtime.lens.undo`` on an action already undone.
     ACTION_ALREADY_UNDONE = "action_already_undone"
+    #: ``runtime.lens.undo`` on a file that is not as the action left it (edited, deleted or written again since).
+    ACTION_FILE_CHANGED = "action_file_changed"
     #: ``credential.set``: no monitor names the ref / monitors name it at several addresses.
     CREDENTIAL_STORE_UNREADABLE = "credential_store_unreadable"
     CREDENTIAL_HOST_UNKNOWN = "credential_host_unknown"
@@ -130,7 +132,7 @@ NOT_FOUND_REFUSALS = frozenset({StoreRefusal.NOT_FOUND, StoreRefusal.RECEIPT_NOT
 
 
 class ReceiptOutcome(str, Enum):
-    """How the exit door settled one Episode (plan p10-agent §5.2 decision 6).
+    """How the exit door settled one Episode (``lens.md#episodes-and-the-exit-door``).
 
     ``forging`` is the receipt written BEFORE the turn runs; the turn's end moves it
     to ``forged`` or ``forge_failed:<reason>`` (:data:`FORGE_FAILED_PREFIX`)."""
@@ -151,7 +153,7 @@ class ReceiptOutcome(str, Enum):
     #: The stored Episode stopped being owed (a decision, a snooze) after the door read it — no turn.
     SKIPPED_DECIDED = "skipped_decided"
     #: The investigate turn ran until its token or call budget was spent, then landed: the reply so far
-    #: is the report (``lens/budget.py``, design ``lens-act-and-safe-investigate.md`` §3).
+    #: is the report (``lens/budget.py``, manual ``docs/agent-runtime-harness/lens.md#budgets``).
     BUDGET_SPENT = "budget_spent"
 
 

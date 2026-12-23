@@ -1,6 +1,6 @@
 """Leaving a server and joining it again: the local copy stays yours under its own ids, and the server's realm
-comes back fresh beside it (RT-REJOIN-PULLS-THE-SERVER-REALM-FRESH; plan
-``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §5, §7, §9 slice 6).
+comes back fresh beside it (RT-REJOIN-PULLS-THE-SERVER-REALM-FRESH; manual
+``docs/agent-runtime-harness/03-transport-and-wire.md`` § Leaving and joining).
 
 The realm is the census test's — real stores, a bare team repository, two agents at desks with chats — driven
 through the entry points Eternia uses: ``runtime.realm.revoked``, ``runtime.realm.adopt`` (the backend's grant
