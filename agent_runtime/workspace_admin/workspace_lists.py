@@ -41,7 +41,8 @@ __all__ = [
 
 #: A lean ``runtime.workspace.list`` row: its id, name, realm, whether it is archived, when it was last used, and
 #: what Mission Control's scope band shows (its live-scoped agent count, isolation and repo slots), each under the
-#: detail row's own key (RT-FU-THE-REALM-AND-WORKSPACE-LISTS-CARRY-WHAT-THE-SCOPE-BAND-SHOWS).
+#: detail row's own key (RT-FU-THE-REALM-AND-WORKSPACE-LISTS-CARRY-WHAT-THE-SCOPE-BAND-SHOWS). The row also names the
+#: agents placed in it (``agent_names``, by name), for Eternia's workspace cards.
 WORKSPACE_LIST_FIELDS = ("id", "name", "realm_id", "archived", "last_activity_at", "agents", "isolation", "repo_slots")
 #: A lean ``runtime.realm.list`` row: its id, name, whether it is archived, its default workspace, and what the
 #: scope band shows (slug, server binding, workspace count, sync — which carries ``revoked``), as on the detail row.
@@ -107,14 +108,19 @@ def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None
     # The same stamp orders the row and reaches the client, even if activity changes mid-read.
     ordered = sorted(workspaces, key=lambda item: (used[item.id] or "", item.id), reverse=True)
     kept = ordered if limit is None else ordered[:limit]
-    placed = placements_by_workspace(offered_persona_instances()) if kept else {}
+    instances = offered_persona_instances() if kept else []
+    placed = placements_by_workspace(instances)
+    # An agent of an old record may have no name of its own: its agent's id then.
+    names = {instance.id: instance.display_name or instance.persona_id for instance in instances}
     machine = known_machine_id() if kept else None
     actions = workspace_actions(kept, realms)
     rows = []
     for item in kept:
         card = workspace_card(item, agent_count=len(placed.get(item.id, ())), machine=machine,
                               last_activity_at=used[item.id])
-        rows.append({**_lean(card, WORKSPACE_LIST_FIELDS), "actions": actions[item.id]})
+        # MUTATION: name every agent and test_a_workspace_row_names_its_own_agents names the other workspace's.
+        rows.append({**_lean(card, WORKSPACE_LIST_FIELDS), "actions": actions[item.id],
+                     "agent_names": sorted((names[agent] for agent in placed.get(item.id, ())), key=str.casefold)})
     active_id = store.active_id()
     kind = "realm" if realm_id is not None else "install" if readable is None else "account"
     return {

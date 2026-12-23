@@ -176,6 +176,21 @@ def test_lists_answer_only_the_readers_rows(world):
     assert parents(MEMBER) == parents(None) == [world["team"]] and parents(STRANGER) == []
 
 
+def test_a_workspace_row_names_its_own_agents(world):
+    """For Eternia's workspace cards: each row names who is placed in it, nobody else's row does, and an account that may
+    not read a workspace gets neither its row nor a name out of it."""
+    from agent_runtime.agents import PersonaInstanceStore
+
+    store = PersonaInstanceStore()
+    nameless = add_instance(store, persona_id="dev", placement_id="local_agent_2", display_name="b", workspace_id=WORKSPACE)
+    nameless.display_name = ""
+    store.write(nameless)
+    names = lambda account: {row["id"]: row["agent_names"] for row in result(account, "runtime.workspace.list")["workspaces"]
+                             if row["agents"]}
+    assert names(MEMBER) == names(None) == {TEAM: ["Team", "Team alias"], WORKSPACE: ["dev", "Local"]}
+    assert names(STRANGER) == {WORKSPACE: ["dev", "Local"]}
+
+
 def test_an_unchecked_membership_is_unavailable_never_denied(world):
     world["backend"]["up"] = False
     listing = result(MEMBER, "runtime.workspace.list")

@@ -14,19 +14,22 @@ from contextlib import closing
 from agent_runtime.agents.catalog import shipped_agent
 from agent_runtime.agents.identity.persona_assignments.retired_ids import hidden_copy_agent
 from agent_runtime.agents.locations import agent_path, persona_instance_path
-from agent_runtime.store import OwnerChat, owner_work
+from agent_runtime.store import OwnerChat, owner_work, shown_work
 from agent_runtime.vocabulary import PersonaInstance, read_json
 
 __layer__ = "stores"
 __all__ = ["agent_in_turn", "agents_in_turn"]
 
 
-def agents_in_turn(instances: Iterable[PersonaInstance]) -> frozenset[str]:
-    """The agents known to have a turn in flight, as a list or a working light shows them: those of
-    ``instances`` the owner is running. An owner that does not answer lights nobody."""
+def agents_in_turn(instances: Iterable[PersonaInstance]) -> frozenset[str] | None:
+    """The agents with a turn in flight, as a list or a working light shows them: those of ``instances`` the owner is
+    running. ``None`` when the owner does not answer: whether they work is not known, which is not "they are idle"."""
 
-    chats = owner_work().chats
-    return frozenset(instance.id for instance in instances if chats and _runs(instance, chats))
+    work = shown_work()
+    if not work.answered:
+        # MUTATION: answer an empty set and test_a_silent_owners_agents_and_chats_are_not_said_to_be_idle reads idle.
+        return None
+    return frozenset(instance.id for instance in _running(instances, work.chats))
 
 
 def agent_in_turn(instance: PersonaInstance, *, but_in: str | None = None) -> bool:
@@ -34,18 +37,15 @@ def agent_in_turn(instance: PersonaInstance, *, but_in: str | None = None) -> bo
     ``but_in``: a chat whose own turn does not count."""
 
     work = owner_work()
-    return not work.answered or _runs(instance, tuple(chat for chat in work.chats if chat.session_id != but_in))
+    return not work.answered or bool(_running((instance,), tuple(
+        chat for chat in work.chats if chat.session_id != but_in)))
 
 
-def _runs(instance: PersonaInstance, chats: tuple[OwnerChat, ...]) -> bool:
-    unnamed = []
-    for chat in chats:
-        agent = _named_agent(chat)
-        if agent == instance.id:
-            return True
-        if agent is None:
-            unnamed.append(chat.profile)
-    return bool(unnamed) and _may_run_in(instance.persona_id, unnamed)
+def _running(instances: Iterable[PersonaInstance], chats: tuple[OwnerChat, ...]) -> list[PersonaInstance]:
+    named = [(_named_agent(chat), chat.profile) for chat in chats]
+    agents, unnamed = {agent for agent, _ in named}, [profile for agent, profile in named if agent is None]
+    return [instance for instance in instances
+            if instance.id in agents or unnamed and _may_run_in(instance.persona_id, unnamed)]
 
 
 def _named_agent(chat: OwnerChat) -> str | None:

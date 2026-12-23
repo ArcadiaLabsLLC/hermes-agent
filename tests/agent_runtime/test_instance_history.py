@@ -444,6 +444,46 @@ def test_an_old_chat_that_runs_or_waits_is_on_the_first_page(placed_agent, monke
         limit=1, persona_instance_id="personainst_other")["result"]["conversations"]}
 
 
+def test_a_silent_owners_agents_and_chats_are_not_said_to_be_idle(placed_agent, monkeypatch):
+    """An owner that starts or is stuck: the lists do not wait for it and say "not known"; once it answers, every light
+    and each running chat is told, once."""
+    from agent_runtime.agents import add_instance_change_listener
+    from agent_runtime.chats import add_chat_activity_listener
+    from agent_runtime.running_work.running import owner_running
+    from agent_runtime.serve.socket.owner_activity import OwnerActivity
+    from agent_runtime.store import OwnerChat, OwnerWork, session_owner
+    from tests.agent_runtime.placed_agent import WORKSPACE, rpc
+
+    chat, agent = create(placed_agent, "1"), placed_agent["persona_instance_id"]
+    said, waited, lit, told = [OwnerWork(answered=False)], [], [], []
+
+    def work(root=None, *, within=2.0):
+        waited.append(within)
+        return said[0]
+
+    monkeypatch.setattr(session_owner, "owner_work", work)
+    monkeypatch.setattr(owner_running, "owner_work", work)
+    add_instance_change_listener(lit.append)
+    add_chat_activity_listener(lambda sid, change, _agent: told.append((sid, str(change))))
+
+    def shown():
+        waited.clear()
+        row, = rpc("runtime.persona.instance.list", {"workspace_id": WORKSPACE})["result"]["persona_instances"]
+        chats = {row["runtime_state"] for row in read_history()["result"]["conversations"]}
+        return row["working"], row["status"], chats, max(waited) < 1
+
+    follower = OwnerActivity()
+    assert shown() == (None, "unknown", {"unknown"}, True)
+    follower.settle()
+    assert lit == told == []
+    said[0] = OwnerWork((OwnerChat("base", Path("/nowhere"), chat),))
+    follower.settle()
+    assert (lit, told) == ([agent], [(chat, "turn_started")])
+    follower.settle()
+    assert (lit, told) == ([agent], [(chat, "turn_started")])
+    assert shown()[1:3] == ("idle", {"busy"})  # the made-up store names no agent
+
+
 @pytest.mark.parametrize("broken", [{"client_scope": "abc"}, {"client_scope": 7}, {"persona_instance_id": ["x"]},
                                     {"persona_id": {"a": 1}}, {"mission_chat_root_id": None, "workspace_id": []}])
 def test_a_chat_whose_record_does_not_read_leaves_the_others_listed(placed_agent, broken):

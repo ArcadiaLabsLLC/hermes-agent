@@ -91,7 +91,7 @@ def persona_instance_list_row(
     instance: PersonaInstance,
     persona: AgentPersona | None = None,
     *,
-    in_turn: frozenset[str],
+    in_turn: frozenset[str] | None,
     roster: PersonaRoster | None = None,
     instance_id: str | None = None,
 ) -> dict[str, Any]:
@@ -350,11 +350,13 @@ def active_persona_instance_agent_summaries(
     return rows
 
 
-def instance_activity(instance: PersonaInstance, in_turn: frozenset[str], *,
+def instance_activity(instance: PersonaInstance, in_turn: frozenset[str] | None, *,
                       instance_id: str) -> dict[str, Any]:
     """Hermes' one verdict on whether an agent is working: a chat turn of it in flight (*in_turn*,
-    ``in_turn.agents_in_turn``)."""
+    ``in_turn.agents_in_turn``); not known (``working`` null, ``status`` ``unknown``) while nobody can say."""
 
+    if in_turn is None:
+        return {"state": "idle", "working": None, "status": "unknown"}
     working = instance_id in in_turn or instance.id in in_turn
     return {"state": "idle", "working": working, "status": "running" if working else "idle"}
 
