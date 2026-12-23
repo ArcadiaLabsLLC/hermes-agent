@@ -31,6 +31,7 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from enum import StrEnum
 from typing import Any
 
 from agent_runtime.launcher_supervision.locations import launcher_supervision_games_dir
@@ -47,6 +48,7 @@ __all__ = [
     "START_GRACE_SECONDS",
     "GameRecord",
     "GameWatcher",
+    "Handed",
     "Outcome",
     "ProcessProbe",
     "on_poll",
@@ -74,6 +76,15 @@ class Outcome:
     LOST = "lost"
 
 
+class Handed(StrEnum):
+    """What became of a beat's ``game``."""
+
+    WATCHED = "watched"
+    #: It was watched and is over: a record with its session id is still here.
+    ENDED = "ended"
+    REFUSED = "refused"
+
+
 def _iso(epoch: float) -> str:
     return datetime.fromtimestamp(epoch, UTC).isoformat()
 
@@ -84,7 +95,7 @@ def _text(value: Any) -> str | None:
 
 @dataclass(frozen=True, slots=True)
 class GameRecord:
-    """One watched game: its locators, what the watch has seen, and the launcher to relaunch."""
+    """One watched game: its locators and what the watch has seen. It says nothing about the launcher."""
 
     session_id: str
     game_id: str | None
@@ -101,8 +112,8 @@ class GameRecord:
     ended_epoch: float | None = None
     exit_code: int | None = None
     misses: int = 0
-    #: The verified beat that handed the game over: ``{pid, executable, window_visible, supervise}``.
-    launcher: Mapping[str, Any] | None = None
+    #: The launcher has it: never offered again, kept so that a repeated beat does not watch it again.
+    acked: bool = False
 
     @property
     def active(self) -> bool:
@@ -128,7 +139,7 @@ class GameRecord:
             "exit_code": self.exit_code,
             "outcome": self.outcome,
             "misses": self.misses,
-            "launcher": dict(self.launcher) if self.launcher is not None else None,
+            "acked": self.acked,
         }
 
     @classmethod
@@ -140,7 +151,6 @@ class GameRecord:
         pid = raw.get("pid")
         create_time = raw.get("pid_create_time")
         ended = raw.get("ended_epoch")
-        launcher = raw.get("launcher")
         return cls(
             session_id=session_id, game_id=_text(raw.get("game_id")), mapping_id=_text(raw.get("mapping_id")),
             title=_text(raw.get("title")), started_at=raw.get("started_at"),
@@ -153,12 +163,11 @@ class GameRecord:
             ended_epoch=float(ended) if isinstance(ended, (int, float)) else None,
             exit_code=raw.get("exit_code") if isinstance(raw.get("exit_code"), int) else None,
             misses=int(raw.get("misses") or 0),
-            launcher=launcher if isinstance(launcher, Mapping) else None,
+            acked=raw.get("acked") is True,
         )
 
 
-def parse_game(game: Mapping[str, Any], *, now: float, pid_create_time: float | None,
-               launcher: Mapping[str, Any] | None) -> GameRecord | None:
+def parse_game(game: Mapping[str, Any], *, now: float, pid_create_time: float | None) -> GameRecord | None:
     """A beat's ``game`` → a fresh record, or ``None`` when it has no session id or no locator."""
 
     session_id = safe_id(game.get("session_id") or "") if isinstance(game.get("session_id"), str) else ""
@@ -172,7 +181,6 @@ def parse_game(game: Mapping[str, Any], *, now: float, pid_create_time: float | 
         mapping_id=_text(game.get("mapping_id")), title=_text(game.get("title")),
         started_at=game.get("started_at"), pid=pid, pid_create_time=pid_create_time,
         executable=executable, install_dir=install_dir, received_epoch=now, last_seen_epoch=now,
-        launcher=launcher,
     )
 
 
@@ -249,12 +257,14 @@ def _record_path(session_id: str):
     return launcher_supervision_games_dir() / f"{session_id}.json"
 
 
-def _write_game_record(record: GameRecord) -> None:
+def _write_game_record(record: GameRecord) -> bool:
     try:
         write_json_atomic(_record_path(record.session_id), record.to_json())
+        return True
     except OSError as exc:
         logger.warning("launcher_supervision event=game_unwritten session_id=%s error=%s",
                        record.session_id, type(exc).__name__)
+        return False
 
 
 def load_records() -> list[GameRecord]:
@@ -292,26 +302,30 @@ class GameWatcher:
         with self._lock:
             return bool(self._records)
 
-    def handed(self, game: Mapping[str, Any], *, launcher: Mapping[str, Any] | None) -> bool:
-        """A beat's ``game``: watch it when a locator resolves now (decision 13); answer ``watching``."""
+    def handed(self, game: Mapping[str, Any]) -> Handed:
+        """A beat's ``game``: watch it when a locator resolves now (decision 13) and its record is on disk.
+        Watches add up; a session that has a record already ended and is never watched again."""
 
         pid = game.get("pid")
         create_time = self._probe.create_time(pid) if isinstance(pid, int) and not isinstance(pid, bool) else None
-        record = parse_game(game, now=self._clock(), pid_create_time=create_time, launcher=launcher)
+        record = parse_game(game, now=self._clock(), pid_create_time=create_time)
         if record is None:
-            return False
+            return Handed.REFUSED
         with self._lock:
             if record.session_id in self._records:
-                return True
+                return Handed.WATCHED
+        if _record_path(record.session_id).exists():
+            return Handed.ENDED
         if not self._probe.running(record):
             logger.info(GAME_RECEIPT, "game_unresolved", record.session_id, record.game_id or "-", "-")
-            return False
+            return Handed.REFUSED
+        if not _write_game_record(record):
+            return Handed.REFUSED
         with self._lock:
             self._records[record.session_id] = record
-        _write_game_record(record)
         logger.info(GAME_RECEIPT, "game_watching", record.session_id, record.game_id or "-", record.outcome)
         self._ensure_thread()
-        return True
+        return Handed.WATCHED
 
     def resume(self) -> list[GameRecord]:
         """Boot (decision 15): keep watching each record still running; close the others ``lost``.
@@ -357,10 +371,10 @@ class GameWatcher:
     def _run(self) -> None:
         while not self._stopped.wait(self._poll_seconds):
             self.poll_once()
-            if not self.watching:
-                with self._lock:
+            with self._lock:  # one step, or a game handed over in between has no thread
+                if not self._records:
                     self._thread = None
-                return
+                    return
 
     def _ensure_thread(self) -> None:
         with self._lock:

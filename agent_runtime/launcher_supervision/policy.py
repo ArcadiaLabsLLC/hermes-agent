@@ -9,12 +9,17 @@ rolling :data:`RESTART_WINDOW_SECONDS`; the next one drains ``launcher_restart_l
 relaunch no beat answers within :data:`RELAUNCH_BEAT_SECONDS` awake seconds counts as failed and
 spends the budget again. ``quitting``, ``closing_for_game``, ``supervise: false`` and a ``suspended``
 launcher handed a ``game`` keep W1's rows: a runtime started with ``--parent-pid`` (``bound``) drains,
-any other records. Slice G1 (decisions 6 and 13–15): while a handed-over game is WATCHED
-(:func:`on_game_watch`), a supervised launcher that closes for it, or crashes while ``suspended``
-over it, does not drain the runtime; the relaunch waits for the game to end (:func:`on_game_ended`) —
-``game_ended`` unbudgeted for a close, ``crashed`` through the budget for a crash. A launcher that
-beats again before then is alive, and the game's end only records. A runtime no launcher ever beat
-to behaves as it did before this module existed.
+any other records. A runtime no launcher ever beat to behaves as it did before this module existed.
+
+Two facts are kept apart from the watch on a game and from its play session, and outlive a harness restart:
+
+* **The owed return** (``SupervisionState.owed``) — a supervised beat, ``suspended`` over or closing for a
+  game the harness holds, says "if this process goes, bring it back once no watched game runs". It comes due
+  in either order (:func:`on_pid_gone`, :func:`on_game_ended`), shown and unbudgeted, as ``game_ended``. A
+  crash while suspended over a watched game returns the same way: a lost ``closing_for_game`` looks exactly
+  like it. An awake beat or another process's beat withdraws it; a beat whose game is refused changes nothing.
+* **Quit** (``SupervisionState.quit``) — names the process. It withdraws the return, and every later beat of
+  that process is ignored; never by ``seq``, which restarts inside one process.
 
 Every function returns ``(new_state, decisions)``; the wiring (:mod:`.watchdog`) carries each
 decision out and logs one receipt line per decision.
@@ -31,6 +36,7 @@ __layer__ = "policy"
 
 __all__ = [
     "BACKOFF_SECONDS",
+    "BOOT_BEAT_SECONDS",
     "END_LAUNCHER_QUIT",
     "END_LAUNCHER_RESTART_LIMIT",
     "END_PARENT_EXITED",
@@ -46,12 +52,13 @@ __all__ = [
     "RelaunchReason",
     "SupervisionState",
     "on_beat",
+    "on_boot_wait_over",
     "on_connection_dropped",
     "on_game_ended",
-    "on_game_watch",
     "on_pid_gone",
-    "on_resume_game_watch",
+    "on_returned",
     "on_tick",
+    "same_process",
 ]
 
 #: The beat clock's tick, and the launcher's beat cadence (§2: every 5 s) is five of them.
@@ -76,10 +83,13 @@ RESTART_WINDOW_SECONDS = 600.0
 BACKOFF_SECONDS: tuple[float, ...] = (2.0, 10.0, 30.0)
 #: Decision 7: a relaunched launcher that has not beat this many awake seconds after its spawn failed.
 RELAUNCH_BEAT_SECONDS = 60.0
+#: A booting harness that finds a return already due waits this long for a beat: a launcher may have started it.
+BOOT_BEAT_SECONDS = 15.0
+_CREATE_TIME_TOLERANCE = 0.5
 
 
 class RelaunchReason(StrEnum):
-    """The ``--harness-relaunch=<reason>`` word (§2). ``game_ended`` is G1's and is never budgeted."""
+    """The ``--harness-relaunch=<reason>`` word (§2). ``game_ended`` spends the budget only to retry."""
 
     CRASHED = "crashed"
     HUNG = "hung"
@@ -129,17 +139,19 @@ class SupervisionState:
     awake_since_beat: float = 0.0
     last_tick_wall: float | None = None
     hang_recorded: bool = False
-    #: Awake seconds since the FIRST ``quitting`` beat; later ``quitting`` beats do not reset it.
+    #: Awake seconds since the ``quitting`` beat.
     quitting_awake: float = 0.0
     quit_grace_spent: bool = False
     #: Wall-clock times of the budgeted relaunches still inside the window (persisted by the watchdog).
     relaunches: tuple[float, ...] = ()
     #: Awake seconds since a relaunch's spawn that no beat has answered yet (``None``: none owed).
     relaunch_awaiting: float | None = None
-    #: At least one handed-over game is being watched (G1).
-    game_watched: bool = False
-    #: The launcher went while a game was watched: the relaunch its game's end owes (``None``: none).
-    relaunch_on_game_end: RelaunchReason | None = None
+    #: When the last beat's process started (``None``: unreadable); with its pid, which process that is.
+    created: float | None = None
+    #: How the last beat's process comes back once it is gone and no watched game runs (``None``: it does not).
+    owed: RelaunchReason | None = None
+    #: The process that quit, ``(pid, created)``; its later beats are ignored.
+    quit: tuple[int, float | None] | None = None
 
 
 #: Pid gone → what it was, keyed by the last beat's state (``None``: no beat ever arrived).
@@ -169,7 +181,7 @@ def _budgeted(state: SupervisionState, record: Record, reason: RelaunchReason, n
     """Spend one relaunch of the rolling budget, or drain ``launcher_restart_limit`` when it is spent."""
     recent = tuple(at for at in state.relaunches if now - at < RESTART_WINDOW_SECONDS)
     if len(recent) >= RESTART_LIMIT:
-        return (replace(state, relaunches=recent, relaunch_awaiting=None),
+        return (replace(state, relaunches=recent, relaunch_awaiting=None, owed=None),
                 [Decision(record, kill_pid=kill_pid),
                  Decision(Record.RESTART_LIMIT, drain=END_LAUNCHER_RESTART_LIMIT)])
     delay = BACKOFF_SECONDS[len(recent)]
@@ -177,79 +189,99 @@ def _budgeted(state: SupervisionState, record: Record, reason: RelaunchReason, n
             [Decision(record, kill_pid=kill_pid, relaunch=reason, delay=delay)])
 
 
-def _owed_on_game_end(state: SupervisionState, beat: LauncherBeat | None) -> RelaunchReason | None:
-    """A supervised launcher leaving over a WATCHED game: the relaunch the game's end owes, else ``None``."""
-    if not state.game_watched or beat is None or not beat.supervise:
+def same_process(one: tuple[int, float | None], other: tuple[int, float | None]) -> bool:
+    """The same pid, and no start time that says it was reused."""
+    return one[0] == other[0] and (one[1] is None or other[1] is None
+                                   or abs(one[1] - other[1]) <= _CREATE_TIME_TOLERANCE)
+
+
+def _owed(state: SupervisionState, beat: LauncherBeat, process: tuple[int, float | None],
+          game_held: bool) -> RelaunchReason | None:
+    """What this beat's process is owed should it go without quitting. A refused game changes nothing."""
+    if not beat.supervise or beat.state not in (LauncherState.SUSPENDED, LauncherState.CLOSING_FOR_GAME):
         return None
-    if beat.state is LauncherState.CLOSING_FOR_GAME:
+    if game_held:
         return RelaunchReason.GAME_ENDED
-    if beat.state is LauncherState.SUSPENDED and beat.game is not None:
-        return RelaunchReason.CRASHED
-    return None
+    same = state.last_beat is not None and same_process((state.last_beat.pid, state.created), process)
+    return state.owed if same else None
 
 
-def on_game_watch(state: SupervisionState, watched: bool) -> tuple[SupervisionState, list[Decision]]:
-    """The game watch started (a beat's ``game`` resolved) or its last game ended."""
-    return replace(state, game_watched=watched), []
-
-
-def on_resume_game_watch(state: SupervisionState, beat: LauncherBeat) -> tuple[SupervisionState, list[Decision]]:
-    """Boot found a still-running watched game (decision 15). With no launcher watched, the game's end
-    relaunches the launcher the watch was handed by (``beat``, rebuilt from the game's record)."""
-    if state.watched_pid is not None or state.last_beat is not None:
-        return replace(state, game_watched=True), []
-    owed = RelaunchReason.GAME_ENDED if beat.supervise else None
-    return replace(state, game_watched=True, last_beat=beat, relaunch_on_game_end=owed), []
+def _bring_back(state: SupervisionState, record: Record, now: float) -> tuple[SupervisionState, list[Decision]]:
+    """The owed return is due. ``game_ended`` stays owed until the launcher is started (:func:`on_returned`),
+    so a harness that is ending leaves it to the next one."""
+    if state.owed is RelaunchReason.CRASHED:
+        return _budgeted(replace(state, owed=None), record, RelaunchReason.CRASHED, now)
+    return state, [Decision(record, relaunch=state.owed)]
 
 
 def on_game_ended(state: SupervisionState, *, now: float = 0.0,
                   still_watched: bool = False) -> tuple[SupervisionState, list[Decision]]:
-    """A watched game ended at wall-clock ``now``. A launcher still alive (``suspended``) only records;
-    one that closed for the game is relaunched ``game_ended`` (never budgeted), one that crashed over it
-    ``crashed`` through the budget."""
-    owed = state.relaunch_on_game_end
-    state = replace(state, game_watched=still_watched,
-                    relaunch_on_game_end=owed if still_watched else None)
-    if owed is None or state.watched_pid is not None or still_watched:
+    """A watched game ended at wall-clock ``now``. It brings back the launcher that is owed a return and gone,
+    once no other game is watched; else it only records."""
+    if state.owed is None or state.watched_pid is not None or still_watched:
         return state, [Decision(Record.GAME_ENDED)]
-    if owed is RelaunchReason.CRASHED:
-        return _budgeted(state, Record.GAME_ENDED, RelaunchReason.CRASHED, now)
-    return state, [Decision(Record.GAME_ENDED, relaunch=RelaunchReason.GAME_ENDED)]
+    return _bring_back(state, Record.GAME_ENDED, now)
 
 
-def on_beat(state: SupervisionState, beat: LauncherBeat) -> tuple[SupervisionState, list[Decision]]:
-    """A beat: re-target to its pid, latch ``launcher_quit`` on the first ``quitting``, reset the clocks."""
+def on_boot_wait_over(state: SupervisionState, *, now: float,
+                      games_watched: bool) -> tuple[SupervisionState, list[Decision]]:
+    """:data:`BOOT_BEAT_SECONDS` after a boot that found a return owed: bring it back if it is due."""
+    if state.owed is None or state.watched_pid is not None or games_watched:
+        return state, []
+    return _bring_back(state, Record.GAME_ENDED, now)
 
+
+def on_returned(state: SupervisionState, *, started: bool) -> SupervisionState:
+    """The ``game_ended`` return was tried. Started, nothing is owed and it has :data:`RELAUNCH_BEAT_SECONDS` to
+    beat, after which it is a crash (shown, as it was started). Not started, it stays owed and is retried after
+    the same wait. Both retries spend the budget."""
+    if not started:
+        return replace(state, relaunch_awaiting=0.0)
+    return replace(state, owed=None, relaunch_awaiting=0.0, last_beat=replace(state.last_beat, window_visible=True))
+
+
+def on_beat(state: SupervisionState, beat: LauncherBeat, *, created: float | None = None,
+            game_held: bool = False) -> tuple[SupervisionState, list[Decision]]:
+    """A beat of the process started at ``created``: re-target to its pid, latch ``launcher_quit`` on
+    ``quitting``, reset the clocks. ``game_held``: the harness watches the beat's game, or saw it end."""
+
+    process = (beat.pid, created)
+    if state.quit is not None and same_process(state.quit, process):
+        return state, []
     decisions: list[Decision] = []
     if beat.pid != state.watched_pid:
         decisions.append(Decision(Record.RETARGETED, retarget_pid=beat.pid))
-    was_quitting = state.last_beat is not None and state.last_beat.state is LauncherState.QUITTING
-    if beat.state is LauncherState.QUITTING and not was_quitting:
+    quitting = beat.state is LauncherState.QUITTING
+    if quitting:
         decisions.append(Decision(Record.QUITTING, note_end=END_LAUNCHER_QUIT if state.bound else None))
-    quitting_awake = state.quitting_awake if was_quitting else 0.0
-    return replace(state, watched_pid=beat.pid, last_beat=beat, awake_since_beat=0.0,
-                   hang_recorded=False, quitting_awake=quitting_awake, relaunch_awaiting=None,
-                   relaunch_on_game_end=None), decisions
+    return replace(state, watched_pid=beat.pid, last_beat=beat, created=created, awake_since_beat=0.0,
+                   hang_recorded=False, quitting_awake=0.0, relaunch_awaiting=None,
+                   quit=process if quitting else state.quit,
+                   owed=_owed(state, beat, process, game_held)), decisions
 
 
-def on_pid_gone(state: SupervisionState, pid: int, *, now: float = 0.0) -> tuple[SupervisionState, list[Decision]]:
+def on_pid_gone(state: SupervisionState, pid: int, *, now: float = 0.0,
+                games_watched: bool = False) -> tuple[SupervisionState, list[Decision]]:
     """The watched pid exited at wall-clock ``now``. A stale watch's pid (already re-targeted away
     from, or killed for a hang) decides nothing."""
 
     if pid != state.watched_pid:
         return state, []
     beat = state.last_beat
-    owed = _owed_on_game_end(state, beat)
-    if owed is not None:
-        record = Record.CLOSED_FOR_GAME if owed is RelaunchReason.GAME_ENDED else Record.CRASHED
-        return replace(state, watched_pid=None, relaunch_on_game_end=owed), [Decision(record)]
+    state = replace(state, watched_pid=None)
+    if state.owed is not None:
+        record = _PID_GONE_RECORD[beat.state]
+        return (state, [Decision(record)]) if games_watched else _bring_back(state, record, now)
+    if games_watched and beat is not None and beat.supervise and beat.game is not None:
+        # Its own game was refused, so this is a crash; another game runs, so it waits for that one.
+        return replace(state, owed=RelaunchReason.CRASHED), [Decision(Record.CRASHED)]
     if _relaunched(beat):
-        return _budgeted(replace(state, watched_pid=None), Record.CRASHED, RelaunchReason.CRASHED, now)
+        return _budgeted(state, Record.CRASHED, RelaunchReason.CRASHED, now)
     record = _PID_GONE_RECORD[None if beat is None else beat.state]
     if beat is not None and not beat.supervise:
         record = _UNSUPERVISED.get(record, record)
     drain = _DRAIN_WORD.get(record, END_PARENT_EXITED) if state.bound else None
-    return replace(state, watched_pid=None), [Decision(record, drain=drain)]
+    return state, [Decision(record, drain=drain)]
 
 
 def on_connection_dropped(state: SupervisionState) -> tuple[SupervisionState, list[Decision]]:
@@ -278,7 +310,7 @@ def on_tick(state: SupervisionState, wall: float) -> tuple[SupervisionState, lis
     if beat is None:
         return state, []
     if awaiting is not None and awaiting >= RELAUNCH_BEAT_SECONDS:
-        return _budgeted(state, Record.RELAUNCH_FAILED, RelaunchReason.CRASHED, wall)
+        return _budgeted(state, Record.RELAUNCH_FAILED, state.owed or RelaunchReason.CRASHED, wall)
     if (beat.state is LauncherState.RUNNING and not state.hang_recorded and state.watched_pid is not None
             and state.awake_since_beat >= HANG_SECONDS):
         if beat.supervise:

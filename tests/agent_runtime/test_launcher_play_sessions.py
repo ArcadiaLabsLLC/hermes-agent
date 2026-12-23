@@ -41,7 +41,7 @@ def _op(op: str, message: dict) -> list[dict]:
     return frames
 
 
-def test_pending_is_at_least_once_and_ack_deletes_only_the_named_ended_records(caplog):
+def test_pending_is_at_least_once_and_ack_ends_only_the_named_ended_records(caplog):
     _record("s_a", received=NOW - 300)
     _record("s_b", received=NOW - 200, outcome=Outcome.LOST)
     _record("s_c", received=NOW - 100, outcome=Outcome.STILL_RUNNING)
@@ -55,17 +55,19 @@ def test_pending_is_at_least_once_and_ack_deletes_only_the_named_ended_records(c
 
     caplog.set_level(logging.INFO, logger=play_sessions.__name__)
     assert play_sessions.ack(["s_a", "s_c", "no_such"]) == ["s_a"]
-    assert _on_disk() == ["s_b", "s_c"]  # s_b was not named; s_c is the live watch's record
+    left = [row["session_id"] for row in play_sessions.pending(NOW)]
+    assert left == ["s_b", "s_c"]  # s_b was not named; s_c is the live watch's record
     assert "event=play_session_ack_kept_running session_id=s_c" in caplog.text
 
 
-def test_the_65th_record_drops_the_oldest_ended_one_and_logs_it(caplog):
+def test_past_64_records_an_acked_one_goes_first_then_the_oldest_ended_and_each_is_logged(caplog):
     _record("s_running_oldest", received=NOW - 10_000, outcome=Outcome.STILL_RUNNING)
-    for n in range(play_sessions.MAX_RECORDS):
+    for n in range(play_sessions.MAX_RECORDS + 1):
         _record(f"s_{n:03d}", received=NOW - 5_000 + n)
+    play_sessions.ack(["s_009"])
     caplog.set_level(logging.INFO, logger=play_sessions.__name__)
 
-    assert play_sessions.prune(NOW) == ["s_000"]
+    assert play_sessions.prune(NOW) == ["s_009", "s_000"]  # one the launcher has goes before one it lacks
     assert len(_on_disk()) == play_sessions.MAX_RECORDS
     assert "s_running_oldest" in _on_disk()  # a still-running record is the watch itself, never dropped
     assert "event=play_session_dropped_cap session_id=s_000" in caplog.text
@@ -93,4 +95,4 @@ def test_the_ops_answer_on_a_local_transport_and_are_never_a_devices():
     assert bad["error"] == "invalid_play_sessions_ack" and _on_disk() == ["s_a"]
     (acked,) = _op("play_sessions_ack", {"id": "a1", "session_ids": ["s_a"]})
     assert acked == {"id": "a1", "event": "play_sessions_ack_ok", "ok": True}
-    assert _on_disk() == []
+    assert _op("play_sessions_pending", {})[0]["sessions"] == []

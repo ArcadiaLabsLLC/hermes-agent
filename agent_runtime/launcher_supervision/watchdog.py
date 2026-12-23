@@ -18,6 +18,10 @@ beat's ``watching`` answer is whether that game is now watched; the game's end i
 (:func:`.policy.on_game_ended`), and :meth:`LauncherWatchdog.start` resumes the records a previous
 harness left on disk (decision 15).
 
+The owed return and the Quit (:mod:`.policy`) are in the same state file before the beat that changed them is
+answered: what could not be written is answered ``watching: false``. A booting ``--service`` harness reads
+both: it watches the owed process again when it still runs, else brings it back once its games are over.
+
 A relaunch runs with the environment of the launcher it replaces (row ``RT-RELAUNCH-ENV-FROM-SPAWNER``),
 chosen by :meth:`LauncherWatchdog._relaunch_environ`: the one read from that launcher's pid when its
 identity was verified; else the serve's own when that launcher is the serve's ``--parent-pid`` (the serve
@@ -34,14 +38,16 @@ import os
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any, Protocol
 
 from agent_runtime.vocabulary import parent_watch
 from agent_runtime.launcher_supervision.locations import launcher_supervision_state_path
 from agent_runtime.vocabulary import write_json_atomic
-from agent_runtime.launcher_supervision.contract import LauncherBeat, LauncherState
-from agent_runtime.launcher_supervision.game_watch import GameRecord, GameWatcher
-from agent_runtime.launcher_supervision.policy import TICK_SECONDS, Decision, RelaunchReason, SupervisionState, on_beat, on_connection_dropped, on_game_ended, on_game_watch, on_pid_gone, on_resume_game_watch, on_tick
+from agent_runtime.launcher_supervision import policy
+from agent_runtime.launcher_supervision.contract import LauncherBeat, parse_beat
+from agent_runtime.launcher_supervision.game_watch import GameRecord, GameWatcher, Handed
+from agent_runtime.launcher_supervision.policy import TICK_SECONDS, Decision, RelaunchReason, SupervisionState
 from agent_runtime.launcher_supervision.relaunch import Relauncher, relaunch_argv
 
 __layer__ = "lanes"
@@ -66,14 +72,39 @@ class SupervisionEffects(Protocol):
         ...
 
 
-def _load_relaunches() -> tuple[float, ...]:
+def _number(value: Any) -> float | None:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _load_state(parent_pid: int | None, *, service: bool) -> SupervisionState:
+    """What the last harness left: the budget, the process that quit and, for a service, the owed return. A
+    file without one of them owes and forbids nothing."""
+    state = SupervisionState(bound=parent_pid is not None, watched_pid=parent_pid)
     try:
         raw = json.loads(launcher_supervision_state_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return ()
-    values = raw.get("relaunches") if isinstance(raw, dict) else None
-    return tuple(float(at) for at in values if isinstance(at, (int, float)) and not isinstance(at, bool)) \
-        if isinstance(values, list) else ()
+        return state
+    if not isinstance(raw, dict):
+        return state
+    spent, gone, beat = raw.get("relaunches"), raw.get("quit"), raw.get("last_beat")
+    if isinstance(spent, list):
+        state = replace(state, relaunches=tuple(at for at in map(_number, spent) if at is not None))
+    if isinstance(gone, dict) and isinstance(gone.get("pid"), int):
+        state = replace(state, quit=(gone["pid"], _number(gone.get("created"))))
+    if not service or parent_pid is not None or raw.get("owed_return") not in list(RelaunchReason):
+        return state
+    parsed = parse_beat({**beat, "seq": 0}) if isinstance(beat, dict) else None
+    if not isinstance(parsed, LauncherBeat):
+        return state
+    created, running = _number(beat.get("created")), parent_watch.process_create_time(parsed.pid)
+    alive = None not in (created, running) and policy.same_process((parsed.pid, created), (parsed.pid, running))
+    return replace(state, last_beat=parsed, created=created, owed=RelaunchReason(raw["owed_return"]),
+                   watched_pid=parsed.pid if alive else None)
+
+
+def _facts(state: SupervisionState) -> tuple[Any, ...]:
+    """What must be on disk before a beat is answered: who quit, and who is owed which return."""
+    return state.quit, state.owed, state.owed and (state.last_beat.pid, state.created)
 
 
 class LauncherWatchdog:
@@ -84,8 +115,10 @@ class LauncherWatchdog:
                  poll_seconds: float | None = None, relauncher: Relauncher | None = None,
                  service: bool = False, game_watcher: GameWatcher | None = None) -> None:
         self._lock = threading.Lock()
-        self._state = SupervisionState(bound=parent_pid is not None, watched_pid=parent_pid,
-                                       relaunches=_load_relaunches())
+        self._persist_lock = threading.Lock()
+        self._spawn_lock = threading.Lock()
+        self._state = _load_state(parent_pid, service=service)
+        self._saved = _facts(self._state)
         self._effects = effects
         self._relauncher = relauncher or Relauncher()
         self._create_times: dict[int, float | None] = {}
@@ -109,48 +142,40 @@ class LauncherWatchdog:
             return self._state
 
     def start(self) -> LauncherWatchdog:
-        """Arm the initial watch on ``--parent-pid`` (nothing without it until a beat names a pid)."""
-        if self._state.watched_pid is not None:
-            self._arm(self._state.watched_pid)
+        """Go on with the games a previous harness watched, and arm the initial watch on ``--parent-pid`` or on
+        the launcher a return is owed to (nothing without either until a beat names a pid)."""
         if self._service:
-            self._resume_games()
+            self._games.resume()
+        state = self.state
+        if state.watched_pid is not None:
+            self._arm(state.watched_pid)
+        elif state.owed is not None:
+            self._later(policy.BOOT_BEAT_SECONDS, self._boot_wait_over)
         return self
 
-    def _resume_games(self) -> None:
-        resumed = self._games.resume()
-        if not resumed:
-            return
-        launcher = resumed[-1].launcher or {}
-        executable = launcher.get("executable")
-        pid = launcher.get("pid")
-        if not isinstance(executable, str) or not isinstance(pid, int) or isinstance(pid, bool):
-            with self._lock:
-                self._state, _ = on_game_watch(self._state, True)
-            return
-        beat = LauncherBeat(seq=0, pid=pid, state=LauncherState.CLOSING_FOR_GAME,
-                            window_visible=bool(launcher.get("window_visible", True)), executable=executable,
-                            build=None, supervise=bool(launcher.get("supervise", False)))
-        with self._lock:
-            self._state, _ = on_resume_game_watch(self._state, beat)
-
-    def _watch_game(self, beat: LauncherBeat) -> bool:
+    def _watch_game(self, beat: LauncherBeat) -> Handed:
         """Hand a verified, supervised beat's ``game`` to the watcher (service runtimes only)."""
         if beat.game is None or not beat.supervise or not self._service:
-            return False
-        watched = self._games.handed(beat.game, launcher={
-            "pid": beat.pid, "executable": beat.executable, "window_visible": beat.window_visible,
-            "supervise": beat.supervise})
-        if watched:
+            return Handed.REFUSED
+        handed = self._games.handed(beat.game)
+        if handed is Handed.WATCHED:
             from agent_runtime.launcher_supervision.play_sessions import prune
 
             prune(self._clock())  # decision 17: the store's cap holds as records arrive
-            with self._lock:
-                self._state, _ = on_game_watch(self._state, True)
-        return watched
+        return handed
+
+    def _boot_wait_over(self) -> None:
+        if self._stopped.is_set():
+            return
+        with self._lock:
+            self._state, decisions = policy.on_boot_wait_over(self._state, now=self._clock(),
+                                                              games_watched=self._games.watching)
+        self._apply(decisions)
 
     def _game_ended(self, record: GameRecord, still_watched: bool) -> None:
         with self._lock:
-            self._state, decisions = on_game_ended(self._state, now=self._clock(), still_watched=still_watched)
+            self._state, decisions = policy.on_game_ended(self._state, now=self._clock(),
+                                                          still_watched=still_watched)
         self._apply(decisions)
 
     def beat(self, beat: LauncherBeat, *, connection: Any = None) -> bool:
@@ -161,13 +186,19 @@ class LauncherWatchdog:
                 return False
             self._verified = (beat.pid, beat.executable)
             self._launcher_environ = (beat.pid, self._relauncher.environment(beat.pid))
-        watching = self._watch_game(beat)
+        created, gone = parent_watch.process_create_time(beat.pid), self.state.quit
+        if gone is not None and policy.same_process(gone, (beat.pid, created)):
+            self._save_facts()
+            return False
+        handed = self._watch_game(beat)
         with self._lock:
-            self._state, decisions = on_beat(self._state, beat)
+            self._state, decisions = policy.on_beat(self._state, beat, created=created,
+                                                    game_held=handed is not Handed.REFUSED)
             self._beat_connection = connection
+        saved = self._save_facts()  # before the answer: the launcher may leave as soon as it hears it
         self._apply(decisions)
         self._ensure_ticker()
-        return watching
+        return saved and handed is Handed.WATCHED
 
     def connection_closed(self, connection: Any) -> None:
         """The connection that last beat closed; any other connection's close is not ours."""
@@ -175,7 +206,7 @@ class LauncherWatchdog:
             if connection is None or connection is not self._beat_connection:
                 return
             self._beat_connection = None
-            self._state, decisions = on_connection_dropped(self._state)
+            self._state, decisions = policy.on_connection_dropped(self._state)
         self._apply(decisions)
 
     def stop(self) -> None:
@@ -187,14 +218,19 @@ class LauncherWatchdog:
 
     def _pid_gone(self, pid: int) -> None:
         with self._lock:
-            self._state, decisions = on_pid_gone(self._state, pid, now=self._clock())
+            self._state, decisions = policy.on_pid_gone(self._state, pid, now=self._clock(),
+                                                        games_watched=self._games.watching)
+        self._save_facts()
         self._apply(decisions)
 
     def _tick(self) -> None:
         while not self._stopped.wait(self._tick_seconds):
-            with self._lock:
-                self._state, decisions = on_tick(self._state, self._clock())
-            self._apply(decisions)
+            self._tick_once()
+
+    def _tick_once(self) -> None:
+        with self._lock:
+            self._state, decisions = policy.on_tick(self._state, self._clock())
+        self._apply(decisions)
 
     def _ensure_ticker(self) -> None:
         with self._lock:
@@ -210,39 +246,59 @@ class LauncherWatchdog:
         if old is not None:
             old.disarm()
 
-    def _persist(self) -> None:
-        state = self.state
-        beat = state.last_beat
-        try:
-            write_json_atomic(launcher_supervision_state_path(), {
-                "version": 1,
-                "relaunches": list(state.relaunches),
-                "watched_pid": state.watched_pid,
-                "last_beat": None if beat is None else {
-                    "pid": beat.pid, "state": beat.state.value, "executable": beat.executable,
-                    "window_visible": beat.window_visible, "supervise": beat.supervise},
-            })
-        except OSError as exc:
-            logger.warning("launcher_supervision event=state_unwritten error=%s", type(exc).__name__)
+    def _save_facts(self) -> bool:
+        """The facts are on disk now; a write that failed is tried again on the next beat."""
+        return _facts(self.state) == self._saved or self._persist()
 
-    def _schedule_relaunch(self, reason: RelaunchReason, delay: float, beat: LauncherBeat | None) -> None:
-        if beat is None:
-            return
-        timer = threading.Timer(delay, self._relaunch, args=(reason, beat))
+    def _persist(self) -> bool:
+        with self._persist_lock:  # read and write in one step: the newest state is the one left on disk
+            state = self.state
+            beat = state.last_beat
+            try:
+                write_json_atomic(launcher_supervision_state_path(), {
+                    "version": 1,
+                    "relaunches": list(state.relaunches),
+                    "watched_pid": state.watched_pid,
+                    "owed_return": state.owed,
+                    "quit": None if state.quit is None else {"pid": state.quit[0], "created": state.quit[1]},
+                    "last_beat": None if beat is None else {
+                        "pid": beat.pid, "created": state.created, "state": beat.state.value,
+                        "executable": beat.executable, "window_visible": beat.window_visible,
+                        "supervise": beat.supervise},
+                })
+            except OSError as exc:
+                logger.warning("launcher_supervision event=state_unwritten error=%s", type(exc).__name__)
+                return False
+            self._saved = _facts(state)
+            return True
+
+    def _later(self, delay: float, run: Callable[..., None], *args: Any) -> None:
+        timer = threading.Timer(delay, run, args=args)
         timer.name, timer.daemon = "harness-launcher-relaunch", True
         timer.start()
 
     def _relaunch(self, reason: RelaunchReason, beat: LauncherBeat) -> None:
-        """The backoff elapsed: spawn the launcher the last beat named, unless this runtime is ending."""
-        if self._stopped.is_set() or not self._effects.may_relaunch():
-            logger.info(RELAUNCH_RECEIPT, "relaunch_skipped", reason.value, beat.pid, "-", "-")
-            return
-        environ = self._relaunch_environ(beat.pid)
-        if environ is None:
-            logger.warning(RELAUNCH_RECEIPT, "relaunch_no_environment", reason.value, beat.pid, "-", "-")
-            return
-        argv = relaunch_argv(beat.executable, reason.value, start_hidden=not beat.window_visible)
-        new_pid = self._relauncher.spawn(argv, environ)
+        """The backoff elapsed: spawn the launcher ``beat`` named, unless this runtime is ending, a launcher has
+        beaten since, or the return it was owed is already made."""
+        returning = reason is RelaunchReason.GAME_ENDED
+        with self._spawn_lock:
+            state = self.state
+            answered = state.last_beat is not beat or (returning and state.owed is None)
+            if answered or self._stopped.is_set() or not self._effects.may_relaunch():
+                logger.info(RELAUNCH_RECEIPT, "relaunch_skipped", reason.value, beat.pid, "-", "-")
+                return
+            environ = self._relaunch_environ(beat.pid)
+            if environ is None:
+                logger.warning(RELAUNCH_RECEIPT, "relaunch_no_environment", reason.value, beat.pid, "-", "-")
+                return
+            argv = relaunch_argv(beat.executable, reason.value, start_hidden=not beat.window_visible)
+            new_pid = self._relauncher.spawn(argv, environ)
+            if returning:
+                with self._lock:
+                    if self._state.last_beat is beat:  # not when it has beaten already
+                        self._state = policy.on_returned(self._state, started=new_pid is not None)
+                self._save_facts()
+                self._ensure_ticker()
         logger.info(RELAUNCH_RECEIPT, "relaunched" if new_pid else "relaunch_unspawned", reason.value,
                     beat.pid, new_pid or "-", "-")
 
@@ -266,10 +322,10 @@ class LauncherWatchdog:
                 killed = self._relauncher.kill(decision.kill_pid, self._create_times.get(decision.kill_pid))
                 logger.info(RELAUNCH_RECEIPT, "killed" if killed else "kill_refused", "-", decision.kill_pid,
                             "-", "-")
-            if decision.relaunch is not None:
+            if decision.relaunch is not None and beat is not None:
                 logger.info(RELAUNCH_RECEIPT, "relaunch_scheduled", decision.relaunch.value,
-                            beat.pid if beat else "-", "-", decision.delay)
-                self._schedule_relaunch(decision.relaunch, decision.delay, beat)
+                            beat.pid, "-", decision.delay)
+                self._later(decision.delay, self._relaunch, decision.relaunch, beat)
             if decision.retarget_pid is not None and not self._stopped.is_set():
                 self._arm(decision.retarget_pid)
             if decision.note_end is not None:

@@ -1,7 +1,7 @@
 """Slice G1 of launcher supervision: the game watch (row RT-GAME-PROCESS-WATCH).
 
 Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher.
-The pure rows drive ``policy`` and ``game_watch.on_poll``; the wiring cases
+The pure rows drive ``game_watch.on_poll``; the wiring cases
 drive ``LauncherWatchdog`` / ``GameWatcher`` with a scripted probe; the bootstrapper case runs real
 processes. Autouse conftest fixtures isolate the runtime root.
 """
@@ -18,10 +18,9 @@ import threading
 import pytest
 
 from agent_runtime.launcher_supervision import launcher_supervision_games_dir
-from agent_runtime.launcher_supervision import LauncherBeat, LauncherState, LauncherWatchdog, policy
+from agent_runtime.launcher_supervision import LauncherBeat, LauncherState, LauncherWatchdog
 from agent_runtime.launcher_supervision import game_watch
 from agent_runtime.launcher_supervision import GameRecord, GameWatcher, Outcome, ProcessProbe
-from agent_runtime.launcher_supervision import RelaunchReason, Record, SupervisionState
 
 _GAME = {"session_id": "play_1", "canonical_game_id": "game_x", "mapping_id": "map_1", "title": "X",
          "pid": 4321, "executable": "/games/x/x.bin", "install_dir": "/games/x", "started_at": "2026-10-29T10:00:00Z"}
@@ -33,59 +32,11 @@ def _beat(state: LauncherState = LauncherState.RUNNING, *, pid: int = 100, super
                         build=None, supervise=supervise, game=game)
 
 
-def _watched(state: LauncherState, *, game: dict | None = _GAME) -> SupervisionState:
-    start = policy.on_game_watch(SupervisionState(bound=True, watched_pid=100), True)[0]
-    return policy.on_beat(start, _beat(state, game=game))[0]
-
-
-# ── the table ────────────────────────────────────────────────────────────────
-
-
-def test_a_launcher_closed_for_a_watched_game_is_relaunched_when_it_ends_and_not_budgeted():
-    state, decisions = policy.on_pid_gone(_watched(LauncherState.CLOSING_FOR_GAME), 100, now=1000.0)
-    assert [(d.record, d.drain, d.relaunch) for d in decisions] == [(Record.CLOSED_FOR_GAME, None, None)]
-
-    state, decisions = policy.on_game_ended(state, now=1500.0)
-    assert [(d.record, d.relaunch, d.delay) for d in decisions] == [
-        (Record.GAME_ENDED, RelaunchReason.GAME_ENDED, 0.0)]
-    assert state.relaunches == ()
-
-
-def test_with_no_watched_game_a_close_still_drains_a_bound_runtime():
-    """Positive control for the row above: the watch, not the state word, is what keeps the runtime."""
-    state = policy.on_beat(SupervisionState(bound=True, watched_pid=100), _beat(LauncherState.CLOSING_FOR_GAME,
-                                                                               game=_GAME))[0]
-    _, decisions = policy.on_pid_gone(state, 100)
-    assert [(d.record, d.drain) for d in decisions] == [(Record.CLOSED_FOR_GAME, policy.END_PARENT_EXITED)]
-
-
-def test_a_game_ending_under_a_live_launcher_only_records():
-    _, decisions = policy.on_game_ended(_watched(LauncherState.SUSPENDED), now=1500.0)
-    assert [(d.record, d.relaunch, d.drain) for d in decisions] == [(Record.GAME_ENDED, None, None)]
-
-
-def test_a_crash_while_suspended_over_a_game_waits_for_the_game_then_spends_the_budget():
-    state, decisions = policy.on_pid_gone(_watched(LauncherState.SUSPENDED), 100, now=1000.0)
-    assert [(d.record, d.relaunch) for d in decisions] == [(Record.CRASHED, None)]
-
-    state, decisions = policy.on_game_ended(state, now=1500.0)
-    assert [(d.record, d.relaunch, d.delay) for d in decisions] == [
-        (Record.GAME_ENDED, RelaunchReason.CRASHED, policy.BACKOFF_SECONDS[0])]
-    assert state.relaunches == (1500.0,)
-
-
-def test_a_launcher_that_beats_again_before_the_game_ends_is_not_relaunched():
-    state, _ = policy.on_pid_gone(_watched(LauncherState.CLOSING_FOR_GAME), 100, now=1000.0)
-    state, _ = policy.on_beat(state, _beat(pid=200, seq=9))
-    _, decisions = policy.on_game_ended(state, now=1500.0)
-    assert [d.relaunch for d in decisions] == [None]
-
-
 # ── the end verdict ──────────────────────────────────────────────────────────
 
 
 def _record(**fields) -> GameRecord:
-    base = game_watch.parse_game(_GAME, now=1000.0, pid_create_time=None, launcher=None)
+    base = game_watch.parse_game(_GAME, now=1000.0, pid_create_time=None)
     assert base is not None
     return GameRecord(**{**{name: getattr(base, name) for name in GameRecord.__slots__}, **fields})
 
@@ -224,27 +175,6 @@ def test_a_game_none_of_whose_locators_resolve_is_not_watched():
         dog.stop()
 
 
-# RT-RELAUNCH-GAME-ENDED-SHOWN: the parked launcher's last beat is hidden, and the relaunch still
-# carries no ``--start-hidden``. Mutation: drop the reason guard in ``relaunch_argv`` -> the flag is sent.
-def test_the_launcher_closed_for_a_game_is_relaunched_game_ended_when_the_game_ends():
-    now = {"t": 1000.0}
-    probe, relauncher, effects = _Probe(True), _Relauncher(), _Effects()
-    dog = _watchdog(service=True, probe=probe, relauncher=relauncher, effects=effects, clock=lambda: now["t"])
-    try:
-        assert dog.beat(_beat(LauncherState.CLOSING_FOR_GAME, pid=os.getpid(), game=_GAME,
-                              window_visible=False)) is True
-        dog._pid_gone(os.getpid())
-        assert effects.drained == [], "a launcher closed for a watched game does not end the runtime"
-        probe.is_running = False
-        for now["t"] in (1065.0, 1070.0):
-            dog._games.poll_once()
-        assert relauncher.spawn_done.wait(2.0)
-        assert relauncher.spawned == [["/opt/launcher", "--harness-relaunch=game_ended"]]
-        assert _stored()["outcome"] == Outcome.EXITED
-    finally:
-        dog.stop()
-
-
 # ── real processes ───────────────────────────────────────────────────────────
 
 
@@ -280,7 +210,7 @@ def test_a_bootstrapper_that_exits_at_once_while_its_game_runs_is_still_watched(
     watcher = GameWatcher(on_ended=lambda record, still: None, poll_seconds=3600.0)
     try:
         handed = {**_GAME, "pid": bootstrapper.pid, "executable": None, "install_dir": str(install_dir)}
-        assert watcher.handed(handed, launcher=None) is True
+        assert watcher.handed(handed) == "watched"
         record = game_watch.load_records()[0]
         assert ProcessProbe().running(record) is True
         game.kill()

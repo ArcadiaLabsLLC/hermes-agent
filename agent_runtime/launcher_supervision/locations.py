@@ -1,5 +1,5 @@
-"""Where the console keeps its launcher supervision files under the store root: the relaunch budget and
-last beat (``launcher_supervision/state.json``) and one record per watched game (``launcher_supervision/games/``).
+"""Where the console keeps its launcher supervision files under the store root: the relaunch budget,
+the owed return, the Quit and the last beat (``launcher_supervision/state.json``) and one record per watched game (``launcher_supervision/games/``).
 """
 
 from __future__ import annotations
@@ -18,7 +18,8 @@ __all__ = [
 
 def launcher_supervision_state_path() -> Path:
     """The harness's supervision record of its launcher (``agent_runtime/launcher_supervision/``):
-    the relaunch budget, so a harness restart does not reset it, and the last beat it acted on."""
+    the relaunch budget, the return it owes and the process that quit, so a harness restart forgets none of
+    them, and the last beat it acted on."""
     return install_roots.store_root() / "launcher_supervision" / "state.json"
 
 

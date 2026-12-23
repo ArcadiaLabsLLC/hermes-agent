@@ -320,11 +320,28 @@ How it ends and what it writes is [04](04-boot-and-lifecycle.md)'s.
   a relaunch with no beat in 60 seconds counts again; the next one drains `launcher_restart_limit`.
   Nothing relaunches once the runtime is ending.
 - **A game** in a beat is watched on a `--service` runtime (`game_watch.py`, every 5 seconds, ended after
-  two misses, 60 seconds' grace at the start). Eternia closed for it, or crashed while suspended over it,
-  comes back when the game ends, always visible after a close.
-- **Play sessions.** `play_sessions_pending` answers every watched game's record and deletes nothing;
-  `play_sessions_ack {session_ids}` deletes ended ones. At most 64 are kept, for 30 days. Hermes computes
-  no play time.
+  two misses, 60 seconds' grace at the start). A beat carries one game and watches add up. `watching: true`
+  means the game's record and what Eternia is owed are both on disk; a session that already ended is never
+  watched again.
+- **Coming back after a game.** A `suspended` or `closing_for_game` beat whose game is watched, or was and has
+  ended, makes Hermes owe that process a return, kept in `launcher_supervision/state.json`. Once the process is
+  gone and no watched game runs, in either order, Eternia comes back as `game_ended`, visible, and not on the
+  crash budget. A crash while suspended over a watched game comes back the same way, because a lost closing
+  message looks exactly like it. An awake beat, a Quit or another Eternia's beat withdraws the return; a beat
+  whose game is refused changes nothing. It survives a Hermes restart: the next Hermes watches the process
+  again, or, when all is over, gives a starting Eternia 15 seconds to beat and then brings it back. It stays
+  owed until Eternia was started; a failed start, or a returned Eternia with no beat in 60 seconds, is retried
+  on the crash budget.
+- **Quit is final** for that process, named by its pid and start time and kept in the same file: no later or
+  late beat of it counts, whatever its `seq`, which starts again inside one process.
+- **What is not promised.** Hermes acts on what it heard. Quit while Hermes cannot be reached is not heard:
+  over a watched game Eternia comes back after it, and awake it is taken for a crash. Clearing the return
+  when the link drops would be wrong, since Eternia's own exit drops it first. An Eternia that sends
+  `closing_for_game` as a question, before it has decided to leave, has the same gap until it asks with
+  `suspended` and sends `closing_for_game` once, when it goes.
+- **Play sessions.** `play_sessions_pending` offers every watched game's record, whether Eternia closed, quit,
+  crashed or stayed, until `play_sessions_ack {session_ids}` names it after it ended. At most 64 are kept,
+  acked ones dropped first, for 30 days. Hermes computes no play time.
 
 **Started by the OS.** Templates, not an installer: [Task Scheduler](reference/service/windows-task.xml),
 [`systemd --user`](reference/service/hermes-serve.service),
