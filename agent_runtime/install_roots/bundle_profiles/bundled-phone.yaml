@@ -204,7 +204,7 @@ packaging:
       # names), so upstream's unguarded function-local imports in process_identity.py and
       # hermes_constants_scratch.py resolve with upstream's bytes (FH-FOOTPRINT-PHONE-PSUTIL-STUB).
       stand_in: agent_runtime.phone.psutil_stand_in
-      degrades: nothing a phone has — it starts no sibling process; pid liveness falls back to the stdlib (hermes_cli/_subprocess_compat.py::pid_exists_stdlib), a process read raises NoSuchProcess, the scratch reap finds nothing; the fork's own sites stay ImportError-guarded (discussions/native.py, conversations/native_peer.py)
+      degrades: nothing a phone has — it starts no sibling process; pid liveness falls back to the stdlib (hermes_cli/_subprocess_compat.py::pid_exists_stdlib), a process read raises NoSuchProcess, the scratch reap finds nothing
     - distribution: rich
       imports: [rich]
       # The embedded entry registers this module's `rich` and `prompt_toolkit` (each name upstream

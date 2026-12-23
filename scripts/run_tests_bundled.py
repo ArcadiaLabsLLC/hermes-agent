@@ -37,7 +37,7 @@ alone and are submitted FIRST; bundles follow, longest-first.
 After the Summary line the run prints what it cost (``=== Run cost ===``:
 utilization, start-up, re-run seconds, the critical path, the idle tail) and
 appends it, with every red file's failing node ids, to
-``.pytest_cache/hermes_bundled_runs.jsonl``. A red member whose failing set is
+the gate store's ``runs.jsonl``. A red member whose failing set is
 identical to that record's is reported from its bundle (``known-red``), not
 re-run alone. ``scripts/run_tests_bundled_plan.py`` owns all four.
 

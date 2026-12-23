@@ -30,7 +30,7 @@
 # KNOWN HOLE, stated rather than papered over: `git pull --rebase` does NOT fire
 # post-merge (git runs no merge, so there is no post-merge). Neither does
 # `git fetch` alone, nor a `git checkout` between branches. Serve start covers
-# every one of those — `hermes_cli/harness_parts/serve.py`
+# every one of those — `agent_runtime/serve_process/boot.py`
 # `install_harness_skills_at_boot` runs the same repair at every boot — so this
 # hook is the early half of a two-place answer, not the whole of it.
 #

@@ -11,8 +11,8 @@ CI needs no ``upstream`` remote), it ends in ``.py``, and it is not a test —
 ``tests/`` is excluded except ``tests/_downstream/`` (fork code by the
 program's scope rule) — nor under ``docs/``.
 
-Every arm below is a pure function of that population, and each gate under
-``tests/tooling/`` holds one arm to its grandfathered fixture:
+Every arm below is a pure function of that population, and ``--check``
+holds each arm to its grandfathered fixture:
 
   size       W0-G1  files over 800 CODE lines (non-blank, not ``#``-led;
                     docstrings count — ruling Q1)
