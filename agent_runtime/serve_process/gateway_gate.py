@@ -82,6 +82,14 @@ class DeviceGate:
         return "auth:v1:" + json.dumps(["eternia-device", self._caller.namespace or "root", self.scope],
                                        separators=(",", ":"))
 
+    @property
+    def label(self) -> dict[str, str] | None:
+        """What the owner writes beside this device's messages; a phone's own owner needs none for a computer."""
+
+        from agent_runtime.devices import device_label
+
+        return None if self._caller.kind == CALLER_COMPUTER else device_label(self._caller.device_id)
+
     # -- the device's frames ------------------------------------------------
 
     def ask(self, frame: Any) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
