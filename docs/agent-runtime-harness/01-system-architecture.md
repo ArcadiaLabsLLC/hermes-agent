@@ -182,7 +182,8 @@ Credentials never go on a command line, into a log, an event or an answer.
 If the member loses access, the realm becomes a local one here and gets new ids as soon as nothing runs, so a later
 re-join brings the team's realm fresh beside it (`realms/membership/realm_leave.py`, `realm_rekey/`). The realm's records stay
 on this computer and nothing changes at the team. The clone is removed, and with it this computer's copy of the
-realm's skills folder.
+realm's skills folder; the skills changed here and never published move to the skills archive first
+(`shared_from.kept_skills`).
 
 ### How a publish goes
 

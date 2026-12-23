@@ -12,7 +12,9 @@ local realm". ``runtime.realm.revoked`` with a member-access reason (``MEMBER_AC
   (``realm_kit/revocation.py``), which the snapshot's realm row carries as ``shared_from``;
 * the realm's own sync clone goes at once — it is
   the publish projection of the team's repository (its address, its fetch log), not the realm's
-  data, which lives in the store and is not touched;
+  data, which lives in the store and is not touched. The realm's skills do live in it: those the member
+  changed and never published move to the shared skills folder's archive first, named in the
+  ``shared_from`` record's ``kept_skills``;
 * each workspace's brain lets go of the team's shared task repository (``work_store.brain_remote.
   detach_left_remote``): its remote and its declared slot ``brain`` go, its history stays, and Work written in
   the local copy is never pushed to the team; nor is it given a repository of its own automatically — it
@@ -35,11 +37,13 @@ Pinned by ``tests/agent_runtime/test_realm_leave.py``.
 """
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import Any
 
 from utils import rmtree_readonly as _remove_tree
 
+from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realm_rekey import owe_rekey
@@ -54,6 +58,8 @@ from agent_runtime.realm_kit import (
 from agent_runtime.realm_kit import realm_sync_sidecar_path
 from agent_runtime.store import RealmStore
 from agent_runtime.store import emit_store_event
+
+logger = logging.getLogger(__name__)
 
 __layer__ = "lanes"
 __all__ = ["make_marked_realms_local", "make_realm_local"]
@@ -78,14 +84,17 @@ def make_realm_local(
         if not realm.server_id:
             return read_realm_shared_from(realm.id), False
         server_id = realm.server_id
-        record = write_realm_shared_from(realm.id, server_id=server_id, server_name=server_name, reason=reason)
+        clone = realm_sync_clone_dir(realm.id)
+        kept, all_kept = _keep_unpublished(realm.id, clone)
+        record = write_realm_shared_from(realm.id, server_id=server_id, server_name=server_name, reason=reason,
+                                         kept_skills=kept)
         realm.server_id = None
         realm.sync_manifest_ref = None
         realm = realms.save(realm, emit_event=False)
         # The realm's own clone is the team repository's projection too (its ``origin`` is the team's):
         # kept, the local realm's next publish would push the member's local work to the team
         # (RT-REALM-SYNC-ONE-CLONE-PER-REALM). The local realm starts a clone of its own.
-        _drop_clone(realm_sync_clone_dir(realm.id))
+        _drop_clone(clone, whole=all_kept)
         realm_sync_sidecar_path(realm.id).unlink(missing_ok=True)
         clear_realm_revocation(realm)
         emit_store_event(
@@ -132,17 +141,39 @@ def _detach_brains(realm_id: str) -> None:
         detach_left_remote(workspace_id, at=at)
 
 
-def _drop_clone(clone: Path) -> None:
-    """Remove a sync clone. Best effort: a clone that cannot be removed whole loses its remotes instead,
-    so no address stays configured in it."""
+def _keep_unpublished(realm_id: str, clone: Path) -> tuple[list[dict[str, str]], bool]:
+    """Move the skills of ``clone`` the member never published to the skills archive. Answers ``[{skill,
+    archived_to}]``, and False when one could not be moved or the clone does not say: the clone then stays."""
+    from agent_runtime.realm_kit import RealmSyncError
+    from agent_runtime.realm_sync import unpublished_skill_places
+    from agent_runtime.skills import keep_skill
+
+    kept: list[dict[str, str]] = []
+    if not (clone / ".git").exists():
+        return kept, True
+    skills = clone / "realms" / roots.safe_path_token(realm_id) / "skills"
+    try:
+        for place in unpublished_skill_places(realm_id, clone):
+            kept.append({"skill": place, "archived_to": keep_skill(skills.joinpath(*place.split("/")), place)})
+    except (OSError, RealmSyncError):
+        logger.warning("realm %s left: not every unpublished skill could be moved; its clone stays", realm_id, exc_info=True)
+        return kept, False
+    return kept, True
+
+
+def _drop_clone(clone: Path, *, whole: bool = True) -> None:
+    """Remove a sync clone. Best effort: a clone that cannot be removed whole, or still holds a member's unpublished
+    skill (not ``whole``), loses its remotes instead, so no address stays configured in it."""
     if not (clone / ".git").exists():
         return
-    try:
-        _remove_tree(clone)
-    except OSError:
-        from agent_runtime.realm_git import sync_git
+    if whole:
+        try:
+            _remove_tree(clone)
+            return
+        except OSError:
+            pass
+    from agent_runtime.realm_git import sync_git
 
-        git = sync_git(clone)
-        for name in git.remotes():
-            git.remote_remove(name, missing_ok=True)
-
+    git = sync_git(clone)
+    for name in git.remotes():
+        git.remote_remove(name, missing_ok=True)
