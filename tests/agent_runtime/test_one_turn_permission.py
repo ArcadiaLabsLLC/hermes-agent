@@ -12,8 +12,8 @@ import uuid
 import pytest
 
 from tests._downstream.load_wait import wait_for
+from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 - an agent's older chats in the chat head
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 from tests.agent_runtime.test_authority_turn_requester import _PEER, _owner
 
 pytestmark = pytest.mark.timeout(280)  # a real gateway start and up to six turns
@@ -222,6 +222,7 @@ def test_a_compressed_chat_keeps_what_was_left_and_the_persons_other_choices(gra
     assert left(chat) == ("read_only", 1)
 
 
+@own_owner  # its older chat lies in the install's own store
 @pytest.mark.parametrize("compressed", [False, True])
 def test_a_moved_chat_keeps_what_was_left(grants, older, compressed, monkeypatch):  # noqa: F811
     from agent_runtime.chat_tools import approval_policy_mode

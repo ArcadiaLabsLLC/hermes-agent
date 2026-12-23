@@ -65,7 +65,7 @@ class _Link:
             return await self._owner.dispatch(frame)
 
         asked, told = self.gate.ask({"jsonrpc": "2.0", "id": uuid.uuid4().hex, "method": verb,
-                                     "params": {"profile": "neko", **params}})
+                                     "params": {"profile": self.authority.home.name, **params}})
         if asked is not None:
             told = self.gate.tell(self.authority.run(dispatched(asked)))
         return told["result"] if "result" in told else told["error"]["data"].get("reason")

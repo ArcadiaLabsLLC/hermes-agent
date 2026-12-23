@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import copy
+import os
+from pathlib import Path
 
 import pytest
 
 from agent_runtime.chat_turn import AuthorityClient
 from agent_runtime.lens.trigger import LensForge
 from tests.agent_runtime.lens.test_lens_exit_door import T0, _armed, _episode, _monitor
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
+from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 pytestmark = pytest.mark.timeout(180)  # a real gateway start
 
@@ -22,7 +24,7 @@ def _tick(persona_turns, monkeypatch, tmp_path, *, script, **automation):  # noq
     from agent_runtime.workspaces import ensure_default_scope
 
     authority, model, _persona = persona_turns
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path / "install"))
+    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     monkeypatch.setattr("agent_runtime.serve_process.lens_session_turn._POLL_SECONDS", 0.1)
     ensure_default_scope(boot=True)
@@ -60,11 +62,12 @@ def test_an_episode_runs_once_in_a_private_read_only_chat_and_lands_on_its_budge
     assert list((roots.store_root() / "run_records").iterdir()) == []
 
 
+@own_owner  # the monitors' store lies in the install
 @its_tools
 def test_an_act_episodes_calls_are_judged_where_the_turn_runs(persona_turns, monkeypatch, tmp_path):  # noqa: F811
     from agent_runtime.lens.store_actions import action_page, answer_proposal
 
-    (tmp_path / "install" / "config.yaml").write_text(
+    (Path(os.environ["HERMES_HOME"]) / "config.yaml").write_text(
         "agent_runtime:\n  personas:\n    neko:\n      chat_lane_restore_toolsets: [file]\n", encoding="utf-8")
     target = tmp_path / "notes.txt"
     store, forge = _tick(persona_turns, monkeypatch, tmp_path, level="act", actions=["write_file"], script=[

@@ -15,7 +15,7 @@ import pytest
 from agent_runtime.running_work import KIND_CHAT_TURN, KIND_TOOL_CALL, build_running_work
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_owner_running_calls import (  # noqa: F401  (fixtures)
-    CANCEL, SCOPED, _shell, chat, desk, persona_turns)
+    CANCEL, SCOPED, _shell, chat, desk, persona_turns, shared_owner)
 
 pytestmark = pytest.mark.timeout(240)  # a real gateway start
 MARKER = "RW2-LIVE-MARKER"

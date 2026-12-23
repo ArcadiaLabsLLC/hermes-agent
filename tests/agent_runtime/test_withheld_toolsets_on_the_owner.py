@@ -13,7 +13,7 @@ import pytest
 from agent_runtime.chat_tools.bundled_toolsets import write_approval
 from agent_runtime.install_roots import installed_profile, withheld_toolsets
 from agent_runtime.install_roots.withheld_toolsets import SHELL_FAMILY
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_discussion_runtime import wait_until
 
 pytestmark = pytest.mark.timeout(240)

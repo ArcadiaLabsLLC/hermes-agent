@@ -7,9 +7,9 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.vocabulary import LOCAL_CONSOLE
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER
 from tests.agent_runtime.test_authority_client import _answered, start_owner  # noqa: F401 (the fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_owner_running_calls import CANCEL, SCOPED, _Desk, _until
 from tests.agent_runtime.test_work_service import call, rows_of, start, work  # noqa: F401 (the fixture)
 

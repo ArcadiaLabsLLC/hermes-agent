@@ -15,10 +15,10 @@ import pytest
 from agent_runtime import rpc_methods  # noqa: F401 - registers the methods
 from agent_runtime.chat_turn import AuthorityClient
 from gateway.owner_identity import host_owner_subject
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_adopt_chat import _old_chat, two_stores  # noqa: F401 - fixture
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, _call
 from tests.agent_runtime.test_authority_client import _answered, _wait, start_owner  # noqa: F401 - fixture
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 
 
 def _rows(scope=MINE, **asked):

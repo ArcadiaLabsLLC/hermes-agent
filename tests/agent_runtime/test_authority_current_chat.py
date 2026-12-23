@@ -11,7 +11,7 @@ import uuid
 
 import pytest
 
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_turn_requester import _automatic_turn, _owner, _PEER, _PHONE, _signed_in
 
 pytestmark = pytest.mark.timeout(180)  # a real gateway start

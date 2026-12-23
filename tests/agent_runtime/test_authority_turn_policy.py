@@ -106,7 +106,11 @@ class _Transport:
 class _Authority:
     """A sessions-only gateway at the install root, on its own loop thread; ``turn`` runs one prompt.submit."""
 
+    running = None  # the owner a file shares (``one_owner``): two in one process are never up at once
+
     def __init__(self, home):
+        if self.running is not None and self.running.thread.is_alive():
+            self.running.close()
         self.home, self.loop, self.held, self.ready = home, asyncio.new_event_loop(), {}, threading.Event()
         self.identity = {"user_id": "test"}
         self.thread = threading.Thread(target=self.loop.run_until_complete, args=(self._main(),), daemon=True)
@@ -208,12 +212,16 @@ def _install(tmp_path, monkeypatch):
     """An empty install root this process serves."""
     root = tmp_path / "install"
     root.mkdir()
-    for key, value in {"HERMES_HOME": root, "HERMES_AGENT_RUNTIME_ROOT": tmp_path / "store",
+    _environment(monkeypatch, root, tmp_path / "store")
+    return root
+
+
+def _environment(monkeypatch, root, store):
+    for key, value in {"HERMES_HOME": root, "HERMES_AGENT_RUNTIME_ROOT": store,
                        "NO_PROXY": "127.0.0.1,localhost", "HERMES_DISABLE_LAZY_INSTALLS": "1",
                        "HERMES_KANBAN_DISPATCH_IN_GATEWAY": "0"}.items():
         monkeypatch.setenv(key, str(value))
     monkeypatch.delenv("HERMES_LAUNCHER_SPAWNED", raising=False)
-    return root
 
 
 def _signed_in(model) -> str:
@@ -221,25 +229,45 @@ def _signed_in(model) -> str:
             "  context_length: 128000\n")
 
 
-@pytest.fixture
-def persona_turns(tmp_path, monkeypatch, request):
-    """``(authority, model, persona)``: persona ``neko`` owns profile ``neko``, served by a real authority; an
-    indirect parameter is more of the profile's config."""
+_before_start = []  # what a file's fixture makes before the owner takes the agent in: each called with neko's home
+
+
+def home_of(persona_id):
+    """The home of a persona's profile, whatever this test's profile is named."""
+    from hermes_cli.profiles import get_profile_dir
+
+    from agent_runtime.agents import AgentStore
+
+    return get_profile_dir(AgentStore().get(persona_id).hermes_profile)
+
+
+def _neko(model, more="", profile="neko"):
+    """``(home, persona)``: persona ``neko`` with its profile, signed in at ``model``; ``more`` of the profile's config."""
     from hermes_cli.profiles import create_profile, get_profile_dir
 
     from agent_runtime.agents import AgentStore
     from agent_runtime.vocabulary import AgentPersona
 
-    _install(tmp_path, monkeypatch)
-    model = _Model()
-    create_profile("neko", no_alias=True, no_skills=True)
-    home = get_profile_dir("neko")
+    create_profile(profile, no_alias=True, no_skills=True)
+    home = get_profile_dir(profile)
     (home / "config.yaml").write_text(
         # No review of upstream's own (every ten messages or tool rounds): it would take an answer scripted for a turn.
         _signed_in(model) + "agent:\n  reasoning_effort: high\nmemory:\n  nudge_interval: 0\nskills:\n"
-        "  creation_nudge_interval: 0\n" + getattr(request, "param", ""), encoding="utf-8")
-    persona = AgentPersona(id="neko", display_name="Neko", role="agent", hermes_profile="neko")
+        "  creation_nudge_interval: 0\n" + more, encoding="utf-8")
+    persona = AgentPersona(id="neko", display_name="Neko", role="agent", hermes_profile=profile)
     AgentStore().save(persona)
+    for make in _before_start:
+        make(home)
+    return home, persona
+
+
+@pytest.fixture
+def persona_turns(tmp_path, monkeypatch, request):
+    """``(authority, model, persona)``: persona ``neko`` owns profile ``neko``, served by a real authority of this test's
+    own; an indirect parameter is more of the profile's config. ``one_owner`` has the one a file shares."""
+    _install(tmp_path, monkeypatch)
+    model = _Model()
+    home, persona = _neko(model, getattr(request, "param", ""))
     authority = _Authority(home)
     yield authority, model, persona
     authority.close()

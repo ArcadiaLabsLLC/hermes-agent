@@ -6,9 +6,9 @@ import json
 
 import pytest
 
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import MINE, _Script, _send, _serve, two  # noqa: F401
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 
 pytestmark = pytest.mark.timeout(240)
 

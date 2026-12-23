@@ -12,7 +12,7 @@ import types
 import pytest
 
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the fixture
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 
 async def _asked_and_left(authority, chat, text):

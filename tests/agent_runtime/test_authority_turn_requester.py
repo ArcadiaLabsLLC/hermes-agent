@@ -15,8 +15,8 @@ import pytest
 from agent_runtime.serve import TurnRequesters
 from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, UNKNOWN_CALLER
 from tests._downstream.load_wait import wait_for
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
 from tests.agent_runtime.test_serve_socket_lane import running_serve
 
 pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway

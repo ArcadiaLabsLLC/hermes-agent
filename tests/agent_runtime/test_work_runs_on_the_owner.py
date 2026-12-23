@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import pytest
 
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_chat_verbs import _reason
 from tests.agent_runtime.test_authority_client import WORK, _answered, _wait, start_owner  # noqa: F401 (the fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_owner_running_calls import CANCEL, _until
 from tests.agent_runtime.test_work_service import call, work  # noqa: F401 (the fixture)
 from tests.agent_runtime.work_on_the_owner import board  # noqa: F401 (the fixture)

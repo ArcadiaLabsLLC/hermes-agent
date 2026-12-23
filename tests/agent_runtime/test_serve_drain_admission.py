@@ -7,8 +7,8 @@ import pytest
 
 from agent_runtime.serve import handle_request, RpcContext
 from agent_runtime.vocabulary import STDIO_OWNER
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_client import WORK, _answered, _wait, start_owner  # noqa: F401 (the fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_serve_idle_drain import _replying, _restart, owner, request, rig  # noqa: F401 (fixtures)
 from tests.agent_runtime.test_discussion_runtime import engine
 from tests.agent_runtime.test_native_discussion_room import spec

@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import json
 import os
-import time
 from pathlib import Path
 
 import pytest
@@ -15,9 +14,10 @@ import pytest
 from agent_runtime.chat_turn import AuthorityClient
 from gateway.owner_identity import host_owner_subject
 from tests._downstream.load_wait import wait_for
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
-from tests.agent_runtime.test_authority_turn_policy import _signed_in, persona_turns  # noqa: F401 (the fixture)
+from tests.agent_runtime.test_authority_turn_policy import _signed_in
 
 pytestmark = pytest.mark.timeout(240)
 

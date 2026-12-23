@@ -9,7 +9,7 @@ import time
 
 import pytest
 
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_turn_requester import _PEER, _mutate, _owner, _signed_in
 
 pytestmark = pytest.mark.timeout(180)  # a real gateway start
@@ -131,7 +131,7 @@ def test_what_an_app_function_is_told_of_its_turn(persona_turns):  # noqa: F811
         assert calls.pop() == {"origin": origin, **({"invocation": {
             "channel": "operator", "install_id": install_id(), "client_scope": ACCOUNT, "session_id": session_id,
             "turn_id": safe_assignment_token("msg 1"), "turn_request_id": "msg 1", "persona_instance_id": agent,
-            "profile": "neko"}} if told else {})}, model.tool_results()[-1]
+            "profile": authority.home.name}} if told else {})}, model.tool_results()[-1]
 
 
 @_with_tools

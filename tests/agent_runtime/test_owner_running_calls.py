@@ -17,8 +17,8 @@ import pytest
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests._downstream.load_wait import wait_for
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, _reason, chat  # noqa: F401  (fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
 
 CANCEL, PROMOTE, PEEK = "runtime.work.cancel", "runtime.work.background.promote", "runtime.work.running.peek"
 SCOPED = "runtime.work.running.scoped"

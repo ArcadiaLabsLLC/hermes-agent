@@ -1,0 +1,107 @@
+"""One running session owner for a whole test file: ``persona_turns`` as in ``test_authority_turn_policy``, but each test
+gets a new agent (its own profile ``neko<N>``, store, model and sign-in) served by the owner the file's first test
+started. A file takes it by importing both fixtures from here; ``home_of(persona_id)`` names a profile's home.
+
+An owner takes 3 to 10 s to start, an agent on a running one 1 to 2 s. The new profile is served the way ``hermes profile
+create`` has a running gateway take one in. A test that stops the owner, or starts one of its own (``_Authority(home)``),
+may: the next test then gets a new one. Never delete a served agent's folder. The tests of a file share the install root
+(its config is put back after each) and what the owner holds for every agent: mark a test ``@own_owner`` that reads all
+of either (each chat in the chat head, every call the owner waits on), or needs its profile to be called ``neko``.
+"""
+
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from tests.agent_runtime import test_authority_turn_policy as policy
+
+_OWNER = policy._Authority
+_SAVED = ("config.yaml", ".env", "auth.json")
+_made = 0  # agents made in this process: a name is served once
+
+
+def own_owner(test):
+    """The next test after it shares the owner this one started."""
+    test.own_owner = True
+    return test
+
+
+def _text(path):
+    return path.read_text(encoding="utf-8") if path.exists() else None
+
+
+class _SharedOwner:
+    def __init__(self, base):
+        self.base, self.authority, self.settings, self.install = base, None, {}, None
+
+    @property
+    def runs(self):
+        return self.authority is not None and self.authority.thread.is_alive()
+
+    def install_root(self):
+        """The running owner's install, or a new one: a stopped owner leaves its lock behind."""
+        if not self.runs:
+            self.install, self.settings = self.base / f"install{_made}", {}
+            self.install.mkdir()
+        return self.install
+
+    def serve(self, home):
+        """The owner with ``home`` among the agents it serves: the running one, or a new one."""
+        if not self.runs:
+            self.settings = {name: _text(self.install / name) for name in _SAVED}
+            self.authority = _OWNER.running = _OWNER(home)
+            return self.authority
+        running = copy.copy(self.authority)
+        runner = running.held["runner"]
+        running.run(runner.reconcile_served_profiles(reason="control-socket"))
+        running.home, running.identity = home, {"user_id": "test"}
+        running.held = {"runner": runner, "authority": next(
+            a for a in runner.session_authorities if str(a.profile_id) == str(home))}
+        return running
+
+    def put_back(self):
+        """The install's own settings as the owner found them."""
+        for name, text in self.settings.items():
+            held = self.install / name
+            if text is None:
+                held.unlink(missing_ok=True)
+            elif _text(held) != text:
+                held.write_text(text, encoding="utf-8")
+
+    def close(self):
+        if self.runs:
+            self.authority.close()
+
+
+@pytest.fixture(scope="module")
+def shared_owner(tmp_path_factory):
+    owner = _SharedOwner(tmp_path_factory.mktemp("owner"))
+    yield owner
+    owner.close()
+
+
+@pytest.fixture
+def persona_turns(shared_owner, tmp_path, monkeypatch, request):
+    """``(authority, model, persona)``: persona ``neko`` owns a profile of this test's own; an indirect parameter is more
+    of the profile's config."""
+    import gateway.run_api as run_api
+
+    global _made
+    _made += 1
+    more, alone = getattr(request, "param", ""), getattr(request.function, "own_owner", False)
+    elsewhere = policy._Authority is not _OWNER  # ``start_owner``: the owner is a process of its own
+    if alone or elsewhere:
+        shared_owner.close()
+    policy._environment(monkeypatch, shared_owner.install_root(), tmp_path / "store")
+    model = policy._Model()
+    home, persona = policy._neko(model, more, "neko" if alone or elsewhere else f"neko{_made}")
+    if elsewhere:
+        yield policy._Authority(home), model, persona
+    else:
+        authority = shared_owner.serve(home)
+        monkeypatch.setattr(run_api, "_ACTIVE_RUNNER", authority.held["runner"])
+        yield authority, model, persona
+    model.server.shutdown()
+    shared_owner.put_back()

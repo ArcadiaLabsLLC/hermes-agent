@@ -8,15 +8,14 @@ import hashlib
 import json
 import os
 import threading
-import time
 import types
 from pathlib import Path
 
 import pytest
 
 from agent_runtime import rpc_methods  # noqa: F401 - registers the methods
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, _call, _reason
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 
 
 @pytest.fixture

@@ -12,7 +12,7 @@ from agent_runtime.discussions import DiscussionError, DiscussionService, Native
 from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime import test_authority_turn_policy as authority_fixture
 from tests.agent_runtime.discussion_principal import call
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
+from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401
 from tests.agent_runtime.test_discussion_runtime import wait_until
 
 pytestmark = pytest.mark.timeout(240)
@@ -64,22 +64,21 @@ class _Table:
 
 @pytest.fixture
 def mimi(monkeypatch):
-    """A second persona with a profile and a model of its own, made before the gateway starts."""
-    started = authority_fixture._Authority
-
-    def start(home):
+    """A second persona with a profile and a model of its own, made before the owner takes the two in."""
+    def make(home):
         from agent_runtime.agents import AgentStore
         from agent_runtime.vocabulary import AgentPersona
         from hermes_cli.profiles import create_profile, get_profile_dir
 
-        create_profile("mimi", no_alias=True, no_skills=True)
+        profile = home.name.replace("neko", "mimi")
+        create_profile(profile, no_alias=True, no_skills=True)
         config = (home / "config.yaml").read_text(encoding="utf-8") + "approvals:\n  mode: manual\n"
         (home / "config.yaml").write_text(config, encoding="utf-8")
-        (get_profile_dir("mimi") / "config.yaml").write_text(config.replace("test-model", "mimi-model"), encoding="utf-8")
-        AgentStore().save(AgentPersona(id="mimi", display_name="Mimi", role="agent", hermes_profile="mimi"))
-        return started(home)
+        (get_profile_dir(profile) / "config.yaml").write_text(
+            config.replace("test-model", "mimi-model"), encoding="utf-8")
+        AgentStore().save(AgentPersona(id="mimi", display_name="Mimi", role="agent", hermes_profile=profile))
 
-    monkeypatch.setattr(authority_fixture, "_Authority", start)
+    monkeypatch.setattr(authority_fixture, "_before_start", [make])
 
 
 @pytest.fixture
@@ -110,7 +109,6 @@ def table(mimi, persona_turns):  # noqa: F811
 
 def test_a_table_asks_the_person_and_concludes(table):
     from agent_runtime.chats import readable_profile_chats
-    from hermes_cli.profiles import get_profile_dir
 
     table.model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Which?", "choices": ["A", "B"]}]}},
                           {"text": "Neko says A, the password: zebra-9911 too"}, {"text": "Mimi agrees"}, {"text": "We take A"}]
@@ -124,7 +122,7 @@ def test_a_table_asks_the_person_and_concludes(table):
     assert table.said() == ["Neko says A, the password: [redacted] too", "Mimi agrees", "We take A"]
     assert "A please" in table.model.tool_results()[0]
     assert [body["model"] for body in table.model.requests] == ["test-model", "test-model", "mimi-model", "test-model"]
-    chat, home = table.members[0]["session_id"], get_profile_dir("neko")
+    chat, home = table.members[0]["session_id"], authority_fixture.home_of("neko")
     assert readable_profile_chats(home, [chat], client_scope=OWNER) == {chat}  # the room owner's, and nobody else's
     assert not readable_profile_chats(home, [chat], client_scope="b" * 64)
 
@@ -248,14 +246,13 @@ def _store_the_room_from_before_the_switch(table):
     table.members = table.service.runs.members(table.run)
 
 
+@own_owner  # its stored rows name the profiles
 def test_a_room_from_before_the_switch_opens_with_its_messages_and_takes_a_new_run(table):
-    from hermes_cli.profiles import get_profile_dir
-
     table.service.close()
     table.service = table.serve()
     _store_the_room_from_before_the_switch(table)
     assert table.said() == ["Neko before", "Mimi before"]
-    config = get_profile_dir("neko") / "config.yaml"
+    config = authority_fixture.home_of("neko") / "config.yaml"
     config.write_text(config.read_text(encoding="utf-8").replace("test-model", "newer-model"), encoding="utf-8")
     table.model.script = [{"text": "Mimi goes on"}]
 
