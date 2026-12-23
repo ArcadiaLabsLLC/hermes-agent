@@ -32,7 +32,7 @@ A monitor is one closed JSON manifest (`manifest.py::read_manifest`): 1 to 4 fee
 | `command_allowlisted` | `argv`, `allow`, `extract` | `argv` equals an `allow` entry, no shell, 10 s, 64 KiB, and only from a **sealed** manifest: a preview answers `not_sealed` and runs nothing |
 | `push` | empty | never polled; only a route writes it |
 
-- The HTTP transport (`sources/transport.py::fetch_json`) refuses private addresses unless the feed sets `allow_private_network`, follows no redirect and reads at most 1 MiB. Nothing a server sends reaches the store except a typed number and a typed reason; every failure is a `ReadReason`.
+- The HTTP transport (`sources/transport.py::fetch_json`) refuses private addresses unless the feed sets `allow_private_network`, follows no redirect and reads at most 1 MiB. Each network step may take 10 s and the whole read 20 s: one thread reads every monitor's feeds, so a slow server must not hold it. Only `gzip` and `deflate` are asked for and unpacked. Nothing a server sends reaches the store except a typed number and a typed reason; every failure is a `ReadReason`.
 - A monitor that belongs to an account may not use SQL, commands, private addresses or `kube_proxy` (`sources/__init__.py::read_feed_source`): those reach the operator's own machine.
 - There is no web-page reader and no browser in Lens. A source without an API is read through a reviewed command.
 
@@ -58,7 +58,7 @@ A money feed may store its total: `(price + shipping) x (1 + tax)`, converted by
 
 - A failing feed backs off to at most 8 times its interval. While a deadline is ahead, the monitor's feeds are read at most a quarter of the remaining time apart, never under 5 s (`poller.py::_FeedClock.period`).
 - **One budget per host, shared by all monitors** (`host_budget.py`): 30 reads a minute for a public host, 120 for a private one, both root-config knobs (`settings.py`). A refused read is deferred, never dropped; a long defer records one `host_budget_deferred` gap. `Retry-After` on a 429 or 503 pauses the whole host, at most an hour.
-- `http_json` reads are conditional: a 304 repeats the last answer with reason `not_modified`, which is a reading and not a gap. Validators live in memory only.
+- `http_json` reads are conditional: a 304 repeats the last answer with reason `not_modified`, which is a reading and not a gap. Validators live in memory only. A feed given another source starts with fresh validators, recent values and backoff (`LensPoller._clock`), else a 304 would record the old source's value as the new one's.
 - After a stop, each polled feed not read in time gets one `watcher_offline` gap (`LensPoller.catch_up`).
 
 ## Broken sources
@@ -141,7 +141,7 @@ A workspace shares what a monitor **is**, never makes another computer run it (o
 
 ## Store, sign-ins and calls
 
-Files, credentials and retention are in [02 § Lens state and retention](02-runtime-data-and-shapes.md#lens-state-and-retention); accounts and the push door in [03 § Lens accounts](03-transport-and-wire.md#lens-accounts-and-subscriptions) and [03 § Lens ingress](03-transport-and-wire.md#lens-ingress--the-push-door). Each call's parameters stand in the docstring of `rpc_methods/lens.py`; all are console tier.
+Files, credentials and retention are in [02 § Lens state and retention](02-runtime-data-and-shapes.md#lens-state-and-retention); accounts and the push door in [03 § Lens](03-transport-and-wire.md#lens) and [03 § Lens ingress](03-transport-and-wire.md#lens-ingress--the-push-door). Each call's parameters stand in the docstring of `rpc_methods/lens.py`; all are console tier.
 
 - A credential is sent only to the address it was saved for, and that address is read from the monitor, never from the request. One name can hold a sign-in per address, so a draft that moves a source is signed in before its seal (`credential.set` with `monitor_id` and `revision: draft`).
 - The snapshot's `lens` section (`snapshot_fold.py::lens_fold`) is what Eternia paints. Charts are not part of Lens: whatever draws one reads `runtime.lens.range`, which gives a bounded series with its gaps.
