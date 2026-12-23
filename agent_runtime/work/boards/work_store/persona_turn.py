@@ -166,21 +166,29 @@ class PersonaTurnExecutor:
         raise WorkRefused(Reason.EXECUTOR_BUSY, f"chat root {root} already works a goal")
 
     def _ready_on(self, client: AuthorityClient, persona_instance_id: str, key: str, *,
-                  scheduled: bool = False) -> tuple[Path, str]:
+                  scheduled: bool = False, whose: str | None = None) -> tuple[Path, str]:
         """The agent's profile home and its home chat there, an older chat moved in first: nobody may have opened it
         since the switch. An agent whose chat is in no store, or that never chatted, gets one made by the chat's
         owner, stamped as its own and selected as its default. A schedule's run (*scheduled*) that must keep to this
-        computer's account (``accounts_own.scheduled_runs_account``) takes that chat only when it names the account;
-        else the one chat the agent has for such runs, which is no default."""
+        computer's account (``accounts_own.scheduled_runs_account``), or that holds what is one account's to read
+        (*whose*; refused when this computer is another's), takes that chat only when it names the account; else the
+        one chat the agent has for such runs, which is no default."""
 
         from agent_runtime.agents import resolve_default_chat_session_id_for_instance
         from agent_runtime.chats import PersonaChatBusyError
         from agent_runtime.chat_binding import bind_chat
+        from agent_runtime.devices import own_account_scope
         from agent_runtime.old_chats import ChatNotAdopted, adopt_chat
         from agent_runtime.work.boards.work_store.accounts_own import scheduled_runs_account
 
         if (refusal := self.can_start(persona_instance_id)) is not None:
             raise WorkRefused(refusal, persona_instance_id)
+        account = scheduled_runs_account() if scheduled else None
+        if whose is not None:
+            # MUTATION: skip this and test_monitor_look's look for another account than this computer's is sent.
+            if own_account_scope() not in (None, whose):
+                raise WorkRefused(Reason.MONITOR_UNREADABLE, "the monitor is not of this computer's account")
+            account = whose
         instance = self._instance(persona_instance_id)
         home = self.profile_home(persona_instance_id)
         if home is None:
@@ -192,7 +200,7 @@ class PersonaTurnExecutor:
             held = bool(root) and adopt_chat(home, root)
         except (ChatNotAdopted, PersonaChatBusyError) as busy:
             raise WorkRefused(Reason.UNAVAILABLE, f"the agent's older chat is not moved yet: {busy}") from busy
-        if scheduled and (account := scheduled_runs_account()) is not None:
+        if account is not None:
             # MUTATION: take the default chat and test_a_scheduled_run_keeps_to_the_accounts_own_chat's other phone reads it.
             if held and _names_account(root, account):
                 return home, root
@@ -247,12 +255,13 @@ class PersonaTurnExecutor:
             raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, str(exc)) from exc
 
     def submit_message(self, client: AuthorityClient, persona_instance_id: str, message: str, *, key: str,
-                       fire_id: str, origin: Mapping[str, Any]) -> LentRun:
+                       fire_id: str, origin: Mapping[str, Any], client_scope: str | None = None) -> LentRun:
         """A schedule's prompt on the session authority: ``message`` verbatim as one lent turn of the agent's home
-        chat (:meth:`_ready_on` says when of another), one admission per ``fire_id``."""
+        chat (:meth:`_ready_on` says when of another), one admission per ``fire_id``. A ``client_scope`` is the
+        account whose words ``message`` holds: only a chat of that account is sent them."""
 
         with _answered():
-            home, root = self._ready_on(client, persona_instance_id, fire_id, scheduled=True)
+            home, root = self._ready_on(client, persona_instance_id, fire_id, scheduled=True, whose=client_scope)
             return _submit(client, home, root, message, f"sched:{fire_id}", f"schedule:{fire_id}", key, origin)
 
 

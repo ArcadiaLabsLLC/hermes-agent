@@ -28,7 +28,7 @@ Ported from Companion's ``monitor_manifest.dart`` (``MonitorManifest``,
 * A ``schedule`` key (a retired scheduled-run clock) is no longer part of the schema: a NEW manifest
   carrying it is refused ``unknown_key``. Sealed bytes written while it existed still decode, the key
   dropped (:func:`decode_manifest`); the monitor then runs on no schedule of its own (a timed run is
-  a work schedule whose prompt reads the monitor with ``lens_read``).
+  a work schedule that names the monitor: its message carries the readings, ``look``).
 
 * ``guidance`` (OPTIONAL, manual ``docs/agent-runtime-harness/lens.md#the-monitors-rules-and-the-rules-check``, row
   ``RT-LENS-MONITOR-RULES``): the monitor's plain-language RULES the operator writes (what is worth
