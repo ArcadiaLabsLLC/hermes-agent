@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agent_runtime.agents import write_model_settings
+from agent_runtime.agent_edits import write_model_settings
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.vocabulary import list_flag_or_absent
@@ -17,7 +17,8 @@ __all__ = [
 
 def command_edit_result(method: str, params: dict) -> dict:
     """CLI flags use the same admission and exact subject checks as RPC."""
-    from agent_runtime.agents import AgentEditRefused, apply_agent_edit
+    from agent_runtime.agent_edits import apply_agent_edit
+    from agent_runtime.agents import AgentEditRefused
     from hermes_cli.harness_parts.cli_authority import cli_authority
 
     from agent_runtime.install_roots import ensure_install_identity

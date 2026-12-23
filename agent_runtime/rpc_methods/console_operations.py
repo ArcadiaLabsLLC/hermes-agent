@@ -43,7 +43,7 @@ def _operation(rid, params, context, name, run):
 
 
 def _console_model(params, instance):
-    from agent_runtime.agents import write_model_settings
+    from agent_runtime.agent_edits import write_model_settings
     return write_model_settings(params, instance=instance)
 
 

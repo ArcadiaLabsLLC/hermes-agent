@@ -33,9 +33,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-FINDING-INSTALLING-AND-REVIEWING-SKILLS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, realm-git, realm-kit, realm-membership, store, upstream-doors, vocabulary.
-- Waited on by: agents, chat-tools, chat-turn, chat-views, chats, harness-cli, prompt-observability, realm-revert, realm-sync, realms, rpc-methods, serve-process, skill-review.
+- Waited on by: agent-edits, agents, chat-tools, chat-turn, chat-views, chats, harness-cli, prompt-observability, realm-revert, realm-sync, realms, rpc-methods, serve-process, skill-review.
 - Uses (links): vocabulary (20), install-roots (9), store (4), upstream-doors (4), realm-kit (2), realm-git (1), realm-membership (1).
-- Used by (links): prompt-observability (23), agents (21), chat-turn (10), rpc-methods (9), harness-cli (8), realms (7), chat-tools (5), chat-views (3), chats (2), realm-revert (2), realm-sync (2), serve-process (2), skill-review (1).
+- Used by (links): prompt-observability (23), agents (19), chat-turn (10), rpc-methods (9), harness-cli (8), realms (7), chat-tools (5), chat-views (3), agent-edits (2), chats (2), realm-revert (2), realm-sync (2), serve-process (2), skill-review (1).
 
 ### Upward edges it owns
 
@@ -47,7 +47,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/skills/__init__.py` |  |  | 149 | good | move whole | New behind its door: a workspace's own skills and where a skill pointer resolves, one job each (the realm grant went with RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3a). | agents, chat-tools, chat-turn, chat-views, chats, harness-cli, plugin-doors, prompt-observability, realm-revert, realm-sync, realms, rpc-methods, serve-process, skill-review, upstream | agent/ (2), tools/ (1) |
+| `agent_runtime/skills/__init__.py` |  |  | 149 | good | move whole | New behind its door: a workspace's own skills and where a skill pointer resolves, one job each (the realm grant went with RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES slice 3a). | agent-edits, agents, chat-tools, chat-turn, chat-views, chats, harness-cli, plugin-doors, prompt-observability, realm-revert, realm-sync, realms, rpc-methods, serve-process, skill-review, upstream | agent/ (2), tools/ (1) |
 | `agent_runtime/skills/activity.py` | evidence of skill loads, never a claim about the model's reasoning. |  | 60 | good | move whole | Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found. |  |  |
 | `agent_runtime/skills/content_hash.py` | a skill package's content hash (its bytes, or its content line endings aside), and the files it covers. |  | 148 | good | move whole | Rebuilt 2026-12-11 from the 837-line resolution.py: name resolution (one resolve core for one name or many), the per-root registry (one declared cache object), the package content hash (declared cache), provenance and surface/mode policy, the frontmatter memo, and the shared disk listing, one job each. |  |  |
 | `agent_runtime/skills/external_links.py` | links the shared canonical skills into external agent harnesses. |  | 282 | good | move whole | Used skill install, search, review-gate, activity and inspection modules with one job each and no design fault found. |  |  |

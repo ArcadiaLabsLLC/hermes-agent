@@ -407,7 +407,8 @@ def _context_file_write_answer(rid, params, context):
                    {"reason": agent_file_handles.REASON_CONTEXT_FILE_TEXT_INVALID})
 
     reader = artifact_reader(params, context)
-    from agent_runtime.agents import AgentEditRefused, authorize_definition_file
+    from agent_runtime.agent_edits import authorize_definition_file
+    from agent_runtime.agents import AgentEditRefused
     try:
         saved = save_context_file(raw, text, resource_id=params.get("resource_id"), reader=reader,
                                   context_frames=lambda: _context_frames(reader, readable_agents(params, context)), params=params, authorize=authorize_definition_file,

@@ -107,6 +107,7 @@ order:
   - characters
   - agents
   - chats
+  - agent-edits
   - devices
   - device-media
   - console
@@ -511,13 +512,10 @@ features:
       - id: agents.profiles
         name: Agent profiles
         does: >-
-          Binds each agent to its Hermes profile, reading what that profile allows: its toolsets, context, readiness,
-          settings, files.
+          Reads what each agent's Hermes profile allows: its toolsets, context, readiness, settings, files.
         calls:
           - runtime.profiles.*
           - runtime.files.*
-        commands:
-          - harness agent set-profile
         paths:
           - agent_runtime/agents/profiles/
       # Final feature chat-lists (L2): home agent_runtime/chat_lists/, door agent_runtime/chat_lists/__init__.py
@@ -546,7 +544,7 @@ features:
       - id: agents.agent-lifecycle
         name: Which agents exist
         does: >-
-          Changes which agents exist: creates, copies, edits, retires or rebinds one.
+          Changes which agents exist: creates, copies, places or retires one.
         calls:
           - runtime.agent.*
         commands:
@@ -579,23 +577,37 @@ features:
           - agent_runtime/agents/create/fresh_install_seed.py
           - agent_runtime/agents/identity/actions.py
           - agent_runtime/agents/create/agent_delete_plan.py
-          - agent_runtime/agents/identity/edits/admission.py
           - agent_runtime/agents/identity/edits/placement_check.py
-          - agent_runtime/agents/identity/edits/apply.py
-          - agent_runtime/agents/identity/edits/copy.py
           - agent_runtime/agents/identity/edits/profile.py
-          - agent_runtime/agents/identity/edits/settings.py
           - agent_runtime/agents/identity/impact.py
           - agent_runtime/agents/identity/target_replies.py
           - agent_runtime/agents/identity/persona_assignments/detail.py
           - agent_runtime/agents/identity/persona_assignments/independent.py
           - agent_runtime/agents/identity/persona_templates/listing.py
           - agent_runtime/agents/identity/persona_templates/rows.py
-          - agent_runtime/agents/profiles/persona_profile_binding.py
-          - agent_runtime/agents/profiles/profile_rebind_report.py
           - agent_runtime/agents/subagents/__init__.py
           - agent_runtime/agents/subagents/operator.py
           - agent_runtime/agents/subagents/return_summary.py
+
+  - id: agent-edits
+    name: Changes to an agent
+    does: >-
+      Applies a reviewed change to an agent: its name, guidance, settings, art, files or bound profile, on itself or
+      on a copy.
+    layer: L2
+    home: agent_runtime/agent_edits/
+    door: agent_runtime/agent_edits/__init__.py
+    truth: hermes
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    calls:
+      - runtime.agent.edit.preview
+      - runtime.persona.update_profile
+      - runtime.persona.instance.update_profile
+    commands:
+      - harness agent set-profile
+      - harness persona instance update-profile
+    paths:
+      - agent_runtime/agent_edits/
 
   - id: chats
     name: Where saved chats are kept

@@ -121,7 +121,7 @@ class PersonaInstanceStore:
     # read wrote the rows it read (a named ``never_converged`` trigger of the snapshot cache). An
     # agent's template is its persona; every live agent is a placed instance (plan
     # ``agent-template-vs-canonical-instance-2026-11-21``). Readers list the store; a profile rebind
-    # cascades through ``persona_profile_binding``; a persona's name was synced only onto the hidden
+    # cascades through ``agent_edits.persona_profile_binding``; a persona's name was synced only onto the hidden
     # copy, never onto a placement, so nothing replaces that half.
 
     def get(self, persona_instance_id: str) -> PersonaInstance:

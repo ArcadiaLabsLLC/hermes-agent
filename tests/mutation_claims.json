@@ -437,7 +437,7 @@
     },
     {
       "id": "pts-s1-absent-becomes-clear",
-      "path": "agent_runtime/agents/identity/edits/settings.py",
+      "path": "agent_runtime/agent_edits/settings.py",
       "symbol": "validate_settings",
       "operator": "collapse-absent-into-clear",
       "find": "        return _refused(\"nothing_to_write\", \"Supply a change or an explicit clear.\", **identity)",
@@ -454,7 +454,7 @@
     },
     {
       "id": "pts-s1-store-write-dropped",
-      "path": "agent_runtime/agents/identity/edits/settings.py",
+      "path": "agent_runtime/agent_edits/settings.py",
       "symbol": "_save_template_pointers",
       "operator": "drop-store-persist",
       "find": "        target.skills_override_issued_at = issued_at or datetime.now(UTC)\n        store.save(target)",
@@ -471,7 +471,7 @@
     },
     {
       "id": "pts-s1-stale-write-applies",
-      "path": "agent_runtime/agents/identity/edits/settings.py",
+      "path": "agent_runtime/agent_edits/settings.py",
       "symbol": "_save_template_pointers",
       "operator": "invert-supersede-comparison",
       "find": "_as_utc(issued_at) <= _as_utc(clock)",
@@ -4954,7 +4954,7 @@
     },
     {
       "id": "identity20-skip-profile-cas",
-      "path": "agent_runtime/agents/identity/edits/apply.py",
+      "path": "agent_runtime/agent_edits/apply.py",
       "symbol": "_check_revision",
       "operator": "skip-profile-cas",
       "find": "if expected is not None and expected != current:",
@@ -4984,7 +4984,7 @@
     },
     {
       "id": "identity20-skip-skill-cas",
-      "path": "agent_runtime/agents/identity/edits/apply.py",
+      "path": "agent_runtime/agent_edits/apply.py",
       "symbol": "_commit_section",
       "operator": "skip-skill-cas",
       "find": "if ticket or method in SETTINGS:",

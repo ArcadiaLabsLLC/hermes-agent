@@ -1,19 +1,12 @@
 """One review and execution policy for profile changes, including definition file handles."""
 from __future__ import annotations
 
-from agent_runtime.agents.character_choice import CharacterAssignmentChange
-from agent_runtime.agents.create.agent_duplicate import name_is_taken
-from agent_runtime.agents.identity.edit_contracts import (
-    ART, BODIES, EDIT_METHOD_PARAMS, SETTINGS, AgentEditRefused, Edit, fingerprint, nonblank, require_shape,
+from agent_runtime.agents import (
+    ART, AgentEditRefused, BODIES, CharacterAssignmentChange, EDIT_METHOD_PARAMS, Edit, PLACE_PARAMS, SETTINGS,
+    Subject, check_place, decision, fingerprint, issue, name_is_taken, nonblank, placement_revision, portrait_png,
+    principal, require_access, require_shape, require_subject, settle_review, validate_instructions,
 )
-from agent_runtime.agents.identity.edits.instructions import validate_instructions
-from agent_runtime.agents.identity.edits.placement_check import (
-    PLACE_PARAMS, check_place, decision, placement_revision, require_access, require_subject, settle_review,
-)
-from agent_runtime.agents.identity.edits.profile import Subject
-from agent_runtime.agents.identity.edits.receipts import issue, principal
 from agent_runtime.vocabulary import InstanceKind
-from agent_runtime.agents.profiles.profile_avatar import portrait_png
 from agent_runtime.store import WorkspaceStore
 
 __layer__ = "lanes"
@@ -56,7 +49,7 @@ def _check_profile(params):
 
 
 def _check_settings(method, params, subject):
-    from agent_runtime.agents.identity.edits.settings import validate_settings
+    from agent_runtime.agent_edits.settings import validate_settings
     refusal = validate_settings(method, params)
     if refusal:
         reason = refusal.get("error_code", "invalid_params")

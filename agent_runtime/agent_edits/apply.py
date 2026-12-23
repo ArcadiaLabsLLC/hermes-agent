@@ -5,28 +5,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-from agent_runtime.agents.look.character_assignment_service import (
-    restore_character_assignment, write_character_assignment,
+from agent_runtime.agents import (
+    AGENT_NAME_LOCK, AgentEditRefused, AgentStore, BODIES, Edit, EditReceipt, PROFILE_WRITES, SETTINGS,
+    SHIPPED_AGENTS, Subject, delete_agent_copy, duplicate_agent, ensure_persisted_personas, exact_instance,
+    guard_preimage, name_is_taken, nonblank, principal, profile_home_for_token, replace_profile_avatar, request_actor,
+    require_access, require_shape, restore_character_assignment, save_instructions, verified, write_agent_appearance,
+    write_character_assignment,
 )
-from agent_runtime.agents.look.agent_portrait import write_agent_appearance
-from agent_runtime.agents.create.agent_copy_delete import delete_agent_copy
-from agent_runtime.agents.create.agent_duplicate import AGENT_NAME_LOCK, duplicate_agent, name_is_taken
-from agent_runtime.agents.catalog import SHIPPED_AGENTS
-from agent_runtime.agents.identity.agent_store import AgentStore
-from agent_runtime.agents.identity.edits.admission import check_review
-from agent_runtime.agents.identity.edit_contracts import (
-    BODIES, PROFILE_WRITES, SETTINGS, AgentEditRefused, Edit, nonblank, require_shape,
-)
-from agent_runtime.agents.identity.edits.copy import copy_target, retarget
-from agent_runtime.agents.identity.edits.instructions import save_instructions
-from agent_runtime.agents.identity.edits.placement_check import require_access
-from agent_runtime.agents.identity.edits.profile import Subject, exact_instance
-from agent_runtime.agents.identity.edit_preimage import guard_preimage
-from agent_runtime.agents.identity.edits.receipts import EditReceipt, principal, verified
-from agent_runtime.agents.identity.request_actor import request_actor
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
-from agent_runtime.agents.profiles.profile_avatar import replace_profile_avatar
-from agent_runtime.agents.profiles.profile_context import profile_home_for_token
+from agent_runtime.agent_edits.admission import check_review
+from agent_runtime.agent_edits.copy import copy_target, retarget
 from agent_runtime.store import agent_create_lock
 
 __layer__ = "lanes"
@@ -49,7 +36,7 @@ def _persona_update(subject, body):
 
 
 def _apply_settings(method, body):
-    from agent_runtime.agents.identity.edits.settings import write_settings
+    from agent_runtime.agent_edits.settings import write_settings
     result = write_settings(method, body)
     if result.get("ok") is False:
         raise AgentEditRefused(result.get("error_code", "operation_failed"),
@@ -150,7 +137,7 @@ def _replay_section(receipt, authority, scope):
         return {**row["result"], "already_deleted": True}
     result = row["result"]
     if row.get("avatar"):
-        from agent_runtime.agents.profiles.profile_avatar import profile_avatar_for_token
+        from agent_runtime.agents import profile_avatar_for_token
         result = profile_avatar_for_token(row["target"]["profile_id"])
     return _section_reply(result, row["target"], row["fields"], receipt, authority, scope, replay=True, copied=row["copied"])
 
@@ -168,7 +155,7 @@ def apply_agent_edit(method, params, *, authority):
     if method not in SETTINGS:
         require_shape(body, BODIES[method])
     else:
-        from agent_runtime.agents.identity.edits.settings import validate_settings
+        from agent_runtime.agent_edits.settings import validate_settings
         invalid = validate_settings(method, body)
         if invalid:
             return invalid
@@ -199,7 +186,7 @@ def _commit_section(method, body, review, ticket, receipt, authority, scope, exp
             return _SECTIONS[method].save(body, None, authority)
         raise
     if method == Edit.DELETE:
-        from agent_runtime.agents.create.agent_delete_plan import _delete_plan
+        from agent_runtime.agents import _delete_plan
         _delete_plan(subject.persona.id)
     # identity-edits serializes the whole operation. Settings can be no-ops,
     # and a reviewed copy must compare its source before creating anything.
@@ -264,7 +251,7 @@ def _settle_section(method, subject, fields, result, receipt, authority, scope, 
 
 
 def _definition_tokens(path):
-    from agent_runtime.agents.shipped_records import _profile_soul_path
+    from agent_runtime.agents import _profile_soul_path
 
     if path.name.casefold() != "soul.md":
         return set(), set()

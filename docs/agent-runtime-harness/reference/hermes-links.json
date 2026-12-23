@@ -146,7 +146,6 @@
     "runtime.agent.delete",
     "runtime.agent.directory",
     "runtime.agent.duplicate",
-    "runtime.agent.edit.preview",
     "runtime.agent.files.grep",
     "runtime.agent.files.read",
     "runtime.agent.files.tree",
@@ -171,20 +170,16 @@
     "runtime.persona.instance.slots.show",
     "runtime.persona.instance.steering",
     "runtime.persona.instance.subscribe",
-    "runtime.persona.instance.update_profile",
     "runtime.persona.list",
-    "runtime.persona.update_profile",
     "runtime.profiles.avatar",
     "runtime.profiles.avatar.set"
    ],
    "commands": [
     "harness agent list",
-    "harness agent set-profile",
     "harness persona instance create",
     "harness persona instance retire",
     "harness persona instance return-summary",
     "harness persona instance steer",
-    "harness persona instance update-profile",
     "harness persona list",
     "harness persona show",
     "harness persona slots set",
@@ -197,6 +192,21 @@
     "runtime.persona.instance.create",
     "runtime.persona.prewarm"
    ]
+  },
+  "agent-edits": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.agent_edits",
+   "door": "agent_runtime/agent_edits/__init__.py",
+   "calls": [
+    "runtime.agent.edit.preview",
+    "runtime.persona.instance.update_profile",
+    "runtime.persona.update_profile"
+   ],
+   "commands": [
+    "harness agent set-profile",
+    "harness persona instance update-profile"
+   ],
+   "pushes": []
   },
   "chats": {
    "package": "agent_runtime",

@@ -122,7 +122,7 @@ def test_only_runtime_steps_place_a_seat_without_a_call_check():
     steps = {
         "agent_runtime/agents/create/agent_create/perform.py",  # where the body lives
         "agent_runtime/chats/sessions/staff.py",  # staffing, from open_chat and agent_add_instance
-        "agent_runtime/agents/identity/edits/copy.py",  # an edit's copy places its new seat
+        "agent_runtime/agent_edits/copy.py",  # an edit's copy places its new seat
     }
     callers = {
         str(path.relative_to(_REPO))
@@ -138,7 +138,8 @@ def test_an_agent_edit_and_its_offers_need_the_serves_authority(authority):
     """Case 2 for agents/identity: an edit preview and the action offers refuse or offer nothing without the serve's
     own token. Mutations: skip ``require_access``'s check; skip ``_principal_refusal``'s."""
 
-    from agent_runtime.agents import AgentEditRefused, preview_agent_edit
+    from agent_runtime.agent_edits import preview_agent_edit
+    from agent_runtime.agents import AgentEditRefused
 
     with pytest.raises(AgentEditRefused):
         preview_agent_edit({"subject": {"kind": "profile", "persona_id": "persona_x"}}, authority=authority)

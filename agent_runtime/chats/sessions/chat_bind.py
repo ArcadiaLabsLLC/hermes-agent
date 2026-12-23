@@ -9,7 +9,7 @@ Functions taking the ``PersonaInstanceStore`` writer as their first argument. Ev
 ``store.update`` and every announcement through ``store.event``.
 
 The seat-name rule (coordinator ruling 2026-12-20; a seat rename is a reviewed
-edit, ``agents.identity.edits``): the name a bind asks for names the seat only
+edit, ``agent_edits``): the name a bind asks for names the seat only
 when that same bind makes the seat. A held seat keeps its name; the asked name
 titles the chat (``durable_chat_root``).
 """
