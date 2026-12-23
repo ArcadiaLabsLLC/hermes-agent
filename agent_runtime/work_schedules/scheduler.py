@@ -126,6 +126,8 @@ class RunAssignment:
 class PersonaPrompt:
     persona_instance_id: str
     prompt: str
+    #: The Lens monitor whose readings are written into the message at each fire (``monitor_look``).
+    monitor_id: str | None = None
 
 
 @dataclass(frozen=True)

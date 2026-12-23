@@ -1,6 +1,6 @@
 param(
     [string]$TargetRoot = "",
-    [string]$RepoUrl = "https://github.com/nekwo/hermes-agent.git",
+    [string]$RepoUrl = "https://github.com/ArcadiaLabsLLC/hermes-agent.git",
     [string]$Branch = "main",
     [switch]$SkipClone,
     [switch]$Json

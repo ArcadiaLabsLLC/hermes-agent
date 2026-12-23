@@ -226,7 +226,9 @@ do not disable that guard. A test process is refused a production database.
 A new chat is stamped once with whose it is (`chat_binding/authority_chat_owner.py::stamp_chat_owner`). The facts go
 in the row's `model_config`: the placed agent, the root chat, and `client_scope`, a digest of the account and never a
 credential. Only a new, empty chat without an owner takes a stamp. A branch, a reset and a compressed continuation
-read as their origin's (`chats/sessions/continuation_owner.py`).
+read as their origin's (`chats/sessions/continuation_owner.py`). A thread an agent opens and the first chat of an
+agent it adds are whose the asking chat is, or nobody's when that is nobody's
+(`chat_history/agent_recall.py::recall_reader`).
 
 One rule decides who may open a chat (`chats/sessions/conversation_owner.py::require_session_owner`):
 

@@ -49,7 +49,8 @@ def batch_request(operation: str, params: Mapping[str, Any], authority: Any,
 
     from agent_runtime.install_roots import read_install_identity
     from agent_runtime.install_roots import store_root
-    from agent_runtime.work.boards.model import WorkScope, refuse_a_board_it_may_not_read, text
+    from agent_runtime.work.boards.model import WorkScope, text
+    from agent_runtime.work.boards.work_store.accounts_own import refuse_a_board_it_may_not_read
     from agent_runtime.work.boards.work_store.board import workspace_ids
     from agent_runtime.work.boards.work_store.worktrees import git_shipped
 

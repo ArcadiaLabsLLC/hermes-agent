@@ -860,10 +860,7 @@
     "runtime.work.unlink_board"
    ],
    "commands": [],
-   "pushes": [
-    "runtime.batch.release",
-    "runtime.batch.stop"
-   ]
+   "pushes": []
   },
   "shared-chats": {
    "package": "agent_runtime",
@@ -909,6 +906,7 @@
     "runtime.lens.artifact",
     "runtime.lens.budget.get",
     "runtime.lens.budget.set",
+    "runtime.lens.clock.dismiss",
     "runtime.lens.create",
     "runtime.lens.credential.set",
     "runtime.lens.draft.drop",
@@ -1184,6 +1182,8 @@
     "runtime.gateway.reverse.decline",
     "runtime.gateway.reverse.grant",
     "runtime.gateway.reverse.held",
+    "runtime.gateway.reverse.introduce",
+    "runtime.gateway.reverse.join",
     "runtime.gateway.reverse.lanes",
     "runtime.gateway.reverse.offer",
     "runtime.gateway.reverse.reoffer",

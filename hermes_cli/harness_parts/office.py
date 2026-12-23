@@ -344,13 +344,6 @@ def _cmd_office_set_folders(args) -> int:
 def _cmd_office_archive_surface(args) -> int:
     """`harness office archive-surface` — the operator's exit from an orphan.
 
-    An office surface whose workspace record has gone raises an
-    ``orphaned_office`` parity warning (``snapshot._office_parity_warnings``) on
-    every frame, and until this verb existed the only way to clear it was
-    deleting directories by hand inside the live runtime root. Board cards have
-    had an "archive to repair" route since inception; the office side had none,
-    which is how one leaked test workspace kept a HUD chip lit indefinitely.
-
     Archive-never-delete: the surface directory is MOVED under
     ``store/office_archive/``, so a mistake is recoverable.
 

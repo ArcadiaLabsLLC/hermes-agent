@@ -15,6 +15,7 @@ from typing import Any, Callable
 
 from ..pair_call.calls import CallWay, PairCalls
 from ..pair_call.changes import calls_changed
+from ..pair_call.introduction import ask_for_grant
 from agent_runtime.serve import REJECT_REVERSE_LANE_REFUSED
 from . import accepts as _accepts
 import agent_runtime.peer_calls.grants as _grants
@@ -132,6 +133,27 @@ class ReverseLanes:
     def record_accept(self, offer: _accepts.ReverseOffer, *, machine_id: str) -> _accepts.ReverseAccept:
         return _accepts.record_accept(self._store_root, offer, machine_id=machine_id)
 
+    def introduce(self, **device: Any) -> dict[str, Any] | None:
+        """A code for another of your phones and where to show it, or None while this phone does not listen."""
+
+        listening = self.calls.status()["listening"]
+        if listening is None:
+            return None
+        return {**self.calls.introductions.make(**device), "port": listening["port"],
+                "cert_fingerprint": listening["cert_fingerprint"], "phone_install_id": self.calls.own.install_id}
+
+    def join(self, *, account_device_id: str, machine_id: str, install_id: str, **way: Any) -> dict[str, Any]:
+        """Show another phone's code for a grant and write down the accept: the token once, or ``reason``."""
+
+        answer = ask_for_grant(machine_id=machine_id, install_id=install_id, own_install=self.calls.own.install_id, **way)
+        if not answer.pop("ok"):
+            return {"ok": False, **answer}
+        offer = _accepts.ReverseOffers().hold(device_id=account_device_id, phone_install_id=install_id, **answer)
+        if offer is None:
+            return {"ok": False, "reason": "refused"}
+        accept = _accepts.record_accept(self._store_root, offer, machine_id=machine_id, by_code=True)
+        return {"ok": True, **accept.describe(), "token": offer.token}
+
     def forget_accept(self, device_id: str, *, naming: list[str] | None = None) -> bool:
         return _accepts.forget_accept(self._store_root, device_id, naming=naming)
 
@@ -160,6 +182,8 @@ class ReverseLanes:
 
         from agent_runtime.devices import lookup_device
 
+        if row.get("account_device_id"):
+            return row
         record = lookup_device(self._store_root, row["device_id"])
         account = getattr(record, "account_device_id", None) if record is not None else None
         return {**row, "account_device_id": account}

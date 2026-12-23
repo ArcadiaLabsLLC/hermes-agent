@@ -4,6 +4,7 @@ Plan ``docs/agent-runtime-harness/archive/work-on-markdown-2026-10-18.md`` (§2 
 A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 
 - ``reasons``: every Work refusal (one ``Reason`` enum) and ``WorkRefused``.
+- ``accounts_own``: the refusal of a caller who asks for this account's schedules or Personal board and is not on it.
 - ``models``: the value types the lower layers share (``Brief``, ``GateReceipt``).
 - ``grammar/``: the Python twin of Eternia's ``WorkQueueRowParser``: row words, ``waits:`` entries, row defects,
   parsed notes, and the pure one-line row edit.

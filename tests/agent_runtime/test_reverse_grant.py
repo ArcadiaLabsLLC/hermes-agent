@@ -201,7 +201,8 @@ def test_only_a_paired_device_offers(computer):
 
 
 @pytest.mark.parametrize("name", ["runtime.gateway.reverse.grant", "runtime.gateway.reverse.revoke",
-                                  "runtime.gateway.reverse.accept", "runtime.gateway.reverse.decline"])
+                                  "runtime.gateway.reverse.accept", "runtime.gateway.reverse.decline",
+                                  "runtime.gateway.reverse.introduce", "runtime.gateway.reverse.join"])
 def test_the_grant_and_accept_verbs_answer_only_the_machine_owner(name):
     assert name in _tables.LOCAL_CONSOLE_METHODS
     device = vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, device_id="d", device_tier=vocabulary.TIER_CONSOLE,

@@ -29,6 +29,8 @@ Episodes:
 - ``episode``: an Episode per rule breach and the pure transition that opens, recovers, re-arms and settles it.
 - ``evidence``: builds the bounded evidence window of typed observations an Episode's turn carries, refusing an
   oversize one whole.
+- ``evidence_read``: reads a monitor's recorded observations into one such window.
+- ``look``: the message a work schedule sends its agent about a monitor, with the readings written in.
 - ``missed_deadlines``: opens a ``missed`` Episode for a deadline that passed while the watcher was off.
 
 Reading (the poll and push doors):
@@ -68,6 +70,7 @@ The store:
   ones when full.
 - ``store_receipt_rows``: the receipt row shape and what one receipt transaction attempt writes, including settling
   when still full.
+- ``store_clock``: a clock a person once wrote into a monitor and nothing runs, told until it is set or dismissed.
 - ``store_actions``: action receipts: one row per mutating tool call an act turn tried, its verdict, result and undo
   handle.
 - ``store_admission``: the exit door's admission reads: a rule's previous receipt for cooldown and today's turns
@@ -172,6 +175,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "LensStore": "agent_runtime.lens.store",
     "LensStoreError": "agent_runtime.lens.store_values",
     "episode_title": "agent_runtime.lens.tool",
+    "look_message": "agent_runtime.lens.look",
     "lens_client_message_id": "agent_runtime.lens.provenance",
     "monitor_detail": "agent_runtime.lens.calls",
     "monitor_list": "agent_runtime.lens.calls",

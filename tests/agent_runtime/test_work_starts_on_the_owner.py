@@ -8,6 +8,7 @@ import threading
 import pytest
 
 from tests.agent_runtime.one_owner import world  # noqa: F401  (the fixture)
+from tests.agent_runtime.test_authority_chat_verbs import MINE
 from tests.agent_runtime.test_authority_client import WORK, _answered, _wait
 from tests.agent_runtime.test_owner_running_calls import _until
 from tests.agent_runtime.test_work_service import work  # noqa: F401 (the fixture)
@@ -103,7 +104,12 @@ def test_a_fire_whose_answer_is_lost_is_that_run_when_it_is_sent_again(board, mo
 
     from agent_runtime.work import GoalMode, RowRef, engine_hooks, fire_row
 
+    from tests.agent_runtime.test_device_chat_link import _pair
+    from tests.agent_runtime.test_paired_account_writes import ACCOUNT, _in_namespace
+
     board, model, _owner, _start_owner = board  # noqa: F811
+    _in_namespace(monkeypatch, ACCOUNT)  # its chat names this computer's account, so the fires run there
+    _pair(MINE, for_device_id="acctdev_phone")
     row = board.row()
     fire = partial(fire_row, board.work.executor, RowRef(row["slot"], row["note"], row["id"]), board.agent, "daily:1",
                    GoalMode.NONE, {"schedule": "daily"}, **engine_hooks())

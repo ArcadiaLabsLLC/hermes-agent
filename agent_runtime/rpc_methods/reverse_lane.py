@@ -34,6 +34,16 @@ The grant (row ``MC-PHONE-DRIVEN-A-PHONE-LETS-A-PAIRED-COMPUTER-USE-ITS-AGENTS``
   ``MC-ACCOUNT-ONLY-YOUR-COMPUTER-USES-YOUR-PHONES-AGENTS-WITHOUT-PRESSING-ACCEPT``). ``accept``
   hands the token to Eternia ONCE and writes down the non-secret accept.
 
+Two phones of one account share no pairing, so a grant between them starts with a code (hermes row
+``RT-FU-A-PHONE-USES-ANOTHER-PHONES-AGENTS``, ``agent_runtime.peer_calls.pair_call.introduction``):
+
+* ``introduce`` (the phone that lets in) — ``for_device``, ``for_install`` and ``for_machine``, the other phone's as
+  its account record names them: a code for that phone alone, good once and for two minutes while this phone listens.
+  Its Eternia answers the account's request with it. The code is never logged.
+* ``join`` (the phone that asks) — the code and where to show it (``code_id``, ``code``, ``host``, ``port``,
+  ``cert_fingerprint``), and whose it is (``account_device_id``, ``install_id``, ``machine_id``): the accept and its
+  token, ONCE, as ``accept`` hands a computer's Eternia one.
+
 Every verb reaches the calls between your devices only through the reverse lanes the serve's entry hands it
 (``RpcContext.reverse_lanes``, ``agent_runtime.peer_calls.ReverseLanes``): with none it answers
 ``reverse_lanes_unbound`` (row ``RT-PKG-THE-SERVE-REACHES-THE-CALLS-BETWEEN-YOUR-DEVICES-ONLY-THROUGH-WHAT-ITS-ENTRY-HANDS-IT``).
@@ -68,6 +78,8 @@ __all__ = [
     "_runtime_gateway_reverse_decline",
     "_runtime_gateway_reverse_grant",
     "_runtime_gateway_reverse_held",
+    "_runtime_gateway_reverse_introduce",
+    "_runtime_gateway_reverse_join",
     "_runtime_gateway_reverse_lanes",
     "_runtime_gateway_reverse_offer",
     "_runtime_gateway_reverse_reoffer",
@@ -96,17 +108,10 @@ def _unbound(rid: Any) -> dict:
 _COMPUTER_KEYS = ("computer_install_id", "host", "cert_fingerprint", "device_id", "token")
 
 
-def _computer_params(params: Any) -> dict:
+def _computer_params(params: Any) -> dict[str, Any]:
     """The phone's way to one paired computer: its install, address, pin and the phone's credential."""
 
-    params = params if isinstance(params, dict) else {}
-    texts = {key: read_text(params, key, refuse=_refuse, required=True, limit=_TEXT_LIMIT, empty_ok=False)
-             for key in _COMPUTER_KEYS}
-    port = params.get("port")
-    if type(port) is not int or not 0 < port < 65536:
-        raise _refuse("port", "port must be an integer from 1 to 65535")
-    texts["port"] = port
-    return texts
+    return {**_texts(params, *_COMPUTER_KEYS), "port": _far_port(params)}
 
 
 @method("runtime.gateway.reverse.lanes", tier=TIER_READ)
@@ -374,6 +379,68 @@ def _runtime_gateway_reverse_decline(rid: Any, params: dict, context: RpcContext
     return ok(rid, {"declined": dropped, "forgot": forgot})
 
 
+def _far_machine(params: Any, key: str) -> str:
+    from agent_runtime.devices import clean_machine_id
+
+    machine_id = clean_machine_id((params if isinstance(params, dict) else {}).get(key))
+    if machine_id is None:
+        raise _refuse(key, f"{key} must name the other phone's machine (mach_…)")
+    return machine_id
+
+
+def _texts(params: Any, *keys: str) -> dict[str, str]:
+    params = params if isinstance(params, dict) else {}
+    return {key: read_text(params, key, refuse=_refuse, required=True, limit=_TEXT_LIMIT, empty_ok=False)
+            for key in keys}
+
+
+@method("runtime.gateway.reverse.introduce", tier=TIER_CONSOLE)
+def _runtime_gateway_reverse_introduce(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """A code that lets one other phone of this account ask this phone's listener for a grant, once."""
+
+    from agent_runtime.devices import phone_account
+
+    texts, machine_id = _texts(params, "for_device", "for_install"), _far_machine(params, "for_machine")
+    lanes = _lanes(context)
+    if lanes is None:
+        return _unbound(rid)
+    account = phone_account(getattr(context, "phone_account_scope", None))
+    if account is None:
+        return err(rid, ERR_CONFLICT, "The phone account is unavailable.", {"reason": "device_account_unbound"})
+    made = lanes.introduce(account_device_id=texts["for_device"], install_id=texts["for_install"],
+                           machine_id=machine_id, client_scope=account)
+    if made is None:
+        return err(rid, ERR_CONFLICT, "This phone does not listen now.", {"reason": "listener_unavailable"})
+    return ok(rid, made)
+
+
+@method("runtime.gateway.reverse.join", tier=TIER_CONSOLE)
+def _runtime_gateway_reverse_join(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Show another phone's code on its listener for this phone's grant: the token, once, for Eternia's store."""
+
+    texts = _texts(params, "account_device_id", "install_id", "host", "cert_fingerprint", "code_id", "code")
+    machine_id, port = _far_machine(params, "machine_id"), _far_port(params)
+    lanes = _lanes(context)
+    if lanes is None:
+        return _unbound(rid)
+
+    def run() -> dict:
+        answer = lanes.join(machine_id=machine_id, port=port, **texts)
+        if not answer.pop("ok"):
+            return err(rid, ERR_CONFLICT, "That phone did not let this one in.", {"reason": str(answer["reason"])})
+        return ok(rid, answer)
+
+    # It dials the other phone: the worker lane, never the reader's thread.
+    return defer_or_inline(rid, "runtime.gateway.reverse.join", context, run)
+
+
+def _far_port(params: Any) -> int:
+    port = (params if isinstance(params, dict) else {}).get("port")
+    if type(port) is not int or not 0 < port < 65536:
+        raise _refuse("port", "port must be an integer from 1 to 65535")
+    return port
+
+
 # ── the call (RT-ACCOUNT-ONLY-ANY-TWO-OF-YOUR-DEVICES-SHARE-ONE-CONNECTION-WHICHEVER-OPENS-IT-FIRST) ──
 
 _CALL_KEYS = ("install_id", "host", "cert_fingerprint", "token")
@@ -396,11 +463,7 @@ def _runtime_gateway_call_dial(rid: Any, params: dict, context: RpcContext | Non
     from agent_runtime.devices import clean_machine_id
 
     params = params if isinstance(params, dict) else {}
-    texts = {key: read_text(params, key, refuse=_refuse, required=True, limit=_TEXT_LIMIT, empty_ok=False)
-             for key in _CALL_KEYS}
-    port = params.get("port")
-    if type(port) is not int or not 0 < port < 65536:
-        raise _refuse("port", "port must be an integer from 1 to 65535")
+    texts, port = _texts(params, *_CALL_KEYS), _far_port(params)
     machine_id = clean_machine_id(params.get("machine_id"))
     if machine_id is None:
         raise _refuse("machine_id", "machine_id must name the far device's machine (mach_…)")

@@ -107,7 +107,7 @@ def running_executable_in(directories: list[Path]) -> tuple[int, str] | None:
     return None
 
 
-def _terminal_base_dir(args: dict[str, Any], task_id: str) -> str:
+def folder_of_call(args: dict[str, Any], task_id: str) -> str:
     """The directory the terminal tool would run in: workdir, task override, session cwd, config cwd."""
 
     workdir = args.get("workdir")
@@ -152,7 +152,7 @@ def flutter_build_refusal(tool_name: Any, args: Any, task_id: str = "") -> str |
     command = args.get("command")
     if not isinstance(command, str) or "flutter" not in command.lower():
         return None
-    builds = flutter_builds(command, _terminal_base_dir(args, task_id))
+    builds = flutter_builds(command, folder_of_call(args, task_id))
     if not builds:
         return None
     primary = primary_launcher_root()

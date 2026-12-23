@@ -10,6 +10,11 @@ for agent files and flow charts):
   account's write to it is :attr:`Access.DENIED`, answered exactly as a missing workspace is, archived or not. A
   thing placed in no workspace, or in one since deleted, is in a local workspace's place: every paired account
   reads it, only the operator changes it.
+* A **paired device counts as the owner's** for what a call changes locally, whatever its account (owner ruling
+  2026-12-21, row ``RT-PKG-A-PAIRED-ACCOUNT-CHANGES-NO-LOCAL-AGENTS-MODEL-PROFILE-SKILLS-OR-PERMISSIONS``; it
+  replaces the ruling above for paired devices): the calls that change a workspace, a realm, the map or an agent
+  (``rpc_methods/account_fence.py::changes``) ask this rule about a realm with a server only. Agent files, flow
+  charts and a discussion member's saved default ask it whole: in a local workspace they stay the operator's.
 * An **archived** workspace stays readable to those callers; a write to it is :attr:`Access.ARCHIVED`
   (``workspace_archived``), for the operator too. ARCHIVED is answered only to a caller that may read the
   workspace, so it never tells a stranger the workspace exists.

@@ -245,6 +245,18 @@ class ServeSocketClient:
         )
         return self.read_frame()
 
+    def grant_request_hello(self, *, code_id: str, code: str, client: str, install: str) -> dict[str, Any] | None:
+        """One phone's hello to another's listener, asking for a grant (``peer_calls.pair_call.introduction``): the
+        proof of the code that phone made for it, never the code. The reply is ``grant_issued``, and the line ends."""
+
+        from agent_runtime.devices import grant_dial_proof
+
+        nonce = self._challenge_nonce(HELLO_CONTRACT_VERSION)
+        self.send({"op": "hello", "client": client, "device_id": code_id, **hello_fields(),
+                   "proof": grant_dial_proof(code, nonce, port=self._port, computer_id=code_id),
+                   "grant_request": {"install": install}})
+        return self.read_frame()
+
     def peer_hello(
         self,
         *,

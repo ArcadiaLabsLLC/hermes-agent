@@ -9,8 +9,8 @@ __layer__ = "models"
 __all__ = ["ACCESS_OFF_ANSWERS", "CHANNEL_METHOD_ALLOWLIST", "LOCAL_CONSOLE_METHODS", "PEER_METHOD_ALLOWLIST"]
 
 
-#: **Exactly what a paired install may call on this one.** Six names, and the
-#: shortness is still the design: Stage 6 proved an edge exists (``peer.ping``,
+#: **Exactly what a paired install may call on this one.** The
+#: shortness is the design: Stage 6 proved an edge exists (``peer.ping``,
 #: which answers "are you there" and touches nothing), Stage 7 lets that edge
 #: carry ONE thing (``peer.agent_chat.execute``, a chat turn), Stage P4 lets it
 #: carry the PICTURES that turn's own reply declared, and S2/S2b/S2c let it
@@ -223,6 +223,9 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.gateway.reverse.revoke",
         "runtime.gateway.reverse.accept",
         "runtime.gateway.reverse.decline",
+        # Two phones of one account: the one lets the other in by a code, the other shows it.
+        "runtime.gateway.reverse.introduce",
+        "runtime.gateway.reverse.join",
         # The call between this engine and one of your other devices' (hermes row
         # RT-ACCOUNT-ONLY-ANY-TWO-OF-YOUR-DEVICES-SHARE-ONE-CONNECTION-WHICHEVER-OPENS-IT-FIRST): only this
         # install's owner dials, hangs up or reads it; the dial carries its own credential on the far device.

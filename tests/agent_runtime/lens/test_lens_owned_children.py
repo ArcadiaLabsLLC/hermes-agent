@@ -11,7 +11,7 @@ from agent_runtime.lens.artifacts import write_reply_report
 from agent_runtime.lens.budget import record_spend
 from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import to_ms
-from agent_runtime.lens.undo import BeforeImage, keep_image
+from agent_runtime.lens.undo import BeforeImage, file_digest, keep_image
 
 
 A, B = "a" * 64, "b" * 64
@@ -162,6 +162,7 @@ def test_undo_checks_owner_before_claiming_a_receipt_or_touching_the_file(tmp_pa
     action_id = _action(_seed(A, "alpha"), image=image)
     store = LensStore()
     keep_image(store, action_id, image)
+    store_actions.set_after_digest(store, action_id, file_digest(path))
     before = store_actions.action_page(store, {})
     frame = _request(B, "undo", action_id=action_id)
     assert path.read_bytes() == b"after"

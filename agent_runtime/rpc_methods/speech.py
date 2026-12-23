@@ -140,7 +140,7 @@ def _runtime_speech_recognize_cancel(rid: Any, params: dict, context: RpcContext
 
 @method("runtime.speech.synthesize", tier=TIER_CONSOLE)
 def _runtime_speech_synthesize(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Text in; attributed chunks and a final receipt. Params: ``text``, optional ``synth_id``."""
+    """Text in; attributed chunks and a final receipt. Params: ``text``, ``synth_id``."""
     context = context or RpcContext()
     if context.emit is None:
         return err(rid, ERR_INVALID_PARAMS, "runtime.speech.synthesize refused: push_channel_required",

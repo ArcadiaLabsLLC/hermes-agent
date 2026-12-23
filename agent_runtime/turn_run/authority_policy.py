@@ -19,6 +19,7 @@ import json
 import logging
 import os
 from contextlib import contextmanager
+from dataclasses import replace
 
 __layer__ = "lanes"
 __all__ = ["LENT_ROUTE_KEYS", "authority_turn", "harness_guard_loaded"]
@@ -218,7 +219,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.turn_run.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
     from agent_runtime.chat_turn import ProfileRunnerError
     from agent_runtime.turn_run.profile_runner.status import _binding_for_profile
-    from agent_runtime.turn_run.profile_runner.workdir import _counted_agent_run, _validate_workdir
+    from agent_runtime.turn_run.profile_runner.workdir import _validate_workdir
     from agent_runtime.turn_run.submission_lends import lent_text
     from agent_runtime.chat_turn import sent_by_a_person
     from agent_runtime.providers import refuse_an_unusable_chosen_credential, unsent_reason
@@ -256,7 +257,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     turn.note = "\n\n".join(filter(None, (given.note, skipped_question_note(root))))
     typed, composed = ctx.message, request.user_message
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
-    with _counted_agent_run(), operator_turn_scopes.scopes(turn) as scope:
+    with operator_turn_scopes.scopes(turn) as scope:
         _refuse_without_the_harness_guard(ProfileRunnerError)
         turn.tail += lent_text(*lent, ctx.session_id)
         turn.mcp_scope = scope
@@ -509,8 +510,9 @@ def _turn_requester(owner):
     """Who started the turn, off its admission's principal; ``UNKNOWN_CALLER``, which is held like any outsider, for
     one that is neither you nor your device, or that cannot be read. A turn the gateway queued itself (a goal round,
     a finished process or sub-agent) names nobody, and no record says which message set it off: it is yours only when
-    every message sent before it, to this chat or one it was branched from, is."""
-    from agent_runtime.chat_turn import principal_caller
+    every message sent before it, to this chat or one it was branched from, is; and of the devices that wrote there, one
+    not proven to be on this account stands for all."""
+    from agent_runtime.devices import turn_is_on_own_account
     from agent_runtime.vocabulary import CALLER_UNKNOWN, LOCAL_CONSOLE, UNKNOWN_CALLER
 
     try:
@@ -520,14 +522,26 @@ def _turn_requester(owner):
         admissions = authority_persistence(authority).admissions
         row = admissions.get(admission_id=authority.sessions[session_id].event_stream.execution["admission_id"])
         if not row.principal_id.startswith("automation:"):
-            return principal_caller(row.principal_id)
-        senders = [principal_caller(sent.principal_id) for sent in _sent_before(authority, session_id, row.seq)]
+            return _sender(row)
+        senders = [_sender(sent) for sent in _sent_before(authority, session_id, row.seq)]
         if any(sender.kind == CALLER_UNKNOWN for sender in senders):
             return UNKNOWN_CALLER
-        return next((sender for sender in senders if sender is not LOCAL_CONSOLE), LOCAL_CONSOLE)
+        # MUTATION: answer the first sender and test_what_is_the_accounts_own's round goes on as the own phone's.
+        return min((sender for sender in senders if sender is not LOCAL_CONSOLE), key=turn_is_on_own_account,
+                   default=LOCAL_CONSOLE)
     except Exception:
         logger.warning("who started this turn cannot be read; it is held as an outsider's", exc_info=True)
         return UNKNOWN_CALLER
+
+
+def _sender(row):
+    """Who sent an admission, a paired device by its id."""
+    from agent_runtime.chat_turn import principal_caller
+    from agent_runtime.devices import labelled_device
+    from agent_runtime.vocabulary import CALLER_DEVICE
+
+    caller = principal_caller(row.principal_id)
+    return replace(caller, device_id=labelled_device(row.payload)) if caller.kind == CALLER_DEVICE else caller
 
 
 def _sent_before(authority, session_id, seq):

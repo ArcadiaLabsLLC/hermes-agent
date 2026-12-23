@@ -50,7 +50,7 @@ def harness_skill_source_package(skill: str) -> Path:
 
 def harness_skill_destination(skill: str) -> Path:
     # Built-in Harness skills install to the shared canonical root so every
-    # persona references one copy and realm sync publishes it.
+    # persona references one copy.
     return get_shared_skills_dir() / skill / "SKILL.md"
 
 

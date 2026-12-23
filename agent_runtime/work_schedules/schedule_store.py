@@ -104,7 +104,10 @@ def _prompt_from_wire(raw: Mapping[str, Any]) -> PersonaPrompt:
     instance, prompt = str(raw.get("persona_instance_id") or "").strip(), str(raw.get("prompt") or "")
     if not instance or not prompt.strip():
         raise ValueError("a persona_prompt needs a persona_instance_id and a prompt")
-    return PersonaPrompt(instance, prompt)
+    monitor = raw.get("monitor_id")
+    if monitor is not None and (not isinstance(monitor, str) or not monitor.strip()):
+        raise ValueError("a persona_prompt's monitor_id names a Lens monitor")
+    return PersonaPrompt(instance, prompt, monitor)
 
 
 _TASK_FIELDS = ("workspace_id", "slot", "task_id", "persona_instance_id")
@@ -131,7 +134,7 @@ def _task_from_wire(raw: Mapping[str, Any]) -> RunTask:
 #: Action type -> (wire word, to wire); the wire word -> from wire. An Action is never a script (RT-D1).
 _ACTION_TO_WIRE: dict[type, Callable[[Any], dict[str, Any]]] = {
     PersonaPrompt: lambda a: {"type": "persona_prompt", "persona_instance_id": a.persona_instance_id,
-                              "prompt": a.prompt},
+                              "prompt": a.prompt, **({"monitor_id": a.monitor_id} if a.monitor_id else {})},
     RunAssignment: _assignment_wire,
     RunTask: _task_wire,
 }

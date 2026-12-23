@@ -208,7 +208,6 @@ class Op(StrEnum):
     DELETE = "delete"
     ASSIGN = "assign"
     SET_SKILLS = "set_skills"
-    SET_GROUP = "set_group"
     #: The owner's answer to an owner decision: a ``RULED`` record before the status, the status READY
     #: (RT-WORK-ANSWER-VERB).
     ANSWER = "answer"

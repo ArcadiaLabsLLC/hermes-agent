@@ -11,15 +11,6 @@ from pathlib import Path
 from typing import Iterable
 
 
-#: Overridable, because a committed absolute path is only correct on the one
-#: machine it was written on. `--launcher-root` still wins over both.
-DEFAULT_LAUNCHER_ROOT = Path(
-    os.environ.get(
-        "ETERNIALAUNCHER_ROOT",
-        r"X:\Unreal Engine\Engine\Launcher\EterniaLauncher",
-    )
-)
-
 #: Paths whose change means a sync touched the agent-tool surface and the
 #: LAUNCHER lane must be re-run. A seam missing from this tuple does not fail
 #: loudly — the gate simply reports PASS without running the lane, which is
@@ -62,12 +53,16 @@ class GateResult:
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     repo_root = Path(args.repo_root).resolve()
-    launcher_root = Path(args.launcher_root).resolve()
     changed_paths = _changed_paths(repo_root, args.base_ref, args.changed_path)
     include_launcher = bool(args.include_launcher or _touches_agent_tool_seam(changed_paths))
+    if include_launcher and not args.launcher_root:
+        # Never guessed: the lane runs `flutter` there, and the checkout beside this one is a person's own.
+        print("upstream_sync_gate: the Eternia lane is on and no checkout is named; pass --launcher-root "
+              "or set ETERNIALAUNCHER_ROOT", file=sys.stderr)
+        return 2
     commands = build_gate_commands(
         repo_root=repo_root,
-        launcher_root=launcher_root,
+        launcher_root=Path(args.launcher_root).resolve() if args.launcher_root else None,
         include_launcher=include_launcher,
         simulate_broken_seam=args.simulate_broken_seam,
     )
@@ -110,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
 def build_gate_commands(
     *,
     repo_root: Path,
-    launcher_root: Path,
+    launcher_root: Path | None,
     include_launcher: bool,
     simulate_broken_seam: bool = False,
 ) -> list[GateCommand]:
@@ -230,7 +225,8 @@ def _quote_command(argv: list[str]) -> str:
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run the Hermes fork upstream-sync merge gate.")
     parser.add_argument("--repo-root", default=str(Path(__file__).resolve().parents[1]))
-    parser.add_argument("--launcher-root", default=str(DEFAULT_LAUNCHER_ROOT))
+    parser.add_argument("--launcher-root", default=os.environ.get("ETERNIALAUNCHER_ROOT"),
+                        help="The Eternia checkout its lane runs in; default $ETERNIALAUNCHER_ROOT, none is guessed.")
     parser.add_argument("--base-ref", default=None, help="Optional base ref for changed-path detection, e.g. upstream/main.")
     parser.add_argument("--changed-path", action="append", default=[], help="Explicit changed path; may be passed more than once.")
     parser.add_argument("--include-launcher", action="store_true", help="Force the Launcher Mission Control gate.")

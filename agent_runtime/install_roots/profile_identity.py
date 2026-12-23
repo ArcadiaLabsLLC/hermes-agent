@@ -50,8 +50,7 @@ def cli_sticky_profile_name() -> str:
     started on ``base`` keeps serving ``base`` after the operator runs
     ``hermes profile use gpt-launcher`` in a shell. ``hermes model`` from that
     shell then writes gpt-launcher's ``model.default`` while the agents keep
-    resolving base's — the split the snapshot envelope reports so the launcher
-    can say so.
+    resolving base's — the split :func:`runtime_profile_identity` reports.
     """
 
     from hermes_cli.profiles import get_active_profile, normalize_profile_name
@@ -63,12 +62,7 @@ def runtime_profile_identity() -> dict:
     """``name`` is the profile this serve runs (whose ``model.default`` agents
     resolve); ``cli_active_profile`` is the CLI's sticky profile, the one a bare
     ``hermes model`` in a terminal edits, and ``cli_active_profile_differs`` says
-    the two are not the same profile. Additive keys on the parity block: a
-    reader that ignores them is unchanged, so no contract bump (the "52 KEPT"
-    rule in docs/agent-runtime-harness/02-runtime-data-and-shapes.md).
-
-    Not a build input — no fingerprint covers the sticky marker — so
-    ``core_cache.read.label_core`` re-stamps this block on every served core.
+    the two are not the same profile.
     """
 
     try:

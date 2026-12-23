@@ -13,7 +13,7 @@ leaks). This module owns the four inputs and outputs around it
   utilization, start-up, the seconds spent re-running red members, the
   critical-path process and the idle tail;
 * **the known-red record** (Stage 2) — one JSON line per run appended to
-  ``.pytest_cache/hermes_bundled_runs.jsonl`` (git-ignored), carrying each red
+  the gate store's ``runs.jsonl``, carrying each red
   file's failing node ids; a bundle member whose failing set is IDENTICAL to
   the recorded one is reported red from its bundle, never re-run alone (owner
   ruling O5). A new or changed failing set is re-run alone as before.

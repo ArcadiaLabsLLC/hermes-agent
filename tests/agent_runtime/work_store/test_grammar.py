@@ -280,16 +280,8 @@ def test_group_names_the_feature_and_is_not_a_status() -> None:
         parsed = grammar.parse_row(f"- **`RT-G` — x** · {bad} · READY 2026-11-02", slot="s", note="n", line_no=1)
         assert parsed.defects and all("group" in d for d in parsed.defects), (bad, parsed.defects)
         assert lint_defects(parsed.raw) == list(parsed.defects), bad
-    # Op.SET_GROUP: insert first after the lead, replace, remove; a bad slug is refused.
     bare = "- **`RT-H` — row** · `agent_runtime/x.py` · READY 2026-11-02"
-    grouped = grammar.apply(bare, Op.SET_GROUP, who="operator", date=DATE, payload={"group": "eternia-lens"})
-    assert grouped == "- **`RT-H` — row** · group: eternia-lens · `agent_runtime/x.py` · READY 2026-11-02"
-    moved = grammar.apply(grouped, Op.SET_GROUP, who="operator", date=DATE, payload={"group": "git-course"})
-    assert moved.count("group:") == 1 and grammar.parse_row(moved, slot="s", note="n", line_no=1).group == "git-course"
-    assert grammar.apply(moved, Op.SET_GROUP, who="operator", date=DATE, payload={"group": None}) == bare
-    with pytest.raises(WorkRefused) as refused:
-        grammar.apply(bare, Op.SET_GROUP, who="operator", date=DATE, payload={"group": "Upper"})
-    assert refused.value.reason is Reason.INVALID
+    moved = bare.replace(" · `agent", " · group: git-course · `agent")
     # runtime.work.list ``group?``: exact match keeps only the feature's rows; a bad slug is refused.
     rows = [grammar.parse_row(text, slot="s", note="n", line_no=i) for i, text in enumerate((line, bare, moved))]
     keep = listing._row_filter({"group": "git-course"}, None)

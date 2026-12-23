@@ -26,7 +26,7 @@ checkout holding work the target lacks is refused before anything is written, na
 to ``main`` unchecked. Land them first, or use ``--no-push`` and push the row with that landing.
 
 A finished row is CLOSED, never deleted: ``delete`` only drops a line (to move a row, with ``append`` in
-its new queue), and the row guard refuses a row that left the live queues without an archive line (ADR 0011).
+its new queue); a row leaves the live queues with an archive line (ADR 0011).
 ``close`` ARCHIVES the row (RT-QUEUE-ARCHIVE-GRAMMAR, launcher plan
 ``EterniaLauncher/docs/mission_control/subsystems/QUEUE_CLOSED_ROW_ARCHIVE_2026-11-02.md`` D3–D5): the claim mark
 removed, the status replaced by ONE outcome, the line appended to
@@ -88,7 +88,7 @@ row DONE on a commit that never reached ``main``. It reads the checkout's remote
 before refusing. ``here`` is not checked. A commit that lives in a sibling repository is named ``<repo>@<sha>``
 (``EterniaLauncher`` / ``eternia-backend``; FH-CLOSE-TAKES-A-SIBLING-REPO-OUTCOME): it is checked against that
 checkout's ``origin/main`` (found as the sibling brains are; ``sibling_repo_missing`` when none is, never skipped)
-and the archive line records ``outcome repo: <repo>`` beside the outcome, which the row guard checks the same way.
+and the archive line records ``outcome repo: <repo>`` beside the outcome.
 ``--allow-unlanded`` skips the check.
 """
 

@@ -441,7 +441,7 @@ def test_a_move_says_so_when_the_old_folder_stays(base: Path, tmp_path: Path, mo
     assert admin.delete(QA, env, serve=SERVE)["ok"] and not item.root.exists() and _files(elsewhere / QA) == before
 
 
-def test_a_move_is_fenced(base: Path, tmp_path: Path):
+def test_a_move_is_fenced(base: Path, tmp_path: Path, monkeypatch):
     """KILLING MUTATION: drop the namespaces-dir arm in ``_move_destination`` -> a move into another namespace lands."""
     env = _env(base)
     seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
@@ -459,6 +459,12 @@ def test_a_move_is_fenced(base: Path, tmp_path: Path):
     (full / QA / "something").write_text("x", encoding="utf-8")
     assert _refused(move, QA, str(full), env) == "namespace_destination_unusable"
     assert _refused(move, QA, str(tmp_path / "x"), {**env, "HERMES_NAMESPACE": QA}) == "namespace_in_use_by_this_process"
+    deep = tmp_path / ("d" * (ns.CHOSEN_ROOT_BUDGET - len(str(tmp_path / QA)) - 1))
+    assert admin._move_destination(item, f"{deep}d", env).root_length > ns.CHOSEN_ROOT_BUDGET  # only Windows minds
+    monkeypatch.setattr(admin.sys, "platform", "win32")  # long paths are on in this file: they do not help here
+    assert admin._move_destination(item, str(deep), env).root_length == ns.CHOSEN_ROOT_BUDGET
+    assert _refused(admin._move_destination, item, f"{deep}d", env) == "namespace_root_too_long"
+    assert ns.layout(QA, {**env, "HERMES_NAMESPACES_DIR": f"{deep}d"}).root_length > ns.CHOSEN_ROOT_BUDGET  # a start's
     assert (item.root / "config.yaml").is_file()
 
 

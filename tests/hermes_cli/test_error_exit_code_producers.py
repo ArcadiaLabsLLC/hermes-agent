@@ -28,8 +28,8 @@ Two ways this process can spend a code a row names, both derived by AST:
 1. **A literal at a producing site** — `emit_harness_error(..., code="x")`,
    `error_envelope("x", ...)`, `raise ValueError("x")`, a gateway refusal's
    code, an exception class carrying `code = "x"`.
-2. **`scripts/install-mission-control-hermes.ps1`**, which the launcher runs
-   and which really does exit with the `install_*` family. Not Python, and
+2. **`scripts/install-mission-control-hermes.ps1`**, the Windows install
+   script, which really does exit with the `install_*` family. Not Python, and
    omitted from the lane's original grep roots — which is how those four came
    within one commit of being deleted as dead.
 

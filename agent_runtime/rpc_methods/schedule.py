@@ -6,7 +6,8 @@ the reader lane (``spawn_reply``), as every Work verb does. ``console`` tier: an
 agent turns on a clock. The Launcher arms a hermes schedule only through ``arm`` (plan §4). Refusals:
 ``invalid_request`` / ``schedule_invalid`` (-32602), ``schedule_not_found`` (4001, ``pause`` / ``resume`` of a
 key nothing is armed under), the rest (``machine_identity_unavailable``, …)
-4090, each with ``data.reason``.
+4090, each with ``data.reason``. A schedule is this computer's account's own: a paired caller not proven to be on it is
+refused every verb (``other_account``, ``signed_out_here``).
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_methods import ERR_CONFLICT, defer_or_refuse, err, ok
 from agent_runtime.serve_methods import method
+from agent_runtime.rpc_methods.account_fence import on_this_account
 from agent_runtime.work_schedules import OPS
 
 __layer__ = "lanes"
@@ -25,11 +27,15 @@ SCHEDULE_METHOD_PREFIX = "runtime.schedule."
 SCHEDULE_OPS = tuple(OPS)
 
 
-def _schedule_reply(rid: Any, op: str, params: dict) -> dict:
+def _schedule_reply(rid: Any, op: str, params: dict, context: Any) -> dict:
     from agent_runtime.chat_history import chat_owner_refusal
-    from agent_runtime.work import scheduler_hooks
+    from agent_runtime.work import accounts_own_refusal, scheduler_hooks
     from agent_runtime.work_schedules import ServeTickScheduler, execute
 
+    # Arming too: its answer is the schedule already under the key.
+    # MUTATION: skip this and test_what_is_the_accounts_own's other account reads every prompt.
+    if not on_this_account(context):
+        raise accounts_own_refusal()
     trigger = params.get("trigger") if op == "arm" else None
     root = trigger.get("root") if isinstance(trigger, dict) else None
     # A schedule that waits for a chat to go idle says when it does.
@@ -42,7 +48,7 @@ def _schedule_reply(rid: Any, op: str, params: dict) -> dict:
 def _schedule_method(op: str):
     def handle(rid, params, context):
         return defer_or_refuse(rid, SCHEDULE_METHOD_PREFIX + op, context,
-                               lambda: _schedule_reply(rid, op, dict(params or {})))
+                               lambda: _schedule_reply(rid, op, dict(params or {}), context))
     return handle
 
 

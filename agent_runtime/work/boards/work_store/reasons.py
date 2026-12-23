@@ -22,6 +22,9 @@ class Reason(StrEnum):
     CONFLICT = "idempotency_conflict"
     DENIED = "scope_denied"
     UNKNOWN = "work_outcome_unknown"
+    # What is this computer's account's own, asked by a caller not proven to be on it (``accounts_own``).
+    OTHER_ACCOUNT = "other_account"
+    SIGNED_OUT_HERE = "signed_out_here"
     ROW_GONE = "row_gone"
     ALREADY_TAKEN = "already_taken"
     NOT_CLAIMANT = "not_claimant"
@@ -52,6 +55,8 @@ class Reason(StrEnum):
     SCHEDULE_INVALID = "schedule_invalid"
     # ``runtime.schedule.pause | resume`` on a key nothing is armed under.
     SCHEDULE_NOT_FOUND = "schedule_not_found"
+    # A schedule's message was to carry a Lens monitor's readings, and this run may not have them.
+    MONITOR_UNREADABLE = "monitor_unreadable"
     # The goal door's (dispatcher plan §5; B3): a verb that needs a goal on a root holding none.
     NO_GOAL = "no_goal"
     # A batch's landing (owner ruling 2026-12-21): a verb its state does not offer, a second landing on this
