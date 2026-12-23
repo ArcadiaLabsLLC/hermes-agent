@@ -20,7 +20,6 @@ reaching into the store (row ``RT-PKG-THE-INSTALL-ROOT-RESOLUTION-NO-LONGER-REAC
 
 from __future__ import annotations
 
-import hashlib
 import time
 from pathlib import Path
 from typing import Any, Callable, Protocol
@@ -34,7 +33,6 @@ MEMO_MISS = object()
 _MAX_ENTRIES = 4096
 
 _value_cache: dict[tuple, Any] = {}
-_sha_cache: dict[tuple, str] = {}
 
 #: The racy-stamp window (RT-PARSE-CACHE-SAME-TICK-REWRITE), as git's racy-index rule: a stamp this
 #: young may still be shared by a same-size rewrite inside one filesystem clock tick (~15.6 ms on
@@ -122,37 +120,13 @@ def cached_yaml_file(path: Path, *, default: Any = None) -> Any:
     return cached_by_mtime(path, _load, default=default)
 
 
-def cached_file_sha256(path: Path) -> str:
-    """mtime-cached SHA-256 of a file (same ``sha256:<hex>`` shape as the original).
-
-    Falls back to a direct (uncached) hash when the file cannot be stat'd, so the
-    original FileNotFoundError semantics are preserved for callers that don't
-    guard existence.
-    """
-
-    key = _stamp(path)
-    if key is not None:
-        hit = _sha_cache.get(key)
-        if hit is not None:
-            return hit
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    value = "sha256:" + digest.hexdigest()
-    if key is not None and not _racy(key):
-        _bounded_set(_sha_cache, key, value)
-    return value
-
-
 def clear_file_memo() -> None:
     """Drop every memoized parse and hash (tests / explicit invalidation)."""
 
     _value_cache.clear()
-    _sha_cache.clear()
 
 
 #: Process-wide, no profile shares an entry: the two memos are keyed by the file's own identity
 #: (path, device, inode, ctime, mtime, size) and hold a pure parse of its bytes, so two profiles
 #: reading one file get the one parse a fresh read would give.
-register_process_state(__name__, clear_file_memo, holds=("_value_cache", "_sha_cache"))
+register_process_state(__name__, clear_file_memo, holds=("_value_cache",))

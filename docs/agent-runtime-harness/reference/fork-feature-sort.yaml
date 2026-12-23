@@ -331,11 +331,6 @@ sorts:
     why: Startup checks use direct call-time imports. The source updater retains its checked main hooks through _m().
     by: w1214b-private-doors
   - paths:
-      - agent_runtime/upstream_doors/tui_sessions.py
-    kind: good
-    why: TUI session, replay and notification operations are already behind the upstream facade.
-    by: w1214b-private-doors
-  - paths:
       - agent_runtime/upstream_doors/plugins.py
     kind: good
     why: The CLI filters one supplied configuration and the test harness evicts a plugin through checked operations.

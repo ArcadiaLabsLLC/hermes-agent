@@ -64,7 +64,6 @@ __all__ = [
     "PUBLISHER_TRAILER",
     "_notify_publish",
     "_publish_accounting",
-    "_published_artifacts_differ",
     "_published_row",
     "_record_flow_graph_baseline",
     "_record_level_baseline",
@@ -665,11 +664,6 @@ def _published_artifact_changes(subtree: Path, desired: dict[str, bytes]) -> lis
             if path.is_file() and not is_realm_bookkeeping_path(rel) and not rel.startswith("skills/"):
                 existing[rel] = path.read_bytes()
     return sorted(rel for rel in existing.keys() | desired.keys() if existing.get(rel) != desired.get(rel))
-
-
-def _published_artifacts_differ(subtree: Path, desired: dict[str, bytes]) -> bool:
-    """True when :func:`_published_artifact_changes` names any path."""
-    return bool(_published_artifact_changes(subtree, desired))
 
 
 #: Store-drift family -> the ``BASELINE_FAMILIES`` row whose record absorbs it.

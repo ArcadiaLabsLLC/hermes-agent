@@ -95,7 +95,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ALLOWED_EVENT_TYPES": "agent_runtime.store.events",
     "apply_activation": "agent_runtime.store.base",
     "archive_conflict_sidecar": "agent_runtime.store.conflicts",
-    "archive_lock": "agent_runtime.store.locks",
     "base": "agent_runtime.store.base",
     "batch_landing_lock": "agent_runtime.store.locks",
     "board_lock": "agent_runtime.store.locks",

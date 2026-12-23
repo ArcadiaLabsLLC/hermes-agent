@@ -43,7 +43,6 @@ from agent_runtime.running_work import (
     build_running_work,
     cancel_work,
     peek_work,
-    running_work_store_paths,
     split_work_id,
 )
 
@@ -172,16 +171,15 @@ def test_the_writers_and_the_reader_resolve_the_same_directory(real_home):
     from terminal_backends import process_registry
 
     profile, head = real_home
-    paths = running_work_store_paths()
+    read_from = _head_home()[0]
 
-    assert process_registry._checkpoint_path() == paths[0]
-    assert _delegation_store_path() == paths[-1]
+    assert process_registry._checkpoint_path() == read_from / "processes.json"
+    assert _delegation_store_path() == read_from / "state.db"
     from agent_runtime.long_tool_calls import mcp_job_wake
-    assert mcp_job_wake._checkpoint_path() == str(paths[1])
+    assert mcp_job_wake._checkpoint_path() == str(read_from / "mcp_jobs.json")
     # ...and that shared directory is the operator's head, not the profile the
     # ambient env var happens to point at.
-    assert paths[0].parent == head
-    assert paths[0].parent != profile
+    assert read_from == head != profile
 
 
 def test_a_checkpoint_written_by_the_writer_is_seen_by_the_reader(real_home):
@@ -222,12 +220,7 @@ def test_with_no_explicit_head_both_sides_fall_back_to_the_ambient_home(
 
     assert process_registry._checkpoint_path() == ambient / "processes.json"
     assert _delegation_store_path() == ambient / "state.db"
-    assert running_work_store_paths() == (
-        ambient / "processes.json",
-        ambient / "mcp_jobs.json",
-        ambient / "tool_calls.json",
-        ambient / "state.db",
-    )
+    assert _head_home()[0] == ambient
     assert _head_home_provenance() == "ambient_home"
 
 
@@ -288,7 +281,7 @@ def test_a_recorded_head_survives_a_persona_profile_flip(tmp_path, monkeypatch):
         # The flip persona_profile_context performs.
         monkeypatch.setenv("HERMES_HOME", str(persona))
         assert process_registry._checkpoint_path().parent == operator
-        assert running_work_store_paths()[0].parent == operator
+        assert _head_home()[0] == operator
     finally:
         reset_hermes_head_home(token)
 
@@ -1313,15 +1306,6 @@ def test_anchored_and_unusable_stamps_are_left_alone(raw, expected):
 )
 def test_work_ids_split_on_the_first_colon_only(work_id, expected):
     assert split_work_id(work_id) == expected
-
-
-def test_store_paths_are_the_single_authority_the_serve_cache_fingerprints(home):
-    assert running_work_store_paths() == (
-        home / "processes.json",
-        home / "mcp_jobs.json",
-        home / "tool_calls.json",
-        home / "state.db",
-    )
 
 
 # --- peek / cancel ----------------------------------------------------------

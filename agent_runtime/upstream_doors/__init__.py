@@ -28,7 +28,6 @@ Its modules, by upstream area:
 - ``credentials``: the Anthropic token ladder, account usage, the auth store, and credential health labels.
 - ``sign_in``: the providers' OAuth sign-in flows and the auth store they write.
 - ``transcription``: local Whisper's confident-segment join.
-- ``tui_sessions``: the TUI gateway's notification park.
 - ``hosted_rooms``: Group Chat's room file transaction, row and authority checks, room argument checks and the
   Discussion policy's private planner pieces.
 - ``pet_art``: blank frames, the pet atlas's cell fit, residue rule and strip frame geometry, and the pet prompt's spacing math and chroma key.
@@ -184,13 +183,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "session_chain_search_where": "agent_runtime.upstream_doors.sessions",
     "session_check_transcript_write_guards": "agent_runtime.upstream_doors.sessions",
     "session_clone_message_rows": "agent_runtime.upstream_doors.sessions",
-    "session_db_display_messages": "agent_runtime.upstream_doors.sessions",
     "session_db_execute_write": "agent_runtime.upstream_doors.sessions",
     "session_db_read_all": "agent_runtime.upstream_doors.sessions",
     "session_db_resume_lineage_ids": "agent_runtime.upstream_doors.sessions",
     "session_dedupe_display_generations": "agent_runtime.upstream_doors.sessions",
-    "session_fetch_conversation_rows": "agent_runtime.upstream_doors.sessions",
-    "session_rows_to_conversation": "agent_runtime.upstream_doors.sessions",
     "session_store": "agent_runtime.upstream_doors.sessions",
     "session_store_holder": "agent_runtime.upstream_doors.sessions",
     "session_store_path": "agent_runtime.upstream_doors.sessions",
@@ -202,8 +198,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "strip_quotes": "agent_runtime.upstream_doors.tool_guards",
     "terminal_foreground_timeouts": "agent_runtime.upstream_doors.tool_guards",
     "tool_registry_generation": "agent_runtime.upstream_doors.tool_guards",
-    "tui_claim_parked_notifications": "agent_runtime.upstream_doors.tui_sessions",
-    "tui_unhold_parked_notifications": "agent_runtime.upstream_doors.tui_sessions",
     "unpublish_module": "agent_runtime.upstream_doors.module_publish",
     "update_backup_outcome": "agent_runtime.upstream_doors.install_and_update",
     "update_base_git_cmd": "agent_runtime.upstream_doors.install_and_update",

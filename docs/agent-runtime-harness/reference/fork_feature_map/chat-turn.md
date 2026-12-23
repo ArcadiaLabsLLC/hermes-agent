@@ -15,7 +15,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **operator-turn** (One agent turn on upstream's engine): Runs one agent turn on upstream's engine under Eternia's per-turn policy.
 - **turn-engine** (The send pipeline): Carries one chat send through Eternia's pipeline: accepts it once, queues, journals, frames, steers or stops it, settles it.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 84 / 11,348; not sorted yet 15 / 3,057.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 84 / 11,340; not sorted yet 15 / 3,057.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.goal.clear`: agent-chat.chat
@@ -43,7 +43,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` |  | engine | 331 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-requests, agents, chat-tools, chat-undo, chat-verbs, chat-views, chats, course, discussions, harness-cli, lens, messaging, plugin-doors, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve-methods, serve-process, upstream, work, work-schedules | agent/ (5), approval/ (1), gateway/ (2), terminal_backends/ (1), tui_gateway/ (4) |
+| `agent_runtime/chat_turn/__init__.py` |  | engine | 330 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-requests, agents, chat-tools, chat-undo, chat-verbs, chat-views, chats, course, discussions, harness-cli, lens, messaging, plugin-doors, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve-methods, serve-process, upstream, work, work-schedules | agent/ (5), approval/ (1), gateway/ (2), terminal_backends/ (1), tui_gateway/ (4) |
 | `agent_runtime/chat_turn/engine/__init__.py` |  | turn-engine | 106 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/admission_sender.py` | who an admission on the session owner proves sent it. | engine | 30 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/agent_commit_attribution.py` | Name the agent and turn on every commit a persona turn makes (RT-AGENT-COMMIT- ATTRIBUTION). | turn-engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
@@ -114,7 +114,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/reply_cut_off.py` | Whether a reply stopped short, and why: the one typed cut-off fact a chat turn carries. | engine | 44 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/repo_context.py` | Repo labels and the repo workdir alias a turn's repo context uses. | engine | 126 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/run_budget.py` | ONE per-run budget authority — "what bounded this turn?", answered once. | engine | 425 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/run_context.py` | The run's context-local process facts: what a turn used to publish through ``os.environ``. | live-turn | 157 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/engine/run_context.py` | The run's context-local process facts: what a turn used to publish through ``os.environ``. | live-turn | 150 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/run_record.py` | What a sender lends one run on the session authority (folder, skills, wall): written before its submit, taken back when the run will not read it. | engine | 371 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/side_runs.py` | Refuses a run upstream starts beside an agent's chat, which none of the agent's rules would hold. | engine | 41 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/standing_answers.py` | What a person's answer to an approval covers beyond the one call: their own chat, until its mode is set again. | turn-engine | 91 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

@@ -184,7 +184,7 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
                                 store filenames (a vocabulary module: exempt from the floor)
       rows.py           policy  the row and source shape every lane emits: ISO stamps, progress, work_row,
                                 the preview, the source entry, the per-lane cap, and LanePass (consider / drop / finish)
-      ownership.py      stores  the head home, running_work_store_paths (the ONE authority),
+      ownership.py      stores  the head home,
                                 the session owner (rule 5), the ambient block
       lanes_process.py  lanes   liveness is a PROCESS this runtime owns: TerminalLane, McpJobLane,
                                 BackgroundToolCallLane (promoted long tool calls), cron
@@ -213,8 +213,6 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
     any one collector, followed on its own       its lane module -> rows -> ownership
     cancel_work (harness work cancel)            cancel -> surface -> lanes_process -> ownership
     peek_work                                    peek -> surface -> rows
-    running_work_store_paths (core cache,        ownership
-      stream, serve boot)
 
 The chat-turn lane reads ``mission_chat_turns.reads`` / ``.states``, never
 that package's map (``wiring``): that is what keeps ``lanes_chat_turn``, ``surface``

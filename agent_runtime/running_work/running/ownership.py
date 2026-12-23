@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.vocabulary import bounded_operator_text
-from agent_runtime.running_work.running.vocabulary import _CHECKPOINT_FILENAME, _MCP_JOBS_FILENAME, STATE_DB_FILENAME, _TOOL_CALLS_FILENAME
 
 __layer__ = "stores"
 
@@ -47,35 +46,6 @@ def _head_home() -> tuple[Path | None, str]:
     except Exception:  # pragma: no cover - defensive
         explicit = False
     return home, "head_home" if explicit else "ambient_home"
-
-
-def running_work_store_paths() -> tuple[Path, ...]:
-    """The durable stores this projection reads — the ONE authority for them.
-
-    Exported because the serve read-model cache must fingerprint exactly these
-    files: all of them mutate with NO EventLog event (an MCP job binding or finishing
-    rewrites ``mcp_jobs.json``; a long tool call's promotion or finish rewrites ``tool_calls.json``; a background process starting or
-    exiting rewrites the checkpoint; a delegation dispatch/finalize writes
-    ``async_delegations``), so without a stat the 20s cache would keep serving a
-    HUD claiming three processes are running for twenty seconds after they all
-    exited — and, worse, claiming nothing is running for twenty seconds after an
-    agent kicked off a long build.
-
-    Returns an empty tuple when the home cannot be resolved; the caller must
-    treat that as "cannot fingerprint" rather than "nothing to watch".
-    """
-
-    head, _ = _head_home()
-    if head is None:
-        return ()
-    # ``state.db`` stays LAST: the fingerprint gates read ``[-1]`` as the SQLite store.
-    return (
-        head / _CHECKPOINT_FILENAME,
-        head / _MCP_JOBS_FILENAME,
-        head / _TOOL_CALLS_FILENAME,
-        head / STATE_DB_FILENAME,
-    )
-
 
 
 def _owner_of(

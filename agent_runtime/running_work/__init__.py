@@ -17,7 +17,6 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "APPROVAL_PRESENCE_EVENT_TYPES": "agent_runtime.running_work.running.approval_presence",
     "collect_pending_approvals": "agent_runtime.running_work.running.approval_presence",
     "approval_raised": "agent_runtime.running_work.running.approval_presence",
     "build_running_work": "agent_runtime.running_work.running.surface",
@@ -52,14 +51,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PEEK_TAIL_LIMIT": "agent_runtime.running_work.running.vocabulary",
     "peek_work": "agent_runtime.running_work.running.peek",
     "process_presence": "agent_runtime.running_work.running.process_presence",
-    "PROCESS_PRESENCE_EVENT_TYPES": "agent_runtime.running_work.running.process_presence",
     "promote_to_background": "agent_runtime.running_work.running.promote",
     "RowContext": "agent_runtime.running_work.running.row_context",
     "rows": "agent_runtime.running_work.running.rows",
     "running_work_in_scope": "agent_runtime.running_work.running.scoped",
     "running_work_listing": "agent_runtime.running_work.running.surface",
     "RUNNING_WORK_SOURCES": "agent_runtime.running_work.running.vocabulary",
-    "running_work_store_paths": "agent_runtime.running_work.running.ownership",
     "SCOPE_KEYS": "agent_runtime.running_work.running.scoped",
     "SOURCE_OK": "agent_runtime.running_work.running.vocabulary",
     "SOURCE_UNAVAILABLE": "agent_runtime.running_work.running.vocabulary",

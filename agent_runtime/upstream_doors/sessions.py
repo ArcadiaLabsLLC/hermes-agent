@@ -19,13 +19,10 @@ __all__ = [
     "session_chain_search_where",
     "session_check_transcript_write_guards",
     "session_clone_message_rows",
-    "session_db_display_messages",
     "session_db_execute_write",
     "session_db_read_all",
     "session_db_resume_lineage_ids",
     "session_dedupe_display_generations",
-    "session_fetch_conversation_rows",
-    "session_rows_to_conversation",
     "session_store",
     "session_store_holder",
     "session_store_path",
@@ -112,41 +109,12 @@ def session_db_execute_write(session_db: object, fn, **kwargs: object):
     return session_store_holder(session_db)._execute_write(fn, **kwargs)
 
 
-def session_db_display_messages(session_db: object, rows: list, *, warn_context: str) -> list[dict]:
-    """``_store.messages._dedupe_display_generations`` then ``_row_to_message_dict`` (summary flag
-    on) — the display read's dedupe and decode of raw ``messages`` rows; read by
-    ``session_lineage_stamp.lineage_tool_rows``."""
-    from persistence.sqlite.conversation._store.messages import _row_to_message_dict
-
-    holder = session_store_holder(session_db)
-    return [_row_to_message_dict(holder, row, warn_context=warn_context, summary_flag=True)
-            for row in session_dedupe_display_generations(holder, rows)]
-
-
 def session_dedupe_display_generations(holder: object, rows: list, **kwargs: object) -> list:
     """``persistence.sqlite.conversation._store.messages._dedupe_display_generations`` — the display
-    dedupe every display projection applies; read by :func:`session_db_display_messages` and
-    ``history_controls.py`` (bounded display history, branch prefix)."""
+    dedupe every display projection applies; read by ``history_controls.py`` (branch prefix)."""
     from persistence.sqlite.conversation._store.messages import _dedupe_display_generations
 
     return _dedupe_display_generations(holder, rows, **kwargs)
-
-
-def session_fetch_conversation_rows(holder: object, session_ids: list, active_clause: str, **kwargs: object) -> list:
-    """``persistence.sqlite.conversation._store.messages._fetch_conversation_rows`` — the raw rows of a
-    lineage's sessions; read by ``history_controls.py::display_history_through`` (its row bound must
-    apply before the dedupe, which upstream's ``display_generations`` verb cannot take)."""
-    from persistence.sqlite.conversation._store.messages import _fetch_conversation_rows
-
-    return _fetch_conversation_rows(holder, session_ids, active_clause, **kwargs)
-
-
-def session_rows_to_conversation(holder: object, rows: list, **kwargs: object) -> list[dict]:
-    """``persistence.sqlite.conversation._store.messages._rows_to_conversation`` — decode deduped rows
-    into replay messages; read by ``history_controls.py::display_history_through``."""
-    from persistence.sqlite.conversation._store.messages import _rows_to_conversation
-
-    return _rows_to_conversation(holder, rows, **kwargs)
 
 
 def session_check_transcript_write_guards(holder: object, conn: object, session_id: str,

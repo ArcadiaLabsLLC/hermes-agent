@@ -216,12 +216,6 @@ def chat_root_config_lock(root_session_id: str) -> Iterator[None]:
 
 
 @contextlib.contextmanager
-def archive_lock() -> Iterator[None]:
-    with _file_lock(lock_dir() / "archive.lock"):
-        yield
-
-
-@contextlib.contextmanager
 def agent_record_write_lock(kind: str, record_id: str) -> Iterator[None]:
     """Serialize a persona/instance row write, including character CAS.
 

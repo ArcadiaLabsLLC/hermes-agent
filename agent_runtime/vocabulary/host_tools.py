@@ -1,4 +1,4 @@
-"""Which tool on this host: the fork's ONE answer for git, node and the platform-default root
+"""Which tool on this host: the fork's ONE answer for git and the platform-default root
 (FH-ONE-HOST-TOOL-RESOLVER, task one-tool-resolver-per-host).
 
 Fork modules used to answer "which git" each their own way: a bare ``["git", ...]`` argv in a
@@ -17,8 +17,6 @@ dozen modules, a ``shutil.which("git")`` beside them, and the git door's own pre
   ``agent_runtime.vocabulary.git_cmd`` is a loud stand-in, ``loop_tool_lifecycles``) is the installed
   profile's answer, so the gated questions ``git_runs`` and ``git_resolution`` are install-roots'
   (``agent_runtime/install_roots/module_presence.py``): a host fact here never reads the profile.
-* **node / npm / npx** — :func:`node_executable` is upstream's reviewed ``find_node_executable``
-  (PM's selected Node, never the user's PATH copy).
 * **the platform-default root** — :func:`platform_default_root` is the ``~/.hermes`` (or
   ``%LOCALAPPDATA%\\hermes``) a passed environment names, ``HERMES_DATA_DIR_SUFFIX`` included: the root
   the test seal points at its sandbox.
@@ -44,7 +42,6 @@ __all__ = [
     "git_command",
     "git_starts",
     "locate_git",
-    "node_executable",
     "platform_default_root",
     "script_shell",
 ]
@@ -130,13 +127,6 @@ def script_shell(script: PurePath, *, windows: bool | None = None) -> list[str]:
         shell = "pwsh" if locate_command("pwsh", LookupContext()).found else "powershell"
         return [shell, "-NoProfile", "-File", str(script)]
     return ["bash", str(script)]
-
-
-def node_executable(command: str) -> str | None:
-    """PM's selected node / npm / npx (upstream's reviewed ``find_node_executable``), or None."""
-    from hermes_constants import find_node_executable
-
-    return find_node_executable(command)
 
 
 def platform_default_root(env: Mapping[str, str] | None = None) -> Path:

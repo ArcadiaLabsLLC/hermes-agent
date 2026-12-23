@@ -64,7 +64,6 @@ from typing import Any
 __layer__ = "models"
 
 __all__ = [
-    "flag_given",
     "list_flag_or_absent",
     "list_flag_or_empty",
 ]
@@ -99,17 +98,6 @@ def _as_list(value: Any) -> list:
     if isinstance(value, str):
         return [value]
     return list(value)
-
-
-def flag_given(args: Any, name: str) -> bool:
-    """Did the caller supply this flag at all?
-
-    The predicate the two readers below are built on, exported because a handler
-    that has to branch on presence should ask this question in these words
-    instead of re-deriving ``is not None`` beside its own default.
-    """
-
-    return _raw(args, name) is not None
 
 
 def list_flag_or_absent(args: Any, name: str) -> list | None:

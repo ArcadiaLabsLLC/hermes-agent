@@ -18,18 +18,12 @@ and RT-FU-PERSONA-PREWARM-PAYS-SECONDS-FOR-EVERY-AGENT-TYPE).
 * A build walks Home's agent and the readied set; every other agent's row says
   ``not_checked`` (:data:`READINESS_NOT_CHECKED`), which Eternia renders as
   "Not checked yet", available and neutral — never as a problem.
-
-The snapshot worker builds in another process, so the serve hands it the set on
-every build request (:func:`readied_for_worker`) and the worker reads it back
-through :func:`recorded_readied`.
 """
 
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterable, Iterator, Sequence
-from contextlib import contextmanager
-from contextvars import ContextVar
+from collections.abc import Sequence
 from typing import Any
 
 from agent_runtime.vocabulary import register_process_state
@@ -48,7 +42,6 @@ BASE_PERSONA_ID = "base"
 
 _LOCK = threading.Lock()
 _READIED: set[str] = set()
-_RECORDED: ContextVar[frozenset[str] | None] = ContextVar("readied_recorded", default=None)
 
 
 def home_agent_candidates(personas: Sequence[Any]) -> list[Any]:
@@ -98,32 +91,11 @@ def mark_readied(persona_id: str) -> bool:
         return True
 
 
-def readied_for_worker() -> list[str]:
-    """The readied set, as a snapshot worker's build request carries it."""
-
-    with _LOCK:
-        return sorted(_READIED)
-
-
 def readied_persona_ids() -> frozenset[str]:
-    """The agents asked for: the serve's own set, or the one a worker build was handed."""
+    """The agents asked for."""
 
-    recorded = _RECORDED.get()
-    if recorded is not None:
-        return recorded
     with _LOCK:
         return frozenset(_READIED)
-
-
-@contextmanager
-def recorded_readied(ids: Iterable[str] | None) -> Iterator[None]:
-    """Build with the serve's readied set (the worker's side); ``None`` = this process's own."""
-
-    token = _RECORDED.set(None if ids is None else frozenset(str(i) for i in ids))
-    try:
-        yield
-    finally:
-        _RECORDED.reset(token)
 
 
 def not_checked_readiness() -> dict[str, Any]:

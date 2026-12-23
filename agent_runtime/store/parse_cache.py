@@ -1,7 +1,6 @@
 """The cross-process disk tier under the file memo, for hot file loads.
 
-The memo itself (``agent_runtime.vocabulary.file_memo``: ``cached_by_mtime``, ``cached_yaml_file``,
-``cached_file_sha256``) is per process and lives in vocabulary, below every feature. It is keyed by
+The memo itself (``agent_runtime.vocabulary.file_memo``: ``cached_by_mtime``, ``cached_yaml_file``) is per process and lives in vocabulary, below every feature. It is keyed by
 ``(path, device, inode, ctime_ns, mtime_ns, size)``, and a stamp younger than its ``RACY_STAMP_NS`` is never
 memoized.
 

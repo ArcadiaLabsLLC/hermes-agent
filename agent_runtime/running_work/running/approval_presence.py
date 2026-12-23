@@ -40,7 +40,6 @@ from agent_runtime.vocabulary import WorkspaceSubscriptions
 __layer__ = "lanes"
 
 __all__ = [
-    "APPROVAL_PRESENCE_EVENT_TYPES",
     "CHAT_APPROVALS_CHANGED_METHOD",
     "CHAT_APPROVAL_SUBSCRIPTIONS",
     "EVENT_APPROVAL_RAISED",
@@ -55,7 +54,6 @@ logger = logging.getLogger(__name__)
 #: Registered in :mod:`agent_runtime.vocabulary.event_contracts` in the same commit as this emitter (S55).
 EVENT_APPROVAL_RAISED = "running_work.approval_raised"
 EVENT_APPROVAL_SETTLED = "running_work.approval_settled"
-APPROVAL_PRESENCE_EVENT_TYPES = frozenset({EVENT_APPROVAL_RAISED, EVENT_APPROVAL_SETTLED})
 
 CHAT_APPROVALS_CHANGED_METHOD = "runtime.operator.conversation.approvals.changed"
 #: Keyed by chat root: :func:`_publish_change` is its one publisher.

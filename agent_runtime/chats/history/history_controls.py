@@ -19,7 +19,6 @@ import time
 from agent_runtime.upstream_doors import (
     session_active_transcript_counts, session_check_transcript_write_guards,
     session_clone_message_rows, session_db_resume_lineage_ids, session_dedupe_display_generations,
-    session_fetch_conversation_rows, session_rows_to_conversation,
 )
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.session_store_reads import store_holder
@@ -116,30 +115,6 @@ def update_session_meta(store, key: str, update) -> str:
         holder.set_meta(key, value, cursor=conn.cursor())
         return value
     return holder._execute_write(apply)
-
-
-def get_resume_message_watermark(store, session_id: str) -> int:
-    """Durable upper bound for a display read, including compression ancestors."""
-    holder = store_holder(store)
-    session_ids = session_db_resume_lineage_ids(store, session_id)
-    return int(holder._read_one(
-        f"SELECT COALESCE(MAX(id), 0) FROM messages WHERE session_id IN ({','.join('?' for _ in session_ids)})",
-        tuple(session_ids))[0])
-
-
-def display_history_through(store, session_id: str, through_row_id: int) -> list[dict]:
-    """The lineage's deduped display history (row ids on) as it stood at row *through_row_id*.
-
-    The bound drops later rows BEFORE dedupe, so output written after a recovery position can
-    neither appear nor displace a copy inside it. It lives here, not as a keyword on upstream's
-    ``read_conversation``, whose signature a worker's ``RuntimeSessionStore`` mirrors.
-    """
-    holder = store_holder(store)
-    rows = [row for row in session_fetch_conversation_rows(  # display set: the clause is ignored
-        holder, session_db_resume_lineage_ids(store, session_id), "", with_session_id=False, with_compacted=True)
-        if row["id"] <= through_row_id]
-    return session_rows_to_conversation(holder, session_dedupe_display_generations(holder, rows, drop_removed=True),
-        session_id=session_id, include_ancestors=True, repair_alternation=False, include_row_ids=True)
 
 
 def history_control_snapshot(store, session_id: str) -> dict:

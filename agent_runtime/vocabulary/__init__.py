@@ -14,8 +14,8 @@ Words
   ``RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES``).
 - ``permission_modes``: The permission-mode vocabulary, as a dependency-free leaf.
 - ``stage42_envelopes``: The stage-42 one-object and list envelopes every ``--json`` answer carries, and its ``--sort`` order.
-- ``flag_binding``: The argparse -> store seam: an absent flag is not an empty one (``flag_given``,
-  ``list_flag_or_absent``, ``list_flag_or_empty``).
+- ``flag_binding``: The argparse -> store seam: an absent flag is not an empty one
+  (``list_flag_or_absent``, ``list_flag_or_empty``).
 - ``yaml_io``: The fork's one YAML door, on ``ruamel.yaml`` — never ``pyyaml``.
 - ``serde``: Records to and from JSON by one typed dispatch, the house JSON text (block or line), the bounded readers
   of wire values, atomic writes, the canonical JSON content hashes.
@@ -136,7 +136,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bounded_operator_text": "agent_runtime.vocabulary.redaction",
     "bounded_text": "agent_runtime.vocabulary.serde",
     "cached_by_mtime": "agent_runtime.vocabulary.file_memo",
-    "cached_file_sha256": "agent_runtime.vocabulary.file_memo",
     "cached_yaml_file": "agent_runtime.vocabulary.file_memo",
     "AuthorizedCaller": "agent_runtime.vocabulary.call_authority",
     "authority_refusal": "agent_runtime.vocabulary.call_authority",
@@ -199,7 +198,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "FALLBACK_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
     "file_memo": "agent_runtime.vocabulary.file_memo",
     "file_locks": "agent_runtime.vocabulary.file_locks",
-    "flag_given": "agent_runtime.vocabulary.flag_binding",
     "from_jsonable": "agent_runtime.vocabulary.serde",
     "generated_tree_path": "agent_runtime.vocabulary.redaction",
     "GENERATED_TREE_ROOTS": "agent_runtime.vocabulary.redaction",
@@ -251,7 +249,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MODEL_SELECTION_KEYS": "agent_runtime.vocabulary.model_choice",
     "merge_archived_ledgers": "agent_runtime.vocabulary.sync_merge",
     "merge_archived_ledgers_by_origin": "agent_runtime.vocabulary.sync_merge",
-    "node_executable": "agent_runtime.vocabulary.host_tools",
     "non_negative_int": "agent_runtime.vocabulary.serde",
     "normalize_permission_mode": "agent_runtime.vocabulary.permission_modes",
     "NotFound": "agent_runtime.vocabulary.errors",
@@ -305,7 +302,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ProcessIdentity": "agent_runtime.vocabulary.process_identity",
     "same_process": "agent_runtime.vocabulary.process_identity",
     "ProcessStateResetError": "agent_runtime.vocabulary.process_state",
-    "profile_permission_subject": "agent_runtime.vocabulary.permission_modes",
     "PROFILE_ROLE_SENTINEL": "agent_runtime.vocabulary.persona_records",
     "profile_subject_name": "agent_runtime.vocabulary.permission_modes",
     "PROFILE_SUBJECT_PREFIX": "agent_runtime.vocabulary.permission_modes",

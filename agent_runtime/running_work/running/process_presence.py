@@ -37,7 +37,6 @@ __layer__ = "lanes"
 __all__ = [
     "EVENT_PROCESS_ENDED",
     "EVENT_PROCESS_STARTED",
-    "PROCESS_PRESENCE_EVENT_TYPES",
     "install_process_presence",
 ]
 
@@ -45,7 +44,6 @@ __all__ = [
 #: commit as this emitter, per S55.
 EVENT_PROCESS_STARTED = "running_work.process_started"
 EVENT_PROCESS_ENDED = "running_work.process_ended"
-PROCESS_PRESENCE_EVENT_TYPES = frozenset({EVENT_PROCESS_STARTED, EVENT_PROCESS_ENDED})
 
 #: The registry's phase word -> the event it appends. A table, not a ladder.
 _PHASE_EVENTS = {"started": EVENT_PROCESS_STARTED, "finished": EVENT_PROCESS_ENDED}

@@ -36,7 +36,6 @@ __all__ = [
     "RUNTIME_ROOT_ENV",
     "TURN_AUTHORITY_ENV",
     "apply_run_context_child_env",
-    "bound_turn_authority",
     "turn_authority_scope",
     "turn_requester",
     "turn_submission",
@@ -124,12 +123,6 @@ def turn_submission() -> str:
     """The submission id of the turn the session owner runs on this thread; ``""`` outside one."""
 
     return _TURN_SUBMISSION.get()
-
-
-def bound_turn_authority() -> str:
-    """The turn token bound on this thread, or ``""`` outside a serve-run turn."""
-
-    return _TURN_AUTHORITY.get()
 
 
 def apply_run_context_child_env(env: MutableMapping[str, str]) -> None:

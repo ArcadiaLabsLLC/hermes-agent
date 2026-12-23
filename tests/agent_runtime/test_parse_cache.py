@@ -1,7 +1,6 @@
-import hashlib
 
 from agent_runtime.store import clear_parse_cache, parse_cache
-from agent_runtime.vocabulary import cached_by_mtime, cached_file_sha256, cached_yaml_file, file_memo
+from agent_runtime.vocabulary import cached_by_mtime, cached_yaml_file, file_memo
 
 
 def test_cached_yaml_file_parses_and_memoizes_by_mtime(tmp_path, monkeypatch):
@@ -53,17 +52,6 @@ def _pinned(monkeypatch, path, *, now_ns):
 
 def test_a_same_tick_rewrite_is_read_not_served_from_the_memo(tmp_path, monkeypatch):
     assert _pinned(monkeypatch, tmp_path / "config.yaml", now_ns=_T + 1_000_000) == {"knob": 2}
-
-
-def test_a_racy_hash_is_not_memoized(tmp_path, monkeypatch):
-    monkeypatch.setattr(file_memo, "_stamp", lambda p: (str(p), 1, 2, _T, _T, 5))
-    monkeypatch.setattr(file_memo, "_now_ns", lambda: _T + 1_000_000)
-    clear_parse_cache()
-    path = tmp_path / "blob.bin"
-    path.write_bytes(b"first")
-    cached_file_sha256(path)
-    path.write_bytes(b"secnd")
-    assert cached_file_sha256(path) == "sha256:" + hashlib.sha256(b"secnd").hexdigest()
 
 
 def test_two_store_roots_in_one_process_each_keep_their_own_disk_file(tmp_path, monkeypatch):

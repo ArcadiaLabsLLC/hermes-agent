@@ -45,7 +45,6 @@ from agent_runtime.vocabulary import (
     normalize_permission_mode,
     permission_mode_is_restriction,
     permission_mode_is_unbounded,
-    profile_permission_subject,
     profile_subject_name,
     is_profile_subject,
     PROFILE_SUBJECT_PREFIX,

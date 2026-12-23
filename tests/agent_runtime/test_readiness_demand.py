@@ -18,9 +18,7 @@ Named mutations, red recorded 2026-11-22, each alone, restored:
 * ``skills_resolver._walk_skill_catalog`` without its process-home binding ->
   "a cold build loads the plugins once" red;
 * ``readiness_demand.home_agent_candidates`` with Base before Neko -> "Home's
-  agent is Neko, else Base, else the only agent" red;
-* ``snapshot_worker.child.handle_build`` without ``recorded_readied`` -> "the
-  worker builds with the serve's readied set" red.
+  agent is Neko, else Base, else the only agent" red.
 """
 
 from __future__ import annotations
