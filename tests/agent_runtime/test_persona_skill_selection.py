@@ -116,8 +116,28 @@ def test_a_changed_skill_is_seen_by_the_next_message():
         assert set(index_entries(prompt)) == {"tides", "winds", "later"} and "tide tables" in prompt
         shutil.rmtree(shared / "moved-here")
         skill(shared / "sea", "tides", "Another of the name")
-        walk_pointed_folders()  # what a turn does once it answered
+        walk_pointed_folders().join(5)  # what a turn starts once it answered
         assert set(index_entries(listed())) == {"later"}
+
+
+def test_a_skill_folder_that_cannot_be_read_ends_no_turn(monkeypatch):
+    from agent_runtime.skills import resolve_skill_pointer, skill_pointer_scope, skill_pointers, walk_pointed_folders
+
+    from agent_runtime.skills import root_registry
+
+    manifest = skill(get_shared_skills_dir(), "tides")
+    (pointer,) = skill_pointers(["local/tides"])
+    assert resolve_skill_pointer(pointer).candidate.skill_md == manifest
+
+    def gone(_root):
+        raise PermissionError("the share is gone")
+
+    with skill_pointer_scope([pointer]), monkeypatch.context() as patched:
+        patched.setattr(root_registry, "_skill_root_signature", gone)
+        walk_pointed_folders().join(5)
+    # MUTATION: keep the last walk after a failed one and this is not None.
+    assert root_registry.last_registry(get_shared_skills_dir()) is None
+    assert resolve_skill_pointer(pointer, for_turn=True).candidate.skill_md == manifest
 
 
 def test_registered_plugin_skill_is_searchable_and_loadable(monkeypatch, tmp_path):

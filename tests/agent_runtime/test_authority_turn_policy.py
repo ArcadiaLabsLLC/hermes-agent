@@ -159,6 +159,7 @@ def test_a_message_walks_no_skill_folder(persona_turns, monkeypatch):
     from agent_runtime.agents import AgentStore
     from agent_runtime.install_roots import get_shared_skills_dir
     from agent_runtime.skills import root_registry
+    from tests.waiting import wait_until
 
     authority, model, persona = persona_turns
     walks, walk = [], root_registry._skill_root_signature
@@ -169,11 +170,13 @@ def test_a_message_walks_no_skill_folder(persona_turns, monkeypatch):
     AgentStore().save(dataclasses.replace(persona, skills=["local/tides", "local/winds"]))
     monkeypatch.setattr(root_registry, "_skill_root_signature", lambda root: (walks.append(len(model.requests)), walk(root))[1])
     chat = authority.turn("hello").session_id
+    wait_until(lambda: max(walks, default=0) > 0)
     walks.clear()
     asked = len(model.requests)
     assert authority.turn("again", session_id=chat).outcome == "completed"
     # MUTATION: resolve the turn's pointers without ``for_turn`` and the folder is walked before the request is sent.
-    assert walks and asked not in walks
+    wait_until(lambda: walks)  # the walk after the answer is beside the turn
+    assert asked not in walks
     assert "winds" in model.requests[-1]["messages"][0]["content"]
 
 
