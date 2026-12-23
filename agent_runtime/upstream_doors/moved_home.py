@@ -58,6 +58,23 @@ def prompts_are_made_anew(root: Path, _now: Callable[[str], str]) -> None:
                 request_prompt_refresh(types.SimpleNamespace(_execute_write=lambda write, conn=conn: write(conn)))
 
 
+def cron_folders_follow(root: Path, now: Callable[[str], str]) -> None:
+    """A scheduled job works in the folder it was given."""
+
+    from utils import atomic_json_write
+    from utils.files import read_json_or_empty
+
+    for home in _homes(root):
+        path = home / "cron" / "jobs.json"
+        held = read_json_or_empty(path) if _own(path, root) else {}  # one upstream can not read runs nothing either
+        moved = [(job, place) for job in held.get("jobs") or () if isinstance(job, dict)
+                 and isinstance(job.get("workdir"), str) and (place := now(job["workdir"])) != job["workdir"]]
+        for job, place in moved:  # MUTATION: skip it and test_a_scheduled_job_works_in_its_folder is red.
+            job["workdir"] = place
+        if moved:
+            atomic_json_write(path, held)
+
+
 def _homes(root: Path) -> list[Path]:
     """The root and its profiles."""
     return [root, *(home for home in sorted((root / "profiles").glob("*")) if _own(home, root))]
@@ -66,7 +83,7 @@ def _homes(root: Path) -> list[Path]:
 def _own(path: Path, root: Path) -> bool:
     """It is there, and no link on the way leads out of the copy: what lies behind one is the person's."""
 
-    # MUTATION: ``path.exists()`` alone and a linked home would change the linked home's.
+    # MUTATION: ``path.exists()`` alone and test_a_scheduled_job_works_in_its_folder changes the linked home's.
     return path.exists() and path.resolve() == root.resolve() / path.relative_to(root)
 
 
@@ -109,4 +126,4 @@ def _with_text(raw: str, before: str, after: str) -> str:
 
 #: In the order they run; ``hermes namespace move`` hands them to the move.
 MOVED_HOME_STEPS: tuple[Callable[[Path, Callable[[str], str]], None], ...] = (
-    config_references_follow, prompts_are_made_anew)
+    config_references_follow, prompts_are_made_anew, cron_folders_follow)

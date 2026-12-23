@@ -140,3 +140,21 @@ def test_a_step_that_fails_undoes_the_move(account):
         account.move("one", move_steps(), keep=False)
     assert refused.value.reason.value == "namespace_move_failed" and not (account.outside.parent / "one" / ACCOUNT).exists()
     assert {path: path.read_bytes() for path in account.root.rglob("*") if path.is_file()} == before
+
+
+def test_a_scheduled_job_works_in_its_folder(account):
+    """In the root and each profile; a profile that is a link to a home of the person's own keeps every byte."""
+    jobs = [{"id": "in", "workdir": str(account.root / "repos" / "a")}, {"id": "out", "workdir": str(account.outside)},
+            {"id": "none", "workdir": None}]
+    for home in (account.root, account.root / "profiles" / "neko"):
+        (home / "cron").mkdir()
+        (home / "cron" / "jobs.json").write_text(json.dumps({"jobs": jobs, "updated_at": "then"}), encoding="utf-8")
+    linked = account.outside / "home" / "cron" / "jobs.json"
+    linked.parent.mkdir(parents=True)
+    linked.write_text(json.dumps({"jobs": jobs}), encoding="utf-8")
+    (account.root / "profiles" / "mika").symlink_to(account.outside / "home", target_is_directory=True)
+    account.move("one", move_steps())
+    assert json.loads(linked.read_text(encoding="utf-8")) == {"jobs": jobs}
+    jobs[0]["workdir"] = str(account.root / "repos" / "a")
+    for home in (account.root, account.root / "profiles" / "neko"):
+        assert json.loads((home / "cron" / "jobs.json").read_text(encoding="utf-8")) == {"jobs": jobs, "updated_at": "then"}
