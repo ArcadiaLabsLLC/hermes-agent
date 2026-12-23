@@ -32,7 +32,6 @@ Lanes:
 
 - ``summary``: which chats are live: a turn running, or a question waiting.
 - ``messages``: opens one saved chat for a caller, after checking the caller owns it.
-- ``media_messages``: reads the saved chats' messages that declare media, newest first, from every chat head.
 - ``chat_list``: one chat's lean list row.
 
 Stores written: none (reads SessionDB and the turn journal).

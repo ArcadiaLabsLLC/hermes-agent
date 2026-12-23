@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.chat_media import OPERATOR_FILES_DIRNAME
-from agent_runtime.chats import ConversationOwnerError, named_account, readable_profile_chats
+from agent_runtime.chats import ConversationOwnerError
+from agent_runtime.chat_binding import named_account, readable_profile_chats
 from agent_runtime.install_roots import roots, safe_path_token
 from agent_runtime.store import (
     CHAT_ROOT_SEND_QUEUE_DIRNAME, MISSION_CHAT_STEER_DIRNAME, TURN_JOURNAL_DIRNAME, chat_root_send_queue_lock)

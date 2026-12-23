@@ -41,9 +41,9 @@ from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceErr
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import record_chat_move, restore_chat_move
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED
-from agent_runtime.chats.sessions.chat_bind import bind_chat
-from agent_runtime.chats.sessions.chat_list_moves import announce_saved_chat_move
-from agent_runtime.chats.sessions.stored_chat_row import persona_chat_session_owner, stored_model_config
+from agent_runtime.chats import bind_chat
+from agent_runtime.chats import announce_saved_chat_move
+from agent_runtime.chats import persona_chat_session_owner, stored_model_config
 
 __layer__ = "lanes"
 
@@ -82,7 +82,7 @@ def _write_move_owner(session_db: Any, session_id: str, owner: dict[str, Any]) -
     Taken inside the move's chat-root lease (lease -> config): every other key (the standing rule, the model
     override) is the one stored now, never a copy read before another writer's change."""
     from agent_runtime.store import chat_root_config_lock
-    from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
+    from agent_runtime.chats import recorded_client_scope
     from agent_runtime.upstream_doors import session_record_row, session_store
 
     with chat_root_config_lock(session_id):
@@ -153,7 +153,7 @@ def move_chat(
     """
 
     from agent_runtime.chat_turn import ChatErrorKind
-    from agent_runtime.chats.sessions.persona_chat_continuity import chat_at_rest
+    from agent_runtime.chats import chat_at_rest
 
     store = store or PersonaInstanceStore()
     session = safe_assignment_text(session_id, limit=200)

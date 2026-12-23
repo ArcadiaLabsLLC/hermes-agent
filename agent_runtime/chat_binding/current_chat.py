@@ -7,8 +7,8 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats.sessions.chat_bind import bind_chat
-from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
+from agent_runtime.chats import bind_chat
+from agent_runtime.chats import ConversationOwnerError
 
 __layer__ = "lanes"
 __all__ = ["make_current", "move_chat_rpc"]
@@ -46,8 +46,8 @@ def _move_onto_a_copy(store: PersonaInstanceStore, root: str, persona_id: str, p
     """Chat *root*, held by the bare name of *persona_id*, becomes the chat of an idle copy of that agent in the Default
     workspace, in place of the one that copy had, else of a copy placed there (owner 2026-11-22)."""
 
-    from agent_runtime.chats.sessions.chat_record import open_chat_writer
-    from agent_runtime.chats.sessions.persona_chat_move import move_chat
+    from agent_runtime.chats import open_chat_writer
+    from agent_runtime.chat_binding.persona_chat_move import move_chat
 
     placed, refusal = place(persona_id)
     if placed is None:
@@ -68,10 +68,10 @@ def move_chat_rpc(params: dict[str, Any], *, session_id: str | None = None, **_c
     (``client_scope`` null) any account's; another agent's copy or one that is gone; ``chat_busy`` while a reply runs in
     the chat; ``persona_instance_busy`` while the copy replies in another chat, which stays its current one."""
 
-    from agent_runtime.chats.sessions.authority_chat_owner import named_account
-    from agent_runtime.chats.sessions.chat_record import ChatNotFound, open_chat, open_chat_writer
-    from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError
-    from agent_runtime.chats.sessions.persona_chat_move import ChatMoveRefused, move_chat
+    from agent_runtime.chat_binding.authority_chat_owner import named_account
+    from agent_runtime.chats import ChatNotFound, open_chat, open_chat_writer
+    from agent_runtime.chats import PersonaChatBusyError
+    from agent_runtime.chat_binding.persona_chat_move import ChatMoveRefused, move_chat
 
     scope, store = named_account(params), PersonaInstanceStore()
     try:

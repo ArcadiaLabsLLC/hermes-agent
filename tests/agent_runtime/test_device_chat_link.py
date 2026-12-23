@@ -36,6 +36,13 @@ def _pair(scope, **kind):
     return redeem_pairing_code(_store_root(), code.code, **hello_fields())
 
 
+class _Refused(str):
+    """A refusal's reason; whoever reads an answer out of it is told the reason."""
+
+    def __getitem__(self, key):
+        raise AssertionError(f"no {key!r} in a refusal: {self}")
+
+
 class _Link:
     """A device's link with the owner in this process: the gate, over an ``AuthorityConnection``."""
 
@@ -68,7 +75,7 @@ class _Link:
                                      "params": {"profile": self.authority.home.name, **params}})
         if asked is not None:
             told = self.gate.tell(self.authority.run(dispatched(asked)))
-        return told["result"] if "result" in told else told["error"]["data"].get("reason")
+        return told["result"] if "result" in told else _Refused(told["error"]["data"].get("reason"))
 
     def chat(self, seat):
         made = self.ask("session.create", request_id=uuid.uuid4().hex, follow_profile_config=True)["session_id"]
@@ -87,14 +94,18 @@ class _Link:
                         turn_author={"id": "owner", "name": "someone else"}, **message)
 
         async def settled():
-            while True:
-                with open_persistence_reader(self.authority.home) as db:
-                    if db.admissions.get(admission_id=sent["admission_id"]).status == "terminal":
-                        return
-                await asyncio.sleep(0.05)
+            with open_persistence_reader(self.authority.home) as db:
+                while db.admissions.get(admission_id=sent["admission_id"]).status != "terminal":
+                    await asyncio.sleep(0.05)
 
         self.authority.run(settled())
         return self.heard()
+
+    def quiet(self, session_id):
+        """The chat and its helpers are done: one still at work asks a model the next test no longer has."""
+        wait_until(lambda: not self.ask("session.resume", session_id=session_id)["running"] and not [
+            row for row in self.ask("subagent.list", session_id=session_id)["subagents"] if row["status"] == "running"],
+            what="the end of the chat's work", timeout=30, interval=0.1)
 
     def heard(self):
         return [told["params"] for event in list(self.transport.events) if (told := self.gate.tell(event))]
@@ -349,6 +360,7 @@ def test_an_approval_nobody_answered_leaves_every_screen(persona_turns, seat, tm
                      execution_generation=asked["execution_generation"])
     assert late["status"] == "already_resolved" and kept.exists()
     told.set()
+    phone.quiet(chat)
 
 
 @pytest.mark.timeout(90)
@@ -419,6 +431,7 @@ def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat, monkey
         assert tablet.ask(verb, session_id=chat, subagent_id=helper, **more) == "conversation_owner_changed", verb
     assert phone.ask("delegation.pause", paused=True) == "method_not_allowed"  # it stops every chat's helpers
     asked.set()
+    phone.quiet(chat)
 
 
 @pytest.mark.timeout(90)  # a real gateway start and its turns

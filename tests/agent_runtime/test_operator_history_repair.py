@@ -4,7 +4,7 @@ from agent_runtime.upstream_doors import session_record_row, transcript_rows
 from contextlib import closing
 import pytest
 from tests._downstream.state_db_scope import open_test_store
-from agent_runtime.chats import history_controls
+from agent_runtime.chat_undo import history_controls
 from persistence.sqlite._state.errors import (
     SessionActiveWriteGuardError, SessionCompressionInProgressError, SessionTurnLeaseLostError,
 )
@@ -46,7 +46,7 @@ def test_in_place_rewind_writer_race_has_no_alternation_or_missing_row_escape(tm
 
 
 def test_fence_before_command_crash_is_provably_empty(tmp_path, monkeypatch):
-    from agent_runtime.chats import fence_history_operation, pending_history_operation
+    from agent_runtime.chat_undo import fence_history_operation, pending_history_operation
     target, _, _, _ = setup(tmp_path, monkeypatch)
     fence_history_operation(target["session_id"], "crash-before-command", action="undo")
     result = call("history.pending", target)

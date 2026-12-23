@@ -14,7 +14,7 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.chats.sessions.acting_account import _require_its_own
+from agent_runtime.chat_binding.acting_account import _require_its_own
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.upstream_doors import session_record_row

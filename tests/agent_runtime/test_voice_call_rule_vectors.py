@@ -26,7 +26,7 @@ import random
 
 import pytest
 
-from agent_runtime.chat_turn import RULE_VECTORS_REVISION
+from agent_runtime.speech import RULE_VECTORS_REVISION
 from tests.agent_runtime import _voice_call_rule_vectors as vectors_script
 
 VECTORS = vectors_script.VECTORS_PATH

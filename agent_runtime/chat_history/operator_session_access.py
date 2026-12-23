@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from typing import Any
 
-from agent_runtime.chats.sessions.episode_marks import owner_row
+from agent_runtime.chats import owner_row
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import read_install_identity
 from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
@@ -19,14 +19,10 @@ from agent_runtime.agents import effective_workspace_id
 from agent_runtime.vocabulary import (
     ERR_INVALID_PARAMS, PersonaInstance, Refusal, safe_assignment_token,
 )
-from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime.chats.sessions.chat_record import ChatNotFound, open_chat
-from agent_runtime.chats.sessions.conversation_owner import (
-    ConversationOwnerError, request_client_scope, require_session_owner,
-)
-from agent_runtime.chats.sessions.persona_chat_history.messages import (
-    ChatSessionReadRefused, ExistingChatSession, existing_chat_session,
-)
+from agent_runtime.chats import chat_session_db
+from agent_runtime.chats import ChatNotFound, open_chat
+from agent_runtime.chats import ConversationOwnerError, request_client_scope, require_session_owner
+from agent_runtime.chats import ChatSessionReadRefused, ExistingChatSession, existing_chat_session
 
 __layer__ = "lanes"
 

@@ -287,13 +287,13 @@ class DeviceGate:
         self._opened.add(chat)
 
     def _reaches(self, home: Path, helper: Any) -> bool:
-        from agent_runtime.chats import account_reaches_helper
+        from agent_runtime.chat_binding import account_reaches_helper
 
         # MUTATION: answer True and test_a_device_reaches_only_its_own_chats_helpers reads the other's helper.
         return isinstance(helper, str) and account_reaches_helper(home, helper, client_scope=self.scope)
 
     def _readable(self, home: Path, chats: list[str]) -> frozenset[str]:
-        from agent_runtime.chats import readable_profile_chats
+        from agent_runtime.chat_binding import readable_profile_chats
 
         return readable_profile_chats(home, chats, client_scope=self.scope)
 

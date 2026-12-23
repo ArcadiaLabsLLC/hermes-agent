@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chats import session_model_facts
+from agent_runtime.chat_settings import session_model_facts
 
 REGISTRY = {"anthropic": {"id": "anthropic", "models": {
     "claude-opus-4-6": {"id": "claude-opus-4-6", "name": "Claude Opus 4.6", "family": "claude-opus",

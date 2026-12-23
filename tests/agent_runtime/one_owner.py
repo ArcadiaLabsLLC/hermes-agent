@@ -19,7 +19,6 @@ import time
 
 import pytest
 
-from tests._downstream.no_disk_flush.sitecustomize import CHILD_PATH
 from tests.agent_runtime import session_owner as policy
 
 _OWNER = policy._Authority
@@ -119,10 +118,9 @@ def owner_process(base):
     from hermes_constants import get_hermes_home
 
     (base / "home").mkdir(exist_ok=True)
-    path = os.pathsep.join(filter(None, (CHILD_PATH, os.environ.get("PYTHONPATH"))))
     with (base / "owner.log").open("ab") as log:
         child = subprocess.Popen([sys.executable, "-m", "gateway.run"], stdout=log, stderr=log,
-                                 env={**os.environ, "HOME": str(base / "home"), "PYTHONPATH": path})
+                                 env={**os.environ, "HOME": str(base / "home")})
     for _ in range(600):
         if attachable(discover_gateway_endpoint(get_hermes_home())):
             return child

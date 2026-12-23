@@ -11,16 +11,16 @@ import json
 
 from agent.checkpoints.pruning import CheckpointStoreBusy
 
-from agent_runtime.chats import fence_history_operation, clear_history_operation
+from agent_runtime.chat_undo.history_recovery import fence_history_operation, clear_history_operation
 from agent_runtime.chat_undo.operator_checkpoints import _checkpoint_session, _operation_key, workspace_writer
 from agent_runtime.chat_undo.operator_redo import (
     prepare_redo_source, preview_operator_redo, restore_redo_history, settle_redo_retention,
 )
 from agent_runtime.chat_undo.undo_record import UndoDirection, UndoState, undo_key
 from agent_runtime.chat_undo.operator_history import _receipt_key, _digest, _apply_native, history_write_scope
-from agent_runtime.chats import OperatorConversationRefused, inspection_identity, operator_session_writer
+from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_writer
 from agent_runtime.chat_undo.turn_changes import preview_operator_undo
-from agent_runtime.chats import require_not_cancelled
+from agent_runtime.chat_undo.history_cancellation import require_not_cancelled
 
 __layer__ = "lanes"
 

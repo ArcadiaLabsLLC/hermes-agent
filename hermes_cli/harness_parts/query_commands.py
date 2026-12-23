@@ -22,7 +22,7 @@ def answer_routed(
 ) -> dict[str, Any]:
     """The serve's answer when one is live, else this process's; ``answered_by`` says which."""
 
-    from agent_runtime.agents import answer
+    from agent_runtime.chat_history import answer
 
     if not direct:
         payload, answered_by = query_via_serve(question, instance, limit)

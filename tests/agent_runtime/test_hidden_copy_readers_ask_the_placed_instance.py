@@ -19,7 +19,7 @@ from __future__ import annotations
 from hermes_time import now
 
 from agent_runtime.install_roots import roots
-from agent_runtime.agents.identity.harness_query import core
+from agent_runtime.chat_history.harness_query import core
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, placed_instance_for
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import chat_history_row

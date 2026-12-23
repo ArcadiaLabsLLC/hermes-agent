@@ -14,9 +14,9 @@ import functools
 import logging
 from typing import Any
 
-from agent_runtime.chats.sessions.authority_chat_owner import named_account
-from agent_runtime.chats.sessions.chat_record import open_chat
-from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
+from agent_runtime.chat_binding.authority_chat_owner import named_account
+from agent_runtime.chats import open_chat
+from agent_runtime.chats import ConversationOwnerError
 
 __layer__ = "lanes"
 __all__ = ["hold_connections_to_their_account"]

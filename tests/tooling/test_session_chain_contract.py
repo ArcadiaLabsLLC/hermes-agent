@@ -400,6 +400,36 @@ def test_a_spawned_child_gets_the_start_up_shortcut():
     assert no_bytecode == "False"
 
 
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="only there is the disk not waited for")
+def test_neither_a_test_nor_its_child_waits_for_the_disk(tmp_path):
+    """``tests/_downstream/no_disk_flush.py`` and ``child_site/sitecustomize``. Mutations: drop
+    the ``no_disk_flush`` import from ``conftest_plugin``; drop either store hook, or ``_files_do_not_wait``, of the child."""
+
+    import subprocess
+
+    look = """
+import os, sqlite3, sys
+from pathlib import Path
+import sqlite_support
+from persistence_assembly import open_persistence, profile_scope
+from tests.fixtures.storage_holder import raw_holder
+home = Path(sys.argv[1])
+store = open_persistence(profile_scope(home=home), eager=True)
+other = sqlite3.connect(home / "other.db")
+sqlite_support.apply_wal_with_fallback(other, db_label="other.db")
+print([conn.execute("PRAGMA synchronous").fetchone()[0] for conn in (raw_holder(store)._conn, other)], os.fsync.__module__)
+try:
+    os.fsync(9999)
+except OSError:
+    print("closed")
+"""
+    done = subprocess.run([sys.executable, "-c", look, str(tmp_path)], capture_output=True, text=True, timeout=60, check=False)
+    assert done.stdout.splitlines() == ["[0, 0] sitecustomize", "closed"], done.stderr[-2000:]
+    assert os.fsync.__module__ == "tests._downstream.no_disk_flush"
+    with pytest.raises(OSError):
+        os.fsync(9999)
+
+
 def test_the_version_identity_is_put_back_after_every_test(request):
     """``tests/_downstream/version_info_scope.py``: a test that resolves or replaces the process version
     identity hands the next test the identity it found. Mutation: drop the ``_version_info_scope``

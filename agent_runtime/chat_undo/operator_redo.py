@@ -10,13 +10,13 @@ from agent_runtime.upstream_doors import session_record_row
 import json
 import time
 
-from agent_runtime.chats import history_controls
+from agent_runtime.chat_undo import history_controls
 from agent_runtime.chats import resume_tip
-from agent_runtime.chats import HistoryControlError
+from agent_runtime.chat_undo.history_controls import HistoryControlError
 from agent_runtime.chat_undo.operator_checkpoints import _checkpoint_session, _operation_key
 from agent_runtime.chat_undo.operator_history import _digest, _receipt_key, require_history_idle
 from agent_runtime.chat_undo.undo_record import UndoDirection, UndoState, release_undo_backup, undo_key
-from agent_runtime.chats import OperatorConversationRefused, inspection_identity, operator_session_read
+from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read
 
 __layer__ = "lanes"
 

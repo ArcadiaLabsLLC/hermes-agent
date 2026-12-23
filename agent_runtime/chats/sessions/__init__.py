@@ -33,8 +33,6 @@ One chat's session and settings:
 - ``chat_model_override.py``: validates a requested chat model and builds its session override.
 - ``chat_standing_rule.py``: stores a chat's standing rule (owner-written guidance), reads it and binds it onto
   each turn's model requests.
-- ``session_model_catalog.py``: lists the provider-owned model choices, and their usage, for native
-  conversation clients.
 
 Opening, moving and listing chats:
 
@@ -43,13 +41,9 @@ Opening, moving and listing chats:
   instance with its chat and persists the chat root they bind.
 - ``staff.py``: staffs a workspace with N instances of an agent, reusing idle seated instances before placing new
   ones.
-- ``queue_skill.py``: checks the skills asked for and queues them to load on the chat's next turn only.
 - ``session_controls.py``: decides a conversation's approval and speed policy (pending approvals, expiry, speed
   options) and routes approvals to off-desktop notifiers.
 - ``session_control_store.py``: stores a conversation's settings apart from the native session metadata.
-- ``current_chat.py``: makes the chat a person opens or writes in its agent's current one, moving it onto that copy of
-  the agent first when another one, or the agent's bare name, has it.
-- ``persona_chat_move.py``: moves a saved chat to another instance of its agent, the one rebind owner.
 - ``chat_list_moves.py``: announces a listed chat's move (created, archived, renamed, deleted) once on the event
   log, from whichever process made it.
 - ``chat_activity.py``: tells in-process listeners when a chat's turn starts or ends or a question is asked or
@@ -61,24 +55,14 @@ Who may read a chat:
 
 - ``conversation_owner.py``: records and checks a chat's opaque client owner in native session metadata, and
   the current chat principal.
-- ``operator_session_access.py``: resolves which operator chat a console call addresses and opens the checked read
-  and owner-checked write handles on it, refusing with ``OperatorConversationRefused``.
 - ``session_store_reads.py``: reads a chat's native session store: its holder, the resume tip, a persona chat's native tip and the message ids
   a rewind archived.
-- ``conversation_access.py``: checks a console caller may read a peer chat through the native transcript
-  reader.
 - ``episode_marks.py``: reads a chat row for the owner check, flagging an owner-less chat an old Lens Episode
   opened, so the check holds it operator-only.
-- ``compaction_marks.py``: says in each row a compression rewrote what a person is shown of it.
-- ``authority_chat_owner.py``: stamps a chat made on the session authority with its agent and account, and answers which
-  of a profile's chats an account may read.
-- ``acting_account.py``: holds a connection of this computer's Eternia to the account it says it acts for: what Eternia sends,
-  on that account's chats.
 - ``continuation_owner.py``: reads whose a branch, reset or compressed chat is from the chat it continues, and flags a
   chat nobody stamped.
 - ``chat_record.py``: finds a saved chat by its id in whichever store holds it, and says which agent and account it
   belongs to: the one reader of every kept chat verb.
-- ``owner_chat_moves.py``: tells a chat renamed, archived or deleted on the session owner, as the serve's verbs do.
 - ``settled_input_text.py``: masks the secrets in a message the session owner keeps, once its turn is over.
 - ``owner_events.py``: tells the event log, from inside the session owner, when a chat's turn starts and ends and when
   its question or approval opens and settles.

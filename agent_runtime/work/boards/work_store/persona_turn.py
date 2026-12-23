@@ -224,7 +224,7 @@ class PersonaTurnExecutor:
         if not a.skills:
             return None
         from agent_runtime.turn_requests import lent_skills_prompt
-        from agent_runtime.chats import rejected_chat_skills, skills_refusal
+        from agent_runtime.chat_settings import rejected_chat_skills, skills_refusal
 
         if rejected := rejected_chat_skills(list(a.skills), home):
             raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, skills_refusal(rejected), data={"rejected_skills": rejected})

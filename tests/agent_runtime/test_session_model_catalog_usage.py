@@ -2,7 +2,7 @@
 
 Killing mutation: drop the ``provider_usage`` key from ``session_model_catalog.session_model_facts``
 (or read ``row["usage"]["windows"]`` only) -> the pooled account rows vanish, red."""
-from agent_runtime.chats import session_model_facts, provider_usage
+from agent_runtime.chat_settings import session_model_facts, provider_usage
 
 ACCOUNTS = {"accounts": [
     {"id": "codex:a:1", "label": "work", "state": "limited", "resets_at": "2026-10-18T05:00:00+00:00",
