@@ -247,7 +247,6 @@ features:
           - agent_runtime/vocabulary/file_locks.py
           - agent_runtime/vocabulary/file_memo.py
           - agent_runtime/vocabulary/git_cmd.py
-          - agent_runtime/vocabulary/uv_retry.py
           - agent_runtime/vocabulary/host_tools.py
           - agent_runtime/vocabulary/process_state.py
           - agent_runtime/vocabulary/serve_scope.py

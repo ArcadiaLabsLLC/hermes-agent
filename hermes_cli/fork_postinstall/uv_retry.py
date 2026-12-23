@@ -5,7 +5,8 @@ its result here through one call line. Windows "file in use" while uv unpacks a 
 environment (``failed to remove directory ...pillow_heif-1.6.0.data ... os error 32``, twice on
 2026-10-15): an on-access scanner holding the just-written tree is the leading suspect; the sync is
 idempotent, so a short wait and a re-run finishes it. ``agent_runtime/providers/extra_install.py`` reuses it
-for its in-place ``pip install``. Pinned by ``tests/pm/test_uv_sync_sharing_violation.py``.
+for its in-place ``pip install``. It lives here, stdlib alone, so a tree that holds ``pm`` and ``hermes_cli`` without
+``agent_runtime`` syncs too. Pinned by ``tests/pm/test_uv_sync_sharing_violation.py``.
 """
 
 from __future__ import annotations
@@ -13,8 +14,6 @@ from __future__ import annotations
 import subprocess
 import time
 from pathlib import Path
-
-__layer__ = "models"
 
 __all__ = ["retry_sync_on_sharing_violation"]
 

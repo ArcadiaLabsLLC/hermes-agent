@@ -68,7 +68,6 @@ Process helpers
   turn cancel's outcomes use.
 - ``file_locks``: Exclusive, non-blocking byte-0 file locks on an open handle (program rule 15).
 - ``git_cmd``: One door for running ``git`` as a subprocess (program rule 15's ``git_cmd``).
-- ``uv_retry``: Re-run a ``uv`` call that failed only on a Windows sharing violation (ledger row ``pm/environment.py``).
 - ``lazy_doors``: A package door that serves its names lazily (PEP 562), shared by every door that must not import
   eagerly.
 - ``rebind_on_import``: Puts a fork function in place of a named upstream one as its module is imported.
@@ -371,7 +370,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ROUTE_MACHINE_OUTSIDE_SPEC": "agent_runtime.vocabulary.callers",
     "ROUTE_MACHINE_UNPROVEN": "agent_runtime.vocabulary.callers",
     "RpcCaller": "agent_runtime.vocabulary.callers",
-    "retry_sync_on_sharing_violation": "agent_runtime.vocabulary.uv_retry",
     "run_git": "agent_runtime.vocabulary.git_cmd",
     "RUNTIME_CONTEXT_CODEC": "agent_runtime.vocabulary.row_envelopes",
     "runtime_context_delivery": "agent_runtime.vocabulary.row_envelopes",

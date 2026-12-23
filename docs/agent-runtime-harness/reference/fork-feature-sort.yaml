@@ -2370,7 +2370,7 @@ sorts:
       - hermes_cli/fork_install/dependency_borrow.py
       - agent_runtime/providers/extra_install.py
       - hermes_cli/fork_postinstall/python_flavor.py
-      - agent_runtime/vocabulary/uv_retry.py
+      - hermes_cli/fork_postinstall/uv_retry.py
       - hermes_cli/fork_postinstall/worker_exit.py
     kind: good
     why: "Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines."

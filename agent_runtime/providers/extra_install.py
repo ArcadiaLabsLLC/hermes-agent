@@ -24,8 +24,8 @@ def extend_environment(requirements: Sequence[str], *, environment: Path, timeou
     has nothing to refuse. Built on pm's public names only (runtime-queue row, lane q-pm)."""
     from packaging.requirements import Requirement
 
-    from agent_runtime.vocabulary import retry_sync_on_sharing_violation
-    from pm.environment import ResolutionConflict, classify_uv_failure, managed_environment
+    from pm.environment import (  # the retry is the one pm's own sync goes through
+        ResolutionConflict, classify_uv_failure, managed_environment, retry_sync_on_sharing_violation)
     from pm.environments import venv_python
 
     if isinstance(requirements, str) or not requirements:

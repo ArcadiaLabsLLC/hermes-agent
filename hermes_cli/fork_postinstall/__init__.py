@@ -12,6 +12,7 @@ Modules:
 - ``python_flavor``: Picks which python-build-standalone build the package manager pins and downloads per target.
 - ``worker_exit``: Lets a package-manager worker that already returned its result exit slowly without failing the
   request.
+- ``uv_retry``: Re-runs a ``uv`` call that failed only on a Windows sharing violation.
 - ``utf8_console``: Prints the package manager's environment activation exports as UTF-8 on any console.
 - ``downstream_cli``: The ``hermes postinstall`` handler: provisions Git Bash and extras through the package manager.
 - ``postinstall_flags``: Declares the ``hermes postinstall`` subcommand's flags.
@@ -48,6 +49,7 @@ _EXPORTS: dict[str, str] = {
     "GatewayWrapperNotPinned": "gateway_windows_launcher",
     "installed_launcher_interpreter": "gateway_windows_launcher",
     "launcher_interpreter": "gateway_windows_launcher",
+    "retry_sync_on_sharing_violation": "uv_retry",
     "utf8_stdout": "utf8_console",
     "wait_for_slow_exit": "worker_exit",
     "widen_target_selection": "default_extras",
