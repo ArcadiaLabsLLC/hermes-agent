@@ -132,7 +132,7 @@ def test_every_seam_local_import_resolves():
 def test_the_gate_reds_a_missing_name_and_a_missing_module():
     real = ("tui_gateway/session_lifecycle.py", 1, "agent_runtime.chat_turn", "control")
     renamed = ("tui_gateway/session_lifecycle.py", 1, "agent_runtime.chat_turn", "control_missing")
-    gone = ("tui_gateway/session_lifecycle.py", 1, "agent_runtime.serve.rpc.gateway.no_such_module", "control")
+    gone = ("tui_gateway/session_lifecycle.py", 1, "agent_runtime.serve_methods.gateway.no_such_module", "control")
     assert _unresolved([real]) == []
     assert _unresolved([renamed]) == [
         "tui_gateway/session_lifecycle.py:1: from agent_runtime.chat_turn import control_missing"
@@ -144,12 +144,12 @@ def test_the_gate_reds_a_missing_name_and_a_missing_module():
 def test_the_walk_sees_deferred_imports_only():
     tree = ast.parse(
         "import agent_runtime\n"
-        "def f():\n    if True:\n        from agent_runtime.serve.rpc.gateway import compute_model_selection\n"
+        "def f():\n    if True:\n        from agent_runtime.serve_methods.gateway import compute_model_selection\n"
         "        import agent_runtime.chat_turn.engine.gateway.compute_model_selection as s\n"
     )
     found = sorted(_local_imports("tui_gateway/methods_prompt.py", tree))
     assert found == [
-        (4, "agent_runtime.serve.rpc.gateway", "compute_model_selection"),
+        (4, "agent_runtime.serve_methods.gateway", "compute_model_selection"),
         (5, "agent_runtime.chat_turn.engine.gateway.compute_model_selection", None),
     ]
     assert not _is_fork("json") and not _is_fork("hermes_cli.config")

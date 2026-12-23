@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir
 from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER

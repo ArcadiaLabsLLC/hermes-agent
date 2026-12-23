@@ -1,6 +1,6 @@
 """G9 B16: what a turn of before the session owner stored about its prompt, broken down by the read door."""
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime.chat_seed import old_prompt_row
 
 LANE = {"persona_instance_id": "inst", "session_id": "chat"}

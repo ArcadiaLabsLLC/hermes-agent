@@ -5,7 +5,7 @@ from contextvars import Context
 from threading import Barrier
 
 from agent_runtime.agents import AgentStore, PersonaInstanceStore
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime.test_identity_actions import _persona_row, _placed, _read, _rpc, installed
 from tests.agent_runtime.test_identity_edits import NEKO, _seat, approval, shipped_neko
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _event_count, _event_types_since, qa_persona

@@ -44,9 +44,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-DISCUSSIONS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, app-functions, chat-turn, chat-verbs, chats, devices, install-roots, local-llm, runtime-config, store, upstream-doors, vocabulary, workspace-access.
-- Waited on by: rpc-methods, serve, serve-process.
+- Waited on by: rpc-methods, serve, serve-methods, serve-process.
 - Uses (links): chats (15), upstream-doors (15), vocabulary (12), agents (10), install-roots (8), workspace-access (7), store (5), chat-turn (3), chat-verbs (2), devices (2), local-llm (2), app-functions (1), runtime-config (1).
-- Used by (links): rpc-methods (9), serve (5), serve-process (1).
+- Used by (links): rpc-methods (9), serve-methods (4), serve (1), serve-process (1).
 
 ### Upward edges it owns
 
@@ -58,7 +58,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/discussions/__init__.py` |  |  | 102 | good | move whole | Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, no copy. | rpc-methods, serve, serve-process, upstream | gateway/ (1), persistence/ (2), tui_gateway/ (1) |
+| `agent_runtime/discussions/__init__.py` |  |  | 102 | good | move whole | Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, no copy. | rpc-methods, serve, serve-methods, serve-process, upstream | gateway/ (1), persistence/ (2), tui_gateway/ (1) |
 | `agent_runtime/discussions/app_functions.py` | Connection-bound app functions for admitted runs. |  | 65 | good | move whole | Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, no copy. |  |  |
 | `agent_runtime/discussions/authority_members.py` | A member's turn, question, approval and model as those of a hidden chat of its own profile on the session authority, acting for whoever sent the room message. A room from before goes on: its members' old chats move when first used. |  | 563 | not sorted yet |  |  |  |  |
 | `agent_runtime/discussions/contract.py` | The additive Discussion RPC contract: its methods, tiers and parameter checks. |  | 174 | good | move whole | Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, no copy. |  |  |

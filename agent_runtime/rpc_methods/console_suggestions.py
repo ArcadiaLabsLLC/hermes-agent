@@ -3,8 +3,8 @@ from functools import partial
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.console import SETTINGS_PREFIX, SUGGESTION_OPERATIONS
-from agent_runtime.serve import err, ok, defer_or_inline
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import err, ok, defer_or_inline
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 

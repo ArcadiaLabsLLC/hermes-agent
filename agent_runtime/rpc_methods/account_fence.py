@@ -34,7 +34,7 @@ from dataclasses import replace
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.serve import ERR_HANDLER_FAILED, ERR_NOT_FOUND, RpcContext, err
+from agent_runtime.serve_methods import ERR_HANDLER_FAILED, ERR_NOT_FOUND, RpcContext, err
 
 __layer__ = "lanes"
 
@@ -190,7 +190,7 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
     def declare(handler):
         @functools.wraps(handler)
         def fenced(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-            from agent_runtime.serve import defer_or_inline, is_machine_owner
+            from agent_runtime.serve_methods import defer_or_inline, is_machine_owner
 
             if context is None or is_machine_owner(context.caller) or not isinstance(params, dict) or not when(params):
                 return handler(rid, params, context)

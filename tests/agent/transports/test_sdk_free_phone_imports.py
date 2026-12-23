@@ -53,7 +53,7 @@ CHILD = textwrap.dedent('''
     from agent.agent_runtime_helpers import create_openai_client
     from agent.anthropic_adapter import build_anthropic_client
     from agent.auxiliary_client import _create_openai_client, _to_async_client
-    from agent_runtime.install_roots import gateway_contracts as registry
+    from agent_runtime.serve_methods import gateway_contracts as registry
     import tui_gateway.server
 
     agent = SimpleNamespace(provider="openrouter", api_mode="codex_responses", _client_log_context=lambda: "",

@@ -11,14 +11,14 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import UNKNOWN_CALLER
 from agent_runtime.running_work import lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership, surface
 from agent_runtime.running_work import RowContext
 from agent_runtime.running_work import work_row
 from agent_runtime.running_work.running.rows import _source
-from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext
 from tests.agent_runtime.chat_seed import chat_store, stored_chat
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 

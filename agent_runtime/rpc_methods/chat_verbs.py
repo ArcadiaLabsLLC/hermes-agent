@@ -13,9 +13,9 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 
-from agent_runtime.serve import RpcContext, err, ok
-from agent_runtime.serve import method
-from agent_runtime.serve import CHAT_VERB_METHOD_PARAMS
+from agent_runtime.serve_methods import RpcContext, err, ok
+from agent_runtime.serve_methods import method
+from agent_runtime.serve_methods import CHAT_VERB_METHOD_PARAMS
 
 __layer__ = "lanes"
 

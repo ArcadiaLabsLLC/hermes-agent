@@ -27,7 +27,7 @@ def _answer_with_the_shared_lane_hung(call):
 
     from functools import partial
 
-    from agent_runtime.serve import DEFERRED, RpcContext
+    from agent_runtime.serve_methods import DEFERRED, RpcContext
     from agent_runtime.serve_process.lanes import ArgvLanes
 
     pool = RequestPool(2)

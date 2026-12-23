@@ -20,7 +20,7 @@ from pathlib import PurePosixPath, PureWindowsPath
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.workspaces import workspace_slot_setup
 from agent_runtime.install_roots import load_machine_roots, write_machine_roots
 from agent_runtime.store import WorkspaceStore

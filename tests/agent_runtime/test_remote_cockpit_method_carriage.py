@@ -41,10 +41,10 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
-from agent_runtime.serve import LOCAL_CONSOLE_METHODS, authorize_call, caller_for_connection
+from agent_runtime.serve_methods import serve_rpc
+from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS, authorize_call, caller_for_connection
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 
 class _Connection:

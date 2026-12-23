@@ -106,7 +106,7 @@ def test_upstream_finds_a_chat_through_the_phones_listener_until_it_stops(replac
 
 
 def test_the_catalog_answers_every_contract_name_the_authority_reads():
-    from agent_runtime.install_roots import contract_catalog
+    from agent_runtime.serve_methods import contract_catalog
 
     assert _names_read_from("tui_gateway.contracts.registry") <= set(dir(contract_catalog))
     assert _names_read_from("tui_gateway.contracts.canonical_hello") == {"MAX_HELLO_SESSIONS"}

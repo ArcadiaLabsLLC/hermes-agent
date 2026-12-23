@@ -20,16 +20,9 @@ from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
 
-from agent_runtime.serve import (
-    ERR_CONFLICT,
-    ERR_INVALID_PARAMS,
-    RpcContext,
-    defer_or_inline,
-    err,
-    ok,
-)
-from agent_runtime.serve import _text_param
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext, defer_or_inline, err, ok
+from agent_runtime.serve_methods import _text_param
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 
@@ -195,7 +188,7 @@ def _runtime_provider_usage(rid: Any, params: dict, context: RpcContext | None =
     every signed-in lane, the answer ``hermes harness usage --json`` prints; ``persona_instance_id`` /
     ``persona_id`` optional — answer under that agent's profile, the way its turn runs. ``account.email`` is
     answered to the machine owner only; a paired device or any other remote caller reads it null."""
-    from agent_runtime.serve import is_machine_owner
+    from agent_runtime.serve_methods import is_machine_owner
     from agent_runtime.providers import provider_usage, usage_envelope, without_login_email
     from agent_runtime.rpc_methods.provider_agent_scope import answer_for_agent
 

@@ -12,8 +12,8 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.serve import handle_request
-from agent_runtime.serve import DEFERRED, RpcContext
+from agent_runtime.serve_methods import handle_request
+from agent_runtime.serve_methods import DEFERRED, RpcContext
 
 _UNAVAILABLE = '{"code": 4090, "message": "The runtime is unavailable.", "data": {"reason": "runtime_stopping"}}'
 

@@ -25,7 +25,7 @@ import hashlib
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.chat_turn import patch_diffs_dir
 
 from agent_runtime.chat_media import digests, grammar

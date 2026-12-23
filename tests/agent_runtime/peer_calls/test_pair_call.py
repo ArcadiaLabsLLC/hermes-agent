@@ -57,8 +57,8 @@ from agent_runtime.peer_calls import grants
 from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ConnectionAdmitter
 from agent_runtime.serve import ServeSocketServer
-from agent_runtime.serve import serve_rpc
-from agent_runtime.serve import caller_for_connection
+from agent_runtime.serve_methods import serve_rpc
+from agent_runtime.serve_methods import caller_for_connection
 from agent_runtime.vocabulary import STDIO_OWNER
 from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
@@ -381,7 +381,7 @@ def _lane_ids(call: PairCall) -> set[str]:
 
 def _access_change_on(engine: _Engine) -> int:
     from agent_runtime.devices.gateway_access import drop_session_remote_callers
-    from agent_runtime.serve import remote_connection
+    from agent_runtime.serve_methods import remote_connection
 
     return drop_session_remote_callers(_ServeSession(engine), "access_changed", remote=remote_connection)
 
@@ -422,7 +422,7 @@ def test_the_call_stays_up_after_an_access_change(pair):
 def test_a_call_that_stays_up_lets_no_device_use_a_computer_whose_access_is_off(pair, opener):
     """Whichever side opened the call, every verb of chat, reading and files is refused ``access_off`` on it.
 
-    Mutation: answer ``None`` first in ``serve.authorization._access_arm`` -> each verb is answered by tier, red."""
+    Mutation: answer ``None`` first in ``serve_methods.authorization._access_arm`` -> each verb is answered by tier, red."""
 
     device, computer = pair
     near, far = (device, computer) if opener == "the device" else (computer, device)

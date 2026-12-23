@@ -75,8 +75,8 @@ would silently include every future ``read`` verb the moment one was added.
 
 from __future__ import annotations
 
-from agent_runtime.serve.authorization.callers import CONSOLE_KINDS
-from agent_runtime.serve.authorization.method_tables import (
+from agent_runtime.serve_methods.authorization.callers import CONSOLE_KINDS
+from agent_runtime.serve_methods.authorization.method_tables import (
     ACCESS_OFF_ANSWERS,
     CHANNEL_METHOD_ALLOWLIST,
     LOCAL_CONSOLE_METHODS,

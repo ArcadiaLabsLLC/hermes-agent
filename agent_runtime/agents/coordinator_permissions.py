@@ -24,7 +24,7 @@ and :data:`OPERATOR_ACTORS` short-circuits everything on a NAME. That is a
 guard on the honest path, not a sandbox; the boundary against a hostile agent
 is the terminal's command approval.
 
-**Where authorization actually runs.** ``agent_runtime.serve.authorization``, at
+**Where authorization actually runs.** ``agent_runtime.serve_methods.authorization``, at
 the front door: a tier declared per method, evaluated against what the transport
 PROVED (``serve_rpc.handle_request``), mirrored by a ``local_console`` identity
 at CLI entry. The two are complementary and must not be confused — this file
@@ -123,7 +123,7 @@ def review_coordinator_budget(
     ``ok=False`` always arrives with ``needs_operator_confirm=True``: there is no
     branch in this function that DENIES, only branches that escalate. That is the
     single sentence that tells the two systems apart — a denial is
-    ``serve.authorization``'s to issue, and it comes with a caller the transport
+    ``serve_methods.authorization``'s to issue, and it comes with a caller the transport
     proved rather than an actor name off argv.
 
     Pure over its arguments by construction: no config read, no store read, no

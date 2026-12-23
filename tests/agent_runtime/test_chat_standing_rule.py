@@ -14,7 +14,8 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.upstream_doors import session_record_row, transcript_rows
-from agent_runtime.serve import serve_rpc, release_all
+from agent_runtime.serve import release_all
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.chats import default_persona_session_db
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)

@@ -123,16 +123,9 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, NoReturn
 
-from agent_runtime.serve import (
-    ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
-    RpcContext,
-    defer_read,
-    err,
-    ok,
-)
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, defer_read, err, ok
 from agent_runtime.rpc_methods.account_fence import refusal
-from agent_runtime.serve import publish_params
+from agent_runtime.serve_methods import publish_params
 from agent_runtime.vocabulary import Refusal
 
 __layer__ = "lanes"

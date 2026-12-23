@@ -76,7 +76,7 @@ def _access_block(connection: Any) -> dict[str, Any]:
     admitted either way, and this tells your device whether its calls will be answered. Read at the
     hello; a change closes the connection (``gateway_access.drop_remote_callers``), so the next hello
     reads the new value."""
-    from agent_runtime.serve import caller_for_connection
+    from agent_runtime.serve_methods import caller_for_connection
     from agent_runtime.devices import gateway_access_allowed, is_remote_user
 
     if not is_remote_user(caller_for_connection(connection)):
@@ -159,7 +159,7 @@ def _is_gateway(connection: Any) -> bool:
     questions whose answers must not be allowed to diverge. A gateway connection
     that somehow lacks a stamp is exactly the case where the narrower test would
     silently grant local authority — the same reasoning, and the same guard, as
-    ``serve.authorization.caller_for_connection``'s gateway arm.
+    ``serve_methods.authorization.caller_for_connection``'s gateway arm.
 
     Named ``_is_device`` until gateway Stage 6, when the name became false: the
     refusals it guards (`argv_lane_unavailable`, `op_not_available_on_gateway`)

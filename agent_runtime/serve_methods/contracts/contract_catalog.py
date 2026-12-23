@@ -1,11 +1,11 @@
 """``tui_gateway.contracts.registry`` without pydantic: the generated catalog and a shape validator.
 
-Selected by :mod:`agent_runtime.install_roots.contract_seam` under ``tui_gateway.pydantic_contracts: false``
+Selected by :mod:`agent_runtime.serve_methods.contracts.contract_seam` under ``tui_gateway.pydantic_contracts: false``
 (the phone profile). The tables and the names read at run time are the registry's own —
 ``METHODS`` / ``SERVER_REQUESTS`` / ``EVENTS`` of contracts carrying ``params`` / ``result``
 / ``payload`` models, a model's ``model_fields`` and ``model_validate``, and
 ``validate_params`` / ``check_params_accepted`` / ``check_result`` / ``check_payload`` — over
-``agent_runtime/install_roots/contract_catalog_data.py``, which ``scripts/gen_contract_catalog.py`` renders
+``agent_runtime/serve_methods/contracts/contract_catalog_data.py``, which ``scripts/gen_contract_catalog.py`` renders
 from the pydantic models themselves.
 
 The validator checks SHAPE: unknown keys where the model forbids them, required keys, and
@@ -22,7 +22,7 @@ __layer__ = "policy"
 from dataclasses import dataclass
 from typing import Any
 
-import agent_runtime.install_roots.contract_catalog_data as _data
+import agent_runtime.serve_methods.contracts.contract_catalog_data as _data
 
 __all__ = [
     "CANONICAL_METHODS", "EVENTS", "MAX_HELLO_SESSIONS", "METHODS", "SERVER_REQUESTS", "ContractShape", "ShapeError",

@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.realm_kit import read_realm_revocation
 from agent_runtime.store import RealmStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _shared_workspace, _Team

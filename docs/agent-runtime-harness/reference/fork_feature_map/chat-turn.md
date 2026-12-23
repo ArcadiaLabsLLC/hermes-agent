@@ -29,9 +29,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chat-media, chat-tools, chats, console, install-roots, local-llm, long-tool-calls, mcp, observability, providers, runtime-config, skills, store, upstream-doors, vocabulary, workspaces.
-- Waited on by: agent-requests, chat-undo, chat-verbs, chat-views, course, discussions, harness-cli, lens, messaging, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve, serve-process, work, work-schedules.
+- Waited on by: agent-requests, chat-undo, chat-verbs, chat-views, course, discussions, harness-cli, lens, messaging, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve-methods, serve-process, work, work-schedules.
 - Uses (links): vocabulary (132), install-roots (24), chats (23), agents (14), local-llm (12), store (12), providers (10), skills (10), upstream-doors (10), chat-tools (9), runtime-config (6), console (5), long-tool-calls (5), running-work (5), workspaces (5), mcp (4), observability (4), chat-media (2).
-- Used by (links): agent-requests (37), work (18), running-work (16), agents (13), rpc-methods (13), serve-process (11), harness-cli (8), chat-tools (7), messaging (7), chats (6), lens (6), prompt-observability (6), serve (4), discussions (3), work-schedules (3), chat-undo (2), chat-verbs (2), chat-views (2), course (1), public-access (1), realm-rekey (1).
+- Used by (links): agent-requests (37), work (18), running-work (16), agents (13), rpc-methods (13), serve-process (11), harness-cli (8), chat-tools (7), messaging (7), chats (6), lens (6), prompt-observability (6), serve-methods (4), discussions (3), work-schedules (3), chat-undo (2), chat-verbs (2), chat-views (2), course (1), public-access (1), realm-rekey (1).
 
 ### Upward edges it owns
 
@@ -43,7 +43,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` |  | engine | 329 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-requests, agents, chat-tools, chat-undo, chat-verbs, chat-views, chats, course, discussions, harness-cli, lens, messaging, plugin-doors, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve, serve-process, upstream, work, work-schedules | agent/ (5), approval/ (1), gateway/ (2), terminal_backends/ (1), tui_gateway/ (4) |
+| `agent_runtime/chat_turn/__init__.py` |  | engine | 329 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-requests, agents, chat-tools, chat-undo, chat-verbs, chat-views, chats, course, discussions, harness-cli, lens, messaging, plugin-doors, prompt-observability, public-access, realm-rekey, rpc-methods, running-work, serve-methods, serve-process, upstream, work, work-schedules | agent/ (5), approval/ (1), gateway/ (2), terminal_backends/ (1), tui_gateway/ (4) |
 | `agent_runtime/chat_turn/engine/__init__.py` |  | turn-engine | 107 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/admission_sender.py` | who an admission on the session owner proves sent it. | engine | 30 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/agent_commit_attribution.py` | Name the agent and turn on every commit a persona turn makes (RT-AGENT-COMMIT- ATTRIBUTION). | turn-engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

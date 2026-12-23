@@ -158,7 +158,7 @@ def test_a_clone_of_another_repo_refuses_url_mismatch(remote, tmp_path):
 
 
 def _rpc(method: str, params: dict) -> dict:
-    from agent_runtime.serve import handle_request
+    from agent_runtime.serve_methods import handle_request
 
     return handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
 

@@ -306,7 +306,7 @@ def test_a_teammate_with_no_thread_answers_honestly_and_mints_nothing(monkeypatc
 
 
 def _call(method: str, params: dict, *, caller_peer="inst_far"):
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
     from agent_runtime.vocabulary import RpcCaller
 
     caller = (
@@ -353,7 +353,7 @@ def test_thread_read_requires_both_the_target_and_the_session():
 def test_a_far_read_that_fails_is_thread_unreadable_and_carries_the_readers_word(
     monkeypatch,
 ):
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
     from agent_runtime.devices import peer_directory
 
     monkeypatch.setattr(

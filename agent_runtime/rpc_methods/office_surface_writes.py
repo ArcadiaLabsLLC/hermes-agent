@@ -9,15 +9,10 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.vocabulary import Refusal
 
-from agent_runtime.serve import (
-    ERR_INVALID_PARAMS,
-    RpcContext,
-    err,
-    ok,
-)
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext, err, ok
+from agent_runtime.serve_methods import method
 from agent_runtime.vocabulary import SyncTake
-from agent_runtime.serve import (
+from agent_runtime.serve_methods import (
     workspace_id_required,
     unknown_workspace,
     expect_revision_invalid,

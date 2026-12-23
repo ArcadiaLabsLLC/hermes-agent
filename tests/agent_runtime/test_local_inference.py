@@ -18,7 +18,7 @@ from agent_runtime.local_inference import service as inference
 from agent_runtime.local_inference.models import EMBED_MODELS
 from agent_runtime.local_inference.wordpiece import WordPiece
 from agent_runtime.local_llm.model_admission import ModelAdmission
-from agent_runtime.serve import handle_request
+from agent_runtime.serve_methods import handle_request
 
 BGE = "bge-small-en-v1.5"
 _ROOMY = 1 << 40

@@ -30,9 +30,9 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import read_text
-from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, defer_read, err, ok
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import read_text
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext, defer_read, err, ok
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 __all__ = ["RUNNING_WORK_SCOPED_METHOD", "running_work_scoped"]

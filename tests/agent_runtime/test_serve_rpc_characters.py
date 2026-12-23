@@ -15,8 +15,8 @@ pytest.importorskip("PIL")
 from agent_runtime.characters import pipeline
 from agent_runtime.characters import square_image
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.serve import handle_request, manifest, method_tier
-from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext
+from agent_runtime.serve_methods import handle_request, manifest, method_tier
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext
 from tests.charsheet_stages import cheap_files, staged  # noqa: F401  (autouse)
 
 TWINS = ("runtime.characters.list", "runtime.characters.status",

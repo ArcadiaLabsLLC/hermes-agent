@@ -14,9 +14,9 @@ from agent_runtime.messaging import channel_target_refusal
 from agent_runtime.build_identity import execution_identity
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, CALLER_PEER
 
-from agent_runtime.serve.authorization.authority import authorize
-from agent_runtime.serve.authorization.callers import CONSOLE_KINDS
-from agent_runtime.serve.rpc.serve_rpc.protocol import (
+from agent_runtime.serve_methods.authorization.authority import authorize
+from agent_runtime.serve_methods.authorization.callers import CONSOLE_KINDS
+from agent_runtime.serve_methods.serve_rpc.protocol import (
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     ERR_INVALID_REQUEST,
@@ -26,8 +26,8 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
     err,
     handler_failed,
 )
-from agent_runtime.serve.rpc.serve_rpc.request_origin import origin_scope, origin_token
-from agent_runtime.serve.rpc.serve_rpc.registry import (
+from agent_runtime.serve_methods.serve_rpc.request_origin import origin_scope, origin_token
+from agent_runtime.serve_methods.serve_rpc.registry import (
     _METHODS,
     ensure_lazy_families,
     method_names,
@@ -174,7 +174,7 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
             decision.detail or f"{name} requires the {decision.tier} tier",
             decision.refusal_data(),
         )
-    # The policy's allow minted the authority a guarded feature requires (option A, ``serve.authorization``).
+    # The policy's allow minted the authority a guarded feature requires (option A, ``serve_methods.authorization``).
     # MUTATION: leave it unset and test_a_dispatched_call_hands_its_feature_the_serves_authority reddens.
     context = replace(context, authority=decision.authority)
     from agent_runtime.chats import chat_principal_scope
@@ -198,7 +198,7 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
     """Resolve authority once, including for strict verbs. Wire scopes can only narrow a request."""
     from agent_runtime.chats import ChatPrincipal, ConversationOwnerError, checked_client_scope
     from agent_runtime.devices import on_own_account
-    from agent_runtime.serve.rpc.serve_rpc.caller_scope import caller_client_scope
+    from agent_runtime.serve_methods.serve_rpc.caller_scope import caller_client_scope
 
     caller = context.caller
     kind = getattr(caller, "kind", None)
@@ -253,6 +253,6 @@ def _hears_client_scope(name: str) -> bool:
 
 @functools.cache
 def _published_params() -> dict[str, tuple[str, ...]]:
-    from agent_runtime.serve.rpc.serve_rpc.method_manifest import manifest
+    from agent_runtime.serve_methods.serve_rpc.method_manifest import manifest
 
     return {name: tuple(keys) for name, keys in manifest()["params"].items()}

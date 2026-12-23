@@ -13,8 +13,8 @@ import pytest
 
 from agent_runtime.chat_tools import bundled_toolsets as bt
 from agent_runtime.rpc_methods import console_operations as rpc
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
-from agent_runtime.serve import method_tier
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS
+from agent_runtime.serve_methods import method_tier
 
 
 @pytest.fixture

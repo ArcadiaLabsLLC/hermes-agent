@@ -8,12 +8,12 @@ import base64
 import logging
 from typing import Any
 
-from agent_runtime.serve import authorize_call
+from agent_runtime.serve_methods import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.rpc_methods.account_fence import readable_agents
 from agent_runtime.rpc_methods.artifact_readers import artifact_reader
-from agent_runtime.serve import (
+from agent_runtime.serve_methods import (
     DEFERRED,
     ERR_CONFLICT,
     ERR_HANDLER_FAILED,
@@ -24,10 +24,8 @@ from agent_runtime.serve import (
     err,
     ok,
 )
-from agent_runtime.serve import method, method_tier, publish_params
-from agent_runtime.serve import (
-    _correlation_id_param,
-)
+from agent_runtime.serve_methods import method, method_tier, publish_params
+from agent_runtime.serve_methods import _correlation_id_param
 
 __layer__ = "lanes"
 

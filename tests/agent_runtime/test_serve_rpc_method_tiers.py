@@ -26,9 +26,9 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, TIERS
-from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
+from agent_runtime.serve_methods.serve_rpc import method_names, method_tier
 
 
 def test_every_registered_method_declares_a_tier() -> None:

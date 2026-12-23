@@ -5,9 +5,9 @@ Which chat it shows and to whom: ``test_artifact_authority``.
 
 from __future__ import annotations
 
-from agent_runtime.serve import RpcContext
+from agent_runtime.serve_methods import RpcContext
 from agent_runtime.rpc_methods import console_operations as rpc
-from agent_runtime.serve import method_tier
+from agent_runtime.serve_methods import method_tier
 from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 

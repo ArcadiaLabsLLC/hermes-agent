@@ -17,8 +17,8 @@ Nothing here writes. Every refusal is ``data.reason``, a rule-spec refusal code
 """
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import ok
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ok
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 

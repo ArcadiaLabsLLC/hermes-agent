@@ -11,7 +11,7 @@ from tests.serve_authority import minted
 from agent_runtime.agents import AgentStore, PersonaInstanceStore, agent_action_facts, authorize_action_ids
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.store import RealmStore, realm_path
 from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, qa_persona

@@ -9,7 +9,7 @@ import pytest
 
 from agent_runtime.agent_requests import from_peer
 from agent_runtime.chats import ConversationOwnerError, require_peer_owner
-from agent_runtime.serve import RpcContext, is_deferred, serve_rpc
+from agent_runtime.serve_methods import RpcContext, is_deferred, serve_rpc
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_PEER, RpcCaller
 from tests.agent_runtime.chat_seed import chat_store, stored_chat

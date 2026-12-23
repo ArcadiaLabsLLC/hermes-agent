@@ -85,7 +85,7 @@ def test_the_persona_list_call_admits_a_new_profile_before_any_frame():
     """KILLING MUTATION (seen red): drop ``admit_new_profile_personas()`` from
     ``listing.read_persona_list_with_new_profiles`` (``runtime.persona.list``'s door) -- with no frame built,
     the list does not name the profile made since."""
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     home = profile_mod._get_profiles_root() / "listed_agent"
     home.mkdir(parents=True)
@@ -99,7 +99,7 @@ def test_the_persona_list_call_admits_a_new_profile_before_any_frame():
 
 
 def _gateway_rows():
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.persona.list", "params": {}})
     assert "error" not in reply, reply

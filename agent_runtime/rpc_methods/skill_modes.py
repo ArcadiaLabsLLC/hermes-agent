@@ -11,7 +11,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.rpc_methods.artifact_readers import artifact_reader
-from agent_runtime.serve import RpcContext, method, ok
+from agent_runtime.serve_methods import RpcContext, method, ok
 
 __layer__ = "lanes"
 

@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import readiness
 from agent_runtime.workspaces import read_recipe

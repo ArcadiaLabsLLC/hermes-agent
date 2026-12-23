@@ -27,14 +27,14 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.agents import perform_agent_create
 from tests.serve_authority import authorized_verb, minted
 perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.create")
 from agent_runtime.agents import perform_agent_retire
 from tests.serve_authority import authorized_verb
 perform_agent_retire = authorized_verb(perform_agent_retire, "runtime.agent.retire")
-from agent_runtime.serve import LOCAL_CONSOLE_METHODS, authorize_call
+from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED, REASON_UNKNOWN_TIER
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,
@@ -50,7 +50,7 @@ from agent_runtime.vocabulary import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
-from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
+from agent_runtime.serve_methods.serve_rpc import method_names, method_tier
 
 
 def _request(name: str, rid: str = "r1") -> dict:

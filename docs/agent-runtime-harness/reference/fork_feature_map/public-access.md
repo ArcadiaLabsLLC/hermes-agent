@@ -12,9 +12,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 2 / 195
 
 Extraction: done; wave 24 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: chat-turn, install-roots, lens, serve, vocabulary.
+- Waits on: chat-turn, install-roots, lens, serve, serve-methods, vocabulary.
 - Waited on by: nothing.
-- Uses (links): serve (3), vocabulary (3), chat-turn (1), install-roots (1), lens (1).
+- Uses (links): vocabulary (3), serve (2), chat-turn (1), install-roots (1), lens (1), serve-methods (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns

@@ -2,7 +2,7 @@
 
 import pytest
 
-from agent_runtime.serve import RpcContext, handle_request
+from agent_runtime.serve_methods import RpcContext, handle_request
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_COMPUTER, STDIO_OWNER, RpcCaller
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from tests.agent_runtime.test_discussion_edits import OWNER, OTHER, _save
@@ -16,7 +16,7 @@ def _request(context, operation, **params):
 
 @pytest.mark.parametrize("device", [True, False])
 def test_paired_identity_controls_private_rows(engine, device, monkeypatch):
-    from agent_runtime.serve.rpc.serve_rpc import caller_scope
+    from agent_runtime.serve_methods.serve_rpc import caller_scope
     service, _ = engine
     assert "result" in _save(service, owner=OTHER)
     if device:

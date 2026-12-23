@@ -28,12 +28,12 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.agents import AVATAR_MAX_BYTES, profile_avatar_for_token
-from agent_runtime.serve import read_text
-from agent_runtime.serve import ParamRefused
-from agent_runtime.serve import ok
-from agent_runtime.serve import RpcRefusal
+from agent_runtime.serve_methods import read_text
+from agent_runtime.serve_methods import ParamRefused
+from agent_runtime.serve_methods import ok
+from agent_runtime.serve_methods import RpcRefusal
 from agent_runtime.rpc_methods.identity import edit_reply
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 
@@ -44,7 +44,7 @@ __all__ = [
 
 
 def _param_refused(key: str, sentence: str) -> ParamRefused:
-    """The :data:`agent_runtime.serve.rpc.serve_rpc.param_readers.Refuse` this lane hands ``read_text``."""
+    """The :data:`agent_runtime.serve_methods.serve_rpc.param_readers.Refuse` this lane hands ``read_text``."""
 
     return ParamRefused(f"invalid params: {sentence}", RpcRefusal.PARAM_TYPE_INVALID)
 

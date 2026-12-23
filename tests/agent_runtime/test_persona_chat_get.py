@@ -12,9 +12,9 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import caller_scope
-from agent_runtime.serve import ERR_NOT_FOUND, RpcContext
+from agent_runtime.serve_methods import serve_rpc
+from agent_runtime.serve_methods.serve_rpc import caller_scope
+from agent_runtime.serve_methods import ERR_NOT_FOUND, RpcContext
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
 from tests._downstream.state_db_scope import open_test_store

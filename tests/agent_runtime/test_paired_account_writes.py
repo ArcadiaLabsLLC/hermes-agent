@@ -14,8 +14,8 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.realm_membership import realm_membership
-from agent_runtime.serve import RpcContext, serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import caller_scope
+from agent_runtime.serve_methods import RpcContext, serve_rpc
+from agent_runtime.serve_methods.serve_rpc import caller_scope
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, COMPUTER_GRANT_ACCOUNT, RpcCaller
 from persistence.conversation.sessions import NewSession
 from tests.agent_runtime.chat_seed import chat_store

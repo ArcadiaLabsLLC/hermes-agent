@@ -15,7 +15,7 @@ pytestmark = pytest.mark.usefixtures("serve_liveness_bound", "recorded_owner")
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.store import workspace_path
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.realm_membership import realm_membership
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.realm_families.persona_instance_sync.sidecars import instance_conflict_path

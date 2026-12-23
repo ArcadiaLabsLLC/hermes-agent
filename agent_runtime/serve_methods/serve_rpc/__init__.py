@@ -46,13 +46,13 @@ imports no family. Stores written: none. Never imported from here: ``hermes_cli.
 from __future__ import annotations
 
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.serve.rpc.serve_rpc import (
+from agent_runtime.serve_methods.serve_rpc import (
     protocol,
     registry,
     dispatch,
     params,
 )
-from agent_runtime.serve.rpc.serve_rpc.protocol import (
+from agent_runtime.serve_methods.serve_rpc.protocol import (
     DEFERRED,
     ERR_CONFLICT,
     ERR_HANDLER_FAILED,
@@ -65,16 +65,16 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
     notification,
     ok,
 )
-from agent_runtime.serve.rpc.serve_rpc.registry import (
+from agent_runtime.serve_methods.serve_rpc.registry import (
     _METHODS,
     _METHOD_TIERS,
     method,
     method_names,
     method_tier,
 )
-from agent_runtime.serve.rpc.serve_rpc.dispatch import handle_request, is_rpc_frame
-from agent_runtime.serve.rpc.serve_rpc.method_manifest import manifest
-from agent_runtime.serve.rpc.serve_rpc.params import CORRELATION_ID_INVALID_REASON
+from agent_runtime.serve_methods.serve_rpc.dispatch import handle_request, is_rpc_frame
+from agent_runtime.serve_methods.serve_rpc.method_manifest import manifest
+from agent_runtime.serve_methods.serve_rpc.params import CORRELATION_ID_INVALID_REASON
 
 __layer__ = "lanes"
 

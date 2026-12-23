@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import threading
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 import agent_runtime.realms as realm_verbs
-from agent_runtime.serve import RpcContext, is_deferred
+from agent_runtime.serve_methods import RpcContext, is_deferred
 
 
 def _status_request(rid: str = "rs") -> dict:

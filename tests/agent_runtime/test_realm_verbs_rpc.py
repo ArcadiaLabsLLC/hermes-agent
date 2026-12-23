@@ -13,17 +13,17 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.realms import realm_verbs
-from agent_runtime.serve import LOCAL_CONSOLE_METHODS
+from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.realm_membership import RealmSyncCredential
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from agent_runtime.rpc_methods.realm import REALM_METHODS
 from agent_runtime.store import RealmStore
 from hermes_cli.harness_parts import realm_commands
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 SECRET = "tok-must-never-echo"
 

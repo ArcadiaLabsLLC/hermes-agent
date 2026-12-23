@@ -44,7 +44,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.realm_kit import map_path
 from agent_runtime.realm_families import MapStore
 from tests.agent_runtime.test_serve_rpc_office import (

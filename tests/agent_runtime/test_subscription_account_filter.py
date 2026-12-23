@@ -12,9 +12,9 @@ import threading
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import caller_scope
-from agent_runtime.serve import RpcContext
+from agent_runtime.serve_methods import serve_rpc
+from agent_runtime.serve_methods.serve_rpc import caller_scope
+from agent_runtime.serve_methods import RpcContext
 from agent_runtime.serve import LENS_CHANGED_METHOD, LISTS_CHANGED_METHOD
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
 from tests.agent_runtime.test_lens_changed_push import _manifest

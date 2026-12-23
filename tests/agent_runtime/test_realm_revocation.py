@@ -13,12 +13,12 @@ from __future__ import annotations
 import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_membership import _authorize
 from agent_runtime.realm_kit import RealmRevokedReason, mark_realm_revoked, read_realm_revocation, realm_revocation_path
 from agent_runtime.realm_kit import read_realm_sync_sidecar
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.store import RealmStore
 
 

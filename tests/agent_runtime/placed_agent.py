@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime.office_seed import seed_workspace_record
 
 WORKSPACE = "ws_open_chat_test"

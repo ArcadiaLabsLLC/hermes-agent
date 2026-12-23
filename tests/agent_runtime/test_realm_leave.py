@@ -11,7 +11,7 @@ import pytest
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.realm_kit import realm_sync_clone_dir, office_baseline_path
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.realms.membership import realm_leave
 from agent_runtime.realm_kit import read_rekey_journal
 from agent_runtime.realm_rekey import set_serve_liveness

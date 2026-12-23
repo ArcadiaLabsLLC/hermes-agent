@@ -15,7 +15,7 @@ import uuid
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.chat_turn import operator_turn_runtime
 from agent_runtime.vocabulary import CALLER_PEER, UNKNOWN_CALLER, RpcCaller
 from agent_runtime.local_llm import (

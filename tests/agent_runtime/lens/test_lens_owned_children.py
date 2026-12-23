@@ -19,7 +19,7 @@ TEAM = "ws_team"
 
 
 def _request(account, verb, **params):
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     if account is not None:
         params["client_scope"] = account

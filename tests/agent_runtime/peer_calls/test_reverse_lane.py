@@ -14,7 +14,7 @@ levels left with their per-verb reach.
 
 Killing mutations (each named at its line):
 
-* ``serve.authorization.decision._computer_arm``: answer the account level refused, and the account test sees
+* ``serve_methods.authorization.decision._computer_arm``: answer the account level refused, and the account test sees
   Skills and the level read refused;
 * ``vocabulary.COMPUTER_GRANTS``: add ``look`` back, and the retired-level test sees a lane
   stamped from a stored look grant admitted;
@@ -36,7 +36,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import vocabulary as _vocabulary
-from agent_runtime.serve.authorization import callers as _callers, method_tables as _tables
+from agent_runtime.serve_methods.authorization import callers as _callers, method_tables as _tables
 from agent_runtime import vocabulary
 from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
 from agent_runtime.devices.hello_address import hello_fields, install_address
@@ -356,7 +356,7 @@ def test_an_account_computer_reaches_console_verbs_over_the_lane_and_never_a_loc
     Its own pairing, dials and lanes on the phone (``LOCAL_CONSOLE_METHODS``) are refused, the secure store
     and a namespace switch are on no wire, and the remote door's ops refusals hold.
 
-    MUTATION (``serve.authorization.decision._computer_arm``): answer the account level refused, and Skills and the
+    MUTATION (``serve_methods.authorization.decision._computer_arm``): answer the account level refused, and Skills and the
     level read are refused here.
     """
 
@@ -415,7 +415,7 @@ def test_a_phones_reverse_lane_hello_is_parked_while_access_is_off(phone, comput
 
     MUTATION (``lanes.handoff``): refuse a park while ``gateway_access_allowed()`` is False and no lane parks."""
 
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     off = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "off", "method": "runtime.gateway.access.set",
                                     "params": {"allow": False}})

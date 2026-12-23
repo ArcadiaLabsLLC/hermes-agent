@@ -22,7 +22,7 @@ Killing mutations (each named at its line):
 * ``rpc_methods.reverse_lane._runtime_gateway_reverse_withdraw``: take the device id from the params
   when the caller is not a device, and the owner's withdraw forgets the phone's accept (red seen
   2026-11-22);
-* ``serve.authorization.decision._computer_arm``: admit any grant word, and the retired-level test sees a
+* ``serve_methods.authorization.decision._computer_arm``: admit any grant word, and the retired-level test sees a
   computer stamped ``look`` answered a console verb;
 * ``reverse_lane.accepts.list_accepts``: drop the level check, and the retired-level test still lists a
   stored ``look`` accept.
@@ -37,9 +37,9 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import vocabulary as _vocabulary
-from agent_runtime.serve.authorization import decision as _decision, method_tables as _tables
+from agent_runtime.serve_methods.authorization import decision as _decision, method_tables as _tables
 from agent_runtime import vocabulary
-from agent_runtime.serve import caller_for_connection
+from agent_runtime.serve_methods import caller_for_connection
 from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
 from agent_runtime.devices.hello_address import hello_fields, install_address
 from agent_runtime.peer_calls import grants
@@ -52,14 +52,14 @@ from agent_runtime.devices.serve_gateway_auth import (
     redeem_pairing_code,
     revoke_device,
 )
-from agent_runtime.serve import handle_request
-from agent_runtime.serve import RpcContext
+from agent_runtime.serve_methods import handle_request
+from agent_runtime.serve_methods import RpcContext
 from agent_runtime.serve import ServeSocketServer
 from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.peer_calls.test_reverse_lane import WAIT, _phone_root
-from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
+from agent_runtime.serve_methods.serve_rpc import method_names, method_tier
 from tests.agent_runtime.peer_calls.test_reverse_lane import phone  # noqa: F401 - fixtures
 
 #: Paired devices here are bound to an account, as account pairing binds them.
@@ -283,7 +283,7 @@ _CONSOLE_DEVICE = vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, device_id=
 def test_an_account_computer_is_answered_every_verb_a_console_device_is_and_no_local_console_verb():
     """Done-when: one test over the whole registry against the device arm's own answer.
 
-    MUTATION (``serve.authorization.decision._computer_arm``): answer the account level from the chat
+    MUTATION (``serve_methods.authorization.decision._computer_arm``): answer the account level from the chat
     allowlist, and the console verbs a console device is answered (``runtime.skills.catalog``,
     ``runtime.level.get``, ``runtime.provider.key.set`` …) come back refused here.
     """
@@ -311,7 +311,7 @@ def test_a_computer_stamped_with_any_word_but_account_is_refused_every_verb(reti
     account remains, so a computer caller carrying the retired ``look`` or ``chat`` (or any other word) is
     answered nothing, read verbs included: the arm fails closed.
 
-    MUTATION (``serve.authorization.decision._computer_arm``): admit any grant word, and key set, Skills and the
+    MUTATION (``serve_methods.authorization.decision._computer_arm``): admit any grant word, and key set, Skills and the
     health read are answered here.
     """
 

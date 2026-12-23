@@ -1,7 +1,7 @@
 """Real directory preparation preserves native identity, configuration and work."""
 from dataclasses import replace
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.agents import PersonaInstanceStore

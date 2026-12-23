@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve import ERR_INVALID_PARAMS
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 
 def _rpc(params=None):

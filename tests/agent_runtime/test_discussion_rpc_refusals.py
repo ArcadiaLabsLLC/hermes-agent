@@ -25,7 +25,7 @@ from tests.agent_runtime.test_discussion_runtime import (  # pytest fixture
 pytestmark = pytest.mark.timeout(180)
 
 
-from agent_runtime.serve.rpc.serve_rpc.protocol import handler_failed
+from agent_runtime.serve_methods.serve_rpc.protocol import handler_failed
 from agent_runtime.vocabulary import STDIO_OWNER
 
 CONTEXT = SimpleNamespace(principal=ChatPrincipal(client_scope="a"*64), caller=STDIO_OWNER, launcher_request=None)

@@ -11,7 +11,7 @@ from __future__ import annotations
 import subprocess
 import sys
 
-from agent_runtime.serve import RpcContext, handle_request
+from agent_runtime.serve_methods import RpcContext, handle_request
 
 
 def test_a_speech_call_with_no_serve_behind_it_is_refused_not_served_by_a_process_wide_service():

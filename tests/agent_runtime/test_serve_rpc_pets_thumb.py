@@ -21,8 +21,8 @@ pytest.importorskip("PIL")
 
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.chat_media.grammar import handle_for_bytes
-from agent_runtime.serve import handle_request, manifest, method_tier
-from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext
+from agent_runtime.serve_methods import handle_request, manifest, method_tier
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext
 
 
 def _write_pet(home, slug="milo"):
@@ -215,7 +215,7 @@ def test_install_answers_the_verbs_own_payload(home, monkeypatch, capsys):
 
 
 def test_install_is_this_consoles_alone():
-    from agent_runtime.serve import LOCAL_CONSOLE_METHODS, authorize_call
+    from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS, authorize_call
     from agent_runtime.vocabulary import LOCAL_CONSOLE, TIER_CONSOLE, RpcCaller
 
     assert "runtime.pets.install" in LOCAL_CONSOLE_METHODS

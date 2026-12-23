@@ -14,7 +14,7 @@ from dataclasses import replace
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import agents_dir, agent_path
 from agent_runtime.agents import sync_shipped_agents

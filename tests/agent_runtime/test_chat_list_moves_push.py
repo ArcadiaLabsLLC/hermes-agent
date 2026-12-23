@@ -19,8 +19,8 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
-from agent_runtime.serve import RpcContext
+from agent_runtime.serve_methods import serve_rpc
+from agent_runtime.serve_methods import RpcContext
 from agent_runtime.serve import LISTS_CHANGED_METHOD, release_all
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, RpcCaller
 from tests._downstream.load_wait import wait_for
@@ -35,7 +35,7 @@ pytestmark = pytest.mark.timeout(120)
 _OTHER_PROCESS_PLACE = """
 import sys
 import agent_runtime.rpc_methods
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 for _again in range(2):
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "p", "method": "runtime.agent.place", "params": {
         "persona_id": "qa", "workspace_id": sys.argv[1], "idempotency_key": "from-cli", "client_scope": "a" * 64}})
@@ -214,7 +214,7 @@ def test_a_chats_permission_change_tells_its_owner_and_moves_its_row(placed_agen
     chat's ``runtime.operator.conversation.list`` row carries the new mode. KILLING MUTATIONS (each seen red):
     ``ChatToolPermissionStore.set`` not telling -> nothing heard; the row's ``permission_mode`` stamped None."""
 
-    from agent_runtime.serve import RpcContext as _Context
+    from agent_runtime.serve_methods import RpcContext as _Context
     from agent_runtime.vocabulary import LOCAL_CONSOLE
 
     chat = create(placed_agent, "guarded")

@@ -90,7 +90,7 @@ def _plugin_hook():
 
 
 def _set_mode(skill, mode, *, admin=True):
-    from agent_runtime.serve import RpcContext, serve_rpc
+    from agent_runtime.serve_methods import RpcContext, serve_rpc
     from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
 
     context = RpcContext() if admin else RpcContext(caller=RpcCaller(

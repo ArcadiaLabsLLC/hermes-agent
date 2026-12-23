@@ -10,7 +10,7 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.serve import PERSONA_INSTANCE_CHANGED_METHOD
 from tests.agent_runtime.chat_seed import chat_store, stored_chat
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)

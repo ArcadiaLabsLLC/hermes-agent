@@ -21,10 +21,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.project_files import changes
 from agent_runtime.project_files import ProjectFileRefusal
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 pytestmark = pytest.mark.usefixtures("sync_git_backend")
 
@@ -97,7 +97,7 @@ def test_the_serve_verbs_answer_the_local_owner(project):
 
 
 def test_a_paired_device_never_names_this_devices_folder(project):
-    from agent_runtime.serve import LOCAL_CONSOLE_METHODS, authorize_call
+    from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS, authorize_call
     from agent_runtime.vocabulary import (
         CALLER_DEVICE,
         LOCAL_CONSOLE,

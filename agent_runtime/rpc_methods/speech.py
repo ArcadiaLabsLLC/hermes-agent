@@ -20,14 +20,8 @@ from typing import Any, Callable
 from agent_runtime.speech import SpeechRefused
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 
-from agent_runtime.serve import (
-    ERR_INVALID_PARAMS,
-    RpcContext,
-    defer_or_inline,
-    err,
-    ok,
-)
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext, defer_or_inline, err, ok
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 

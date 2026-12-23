@@ -11,10 +11,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.serve import _METHODS, _METHOD_TIERS
+from agent_runtime.serve_methods import _METHODS, _METHOD_TIERS
 
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 SESSION = "persona_chat_root_rpc"
 VERBS = ("set", "status", "pause", "resume", "clear")

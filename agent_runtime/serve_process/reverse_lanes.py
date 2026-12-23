@@ -34,7 +34,8 @@ def open_reverse_lanes(session: Any) -> Any:
     from agent_runtime.peer_calls import ReverseLanes, lane_authenticator
 
     def admitter() -> Any:
-        from agent_runtime.serve import ConnectionAdmitter, caller_may_send_pictures
+        from agent_runtime.serve import ConnectionAdmitter
+        from agent_runtime.serve_methods import caller_may_send_pictures
 
         return ConnectionAdmitter(
             store_root,
@@ -53,7 +54,8 @@ def open_reverse_lanes(session: Any) -> Any:
 
     def call_admitter() -> Any:
         from agent_runtime.peer_calls import call_lane_authenticator
-        from agent_runtime.serve import ConnectionAdmitter, caller_may_send_pictures
+        from agent_runtime.serve import ConnectionAdmitter
+        from agent_runtime.serve_methods import caller_may_send_pictures
 
         # A lane of a call (``agent_runtime.peer_calls.pair_call``): its caller proves its own credential, bound to
         # the call and lane ids; served like the gateway lane, every remote-door refusal included.

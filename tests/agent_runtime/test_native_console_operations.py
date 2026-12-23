@@ -1,9 +1,9 @@
 """Paired-device twins use the same stores/guards without global stdout capture."""
 from tests.agent_runtime.test_operator_session_models import placed_agent, qa_persona
-from agent_runtime.serve import RpcContext
+from agent_runtime.serve_methods import RpcContext
 from agent_runtime.rpc_methods import console_operations as rpc
-from agent_runtime.serve import method_tier
-from agent_runtime.serve import ERR_INVALID_PARAMS
+from agent_runtime.serve_methods import method_tier
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS
 
 
 def test_native_instance_model_persists_and_refuses_malformed_params(placed_agent, capsys):
@@ -78,8 +78,8 @@ def test_persona_model_and_permission_preview_share_cli_owners(qa_persona, capsy
 
 
 def test_device_authorization_cannot_bypass_console_tier():
-    from agent_runtime.serve import serve_rpc
-    from agent_runtime.serve import RpcContext
+    from agent_runtime.serve_methods import serve_rpc
+    from agent_runtime.serve_methods import RpcContext
     from agent_runtime.vocabulary import UNKNOWN_CALLER
     frame = {"jsonrpc":"2.0", "id":"gate", "method":"runtime.persona.instance.set_model",
              "params":{"persona_instance_id":"missing", "model":"x"}}

@@ -1829,7 +1829,7 @@
     },
     {
       "id": "ws4-a-device-or-computer-is-let-into-the-local-console",
-      "path": "agent_runtime/serve/authorization/decision.py",
+      "path": "agent_runtime/serve_methods/authorization/decision.py",
       "symbol": "module",
       "operator": "forget-the-local-console-verbs",
       "find": "    LOCAL_CONSOLE_METHODS,\n    PEER_METHOD_ALLOWLIST,\n)",
@@ -1844,7 +1844,7 @@
     },
     {
       "id": "ws4-the-restriction-is-a-membership-not-a-blanket",
-      "path": "agent_runtime/serve/authorization/decision.py",
+      "path": "agent_runtime/serve_methods/authorization/decision.py",
       "symbol": "authorize_call",
       "operator": "widen-the-restriction-to-every-method",
       "find": "    if name and name in LOCAL_CONSOLE_METHODS and resolved.kind not in CONSOLE_KINDS:",
@@ -2730,7 +2730,7 @@
     },
     {
       "id": "w5-a-deferred-fault-escapes-instead-of-answering",
-      "path": "agent_runtime/serve/rpc/serve_rpc/protocol.py",
+      "path": "agent_runtime/serve_methods/serve_rpc/protocol.py",
       "symbol": "deferred_reply",
       "operator": "drop-worker-boundary",
       "find": "            return handler_failed(rid, method_name, exc)\n",
@@ -5644,7 +5644,7 @@
     },
     {
       "id": "acctwrites-dispatch-local-not-operator",
-      "path": "agent_runtime/serve/rpc/serve_rpc/dispatch.py",
+      "path": "agent_runtime/serve_methods/serve_rpc/dispatch.py",
       "symbol": "_authenticated_request",
       "operator": "unmark-the-local-connection",
       "find": "            client_scope=scope, operator=True, proves_own",

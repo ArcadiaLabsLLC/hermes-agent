@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.serve import handle_request, RpcContext
+from agent_runtime.serve_methods import handle_request, RpcContext
 from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_client import WORK, _answered, _wait, start_owner  # noqa: F401 (the fixture)

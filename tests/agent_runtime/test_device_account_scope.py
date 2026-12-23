@@ -15,10 +15,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import caller_scope
-from agent_runtime.serve import ERR_CONFLICT, RpcContext
-from agent_runtime.serve import _METHODS, ensure_lazy_families
+from agent_runtime.serve_methods import serve_rpc
+from agent_runtime.serve_methods.serve_rpc import caller_scope
+from agent_runtime.serve_methods import ERR_CONFLICT, RpcContext
+from agent_runtime.serve_methods import _METHODS, ensure_lazy_families
 from agent_runtime.upstream_doors import session_record_row
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
 from tests.agent_runtime.chat_seed import chat_store, fixture, stored_chat

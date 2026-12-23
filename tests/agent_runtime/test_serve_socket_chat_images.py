@@ -70,7 +70,8 @@ def test_absolute_attachment_deadline_survives_idle_reads_and_releases_capacity(
 
 
 def _read(data, sock, connection=None):
-    from agent_runtime.serve import AuthenticatedRequestReader, caller_may_send_pictures
+    from agent_runtime.serve import AuthenticatedRequestReader
+    from agent_runtime.serve_methods import caller_may_send_pictures
 
     reader = AuthenticatedRequestReader(sock, connection=connection, may_send_pictures=caller_may_send_pictures,
                                         initial=json.dumps(data).encode() + b"\n")

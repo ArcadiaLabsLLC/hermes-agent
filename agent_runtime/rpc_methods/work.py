@@ -18,8 +18,8 @@ issued before this work started cannot have been aimed at it. ``console`` tier.
 import functools
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 

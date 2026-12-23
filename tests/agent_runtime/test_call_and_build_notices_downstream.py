@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from agent_runtime.build_identity import BuildWatch
 from agent_runtime.peer_calls.pair_call.dialer import CallDialer
 from agent_runtime.peer_calls.pair_call.registry import CallRegistry
-from agent_runtime.serve.rpc.serve_rpc import RpcContext
+from agent_runtime.serve_methods.serve_rpc import RpcContext
 from agent_runtime.rpc_methods.account_fence import list_notice_readable
 from agent_runtime.serve.socket import list_changes
 from agent_runtime.vocabulary.callers import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller

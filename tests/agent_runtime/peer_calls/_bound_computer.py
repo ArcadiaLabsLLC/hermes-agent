@@ -3,7 +3,7 @@ from dataclasses import replace
 
 from agent_runtime.install_roots import roots
 from agent_runtime.peer_calls import grants
-from agent_runtime.serve import RpcContext
+from agent_runtime.serve_methods import RpcContext
 from agent_runtime.vocabulary import CALLER_COMPUTER
 
 

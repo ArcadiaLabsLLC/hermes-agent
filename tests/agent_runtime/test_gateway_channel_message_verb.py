@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.messaging import gateway_channel
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import (

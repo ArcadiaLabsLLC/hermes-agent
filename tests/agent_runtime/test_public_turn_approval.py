@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 import hermes_cli.plugins as plugins_mod
-from agent_runtime.serve import TurnRequesters
+from agent_runtime.serve_methods import TurnRequesters
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, CALLER_PEER, LOCAL_CONSOLE, RpcCaller
 
 _PEER = RpcCaller(kind=CALLER_PEER, transport="gateway", peer_install_id="other")

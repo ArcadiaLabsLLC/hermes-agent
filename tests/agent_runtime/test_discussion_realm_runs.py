@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.discussions import NativeContext
-from agent_runtime.serve import RpcContext, handle_request
+from agent_runtime.serve_methods import RpcContext, handle_request
 from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime.test_discussion_definitions import table_value
 from tests.agent_runtime.test_discussion_runtime import engine, wait_until  # noqa: F401 (fixture)
@@ -148,7 +148,7 @@ def test_the_namespaces_own_account_runs_in_a_realm_nobody_here_can_ask_about(ow
     # A device that states the same account unproven (a typed code) reaches neither the run nor the workspace.
     typed = RpcContext(discussions=lambda: service, connection_key="typed", caller=RpcCaller(
         kind=CALLER_DEVICE, device_id="typed", device_tier="console", device_kind="device", transport="gateway"))
-    monkeypatch.setattr("agent_runtime.serve.rpc.serve_rpc.caller_scope.device_identity", lambda _id: ("typed", PULLER))
+    monkeypatch.setattr("agent_runtime.serve_methods.serve_rpc.caller_scope.device_identity", lambda _id: ("typed", PULLER))
     for operation, params in (("run.get", {"run_id": run["run_id"]}), ("table.list", {}), ("roster", {"purpose": "room"})):
         reply = handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.discussion." + operation,
                                 "params": {"workspace_id": "ws", **params}}, typed)

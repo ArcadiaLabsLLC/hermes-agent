@@ -55,8 +55,8 @@ sorts:
     why: "w1220j-hmcuts, two chat-turn engine circles cut: the CLI's binding table (verbs, turn resolvers) split out of mission_chat_door below the pipeline, the queued-send runner's wake split out of the runner below the send queue, and the chat verbs' method names with ChatTurnInvalid moved out of chat_turn below the first send's start and the operator execution; cancel_turn_dispatches moved into turn_stop"
     by: lane w1220j-hmcuts
   - paths:
-      - agent_runtime/serve/rpc/serve_rpc/method_manifest.py
-      - agent_runtime/serve/rpc/serve_rpc/caller_scope.py
+      - agent_runtime/serve_methods/serve_rpc/method_manifest.py
+      - agent_runtime/serve_methods/serve_rpc/caller_scope.py
     kind: good
     why: "w1220j-hmcuts, the serve RPC families import one way: the manifest, which reads every family's params, moved out of the registry the families register through; the caller's account scope (with the device-identity read tests bind) moved out of channel, and the chat refusal-to-code mapping out of chat, below the families that answer with them"
     by: lane w1220j-hmcuts
@@ -500,7 +500,7 @@ sorts:
       channel/home-receipt code with live callers; one job each.
     by: full sort
   - paths:
-      - agent_runtime/serve/rpc/gateway_extensions.py
+      - agent_runtime/serve_methods/gateway/gateway_extensions.py
     kind: good
     why: The serve's wiring on upstream's tui_gateway server (prepares its connector aliases and installs the
       fork's gateway methods); re-sorted from messaging to serve by the coordinator 2026-12-12 (runbook "RPC
@@ -1807,7 +1807,7 @@ sorts:
   # discussions
   # devices
   - paths:
-      - agent_runtime/serve/rpc/gateway/rendered_contracts.py
+      - agent_runtime/serve_methods/gateway/rendered_contracts.py
     kind: good
     why: "Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): importing it does no work; freeze() takes the one catalog copy at the end of the contracts package and module __getattr__ serves its four tables."
     by: lane w1127m-hmdoors-serve
@@ -1826,12 +1826,12 @@ sorts:
     why: "Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded."
     by: w1127m-hmdoors-devices2
   - paths:
-      - agent_runtime/serve/rpc/gateway/__init__.py
+      - agent_runtime/serve_methods/gateway/__init__.py
       - agent_runtime/chat_turn/engine/gateway/answer_receipts.py
       - agent_runtime/chat_turn/engine/gateway/compute_model_selection.py
-      - agent_runtime/install_roots/contract_catalog.py
-      - agent_runtime/install_roots/contract_catalog_data.py
-      - agent_runtime/install_roots/contract_seam.py
+      - agent_runtime/serve_methods/contracts/contract_catalog.py
+      - agent_runtime/serve_methods/contracts/contract_catalog_data.py
+      - agent_runtime/serve_methods/contracts/contract_seam.py
       - agent_runtime/chat_turn/engine/gateway/session_info_scope.py
       - agent_runtime/chat_turn/engine/gateway/ssh_remote_cwd.py
       - agent_runtime/devices/gateway_access.py
@@ -1944,16 +1944,16 @@ sorts:
     by: lane w1220c-hmauthz
   - paths:
       - agent_runtime/vocabulary/call_authority.py
-      - agent_runtime/serve/authorization/__init__.py
-      - agent_runtime/serve/authorization/authority.py
-      - agent_runtime/serve/authorization/connections.py
-      - agent_runtime/serve/authorization/callers.py
-      - agent_runtime/serve/authorization/method_tables.py
-      - agent_runtime/serve/authorization/decision.py
-      - agent_runtime/serve/authorization/turn_tokens.py
+      - agent_runtime/serve_methods/authorization/__init__.py
+      - agent_runtime/serve_methods/authorization/authority.py
+      - agent_runtime/serve_methods/authorization/connections.py
+      - agent_runtime/serve_methods/authorization/callers.py
+      - agent_runtime/serve_methods/authorization/method_tables.py
+      - agent_runtime/serve_methods/authorization/decision.py
+      - agent_runtime/serve_methods/authorization/turn_tokens.py
       - hermes_cli/harness_parts/cli_authority.py
     kind: good
-    why: "Call authorization option A (docs/agent-runtime-harness/planned/call-authorization-option-a.md): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve/authorization; new code, one job each."
+    why: "Call authorization option A (docs/agent-runtime-harness/planned/call-authorization-option-a.md): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve_methods/authorization; new code, one job each."
     by: lane w1220c-hmauthz
   # serve
   - paths:
@@ -1968,7 +1968,7 @@ sorts:
     by: lane w1127m-hmdoors-serve
   - paths:
       - agent_runtime/serve/registry/boot_timeline.py
-      - agent_runtime/serve/rpc/serve_rpc/__init__.py
+      - agent_runtime/serve_methods/serve_rpc/__init__.py
       - agent_runtime/rpc_methods/admission.py
       - agent_runtime/rpc_methods/agent.py
       - agent_runtime/rpc_methods/agent_files.py
@@ -1985,7 +1985,7 @@ sorts:
       - agent_runtime/rpc_methods/course.py
       - agent_runtime/rpc_methods/default_model.py
       - agent_runtime/rpc_methods/discussion.py
-      - agent_runtime/serve/rpc/serve_rpc/dispatch.py
+      - agent_runtime/serve_methods/serve_rpc/dispatch.py
       - agent_runtime/rpc_methods/events_after.py
       - agent_runtime/rpc_methods/gateway_peers.py
       - agent_runtime/rpc_methods/peer_roster.py
@@ -2005,21 +2005,21 @@ sorts:
       - agent_runtime/rpc_methods/operator_history.py
       - agent_runtime/rpc_methods/operator_inspection.py
       - agent_runtime/rpc_methods/operator_subagents.py
-      - agent_runtime/serve/rpc/serve_rpc/param_readers.py
-      - agent_runtime/serve/rpc/serve_rpc/params.py
+      - agent_runtime/serve_methods/serve_rpc/param_readers.py
+      - agent_runtime/serve_methods/serve_rpc/params.py
       - agent_runtime/rpc_methods/peer.py
       - agent_runtime/rpc_methods/prefab.py
       - agent_runtime/rpc_methods/profile_identity.py
       - agent_runtime/rpc_methods/profiles.py
       - agent_runtime/rpc_methods/project_files.py
       - agent_runtime/rpc_methods/prompt_reads.py
-      - agent_runtime/serve/rpc/serve_rpc/protocol.py
+      - agent_runtime/serve_methods/serve_rpc/protocol.py
       - agent_runtime/rpc_methods/provider.py
       - agent_runtime/rpc_methods/read_frames.py
       - agent_runtime/rpc_methods/realm.py
-      - agent_runtime/serve/rpc/serve_rpc/reasons.py
-      - agent_runtime/serve/rpc/serve_rpc/registry.py
-      - agent_runtime/serve/rpc/serve_rpc/request_origin.py
+      - agent_runtime/serve_methods/serve_rpc/reasons.py
+      - agent_runtime/serve_methods/serve_rpc/registry.py
+      - agent_runtime/serve_methods/serve_rpc/request_origin.py
       - agent_runtime/rpc_methods/reverse_lane.py
       - agent_runtime/rpc_methods/running_work_scoped.py
       - agent_runtime/rpc_methods/schedule.py
@@ -2028,7 +2028,7 @@ sorts:
       - agent_runtime/rpc_methods/skill_grants.py
       - agent_runtime/rpc_methods/speech.py
       - agent_runtime/rpc_methods/text.py
-      - agent_runtime/serve/rpc/serve_rpc/twin_params.py
+      - agent_runtime/serve_methods/serve_rpc/twin_params.py
       - agent_runtime/rpc_methods/work.py
       - agent_runtime/rpc_methods/workspace.py
       - agent_runtime/rpc_methods/workspace_slots.py
@@ -2402,7 +2402,8 @@ sorts:
   - paths:
       - agent_runtime/serve/lifecycle/__init__.py
       - agent_runtime/serve/registry/__init__.py
-      - agent_runtime/serve/rpc/__init__.py
+      - agent_runtime/serve_methods/__init__.py
+      - agent_runtime/serve_methods/contracts/__init__.py
       - agent_runtime/serve/socket/__init__.py
       - agent_runtime/serve/socket/instance_push.py
       - agent_runtime/serve/socket/list_changes.py

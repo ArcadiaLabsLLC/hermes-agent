@@ -302,7 +302,7 @@ def deferred_reply(
     _run.method_name = method_name
     #: The request's origin token, for the same receipts and the lane rollup
     #: (RT-FU-EVERY-REQUEST-SAYS-WHO-IN-ETERNIA-ASKED-AND-HOW-LONG-IT-WAITED).
-    from agent_runtime.serve.rpc.serve_rpc.request_origin import current_origin
+    from agent_runtime.serve_methods.serve_rpc.request_origin import current_origin
 
     _run.origin = current_origin()
     return _run
@@ -408,7 +408,7 @@ class RpcContext:
     argument the front-door gate needs and the one no field here could supply,
     because ``connection_key`` is a subscription name and ``transport`` is a
     lane, and neither is an identity. It is built in one place
-    (``serve.authorization.caller_for_connection``, called from ``serve.py``'s
+    (``serve_methods.authorization.caller_for_connection``, called from ``serve.py``'s
     dispatcher) and is never assembled from ``params``: a request that could
     name its own caller would be a request that authorizes itself.
 
@@ -428,7 +428,7 @@ class RpcContext:
     emit: Callable[[dict], None] | None = None
     caller: RpcCaller = STDIO_OWNER
     #: The serve's ``AuthorizedCaller`` for this request, set by ``handle_request`` after the policy allowed the
-    #: method (``agent_runtime.serve.authorization``); a guarded feature requires it. ``None`` on a context no
+    #: method (``agent_runtime.serve_methods.authorization``); a guarded feature requires it. ``None`` on a context no
     #: dispatch decided, which every guarded feature refuses.
     authority: AuthorizedCaller | None = None
     phone_account_scope: Callable[[], str | None] | None = None

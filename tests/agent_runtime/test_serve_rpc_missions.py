@@ -12,7 +12,7 @@ from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_views import mission_list
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
-from agent_runtime.serve import RpcContext, serve_rpc
+from agent_runtime.serve_methods import RpcContext, serve_rpc
 from tests.agent_runtime.chat_seed import agent_with_profile, chat_store, stored_chat
 from tests.agent_runtime.test_identity_edits import INSTANCE, PREVIEW, reason, result, target
 from tests.agent_runtime.test_instance_history import OWNER, OTHER, _write_sql, create

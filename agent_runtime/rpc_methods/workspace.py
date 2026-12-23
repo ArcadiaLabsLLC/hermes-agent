@@ -2,8 +2,8 @@
 assign, the realm move, unarchive, and rename / archive / delete (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-
 THE-RUNNING-HERMES: the argv verbs' typed twins, one implementation each in ``agent_runtime.workspace_admin.workspace_manage``)."""
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import ERR_INVALID_PARAMS, err, ok
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, err, ok
+from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import changes
 from agent_runtime.workspace_admin import create_workspace
 

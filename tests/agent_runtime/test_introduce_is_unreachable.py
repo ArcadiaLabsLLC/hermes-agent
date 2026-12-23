@@ -35,7 +35,7 @@ def _names_containing(values, needle: str) -> list[str]:
 def test_no_op_or_peer_allowlist_entry_names_introduce():
     """The registries a remote caller can reach a name through (the console-only method is proven apart)."""
 
-    from agent_runtime.serve import PEER_METHOD_ALLOWLIST
+    from agent_runtime.serve_methods import PEER_METHOD_ALLOWLIST
 
     assert _names_containing(PEER_METHOD_ALLOWLIST, "introduce") == []
     # …and the allowlist is non-empty, so the assertion above is about a set
@@ -110,6 +110,6 @@ def test_a_spelling_a_caller_might_guess_resolves_to_nothing(spelling):
     rather than a refusal, which is the honest shape: there is nothing to be
     refused FROM."""
 
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     assert spelling not in serve_rpc.method_names()

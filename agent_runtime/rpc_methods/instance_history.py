@@ -1,11 +1,11 @@
 """The operator-authorized native conversation directory."""
-from agent_runtime.serve import authorize_call
+from agent_runtime.serve_methods import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chats import ConversationOwnerError, MissionRefused
 from agent_runtime.chat_views import list_missions
 from agent_runtime.chats import CONVERSATION_LIST_METHOD, list_instance_conversations
-from agent_runtime.serve import RpcContext, defer_read, ok
-from agent_runtime.serve import method, method_tier
+from agent_runtime.serve_methods import RpcContext, defer_read, ok
+from agent_runtime.serve_methods import method, method_tier
 
 __layer__ = "lanes"
 
@@ -48,7 +48,7 @@ def mission_reader_current(caller, result_scope):
 
 def chat_reader_current(caller, result_scope):
     """Recheck transcript authority and device binding when delivering a scoped answer or notice."""
-    from agent_runtime.serve import caller_client_scope
+    from agent_runtime.serve_methods import caller_client_scope
     from agent_runtime.vocabulary import CALLER_DEVICE
 
     if not row_readable_by(caller):

@@ -10,8 +10,8 @@ registration order, so the registry imports no family.
 
 from __future__ import annotations
 
-from agent_runtime.serve import err, ok
-from agent_runtime.serve import is_registered, lazy_family, method
+from agent_runtime.serve_methods import err, ok
+from agent_runtime.serve_methods import is_registered, lazy_family, method
 
 __layer__ = "lanes"
 

@@ -44,7 +44,6 @@ from agent_runtime.serve import (
     ServeHelloProtocolError,
     ServeSocketClient,
     ServeSocketServer,
-    caller_may_send_pictures,
     SocketOwnerLock,
     hello_proof,
     read_socket_owner,
@@ -53,6 +52,7 @@ from agent_runtime.serve import (
     socket_owner_path,
     verify_hello_proof,
 )
+from agent_runtime.serve_methods import caller_may_send_pictures
 from agent_runtime import serve_process as serve_module
 from agent_runtime.serve_process import serve_loop
 
@@ -390,7 +390,7 @@ def _local_owner(key: str) -> str:
 
     from types import SimpleNamespace
 
-    from agent_runtime.serve import caller_for_connection
+    from agent_runtime.serve_methods import caller_for_connection
     from agent_runtime.devices.hello_address import install_address
 
     # The token's holder routes under this machine's own id and the serve's namespace (hermes
@@ -2635,7 +2635,7 @@ def test_a_socket_frame_is_answered_in_its_serves_scope(monkeypatch):
     same serve scope as that serve's pool work (``vocabulary.serve_scope``). Mutation: ``_handle_message``
     answers unbound and the method reads none."""
 
-    from agent_runtime.serve.rpc.serve_rpc import registry
+    from agent_runtime.serve_methods.serve_rpc import registry
     from agent_runtime.vocabulary import TIER_READ, current_serve_scope
 
     seen: dict[str, object] = {}

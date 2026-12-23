@@ -12,9 +12,9 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.agents import profile_context
-from agent_runtime.serve import DEFERRED, RpcContext
+from agent_runtime.serve_methods import DEFERRED, RpcContext
 from agent_runtime.rpc_methods import provider as family
-from agent_runtime.serve import ERR_CONFLICT, ERR_NOT_FOUND
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_NOT_FOUND
 from tests._downstream.split_package_source import patch_where_bound
 
 

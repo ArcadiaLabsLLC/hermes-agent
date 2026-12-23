@@ -21,8 +21,8 @@ from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
 from agent_runtime.chat_media import digests
 from agent_runtime.realm_membership import realm_membership
-from agent_runtime.serve import RpcContext, serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import caller_scope
+from agent_runtime.serve_methods import RpcContext, serve_rpc
+from agent_runtime.serve_methods.serve_rpc import caller_scope
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, AgentPersona, RpcCaller

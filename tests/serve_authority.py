@@ -12,7 +12,7 @@ from agent_runtime.vocabulary import CLI_CONSOLE, TIER_CONSOLE
 def minted(method: str, *, caller: Any = CLI_CONSOLE, tier: str = TIER_CONSOLE) -> Any:
     """The authority ``authorize`` mints for *caller* on *method*; ``None`` when the policy refuses it."""
 
-    from agent_runtime.serve import authorize
+    from agent_runtime.serve_methods import authorize
 
     return authorize(tier, caller, method=method).authority
 
@@ -20,7 +20,7 @@ def minted(method: str, *, caller: Any = CLI_CONSOLE, tier: str = TIER_CONSOLE) 
 def authorized_context(context: Any, method: str) -> Any:
     """*context* with the authority the dispatcher would have minted for *method* (a handler called directly)."""
 
-    from agent_runtime.serve import authorize, method_tier
+    from agent_runtime.serve_methods import authorize, method_tier
 
     return replace(context, authority=authorize(method_tier(method), context.caller, method=method).authority)
 
@@ -44,7 +44,7 @@ def as_a_relayed_agent_verb(monkeypatch: Any, session_id: str, requester: Any = 
 
     from contextvars import ContextVar
 
-    from agent_runtime.serve.authorization import turn_tokens
+    from agent_runtime.serve_methods.authorization import turn_tokens
     from agent_runtime.vocabulary import LOCAL_CONSOLE
 
     monkeypatch.setattr(turn_tokens, "_CLI_REQUESTER",

@@ -14,8 +14,8 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import ERR_CONFLICT, defer_or_refuse, err, ok
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_CONFLICT, defer_or_refuse, err, ok
+from agent_runtime.serve_methods import method
 from agent_runtime.work_schedules import OPS
 
 __layer__ = "lanes"

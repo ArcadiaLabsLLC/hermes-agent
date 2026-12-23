@@ -7,7 +7,7 @@ import pytest
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, qa_persona
 from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 

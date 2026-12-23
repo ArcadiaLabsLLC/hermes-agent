@@ -19,8 +19,8 @@ from agent_runtime.chat_verbs import (
     respond_operator_approval,
 )
 from agent_runtime.skills import SkillInspectionError
-from agent_runtime.serve import RpcContext, defer_or_inline, defer_read, err, ok
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import RpcContext, defer_or_inline, defer_read, err, ok
+from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"

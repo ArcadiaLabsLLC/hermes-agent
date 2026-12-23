@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_admin import create_workspace, WorkspaceCreationRefused
 from agent_runtime.workspace_admin import remove_workspace
@@ -61,7 +61,7 @@ import json
 from types import SimpleNamespace
 
 from agent_runtime.workspace_admin import workspace_create as wc
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.store import RealmStore
 
 

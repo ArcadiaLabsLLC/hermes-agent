@@ -9,7 +9,7 @@ from unittest import mock
 
 import pytest
 
-from agent_runtime.serve import authorize, handle_request
+from agent_runtime.serve_methods import authorize, handle_request
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     CALLER_PEER,
@@ -79,7 +79,7 @@ def test_an_authority_is_asked_again_for_each_call():
 def test_a_dispatched_call_hands_its_feature_the_serves_authority(monkeypatch):
     """The method lane mints on an allow. Mutation: ``handle_request`` leaves ``context.authority`` unset."""
 
-    from agent_runtime.serve.rpc.serve_rpc import registry
+    from agent_runtime.serve_methods.serve_rpc import registry
 
     seen = []
     monkeypatch.setitem(registry._METHODS, "runtime.test.authority", lambda rid, params, context: seen.append(
@@ -92,7 +92,7 @@ def test_a_dispatched_call_hands_its_feature_the_serves_authority(monkeypatch):
 def test_no_feature_defines_or_builds_an_authority():
     """Case 8, the gate: only the serve's mint subclasses the token, holds its key or builds one around it."""
 
-    allowed = {_REPO / "agent_runtime/serve/authorization/authority.py", _REPO / "agent_runtime/vocabulary/call_authority.py"}
+    allowed = {_REPO / "agent_runtime/serve_methods/authorization/authority.py", _REPO / "agent_runtime/vocabulary/call_authority.py"}
     pattern = re.compile(r"\(\s*AuthorizedCaller\s*\)|_ServeAuthority|\b_MINT\b|AuthorizedCaller\._admitted\s*=")
     offenders = [
         str(path.relative_to(_REPO))

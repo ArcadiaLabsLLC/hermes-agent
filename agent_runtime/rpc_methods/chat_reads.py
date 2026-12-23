@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve import ERR_NOT_FOUND, RpcContext, err
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_NOT_FOUND, RpcContext, err
+from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.read_frames import (
     Refused, bad_param, client_scope_param, detail_read, id_param, params_refused,
 )

@@ -12,7 +12,7 @@ import uuid
 
 import pytest
 
-from agent_runtime.serve import TurnRequesters
+from agent_runtime.serve_methods import TurnRequesters
 from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, UNKNOWN_CALLER
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)

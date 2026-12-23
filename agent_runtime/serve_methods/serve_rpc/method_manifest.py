@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.serve.rpc.serve_rpc.protocol import RPC_CONTRACT_VERSION
-from agent_runtime.serve.rpc.serve_rpc.registry import method_names, published_params
+from agent_runtime.serve_methods.serve_rpc.protocol import RPC_CONTRACT_VERSION
+from agent_runtime.serve_methods.serve_rpc.registry import method_names, published_params
 
 __layer__ = "lanes"
 
@@ -79,8 +79,8 @@ def manifest() -> dict[str, Any]:
     from agent_runtime.chat_turn import operator_text_admission
     from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
     from agent_runtime.realms import REALM_PARAMS
-    from agent_runtime.serve.rpc.serve_rpc.twin_params import (COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_MODE_METHOD_PARAMS,
-                              TWIN_METHOD_PARAMS)
+    from agent_runtime.serve_methods.serve_rpc.twin_params import (
+        COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_MODE_METHOD_PARAMS, TWIN_METHOD_PARAMS)
     from agent_runtime.subagents import METHOD_PARAMS as SUBAGENT_METHOD_PARAMS
     from agent_runtime.install_roots import runs_here
 

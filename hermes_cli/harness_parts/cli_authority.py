@@ -12,7 +12,7 @@ Three cases, in order (row ``RT-PKG-A-HARNESS-COMMAND-AN-AGENT-RUNS-FROM-ITS-SHE
 - **The operator's own shell** (no turn) is ``CLI_CONSOLE``, the machine owner: a constant nothing on argv steers.
 
 What this does not stop, deliberately: the agent's shell runs as your OS user, so an agent that unsets its env, reads
-``serve_auth_token`` or imports the services in Python is not stopped here (``serve.authorization.turn_tokens``).
+``serve_auth_token`` or imports the services in Python is not stopped here (``serve_methods.authorization.turn_tokens``).
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ def cli_authority(method: str) -> Any:
     ``authority`` on an allow. From an agent turn's shell this relays the whole command and exits."""
 
     from agent_runtime.chat_turn import TURN_AUTHORITY_ENV
-    from agent_runtime.serve import authorize, bound_cli_requester, method_tier
+    from agent_runtime.serve_methods import authorize, bound_cli_requester, method_tier
     from agent_runtime.vocabulary import CLI_CONSOLE
     from gateway.session_context import get_session_env
 

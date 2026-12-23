@@ -76,7 +76,7 @@ def test_copy_spec_matches_each_folder_and_personal_scope(work):
 
 def test_real_session_directory_only_routes_the_signed_in_accounts_chat(placed_agent):
     """MUTATION: drop the client scope from nested validation to admit another account's source."""
-    from agent_runtime.serve import RpcContext, handle_request, DEFERRED
+    from agent_runtime.serve_methods import RpcContext, handle_request, DEFERRED
 
     from agent_runtime.install_roots import roots
     from agent_runtime.install_roots import ensure_install_identity

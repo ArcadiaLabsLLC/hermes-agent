@@ -14,12 +14,12 @@ from datetime import datetime, UTC
 import pytest
 
 from agent_runtime.providers import signin as provider_signin
-from agent_runtime.serve import DEFERRED, RpcContext
+from agent_runtime.serve_methods import DEFERRED, RpcContext
 from agent_runtime.rpc_methods import provider as family
-from agent_runtime.serve.rpc.serve_rpc.protocol import handler_failed
+from agent_runtime.serve_methods.serve_rpc.protocol import handler_failed
 from tests._downstream.load_wait import wait_for
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
-from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
+from agent_runtime.serve_methods.serve_rpc import method_names, method_tier
 
 SECRET = "SENTINEL-SECRET-TOKEN"
 
@@ -387,7 +387,7 @@ def key_home(monkeypatch, tmp_path):
 
 def _rpc(params: dict) -> dict:
     """Through the one dispatcher both transports use, as the local console Eternia is."""
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
     from agent_runtime.vocabulary import LOCAL_CONSOLE
 
     frame = {"jsonrpc": "2.0", "id": 9, "method": "runtime.provider.key.set", "params": params}
@@ -596,7 +596,7 @@ def test_the_contract_publishes_a_reply_budget_for_every_provider_method():
     import re
     from pathlib import Path
 
-    from agent_runtime.serve.rpc.serve_rpc import registry
+    from agent_runtime.serve_methods.serve_rpc import registry
 
     doc = (Path(__file__).resolve().parents[2] / "docs" / "agent-runtime-harness"
            / "runtime-provider-methods.md").read_text(encoding="utf-8")

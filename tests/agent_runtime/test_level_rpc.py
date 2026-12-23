@@ -34,7 +34,7 @@ from __future__ import annotations
 import hashlib
 import json
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import level_path
 from agent_runtime.store import workspace_path
@@ -46,7 +46,7 @@ from tests.agent_runtime.test_serve_rpc_office import (
     _rpc,
     _run,
 )
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 WORKSPACE = "ws_rpc_level_test"
 
@@ -394,7 +394,7 @@ def test_every_write_logs_a_receipt_on_the_office_write_line(caplog):
     format, with ``op`` naming the method."""
 
     _seed()
-    with caplog.at_level("INFO", logger="agent_runtime.serve.rpc.serve_rpc"):
+    with caplog.at_level("INFO", logger="agent_runtime.serve_methods.serve_rpc"):
         _call(
             "lvl-19a",
             "runtime.level.set",

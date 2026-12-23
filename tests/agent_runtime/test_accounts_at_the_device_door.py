@@ -12,7 +12,7 @@ from agent_runtime.chat_tools import ChatToolPermissionStore
 from agent_runtime.devices.hello_address import hello_fields
 from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
 from agent_runtime.install_roots import ensure_install_identity, roots
-from agent_runtime.serve import RpcContext, serve_rpc
+from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.vocabulary import CALLER_PEER, LOCAL_CONSOLE, UNKNOWN_CALLER, RpcCaller
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, _computer, create
@@ -87,7 +87,7 @@ def test_only_the_console_lists_every_accounts_chats(placed_agent, monkeypatch):
     create(placed_agent, "own")
     theirs = create(placed_agent, "other", OTHER)
     install = ensure_install_identity(roots.store_root()).install_id
-    from agent_runtime.serve.rpc.serve_rpc import dispatch
+    from agent_runtime.serve_methods.serve_rpc import dispatch
 
     real = dispatch.authorize
     monkeypatch.setattr(dispatch, "authorize", lambda tier, caller, method: real(tier, LOCAL_CONSOLE, method=method))

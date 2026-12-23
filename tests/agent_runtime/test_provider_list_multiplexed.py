@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 
 from agent.secret_scope import reset_multiplex_context, set_multiplex_context
-from agent_runtime.serve import handle_request
+from agent_runtime.serve_methods import handle_request
 
 
 def _list() -> dict:

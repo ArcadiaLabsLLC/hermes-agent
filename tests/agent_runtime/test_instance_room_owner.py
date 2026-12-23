@@ -2,7 +2,7 @@
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests.agent_runtime.test_discussion_runtime import engine, wait_until
 from tests.agent_runtime.test_native_discussion_room import spec

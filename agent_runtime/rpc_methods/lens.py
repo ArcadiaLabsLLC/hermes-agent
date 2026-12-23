@@ -158,8 +158,8 @@ from typing import Any, Callable
 from functools import wraps
 
 from agent_runtime.vocabulary import TIER_CONSOLE, Refusal
-from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, err, ok
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext, err, ok
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 
@@ -175,7 +175,7 @@ def _caller_store(params: dict, context: RpcContext | None):
     """Bind once, including strict methods. Only a proved local caller may act unscoped."""
     from agent_runtime.lens import LensOwnerError, LensPrincipal, LensStore, OwnerRefusal
     from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, CALLER_DEVICE
-    from agent_runtime.serve import caller_client_scope
+    from agent_runtime.serve_methods import caller_client_scope
 
     caller = getattr(context, "caller", None)
     if getattr(caller, "kind", None) not in (CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, CALLER_DEVICE):
@@ -357,7 +357,7 @@ def _runtime_lens_fold(store, params: dict) -> dict:
 def _runtime_lens_subscribe(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """A watch is bound to a verified principal, including on re-subscription."""
     from agent_runtime.lens import add_lens_change_listener
-    from agent_runtime.serve import ERR_HANDLER_FAILED
+    from agent_runtime.serve_methods import ERR_HANDLER_FAILED
     from agent_runtime.serve import (
         LENS_SUBSCRIPTIONS, LENS_WATCH_KEY, publish_lens_change,
     )

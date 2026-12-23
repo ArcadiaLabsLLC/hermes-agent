@@ -52,7 +52,7 @@ class _ArgvRequest:
         owner: str = "stdio",
         sink: Any = None,
     ):
-        #: The ``RpcCaller`` this request runs as (``serve.authorization.turn_tokens``): the connection's, or the
+        #: The ``RpcCaller`` this request runs as (``serve_methods.authorization.turn_tokens``): the connection's, or the
         #: turn requester a relayed verb's token names. ``None`` runs as before (a direct dispatch in a test).
         self.requester = None
         #: The session a relayed verb's turn shell named, bound for the record (``requested_by``) only.

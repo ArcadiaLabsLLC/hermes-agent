@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from agent_runtime.serve import caller_for_connection
+from agent_runtime.serve_methods import caller_for_connection
 from agent_runtime.chats import current_chat_principal
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.devices.hello_address import hello_fields
@@ -15,8 +15,8 @@ from agent_runtime.peer_calls.pair_call.listener import grant_listener_authentic
 from agent_runtime.peer_calls import grants
 from agent_runtime.peer_calls.reverse_lane import offer
 from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes, lane_authenticator
-from agent_runtime.serve import RpcContext, serve_rpc
-from agent_runtime.serve.rpc.serve_rpc.protocol import defer_or_inline
+from agent_runtime.serve_methods import RpcContext, serve_rpc
+from agent_runtime.serve_methods.serve_rpc.protocol import defer_or_inline
 
 A, B = "a" * 64, "b" * 64
 STRICT = "runtime.skills.installed.list"  # install-wide: it never hears the account (account_fence)

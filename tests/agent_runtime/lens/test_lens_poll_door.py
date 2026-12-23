@@ -145,7 +145,7 @@ def test_a_range_across_the_fold_answers_one_ordered_series():
     minute that still has raw rows answered by them alone (RT-PKG-A-LENS-RANGE-READ-ANSWERS-ONE-MERGED-SERIES).
     KILLING MUTATIONS: ``merged_points`` keeping a minute that has raw rows (the late minute answers twice) or
     dropping its sort (minutes after raw rows) -> red."""
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     store = LensStore()
     store.create(_manifest())
@@ -202,7 +202,7 @@ def _redaction_case() -> dict:
 def _surfaces(store: LensStore) -> str:
     """Every read surface Lens offers, as one string."""
 
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     replies = [serve_rpc.handle_request({"jsonrpc": "2.0", "id": i, "method": m, "params": p}) for i, (m, p) in
                enumerate([
@@ -319,7 +319,7 @@ def test_prometheus_instant_query_shapes(data, outcome):
 
 
 def _call(method: str, params: dict) -> dict:
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
 

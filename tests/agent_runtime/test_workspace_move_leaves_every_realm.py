@@ -18,7 +18,7 @@ from __future__ import annotations
 import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import read_rekey_journal
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync

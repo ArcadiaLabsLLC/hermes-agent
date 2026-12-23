@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.persona_instance_mint import mint_instance
 from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona
@@ -138,8 +138,8 @@ def test_an_invalid_chart_stores_nothing():
 
 def test_sync_and_flow_are_local_console_and_all_four_are_on_the_manifest():
     """Mutation: drop either name from ``LOCAL_CONSOLE_METHODS`` -> red."""
-    from agent_runtime.serve import LOCAL_CONSOLE_METHODS
-    from agent_runtime.serve import manifest
+    from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS
+    from agent_runtime.serve_methods import manifest
 
     assert {"runtime.harness.skills.sync", "runtime.flow.apply"} <= LOCAL_CONSOLE_METHODS
     assert {"runtime.persona.instance.update_profile", "runtime.persona.set_skills",

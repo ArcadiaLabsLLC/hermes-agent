@@ -26,16 +26,9 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.serve import _text_param
-from agent_runtime.serve import (
-    ERR_INVALID_PARAMS,
-    RpcContext,
-    defer_or_inline,
-    defer_read,
-    err,
-    ok,
-)
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import _text_param
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext, defer_or_inline, defer_read, err, ok
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 

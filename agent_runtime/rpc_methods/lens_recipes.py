@@ -58,7 +58,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.rpc_methods.lens import _scoped, _monitor_id
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 

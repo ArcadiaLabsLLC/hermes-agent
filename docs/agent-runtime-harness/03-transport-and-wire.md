@@ -26,7 +26,7 @@ identities; spatial placement remains separate.
 
 ## Lean, scoped lists and their detail calls
 
-The read-tier methods in `agent_runtime/serve/rpc/serve_rpc/` (`agent_reads.py`, `chat_reads.py`, `prompt_reads.py`,
+The read-tier methods in `agent_runtime/serve_methods/serve_rpc/` (`agent_reads.py`, `chat_reads.py`, `prompt_reads.py`,
 `list_watch.py` and `workspace_reads.py`, over the shared `read_frames.py`) ask the owning feature for
 each screen's facts. They share the frame's row builders and never import `agent_runtime.snapshot`.
 The manifest lists accepted parameters. A bad parameter returns `invalid_params`, an unknown
@@ -1208,7 +1208,7 @@ answering from another — silently, because both answers would be well-formed.
 A durable service outlives the install it was started from, so "what does the
 thing I am attached to carry" must be answerable at any time. Two manifests ride
 `ready` (stdio), `hello_ok` (socket), and the re-askable `version` reply:
-`"rpc"` from `serve_rpc.manifest()` (`agent_runtime/serve/rpc/serve_rpc/`) and `"ops"`
+`"rpc"` from `serve_rpc.manifest()` (`agent_runtime/serve_methods/serve_rpc/`) and `"ops"`
 from `ops_manifest(transport=…)` (`serve.py::ops_manifest`),
 `{"contract", "transport", "ops", "subscribe_lanes", "service"}`.
 

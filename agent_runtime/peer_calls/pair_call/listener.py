@@ -106,7 +106,8 @@ class GrantListener:
                 return dict(self._block)
         self.close("relisten")
         from agent_runtime.devices import ensure_certificate, server_ssl_context
-        from agent_runtime.serve import ServeSocketServer, caller_may_send_pictures
+        from agent_runtime.serve import ServeSocketServer
+        from agent_runtime.serve_methods import caller_may_send_pictures
 
         certificate = ensure_certificate(self._store_root)
         if not certificate.ok:

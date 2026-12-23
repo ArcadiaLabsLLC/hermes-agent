@@ -12,7 +12,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.agent_requests import from_peer
-from agent_runtime.serve import RpcContext, is_deferred, serve_rpc
+from agent_runtime.serve_methods import RpcContext, is_deferred, serve_rpc
 from agent_runtime.vocabulary import CALLER_PEER, RpcCaller
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)

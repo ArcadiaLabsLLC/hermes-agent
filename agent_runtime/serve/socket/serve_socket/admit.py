@@ -140,7 +140,7 @@ class ConnectionAdmitter:
         #: ``handshake.authenticate_hello``.
         self._authenticator = authenticator
         #: What every frame this lane answers is tagged with, and what
-        #: ``serve.authorization`` keys its structural guard on. ``socket`` for
+        #: ``serve_methods.authorization`` keys its structural guard on. ``socket`` for
         #: loopback, ``gateway`` for the second listener and for a reverse lane.
         self._transport_name = str(transport_name or "socket")
         self._frame_contract = int(frame_contract)

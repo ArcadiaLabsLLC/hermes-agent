@@ -16,7 +16,7 @@ from dataclasses import replace
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import catalog
 from agent_runtime.agents import CharacterAssignmentChange

@@ -13,7 +13,7 @@ import uuid
 import pytest
 
 from agent_runtime import rpc_methods  # noqa: F401 - registers the methods
-from agent_runtime.serve import RpcContext, serve_rpc
+from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.upstream_doors import transcript_rows
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests._downstream.load_wait import wait_for

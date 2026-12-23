@@ -140,7 +140,7 @@ def test_a_schedule_key_is_refused_new_but_ignored_in_sealed_bytes():
 
 
 def test_runtime_lens_list_is_on_the_method_lane():
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
     from agent_runtime.vocabulary import TIER_CONSOLE
 
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.lens.list", "params": {}})

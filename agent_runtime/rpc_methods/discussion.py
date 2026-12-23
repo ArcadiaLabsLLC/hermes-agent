@@ -14,7 +14,7 @@ from gateway.hosted_room_discussion import DiscussionPolicyError, DiscussionReco
 from gateway.hosted_rooms import HostedRoomError
 from persistence.gateway.hosted_rooms import DriverStateError
 
-from agent_runtime.serve import authorize_call
+from agent_runtime.serve_methods import authorize_call
 from agent_runtime.chats import ConversationError
 from agent_runtime.discussions import (
     DISCUSSION_CONTRACT_VERSION,
@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 
 def _granted(context, params, operation):
     from agent_runtime.chats import chat_principal_scope, ConversationOwnerError
-    from agent_runtime.serve import caller_client_scope
+    from agent_runtime.serve_methods import caller_client_scope
 
     if not authorize_call(TIER_CONSOLE, context.caller, method=DISCUSSION_PREFIX + operation).ok:
         return False

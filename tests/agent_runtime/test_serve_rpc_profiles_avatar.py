@@ -20,8 +20,8 @@ import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.chat_media.grammar import handle_for_bytes
-from agent_runtime.serve import handle_request, manifest, method_tier
-from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext
+from agent_runtime.serve_methods import handle_request, manifest, method_tier
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"avatar-png-bytes"
 WEBP = b"RIFF\x10\x00\x00\x00WEBPVP8 avatar"

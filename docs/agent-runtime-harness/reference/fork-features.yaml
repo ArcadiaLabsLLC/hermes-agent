@@ -135,6 +135,7 @@ order:
   - realm-publishing
   - realms
   - prompt-observability
+  - serve-methods
   - serve
   - rpc-methods
   - public-access
@@ -314,18 +315,10 @@ features:
       - id: install-roots.edition
         name: Which build and edition this is
         does: >-
-          Which edition this install is, what the bundled edition ships or switches off, and the gateway contract
-          registry the process validates its wire against.
+          Which edition this install is, and what the bundled edition ships or switches off.
         paths:
           - agent_runtime/install_roots/installed_profile.py
           - agent_runtime/install_roots/distribution_switch.py
-          # The gateway contract switch and its generated catalog moved down from serve/rpc/gateway/
-          # (RT-PKG-THE-CHATS-GATEWAY-WORKER-READS-ITS-CONTRACT-REGISTRY-WITHOUT-REACHING-INTO-THE-SERVE, owner
-          # ruled option B 2026-12-19): chats, chat-turn and the serve all read it, and it reads only
-          # distribution_switch.
-          - agent_runtime/install_roots/contract_seam.py
-          - agent_runtime/install_roots/contract_catalog.py
-          - agent_runtime/install_roots/contract_catalog_data.py
           - agent_runtime/install_roots/install_switches.py
           - agent_runtime/install_roots/withheld_toolsets.py
           - agent_runtime/install_roots/runs_by_itself.py
@@ -1921,11 +1914,50 @@ features:
     paths:
       - agent_runtime/peer_calls/
 
+  - id: serve-methods
+    name: The method lane
+    does: Decides which named call runs, and for whom.
+    layer: L4
+    home: agent_runtime/serve_methods/
+    door: agent_runtime/serve_methods/__init__.py
+    truth: none
+    paths:
+      - agent_runtime/serve_methods/__init__.py
+    rows:
+      - RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE
+    parts:
+      - id: serve-methods.rpc
+        name: Named calls
+        does: >-
+          The method lane: the JSON-RPC protocol, the registry the RPC methods register with, the dispatcher
+          that checks a caller against a method's tier, and the manifest.
+        paths:
+          - agent_runtime/serve_methods/serve_rpc/
+      - id: serve-methods.authorization
+        name: Who may call what
+        does: >-
+          Decides whether a caller may run a call and hands the features it guards the authority that proves it,
+          and tells which live connections are your devices.
+        paths:
+          - agent_runtime/serve_methods/authorization/
+      - id: serve-methods.gateway
+        name: The wiring on upstream's gateway server
+        does: >-
+          Prepares upstream's gateway server's connector aliases, installs the fork's gateway methods, and
+          renders the contracts the TypeScript generator reads.
+        paths:
+          - agent_runtime/serve_methods/gateway/
+      - id: serve-methods.contracts
+        name: The gateway contract registry
+        does: Which gateway contract registry the process validates its wire against, and the generated catalog.
+        paths:
+          - agent_runtime/serve_methods/contracts/
+
   - id: serve
     name: The serve
     does: >-
-      Carries Eternia's calls to the long-running Hermes process: its socket, the method lane (protocol,
-      registry, dispatcher, manifest) and pushes, who may call what and which serves are running.
+      Carries Eternia's calls to the long-running Hermes process: its socket and pushes, and which serves
+      are running.
     layer: L4
     home: agent_runtime/serve/
     door: agent_runtime/serve/__init__.py
@@ -1942,14 +1974,6 @@ features:
       - RT-PKG-HERMES-RECOVERS-ITS-OWN-SERVE-AFTER-ETERNIA-CLOSES
       - RT-PKG-HERMES-APPLIES-THE-GATEWAY-LISTENER-SETTING-AND-REPORTS-WHETHER-YOUR-DEVICES-CAN-REACH-IT
     parts:
-      - id: serve.rpc
-        name: Named calls
-        does: >-
-          The method lane: the JSON-RPC protocol, the registry the RPC methods register with, the dispatcher
-          that checks a caller against a method's tier, the manifest, and the serve's wiring on upstream's
-          gateway server.
-        paths:
-          - agent_runtime/serve/rpc/
       - id: serve.socket
         name: The socket
         does: >-
@@ -1957,13 +1981,6 @@ features:
           its pushes and subscriptions.
         paths:
           - agent_runtime/serve/socket/
-      - id: serve.authorization
-        name: Who may call what
-        does: >-
-          Decides whether a caller may run a call and hands the features it guards the authority that proves it,
-          and tells which live connections are your devices.
-        paths:
-          - agent_runtime/serve/authorization/
       - id: serve.registry
         name: Which serves run
         does: Which serves run on this root, who started them, their secret and boot timeline.
@@ -1986,7 +2003,7 @@ features:
     name: The RPC methods
     does: >-
       Answers each Eternia call: checks its params, calls one feature's door and shapes the answer. Every
-      verb family registers its methods with the serve's registry when the serve process starts.
+      verb family registers its methods with the method lane's registry when the serve process starts.
     layer: L4
     home: agent_runtime/rpc_methods/
     door: agent_runtime/rpc_methods/__init__.py

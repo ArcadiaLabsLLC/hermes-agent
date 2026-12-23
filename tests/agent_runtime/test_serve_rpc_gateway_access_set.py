@@ -1,7 +1,7 @@
 """"Allow access" off — your devices still reach this computer, and none of them may use it.
 
 Hermes row ``RT-ACCOUNT-ONLY-A-COMPUTER-WITH-ALLOW-ACCESS-OFF-STAYS-REACHABLE-BUT-LETS-NONE-OF-YOUR-DEVICES-USE-IT``.
-``runtime.gateway.access.set`` writes ``remote_gateway_access``; ``serve.authorization``'s access arm refuses
+``runtime.gateway.access.set`` writes ``remote_gateway_access``; ``serve_methods.authorization``'s access arm refuses
 a device or peer ``access_off`` outside ``ACCESS_OFF_ANSWERS``; a change closes every open device, peer and
 channel connection. Witnesses: the dispatcher's typed refusal, and a real gateway listener's connection table.
 Each test names its killing mutation. (The park-while-off test lives in ``test_reverse_lane.py``, beside
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.vocabulary import (
     CALLER_COMPUTER,
     CALLER_DEVICE,
@@ -27,8 +27,8 @@ from agent_runtime.vocabulary import (
     RpcCaller,
 )
 from agent_runtime.devices.gateway_access import REASON_ACCESS_OFF, drop_remote_callers
-from agent_runtime.serve import remote_connection
-from agent_runtime.serve import method_tier
+from agent_runtime.serve_methods import remote_connection
+from agent_runtime.serve_methods import method_tier
 from tests._downstream.load_wait import wait_for
 
 #: Paired devices here are bound to an account, as account pairing binds them.
@@ -75,7 +75,7 @@ def test_access_off_refuses_a_device_a_read_verb_and_a_console_verb(access_off):
 
 def test_access_off_refuses_every_registered_verb_but_the_lines_own(access_off):
     """A verb registered tomorrow is refused too. Mutation: add ``runtime.channel.message`` to ``ACCESS_OFF_ANSWERS`` -> red."""
-    from agent_runtime.serve import authorize_call
+    from agent_runtime.serve_methods import authorize_call
 
     line = {"runtime.gateway.reverse.offer", "runtime.gateway.reverse.withdraw", "runtime.gateway.reverse.held",
             "peer.ping", "peer.announce"}
@@ -103,7 +103,7 @@ def test_access_off_answers_a_peer_ping_and_refuses_its_chat_turn(access_off):
 
 def test_access_off_leaves_the_console_and_a_computer_answered(access_off):
     """Mutation: apply the arm to every kind (drop ``is_remote_user``) -> the console is refused, red."""
-    from agent_runtime.serve import authorize_call
+    from agent_runtime.serve_methods import authorize_call
 
     for caller in (STDIO_OWNER, LOCAL_CONSOLE, COMPUTER):
         for tier, name in (("read", "runtime.health"), ("console", "runtime.agent.directory")):

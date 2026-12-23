@@ -16,13 +16,13 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.app_functions import launcher_app_functions as app
-from agent_runtime.serve import caller_for_connection
+from agent_runtime.serve_methods import caller_for_connection
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import CALLER_DEVICE, STDIO_OWNER, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller
 from agent_runtime.vocabulary import CLIENT_REQUESTS
 from agent_runtime.project_files.rules import REFUSAL_CODES
 from agent_runtime.peer_calls import grants
-from agent_runtime.serve import handle_request
+from agent_runtime.serve_methods import handle_request
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 
 #: Paired devices here are bound to an account, as account pairing binds them.

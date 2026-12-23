@@ -26,10 +26,10 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.agents import persona_instance_path
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 WORKSPACE = "ws_agent_retire_rpc"
 

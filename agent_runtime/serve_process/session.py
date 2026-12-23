@@ -71,7 +71,7 @@ from agent_runtime.serve_process.shell import ServeShell, default_shell
 from agent_runtime.serve_process.subscriptions import SubscriptionLanes
 from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id
 from agent_runtime.install_roots import namespace_stamp, runs_here
-from agent_runtime.serve import TurnRequesters
+from agent_runtime.serve_methods import TurnRequesters
 from agent_runtime.vocabulary import ServeScope, serve_scope_bound, start_serve_thread
 
 __layer__ = "lanes"
@@ -161,7 +161,7 @@ class ServeSession(
         #: The argv lane over the harness tree this serve's entry handed in;
         #: ``dispatch`` replaces only its run step (a test's stand-in), never its parser.
         self.argv_lane = ArgvLane(harness)
-        #: This serve's live turn tokens (``serve.authorization.turn_tokens``): a token minted here is unknown to
+        #: This serve's live turn tokens (``serve_methods.authorization.turn_tokens``): a token minted here is unknown to
         #: any other serve in the process, and goes with this session.
         self.turn_requesters = TurnRequesters()
         #: connection key -> the scopes ``_hold_for`` entered for it.

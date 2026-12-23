@@ -6,8 +6,8 @@ Each checks its exact params, calls the door and shapes the answer; a refusal an
 ``skill_stays_local`` with the share check's code in ``error.data.detail``, ``skill_name_taken``,
 ``publish_right_required`` with the realm's publish refusal code in ``error.data.detail``)."""
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
-from agent_runtime.serve import ERR_INVALID_PARAMS, err, ok
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, err, ok
+from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
@@ -33,7 +33,7 @@ def runtime_workspace_skills_list(rid, params, context=None):
     pointer row ``{pointer, skill, source}``; a workspace the reader may not read is ``workspace_not_found``."""
     from agent_runtime.skills import SkillGrantReason, SkillGrantRefused, workspace_skills
     from .account_fence import access_check
-    from agent_runtime.serve import defer_read
+    from agent_runtime.serve_methods import defer_read
     from agent_runtime.workspace_access import Access
 
     def call():
@@ -109,7 +109,7 @@ def runtime_workspace_skills_remove(rid, params, context=None):
 
 
 def _realm_skill(name, rid, params, context):
-    from agent_runtime.serve import defer_or_inline
+    from agent_runtime.serve_methods import defer_or_inline
     from .realm import _request
 
     def answer():
@@ -122,7 +122,7 @@ def _realm_skill(name, rid, params, context):
 def runtime_realm_skills_list(rid, params, context=None):
     """A realm's folder skills; a realm the reader may not read is answered as an unknown one."""
     from .account_fence import access_check, refusal
-    from agent_runtime.serve import defer_read, refused_frame
+    from agent_runtime.serve_methods import defer_read, refused_frame
     from agent_runtime.vocabulary import NotFound
     from .realm import _request
 

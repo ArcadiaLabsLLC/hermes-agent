@@ -33,9 +33,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 22 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, install-roots, realm-git, realm-kit, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, skills, store, vocabulary, work, workspace-admin.
-- Waited on by: harness-cli, rpc-methods, serve.
+- Waited on by: harness-cli, rpc-methods, serve-methods.
 - Uses (links): realm-sync (28), realm-kit (27), realm-git (24), vocabulary (21), store (17), realm-rekey (12), agents (9), skills (7), realm-membership (5), install-roots (3), realm-publishing (2), realm-revert (2), work (1), workspace-admin (1).
-- Used by (links): harness-cli (5), serve (3), rpc-methods (2).
+- Used by (links): harness-cli (5), serve-methods (3), rpc-methods (2).
 
 ### Upward edges it owns
 
@@ -47,7 +47,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/realms/__init__.py` |  |  | 52 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | harness-cli, rpc-methods, serve |  |
+| `agent_runtime/realms/__init__.py` |  |  | 52 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | harness-cli, rpc-methods, serve-methods |  |
 | `agent_runtime/realms/membership/__init__.py` |  |  | 24 | good | move whole | Each realms part's package: a docstring naming its modules, no behaviour. |  |  |
 | `agent_runtime/realms/membership/realm_adopt.py` | adopts the realms the backend grants you (asked through realm-kit): each realm's record, default workspace and re-key owner. |  | 221 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realms/membership/realm_leave.py` | a realm whose server you left, or were removed from, becomes a local realm. |  | 148 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,7
 Extraction: done (`RT-PKG-HERMES-ON-A-PHONE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, install-roots, project-files, provider-connections, upstream-doors, vocabulary, workspaces.
-- Waited on by: serve, serve-process.
+- Waited on by: serve-methods, serve-process.
 - Uses (links): project-files (21), provider-connections (6), vocabulary (6), install-roots (3), upstream-doors (2), agents (1), workspaces (1).
-- Used by (links): serve-process (9), serve (1).
+- Used by (links): serve-process (9), serve-methods (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/phone/__init__.py` |  |  | 64 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. | serve, serve-process |  |
+| `agent_runtime/phone/__init__.py` |  |  | 64 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. | serve-methods, serve-process |  |
 | `agent_runtime/phone/authority_stand_ins.py` | what upstream's session authority imports and a phone does not ship, and its listener that binds no port. |  | 70 | not sorted yet |  |  |  |  |
 | `agent_runtime/phone/file_tools.py` | a phone agent's file tools: read, search and edit files in the phone's project folders, with no process. |  | 717 | good | move whole | Not a copy to delete but the phone's process-free file tools under upstream's names and schemas (upstream tools/file_tools.py runs every call through ShellFileOperations on a terminal backend, and the phone ships neither); its V4A arm keeps its own exact-match apply because upstream's apply_v4a_operations imports terminal_backends.local at call time (_backend_is_windows), which the phone omits. Parsing stays upstream's parse_v4a_patch. |  |  |
 | `agent_runtime/phone/native_libs.py` | the phone's native image libraries, loaded by path before Pillow, on Android only. |  | 79 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |

@@ -132,7 +132,8 @@ class SocketBoot:
         from agent_runtime.install_roots import runs_here
         from agent_runtime.serve import read_token as _read_serve_token
         from agent_runtime.serve import SOCKET_HOST
-        from agent_runtime.serve import ServeSocketServer, caller_may_send_pictures
+        from agent_runtime.serve import ServeSocketServer
+        from agent_runtime.serve_methods import caller_may_send_pictures
 
         from agent_runtime.serve_process.reverse_lanes import reverse_handoff
 
@@ -226,12 +227,8 @@ class SocketBoot:
         """
 
         from agent_runtime.serve import read_token as _read_serve_token
-        from agent_runtime.serve import (
-            ServeSocketServer,
-            call_door_path,
-            caller_may_send_pictures,
-            refuse_door_line,
-        )
+        from agent_runtime.serve import ServeSocketServer, call_door_path, refuse_door_line
+        from agent_runtime.serve_methods import caller_may_send_pictures
 
         from agent_runtime.serve_process.reverse_lanes import reverse_handoff
 
@@ -326,7 +323,8 @@ class SocketBoot:
 
         from agent_runtime.devices import with_capabilities
         from agent_runtime.peer_calls import authenticate_hello
-        from agent_runtime.serve import GatewayListener, caller_may_send_pictures
+        from agent_runtime.serve import GatewayListener
+        from agent_runtime.serve_methods import caller_may_send_pictures
         from agent_runtime.serve_process import gateway_listener
         from agent_runtime.serve_process.reverse_lanes import reverse_handoff
 

@@ -16,7 +16,7 @@ at the CLI entry).
 - ``connections``: ``remote_connection``, whether a live connection is one of your devices or installs, handed to
   the devices feature's drop functions so it never identifies a connection itself.
 
-Outside code imports ``agent_runtime.serve``, never this folder.
+Outside code imports ``agent_runtime.serve_methods``, never this folder.
 """
 
 __layer__ = "lanes"

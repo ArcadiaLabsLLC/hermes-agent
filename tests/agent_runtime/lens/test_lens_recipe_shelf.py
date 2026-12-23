@@ -87,7 +87,7 @@ def _manifest(monitor_id: str = "site-health", *feeds: dict, **automation) -> di
 
 
 def _rpc(method: str, params: dict) -> dict:
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
 

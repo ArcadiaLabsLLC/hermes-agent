@@ -59,7 +59,7 @@ from agent_runtime.serve_process import gateway_listener as serve_gateway_listen
 from agent_runtime.serve_process import serve_loop
 from tests._downstream import load_wait
 from tests.agent_runtime.serve_hellos import pair_hello
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 WAIT = 20.0
 
@@ -275,7 +275,7 @@ def _frames_until(connection: ServeSocketClient, event: str, *, limit: int = 200
 
 
 def _set_access(allow: bool) -> None:
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
     from agent_runtime.vocabulary import STDIO_OWNER
 
     reply = serve_rpc.handle_request(

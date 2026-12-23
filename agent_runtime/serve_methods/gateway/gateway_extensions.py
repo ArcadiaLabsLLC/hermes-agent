@@ -6,7 +6,7 @@ aliases before that loop, and register installs fork owners afterward.
 
 __layer__ = "lanes"
 
-from agent_runtime.install_roots import catalog_forced_in_this_process
+from agent_runtime.serve_methods.contracts.contract_seam import catalog_forced_in_this_process
 
 
 # The optional handler modules are module-level guarded imports: that shape is the

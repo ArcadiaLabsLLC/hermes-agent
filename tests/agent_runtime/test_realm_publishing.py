@@ -15,13 +15,13 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.realm_membership import realm_membership
 from agent_runtime.realm_kit import realm_publishing_clone_dir
 from agent_runtime.realm_membership import RealmSyncCredential
 from agent_runtime.realm_publishing import publish_folder
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.serve import ERR_CONFLICT
+from agent_runtime.serve_methods import ERR_CONFLICT
 
 REALM = "rlm_site"
 MEMBER = str(uuid.UUID(int=7))

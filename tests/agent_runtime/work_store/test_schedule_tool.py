@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from agent_runtime.serve import _METHODS, _METHOD_TIERS, refused_frame
+from agent_runtime.serve_methods import _METHODS, _METHOD_TIERS, refused_frame
 from agent_runtime.vocabulary import Refusal
 from agent_runtime.work import schedule_store
 from agent_runtime.work_schedules import handle_schedule_manage

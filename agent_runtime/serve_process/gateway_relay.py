@@ -40,7 +40,7 @@ class GatewayRelays:
         """A paired device or a granted computer alone: a peer, a channel credential and this machine's own console
         have no chat link."""
 
-        from agent_runtime.serve import caller_for_connection
+        from agent_runtime.serve_methods import caller_for_connection
         from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, DEVICE_KIND_DEVICE
 
         caller = caller_for_connection(connection)
@@ -105,7 +105,8 @@ class GatewayRelay:
             self.connection.close("unpaired")
 
     def _ask(self) -> None:
-        from agent_runtime.serve import SessionOwnerUnavailable, caller_for_connection, dial_session_owner
+        from agent_runtime.serve import SessionOwnerUnavailable, dial_session_owner
+        from agent_runtime.serve_methods import caller_for_connection
         from agent_runtime.store import owner_in_this_process
         from hermes_cli.gateway_client import GatewayUnavailableError
         from hermes_constants import get_hermes_home

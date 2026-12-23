@@ -47,7 +47,7 @@ class HandshakeOps:
     def _op_version(
         self, message: dict[str, Any], sink: Any, connection: Any
     ) -> str | None:
-        from agent_runtime.serve import manifest as rpc_manifest
+        from agent_runtime.serve_methods import manifest as rpc_manifest
 
         # Re-askable at any time, and deliberately NOT re-measured:
         # the answer is what code THIS interpreter loaded, which
@@ -158,7 +158,7 @@ class HandshakeOps:
 
     def _hello_ok_frame(self, message: dict[str, Any], connection: Any) -> dict[str, Any]:
         """The version handshake, enforced end to end at the door."""
-        from agent_runtime.serve import manifest as rpc_manifest
+        from agent_runtime.serve_methods import manifest as rpc_manifest
 
         from agent_runtime.serve import HELLO_CONTRACT_VERSION
 

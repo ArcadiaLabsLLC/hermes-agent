@@ -280,7 +280,7 @@ class _Lanes(ArgvLanes, SubscriptionLanes):
 
 def _declare(owner: str, answers=("launcher.",)) -> dict:
     from agent_runtime.rpc_methods.client import _runtime_client_capabilities
-    from agent_runtime.serve import RpcContext
+    from agent_runtime.serve_methods import RpcContext
 
     return _runtime_client_capabilities(
         "c1", {"answers": list(answers)}, RpcContext(connection_key=None if owner == "stdio" else owner))

@@ -23,8 +23,8 @@ from agent_runtime.chat_undo import (
 from agent_runtime.chat_undo import preview_operator_redo, operator_redo_available
 from agent_runtime.chat_undo import operator_history_pending, cancel_unapplied_history
 from agent_runtime.rpc_methods.operator_inspection import _inspect_off_reader
-from agent_runtime.serve import method
-from agent_runtime.serve import defer_or_inline, ok, err
+from agent_runtime.serve_methods import method
+from agent_runtime.serve_methods import defer_or_inline, ok, err
 from agent.checkpoints.pruning import CheckpointStoreBusy
 
 __layer__ = "lanes"

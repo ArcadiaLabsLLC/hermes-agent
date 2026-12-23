@@ -62,11 +62,11 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import CALLER_DEVICE, COMPUTER_GRANTS, DEVICE_KIND_CHANNEL, TIER_CONSOLE, TIER_READ
-from agent_runtime.serve import read_text
-from agent_runtime.serve import ParamRefused
-from agent_runtime.serve import ERR_CONFLICT, RpcContext, defer_or_inline, err, ok
-from agent_runtime.serve import RpcRefusal
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import read_text
+from agent_runtime.serve_methods import ParamRefused
+from agent_runtime.serve_methods import ERR_CONFLICT, RpcContext, defer_or_inline, err, ok
+from agent_runtime.serve_methods import RpcRefusal
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 

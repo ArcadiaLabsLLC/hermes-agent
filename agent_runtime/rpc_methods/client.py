@@ -16,11 +16,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.serve import is_machine_owner
+from agent_runtime.serve_methods import is_machine_owner
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.app_functions import METHOD_PREFIX, declare_answerer
-from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, err, ok
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext, err, ok
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 

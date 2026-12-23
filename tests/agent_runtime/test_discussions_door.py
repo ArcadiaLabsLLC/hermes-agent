@@ -10,7 +10,7 @@ the ``serve_not_bound_yet`` case answers a generic handler failure instead of ``
 from agent_runtime import rpc_methods  # noqa: E402
 import pytest
 
-from agent_runtime.serve import handle_request, RpcContext
+from agent_runtime.serve_methods import handle_request, RpcContext
 from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime.test_discussion_runtime import begin, engine  # noqa: F401 - engine is a fixture
 

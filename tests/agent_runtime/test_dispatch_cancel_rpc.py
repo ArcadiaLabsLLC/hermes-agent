@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.running_work import surface
 from agent_runtime.running_work.running import cancel
 

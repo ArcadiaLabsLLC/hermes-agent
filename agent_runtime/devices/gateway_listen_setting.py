@@ -12,7 +12,7 @@ The write is upstream's ``save_config`` over the RAW user config (no defaults
 dumped back), under its own lock, refusing a managed install. The owning session reconciles the saved pair.
 
 ``remote_gateway_access`` (``gateway_access.ACCESS_KEY``: ``true`` / ``false``, absent = allowed) is the
-third key, written by :func:`set_gateway_access` for ``runtime.gateway.access.set``.  ``serve.authorization`` reads it on every call from a device or peer.
+third key, written by :func:`set_gateway_access` for ``runtime.gateway.access.set``.  ``serve_methods.authorization`` reads it on every call from a device or peer.
 
 Layer ``lanes``: it reads and writes ``hermes_cli.config`` at call time.
 """

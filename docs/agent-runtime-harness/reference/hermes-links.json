@@ -22,9 +22,7 @@
     "harness roots set",
     "harness roots unset"
    ],
-   "pushes": [
-    "runtime.describe"
-   ]
+   "pushes": []
   },
   "namespace-admin": {
    "package": "agent_runtime",
@@ -1098,6 +1096,19 @@
    "commands": [],
    "pushes": []
   },
+  "serve-methods": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.serve_methods",
+   "door": "agent_runtime/serve_methods/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": [
+    "peer.media.index",
+    "runtime.agent",
+    "runtime.describe",
+    "runtime.office"
+   ]
+  },
   "serve": {
    "package": "agent_runtime",
    "module": "agent_runtime.serve",
@@ -1114,13 +1125,10 @@
     "harness serve recover"
    ],
    "pushes": [
-    "peer.media.index",
-    "runtime.agent",
     "runtime.discussion.changed",
     "runtime.gateway.peers.changed",
     "runtime.lens.changed",
     "runtime.lists.changed",
-    "runtime.office",
     "runtime.office.patch",
     "runtime.operator.conversation.approvals.changed",
     "runtime.persona.instance.changed"

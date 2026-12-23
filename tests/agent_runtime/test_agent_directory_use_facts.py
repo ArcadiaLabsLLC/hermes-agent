@@ -10,7 +10,7 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.install_roots import get_hermes_head_home, roots
 from agent_runtime.store import running_room_seats
 from agent_runtime.discussions import DefinitionStore

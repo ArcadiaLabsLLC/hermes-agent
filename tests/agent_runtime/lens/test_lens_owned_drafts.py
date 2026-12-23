@@ -9,7 +9,7 @@ from agent_runtime.lens import LensStore, sources
 from agent_runtime.lens.recipe_shelf import recipe_document, write_recipe
 from agent_runtime.lens.tool import handle_lens_propose, handle_lens_read
 from agent_runtime.serve import LENS_CHANGED_METHOD
-from agent_runtime.serve.rpc.serve_rpc.registry import method_names
+from agent_runtime.serve_methods.serve_rpc.registry import method_names
 from tests.agent_runtime.lens.test_lens_pull_door import _proposal
 from tests.agent_runtime.test_events_after import _episode
 from tests.agent_runtime.test_lens_changed_push import _manifest

@@ -8,7 +8,7 @@ import pytest
 from agent_runtime.console import ConsoleSuggestions, SuggestionRefused, SuggestionSettings, suggestion_home
 from agent_runtime.console.drafts import settings as suggestion_settings
 from agent_runtime.install_roots import ensure_install_identity, roots
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id
 from hermes_cli import config
 from hermes_yaml import safe_load

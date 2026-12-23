@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 
 from agent_runtime.office import office_actor_path, office_archived_actor_path, office_conflict_path, office_dir
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_serve_rpc_office import (
@@ -43,7 +43,7 @@ from tests.agent_runtime.test_serve_rpc_office import (
     _rpc,
     _run,
 )
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 WORKSPACE = "ws_rpc_upsert_test"
 

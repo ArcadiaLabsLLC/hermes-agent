@@ -4,10 +4,10 @@ from functools import partial
 from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
-from agent_runtime.serve import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_CONFLICT
+from agent_runtime.serve_methods import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_CONFLICT
 from agent_runtime.rpc_methods.identity import edit_reply
-from agent_runtime.serve import method
-from agent_runtime.serve import read_text
+from agent_runtime.serve_methods import method
+from agent_runtime.serve_methods import read_text
 from agent_runtime.vocabulary import SUPPORTED_PERMISSION_MODES
 from agent_runtime.rpc_methods.account_fence import changes
 __layer__ = "lanes"
@@ -307,8 +307,8 @@ def flow_notice(facts, params, context):
     """Recheck the read grant at delivery, including changes since subscription."""
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.flow_charts import read_flow_chart
-    from agent_runtime.serve import authorize_call
-    from agent_runtime.serve import caller_client_scope
+    from agent_runtime.serve_methods import authorize_call
+    from agent_runtime.serve_methods import caller_client_scope
     from agent_runtime.chats import ConversationOwnerError
 
     if not authorize_call(TIER_CONSOLE, context.caller, method="runtime.flow.get").ok:

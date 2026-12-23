@@ -17,10 +17,10 @@ and appears nowhere on this surface.
 ## The write verbs — the level's mutations, one RPC lane
 
 Every office mutation is one of these verbs, and all of them are registered
-JSON-RPC methods on the serve child today (`agent_runtime/serve/rpc/serve_rpc/`,
+JSON-RPC methods on the serve child today (`agent_runtime/serve_methods/serve_rpc/`,
 `@method(...)`):
 
-| Gesture | Method | Handler (all in `agent_runtime/serve/rpc/serve_rpc/`) | Ack |
+| Gesture | Method | Handler (all in `agent_runtime/serve_methods/serve_rpc/`) | Ack |
 |---|---|---|---|
 | place / move | `runtime.office.upsert` | `_runtime_office_upsert` | `{actor_key, revision}` |
 | delete | `runtime.office.remove` | `_runtime_office_remove` | `{actor_key, revision, state}` |

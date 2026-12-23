@@ -14,7 +14,8 @@ import sys
 _SUBSCRIBE_THEN_WRITE = """
 import json
 import agent_runtime.rpc_methods  # the serve process registers every RPC family at start-up
-from agent_runtime.serve import LISTS_CHANGED_METHOD, RpcContext, serve_rpc
+from agent_runtime.serve import LISTS_CHANGED_METHOD
+from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, RpcCaller, ServeScope, serve_scope_bound
 
@@ -45,7 +46,7 @@ def test_a_subscriber_hears_a_workspace_created_through_the_door(isolate_agent_r
 def test_the_event_read_refuses_an_unknown_kind_and_pages_from_the_tail(isolate_agent_runtime_root):
     """KILLING MUTATION (seen red): ``_types_param`` accepting any kind -> no ``unknown_event_type`` refusal."""
 
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     def call(params: dict) -> dict:
         return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.events.after",

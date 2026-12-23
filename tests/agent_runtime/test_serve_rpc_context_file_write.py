@@ -15,7 +15,7 @@ Killing mutations (each red seen 2026-11-22):
 * ``agent_file_handles.SERVED_CONTEXT_FILE_NAMES``: add ``config.yaml``, and the config test's
   handle resolves (refused ``context_file_not_writable``, not ``unknown_handle``);
 * the same door: drop the symlink check, and the symlink test writes through the link;
-* ``serve.authorization._computer_arm``: admit any grant word, and a computer stamped with a retired
+* ``serve_methods.authorization._computer_arm``: admit any grant word, and a computer stamped with a retired
   level (``look``, ``chat``) saves (RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN);
 * its ``@method`` line: ``tier=TIER_READ``, and the read-tier device saves;
 * ``rpc_methods.media._runtime_media_context_file_write``: answer ``previous_handle`` as ``handle``, and the save test's next save is stale;
@@ -30,7 +30,7 @@ import hashlib
 import pytest
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.agents import agent_file_handles
 from tests.agent_runtime.chat_seed import agents_load
 

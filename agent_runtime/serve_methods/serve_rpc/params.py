@@ -11,8 +11,8 @@ from typing import Any
 
 from agent_runtime.store import workspace_path
 from agent_runtime.vocabulary import Refusal, stripped_str
-from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_NOT_FOUND, err
-from agent_runtime.serve.rpc.serve_rpc.reasons import RpcRefusal
+from agent_runtime.serve_methods.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_NOT_FOUND, err
+from agent_runtime.serve_methods.serve_rpc.reasons import RpcRefusal
 
 __layer__ = "policy"
 

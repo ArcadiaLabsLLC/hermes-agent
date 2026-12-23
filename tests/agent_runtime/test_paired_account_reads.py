@@ -13,7 +13,7 @@ import types
 
 import pytest
 
-from agent_runtime.serve import RpcContext, serve_rpc
+from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_LOCAL_CONSOLE, COMPUTER_GRANT_ACCOUNT, RpcCaller
 from tests.agent_runtime.realm_reviews import reviewed
 from tests.agent_runtime.test_paired_account_writes import (  # noqa: F401 - the fixtures

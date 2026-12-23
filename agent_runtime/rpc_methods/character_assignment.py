@@ -6,9 +6,9 @@ owner of its character: an agent with no record has none until a choice is saved
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.agents import read_character_assignment
-from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND, defer_read, err, ok
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, ERR_NOT_FOUND, defer_read, err, ok
 from agent_runtime.rpc_methods.identity import edit_reply
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"

@@ -11,7 +11,7 @@ from agent_runtime.chats import add_instance
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.serve import LISTS_CHANGED_METHOD
 from tests.agent_runtime.test_serve_rpc_office import _read_rpc
 from tests.agent_runtime.test_serve_socket_lane import client, running_serve
@@ -39,7 +39,7 @@ def _in_serve(connection, monkeypatch, rid: str, write):
     """Run ``write`` inside the serve, as a verb's write runs there (the store bus is the serve's own); its result
     and the notices this connection heard before the answer."""
 
-    from agent_runtime.serve.rpc.serve_rpc import registry
+    from agent_runtime.serve_methods.serve_rpc import registry
     from agent_runtime.vocabulary import TIER_READ
 
     done = []

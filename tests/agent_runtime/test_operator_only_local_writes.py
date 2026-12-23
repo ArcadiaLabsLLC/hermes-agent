@@ -23,8 +23,8 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.flow_charts.flow_graph import ingest_flow_graph
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_membership import realm_membership
-from agent_runtime.serve import RpcContext, serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import caller_scope
+from agent_runtime.serve_methods import RpcContext, serve_rpc
+from agent_runtime.serve_methods.serve_rpc import caller_scope
 from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspace_access import AccessReader, OPERATOR

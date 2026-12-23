@@ -35,14 +35,9 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.serve import read_flag, read_text
-from agent_runtime.serve import (
-    ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
-    err,
-    ok,
-)
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import read_flag, read_text
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 
@@ -90,7 +85,7 @@ def _payload(data: dict) -> dict:
 
 
 def _invalid_param(key: str, sentence: str) -> _Invalid:
-    """The :data:`agent_runtime.serve.rpc.serve_rpc.param_readers.Refuse` this lane hands the shared readers."""
+    """The :data:`agent_runtime.serve_methods.serve_rpc.param_readers.Refuse` this lane hands the shared readers."""
 
     return _Invalid(sentence)
 
@@ -327,7 +322,7 @@ def _generation_params(verb: str, params: Any) -> None:
 
 
 def _generation(rid: Any, params: dict, context: Any, verb: str) -> dict:
-    from agent_runtime.serve import ERR_CONFLICT, defer_or_inline, defer_or_refuse
+    from agent_runtime.serve_methods import ERR_CONFLICT, defer_or_inline, defer_or_refuse
 
     method_name = f"runtime.characters.{verb}"
     try:
@@ -345,7 +340,7 @@ def _generation(rid: Any, params: dict, context: Any, verb: str) -> dict:
         return ok(rid, payload)
 
     if verb in _LONG_RUNNING:
-        from agent_runtime.serve import RpcContext
+        from agent_runtime.serve_methods import RpcContext
 
         # MUTATION: answer ``defer_or_inline`` here and test_a_generation_never_runs_on_the_reader_loop reddens.
         return defer_or_refuse(rid, method_name, context if context is not None else RpcContext(), build,

@@ -64,7 +64,7 @@ from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
 from agent_runtime.serve_process import serve_loop
 from tests.agent_runtime.serve_hellos import pair_hello
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 WAIT = 20.0
 #: The install id the tests dial in AS — a stand-in for the other machine's

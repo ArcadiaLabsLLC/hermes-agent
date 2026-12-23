@@ -16,7 +16,7 @@ from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIERS
 
-from agent_runtime.serve.rpc.serve_rpc.protocol import RpcContext
+from agent_runtime.serve_methods.serve_rpc.protocol import RpcContext
 
 __layer__ = "lanes"
 
@@ -171,8 +171,8 @@ def caller_may_send_pictures(connection) -> bool:
     """Whether the caller behind a socket connection may send pictures: a chat is worked at the console tier
     (``runtime.persona.chat.rule.set``'s). The socket admitter reads it before it accepts an enlarged chat line."""
 
-    from agent_runtime.serve.authorization.callers import caller_for_connection
-    from agent_runtime.serve.authorization.decision import authorize_call
+    from agent_runtime.serve_methods.authorization.callers import caller_for_connection
+    from agent_runtime.serve_methods.authorization.decision import authorize_call
 
     name = "runtime.persona.chat.rule.set"
     return authorize_call(method_tier(name), caller_for_connection(connection), method=name).ok

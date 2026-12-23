@@ -29,12 +29,12 @@ from hermes_time import now
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime import vocabulary as _vocabulary
 from agent_runtime import vocabulary
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import set_instance_slots
-from agent_runtime.serve import RpcContext
+from agent_runtime.serve_methods import RpcContext
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import bind
 from agent_runtime.workspace_admin.workspace_slot_declare import declare

@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve import RpcContext
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import RpcContext
+from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.read_frames import (
     list_read, one_item,
 )

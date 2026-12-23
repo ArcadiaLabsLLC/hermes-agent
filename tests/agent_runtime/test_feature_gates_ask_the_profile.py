@@ -107,7 +107,7 @@ def test_a_developer_serve_start_builds_every_step(monkeypatch):
 
 
 def test_a_phone_registers_no_verb_of_a_feature_its_profile_switches_off(monkeypatch, phone):
-    from agent_runtime.serve.rpc.serve_rpc import method_manifest, registry
+    from agent_runtime.serve_methods.serve_rpc import method_manifest, registry
     from agent_runtime.rpc_methods import lazy_families
 
     monkeypatch.setattr(registry, "_METHODS", {})

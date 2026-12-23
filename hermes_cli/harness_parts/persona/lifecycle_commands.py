@@ -58,7 +58,7 @@ def _cli_authority(action: str) -> tuple[object | None, dict | None]:
     already has for a refused verb.
     """
 
-    from agent_runtime.serve import ERR_HANDLER_FAILED
+    from agent_runtime.serve_methods import ERR_HANDLER_FAILED
     from hermes_cli.harness_parts.cli_authority import cli_authority
 
     decision = cli_authority(action)

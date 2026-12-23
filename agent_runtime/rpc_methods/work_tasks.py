@@ -8,7 +8,7 @@ things (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS).
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.rpc_methods.work import seen_by
 from agent_runtime.work import WORK_METHODS, Reason, WorkRefused, conversation_targets, work_request
-from agent_runtime.serve import defer_or_refuse, err, ok
+from agent_runtime.serve_methods import defer_or_refuse, err, ok
 
 __layer__ = "lanes"
 

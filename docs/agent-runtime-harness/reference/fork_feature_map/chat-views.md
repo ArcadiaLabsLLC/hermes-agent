@@ -51,9 +51,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, chat-tools, chat-turn, chats, install-roots, runtime-config, skills, store, subagents, upstream-doors, vocabulary.
-- Waited on by: chat-undo, chat-verbs, rpc-methods, serve, work.
+- Waited on by: chat-undo, chat-verbs, rpc-methods, serve, serve-methods, work.
 - Uses (links): chats (17), chat-tools (4), vocabulary (4), skills (3), agents (2), chat-turn (2), install-roots (2), runtime-config (2), store (2), subagents (1), upstream-doors (1).
-- Used by (links): chat-verbs (5), rpc-methods (5), chat-undo (2), serve (2), work (1).
+- Used by (links): chat-verbs (5), rpc-methods (5), chat-undo (2), serve (1), serve-methods (1), work (1).
 
 ### Upward edges it owns
 
@@ -65,7 +65,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_views/__init__.py` |  |  | 32 | not sorted yet |  |  | chat-undo, chat-verbs, rpc-methods, serve, work |  |
+| `agent_runtime/chat_views/__init__.py` |  |  | 32 | not sorted yet |  |  | chat-undo, chat-verbs, rpc-methods, serve, serve-methods, work |  |
 | `agent_runtime/chat_views/mission_list.py` | one live projection for the mission deck, attention list, exact navigation and list notices. |  | 195 | good | move whole | The saved chat owns its goal and audience. Mission reads join current holders and running work without a second goal store or a stored phase. |  |  |
 | `agent_runtime/chat_views/operator_conversation.py` | validates the exact operator chat a console call addresses. |  | 18 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chat_views/operator_session_inspection.py` | reads what a console session runs with: its settings, permissions, skills and memory. |  | 163 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

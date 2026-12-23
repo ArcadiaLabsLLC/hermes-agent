@@ -14,8 +14,8 @@ from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.store import EventLog
 from agent_runtime.rpc_methods import default_model as family
-from agent_runtime.serve import handle_request
-from agent_runtime.serve import DEFERRED, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext
+from agent_runtime.serve_methods import handle_request
+from agent_runtime.serve_methods import DEFERRED, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext
 from hermes_cli.config import get_config_path, read_user_config_raw
 from hermes_cli.model_switch import ModelSwitchResult
 

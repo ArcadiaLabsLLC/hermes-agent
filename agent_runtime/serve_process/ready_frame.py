@@ -32,7 +32,7 @@ def ready_frame(greeting: GreetingBlocks, *, boot_id: str, service: bool, starte
     server advertises, the client asserts.
     """
 
-    from agent_runtime.serve import manifest as rpc_manifest
+    from agent_runtime.serve_methods import manifest as rpc_manifest
 
     frame: dict[str, Any] = {
         "event": "ready",

@@ -34,7 +34,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.agents import persona_instances_dir, persona_instance_path, agent_create_reservations_dir, agent_create_reservation_path
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime.chat_seed import chat_store
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_serve_rpc_office import (
@@ -45,7 +45,7 @@ from tests.agent_runtime.test_serve_rpc_office import (
     _rpc,
     _run,
 )
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 WORKSPACE = "ws_agent_create_test"
 

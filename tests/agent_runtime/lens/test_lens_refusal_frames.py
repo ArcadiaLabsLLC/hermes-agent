@@ -34,7 +34,7 @@ from agent_runtime.lens.locations import lens_recipe_path
 from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, RecipeRefusal
 from agent_runtime.lens.wire_value import LensRefusal, RefusalKind
 from agent_runtime.realm_kit import document_family
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
 WORKSPACE = "ws_team"
 EPISODE = "a" * 64
@@ -59,7 +59,7 @@ FRAMES = [
 
 
 def _rpc(method: str, params: dict) -> dict:
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
 

@@ -188,12 +188,12 @@
   {
    "depth": 1,
    "lines": 110,
-   "unit": "agent_runtime/serve/authorization/callers.py|caller_for_connection"
+   "unit": "agent_runtime/serve_methods/authorization/callers.py|caller_for_connection"
   },
   {
    "depth": 2,
    "lines": 144,
-   "unit": "agent_runtime/serve/authorization/decision.py|authorize_call"
+   "unit": "agent_runtime/serve_methods/authorization/decision.py|authorize_call"
   },
   {
    "depth": 4,

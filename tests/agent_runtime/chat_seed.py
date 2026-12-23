@@ -10,7 +10,7 @@ import agent_runtime.rpc_methods  # noqa: F401  (the serve process registers eve
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.install_roots import ensure_install_identity, roots
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.vocabulary import PersonaInstance
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import NewSession

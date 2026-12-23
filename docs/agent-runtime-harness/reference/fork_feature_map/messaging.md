@@ -32,9 +32,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, chat-turn, chats, install-roots, observability, runtime-config, secret-files, store, upstream-doors, vocabulary, work.
-- Waited on by: harness-cli, hermes-install, peer-calls, rpc-methods, serve, serve-process.
+- Waited on by: harness-cli, hermes-install, peer-calls, rpc-methods, serve-methods, serve-process.
 - Uses (links): vocabulary (19), work (8), chat-turn (7), agents (6), install-roots (6), observability (5), runtime-config (3), chats (2), store (2), secret-files (1), upstream-doors (1).
-- Used by (links): rpc-methods (7), hermes-install (3), harness-cli (2), peer-calls (1), serve (1), serve-process (1).
+- Used by (links): rpc-methods (7), hermes-install (3), harness-cli (2), peer-calls (1), serve-methods (1), serve-process (1).
 
 ### Upward edges it owns
 
@@ -46,7 +46,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/messaging/__init__.py` |  | platforms | 108 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. | harness-cli, hermes-install, peer-calls, rpc-methods, serve, serve-process, upstream | hermes_cli/ (3) |
+| `agent_runtime/messaging/__init__.py` |  | platforms | 108 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. | harness-cli, hermes-install, peer-calls, rpc-methods, serve-methods, serve-process, upstream | hermes_cli/ (3) |
 | `agent_runtime/messaging/locations.py` | where messaging keeps its machine-local JSON state: chat bindings, allowed operators and recently refused senders. | platforms | 49 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/messaging/platforms/__init__.py` |  | platforms | 22 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. | rpc-methods, serve-process |  |
 | `agent_runtime/messaging/platforms/approvals.py` | shows an exec approval on a bound root to the operator as a platform card. | platforms | 255 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |

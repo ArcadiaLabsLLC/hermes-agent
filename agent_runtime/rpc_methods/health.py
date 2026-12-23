@@ -22,8 +22,8 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_READ
 
-from agent_runtime.serve import ERR_INVALID_PARAMS, RpcContext, err, ok
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext, err, ok
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 

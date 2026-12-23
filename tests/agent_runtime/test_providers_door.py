@@ -8,7 +8,7 @@ snapshot frame's ``runtime_default`` block are one function (``providers.runtime
 
 from __future__ import annotations
 
-from agent_runtime.serve import RpcContext, handle_request
+from agent_runtime.serve_methods import RpcContext, handle_request
 
 
 def test_a_sign_in_with_no_serve_behind_the_call_is_refused_not_run():

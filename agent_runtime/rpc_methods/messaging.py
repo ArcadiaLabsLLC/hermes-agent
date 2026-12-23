@@ -21,7 +21,7 @@ from agent_runtime.messaging import (
     subscribe_messaging_status,
     unsubscribe_messaging_status,
 )
-from agent_runtime.serve import RpcContext, ok
+from agent_runtime.serve_methods import RpcContext, ok
 from agent_runtime.vocabulary import TIER_READ
 
 __layer__ = "lanes"

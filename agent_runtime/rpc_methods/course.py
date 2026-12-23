@@ -9,7 +9,7 @@ OBJECT, schema v1, passed inline by the caller exactly as ``runtime.realm.sync.*
 the refusal's own (``CourseRefused.wire_code``). **Tier: ``console``** — every verb reaches a git host under a credential. Course verbs
 run off the reader loop and one at a time (:data:`agent_runtime.course.course_authoring.VERB_LOCK`): two verbs never share a clone at once.
 
-Params per verb: :data:`agent_runtime.serve.rpc.serve_rpc.twin_params.COURSE_METHOD_PARAMS`.
+Params per verb: :data:`agent_runtime.serve_methods.serve_rpc.twin_params.COURSE_METHOD_PARAMS`.
 """
 
 from __future__ import annotations
@@ -18,8 +18,8 @@ from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.course import VERB_LOCK, CourseRefusal, CourseRefused
-from agent_runtime.serve import RpcContext, defer_or_inline, ok
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import RpcContext, defer_or_inline, ok
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 

@@ -44,16 +44,11 @@ from agent_runtime.vocabulary import (
     RpcCaller,
 )
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.serve import read_text
-from agent_runtime.serve import ParamRefused
-from agent_runtime.serve import (
-    RpcContext,
-    defer_or_inline,
-    err,
-    ok,
-)
-from agent_runtime.serve import RpcRefusal
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import read_text
+from agent_runtime.serve_methods import ParamRefused
+from agent_runtime.serve_methods import RpcContext, defer_or_inline, err, ok
+from agent_runtime.serve_methods import RpcRefusal
+from agent_runtime.serve_methods import method
 
 __layer__ = "lanes"
 
@@ -213,7 +208,7 @@ def _runtime_gateway_turn_token(rid: Any, params: dict, context: RpcContext | No
     ``local`` for the machine owner's turn or ``paired_device`` for one of their devices'. It dies with this
     connection, so a caller without one is refused. No ``harness`` command reaches this call, so a turn's shell cannot
     ask for one that way; a shell that reads ``serve_auth_token`` and speaks the socket protocol by hand is the
-    machine owner to this serve already (``serve.authorization.turn_tokens``), and gains nothing here. The token is a
+    machine owner to this serve already (``serve_methods.authorization.turn_tokens``), and gains nothing here. The token is a
     credential: the dispatcher logs no result."""
 
     requester = _LENT_FOR.get(_texts(params, "origin", required=("origin",))["origin"])

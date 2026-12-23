@@ -29,7 +29,7 @@ from tests.agent_runtime.test_serve_gateway_lane import (
     _rpc as gateway_rpc, device_client, loopback_client, running_serve,
 )
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 from tests.agent_runtime.test_serve_gateway_lane import gateway_on  # noqa: F401 - fixtures
 
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound")

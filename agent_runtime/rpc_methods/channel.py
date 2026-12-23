@@ -15,9 +15,17 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext, defer_or_inline, err, ok
-from agent_runtime.serve import caller_scope
-from agent_runtime.serve import method, publish_params
+from agent_runtime.serve_methods import (
+    ERR_CONFLICT,
+    ERR_HANDLER_FAILED,
+    ERR_INVALID_PARAMS,
+    RpcContext,
+    defer_or_inline,
+    err,
+    ok,
+)
+from agent_runtime.serve_methods import caller_scope
+from agent_runtime.serve_methods import method, publish_params
 
 __layer__ = "lanes"
 

@@ -2,7 +2,7 @@
 
 Plan ``docs/agent-runtime-harness/planned/external-gateway-namespace-access-2026-11-05.md`` §2 D1,
 §5 (owner ruling C, 2026-11-05). A channel credential holds ``console``; its KIND narrows it to the
-chat verbs (``serve.authorization.CHANNEL_METHOD_ALLOWLIST``) and its ``bound_instances`` narrow
+chat verbs (``serve_methods.authorization.CHANNEL_METHOD_ALLOWLIST``) and its ``bound_instances`` narrow
 those to the agents it was paired for (``gateway_channel.channel_target_refusal``). Every gate
 assertion goes through ``serve_rpc.handle_request`` — the dispatcher — because that is where the
 decision is made; a test that called a handler directly would prove nothing about the gate.
@@ -17,9 +17,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.messaging import gateway_channel
-from agent_runtime.serve import caller_for_connection
+from agent_runtime.serve_methods import caller_for_connection
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     DEVICE_KIND_CHANNEL,

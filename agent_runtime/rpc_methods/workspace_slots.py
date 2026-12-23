@@ -15,8 +15,8 @@ The setup recipe lives in the repository (plan ``slot-setup-recipe-2026-11-15.md
 """
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import ok
-from agent_runtime.serve import method, publish_params
+from agent_runtime.serve_methods import ok
+from agent_runtime.serve_methods import method, publish_params
 from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"

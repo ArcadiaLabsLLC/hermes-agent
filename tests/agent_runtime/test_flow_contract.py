@@ -4,7 +4,8 @@ import json
 from agent_runtime.agents import PersonaInstanceStore, persona_instances_dir
 from agent_runtime.flow_charts import FlowGraphStore
 from agent_runtime.realm_families.flow_graph_sync import apply_flow_graph_pull
-from agent_runtime.serve import release_all, serve_rpc
+from agent_runtime.serve import release_all
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.store import EventLog
 from agent_runtime.workspace_access import Access, AccessCheck
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher

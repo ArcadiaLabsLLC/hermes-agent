@@ -8,10 +8,10 @@ read tier). Every call goes through ``serve_rpc.handle_request``, the serve's ow
 
 from __future__ import annotations
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
 from agent_runtime.agents.identity.persona_assignments.steering import add_parent
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 __all__ = ["dev_persona", "qa_persona"]
 

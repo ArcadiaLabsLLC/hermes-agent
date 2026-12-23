@@ -128,7 +128,7 @@ class DeviceGate:
         return {"jsonrpc": "2.0", "id": rid, "method": verb, "params": params}, None
 
     def _authorize(self, verb: str, spec: DeviceVerb) -> None:
-        from agent_runtime.serve import authorize_call
+        from agent_runtime.serve_methods import authorize_call
 
         decision = authorize_call(spec.tier, self._caller, method=f"gw:{verb}")
         if not decision.ok:

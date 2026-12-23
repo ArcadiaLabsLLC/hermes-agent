@@ -21,9 +21,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.workspaces import workspace_slot_setup
-from agent_runtime.serve import LOCAL_CONSOLE_METHODS
+from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS
 from agent_runtime.agents import _admissible
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import repos_root

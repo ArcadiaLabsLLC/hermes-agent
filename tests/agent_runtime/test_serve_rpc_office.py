@@ -24,7 +24,7 @@ from __future__ import annotations
 import io
 import json
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest, expected_methods
 from tests.agent_runtime.office_seed import seed_workspace_record
 from agent_runtime.serve_process import serve_loop

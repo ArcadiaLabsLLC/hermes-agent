@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.serve import defer_or_refuse, err, ok
+from agent_runtime.serve_methods import defer_or_refuse, err, ok
 from agent_runtime.work import BATCH_OPERATIONS, Reason, WorkRefused, batch_request
 
 __layer__ = "lanes"

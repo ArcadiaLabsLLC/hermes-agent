@@ -14,7 +14,7 @@ import uuid
 
 import pytest
 
-from agent_runtime.serve import RpcContext, serve_rpc
+from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)

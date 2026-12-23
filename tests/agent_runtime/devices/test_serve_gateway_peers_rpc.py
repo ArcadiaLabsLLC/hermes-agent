@@ -31,7 +31,7 @@ import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
 
-from agent_runtime.serve import LOCAL_CONSOLE_METHODS, authorize_call
+from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, RpcCaller
 from agent_runtime.devices.gateway_peers import (
     apply_peer_announce,
@@ -47,7 +47,7 @@ from agent_runtime.serve import (
     PEER_DIRECTORY_SUBSCRIPTIONS,
     subscribe_peer_directory,
 )
-from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
+from agent_runtime.serve_methods.serve_rpc import method_names, method_tier
 
 PEER_A = "inst_aaaaaaaaaaaa"
 PEER_B = "inst_bbbbbbbbbbbb"
@@ -106,7 +106,7 @@ class _Sink:
 
 
 def _call(method: str, params: dict | None = None, *, sink=None, caller=None):
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     context = serve_rpc.RpcContext(
         connection_key="conn-1",
@@ -459,7 +459,7 @@ def test_a_non_console_caller_is_refused_at_every_surface(method):
     is the gap ``LOCAL_CONSOLE_METHODS`` was added for.
     """
 
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     assert method in LOCAL_CONSOLE_METHODS
 
@@ -477,7 +477,7 @@ def test_a_non_console_caller_is_refused_at_every_surface(method):
 
 @pytest.mark.parametrize("method", METHODS)
 def test_this_installs_own_console_is_admitted(method):
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
     from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER
 
     tier = serve_rpc.method_tier(method)
@@ -491,7 +491,7 @@ def test_the_two_read_surfaces_declare_read_and_the_dialling_one_declares_consol
     special, while opening a socket to another machine and spending this
     install's peer credential wants a level-mutation-strength caller."""
 
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     assert serve_rpc.method_tier("runtime.gateway.peers.subscribe") == TIER_READ
     assert serve_rpc.method_tier("runtime.gateway.peers.list") == TIER_READ
@@ -504,7 +504,7 @@ def test_the_three_methods_are_published_on_the_manifest():
     Hermes" rather than polling (R-IP16 — a missing capability is a row state,
     never a refusal)."""
 
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     published = set(serve_rpc.manifest()["methods"])
     assert set(METHODS) <= published

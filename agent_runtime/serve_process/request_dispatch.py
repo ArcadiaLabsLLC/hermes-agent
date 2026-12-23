@@ -84,7 +84,7 @@ class RequestDispatch:
         """A frame no op claims: a paired device's chat link (``gw``), the METHOD lane if it is JSON-RPC, else argv."""
 
         from agent_runtime.vocabulary import is_response_frame, resolve_response
-        from agent_runtime.serve import is_rpc_frame
+        from agent_runtime.serve_methods import is_rpc_frame
 
         if is_response_frame(message):
             # A client's ANSWER to a request this runtime sent it (the Launcher's
@@ -147,10 +147,10 @@ class RequestDispatch:
         #
         # ``spawn_reply`` is the seam onto the pool (``lanes.ArgvLanes``),
         # bound to THIS frame's sink.
-        from agent_runtime.serve import caller_for_connection
+        from agent_runtime.serve_methods import caller_for_connection
         from agent_runtime.devices import drop_session_remote_callers
-        from agent_runtime.serve import handle_request, remote_connection
-        from agent_runtime.serve import RpcContext, is_deferred
+        from agent_runtime.serve_methods import handle_request, remote_connection
+        from agent_runtime.serve_methods import RpcContext, is_deferred
 
         rpc_frame = handle_request(
             message,
@@ -257,7 +257,7 @@ class RequestDispatch:
         """Who an argv frame runs as: the turn requester its ``turn_authority`` names, else its connection's caller;
         ``None`` for a token no running turn holds."""
 
-        from agent_runtime.serve import caller_for_connection
+        from agent_runtime.serve_methods import caller_for_connection
 
         if "turn_authority" in message:
             # MUTATION: fall back to the connection's caller here and test_a_session_token_no_turn_holds_is_refused

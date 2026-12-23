@@ -7,17 +7,10 @@ from functools import partial
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
-from agent_runtime.serve import read_flag, read_strings, read_text
+from agent_runtime.serve_methods import read_flag, read_strings, read_text
 
-from agent_runtime.serve import (
-    ERR_INVALID_PARAMS,
-    RpcContext,
-    defer_or_inline,
-    defer_read,
-    err,
-    ok,
-)
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext, defer_or_inline, defer_read, err, ok
+from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
@@ -34,7 +27,7 @@ class _Refused(Refusal):
         self.reason = reason
 
 
-# ── param readers: ``agent_runtime.serve.rpc.serve_rpc.param_readers``, refusing _Refused("invalid_request") ──
+# ── param readers: ``agent_runtime.serve_methods.serve_rpc.param_readers``, refusing _Refused("invalid_request") ──
 
 
 def _params(params: Any) -> dict:
@@ -151,7 +144,7 @@ _REALM_VERB_LOCK = threading.Lock()
 
 def _rekey_reader(context: RpcContext | None):
     """Authenticate against the live pairing, including on deferred work. Wire params grant nothing."""
-    from agent_runtime.serve import is_machine_owner
+    from agent_runtime.serve_methods import is_machine_owner
     from agent_runtime.devices import lookup_device, peer_store_root
     from agent_runtime.install_roots import read_install_identity
     from agent_runtime.install_roots import roots

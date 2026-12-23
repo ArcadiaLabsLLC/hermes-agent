@@ -44,7 +44,7 @@ def _recipe(monitor_id: str) -> dict:
 
 
 def _enable(monitor_id: str) -> None:
-    from agent_runtime.serve import serve_rpc
+    from agent_runtime.serve_methods import serve_rpc
 
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.lens.enable",
                                       "params": {"monitor_id": monitor_id}})

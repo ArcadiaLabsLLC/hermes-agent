@@ -7,11 +7,11 @@ Which install may stop which running turn is
 from __future__ import annotations
 from agent_runtime import rpc_methods  # noqa: E402
 
-from agent_runtime.serve import serve_rpc
-from agent_runtime.serve import PEER_METHOD_ALLOWLIST
+from agent_runtime.serve_methods import serve_rpc
+from agent_runtime.serve_methods import PEER_METHOD_ALLOWLIST
 from agent_runtime.vocabulary import CALLER_PEER, TIER_CONSOLE, RpcCaller, STDIO_OWNER
 from agent_runtime.chat_turn import PEER_CHAT_CANCEL_METHOD
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 PEER_A = RpcCaller(
     kind=CALLER_PEER, transport="gateway", peer_install_id="install-a", connection_key="k1"

@@ -210,8 +210,8 @@ def test_an_empty_announce_is_a_liveness_stamp_and_is_accepted(paired):
 
 
 def _call(params, *, caller_peer=PEER_A):
-    from agent_runtime.serve import serve_rpc
-    from agent_runtime.serve.rpc.serve_rpc.protocol import handler_failed
+    from agent_runtime.serve_methods import serve_rpc
+    from agent_runtime.serve_methods.serve_rpc.protocol import handler_failed
     from agent_runtime.vocabulary import RpcCaller
 
     caller = (
@@ -280,7 +280,7 @@ def test_the_result_names_the_caller_and_the_fields_that_landed(paired, monkeypa
 
 
 def test_an_unfit_correlation_token_is_refused_rather_than_repaired(paired, monkeypatch):
-    from agent_runtime.serve import CORRELATION_ID_INVALID_REASON
+    from agent_runtime.serve_methods import CORRELATION_ID_INVALID_REASON
 
     monkeypatch.setattr(
         "agent_runtime.devices.gateway_targets.peer_store_root", lambda: paired

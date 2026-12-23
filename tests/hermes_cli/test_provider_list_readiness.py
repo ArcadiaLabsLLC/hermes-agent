@@ -10,7 +10,7 @@ import agent_runtime.rpc_methods  # noqa: F401  (the serve process registers eve
 import pytest
 
 from agent import credential_pool
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.providers import visibility as provider_visibility
 from tests.hermes_cli.test_provider_visibility_token_fold_downstream import _namespace, _Pool, _pool_entry
 

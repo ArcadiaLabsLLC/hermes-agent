@@ -7,20 +7,9 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 
-from agent_runtime.serve import (
-    ERR_INVALID_PARAMS,
-    ERR_NOT_FOUND,
-    RpcContext,
-    err,
-    ok,
-)
-from agent_runtime.serve import method
-from agent_runtime.serve import (
-    ParamRefused,
-    _correlation_id_param,
-    _map_expect_param,
-    _map_id_or_error,
-)
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok
+from agent_runtime.serve_methods import method
+from agent_runtime.serve_methods import ParamRefused, _correlation_id_param, _map_expect_param, _map_id_or_error
 from agent_runtime.rpc_methods.office_read import log_office_write
 
 __layer__ = "lanes"

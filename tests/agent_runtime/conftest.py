@@ -453,7 +453,7 @@ def bound_device_scope(monkeypatch):
     ``RT-PKG-EVERY-CALL-THAT-NAMES-AN-ACCOUNT-IS-CHECKED-AGAINST-THE-ACCOUNT-THE-CALLER-PAIRED-WITH``), so a
     test about something else pairs its device with an account, as Eternia's account pairing does."""
 
-    from agent_runtime.serve.rpc.serve_rpc import caller_scope
+    from agent_runtime.serve_methods.serve_rpc import caller_scope
 
     read = caller_scope.device_identity
 

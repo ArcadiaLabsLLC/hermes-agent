@@ -6,7 +6,7 @@ from contextlib import contextmanager
 import pytest
 
 from agent_runtime.office import OfficeStore, office_conflict_path, office_content_hash
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.vocabulary import OfficeActor, sync_content_hash
 from tests.agent_runtime.test_serve_rpc_office_resolve import (
     QA_INSTANCE, WORKSPACE, _actor_bytes, _seed, _seed_conflict,

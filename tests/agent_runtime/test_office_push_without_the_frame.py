@@ -10,8 +10,9 @@ import pytest
 
 from agent_runtime.office import OfficeStore, office_conflict_path
 from agent_runtime.realm_families.office_sync import apply_office_pull
-from agent_runtime.serve import OFFICE_SUBSCRIPTIONS, serve_rpc
-from agent_runtime.serve.rpc.serve_rpc.protocol import RpcContext
+from agent_runtime.serve import OFFICE_SUBSCRIPTIONS
+from agent_runtime.serve_methods import serve_rpc
+from agent_runtime.serve_methods.serve_rpc.protocol import RpcContext
 from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.test_office_sync import _make_realm_workspace, _payload, _remote_actor, _write_remote_office
 

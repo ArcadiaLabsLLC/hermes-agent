@@ -21,7 +21,7 @@ from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents import AgentStore
-from agent_runtime.serve import handle_request
+from agent_runtime.serve_methods import handle_request
 
 
 @pytest.fixture

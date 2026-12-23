@@ -75,7 +75,7 @@ def test_eighth_link_serializes_two_writers(work, monkeypatch):
 
 
 def test_paired_session_reads_the_same_authority_and_cannot_change_accounts(work, bound_device_scope):
-    from agent_runtime.serve import DEFERRED, RpcContext, handle_request
+    from agent_runtime.serve_methods import DEFERRED, RpcContext, handle_request
     from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller, TIER_CONSOLE, TRANSPORT_GATEWAY
 
     where = dict(workspace_id=work.ws, client_scope=bound_device_scope)

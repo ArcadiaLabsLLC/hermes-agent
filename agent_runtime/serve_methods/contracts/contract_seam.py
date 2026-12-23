@@ -8,7 +8,7 @@ every runtime reader of the registry reads it through :data:`gateway_contracts` 
 switch ``tui_gateway.pydantic_contracts`` (default on) picks the implementation:
 
 * on (desktop) — ``tui_gateway.contracts.registry``, unchanged;
-* off (phone) — :mod:`agent_runtime.install_roots.contract_catalog`: the same catalog rendered from those
+* off (phone) — :mod:`agent_runtime.serve_methods.contracts.contract_catalog`: the same catalog rendered from those
   models to plain data, with a pure-Python SHAPE validator (unknown keys, missing required
   keys, nested models and unions — never value types).
 
@@ -40,7 +40,7 @@ def use_catalog_in_this_process() -> None:
     phone's shape validator, so its boot never imports pydantic's contract package (~1.1 s).
     ``validate_params`` returns params unchanged on both registries, so the swap is behaviour-
     identical for the methods a worker serves. Call it before ``tui_gateway.server`` is imported:
-    :mod:`agent_runtime.serve.rpc.gateway_extensions` reads :func:`catalog_forced_in_this_process` at import."""
+    :mod:`agent_runtime.serve_methods.gateway.gateway_extensions` reads :func:`catalog_forced_in_this_process` at import."""
     global _catalog_forced
     _catalog_forced = True
 
@@ -54,7 +54,7 @@ def pydantic_contracts_enabled() -> bool:
     process that called :func:`use_catalog_in_this_process`."""
     if _catalog_forced:
         return False
-    from agent_runtime.install_roots.distribution_switch import config_switch
+    from agent_runtime.install_roots import config_switch
 
     return config_switch("tui_gateway", "pydantic_contracts", default=True)
 
@@ -65,7 +65,7 @@ def contract_registry() -> ModuleType:
         from tui_gateway.contracts import registry as pydantic_registry
 
         return pydantic_registry
-    import agent_runtime.install_roots.contract_catalog as contract_catalog
+    import agent_runtime.serve_methods.contracts.contract_catalog as contract_catalog
 
     return contract_catalog
 
@@ -95,7 +95,7 @@ def publish_catalog_without_pydantic() -> None:
     ``canonical_hello``'s one bound (``gateway.session_hello``). Call it before ``tui_gateway.server`` is imported."""
     if "tui_gateway.contracts.registry" in sys.modules or importlib.util.find_spec("pydantic") is not None:
         return
-    import agent_runtime.install_roots.contract_catalog as contract_catalog
+    import agent_runtime.serve_methods.contracts.contract_catalog as contract_catalog
 
     package, hello = ModuleType("tui_gateway.contracts"), ModuleType("tui_gateway.contracts.canonical_hello")
     hello.MAX_HELLO_SESSIONS = contract_catalog.MAX_HELLO_SESSIONS

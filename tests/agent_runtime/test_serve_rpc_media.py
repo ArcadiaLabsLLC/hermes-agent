@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests._downstream.state_db_scope import seed_chat_message
 
 from agent_runtime.chat_media import digests, grammar
@@ -32,7 +32,7 @@ from agent_runtime.vocabulary import (
     RpcCaller,
 )
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 #: Paired devices here are bound to an account, as account pairing binds them.
 pytestmark = pytest.mark.usefixtures("bound_device_scope")
@@ -285,7 +285,7 @@ def test_a_peer_is_refused_and_the_allowlist_was_not_touched_to_arrange_it(metho
     Stage 6's iterated registry test asserts the rule; this asserts the frame a
     cross-install caller actually receives."""
 
-    from agent_runtime.serve import PEER_METHOD_ALLOWLIST
+    from agent_runtime.serve_methods import PEER_METHOD_ALLOWLIST
 
     assert method not in PEER_METHOD_ALLOWLIST
 

@@ -107,7 +107,7 @@ def _approve(rule_key: str, message: str) -> dict:
 
 def _remote_requester() -> Any:
     from agent_runtime.chat_turn import turn_requester
-    from agent_runtime.serve import is_signed_in_user
+    from agent_runtime.serve_methods import is_signed_in_user
 
     requester = turn_requester()
     # MUTATION: answer the requester for the signed-in user too (``is_machine_owner`` in place of

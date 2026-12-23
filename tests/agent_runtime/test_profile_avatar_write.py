@@ -12,9 +12,9 @@ from PIL import Image
 
 from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
 from agent_runtime.chat_media.grammar import handle_for_bytes
-from agent_runtime.serve import handle_request, manifest
-from agent_runtime.serve import RpcContext
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods import handle_request, manifest
+from agent_runtime.serve_methods import RpcContext
+from agent_runtime.serve_methods.serve_rpc import method_tier
 
 
 def portrait(color="red", size=(20, 30), fmt="PNG"):

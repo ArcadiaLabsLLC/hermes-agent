@@ -14,7 +14,7 @@ import pytest
 
 from tests.agent_runtime.persona_samples import hold_model
 from tests.agent_runtime.realm_reviews import reviewed
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
 
 

@@ -35,7 +35,7 @@ from agent_runtime.serve_process.frames import (
     _request_sink,
 )
 from agent_runtime.serve_process.manifest import _is_gateway
-from agent_runtime.serve import READ_LANE
+from agent_runtime.serve_methods import READ_LANE
 
 __layer__ = "lanes"
 
@@ -48,7 +48,7 @@ __all__ = ["ArgvLanes", "argv_label"]
 def _requester_scope(request: _ArgvRequest) -> Iterator[None]:
     """Run *request* as its requester: a relayed ``harness`` verb mints for it (``cli_authority``)."""
 
-    from agent_runtime.serve import cli_requester_scope
+    from agent_runtime.serve_methods import cli_requester_scope
 
     requester = request.requester
     if requester is None:

@@ -228,7 +228,7 @@ class EmbeddedAuthority:
             self._write_line(json.dumps({"gw": {"jsonrpc": "2.0", "id": request["id"], "error": error}}))
 
     async def _serve_gateway(self) -> None:
-        from agent_runtime.install_roots import publish_catalog_without_pydantic
+        from agent_runtime.serve_methods import publish_catalog_without_pydantic
         from agent_runtime.phone import install_authority_stand_ins, listen_in_memory
 
         publish_catalog_without_pydantic()

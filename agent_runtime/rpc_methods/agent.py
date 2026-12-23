@@ -12,9 +12,9 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 
-from agent_runtime.serve import RpcContext, err, ok
+from agent_runtime.serve_methods import RpcContext, err, ok
 from agent_runtime.rpc_methods.identity import edit_reply
-from agent_runtime.serve import method
+from agent_runtime.serve_methods import method
 from agent_runtime.rpc_methods.account_fence import changes
 
 __layer__ = "lanes"
@@ -38,7 +38,7 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
     from functools import partial
 
     from agent_runtime.agents import prepare_instance_catalog, enrich_agent_read
-    from agent_runtime.serve import ERR_INVALID_PARAMS
+    from agent_runtime.serve_methods import ERR_INVALID_PARAMS
 
     if set(params) - {"client_scope"}:
         return err(rid, ERR_INVALID_PARAMS, "Invalid directory parameters.")
@@ -94,7 +94,7 @@ def _runtime_agent_delete(rid, params, context=None):
 def _runtime_agent_templates(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The same persisted persona catalog that validates agent.create."""
     from agent_runtime.agents import agent_template_rows
-    from agent_runtime.serve import ERR_INVALID_PARAMS
+    from agent_runtime.serve_methods import ERR_INVALID_PARAMS
 
     if params:
         return err(rid, ERR_INVALID_PARAMS, "No parameters expected.")

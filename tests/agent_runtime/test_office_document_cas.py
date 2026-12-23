@@ -12,7 +12,7 @@ import utils
 from agent_runtime.office import PREFAB_FAMILY
 from agent_runtime.realm_families import LevelStore, MapStore
 from agent_runtime.realm_kit import apply_document_pull
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.vocabulary import file_locks
 from tests.agent_runtime.office_seed import seed_workspace_record
 

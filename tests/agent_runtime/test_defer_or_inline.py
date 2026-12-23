@@ -17,8 +17,8 @@ import json
 import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.serve import handle_request
-from agent_runtime.serve import DEFERRED, RpcContext, ok
+from agent_runtime.serve_methods import handle_request
+from agent_runtime.serve_methods import DEFERRED, RpcContext, ok
 
 class _Service:
     def load(self, _params):
@@ -85,7 +85,7 @@ def test_each_family_answers_the_same_bytes_on_every_lane(monkeypatch, name, par
 
 
 def test_the_door_runs_an_inline_build_inside_the_fault_boundary():
-    from agent_runtime.serve import defer_or_inline
+    from agent_runtime.serve_methods import defer_or_inline
 
     def explode():
         raise RuntimeError("boom")

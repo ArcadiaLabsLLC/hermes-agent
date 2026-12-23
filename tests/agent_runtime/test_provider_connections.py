@@ -7,11 +7,11 @@ import time
 
 import pytest
 
-from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, handle_request
+from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, handle_request
 from hermes_constants import get_hermes_home
 from tests.agent_runtime.test_provider_packs import COMMIT
 from tests.agent_runtime.test_serve_rpc_provider_source import GRANT, KEY
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 from tests.agent_runtime.test_provider_dependencies import sdks  # noqa: F401 - fixtures
 from tests.agent_runtime.test_provider_packs import bundled  # noqa: F401 - fixtures
 from tests.agent_runtime.test_serve_rpc_provider_source import home  # noqa: F401 - fixtures

@@ -8,7 +8,7 @@ import pytest
 from agent_runtime.chat_turn import TURN_AUTHORITY_ENV, apply_run_context_child_env
 from types import SimpleNamespace
 
-from agent_runtime.serve import TurnRequesters, cli_requester_scope
+from agent_runtime.serve_methods import TurnRequesters, cli_requester_scope
 from agent_runtime.vocabulary import CALLER_PEER, LOCAL_CONSOLE, RpcCaller
 from hermes_cli.harness_parts.cli_authority import cli_authority
 from agent_runtime.serve_process.request_dispatch import RequestDispatch
@@ -127,7 +127,7 @@ def test_only_this_machines_own_console_is_lent_a_turn_token_or_a_local_model():
     """A device, a channel, a peer or an unplaced caller is refused, a caller with no connection too, and a device's
     login never reads as the owner's. Mutation: take a method out of ``LOCAL_CONSOLE_METHODS``."""
 
-    from agent_runtime.serve import RpcContext, authorize, handle_request, method_tier
+    from agent_runtime.serve_methods import RpcContext, authorize, handle_request, method_tier
     from agent_runtime.vocabulary import (CALLER_COMPUTER, CALLER_DEVICE, DEVICE_SUBJECT_PROVIDER, UNKNOWN_CALLER)
     from gateway.owner_identity import host_owner_subject, principal_subject
 

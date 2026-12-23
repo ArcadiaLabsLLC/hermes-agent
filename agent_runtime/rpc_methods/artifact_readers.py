@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agent_runtime.serve import RpcContext
+from agent_runtime.serve_methods import RpcContext
 
 __layer__ = "lanes"
 __all__ = ["artifact_reader"]
@@ -16,7 +16,7 @@ def artifact_reader(params: dict, context: RpcContext | None):
     ``scope`` is the account it names, so its chats and an account-owned workspace still answer by account; ``own``
     is the proof that this is the namespace's own account (``devices.on_own_account``)."""
     from agent_runtime.devices import on_own_account
-    from agent_runtime.serve import is_machine_owner
+    from agent_runtime.serve_methods import is_machine_owner
     from agent_runtime.chats import ArtifactReader, ConversationOwnerError, request_client_scope
     from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE
 

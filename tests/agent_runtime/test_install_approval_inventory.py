@@ -137,8 +137,8 @@ def test_a_concurrent_raise_survives_pruning_the_previous_empty_generation(isola
 def test_rebinding_a_phone_suppresses_both_old_subscriptions_and_a_late_read(placed_agent, monkeypatch):
     from dataclasses import replace
 
-    from agent_runtime.serve import serve_rpc
-    from agent_runtime.serve.rpc.serve_rpc import caller_scope
+    from agent_runtime.serve_methods import serve_rpc
+    from agent_runtime.serve_methods.serve_rpc import caller_scope
     from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
     from tests.agent_runtime.test_subscription_account_filter import _Connection
 

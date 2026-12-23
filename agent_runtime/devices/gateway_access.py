@@ -10,7 +10,7 @@ local-console verb ``runtime.gateway.access.set`` (``gateway_listen_setting.set_
   guess at what a malformed value meant), and so is a config that cannot be read.
 * **Read at CALL time, never cached here.** ``hermes_cli.config``'s own stat-keyed cache makes the read
   cheap, and a write takes effect on the running serve at its next call, with no respawn.
-* **Off refuses use, not reach.** ``serve.authorization.authorize_call``'s access arm refuses a ``device``
+* **Off refuses use, not reach.** ``serve_methods.authorization.authorize_call``'s access arm refuses a ``device``
   or ``peer`` caller ``access_off`` outside ``ACCESS_OFF_ANSWERS``; the hello, the reverse-lane park and
   code redemption still run, so a phone's line to this computer and pairing keep working while off.
 

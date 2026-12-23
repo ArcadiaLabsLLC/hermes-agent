@@ -16,13 +16,13 @@ import pytest
 from agent_runtime.chats.sessions.persona_chat_history.messages import ArtifactReader
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_membership import realm_membership
-from agent_runtime.serve import RpcContext, serve_rpc
-from agent_runtime.serve.rpc.serve_rpc import caller_scope
+from agent_runtime.serve_methods import RpcContext, serve_rpc
+from agent_runtime.serve_methods.serve_rpc import caller_scope
 from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
 from tests.agent_runtime.realm_reviews import reviewed
 from tests.agent_runtime.test_persona_instance_identity import _seed_row
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace
-from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
+from agent_runtime.serve_methods.serve_rpc import method_names, method_tier
 from tests.agent_runtime.test_serve_rpc_agent_create import dev_persona, qa_persona  # noqa: F401 - fixtures
 
 MEMBER, STRANGER = "a" * 64, "b" * 64
@@ -229,9 +229,9 @@ def test_a_stranger_cannot_watch_another_accounts_agents(world):
 
 
 def test_every_read_says_whose_facts_it_answers():
-    from agent_runtime.serve import LOCAL_CONSOLE_METHODS
+    from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS
     from agent_runtime.rpc_methods.account_fence import READ_ACCOUNTS, Answers
-    from agent_runtime.serve.rpc.serve_rpc.dispatch import _hears_client_scope
+    from agent_runtime.serve_methods.serve_rpc.dispatch import _hears_client_scope
     from agent_runtime.vocabulary import TIER_READ
 
     reads = {name for name, tier in {name: method_tier(name) for name in method_names()}.items() if tier == TIER_READ}

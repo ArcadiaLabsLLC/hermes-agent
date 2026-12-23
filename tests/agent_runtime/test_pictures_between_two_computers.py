@@ -15,7 +15,7 @@ _PICTURES = """
 import base64, hashlib, json, sys
 from agent_runtime.device_media.media_handles import scope
 from agent_runtime import rpc_methods
-from agent_runtime.serve import handle_request
+from agent_runtime.serve_methods import handle_request
 scope.artifact_for = lambda reference, **_kind: None
 handle, seen = sys.argv[1], {}
 for account in ("a" * 64, "b" * 64):

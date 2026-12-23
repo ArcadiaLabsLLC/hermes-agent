@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.realm_membership import known_publish_right, realm_membership
-from agent_runtime.serve import RpcContext
+from agent_runtime.serve_methods import RpcContext
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_PEER, RpcCaller
 from agent_runtime.workspace_access import Access, AccessCheck, AccessReader, Intent
 from tests.agent_runtime.test_paired_account_reads import _ask, _console
@@ -93,7 +93,7 @@ def test_only_this_computers_console_says_it(account):  # noqa: F811
         assert "error" in _say({realm: True}, context=context)
     assert known_publish_right(MEMBER, realm) is False
     # No shell verb and no agent's tool says it: the call has no twin on the argv lane.
-    from agent_runtime.serve import PEER_METHOD_ALLOWLIST
+    from agent_runtime.serve_methods import PEER_METHOD_ALLOWLIST
     from tools.registry import registry
     import tools.schemas  # noqa: F401 - importing fills the registry
 

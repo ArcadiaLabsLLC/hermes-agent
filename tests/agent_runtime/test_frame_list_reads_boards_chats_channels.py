@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 

@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.serve.authorization import callers as _callers
+from agent_runtime.serve_methods.authorization import callers as _callers
 from agent_runtime.devices.hello_address import (
     HELLO_MACHINE_MISMATCH,
     HELLO_NAMESPACE_MISMATCH,

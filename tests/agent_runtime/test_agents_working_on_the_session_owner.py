@@ -112,7 +112,8 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path):
     from agent_runtime.agents import PersonaInstanceStore, readied_persona_ids
     from agent_runtime.chats import add_chat_activity_listener
     from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
-    from agent_runtime.serve import list_changes, serve_rpc
+    from agent_runtime.serve import list_changes
+    from agent_runtime.serve_methods import serve_rpc
 
     authority, model, _store = two_nekos
     heard, watched, chat = [], [], []

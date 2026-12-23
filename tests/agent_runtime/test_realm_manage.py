@@ -9,7 +9,7 @@ import pytest
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.store import realm_path
-from agent_runtime.serve import serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.realm_sync import pull_realm_sync
 from agent_runtime.realm_sync.artifacts import _workspace_realm_artifacts
 from agent_runtime.store import RealmStore, WorkspaceStore

@@ -17,7 +17,7 @@ from agent_runtime.chat_turn import (
     PeerChatSend,
     normalize_operator_message,
 )
-from agent_runtime.serve import read_flag, read_text
+from agent_runtime.serve_methods import read_flag, read_text
 
 __layer__ = "lanes"
 __all__ = ["read_peer_chat_execute"]

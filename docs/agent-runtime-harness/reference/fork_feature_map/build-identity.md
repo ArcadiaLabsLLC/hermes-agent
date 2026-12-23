@@ -16,9 +16,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-END-BUILD-IDENTITY-SPLITS-OUT-OF-INSTALL-ROOTS`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, vocabulary.
-- Waited on by: chat-tools, command-start, harness-cli, rpc-methods, serve, serve-process.
+- Waited on by: chat-tools, command-start, harness-cli, rpc-methods, serve, serve-methods, serve-process.
 - Uses (links): vocabulary (5), install-roots (2).
-- Used by (links): harness-cli (5), serve (4), serve-process (4), chat-tools (1), command-start (1), rpc-methods (1).
+- Used by (links): harness-cli (5), serve-process (4), serve (3), chat-tools (1), command-start (1), rpc-methods (1), serve-methods (1).
 
 ### Upward edges it owns
 
@@ -30,7 +30,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/build_identity/__init__.py` |  |  | 48 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | chat-tools, command-start, harness-cli, rpc-methods, serve, serve-process, upstream | gateway/ (1), hermes_cli/ (1), tui_gateway/ (1) |
+| `agent_runtime/build_identity/__init__.py` |  |  | 48 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour. | chat-tools, command-start, harness-cli, rpc-methods, serve, serve-methods, serve-process, upstream | gateway/ (1), hermes_cli/ (1), tui_gateway/ (1) |
 | `agent_runtime/build_identity/boot_code_identity.py` | home maintenance keyed on the code, not the commit. |  | 92 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/build_identity/build_identity.py` | which code, not which commit, a checkout is. |  | 377 | good | move whole | Reached and used, no copy found; each file does one job (a root or home resolver, an identity, a namespace seed step, a bundle-profile manifest reader, or a data or doc file the manifest, packager, licence script or an error message reads) with no design signal from the gate baselines. |  |  |
 | `agent_runtime/build_identity/build_status.py` | the running build against the installed one, read now: current, same code, behind, ahead or differs, with the counts a stale-build notice words (``runtime.build.status``). |  | 206 | good | move whole | New (RT-PKG-ETERNIA-TELLS-WHEN-THE-RUNNING-AGENT-SERVICE-IS-OLDER-THAN-THE-INSTALLED-ONE): build_status compares the boot stamp against the checkout read now, behind the install-roots door; the RPC method only checks params and shapes the answer. |  |  |

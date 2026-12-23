@@ -471,7 +471,7 @@ groups:
     side: fork
     sort: twice
     job: Read one RPC param as text, a flag or a string list, and refuse a wrong type.
-    keeps: agent_runtime/serve/rpc/serve_rpc/param_readers.py (read_text, read_flag, read_strings)
+    keeps: agent_runtime/serve_methods/serve_rpc/param_readers.py (read_text, read_flag, read_strings)
     goes:
       - "agent_runtime/rpc_methods/course.py: _text"
     rec: Fold into param_readers, each method keeping its refusal envelope; check Eternia reads no refusal wording.

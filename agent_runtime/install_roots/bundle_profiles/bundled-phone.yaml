@@ -74,7 +74,7 @@ config:
   # (RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT, RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES).
   agent.provider_sdks: false
   # The in-process gateway reads its wire contracts from the catalog generated from the pydantic
-  # models (agent_runtime/install_roots/contract_seam.py), never from pydantic itself.
+  # models (agent_runtime/serve_methods/contracts/contract_seam.py), never from pydantic itself.
   tui_gateway.pydantic_contracts: false
   # Upstream's connectors switch: the gateway/portal connectors (and their pydantic wire models)
   # are not packaged, so the connectors tool is out of the schema and its RPCs answer "unavailable".
@@ -179,7 +179,7 @@ packaging:
   omitted_distributions:
     - distribution: pydantic
       imports: [pydantic]
-      degrades: the in-process gateway validates its wire against the generated contract catalog (agent_runtime/install_roots/contract_seam.py, tui_gateway.pydantic_contracts false); the connectors RPCs and MCP OAuth are not packaged
+      degrades: the in-process gateway validates its wire against the generated contract catalog (agent_runtime/serve_methods/contracts/contract_seam.py, tui_gateway.pydantic_contracts false); the connectors RPCs and MCP OAuth are not packaged
     - distribution: aiohttp
       imports: [aiohttp]
       degrades: nothing a phone serves — upstream v0.23.6 made it a base dependency, but only the messaging adapters, the API server and the webhook listener use it (gateway.platforms.api_server_authority_runs, gateway.platforms.webhook_ingress and gateway.wake are switched off below; the outbound senders' and the turn's imports are ImportError-guarded); a phone runs none of them and its HTTP is httpx
@@ -464,7 +464,7 @@ packaging:
     - gateway.platforms.whatsapp_common
     - plugins.platforms             # every messaging adapter upstream moved under plugins/platforms/ (v0.22.4)
     # pydantic (pydantic-core is Rust): the gateway's pydantic contract models — the in-process gateway
-    # reads the generated catalog through agent_runtime/install_roots/contract_seam.py — the connectors account RPCs
+    # reads the generated catalog through agent_runtime/serve_methods/contracts/contract_seam.py — the connectors account RPCs
     # (a seam in tui_gateway/server.py), the connectors gateway/portal wire clients.
     - tui_gateway.contracts
     - tui_gateway.methods_connectors

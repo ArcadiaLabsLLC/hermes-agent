@@ -32,7 +32,7 @@ from tests.agent_runtime.test_serve_gateway_lane import (  # fixtures
     pair_device,
     running_serve,
 )
-from agent_runtime.serve.rpc.serve_rpc import method_tier
+from agent_runtime.serve_methods.serve_rpc import method_tier
 from tests.agent_runtime.test_serve_gateway_lane import gateway_on  # noqa: F401 - fixtures
 
 #: A byte string that is not a decodable PNG and does not have to be: nothing in
