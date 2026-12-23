@@ -129,4 +129,4 @@ def test_a_tree_that_cannot_say_what_it_is_withholds_them(tmp_path, monkeypatch)
     assert not held()
     monkeypatch.setattr(installed_profile.sys, "platform", "android")
     stamp.unlink()
-    assert not held()  # a phone keeps its own profile
+    assert held()  # a phone, whose bundle carries none

@@ -37,14 +37,14 @@ def edition_bundled() -> bool:
 
 
 def toolsets_withheld(root: Path | None = None) -> bool:
-    """Whether this install holds back its profile's switched-off toolsets: the bundled edition, and a desktop tree
-    that cannot say what it is (its stamp does not read, or it has none and carries the commit only a packaged tree
-    does). A plain copy of the source has neither and is the Developer Edition. A phone's profile ships none of them,
-    so only its stamp decides."""
+    """Whether this install holds back its profile's switched-off toolsets: the bundled edition, a phone (its bundle
+    carries no stamp), and a desktop tree that cannot say what it is (its stamp does not read, or it has none and
+    carries the commit only a packaged tree does). A plain copy of the source has neither and is the Developer
+    Edition."""
     from pm.paths import install_stamp_path
 
-    if edition_bundled() or sys.platform in PHONE_PLATFORMS:
-        return edition_bundled()
+    if install_is_bundled():
+        return True
     root = root or Path(__file__).resolve().parents[2]
     stamp = install_stamp_path(root)
     if not stamp.exists():
