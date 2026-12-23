@@ -10,29 +10,11 @@ metadata:
 
 # Harness QA Verdict
 
-> **Scope note (2026-07-30).** This skill was written for a proof-gate lane that no longer
-> exists: Mission HUD (`agent_hud`, `recommended_action`, `evidence_stack`, `repo_bundles`,
-> `qa_waiting_on`, `current_assignment` with `proof_gate` / `required_proof_types` /
-> `outgoing_edges`), stage IDs, the `proofs/` store and its proof records, `checklist_updates`,
-> `validation_repair`, handoff/delivery packets, `request_missing_proof` as a routed action,
-> and Harness final-gate proof IDs. All of it was removed with the mission lane — see
-> `docs/agent-runtime-harness/archive/2026-08-22-pre-consolidation/16-mission-lane-removal.md`
-> (archived with the 2026-08-22 docs consolidation). There is no HUD, no gate, no
-> proof store, and no release you can block. Your verdict is now an opinion delivered in
-> chat, and it is worth exactly as much as the evidence you actually looked at.
->
-> Stage C visual proof is a KEEP: the `launcher_qa` MCP server, the PowerShell helpers, and
-> the screenshot artifacts are all live. "Proof ID" below means a Stage C artifact handle or
-> a command result you or someone else really produced — not a row in a deleted store.
->
-> **Merged (2026-08-28).** This skill absorbed `launcher-analyze-proof`: one skill now
-> carries both halves of QA — how to produce the right evidence (narrowest correct command)
-> and how to judge it.
-
-Use this skill for QA review of Eternia implementation work, and for choosing the
-narrowest correct command when Launcher work needs static analysis, a focused test, or a
-Mission Control screenshot. Run the command yourself and report the real result; there is
-no proof runner to ask and no gate to satisfy.
+Use this skill for QA review of Eternia implementation work, and for choosing the narrowest
+correct command when Launcher work needs static analysis, a focused test, or a Mission Control
+screenshot. There is no proof runner, no proof store and no gate: run the command yourself.
+Your verdict is an opinion delivered in chat, worth exactly as much as the evidence you
+looked at. Stage C proof means a real screenshot or video taken through the `launcher_qa` MCP server.
 
 ## What Counts As Evidence
 
@@ -45,8 +27,7 @@ no proof runner to ask and no gate to satisfy.
 - Dev self-test output and observed tool traces are good triage context. For a visual claim
   they are not sufficient — a screenshot or video of the specific changed UI state is.
 - If acceptance text names an exact command or path such as
-  `tests/agent_runtime/test_*.py`, only evidence covering that path counts. A generic
-  status/observability recipe does not substitute.
+  `tests/agent_runtime/test_*.py`, only evidence covering that path counts.
 - When a command was adapted for Windows safety (for example pytest timeout-disabling
   flags), compare against the originally requested target. Do not reject a passing run
   solely because the executed command carries safety flags.
@@ -59,84 +40,64 @@ no proof runner to ask and no gate to satisfy.
 - Never use `flutter --version`, `flutter doctor`, `where flutter`, or `which flutter` as
   evidence that Launcher code works. Those are readiness signals only.
 
-## First Preflight For Launcher Windows / Stage C Proof
+## Before Launcher Windows / Stage C Proof
 
-- Before any Windows debug rebuild, Marionette freshness check, Stage C MCP launch/attach,
-  screenshot, or video capture — and before accepting such an artifact in review — check
-  for already-running `eternia_launcher.exe` and stale `stagec_qa_mcp_server.exe`
-  processes first.
-- If either is running and the next capture needs a fresh debug binary or a fresh Stage C
-  window, close/kill those processes before rebuilding or capturing (or, in review, require
-  a cleanup/relaunch or classify the artifact as stale). Stale Launcher windows can lock
-  `build/windows/.../Debug` files, keep an old `lib/main.dart` binary alive, or make MCP
-  attach to the wrong window.
-- Do not blame ordinary `flutter test` widget failures on a running Launcher by default;
-  inspect the output. A running Launcher mostly affects Windows build/Marionette/Stage C
-  visual capture, not headless widget tests.
-- After cleanup, rerun the narrowest valid command once. If cleanup is impossible, report a
-  redaction-safe environment blocker that names the process owner/IDs and what it blocks.
-- If a matching screenshot/video already exists for the same target and state, inspect it
+- **Never close or kill a running Eternia** (`eternia_launcher.exe`) to rebuild, attach or
+  capture: it can be the operator's, and it runs the serve your own turn may be on.
+  Leave `reap_stale` false. The QA server runs its own copy beside it, builds what it
+  needs, and replaces its own broken copy. When a build is refused because a running Eternia
+  holds the files (`launch_debug_build_locked`), report the pid and ask.
+- Reviewing an artifact: check which build it shows (`app.runtime`, `app.parity` in the
+  launch answer). A picture of an older build does not prove a newer change.
+- Do not blame ordinary `flutter test` failures on a running Launcher; inspect the output.
+- If a matching screenshot/video already exists for the same target, state and build, inspect it
   rather than asking for another copy.
 
-## Choose The Narrowest Analyze
+## Choose The Narrowest Analyze And Test
 
-- Full release gate only: `flutter analyze`.
-- Mission Control feature gate: `flutter analyze lib/features/mission_control test/features/mission_control`.
-- Changed-file gate: `flutter analyze <changed lib/test files or containing feature dirs>`.
-- Stage C/Marionette wiring gate: `flutter analyze lib/main_marionette.dart lib/core/qa test/core/qa`.
-- Do not use `flutter analyze lib/main.dart` unless `lib/main.dart`, bootstrap routing, or app startup wiring changed.
+Run these in EterniaLauncher; `docs/agent_context/HEAVY_COMMANDS.md` there is the rule.
 
-## Choose The Narrowest Test
-
-- For Mission Control page/event-view rendering changes, use the focused page/widget test:
-  `flutter test test/features/mission_control/mission_control_page_test.dart`.
-- For Mission Control bridge/archive/snapshot changes, do not recycle the page/widget test.
-  Use the bridge regression pair:
-  `flutter test test/features/mission_control/mission_control_snapshot_test.dart test/features/mission_control/mission_control_bridge_test.dart`.
-- Use repo-wide `flutter test` only when the operator asks for the full suite.
+- Analyze the folders that changed, in one call: `dart tool/analyze/analyze.dart <dir> <dir>`.
+  Mission Control: `lib/features/mission_control test/features/mission_control`. The QA surface:
+  `lib/core/qa test/core/qa`. With no folder it analyzes everything: the full release gate only.
+- Test with `dart tool/run_tier.dart --tier=fake --only=<paths>`, naming the test files that cover
+  the claim (find them with `git grep -l <symbol> -- test packages`). A bare `flutter test` is another
+  population, and its exit 0 is not a verdict. The whole tier runs only when the operator
+  asks for the full suite.
 - Report the command, its exit status, and the failure excerpt. Do not paste whole logs into
   the chat; keep the artifact and carry a pointer.
 
 ## Stage C Screenshot Essentials
 
-- Mission Control visual proof must be pinned to the live Harness runtime. In every
-  `mcp_launcher_qa_open_app_tab` or `mcp_launcher_qa_launch_or_attach` call for Mission
-  Control, pass `hermes_profile`, `harness_runtime_root`, and `hermes_home`, then verify the
-  envelope shows `hermes_profile` non-null, `harness_runtime_root_configured:true`, and
-  `hermes_home_configured:true`. Unpinned pixels do not prove the correct runtime root/profile.
 - A screenshot of a tab is ONE `mcp_launcher_qa_open_app_tab(tab: <tab>, screenshot: true)`
-  call (attach, navigate, settle, capture). `screenshot_window` needs an already-attached
-  session; with none it can only answer `app_not_attached`.
-- `mcp_launcher_qa_open_app_tab` owns composed screenshot knobs: `screenshot_stabilize_ms`,
-  `screenshot_max_retries`, and `screenshot_retry_delay_ms`.
-- `mcp_launcher_qa_screenshot_window` is a primitive and accepts only
-  `window_title_prefix`/`window_title`/`window`, `label`, `out_dir`, `foreground`,
-  `max_retries`, and `retry_delay_ms`. Do not pass the composed `screenshot_*` knobs to
-  `screenshot_window`; use `max_retries` and `retry_delay_ms` there, or add a bounded
-  `Start-Sleep` between navigation and capture.
-- For operator-facing Mission Control screenshots, capture a fullscreen or maximized
-  Launcher window. If the artifact is visibly compressed, too small, blank/white, or
-  low-information, do not call it done; report the exact blocker and retry once.
-- The full MCP operating workflow — capture vs driven-proof lanes, semantic controls,
-  delivery format, credential preflight, and the pitfall corpus — lives in the
+  call (attach or launch, navigate, settle, capture). It may answer that a QA build is running
+  (`launch_qa_build_started`): wait for that build and call again.
+- `mcp_launcher_qa_screenshot_window` draws the attached copy's current frame; with nothing attached
+  it answers `app_not_attached`. It takes `label`, `out_dir`, `max_retries` and `retry_delay_ms`; the
+  `screenshot_stabilize_ms`, `screenshot_max_retries` and `screenshot_retry_delay_ms` knobs
+  belong to `open_app_tab` only.
+- Both draw the frame inside the app. Never focus, restore or maximize a window, and never
+  take a desktop capture instead.
+- The QA copy runs the machine's Hermes install in its own namespace, so its agents and chats
+  are not the operator's. There is nothing to pin: `hermes_profile`, `hermes_home` and
+  `harness_runtime_root` are refused. `app.runtime` in the launch answer says which Hermes ran;
+  a `code_source` other than `developer` is not proof of the operator's install.
+- Look at the picture before you call it done: `content_state` must be `ready` (or `empty` when
+  the tab really holds nothing), and a blank or low-information frame is refused by
+  name. Report the exact refusal and retry once.
+- The full MCP workflow (sign-in, semantic controls, delivery format, pitfalls) lives in the
   `launcher-mcp-operations` skill.
 
 ## Backend And Deployment Review
 
-- For EterniaBackend and EterniaLauncher product edits, a green local test is not a
-  production deployment. The chain is local deterministic product tests → remote test
-  staging k8s pod validation → production pod rollout, in that order, and EterniaBackend
-  additionally needs a local Docker/PostgreSQL run before staging. If a lane was not run,
-  say it was not run.
-- Accept only the backend `scripts/test.sh` default Postgres tier, or an equivalent run
-  citing the backend `docs/testing/README.md` doctrine and real Docker/PostgreSQL services.
-  `scripts/test.sh --sqlite` and mocked-only tests are not release evidence.
-- Logs from `scripts/test.sh` in the backend repo
-  count as release-lane evidence only when the run used the default Docker/PostgreSQL tier
-  and exited green. Dry-run, SQLite-escape-hatch, and focused-only output do not.
-- When production deployment is push-triggered, a rollout account must show a remote sync
-  step before the push (pull/fetch, rebase when needed) and then the push. A bare `git push`
-  is not a rollout account.
+- A green local test is not a production deployment. The backend's release is
+  `bash scripts/deploy.sh`, started by the operator or the parent session and proven by the running
+  image's SHA; a push to its `main` deploys nothing, and there is no staging step. If a lane was
+  not run, say it was not run.
+- Accept as backend release evidence only a full `scripts/test.sh` run (Docker: PostgreSQL, Redis,
+  Centrifugo) that exited 0 with tests run, with its log in `qa_artifacts/` naming the commit
+  (the backend's `docs/testing/README.md`). A focused run proves only what it touched; a
+  mocked-only run proves nothing for a release.
 
 ## QA Verdict
 
@@ -149,15 +110,14 @@ Say, in plain chat prose:
 
 Findings must cite artifact handles, command names, or safe relative paths — never raw logs
 and never absolute local paths. Route a cross-stack gap by messaging the right agent with
-`agent_chat_send`; there is no router that will do it for you.
+`agent_chat_send`.
 
 ## Request Missing Proof
 
 When a lane you need was never run or the artifact is stale, name exactly one lane, say why
 the existing evidence is insufficient, and state the minimum acceptable replacement. Then
 ask the party who can produce it — the operator, or the agent that owns that repo, via
-`agent_chat_send`. There is no `request_missing_proof` action and no queue; asking is the
-whole mechanism, and nothing is blocked while you wait.
+`agent_chat_send`. Nothing is blocked while you wait.
 
 ## Report Blocker
 

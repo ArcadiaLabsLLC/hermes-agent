@@ -73,9 +73,12 @@ converter; delete whole over chiseling; lines drop, never churn; near-duplicates
 
 ## Repo facts a session must not re-learn
 
-- `HERMES_HOME` is resolved at call time, never at module scope; read the serve receipt, never assume a
-  home.
-- Operator chat, native conversations and discussions share the runtime, not a session.
+- `HERMES_HOME` is resolved at call time, never at module scope; read which home a serve runs under
+  (`hermes_home` on its instance row), never assume one.
+- A person's message, an agent's request, a Work row, a schedule and a discussion member each run as a turn of a
+  chat on upstream's session authority (the session owner), under the agent's own profile. A serve on a desktop is
+  its client and starts it when none runs (`agent_runtime/turn_requests/authority_client.py`); in the phone's app it
+  runs in the same process. They share the runtime, not a session.
 - The profile declaration is the sole MCP admission authority.
 - Every write verb is an RPC method; an argv path is a fallback marked for delete.
 - Observability lands as log receipts, never as new keys on the parity envelope.
@@ -91,5 +94,8 @@ converter; delete whole over chiseling; lines drop, never churn; near-duplicates
 hermes harness serve                    # the runtime Eternia spawns
 bash scripts/prepush.sh <tests>         # before every push to main
 scripts/run_tests.sh <file>             # one test file
-python scripts/work_row.py <op> <ID>    # append | claim | close | handoff | release | set-status
+python scripts/work_row.py <op> <ID>    # append | claim | close | delete | handoff | release | set-status
 ```
+
+`python` here is one with the repository's packages, such as `~/.venvs/hermes-test/bin/python`; a system Python
+stops at the first import.

@@ -1,5 +1,5 @@
 """Where work keeps its machine-local files under the store root: each workspace's work tree (default brain,
-worktrees, runs), armed schedules, and the git course checkouts with their authoring worktrees.
+worktrees, runs), and the git course checkouts with their authoring worktrees.
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ __all__ = [
     "course_worktrees_dir",
     "COURSES_DIRNAME",
     "default_brain_dir",
-    "schedules_dir",
     "work_dir",
     "WORK_DIRNAME",
     "work_workspace_dir",
@@ -56,12 +55,6 @@ def work_worktree_dir(workspace_id: str, slot: str, checkout_token: str) -> Path
     """
 
     return work_worktrees_dir(workspace_id) / f"{install_roots.safe_path_token(slot)}-{install_roots.safe_path_token(checkout_token)}"
-
-
-def schedules_dir() -> Path:
-    """Armed schedules (dispatcher plan §2.3, B4): one JSON file per key, ``next_fire`` written on every advance."""
-
-    return install_roots.store_root() / "schedules"
 
 
 #: Git course checkouts (realm-course-subject-authoring plan §2): one clone per course per machine, never a

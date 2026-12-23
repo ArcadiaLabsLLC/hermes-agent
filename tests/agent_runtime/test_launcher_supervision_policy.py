@@ -1,4 +1,4 @@
-"""The launcher-supervision transition table (plan ``launcher-mutual-supervision-2026-10-27`` §5, W1).
+"""The launcher-supervision transition table.
 
 Pure: every case drives ``agent_runtime.launcher_supervision.policy`` with explicit beats, pids and
 wall-clock ticks. The serve-level cases (the real watch, the op, the end reason on disk) are in

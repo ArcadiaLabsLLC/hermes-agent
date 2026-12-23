@@ -1,5 +1,5 @@
-"""The exit door's admission reads over the receipts table (plan
-``LENS_EXTENSIONS_2026-10-27.md`` §3): a rule's previous receipt (the W6 cooldown) and
+"""The exit door's admission reads over the receipts table (manual
+``docs/agent-runtime-harness/lens.md#episodes-and-the-exit-door``): a rule's previous receipt (the W6 cooldown) and
 the turns every monitor began today (the global ``daily_turn_budget``).
 
 A module of its own, opened through ``LensStore.connection()``: ``store.py`` sits near

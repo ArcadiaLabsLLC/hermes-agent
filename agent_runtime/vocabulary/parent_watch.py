@@ -13,7 +13,7 @@ its pid on every beat, and ``agent_runtime.launcher_supervision`` re-targets
 this watch to it (disarm the old :class:`ParentWatch`, arm a new one), so a
 relaunched launcher is the owner from its first beat. The watch still only
 says "gone"; what that MEANS — Quit, crash, closed for a game — is the
-supervision table's (plan ``launcher-mutual-supervision-2026-10-27`` §3).
+supervision table's (``agent_runtime.launcher_supervision.policy``).
 
 Windows opens a ``SYNCHRONIZE`` handle at arm time and waits on it, so a PID
 reused after the owner died is never mistaken for the owner. POSIX polls

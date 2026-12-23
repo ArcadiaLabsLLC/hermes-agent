@@ -94,6 +94,7 @@ Modules (verb families and their shared helpers):
   call settings.
 - ``text``: ``runtime.text.summarize``: one short summary through the user's own auxiliary model.
 - ``local_inference``: ``runtime.embed.texts``: text embeddings from a small local ONNX model.
+- ``local_models``: ``runtime.local_models.readiness``: whether this Hermes could run a model, before its download.
 - ``admission``: ``runtime.admission.*``: lets another Hermes process reserve, release and read the shared
   local-model memory budget.
 - ``health``: ``runtime.health``: the same health block ``harness health`` prints.
@@ -157,6 +158,7 @@ from agent_runtime.rpc_methods import (
     speech,
     text,
     local_inference,
+    local_models,
     admission,
     health,
     build_status,

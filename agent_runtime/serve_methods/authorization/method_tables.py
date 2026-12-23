@@ -1,6 +1,6 @@
 """The serve's method tables: what a paired install, a channel credential and a device with Allow access off may
 call, and the verbs only this install's own console may run. Membership tests, so a verb joins only by an edit with
-its reason (moved from ``chat_tools/call_authorization.py``, plan ``call-authorization-option-a.md``)."""
+its reason."""
 
 from __future__ import annotations
 
@@ -171,7 +171,7 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # path on THIS device — the device's own Eternia only; a paired caller never names this disk.
         "runtime.files.status",
         "runtime.files.diff",
-        # p10-messaging §2.4: a platform bot token is a secret of THIS runtime; a paired device
+        # a platform bot token is a secret of THIS runtime; a paired device
         # holding ``console`` may bind chats and allow operators, never write or clear the token.
         "runtime.messaging.credential.set",
         "runtime.messaging.credential.clear",

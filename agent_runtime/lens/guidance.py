@@ -1,6 +1,6 @@
 """A monitor's plain-language RULES, and the workspace default a monitor without its own follows.
 
-Design ``planned/lens-act-and-safe-investigate.md`` §2 and §7 row 1 (row ``RT-LENS-MONITOR-RULES``,
+Manual ``docs/agent-runtime-harness/lens.md#the-monitors-rules-and-the-rules-check`` (row ``RT-LENS-MONITOR-RULES``,
 owner-approved 2026-11-14). Named *guidance* in code because ``rules.py`` is the trigger rules
 (threshold, the fired rule); Eternia shows it as "Rules".
 
@@ -33,7 +33,7 @@ from .store_values import to_ms
 
 __layer__ = "stores"
 
-#: The design's shipped default (§2), used when neither the monitor nor its workspace has rules.
+#: The design's shipped default, used when neither the monitor nor its workspace has rules.
 SHIPPED_GUIDANCE = (
     "Investigate only when the change is worth a look. Read; never write, send, buy, delete or post.\n"
     "Act only with the actions listed for this monitor, and only when the action can be undone.\n"

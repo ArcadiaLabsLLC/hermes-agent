@@ -1,7 +1,7 @@
 """A phone's account data, in namespaces like the desktop's, deleted before the embedded serve starts.
 
-Row RT-PHONE-NAMESPACE-DELETE-BEFORE-SERVE; plan
-``docs/agent-runtime-harness/planned/phone-namespace-delete-before-serve-2026-11-19.md`` (S1-S3; S4 is
+Row RT-PHONE-NAMESPACE-DELETE-BEFORE-SERVE; manual
+``docs/agent-runtime-harness/04-boot-and-lifecycle.md`` § Before Stage 1 — the profile namespace (the packaging half is
 ``tests/scripts/test_bundle_namespace_closure.py``). The phone has no CLI process to spawn, so the host
 calls :func:`delete_namespace` in its own interpreter before :class:`EmbeddedServe` starts, and gets the
 JSON ``hermes namespace delete`` prints. Temp app folders only.

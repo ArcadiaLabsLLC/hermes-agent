@@ -13,7 +13,7 @@ holds the request open.
   waiting forever on a prompt no one can see. On exit 0 the slot is bound (``slot.bind`` —
   which re-reports) and the run is ``succeeded``.
 * **Run step** (``runtime.workspace.recipe.run_step``): the repository recipe's install script
-  for this platform (``.eternia/setup/``, plan slot-setup-recipe §3), ONLY on this explicit
+  for this platform (``.eternia/setup/``), ONLY on this explicit
   request carrying the ``sha256`` of the text the person was shown (``script_changed``
   otherwise) — nothing runs after a clone, a bind or a read on its own — in the slot's checkout
   with its environment overlay, through ``host_tools.script_shell``. On exit the slot is re-reported.

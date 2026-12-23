@@ -31,7 +31,7 @@ Hard invariants this store upholds:
   ledger is needed. (This line used to say identical
   re-writes "converge on the same file"; they did not — the revision and
   ``updated_at`` moved on every write, measured in
-  ``docs/agent-runtime-harness/planned/office-page-open-write-storm.md`` §1.1.)
+  ``docs/agent-runtime-harness/06-office-and-board.md`` § No-op writes.)
 """
 
 from __future__ import annotations

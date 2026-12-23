@@ -975,8 +975,7 @@ def test_a_write_whose_changed_rows_break_the_task_rules_is_refused(clones, tmp_
 
 def test_append_without_a_home_note_refuses_instead_of_taking_the_first(clones, tmp_path, monkeypatch, capsys):
     """RT-WORK-ROW-APPEND-UNDER-PICKS-ANOTHER-QUEUE, second sighting (w1112b-turnapp2, 2026-11-12): a TASK row
-    re-appended with no ``--note`` landed in dead-code-burn-down-queue.md (the first queue note, which has a Tasks
-    heading too), not runtime-queue.md where its subtasks are. KILLING MUTATIONS: drop the task-row arm of
+    re-appended with no ``--note`` landed in the first queue note (which had a Tasks heading too), not runtime-queue.md where its subtasks are. KILLING MUTATIONS: drop the task-row arm of
     ``_home_note`` -> TASK-P2 is refused (no home), red; drop the no-home refusal -> RT-LOST lands in a.md, red."""
     monkeypatch.delenv("ETERNIA_WORKSPACE_ROOTS", raising=False)
     _, mine, _ = clones

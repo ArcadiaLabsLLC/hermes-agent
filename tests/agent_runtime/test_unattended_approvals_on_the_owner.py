@@ -101,7 +101,7 @@ def test_a_schedules_prompt_is_refused_by_cron_mode_and_runs_when_a_person_set_i
         owner, bundled, judge, victim, monkeypatch):
     """The real scheduler's fire. Killing mutation: drop the seam in ``_is_cron_approval_context``."""
     from agent_runtime import turn_requests
-    from agent_runtime.work import PersonaPrompt, Trigger
+    from agent_runtime.work_schedules.scheduler import PersonaPrompt, Trigger
     from agent_runtime.work_schedules import ServeTickScheduler
     from tests.agent_runtime.persona_instance_mint import mint_instance
 

@@ -1,7 +1,7 @@
 # feat(secret-sources): public `active_profile_name(home)` and `profile_alias_target(var, profile)`
 
-Draft PR body, drafted by lane w1127m-hmupdoors1 for row FH-UP-SECRET-SOURCES-SHARE-THE-PROFILE-ALIAS-RULE.
-Posted only by the owner; the code and its tests are cut on an `up/` branch when the owner says.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
@@ -26,4 +26,5 @@ drifts the day the alias suffixes change.
 ## What the fork drops when it merges
 
 `agent_runtime/upstream_doors/cli_home.py::secret_profile_name` and `secret_profile_alias_target` call the
-public names; two W0-G6 rows leave the fixture.
+public names; their rows leave
+`tests/fixtures/import_layers_grandfathered.json`.

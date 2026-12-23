@@ -1,8 +1,7 @@
 # feat(tools): `ToolRegistry.snapshot()` / `restore(snapshot)` — whole-registry save and restore
 
-Draft PR body (plan `docs/agent-runtime-harness/archive/process-global-state-reset-2026-10-15.md`,
-S5). Posted by the owner in a posting sitting; the code and its tests are cut on an `up/` branch
-once `tools/registry.py` is outside the upstream-sync fence.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
@@ -13,10 +12,6 @@ registry already has the per-name pieces — `snapshot_registration(name, scope=
 own `snapshot_plugin_override_policy()` / `restore_plugin_override_policy()` pair, but nothing
 saves and restores the registry as a whole. So isolation has to be rebuilt per test from those
 per-name calls, and each caller has to know every name it might have touched.
-
-In our downstream suite this showed up as hundreds of leaked registrations accumulating across
-one bundled process, fixed by moving the affected test into a fresh interpreter — which costs a
-process start per test.
 
 ## What this PR adds
 
@@ -43,4 +38,5 @@ process start per test.
 ## Downstream use
 
 A pytest fixture: `snap = registry.snapshot(); yield; registry.restore(snap)`. Until this lands
-the fork's fixture (plan S3) records names before the test and deregisters/restores per name afterwards.
+the fork's fixture (`tests/_downstream/tool_registry_scope.py`) marks the registry before the test and removes or puts back
+per name afterwards.

@@ -1,6 +1,6 @@
 """The ``feed_shapes`` table: per feed, the last KNOWN-GOOD skeleton and the newest DIFFERENT one (W1).
 
-Plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §1 decisions 1 and 3. A new module beside
+Manual ``docs/agent-runtime-harness/lens.md#broken-sources``. A new module beside
 ``store.py`` (that file sits under its ADR 0007 ceiling), opened through
 :meth:`~agent_runtime.lens.store.LensStore.connection` so it shares the store's lock and file.
 

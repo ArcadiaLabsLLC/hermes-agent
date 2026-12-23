@@ -105,7 +105,7 @@ groups:
     side: upstream
     sort: overlap
     job: Run something at a time, on an interval or on a cron schedule, catching up missed runs.
-    keeps: both (the fork's own runner and its own schedule maths in agent_runtime/work/boards/work_store/schedule_clock.py, kept on purpose for platform parity)
+    keeps: both (the fork's own runner and its own schedule maths in agent_runtime/work_schedules/schedule_clock.py, kept on purpose for platform parity)
     goes: []
     rec: Kept on purpose (owner 2026-12-11, RT-PKG-A-SCHEDULE-READS-THE-SAME-ON-EVERY-PLATFORM-FROM-OUR-OWN-SMALL-PARSER) — a phone ships neither upstream's cron nor croniter, so the fork reads its four trigger kinds with its own small parser and keeps its own runner (RT-DISPATCH-B4-SCHEDULER); no upstream PR. Whether the board and dispatch fold onto upstream's kanban is the owner's call.
   - id: git-on-upstream
@@ -804,6 +804,6 @@ groups:
     keeps: one helper in agent_runtime/work/boards/work_store/ (to be chosen)
     goes:
       - "agent_runtime/work/boards/work_store/engine.py: BatchEngine._stamp"
-      - "agent_runtime/work/boards/work_store/schedule_store.py: _stamp"
+      - "agent_runtime/work_schedules/schedule_store.py: _stamp"
     rec: One helper the work feature imports. Found by lane w1219au-hmsplit splitting work/boards/batch/dispatcher.py.
     waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)

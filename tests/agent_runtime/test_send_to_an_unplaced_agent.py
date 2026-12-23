@@ -1,7 +1,7 @@
 """A chat or send that names an agent with no instance in reach is placed or refused, never sent to a hidden copy.
 
-Row ``RT-A-SEND-TO-AN-AGENT-WITH-NO-INSTANCE-IN-REACH-IS-PLACED-OR-REFUSED`` (plan
-``docs/agent-runtime-harness/planned/agent-template-vs-canonical-instance-2026-11-21.md`` §3(d), §4, §7 row 1;
+Row ``RT-A-SEND-TO-AN-AGENT-WITH-NO-INSTANCE-IN-REACH-IS-PLACED-OR-REFUSED`` (manual
+``docs/agent-runtime-harness/01-system-architecture.md`` § The entity chain;
 review w1118a.78). Before it, a bare persona with no placement landed on ``personainst_<persona>``: the CLI's
 ``harness persona chat send dev``, an operator's new chat naming only the agent, and an agent's send all ran
 on the hidden copy, in no workspace. The fixture is the serve boot's Default workspace and the sample personas

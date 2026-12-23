@@ -9,12 +9,12 @@ States: ``active`` (breaching) -> ``recovered`` (healthy again, still OPEN — t
 operator or the turn has not settled it) -> back to ``active`` on a new breach,
 or settled as ``closed_recovered`` / ``resolved``. Recovery is not resolution.
 
-``missed`` (W8, plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §4) is a recorded deadline that
+``missed`` (W8, manual ``docs/agent-runtime-harness/lens.md#missed-deadlines``) is a recorded deadline that
 passed while the watcher was off (``missed_deadlines.py`` opens it at catch-up). It is admitted like
 ``active`` and is never open: the next real breach of its rule is the next ordinal. Its row is
 version 2 and carries ``missed_deadline_ms``; every other row stays version 1, byte for byte.
 
-The Companion Work owner is cut (plan §4): an Episode's response is the ONE chat
+The Companion Work owner is cut: an Episode's response is the ONE chat
 turn the exit door forges (stage L2), named here by ``turn_id``; ``decision`` is
 the operator's settle (dismiss / investigate / snooze15m), recorded with its time.
 """

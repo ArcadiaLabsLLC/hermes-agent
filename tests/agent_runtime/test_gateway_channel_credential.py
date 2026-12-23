@@ -1,7 +1,7 @@
 """RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL: a ``channel`` device row, and what it may reach.
 
-Plan ``docs/agent-runtime-harness/planned/external-gateway-namespace-access-2026-11-05.md`` §2 D1,
-§5 (owner ruling C, 2026-11-05). A channel credential holds ``console``; its KIND narrows it to the
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § Channel credentials
+(owner ruling C, 2026-11-05). A channel credential holds ``console``; its KIND narrows it to the
 chat verbs (``serve_methods.authorization.CHANNEL_METHOD_ALLOWLIST``) and its ``bound_instances`` narrow
 those to the agents it was paired for (``gateway_channel.channel_target_refusal``). Every gate
 assertion goes through ``serve_rpc.handle_request`` — the dispatcher — because that is where the

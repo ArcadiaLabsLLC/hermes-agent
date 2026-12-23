@@ -1,6 +1,6 @@
 """The ``sql_readonly`` source: one read-only statement against a local SQLite file.
 
-Plan ``p10-agent-2026-10-19.md`` §5.5 L4.3. ``sqlite3`` from the standard library;
+Manual ``docs/agent-runtime-harness/lens.md#feeds-and-sources``. ``sqlite3`` from the standard library;
 three locks on writing, any one of which refuses a write:
 
 * the statement must begin with ``SELECT`` or ``WITH`` (``feed.READ_ONLY_STATEMENT``),

@@ -19,8 +19,8 @@ modules import. The rules, each pinned by ``tests/hermes_cli/test_namespace_boot
 * Path budget (Windows ``MAX_PATH``): a root longer than :data:`ROOT_BUDGET` refuses unless the
   OS has long paths enabled.
 
-"base" names three different things (row ``RT-THREE-BASES``, naming map
-``docs/agent-runtime-harness/planned/naming-and-address-map-2026-10-25.md``); code, logs and docs qualify which:
+"base" names three different things (row ``RT-THREE-BASES``, manual
+``docs/agent-runtime-harness/02-runtime-data-and-shapes.md`` § Names and addresses); code, logs and docs qualify which:
 
 * ``base-root`` — the install's own data root (:data:`BASE_ID`, :func:`base_root`; ``namespace:base`` in an
   address). It holds an install — code, environments, ``namespace-active.json``. It is NOT a namespace.

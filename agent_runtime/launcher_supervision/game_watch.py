@@ -1,6 +1,6 @@
 """The game watch: is a handed-over game still running, and the record that survives a harness restart.
 
-Plan ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` §3 decisions 13–15
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher
 (slice G1, row ``RT-GAME-PROCESS-WATCH``). A launcher that closes for a game (or suspends over one) hands
 the harness a ``game`` = ``{session_id, canonical_game_id, mapping_id, title, pid, executable,
 install_dir, started_at}``. The game RUNS while (a) the handed-over ``pid`` is alive with the creation

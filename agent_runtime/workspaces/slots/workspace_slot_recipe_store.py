@@ -1,6 +1,6 @@
 """The setup recipe's doors: ``recipe.show`` and ``recipe.script`` read it.
 
-Plan ``docs/agent-runtime-harness/planned/slot-setup-recipe-2026-11-15.md`` §3. The recipe lives
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Workspace slot methods. The recipe lives
 IN THE REPOSITORY (``.eternia/setup/``, read by ``workspace_slot_repo_recipe.read_recipe`` from
 this computer's checkout) and changes by a commit there: hermes has no door that writes it.
 

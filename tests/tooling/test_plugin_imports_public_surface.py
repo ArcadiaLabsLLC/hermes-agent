@@ -1,7 +1,7 @@
 """Rule 3 fence: the harness plugin never imports the fork's edits to upstream files.
 
-Plan: ``docs/agent-runtime-harness/planned/harness-plugin-and-upstream-seams.md`` §1
-rule 3. ``plugins/eternia-harness/`` must stay installable on stock upstream, so every
+Rules: ``docs/agent-runtime-harness/reference/fork-extraction-runbook.md`` ("The fork's plugins").
+``plugins/eternia-harness/`` never leans on the fork's edits to upstream files, so every
 import it makes — module level or deferred inside a function — resolves to either
 
 * a FORK-ONLY module (its file is not in the upstream manifest), or

@@ -20,8 +20,8 @@ Unset, every function here is upstream's own (the per-home rule of #123238 is un
 
 A QA launch pinned to ANOTHER checkout (a worktree) also names the lender's checkout, because
 dependency state is keyed by checkout too (``installs/<install_key(checkout)>``) and the lender
-only ever installed its own (RT-QA-CHECKOUT-BORROW-LENDER-KEY, plan
-``docs/agent-runtime-harness/planned/qa-checkout-dependency-identity-2026-11-05.md``):
+only ever installed its own (RT-QA-CHECKOUT-BORROW-LENDER-KEY, manual
+``docs/agent-runtime-harness/04-boot-and-lifecycle.md``):
 
     HERMES_DEPENDENCY_CHECKOUT=<absolute lender checkout>       (only beside HERMES_DEPENDENCY_ROOT)
 

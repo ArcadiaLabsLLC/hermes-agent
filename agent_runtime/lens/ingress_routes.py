@@ -1,6 +1,6 @@
 """Lens push-door ROUTES: who may POST, into which monitor, and how the body maps.
 
-Plan ``p10-agent-2026-10-19.md`` §5.4 L3.1. A route belongs to one SEALED monitor
+Manual ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Lens ingress. A route belongs to one SEALED monitor
 and names how its body reads (``kind``: ``alertmanager`` | ``grafana`` |
 ``generic``) and which of the monitor's ``push`` feeds it may write (``mapping``).
 Only callers admitted by the monitor owner rule can manage its routes: a route never writes a feed the sealed

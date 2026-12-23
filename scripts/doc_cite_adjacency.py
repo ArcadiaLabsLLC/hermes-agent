@@ -880,13 +880,12 @@ def run(
             print(f"    {key}")
     print()
 
-    if result.cites_seen == 0:
-        print(
-            "FATAL: the walk found zero cites. An unrun gate is indistinguishable "
-            "from a passing one, so this is a failure and not a clean report.",
-            file=sys.stderr,
-        )
+    if result.docs == 0:
+        print("FATAL: the walk found no pages, so nothing was checked: a failure, not a clean report.",
+              file=sys.stderr)
         return 2
+    if result.cites_seen == 0:
+        print("no line cites: as CLAUDE.md asks\n")
 
     if write_baseline:
         payload = {

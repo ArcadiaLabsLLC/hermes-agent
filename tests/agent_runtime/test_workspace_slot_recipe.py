@@ -1,4 +1,5 @@
-"""The slot setup recipe, read from the repository (plan ``slot-setup-recipe-2026-11-15.md`` §2–§5).
+"""The slot setup recipe, read from the repository (``docs/agent-runtime-harness/03-transport-and-wire.md`` §
+Workspace slot methods).
 
 A recipe is ``.eternia/setup/recipe.json`` in the slot's checkout, read by one function per
 platform; it is blank by default, never decides Ready, and hermes never writes it. ``ready`` is

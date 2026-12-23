@@ -33,8 +33,8 @@ TEST_TMP_ROOT_ENV = "HERMES_TEST_TMP_ROOT"
 
 def scratch_root(name: str, default: str, environ=None) -> str:
     """Where the runner's own ``name`` scratch lives: under the named test-temp root when it is an
-    existing directory, else ``default`` (row ``FH-RUNNER-SCRATCH-FOLLOWS-TEST-TMP-ROOT``, plan
-    ``docs/agent-runtime-harness/planned/posix-runner-scratch-root_2026-10-30.md`` D2).
+    existing directory, else ``default`` (row ``FH-RUNNER-SCRATCH-FOLLOWS-TEST-TMP-ROOT``, manual
+    ``docs/downstream-development.md``).
 
     On Windows this equals upstream's answer by value (``run_tests.sh`` exports the root as TEMP);
     on POSIX it moves the scratch off ``/var/tmp`` so one root holds the runner and its children."""

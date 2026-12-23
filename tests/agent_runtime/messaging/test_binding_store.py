@@ -1,4 +1,4 @@
-"""p10-messaging M1: a binding POINTS AT a persona instance and carries no session; operators fail closed.
+"""A binding POINTS AT a persona instance and carries no session; operators fail closed.
 
 The session chain (``tests/conftest.py``) gives every test its own Hermes home, so the store root is
 this test's own.

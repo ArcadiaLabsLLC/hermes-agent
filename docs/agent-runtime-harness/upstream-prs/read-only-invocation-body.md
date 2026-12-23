@@ -1,8 +1,7 @@
 # feat(boot): `is_read_only_invocation()` — a read-only command must leave `HERMES_HOME` untouched
 
-Draft PR body, drafted by lane w1127m-hmfoot1 for row FH-UP-READ-ONLY-INVOCATIONS-NEVER-WRITE-THE-HOME.
-Posted only by the owner; the code and its tests are cut on an `up/` branch once the files below
-are outside the upstream-sync fence.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
@@ -41,8 +40,4 @@ whole invocation, and these writers run at import or before argparse exists.
 Three files return to upstream bytes, and one shrinks: `hermes_cli/boot_bootstrap.py`,
 `hermes_constants.py` and `hermes_logging.py` (their only fork change is the guard line), and the
 `ensure_hermes_home` guard in `hermes_cli/config.py` (the rest of that file's fork diff stays).
-The fork's own `hermes_read_only_invocation.py` becomes upstream's.
-
-Not part of this PR: `hermes_cli/plugins_discovery.py` and `plugins/dashboard_auth/_shared.py` are in
-the same lane's list but are not boot writers — they move enable/disable reads and the dashboard
-auth section to `load_config_readonly` (PR #125259), and stay on that PR.
+The fork's own `hermes_cli/fork_install/read_only_invocation.py` goes.

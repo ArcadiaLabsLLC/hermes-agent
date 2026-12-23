@@ -17,7 +17,6 @@ def test_a_deleted_chats_event_satisfies_its_contract_and_lands():
     payload = {
         "session_id": "persona_chat_personainst_dev_live",
         "deleted_session": True,
-        "cleared_bindings": ["personainst_dev_live"],
         "requested_by": "cli",
     }
     assert validate_event_payload("persona_chat.deleted", payload) == ()

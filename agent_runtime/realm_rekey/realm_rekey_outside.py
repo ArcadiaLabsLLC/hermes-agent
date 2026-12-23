@@ -1,7 +1,7 @@
 """The places a realm re-key reaches that are not JSON under the store root
 (RT-REKEY-PLACES-OUTSIDE-THE-JSON-STORE).
 
-Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §3. Each is one small part of the
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Leaving and joining. Each is one small part of the
 ``outside`` step, and each does nothing where the old id is gone:
 
 * **The machine's own files**, beside the store: ``machine_roots.json`` (the folder each workspace's slots are

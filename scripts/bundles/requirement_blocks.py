@@ -1,6 +1,6 @@
 """The ``uv export`` requirements text as typed blocks: marker evaluation and a pool's selection.
 
-Fork-owned (plan ``docs/agent-runtime-harness/planned/bundled-phone-pool-2026-10-22.md`` S2). One
+Fork-owned (``docs/agent-runtime-harness/04-boot-and-lifecycle.md`` § Before Stage 1 — the bundled-phone build). One
 block is a requirement line (``name==version ; marker \\`` or ``name @ url ; marker``) and its
 indented ``--hash`` continuation lines. ``scripts/bundle_profile_package.evaluate_markers`` keeps the
 blocks whose marker holds for a target; :func:`select_blocks` keeps the blocks a closure names and

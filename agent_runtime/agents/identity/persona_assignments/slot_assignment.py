@@ -146,7 +146,7 @@ def set_instance_slots(instance_id: str, slots: Any, primary: Any = None, *, iss
 
 
 def set_instance_recall(instance_id: str, enabled: Any, *, issued_at: str) -> dict[str, Any]:
-    """``recall_shared_workspaces`` on one instance (plan project-slots-and-shared-chats §6), on the slot clock."""
+    """``recall_shared_workspaces`` on one instance, on the slot clock."""
 
     from agent_runtime.workspaces import stamp_epoch
 

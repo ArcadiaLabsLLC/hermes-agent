@@ -170,7 +170,7 @@ def test_a_chat_works_in_the_folder_chosen_for_it_else_in_its_own(persona_turns,
         return folder
 
     unnamed, named = authority.run(made()), authority.run(made(cwd=str(project)))
-    own = str(chat_folder(agent, unnamed))
+    own = str(chat_folder(unnamed))
     assert works_in(unnamed) == own
     model.script = [{"tool": "terminal", "args": {"command": "mkdir -p sub && cd sub && pwd"}}, {"text": "done"}]
     authority.turn(session_id=unnamed)

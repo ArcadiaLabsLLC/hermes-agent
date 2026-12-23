@@ -1,5 +1,5 @@
-"""Lens W6 — cooldowns, digests and the global turn budget (plan
-``LENS_EXTENSIONS_2026-10-27.md`` §3; rows ``RT-LENS-TRIGGER-COALESCING``,
+"""Lens W6 — cooldowns, digests and the global turn budget (manual
+``docs/agent-runtime-harness/lens.md#episodes-and-the-exit-door``; rows ``RT-LENS-TRIGGER-COALESCING``,
 ``RT-LENS-GLOBAL-TURN-BUDGET``, ``RT-LENS-DIGEST-WINDOW``).
 
 The exit door's own harness (``test_lens_exit_door.py``): a recorded session

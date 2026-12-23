@@ -1,6 +1,6 @@
 """The RULES CHECK before every investigate turn: the monitor's rules decide whether the turn runs.
 
-Design ``planned/lens-act-and-safe-investigate.md`` §2 and §7 row 3 (row
+Manual ``docs/agent-runtime-harness/lens.md#the-monitors-rules-and-the-rules-check`` (row
 ``RT-LENS-RULES-CHECK-BEFORE-INVESTIGATE``, owner-approved 2026-11-14, decisions 2 and 3). The check
 is the smart-approval guardian with a Lens prompt — no second classifier — called through Lens's own
 safety-check layer (``agent_runtime/lens/guardian.py``, owner ruling 2026-11-14), never a seam in the
@@ -28,7 +28,7 @@ from typing import Any
 
 __layer__ = "lanes"
 
-#: Who decided a rules-checked receipt (design §2: ``decided_by: rules | owner``).
+#: Who decided a rules-checked receipt.
 DECIDED_BY_RULES = "rules"
 #: Observed values per feed the request carries: enough to judge, a few hundred tokens at most.
 NEWEST_VALUES = 3
@@ -156,7 +156,7 @@ def action_request_block(*, monitor_name: str, tool: str, arguments: Any, undoab
 
 def check_action(*, guidance: str, monitor_name: str, tool: str, arguments: Any, undoable: bool,
                  episode: dict[str, Any]) -> RulesCheck:
-    """Ask the guardian whether one mutating call of an ``act`` turn may run (design §2, second row)."""
+    """Ask the guardian whether one mutating call of an ``act`` turn may run."""
 
     return _ask_guardian(_ACT_SYSTEM_PROMPT + guidance,
                 action_request_block(monitor_name=monitor_name, tool=tool, arguments=arguments,

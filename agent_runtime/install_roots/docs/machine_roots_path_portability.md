@@ -1,130 +1,102 @@
-# Machine roots — cross-platform config path portability
+# Machine roots: config paths that work on every machine
 
-## The problem
+A profile's `config.yaml` names places in *other* checkouts: the QA server inside EterniaLauncher, a helper
+script. An absolute path there is useless on a second machine, and a path relative to the Hermes install is
+no better: how far that is from an unrelated checkout differs per machine too. So the config names a
+logical root plus a tail inside the repository, and each machine says where the root is.
 
-Profile `config.yaml` files bind capabilities to locations of *other* checkouts:
-
-```yaml
-mcp_servers:
-  launcher_qa:
-    command: X:\Unreal Engine\Engine\Launcher\EterniaLauncher\tool\stagec_qa_mcp_server\build\stagec_qa_mcp_server.exe
-    env:
-      STAGEC_QA_REPO_ROOT: X:\Unreal Engine\Engine\Launcher\EterniaLauncher
-      STAGEC_SCREENSHOT_HELPER: X:\Unreal Engine\...\Capture-StageCWindowScreenshot.ps1
-```
-
-Those entries are unusable on a second machine and on any non-Windows OS.
-**Relative paths do not fix this**: the relative distance between the Hermes
-install and an unrelated checkout is *more* machine-specific, not less.
-
-## The model
-
-Keep the capability/binding split the harness already uses:
-
-| Layer | Where | Portable? | Synced? |
-| --- | --- | --- | --- |
-| Capability — "this persona needs `launcher_qa`" | `AgentPersona.required_mcp_servers` | yes | yes |
-| Config binding — "`launcher_qa` lives at `${roots.eternia_launcher}/tool/...`" | `mcp_servers.<name>.command` | yes | yes |
-| Machine binding — "`eternia_launcher` is `X:\Unreal Engine\...`" | `machine_roots.json` | **no** | **never** |
-
-The config keeps a logical root plus a repo-relative tail. Only the last row is
-machine-specific, and it never leaves the machine.
+| Layer | Where | Synced? |
+| --- | --- | --- |
+| Capability: "this persona needs `launcher_qa`" | `AgentPersona.required_mcp_servers` | yes |
+| Config: "it lives at `${roots.eternia_launcher}/tool/...`" | `mcp_servers.<name>.command` | yes |
+| Machine: "`eternia_launcher` is this folder here" | `machine_roots.json` | **never** |
 
 ## Grammar
 
 | Token | Expands to |
 | --- | --- |
-| `${roots.<name>}` | the absolute local path bound to `<name>` in `machine_roots.json` |
-| `${exe_suffix}` | `.exe` on Windows, empty string elsewhere |
+| `${roots.<name>}` | the absolute local path bound to `<name>` (letters, digits, underscores) |
+| `${exe_suffix}` | `.exe` on Windows, nothing elsewhere |
 
 ```yaml
 mcp_servers:
   launcher_qa:
-    platforms: [windows]          # honest availability gate (optional)
+    platforms: [windows]          # optional: where this entry can run at all
     command: ${roots.eternia_launcher}\tool\stagec_qa_mcp_server\build\stagec_qa_mcp_server${exe_suffix}
     env:
       STAGEC_QA_REPO_ROOT: ${roots.eternia_launcher}
 ```
 
-Tails are split on **both** `/` and `\` and re-joined with `pathlib`, so the same
-config text resolves correctly on Windows, macOS, and Linux. Nothing in the
-resolver concatenates a hardcoded separator.
+Tails are split on both `/` and `\` and joined again with `pathlib`, so one text works on every system. A token
+may sit inside a longer command string: only its path part is joined.
 
-`platforms:` is a declarative availability gate. An entry that genuinely cannot
-run anywhere but Windows (a `.ps1` helper, a `powershell.exe` command) declares
-it, and on macOS/Linux the capability is reported as **unavailable** rather than
-handed a binding that can only fail at spawn time. An entry with no `platforms:`
-key is platform-agnostic, which is what every pre-existing config is.
+An entry whose `platforms:` leaves this system out is reported as unavailable, never started. Without the key it
+runs everywhere. A value with no token is returned unchanged, so a plain absolute path keeps working.
 
-## Registry
+A configured `launcher_qa` block is also compared with its canonical template
+(`agent_runtime/mcp/server_templates.py::CANONICAL_LAUNCHER_QA_MCP_SERVER`): readiness reports a difference as
+`mcp_server_template_drift`.
 
-`machine_roots.json`, looked up machine-wide first and then per-profile
-(per-key override):
+## The registry
 
-1. `<default hermes root>/machine_roots.json`
-2. `$HERMES_HOME/machine_roots.json`
+`machine_roots.json` is read from the default Hermes root first, then from `$HERMES_HOME`; the second wins key by
+key.
 
 ```json
 {
   "schema_version": 3,
-  "config_roots": {
-    "eternia_launcher": "X:\\Unreal Engine\\Engine\\Launcher\\EterniaLauncher",
-    "eternia_backend": "X:\\Unreal Engine\\Engine\\EterniaBackend\\eternia-backend",
-    "hermes_agent": "X:\\Eternia\\hermes-agent"
-  },
-  "slot_folders": {"ws_example": {"brain": "X:\\Eternia\\brain"}}
+  "config_roots": {"eternia_launcher": "C:\\dev\\EterniaLauncher", "hermes_agent": "C:\\dev\\hermes-agent"},
+  "slot_folders": {"ws_example": {"brain": "C:\\dev\\brain"}}
 }
 ```
 
-This is the one shape read and written. A file in an older shape (`roots`, `workspace_roots`) is
-refused with an `invalid_registry` issue telling you to delete it and set the roots again; nothing
-mirrors the old keys for an older Hermes.
+`slot_folders` holds each workspace's folder slots on this machine. A token answers from `config_roots`, else
+from a slot of that name when every workspace that binds it names the same folder. (`expand_config_paths` can also
+take a `workspace_id`, whose slot then comes first.)
 
-The filename is in `realm_sync.HARD_EXCLUDED_PATH_PARTS`, so a publish that
-would carry it fails closed with `sync_secret_excluded` — same treatment as
-`auth.json` and `state.db`.
-
-## Resolution chokepoint
-
-Everything goes through `agent_runtime/install_roots/root_tokens.py`, which reads the bindings
-from the registry in `machine_roots.py`, the platform words from `root_platforms.py` and types
-each failure as a `root_issues.PathTokenIssue`. There is one private walker; the public surface
-is two views of it:
-
-* `expand_config_paths(value, ...)` — raises `MachineRootError` (strict; use
-  where a dead path must never reach a spawn or a workdir).
-* `path_token_issues(value, ...)` — returns typed `PathTokenIssue` rows (use
-  where the caller reports instead of raising).
-* `resolve_mcp_servers(servers, ...)` — expansion + platform gate for an
-  `mcp_servers` map; unresolvable and platform-gated entries are **dropped**
-  with a loud typed log, never spawned against a literal token.
-
-Consumers:
-
-| Seam | File | Behaviour on failure |
-| --- | --- | --- |
-| Runtime MCP client | `tools/mcp_tool.py::_load_mcp_config` | drop the server + `logger.error` with the typed code |
-| `hermes mcp test/add` probe | `hermes_cli/mcp_config.py::_resolve_mcp_server_config` | raise; the CLI prints the typed reason |
-| Readiness | `agent_runtime/agent_readiness/profile_readiness.py` | `mcp_attention` + `machine_root_issues[]` |
-| Persona `repo_scope` | `agent_runtime/config.py::_expand_machine_root_tokens` | keeps the literal token (never blanked, never guessed) so readiness can name the fix |
-
-Failure codes: `unbound_root`, `root_target_missing`, `invalid_root_token`,
-`invalid_registry`, `platform_unsupported`.
-
-## Backward compatibility
-
-Resolution is a **no-op** for any value with no token. Every existing config
-that stores a plain absolute path keeps working byte-identically — see
-`tests/agent_runtime/test_machine_roots.py::test_existing_mcp_config_without_tokens_survives_resolution_byte_identical`.
-
-## CLI
+A file in any other shape is refused with `invalid_registry` and a hint to delete it and set the roots
+again. `machine_roots.json` is in `agent_runtime/realm_kit/models.py::HARD_EXCLUDED_PATH_PARTS`: a realm publish that would carry
+it is refused with `sync_secret_excluded`. A namespace seed on the same machine does copy it
+(`agent_runtime/namespace_admin/namespace_seed/seed.py::ROOT_SEED`).
 
 ```bash
 hermes harness roots list
-hermes harness roots set eternia_launcher "X:\Unreal Engine\Engine\Launcher\EterniaLauncher" --yes
-hermes harness roots unset eternia_launcher --yes
+hermes harness roots set eternia_launcher "C:\dev\EterniaLauncher"   # --allow-missing, --dry-run
+hermes harness roots unset eternia_launcher
 ```
 
-The one-way `roots migrate` verb (absolute paths rewritten into token form) was
-deleted 2026-12-10 (no-legacy rule): a config that still carries an absolute path
-keeps resolving as written, and a token is written into a config by hand.
+`set` refuses a relative path, and a path that does not exist unless you pass `--allow-missing`.
+
+## One place resolves
+
+`agent_runtime/install_roots/root_tokens.py` is the only code that expands these tokens:
+
+- `expand_config_paths(value, ...)` raises `MachineRootError`: use it where a dead path must never reach a
+  started process or a working folder.
+- `path_token_issues(value, ...)` returns typed `PathTokenIssue` rows: use it where the caller reports.
+- `resolve_mcp_servers(servers, ...)` expands an `mcp_servers` map and applies `platforms:`. An entry that
+  cannot run is dropped with a logged reason (or handed to `on_issue`).
+
+| Who asks | Where | On failure |
+| --- | --- | --- |
+| Runtime MCP client | `tools/mcp/transport.py::_load_mcp_config` | the server is dropped; `logger.error` with the code |
+| A turn's MCP admission | `agent_runtime/mcp/admission/resolve.py` | the server is denied, with the code and the fix |
+| `hermes mcp` probe | `hermes_cli/mcp_config.py::_resolve_mcp_server_config` | raises |
+| Readiness | `agent_runtime/agent_readiness/profile_readiness.py` | `mcp_attention` and `machine_root_issues[]` |
+| A persona's `repo_scope` | `agent_runtime/runtime_config/persona_records.py::_expand_machine_root_tokens` | the literal token stays, so readiness can name the fix |
+
+Codes (`root_issues.py`): `unbound_root`, `root_target_missing`, `root_ambiguous` (a slot that workspaces bind to
+different folders), `invalid_root_token`, `invalid_registry`, `platform_unsupported`, `mcp_server_template_drift`.
+
+## A probe run cannot write into the real store
+
+A test or QA run that must not touch the real runtime store sets both:
+
+```
+HERMES_REQUIRE_ISOLATED_ROOT=1
+HERMES_AGENT_RUNTIME_ROOT=<temp folder>/agent-runtime-probe-<stamp>
+```
+
+`install_roots/roots.py::store_root` then raises `ProbeIsolationViolation` before any store access, unless the
+root came from the environment and its folder name starts with `agent-runtime-probe`
+(`runtime_resolution.py::assert_probe_isolation`). A run that sets neither is not guarded.

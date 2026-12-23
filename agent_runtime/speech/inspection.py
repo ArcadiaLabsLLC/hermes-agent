@@ -38,17 +38,17 @@ def inspect_stt(path: Path | None, *, importable: Callable[[str], bool]) -> dict
     Parakeet TDT int8 ONNX export — the folder's files say which."""
     if path is None:
         return unavailable("model_unset", None)
+    engine = stt_engines.engine_for(path)
+    if not importable(engine.name):  # before the folder: no download helps until the engine is there
+        return unavailable("engine_missing", path, engine=engine.name)
     if not path.is_dir():
         return unavailable("model_missing", path)
-    engine = stt_engines.engine_for(path)
     missing = stt_engines.missing_files(engine, path)
     if missing:
         return unavailable("model_partial", path, missing=missing, engine=engine.name)
     model_type = stt_engines.unsupported_model_type(engine, path)
     if model_type is not None:
         return unavailable("model_unsupported", path, engine=engine.name, model_type=model_type)
-    if not importable(engine.name):
-        return unavailable("engine_missing", path, engine=engine.name)
     size = sum(f.stat().st_size for f in path.iterdir() if f.is_file())
     return {"state": "available", "reason": None, "model_path": str(path), "disk_bytes": size,
             "engine": engine.name}
@@ -80,6 +80,8 @@ def inspect_tts(path: Path | None, *, engine_ok: bool, preset: str | None = None
         return unavailable("model_unset", None)
     if path.suffix.lower() != ".onnx":
         return unavailable("model_not_local", path)
+    if not engine_ok:  # before the folder, as for an STT model
+        return unavailable("engine_missing", path, engine="onnxruntime")
     sidecar = path.with_name(path.name + ".json")
     family = voice_family(path)
     if family is None and not path.exists():
@@ -110,8 +112,6 @@ def inspect_tts(path: Path | None, *, engine_ok: bool, preset: str | None = None
         preset = preset or KOKORO_DEFAULT_PRESET
     elif preset is not None:
         return unavailable("preset_unsupported", path, voice_family=family, presets=presets)
-    if not engine_ok:
-        return unavailable("engine_missing", path, engine="onnxruntime")
     return {"state": "available", "reason": None, "model_path": str(path), "voice_family": family,
             "disk_bytes": path.stat().st_size + companion.stat().st_size, "sample_rate": rate,
             "presets": presets, "preset": preset}

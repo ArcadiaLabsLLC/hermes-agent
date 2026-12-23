@@ -10,7 +10,7 @@
       "files": "237 -> 236: agent/turn_api_request.py back to upstream bytes",
       "deleted_lines": "1041 -> 1041: the hunk only added lines; heavy unchanged",
       "reason": "The stamps were a temporary diagnostic the owner kept against the DOORS-A ruling until the first-turn build_api_request cost was named; the 2026-10-25 live sitting read it at 9 ms, so agent_runtime/request_build_timing.py and its seam lines are deleted.",
-      "owner_ruling": "2026-10-25 \u00b7 docs/agent-runtime-harness/planned/live-sitting-results-2026-10-25.md \u00a7 Timing batch (RT-REMOVE-H-TURN1-A5: go)"
+      "owner_ruling": "2026-10-25 \u00b7 live sitting, timing batch (RT-REMOVE-H-TURN1-A5: go)"
     },
     {
       "change": "Owner-requested conversation approval and speed controls",
@@ -1419,7 +1419,7 @@
         "heavy": 1
       },
       "reason": "fork seam: guardian_verdict(system_prompt, user_prompt, usage=) is the guardian's one auxiliary-model call split out of _smart_approve (byte-identical call, empty-answer and failure handling; the shell prompt build keeps its escalate-on-failure try), so Lens's rules check before every investigate turn (agent_runtime/lens/rules_check.py) reuses the guardian with its own prompt instead of a second classifier. Retires with an upstream public guardian entry point taking a caller's prompt.",
-      "owner_ruling": "2026-11-14 \u00b7 docs/agent-runtime-harness/planned/lens-act-and-safe-investigate.md \u00a71-\u00a72 and \u00a76 (owner RULED: the check reuses the tools/approval_smart.py guardian, no second classifier); row RT-LENS-RULES-CHECK-BEFORE-INVESTIGATE"
+      "owner_ruling": "2026-11-14 \u00b7 docs/agent-runtime-harness/lens.md#the-monitors-rules-and-the-rules-check (owner RULED: the check reuses the tools/approval_smart.py guardian, no second classifier); row RT-LENS-RULES-CHECK-BEFORE-INVESTIGATE"
     },
     {
       "change": "RT-UPDATE-FLEET-ROSTER-DROPPED",
@@ -1538,7 +1538,7 @@
         "deleted_lines": 878,
         "heavy": 1
       },
-      "reason": "A swap, no raise: plugins/model-providers/openai-codex/__init__.py is back at upstream bytes (-1 file, -1 deleted line; its catalog read moved into fork-owned agent_runtime/reasoning_capabilities.py, which both callers already reach), and hermes_cli/plugin_validate_private_imports.py gains an additive seam (+1 file, 0 deleted) reading the fork-owned hermes_cli/data/plugin_api_fork.json, so upstream's boundary lint sees agent_runtime/plugin_doors/ as published. What was tried first is in the plan docs/agent-runtime-harness/planned/fork-plugins-public-doors-2026-11-21.md.",
+      "reason": "A swap, no raise: plugins/model-providers/openai-codex/__init__.py is back at upstream bytes (-1 file, -1 deleted line; its catalog read moved into fork-owned agent_runtime/reasoning_capabilities.py, which both callers already reach), and hermes_cli/plugin_validate_private_imports.py gains an additive seam (+1 file, 0 deleted) reading the fork-owned hermes_cli/data/plugin_api_fork.json, so upstream's boundary lint sees agent_runtime/plugin_doors/ as published. What was tried first is summed up in docs/agent-runtime-harness/reference/fork-extraction-runbook.md (The fork plugins' doors).",
       "owner_ruling": "2026-11-19 \u00b7 owner standing call for this session ('when there is a decision for this session, do an analysis on it and go with reccomended', LANE_RULES_W1118A); the analysis is the plan's 'The publication seam' section; the row's own RULED 2026-11-21 segment (runtime-queue.md)"
     },
     {
@@ -1644,7 +1644,7 @@
         "heavy": 2
       },
       "reason": "Upstream split several fork-edited files into new homes (gateway/hosted_rooms.py into persistence/gateway, persistence/sqlite/gateway and session_rules; tools/process_registry.py into terminal_backends/process_registry.py + process_registry_wait.py; gateway/hosted_room_driver.py into persistence/sqlite/gateway + session_rules/hosted_tasks.py), so the same fork lines now sit in more files; deleted lines fell 1017 -> 995 (credential pool on upstream's selection hooks, base.py taken, vanished-sidecar line dropped). The FH-FOOT drop slices on this branch lower it next.",
-      "owner_ruling": "2026-12-03 \u00b7 TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES / TASK-UPSTREAM-FOOTPRINT-LEDGER: run the v0.23.6 release merge first, take persistence_assembly as the state door; drop slices land on the merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a74, \u00a79)"
+      "owner_ruling": "2026-12-03 \u00b7 TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES / TASK-UPSTREAM-FOOTPRINT-LEDGER: run the v0.23.6 release merge first, take persistence_assembly as the state door; drop slices land on the merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
     },
     {
       "change": "FH-FOOT-MEDIA-DELIVERY-HARDENING-IS-UPSTREAMS (lane w1127m-hmrelease): gateway/platforms/base.py is upstream's (#155424) plus a one-alternative quoted-path residual",
@@ -1659,7 +1659,7 @@
         "heavy": 2
       },
       "reason": "Upstream ships the fork's media hardening; only a closing quote ending a quoted Windows path before a glued escaped newline was missing (red: test_quoted_windows_path_ends_at_its_closing_quote and test_media_tag_supports_quoted_windows_drive_paths_with_spaces on upstream's regex).",
-      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a76, \u00a79)"
+      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
     },
     {
       "change": "FH-FOOT-SMALL-ROWS-UPSTREAM-FIXED (lane w1127m-hmrelease): pm/plugins_state.py, cron/worker_bootstrap.py, providers/__init__.py and terminal_backends/workspace_paths.py back to upstream bytes",
@@ -1674,7 +1674,7 @@
         "heavy": 2
       },
       "reason": "Upstream ships the content-keyed read_home_selection memo (0db846d3fe), skips a foreign-Python generation in pm.environments (owner ruling 2026-12-03 takes its skip-and-warn over the fork's refusal), imports hermes_cli.plugins at providers' module top (6f1f08ef38, so the fork's deferral deferred nothing), and the posix-match-forms helper's only user is a test that now reads tools/path_identity directly.",
-      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a76, \u00a79)"
+      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
     },
     {
       "change": "v0.23.6 merge re-seats after the red-fix lanes (lane w1127m-hmrelease): the discussion store's NORMAL sync and one test stub's signature",
@@ -1689,7 +1689,7 @@
         "heavy": 2
       },
       "reason": "The NORMAL-sync line moved with the hosted-room tables into persistence/sqlite/gateway/_hosted_store.py (was gateway/hosted_rooms_common.py, whose row left at the merge); the reattach-refusal stub accepts the keyword the fork's caller now passes.",
-      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (docs/agent-runtime-harness/planned/upstream-merge-shrinks-the-fork-2026-12-03.md \u00a76, \u00a79)"
+      "owner_ruling": "2026-12-03 \u00b7 TASK-UPSTREAM-FOOTPRINT-LEDGER: drop slices land on the v0.23.6 merge branch once green (row TASK-UPSTREAM-FOOTPRINT-LEDGER, RULED 2026-12-03)"
     },
     {
       "change": "RT-FU-AN-AGENTS-SESSION-SEARCH-READS-THE-WORKSPACE-SHARED-CHATS",
