@@ -28,11 +28,12 @@ from tests._downstream.id_markers.reasons import (
     _CRON_DRAIN_PINNED,
     _FORK_FILES_TRAVEL,
     _FORK_LIVE_GUARD_ENSURE,
-    _FORK_LIVE_SYSTEM_GUARD,
     _FORK_MANAGED_PYTHON,
     _MANAGED_PYTHON_FOLLOWS,
     _TEST_PYTHON_ON_PATH,
     _GIT_OPTIONAL_LOCKS_ON,
+    _HARNESS_HOOKS_OFF,
+    _PLUGINS_LOADED_FIRST,
     _ASSISTANT_API_CONTENT_IDENTITY,
     _fork_replaces,
     _FORK_SPAWN_DETACHED,
@@ -79,16 +80,22 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/agent/test_session_prompt_refresh.py::test_refresh_keeps_the_sessions_tools_pin": (
         _UPSTREAM_WIRE_UNBRIEFED,
     ),
-    # Upstream's journey pins PRESSURE_1 as the summarised middle; the fork's larger system prompt
-    # fires the compaction one pressure turn earlier, so the middle is ACK_PRESSURE_0 and PRESSURE_1
-    # stays in the protected tail (merge-caused since v0.23.1 c042b98019; green on upstream parent
-    # 3b42157858). The sibling derives the middle from the transcript (red-fix pass 2026-11-21).
+    # Upstream's journey pins PRESSURE_1 as the summarised middle. The system prompt decides which turn the
+    # compaction fires on, and it holds paths: with the fork's prompt this lands on either side (two green under
+    # a short temporary folder, two red under the runner's, 2026-12-23), so the mark is not strict. The sibling derives the
+    # middle from the transcript.
     "tests/gateway/test_journey_compress_restart_fifo.py::"
     "test_followers_survive_compression_and_restart_in_order_exactly_once": (
-        _fork_replaces(
-            "system prompt (larger than upstream's, so the compaction fires a pressure turn earlier)",
-            "tests/gateway/test_journey_compress_restart_fifo_downstream.py",
-        ),
+        pytest.mark.xfail(strict=False, reason=(
+            "the fork's system prompt moves the compaction by a turn, depending on path lengths; "
+            "fork half: tests/gateway/test_journey_compress_restart_fifo_downstream.py")),
+    ),
+    # Upstream swaps the grant's last letter for "A"; with the fork's tool policy the signature ends in "A" already,
+    # so the token is unchanged and valid. Not strict: another policy ends in another letter.
+    "tests/gateway/test_hosted_room_peer.py::test_room_grant_fails_closed_for_tamper_expiry_and_permission": (
+        pytest.mark.xfail(strict=False, reason=(
+            "the signature ends in the letter upstream swaps in, so nothing is changed; "
+            "fork half: tests/gateway/test_hosted_room_peer_downstream.py")),
     ),
     # v0.23.1's gateway delegation-mode tests read delegate_task's registry text (END YOUR TURN /
     # "results return in this tool call") off the provider request the brief collapsed.
@@ -218,10 +225,10 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "none kept (2026-12-22)"
         )),
     ),
-    "tests/hermes_cli/test_dashboard_tui_backcompat.py::"
-    "test_dashboard_tui_flag_is_accepted_not_rejected": (
-        pytest.mark.xfail(reason=_FORK_LIVE_SYSTEM_GUARD, strict=True),
-    ),
+    # Two seconds for a first turn, and for a first session close, plugin load included (1.7 s on a quiet box).
+    "tests/gateway/test_compression_failure_session_sync.py": (_PLUGINS_LOADED_FIRST,),
+    "tests/hermes_cli/test_serve_skill_maintenance.py::test_removed_sessions_keep_profile_idle_watermark": (
+        _PLUGINS_LOADED_FIRST,),
     # FH-HERMES-CLI-GATEWAY-UPDATE-REDS-REMAINDER: the guard is right to refuse (a broken
     # update fence would start a real gateway against the developer's HOME).
     "tests/hermes_cli/test_gateway_runtime_ensure.py::"
@@ -603,14 +610,6 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     ),
     # v0.23.1 pins the startup checkout-SHA read to one `git rev-parse HEAD`; the fork's q-version
     # seam answers it from the git files, so it spawns none.
-    # v0.23.1's serve handler ledger lists upstream's verbs; the fork's serve adds its own, so the
-    # whole-ledger equality lives on the fork-owned copy and upstream's file keeps its bytes.
-    "tests/hermes_cli/test_serve_handler_ledger.py::test_committed_ledger_lists_every_live_handler": (
-        _fork_replaces(
-            "agent_runtime gateway verbs (eternia.*)",
-            "tests/hermes_cli/test_serve_handler_ledger_downstream.py",
-        ),
-    ),
     "tests/hermes_cli/test_version_info_startup_git.py::test_startup_checkout_sha_read_is_one_rev_parse": (
         _fork_replaces(
             "hermes_cli.fork_install.version_info_cache.memoize_run_git (rev-parse HEAD read from the git files)",
@@ -656,6 +655,21 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "tests/tools/test_tool_search_multiquery_downstream.py",
         ),
     ),
+    # The bundled plugin hears post_llm_call and post_compaction, so upstream's finalizer builds review_signals
+    # from a stand-in agent without those counters, and a prune measures its transcript; the shell-hook test
+    # counts every pre_tool_call hook. All three hold their own claim with the plugin's hooks off.
+    **{
+        node: (_HARNESS_HOOKS_OFF,)
+        for node in (
+            "tests/agent/test_compaction_events.py::test_prune_without_relay_target_skips_transcript_estimates",
+            "tests/agent/test_context_engine_on_turn_complete_usage.py",
+            "tests/agent/test_pre_compress_checkpoint_contract.py::"
+            "test_turn_finalizer_never_micro_compacts_while_checkpoint_gate_armed",
+            "tests/agent/test_surrogate_chokepoints.py::test_finalize_turn_scrubs_lone_surrogate_from_final_response",
+            "tests/agent/test_turn_end_stall_diagnostics.py",
+            "tests/gateway/test_shell_hook_resync.py",
+        )
+    },
     # Lane REDS3: the bundled eternia-harness plugin (kind backend, auto-loaded)
     # registers post_api_request for the usage ledger (f5c9838487), and upstream's
     # test does not take the bundled tree out of its sweep.
