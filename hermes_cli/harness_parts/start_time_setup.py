@@ -107,6 +107,9 @@ def install_harness_globals() -> None:
     from agent_runtime.agent_requests import install_owner_route
 
     install_owner_route(agent_requests)  # an agent's request to another, where chats run on the session owner
+    from agent_runtime.realm_membership import ask_who_was_told
+
+    ask_who_was_told(_late("agent_runtime.serve", "realm_only_read_on_the_serve"))  # an add outside the serve
     from agent_runtime.agents import add_listing_listener
 
     add_listing_listener(roster_moved)  # an agent created, renamed, re-placed or retired tells the paired installs

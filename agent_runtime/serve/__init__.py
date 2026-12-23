@@ -115,6 +115,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REJECT_REVERSE_LANE_REFUSED": "agent_runtime.serve.socket.serve_socket.vocabulary",
     "REJECT_TOO_MANY_CONNECTIONS": "agent_runtime.serve.socket.serve_socket.vocabulary",
     "REJECT_TOO_MANY_PENDING": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "realm_only_read_on_the_serve": "agent_runtime.serve.socket.serve_socket.cli_route",
     "relay_argv": "agent_runtime.serve.socket.serve_socket.cli_route",
     "lent_local_model": "agent_runtime.serve.socket.serve_socket.cli_route",
     "lent_turn_token": "agent_runtime.serve.socket.serve_socket.cli_route",

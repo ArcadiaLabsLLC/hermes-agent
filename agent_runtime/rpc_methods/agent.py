@@ -8,6 +8,8 @@ profile — owner 2026-11-19). Both are the one ``agent_create`` sequence.
 
 from __future__ import annotations
 
+import functools
+from dataclasses import replace
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
@@ -102,10 +104,42 @@ def _runtime_agent_templates(rid: Any, params: dict, context: RpcContext | None 
     return ok(rid, {"templates": agent_template_rows()})
 
 
+def adds_where_it_may_publish(handler):
+    """Over ``@changes``: a paired device's add to a workspace whose realm it may only read is refused in the create
+    sequence's own words (``gates.refuse_only_read``), where ``@changes`` would say ``not_found`` before it ran."""
+
+    @functools.wraps(handler)
+    def asked(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+        from agent_runtime.rpc_methods.account_fence import _server_realms, access_check
+        from agent_runtime.serve_methods import defer_or_inline
+
+        realms = _server_realms("workspace_id", params) if context is not None and isinstance(params, dict) else []
+        if not realms:
+            return handler(rid, params, context)
+
+        def answer() -> dict:
+            from agent_runtime.agent_lifecycle import only_read_refusal
+            from agent_runtime.workspace_access import may_only_read
+
+            reader = access_check(params, context).reader
+            if not reader.operator:
+                for workspace_id, realm in realms:
+                    if may_only_read(reader, realm):
+                        refusal = only_read_refusal(workspace_id).refusal
+                        return err(rid, refusal.code, refusal.message, refusal.data)
+            return handler(rid, params, replace(context, spawn_reply=None))
+
+        # The backend may be asked, here or in the sequence, so off the reader lane.
+        return defer_or_inline(rid, "agent.adds_where_it_may_publish", context, answer)
+
+    return asked
+
+
 # ── runtime.agent.create ─────────────────────────────────────────────────────
 
 
 @method("runtime.agent.create", tier=TIER_CONSOLE)
+@adds_where_it_may_publish
 @changes("workspace_id", "source_instance_id")
 def _runtime_agent_create(
     rid: Any, params: dict, context: RpcContext | None = None
@@ -187,6 +221,7 @@ def _runtime_agent_create(
 
 
 @method("runtime.agent.place", tier=TIER_CONSOLE)
+@adds_where_it_may_publish
 @changes("workspace_id")
 def _runtime_agent_place(
     rid: Any, params: dict, context: RpcContext | None = None

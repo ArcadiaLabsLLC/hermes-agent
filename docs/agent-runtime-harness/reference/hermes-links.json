@@ -637,6 +637,7 @@
    "module": "agent_runtime.realm_membership",
    "door": "agent_runtime/realm_membership/__init__.py",
    "calls": [
+    "runtime.realm.rights.get",
     "runtime.realm.rights.set"
    ],
    "commands": [],

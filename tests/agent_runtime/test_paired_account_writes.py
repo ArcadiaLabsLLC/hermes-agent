@@ -104,8 +104,11 @@ def test_a_change_needs_the_accounts_publish_right(world, publishes_later):  # n
         world["backend"]["up"] = False
         told[method].append(_reason(_send(MEMBER, method, params)))
         world["backend"]["up"] = True
-    refused = ["not_found", "not_found", "membership_unavailable"]
-    assert {method: reasons for method, reasons in told.items() if reasons != refused} == {}
+    refused = {method: ["not_found", "not_found", "membership_unavailable"] for method in WRITES}
+    # An add says why to a member who reads the realm; a stranger still learns nothing.
+    for add in ("runtime.agent.create", "runtime.agent.place"):
+        refused[add] = ["not_found", "role_insufficient", "membership_unavailable"]
+    assert {method: reasons for method, reasons in told.items() if reasons != refused[method]} == {}
     publishes_later()
     assert result(MEMBER, "runtime.workspace.rename", workspace_id=TEAM, name="Still here")["name"] == "Still here"
     assert result(MEMBER, "runtime.persona.instance.set_model", persona_instance_id=world["team"], model="m",
