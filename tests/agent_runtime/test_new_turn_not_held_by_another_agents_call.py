@@ -166,6 +166,30 @@ def test_a_nested_run_with_its_own_home_gets_home_to_itself_and_puts_the_outer_o
     assert os.environ["HOME"] == "/the/process/home"
 
 
+@pytest.mark.parametrize("named", [None, "/named/before"])
+def test_the_real_home_stays_known_while_a_profiles_home_is_in_force(tmp_path, monkeypatch, named):
+    from agent.file_safety import is_write_denied
+    from hermes_constants import get_real_home
+
+    real = str(tmp_path / "person")
+    monkeypatch.setenv("HOME", real)
+    monkeypatch.delenv("HERMES_REAL_HOME", raising=False)
+    if named:
+        monkeypatch.setenv("HERMES_REAL_HOME", named)
+    before = {name: os.environ.get(name) for name in ("HOME", "HERMES_REAL_HOME")}
+
+    def _known():  # asked by code outside the run
+        return get_real_home(), is_write_denied(f"{named or real}/.ssh/authorized_keys")
+
+    ada, bob = _profile(tmp_path, "ada", with_home=True), _profile(tmp_path, "bob", with_home=True)
+    with _posix_process_home(ada):
+        assert _known() == (named or real, True)
+        with _posix_process_home(bob):
+            assert (os.environ["HOME"], *_known()) == (str(bob.profile_home / "home"), named or real, True)
+        assert (os.environ["HOME"], *_known()) == (str(ada.profile_home / "home"), named or real, True)
+    assert {name: os.environ.get(name) for name in before} == before
+
+
 def _gate_is_being_taken() -> bool:
     from agent_runtime.turn_run import workdir
 

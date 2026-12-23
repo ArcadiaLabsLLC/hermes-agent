@@ -177,29 +177,37 @@ class _ProcessHomeGate:
         self._value: str | None = None
         self._holders = 0
         self._line: deque[object] = deque()
-        #: What ``HOME`` was before the first holder of the value in force wrote it.
-        self._before: str | None = None
+        #: What ``HOME`` and ``HERMES_REAL_HOME`` were before the first holder of the value in force wrote them.
+        self._before: dict[str, str | None] = {}
         #: The thread a nested run gave ``HOME`` to alone; nobody else enters while it is set.
         self._sole_owner: int | None = None
         self._held = local()
 
     @staticmethod
-    def _write(home: str | None) -> str | None:
-        """Point ``HOME`` at ``home`` (``None`` writes nothing); what it was, to put back."""
+    def _write(home: str | None) -> dict[str, str | None]:
+        """Point ``HOME`` at ``home`` (``None`` writes nothing); what the names held before, to put back.
 
-        before = os.environ.get("HOME")
+        ``HERMES_REAL_HOME`` names the person's home for as long: upstream's ``get_real_home`` asks it first, and
+        code outside the run has no other way to it while ``HOME`` is a profile's."""
+
+        from hermes_constants import get_real_home
+
+        before = {name: os.environ.get(name) for name in ("HOME", "HERMES_REAL_HOME")}
         if home is not None:
+            # MUTATION: leave this out and test_the_real_home_stays_known reads the profile's home for the person's.
+            os.environ["HERMES_REAL_HOME"] = before["HERMES_REAL_HOME"] or get_real_home()
             os.environ["HOME"] = home
         return before
 
     @staticmethod
-    def _restore(home: str | None, before: str | None) -> None:
+    def _restore(home: str | None, before: dict[str, str | None]) -> None:
         if home is None:
             return
-        if before is None:
-            os.environ.pop("HOME", None)
-        else:
-            os.environ["HOME"] = before
+        for name, value in before.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
 
     @contextmanager
     def hold(self, home: str | None):
@@ -253,7 +261,7 @@ class _ProcessHomeGate:
                 self._changed.notify_all()
 
 
-#: The one gate every POSIX run passes for the ONE process write left: ``HOME``.
+#: The one gate every POSIX run passes for the ONE process write left: ``HOME`` (and the real home's name beside it).
 _PROCESS_HOME = _ProcessHomeGate()
 
 
