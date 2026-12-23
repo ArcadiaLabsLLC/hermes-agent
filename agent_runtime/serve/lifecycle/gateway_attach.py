@@ -10,13 +10,14 @@ from __future__ import annotations
 
 import json
 import logging
+from concurrent.futures import Future
 from pathlib import Path
 from typing import Any
 
 from agent_runtime.serve.lifecycle.owner_change import OwnerRefused, current_owner
 
 __layer__ = "lanes"
-__all__ = ["SessionOwnerUnavailable", "attach_session_owner"]
+__all__ = ["SessionOwnerUnavailable", "attach_session_owner", "start_session_owner"]
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,23 @@ class SessionOwnerUnavailable(RuntimeError):
     def __init__(self, state: str, reason: str, detail: str | None = None):
         super().__init__(f"gateway {state}: {reason}")
         self.state, self.reason, self.detail = state, reason, detail
+
+
+#: The start a serve has under way for a home: an attach joins it and says what it says.
+_starting: dict[Path, Future[tuple[Path | None, Any]]] = {}
+
+
+def start_session_owner(home: Path) -> None:
+    """Have the owner of ``home`` up by the time it is asked for, beside the serve's own start. The same start as an
+    attach's, so one owner at most and none during an update; what goes wrong is the next attach's to say."""
+    mine = _starting[home] = Future()
+    try:
+        mine.set_result(_owner_for(home))
+    except Exception as exc:
+        logger.info("the session owner did not start beside the serve: %s", exc)
+        mine.set_exception(exc)
+    finally:
+        _starting.pop(home, None)
 
 
 def attach_session_owner(home: Path) -> dict[str, Any]:
@@ -73,18 +91,12 @@ def dial_session_owner(home: Path, *, subject: str) -> Any:
 
 
 def _host_ticket(home: Path, subject: str | None = None) -> tuple[Any, str]:
-    from hermes_cli.gateway_lock_repair import lock_decision
-    from hermes_cli.gateway_runtime import attachable, gateway_profile_home, run_elsewhere_verdict
+    from hermes_cli.gateway_runtime import attachable
     from hermes_cli.gateway_runtime_attach import TicketUnavailable, mint_ticket
     from hermes_cli.gateway_runtime_discovery import DiscoveryError
 
-    if (found := run_elsewhere_verdict(home)) is None:  # as given: resolving may lead out of the root
-        with lock_decision(home):
-            owner_home = gateway_profile_home(home)
-            try:
-                found = current_owner(owner_home)
-            except OwnerRefused as exc:
-                raise SessionOwnerUnavailable("draining", exc.reason, str(exc)) from exc
+    # MUTATION: never join it and test_an_attach_says_what_the_start_under_way_says asks for a second start.
+    owner_home, found = under_way.result() if (under_way := _starting.get(home)) else _owner_for(home)
     if not attachable(found):
         raise SessionOwnerUnavailable(found.state, found.reason_code or "not_ready", found.detail)
     if found.state == "ready":
@@ -97,6 +109,21 @@ def _host_ticket(home: Path, subject: str | None = None) -> tuple[Any, str]:
         raise SessionOwnerUnavailable("inaccessible", "ticket_unavailable", exc.detail or exc.reason) from exc
     except (DiscoveryError, OSError, ValueError) as exc:
         raise SessionOwnerUnavailable("inaccessible", "ticket_unavailable", type(exc).__name__) from exc
+
+
+def _owner_for(home: Path) -> tuple[Path | None, Any]:
+    """The home whose control socket answers for ``home``, and upstream's verdict on its owner, started if absent."""
+    from hermes_cli.gateway_lock_repair import lock_decision
+    from hermes_cli.gateway_runtime import gateway_profile_home, run_elsewhere_verdict
+
+    if (found := run_elsewhere_verdict(home)) is not None:  # as given: resolving may lead out of the root
+        return None, found
+    with lock_decision(home):
+        owner_home = gateway_profile_home(home)
+        try:
+            return owner_home, current_owner(owner_home)
+        except OwnerRefused as exc:
+            raise SessionOwnerUnavailable("draining", exc.reason, str(exc)) from exc
 
 
 def _serve_every_profile(home: Path) -> None:
