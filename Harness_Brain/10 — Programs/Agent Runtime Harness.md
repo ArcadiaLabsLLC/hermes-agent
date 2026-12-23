@@ -17,13 +17,13 @@ Shared service authority does not mean a shared conversation identity.
 
 `prompt_cursor::` 2026-12-17 — [B16](../../docs/agent-runtime-harness/03-transport-and-wire.md#prompt-accounting-for-one-capture) separates first publication from late metering. Use the chat pointer to select a capture and its revision to compare updates.
 
-`inventory_cursor::` 2026-12-16 — [RPC revision 12](../../docs/agent-runtime-harness/03-transport-and-wire.md#lists-and-their-change-notices) supplies gateway liveness, archive and move decisions and complete workspace inventory. Eternia can replace its disk scan and B19 archive rule.
+`inventory_cursor::` 2026-12-16 — [RPC revision 12](../../docs/agent-runtime-harness/03-transport-and-wire.md#lean-scoped-lists-and-their-detail-calls) supplies gateway liveness, archive and move decisions and complete workspace inventory. Eternia can replace its disk scan and B19 archive rule.
 
 `paired_chat_cursor::` 2026-12-14 — [Paired chat and phone access](../../docs/agent-runtime-harness/09-multi-device-runtime.md#cross-install-chat-and-reads) follows the creating install for peer chats and the phone’s verified account for computer grants. Eternia’s phone host still needs to supply the account callback.
 
 `windows_gate_cursor::` 2026-12-14 — The [feature map](../../docs/agent-runtime-harness/reference/fork-feature-map.md) separates the domain backlog from runtime layer checks. Four [upstream Windows path failures](../../docs/agent-runtime-harness/upstream-prs/hosted-cwd-windows.md) still need upstream fixes.
 
-`local_llama_cursor::` 2026-12-14 — [Operation offers and settings](../../docs/agent-runtime-harness/03-transport-and-wire.md#wire-value-contracts) come from Hermes admission and validation. The Eternia consumer moved to `EterniaLauncher/packages/eternia_local_models/lib/src/server/`.
+`local_llama_cursor::` 2026-12-14 — [Operation offers and settings](../../docs/agent-runtime-harness/03-transport-and-wire.md#11-wire-value-contracts--what-a-value-means-owner-rulings-2026-10-15) come from Hermes admission and validation. The Eternia consumer moved to `EterniaLauncher/packages/eternia_local_models/lib/src/server/`.
 
 `appearance_cursor::` 2026-11-02 — [Exact-agent appearance](../../docs/agent-runtime-harness/profile-artwork.md#exact-agent-appearance): portrait and character choices share the existing instance revision and writer; immutable profile assets travel through the admitted realm projection. Persona inheritance and legacy artwork remain intact.
 
@@ -31,7 +31,7 @@ Shared service authority does not mean a shared conversation identity.
 
 `operator_stop_cursor::` 2026-10-06 — [Stop audit](../../docs/downstream/operator-stop-audit-2026-10-06.md): console admission scope joined by exact native journal evidence; read-only terminal confirmation added. Live cancellation latency remains unmeasured.
 
-`agent_identity_cursor::` 2026-12-16 — [Agent Identity revision 13](../../docs/agent-runtime-harness/03-transport-and-wire.md#agent-identity-edits)
+`agent_identity_cursor::` 2026-12-16 — [Agent Identity revision 13](../../docs/agent-runtime-harness/03-transport-and-wire.md#agent-identity-at-revision-13)
 owns exact selection, action and realm facts, shipped edit review, new-chat guidance and recoverable placements.
 The client uses one scoped create per new map agent and refreshes each saved section from Hermes.
 
@@ -64,7 +64,7 @@ The [October 1 boundary cleanup](../../docs/downstream/provider-access-boundary-
 replaces native readers' Harness imports with a scoped provider-access plugin port.
 
 `native_cursor::` 2026-09-26 — native conversation workers and non-spatial discussion
-admission; [wire contracts](../../docs/agent-runtime-harness/03-transport-and-wire.md#the-engine-door),
+admission; [wire contracts](../../docs/agent-runtime-harness/03-transport-and-wire.md#native-conversation-methods),
 [qualification and repository limits](../../docs/downstream/native-hermes-qualification-2026-09-26.md).
 `recovery_cursor::` 2026-09-27 — [native recovery repairs](../../docs/downstream/native-recovery-repairs-2026-09-26.md)
 qualify recovery, exact Stop, compute answer acknowledgement, bounded delivery,

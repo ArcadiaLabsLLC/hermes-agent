@@ -349,6 +349,19 @@ running chat keeps the prompt of its first turn.
 whose skills include `harness-charsheet-authoring`, picked from the roster and never by a remembered id. An agent
 that has the skill does it itself.
 
+### A Hermes profile becomes an agent
+
+A named profile made outside Eternia (`hermes profile create`) gets a persona of its own, `profile_<name>`, the next
+time `runtime.persona.list` (at most every 15 seconds) or `runtime.agent.directory` is answered
+(`agents/profiles/profile_persona_discovery.py`). Nothing is started or placed.
+
+- Only a live profile that is really set up counts: never `default`, a deleted one, or a leftover folder with an empty
+  `.env`.
+- A profile that a persona already names, that a shipped agent uses, or that belongs to an agent's own copy gets none.
+  An id that is taken is logged and left alone.
+- The persona starts proposal-only, with the profile's memory on and no tool grant. Later edits to it stay.
+- A failed look is logged and tried again; it never reads as "no profiles".
+
 ### Character sheets
 
 `characters/charsheet/` draws an agent's sprites step by step behind `harness characters`; which one an agent wears is
@@ -366,7 +379,7 @@ that has the skill does it itself.
 - An instance id is derived from the placement, never made up per call.
 - A chat pointer is never stored before its chat exists. Opening another chat never cancels other work.
 - A chat minted for one instance is not bound to another; a retired instance is bound to nothing.
-- Archive, never delete: desks, instances, charts and replaced skills move aside. Without the trace a stale copy from
+- Archive, never delete: desks, instances, charts and the copy of a shipped skill that an install replaces move aside. Without the trace a stale copy from
   a teammate would bring them back.
 - A role gives and limits nothing: no tool, no server, no ceiling. An unknown role is active.
 - A create receipt keeps what was made, not a picture of it: a replay reads the desk again and says

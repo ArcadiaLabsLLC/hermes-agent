@@ -463,6 +463,13 @@ and these rows start over: replace what is shown. With `oldest` the last page st
 later returns what was added. To follow a running chat, attach with `session.resume {omit_messages: true}`
 and catch up with `session.events.since`.
 
+`plugin.eternia-harness.chat_page {session_id, limit?, cursor?}` (`chat_history/chat_pages.py::read_chat_page`)
+reads the end of a chat, and older parts by cursor, with rows in the shape `session.resume` gives them: tool calls,
+tool results and which call each belongs to, which `session.transcript` leaves out. A timeline is built from this one.
+`limit` is 1–500, default 200. A page is read on until it begins with the message its first turn answers, to at most
+2000 rows. `next_cursor` is null once the first row is there. A row with `archived: true` was summed up later: show
+it, but do not offer undo, retry or rewind on it. A paired device may send this call too.
+
 ### Console history: reviewed Redo
 
 `runtime.operator.conversation.history.*`, `.undo.*`, `.redo.*`, `.checkpoint.*` and `.turn.changes`
