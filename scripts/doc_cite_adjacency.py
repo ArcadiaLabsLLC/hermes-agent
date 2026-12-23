@@ -881,11 +881,8 @@ def run(
     print()
 
     if result.docs == 0:
-        print(
-            "FATAL: the walk found no pages. An unrun gate is indistinguishable "
-            "from a passing one, so this is a failure and not a clean report.",
-            file=sys.stderr,
-        )
+        print("FATAL: the walk found no pages, so nothing was checked: a failure, not a clean report.",
+              file=sys.stderr)
         return 2
     if result.cites_seen == 0:
         print("no line cites: as CLAUDE.md asks\n")
