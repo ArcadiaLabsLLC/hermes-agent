@@ -76,12 +76,17 @@ class IdleDrainHold(str, Enum):
         return "unavailable" if self is IdleDrainHold.UNREADABLE else "busy"
 
 
-def claim_restart_drain(owner: OwnerHold = OwnerHold()) -> IdleDrainHold | None:
-    """A drain for restart waits only on a chat turn; called under the serve admission lock."""
+def claim_restart_drain(session: Any, owner: OwnerHold = OwnerHold()) -> IdleDrainHold | None:
+    """A person's restart is refused by a chat turn and by a long run, never by the rest of :func:`idle_hold`:
+    begun, it would close every door until the generation ends. Called under the serve admission lock."""
     # MUTATION: drop silent_too_long and test_a_silent_session_owner_holds_a_restart_for_a_minute_only reddens.
     if owner.holds and not owner.silent_too_long:
         return IdleDrainHold.CHAT_TURN
-    return None
+    return IdleDrainHold.LONG_RUN if _long_run_going(session) else None
+
+
+def _long_run_going(session: Any) -> bool:
+    return any(getattr(item, "is_long_run", False) for item in session.inflight.values())
 
 
 def idle_hold(session: Any, owner: OwnerHold = OwnerHold()) -> IdleDrainHold | None:
@@ -89,10 +94,9 @@ def idle_hold(session: Any, owner: OwnerHold = OwnerHold()) -> IdleDrainHold | N
     admission lock: the idle drain claims on it (:func:`claim_idle_drain`) and the liveness pump's ``busy``
     frame carries it as ``held_by`` (``serve_busy.busy_frame``), so the busy light goes out exactly when a
     restart ``--if-idle`` would be let through. Discussion ownership that cannot be read holds it as ``unreadable``."""
-    items = list(session.inflight.values())
     if owner.holds:
         return IdleDrainHold.CHAT_TURN
-    if any(getattr(item, "is_long_run", False) for item in items):
+    if _long_run_going(session):
         return IdleDrainHold.LONG_RUN
     held = _cron_job_hold()
     if held is not None:

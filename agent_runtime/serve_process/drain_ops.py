@@ -100,7 +100,7 @@ class DrainOps:
         # Claim admission and drain together; concurrent clients share one monitor.
         with self.inflight_lock:
             existing = self.drain_state
-            restart_hold = claim_restart_drain(owner) if for_restart else None
+            restart_hold = claim_restart_drain(self, owner) if for_restart else None
             if restart_hold is not None:
                 return self._defer(sink, message, restart_hold)
             if existing is None and only_if_idle:

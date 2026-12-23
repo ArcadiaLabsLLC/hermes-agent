@@ -183,7 +183,7 @@ def _request_drain(
     connection: ServeSocketClient, expected: str, deadline: float, told: dict[str, Any], *, if_idle: bool,
 ) -> dict[str, Any] | None:
     """Drain the verified boot: ``drain_if_idle`` (refused while anything holds the serve) or
-    ``drain_for_restart`` (refused only by a chat turn). ``None`` once the drain completed. ``told`` gets
+    ``drain_for_restart`` (refused only by a chat turn or a long run). ``None`` once the drain completed. ``told`` gets
     ``reply_may_be_cut_off`` when the restart ends a session owner that stopped answering."""
     # MUTATION: always send drain_for_restart and test_a_busy_serve_refuses_if_idle_naming_its_hold reddens.
     op = "drain_if_idle" if if_idle else "drain_for_restart"

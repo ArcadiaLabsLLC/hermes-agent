@@ -40,12 +40,14 @@ def _argv(*, long_run=False):
     return SimpleNamespace(is_long_run=long_run)
 
 
-def test_a_long_run_refuses_with_its_typed_hold(rig):
+def test_a_long_run_refuses_both_drains_with_its_typed_hold(rig, owner):
+    # MUTATION: drop the long run from claim_restart_drain and the person's restart closes every door for its length.
     session, _ = rig
     session.inflight["make"] = _argv(long_run=True)
     session.inflight["read"] = _argv()
     refusal = request(rig)
     assert (refusal["reason"], refusal["held_by"]) == ("busy", "long_run")
+    assert _restart(rig)["held_by"] == "long_run"
     assert session.drain_state is None
 
 
