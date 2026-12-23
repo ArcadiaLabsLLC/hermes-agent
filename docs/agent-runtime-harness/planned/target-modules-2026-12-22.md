@@ -128,8 +128,8 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 - **chat-verbs, chat-undo:** one is read by the inspection calls, discussions and messaging, the other only by the history calls.
 - **workspace-checkpoints:** the turn takes one, undo restores it. In either home it would make a loop.
 - **turn-context:** prompt-observability reads the prompts without running a turn.
-- **chat-start:** agent-requests, the serve and the RPC methods seat an agent for a chat; it needs chats, agents and agent-lifecycle, so it lies above
-  them. It also holds the wire codes of a refused chat verb (37 lines).
+- **chat-start:** agent-requests, the serve and the RPC methods seat an agent for a chat; it needs agents and agent-lifecycle, so it lies above
+  both. It also holds the wire codes of a refused chat verb (37 lines).
 - **old-chats** has an end. It goes whole when (1) a new agent's first chat is made ready for the session owner, since today that chat is still an
   old-style root; (2) a full adoption pass finds nothing left on every install in use; (3) no install still holds unshown waited messages. The
   backup folder is the owner's to delete.
