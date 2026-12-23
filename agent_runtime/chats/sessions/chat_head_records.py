@@ -94,8 +94,8 @@ def declared_chat_head_home() -> Path | None:
     document; an operator may equally hand-declare a head in a pinned
     ``HERMES_HOME``'s config.
 
-    A declaration naming a home that no longer exists is IGNORED, mirroring the
-    pointer: a stale declaration must not strand every chat in a directory
+    A declaration naming a home that no longer exists is IGNORED, and said once,
+    mirroring the pointer: a stale declaration must not strand every chat in a directory
     nothing writes.
 
     **Skipped entirely when ``HERMES_AGENT_RUNTIME_ROOT`` pins the store root**
@@ -114,7 +114,7 @@ def declared_chat_head_home() -> Path | None:
 
     try:
         from agent_runtime.vocabulary import cached_yaml_file
-        from agent_runtime.install_roots import resolve_runtime
+        from agent_runtime.install_roots import resolve_runtime, say_home_gone
 
         item = resolve_runtime()
         if item.layer == "env":
@@ -133,6 +133,7 @@ def declared_chat_head_home() -> Path | None:
     candidate = Path(recorded).expanduser()
     try:
         if not candidate.is_dir():
+            say_home_gone(DECLARED_HEAD_HOME_KEY, recorded)
             return None
     except OSError:  # pragma: no cover - defensive
         return None

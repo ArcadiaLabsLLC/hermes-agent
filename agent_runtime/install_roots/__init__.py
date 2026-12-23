@@ -187,6 +187,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reset_hermes_head_home": "agent_runtime.install_roots.profile_home",
     "resolution_payload": "agent_runtime.install_roots.runtime_resolution",
     "resolve_mcp_servers": "agent_runtime.install_roots.root_tokens",
+    "say_home_gone": "agent_runtime.install_roots.runtime_resolution",
     "resolve_runtime": "agent_runtime.install_roots.runtime_resolution",
     "runs_here": "agent_runtime.install_roots.module_presence",
     "runtime_profile_identity": "agent_runtime.install_roots.profile_identity",

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import functools
+import logging
 import os
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -14,6 +16,8 @@ from agent_runtime.vocabulary import (  # the root is read through the module, s
 )
 
 __layer__ = "models"
+
+logger = logging.getLogger(__name__)
 
 # Env marker a probe run sets to demand hard isolation. When truthy, the runtime root
 # MUST be a dedicated ``agent-runtime-probe-*`` temp dir won via the env layer, or every
@@ -59,12 +63,16 @@ def resolve_runtime(env: Mapping[str, str] | None = None) -> RuntimeResolution:
     trace.append("env HERMES_AGENT_RUNTIME_ROOT skipped: unset")
 
     configured = _configured_store_root(config_path, own_home=env is None)
-    if configured:
+    if configured and not Path(configured).expanduser().parent.is_dir():
+        say_home_gone("store_root", configured)
+        trace.append(f"config agent_runtime.store_root skipped: its home is gone ({configured})")
+    elif configured:
         root = Path(configured).expanduser()
         trace.append(f"config agent_runtime.store_root won: {root}")
         trace.append("default skipped: config won")
         return RuntimeResolution(root, "config", str(hermes_home), str(config_path), tuple(trace))
-    trace.append(f"config agent_runtime.store_root skipped: unset ({config_path})")
+    else:
+        trace.append(f"config agent_runtime.store_root skipped: unset ({config_path})")
 
     root = _default_hermes_root(source) / "agent-runtime"
     trace.append(f"default won: {root}")
@@ -146,6 +154,12 @@ def _configured_store_root(config_path: Path, *, own_home: bool = False) -> str:
     if isinstance(raw, dict):
         return str((raw.get("agent_runtime") or {}).get("store_root") or "").strip()
     return ""
+
+
+@functools.lru_cache(maxsize=None)
+def say_home_gone(key: str, recorded: str) -> None:
+    """Once per process: the config names a home that is gone, so this start keeps to its own place."""
+    logger.warning("agent_runtime.%s in config.yaml names %s, which is gone: this start uses its own place", key, recorded)
 
 
 def _worker_config_snapshot() -> dict | None:

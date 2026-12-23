@@ -265,7 +265,8 @@ Then one cheap marked phase:
   and mints transcripts where the cockpit never looks.
 
 A serve writes its own place into no other home's `config.yaml`. `agent_runtime.store_root` and
-`agent_runtime.head_home` are read there when an operator wrote them.
+`agent_runtime.head_home` are read there when an operator wrote them; one that names a home that is
+gone is skipped, said once in the log, and the start keeps to its own place.
 
 ### Running a chat-binding maintenance verb OUTSIDE the launcher's serve — set `HERMES_HEAD_HOME`
 

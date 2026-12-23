@@ -16,7 +16,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **chat-lists** (Lists of an agent's chats): Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 50 / 7,819; not sorted yet 4 / 463.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 50 / 7,820; not sorted yet 4 / 463.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.chat.get`: hermes-connection.agents
@@ -28,7 +28,7 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 
 - Waits on: agents, chat-media, chat-tools, install-roots, providers, runtime-config, store, upstream-doors, vocabulary, workspace-access, workspaces.
 - Waited on by: agent-edits, agent-requests, agent-views, chat-binding, chat-history, chat-settings, chat-turn, chat-undo, chat-verbs, chat-views, devices, discussions, harness-cli, lens, messaging, old-chats, prompt-observability, realm-families, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, turn-run, work.
-- Uses (links): vocabulary (77), upstream-doors (34), agents (31), store (13), install-roots (11), chat-turn (4), workspaces (3), chat-media (2), chat-tools (2), providers (2), runtime-config (2), workspace-access (1).
+- Uses (links): vocabulary (77), upstream-doors (34), agents (31), store (13), install-roots (12), chat-turn (4), workspaces (3), chat-media (2), chat-tools (2), providers (2), runtime-config (2), workspace-access (1).
 - Used by (links): rpc-methods (32), chat-binding (31), chat-verbs (30), old-chats (25), chat-history (24), chat-undo (21), agents (20), agent-requests (15), discussions (13), harness-cli (13), devices (11), serve (11), serve-methods (11), serve-process (8), turn-run (8), agent-views (7), shared-chats (7), chat-views (6), prompt-observability (6), work (6), agent-edits (5), chat-settings (4), chat-turn (3), chat-tools (2), running-work (2), lens (1), messaging (1), realm-families (1).
 
 ### Upward edges it owns
@@ -48,7 +48,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/sessions/agent_recall.py` | says which saved chats an agent's own tools may read in the turn it runs. | sessions | 312 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/chat_activity.py` | tells in-process listeners when a chat's turn starts or ends or a question is asked or answered, and which chats are running. | sessions | 69 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/chat_bind.py` | binds an instance to a durable chat (``bind_chat``), opens a titled operator chat, adds a placed instance with its chat and persists the chat root they bind. | chat-mint | 361 | good | move whole | Moved up from agents' chat_binding and the store per the owner ruling 2026-12-21 (RT-PKG-THE-AGENTS-CUTS-WHOSE-HAND-IN-RUNS-UP-TO-THE-RPC-GET-ONE-CARRIER): the chat bind actions (bind a chat, create an operator chat, add an instance, the durable chat root) live in chats with their callers; agents keeps the unbind and refusal steps its store uses. |  |  |
-| `agent_runtime/chats/sessions/chat_head_records.py` | reads the two recorded chat heads below the explicit ones: the shared-root pointer file and the config declaration. | sessions | 150 | good | move whole | Reads the chat head pointer and config declarations. |  |  |
+| `agent_runtime/chats/sessions/chat_head_records.py` | reads the two recorded chat heads below the explicit ones: the shared-root pointer file and the config declaration. | sessions | 151 | good | move whole | Reads the chat head pointer and config declarations. |  |  |
 | `agent_runtime/chats/sessions/chat_heads.py` | resolves each conversation's and each profile's chat head, binds a head on first use and lists the heads to read. | chat-heads | 272 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/chat_list_moves.py` | announces a listed chat's move (created, archived, renamed, deleted) once on the event log, from whichever process made it. | chat-heads | 172 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/chat_model_override.py` | validates a requested chat model and builds its session override. | sessions | 52 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

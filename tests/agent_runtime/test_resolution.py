@@ -2,14 +2,11 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 
-import pytest
-
 from agent_runtime.install_roots import (
     resolve_runtime,
     runtime_resolution_scope,
 )
 from agent_runtime.store import clear_parse_cache
-from agent_runtime.runtime_config import AgentRuntimeConfig
 
 
 def test_resolve_runtime_env_layer_wins(tmp_path):
@@ -41,6 +38,26 @@ def test_resolve_runtime_config_layer_wins(tmp_path):
     assert resolution.trace[0] == "env HERMES_AGENT_RUNTIME_ROOT skipped: unset"
     assert resolution.trace[1] == f"config agent_runtime.store_root won: {root}"
     assert resolution.trace[2] == "default skipped: config won"
+
+
+def test_a_home_the_config_names_that_is_gone_leaves_the_start_in_its_own_place(tmp_path, monkeypatch, caplog):
+    from agent_runtime.chats import declared_chat_head_home
+
+    home, gone = tmp_path / "home", tmp_path / "old-run" / "root"
+    home.mkdir()
+    (home / "config.yaml").write_text(
+        f"agent_runtime:\n  store_root: '{gone / 'agent-runtime'}'\n  head_home: '{gone}'\n", encoding="utf-8")
+    clear_parse_cache()
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.delenv("HERMES_AGENT_RUNTIME_ROOT", raising=False)
+
+    for _ in range(2):
+        # MUTATION: let the config's store_root win unasked and this start is empty, in a folder made again.
+        assert resolve_runtime().store_root == home / "agent-runtime"
+        assert declared_chat_head_home() is None
+
+    assert [record.args for record in caplog.records if "is gone" in record.getMessage()] == [
+        ("store_root", str(gone / "agent-runtime")), ("head_home", str(gone))]
 
 
 def test_resolve_runtime_default_layer_wins(tmp_path):
