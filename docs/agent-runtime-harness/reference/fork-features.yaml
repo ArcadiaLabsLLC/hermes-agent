@@ -85,6 +85,7 @@ order:
   - secret-files
   - observability
   - workspace-checkpoints
+  - tool-guards
   - chat-media
   - realm-kit
   - realm-git
@@ -293,6 +294,7 @@ features:
           # this process resolved reads the root config through the store's parse cache, so it is this
           # feature's job, not a shared word.
           - agent_runtime/install_roots/runtime_resolution.py
+          - agent_runtime/install_roots/run_root.py
           - agent_runtime/install_roots/machine_roots.py
           - agent_runtime/install_roots/root_issues.py
           - agent_runtime/install_roots/root_platforms.py
@@ -900,7 +902,7 @@ features:
   - id: chat-tools
     name: Which tools a chat may run
     does: >-
-      Decides which tools a chat lane sees and may run: toolsets, permissions, the terminal's command gate, approvals.
+      Decides which tools a chat lane sees and may run: toolsets, permissions, approvals.
     layer: L2
     home: agent_runtime/chat_tools/
     door: agent_runtime/chat_tools/__init__.py
@@ -951,30 +953,32 @@ features:
         paths:
           - agent_runtime/chat_tools/tool_permissions.py
           - agent_runtime/chat_tools/turn_permission.py
-          - agent_runtime/chat_tools/turn_grant.py
           - agent_runtime/chat_tools/permission_default.py
           - agent_runtime/chat_tools/permission_operations.py
           - agent_runtime/chat_tools/tool_blocks.py
           - agent_runtime/chat_tools/approval_surface_policy.py
           - agent_runtime/chat_tools/other_shells.py
           - agent_runtime/chat_tools/approval_read_only_code.py
-          - agent_runtime/chat_tools/self_repo_guard_vars.py
       - id: chat-tools.terminal
         name: The agent's terminal
         does: The terminal safety envelope, its timeouts, and guards against risky commands.
         paths:
           - agent_runtime/chat_tools/terminal_*.py
-          - agent_runtime/chat_tools/terminal_envelope/
-          - agent_runtime/chat_tools/bash_resolution_memo.py
-          - agent_runtime/chat_tools/flutter_argv.py
-          - agent_runtime/chat_tools/flutter_build_guard.py
-          - agent_runtime/chat_tools/foreground_watch.py
-      - id: chat-tools.file-tools
-        name: File tool clocks
-        does: Path identity and version clocks for the file tools.
-        paths:
-          - agent_runtime/chat_tools/path_identity.py
-          - agent_runtime/chat_tools/file_version_clocks.py
+
+  - id: tool-guards
+    name: What must not run
+    does: >-
+      Stops a terminal or file call that must not run: the command envelope, its grants and receipts, and the guards
+      beside it.
+    layer: L2
+    home: agent_runtime/tool_guards/
+    door: agent_runtime/tool_guards/__init__.py
+    truth: hermes
+    extraction: RT-END-TOOL-FILES-AGENT-READINESS-AND-THE-METHOD-LANE-GO-HOME
+    paths:
+      - agent_runtime/tool_guards/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
   - id: long-tool-calls
     name: Tool calls that outlive their turn
     does: >-

@@ -1,10 +1,10 @@
 """Fork-owned: a persona chat's commands share one container — ``_resolve_container_task_id``
-returns the chat's tool-execution scope first (``agent_runtime.chat_tools.chat_container_scope``,
+returns the chat's tool-execution scope first (``agent_runtime.tool_guards.chat_container_scope``,
 lane FOOTPRINT-DROP 2026-09-27)."""
 
 from __future__ import annotations
 
-from agent_runtime.chats import tool_execution_scope
+from agent_runtime.tool_guards import tool_execution_scope
 from tools import terminal_tool
 
 

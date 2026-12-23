@@ -55,10 +55,8 @@ from agent_runtime.chats.sessions.persona_chat_continuity.lease import (
     PersonaChatBusyError,
     _lease_paths,
     chat_root_session_key_scope,
-    current_tool_execution_scope,
     chat_at_rest,
     persona_chat_root_lease,
-    tool_execution_scope,
 )
 from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
     WIRE_BOUNDARY,
@@ -94,13 +92,11 @@ __all__ = [
     "bound_composed_user_content",
     "bounds",
     "chat_root_session_key_scope",
-    "current_tool_execution_scope",
     "lease",
     "native_lineage_summary",
     "native_wire_row",
     "chat_at_rest",
     "persona_chat_root_lease",
     "record_wire_boundary_drift",
-    "tool_execution_scope",
     "wire", "_MAX_RUNTIME_CONTEXT_CONTENT", "_MAX_USER_ROW_CONTENT", "_bound_envelope", "_lease_paths", "_signature_component_diff",
 ]

@@ -23,7 +23,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.turn_run import AgentRunRequest
-from agent_runtime.chat_turn import runtime_root_signal
+from agent_runtime.install_roots import runtime_root_signal
 from agent_runtime.turn_run.operator_turn_scopes import scopes
 from agent_runtime.turn_run.profile_runner.status import _binding_for_profile
 from hermes_constants import get_hermes_home

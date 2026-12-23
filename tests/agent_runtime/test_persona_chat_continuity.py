@@ -8,14 +8,8 @@ import json
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import (
-    PersonaChatBusyError,
-    current_tool_execution_scope,
-    native_lineage_summary,
-    persona_chat_root_lease,
-    native_wire_row,
-    tool_execution_scope,
-)
+from agent_runtime.chats import PersonaChatBusyError, native_lineage_summary, persona_chat_root_lease, native_wire_row
+from agent_runtime.tool_guards import current_tool_execution_scope, tool_execution_scope
 from tests._downstream.state_db_scope import open_test_store
 
 

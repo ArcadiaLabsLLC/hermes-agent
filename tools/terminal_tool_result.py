@@ -12,7 +12,7 @@ import signal
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Optional
-from agent_runtime.chat_tools import denotes_same_file
+from agent_runtime.tool_guards import denotes_same_file
 
 from tools.user_device.routes import current_machine_shell
 

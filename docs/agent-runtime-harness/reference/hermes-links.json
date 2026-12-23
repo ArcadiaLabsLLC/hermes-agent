@@ -315,6 +315,14 @@
    ],
    "pushes": []
   },
+  "tool-guards": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.tool_guards",
+   "door": "agent_runtime/tool_guards/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "long-tool-calls": {
    "package": "agent_runtime",
    "module": "agent_runtime.long_tool_calls",

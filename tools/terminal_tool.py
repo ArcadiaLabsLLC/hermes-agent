@@ -617,7 +617,7 @@ def _resolve_container_task_id(task_id: Optional[str]) -> str:
     hosted_key = current_sandbox_key()
     if hosted_key:
         return hosted_key
-    if chat_scope := chat_container_scope():  # fork: agent_runtime/chat_tools/terminal_policy.py (a hosted scope still wins)
+    if chat_scope := chat_container_scope():  # fork: agent_runtime/tool_guards/terminal_policy.py (a hosted scope still wins)
         return chat_scope
     if task_id and _has_isolation_overrides(task_id):
         return _qualify_task_key(task_id)
@@ -1687,7 +1687,7 @@ def _degraded_result(e: EnvironmentConnectionError, task_id: Optional[str]) -> s
     }, ensure_ascii=False)
 
 
-from agent_runtime.chat_tools import chat_container_scope, gated_terminal_call  # fork
+from agent_runtime.tool_guards import chat_container_scope, gated_terminal_call  # fork
 
 def terminal_tool(
     command: str,
@@ -1705,7 +1705,7 @@ def terminal_tool(
     heartbeat: int = 0,
     persist_on_release: bool = False,
 ) -> str:
-    """Execute a command through the harness envelope (``agent_runtime.chat_tools.gated_terminal_call``)."""
+    """Execute a command through the harness envelope (``agent_runtime.tool_guards.gated_terminal_call``)."""
     return gated_terminal_call(
         _terminal_tool_run, command, background=background, timeout=timeout, task_id=task_id,
         session_id=session_id, force=force, workdir=workdir, pty=pty,

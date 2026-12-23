@@ -26,11 +26,9 @@ def scopes(turn: OperatorTurn):
     """The whole-run scope stack; yields the run's MCP ``ExitStack``."""
 
     request = turn.request
-    from agent_runtime.chats import (
-        chat_root_session_key_scope,
-        tool_execution_scope,
-    )
-    from agent_runtime.chat_tools import terminal_envelope_scope
+    from agent_runtime.chats import chat_root_session_key_scope
+    from agent_runtime.tool_guards import tool_execution_scope
+    from agent_runtime.tool_guards import terminal_envelope_scope
     from agent_runtime.skills import CORE_SKILL_POINTERS, skill_pointer_scope, skill_pointers, skill_runtime_scope
     from agent_runtime.chats import session_approval_scope
     from agent_runtime.chat_turn import person_must_answer

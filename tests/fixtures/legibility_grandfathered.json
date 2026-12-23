@@ -57,11 +57,6 @@
   },
   {
    "depth": 1,
-   "lines": 121,
-   "unit": "agent_runtime/chat_tools/terminal_envelope/decision.py|envelope_decision"
-  },
-  {
-   "depth": 1,
    "lines": 141,
    "unit": "agent_runtime/chat_tools/tool_visibility.py|resolve_tool_visibility"
   },
@@ -184,6 +179,11 @@
    "depth": 4,
    "lines": 110,
    "unit": "agent_runtime/serve_process/drain_ops.py|DrainOps._request_drain"
+  },
+  {
+   "depth": 1,
+   "lines": 121,
+   "unit": "agent_runtime/tool_guards/terminal_envelope/decision.py|envelope_decision"
   },
   {
    "depth": 2,

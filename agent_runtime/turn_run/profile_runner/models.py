@@ -77,7 +77,7 @@ class AgentRunRequest:
     # (policy) and the side effect (spawn) stay separable and separately tested.
     mcp_admission: Any | None = None
     # Lane/role identity for the terminal safety envelope
-    # (agent_runtime.chat_tools.terminal_envelope.TerminalEnvelopeScope). Set ONLY by
+    # (agent_runtime.tool_guards.terminal_envelope.TerminalEnvelopeScope). Set ONLY by
     # lanes the envelope grant policy governs — mission-chat today. Left None
     # everywhere else, which is how "no other lane changes" is enforced
     # structurally: with no scope bound, ``envelope_decision`` returns None and

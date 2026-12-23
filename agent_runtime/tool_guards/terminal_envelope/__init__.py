@@ -2,7 +2,7 @@
 
 Why this module exists
 ----------------------
-The harness terminal safety envelope (``chat_tools.terminal_policy._harness_safety_block``
+The harness terminal safety envelope (``tool_guards.terminal_policy._harness_safety_block``
 over ``classes.ungoverned_block_reason``, both fork-owned) hard
 blocks ``git push``, destructive git, recursive delete, credential reads,
 production operations and non-localhost network egress. It activates on the mere
@@ -147,71 +147,24 @@ Stores written: ``<audit root>/terminal_envelope_decisions.jsonl`` and
 
 from __future__ import annotations
 
-from agent_runtime.chat_tools.terminal_envelope import (  # every family, lowest layer first
-    classes,
-    records,
-    grants,
-    decision,
-    receipts,
-)
-from agent_runtime.chat_tools.terminal_envelope.classes import (
-    CLASS_SUMMARY,
-    COMMAND_CLASSES,
-    DESTRUCTIVE_GIT,
-    GIT_PUSH,
-    GOVERNED_LANES,
-    GRANTABLE_COMMAND_CLASSES,
-    LANE_MISSION_CHAT,
-    LEGACY_REASON_BY_CLASS,
-    NETWORK_EGRESS,
-    RECURSIVE_DELETE,
-    classify_command,
-    legacy_reason_for_class,
-)
-from agent_runtime.chat_tools.terminal_envelope.records import (
-    BLOCKED_ATTEMPT_LOG,
-    ENVELOPE_COMMAND_NOT_GRANTABLE,
-    ENVELOPE_COMMAND_REQUIRES_GRANT,
-    ENVELOPE_DECISION_LOG,
-    GRANT_CLASS_NOT_GRANTABLE,
-    GRANT_MALFORMED,
-    GRANT_SOURCE_CONFIG,
-    GRANT_SOURCE_PERMISSION_MODE,
-    GRANT_UNKNOWN_COMMAND_CLASS,
-    OUTCOME_ALLOW,
-    OUTCOME_GRANTED,
-    OUTCOME_REFUSE,
-    TerminalEnvelopeDecision,
-    TerminalEnvelopeGrantIssue,
-    TerminalEnvelopeGrants,
-    TerminalEnvelopeScope,
-    canonical_role,
-    current_terminal_envelope_scope,
-    grant_config_key,
-    scope_for_persona,
-    terminal_envelope_scope,
-)
-from agent_runtime.chat_tools.terminal_envelope.grants import (
-    envelope_config,
-    resolve_terminal_envelope_grants,
-)
-from agent_runtime.chat_tools.terminal_envelope.decision import (
-    envelope_decision,
-    explain_terminal_envelope,
-    hard_floor_command_classes,
-    refusal_text,
-)
-from agent_runtime.chat_tools.terminal_envelope.receipts import (
-    AUDIT_ROOT_SOURCE_ENV,
-    AUDIT_ROOT_SOURCE_RESOLVER,
-    AUDIT_ROOT_SOURCE_SCOPE,
-    ENVELOPE_RESULT_KEY,
-    audit_root_source,
-    blocked_result,
-    envelope_provenance,
-    record_envelope_decision,
-    record_legacy_block,
-)
+from agent_runtime.tool_guards.terminal_envelope import (  # every family, lowest layer first
+    classes, records, grants, decision, receipts)
+from agent_runtime.tool_guards.terminal_envelope.classes import (
+    CLASS_SUMMARY, COMMAND_CLASSES, DESTRUCTIVE_GIT, GIT_PUSH, GOVERNED_LANES, GRANTABLE_COMMAND_CLASSES,
+    LANE_MISSION_CHAT, LEGACY_REASON_BY_CLASS, NETWORK_EGRESS, RECURSIVE_DELETE, classify_command,
+    legacy_reason_for_class)
+from agent_runtime.tool_guards.terminal_envelope.records import (
+    BLOCKED_ATTEMPT_LOG, ENVELOPE_COMMAND_NOT_GRANTABLE, ENVELOPE_COMMAND_REQUIRES_GRANT, ENVELOPE_DECISION_LOG,
+    GRANT_CLASS_NOT_GRANTABLE, GRANT_MALFORMED, GRANT_SOURCE_CONFIG, GRANT_SOURCE_PERMISSION_MODE,
+    GRANT_UNKNOWN_COMMAND_CLASS, OUTCOME_ALLOW, OUTCOME_GRANTED, OUTCOME_REFUSE, TerminalEnvelopeDecision,
+    TerminalEnvelopeGrantIssue, TerminalEnvelopeGrants, TerminalEnvelopeScope, canonical_role,
+    current_terminal_envelope_scope, grant_config_key, scope_for_persona, terminal_envelope_scope)
+from agent_runtime.tool_guards.terminal_envelope.grants import envelope_config, resolve_terminal_envelope_grants
+from agent_runtime.tool_guards.terminal_envelope.decision import (
+    envelope_decision, explain_terminal_envelope, hard_floor_command_classes, refusal_text)
+from agent_runtime.tool_guards.terminal_envelope.receipts import (
+    AUDIT_ROOT_SOURCE_ENV, AUDIT_ROOT_SOURCE_RESOLVER, AUDIT_ROOT_SOURCE_SCOPE, ENVELOPE_RESULT_KEY, audit_root_source,
+    blocked_result, envelope_provenance, record_envelope_decision, record_legacy_block)
 
 __layer__ = "stores"
 

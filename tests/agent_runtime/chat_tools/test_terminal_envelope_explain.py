@@ -23,18 +23,9 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.vocabulary import PERMISSION_MODE_PROFILE_DEFAULT
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
-from agent_runtime.chat_tools.terminal_envelope import (
-    COMMAND_CLASSES,
-    DESTRUCTIVE_GIT,
-    GIT_PUSH,
-    GOVERNED_LANES,
-    GRANTABLE_COMMAND_CLASSES,
-    LANE_MISSION_CHAT,
-    NETWORK_EGRESS,
-    RECURSIVE_DELETE,
-    grant_config_key,
-    hard_floor_command_classes,
-)
+from agent_runtime.tool_guards.terminal_envelope import (
+    COMMAND_CLASSES, DESTRUCTIVE_GIT, GIT_PUSH, GOVERNED_LANES, GRANTABLE_COMMAND_CLASSES, LANE_MISSION_CHAT,
+    NETWORK_EGRESS, RECURSIVE_DELETE, grant_config_key, hard_floor_command_classes)
 from agent_runtime.chat_tools.terminal_envelope_explain import (
     DISPOSITION_DETERMINISTIC,
     DISPOSITION_LEGACY_AMBIENT,

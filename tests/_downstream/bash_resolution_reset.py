@@ -1,4 +1,4 @@
-"""Every test starts with an empty production bash memo (``agent_runtime/chat_tools/bash_resolution_memo.py``).
+"""Every test starts with an empty production bash memo (``agent_runtime/tool_guards/bash_resolution_memo.py``).
 
 The memo lives as long as upstream's rebound ``terminal_backends.local._find_bash``, so for the process; a test that fakes ``pm.shell``'s probe or a candidate's file must
 not be handed the bash an earlier test resolved. Within one test the memo stands, as in production.

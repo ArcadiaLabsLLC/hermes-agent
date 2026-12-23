@@ -20,7 +20,7 @@ from agent_runtime.turn_context import (
     mission_chat_soul_overlay)
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.providers import assert_provider_health_for_model
-from agent_runtime.chat_tools import TerminalEnvelopeScope, terminal_envelope_scope_for_persona
+from agent_runtime.tool_guards import TerminalEnvelopeScope, terminal_envelope_scope_for_persona
 from agent_runtime.turn_run.profile_runner.models import AgentRunRequest
 from agent_runtime.turn_run.profile_runner.runner import ProfileAgentRunner
 from agent_runtime.turn_run.mission_chat_turn_inputs import MissionChatLane, MissionChatPrompt, MissionChatTurn
@@ -274,7 +274,7 @@ def mission_chat_envelope_scope(
     # WHOLE run so envelope enforcement on this lane is deterministic and
     # operator-governed instead of keyed on whether the persona happens to
     # bind a Hermes profile (the historical fail-open/fail-closed split —
-    # see agent_runtime/chat_tools/terminal_envelope.py). Carrying the runtime root on
+    # see agent_runtime/tool_guards/terminal_envelope.py). Carrying the runtime root on
     # the scope also means the decision receipt lands even for a persona
     # that never exports HERMES_AGENT_RUNTIME_ROOT.
     #

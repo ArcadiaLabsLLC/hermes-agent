@@ -36,20 +36,10 @@ import pytest
 
 from agent_runtime.vocabulary import PERMISSION_MODE_UNBOUNDED
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
-from agent_runtime.chat_tools.terminal_envelope import (
-    ENVELOPE_DECISION_LOG,
-    ENVELOPE_RESULT_KEY,
-    GIT_PUSH,
-    GRANT_SOURCE_CONFIG,
-    GRANT_SOURCE_PERMISSION_MODE,
-    LANE_MISSION_CHAT,
-    OUTCOME_GRANTED,
-    TerminalEnvelopeScope,
-    envelope_decision,
-    envelope_provenance,
-    record_envelope_decision,
-    terminal_envelope_scope,
-)
+from agent_runtime.tool_guards.terminal_envelope import (
+    ENVELOPE_DECISION_LOG, ENVELOPE_RESULT_KEY, GIT_PUSH, GRANT_SOURCE_CONFIG, GRANT_SOURCE_PERMISSION_MODE,
+    LANE_MISSION_CHAT, OUTCOME_GRANTED, TerminalEnvelopeScope, envelope_decision, envelope_provenance,
+    record_envelope_decision, terminal_envelope_scope)
 
 # The formerly-refused command from the live report, and an ordinary one.
 GATED_COMMAND = "curl https://example.com"
@@ -140,7 +130,7 @@ def test_a_config_granted_command_names_its_config_key_not_the_mode(monkeypatch,
     that actually allowed it — naming the mode here would point an operator at
     the wrong lever."""
 
-    import agent_runtime.chat_tools.terminal_envelope as te
+    from agent_runtime.tool_guards import terminal_envelope as te
 
     monkeypatch.setattr(
         te.grants,
@@ -191,7 +181,7 @@ def test_a_refusal_is_unchanged_and_carries_no_grant_account(monkeypatch, tmp_pa
     It must not also grow a grant account describing a grant that did not
     happen."""
 
-    import agent_runtime.chat_tools.terminal_envelope as te
+    from agent_runtime.tool_guards import terminal_envelope as te
 
     monkeypatch.setattr(te.grants, "envelope_config", lambda cfg_arg=None: _cfg().terminal_envelope)
     payload = _run(
@@ -284,13 +274,13 @@ def test_a_result_the_merge_cannot_parse_is_returned_untouched(result):
     """Observability must never cost the agent its command output. Losing a
     provenance block is a degraded turn; losing the output is a broken one."""
 
-    from agent_runtime.chat_tools.terminal_policy import _with_envelope_provenance
+    from agent_runtime.tool_guards.terminal_policy import _with_envelope_provenance
 
     assert _with_envelope_provenance(result, {ENVELOPE_RESULT_KEY: {"x": 1}}) == result
 
 
 def test_no_provenance_returns_the_result_object_unchanged():
-    from agent_runtime.chat_tools.terminal_policy import _with_envelope_provenance
+    from agent_runtime.tool_guards.terminal_policy import _with_envelope_provenance
 
     result = '{"output":"ok"}'
     assert _with_envelope_provenance(result, None) is result

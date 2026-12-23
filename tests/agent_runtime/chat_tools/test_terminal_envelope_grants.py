@@ -34,33 +34,12 @@ import types
 
 import pytest
 
-from agent_runtime.chat_tools.terminal_envelope import (
-    DESTRUCTIVE_GIT,
-    ENVELOPE_COMMAND_REQUIRES_GRANT,
-    ENVELOPE_DECISION_LOG,
-    GIT_PUSH,
-    GRANT_MALFORMED,
-    GRANT_UNKNOWN_COMMAND_CLASS,
-    GRANTABLE_COMMAND_CLASSES,
-    COMMAND_CLASSES,
-    GOVERNED_LANES,
-    LANE_MISSION_CHAT,
-    LEGACY_REASON_BY_CLASS,
-    NETWORK_EGRESS,
-    OUTCOME_ALLOW,
-    OUTCOME_GRANTED,
-    OUTCOME_REFUSE,
-    RECURSIVE_DELETE,
-    TerminalEnvelopeScope,
-    blocked_result,
-    classify_command,
-    envelope_decision,
-    explain_terminal_envelope,
-    record_envelope_decision,
-    record_legacy_block,
-    resolve_terminal_envelope_grants,
-    terminal_envelope_scope,
-)
+from agent_runtime.tool_guards.terminal_envelope import (
+    DESTRUCTIVE_GIT, ENVELOPE_COMMAND_REQUIRES_GRANT, ENVELOPE_DECISION_LOG, GIT_PUSH, GRANT_MALFORMED,
+    GRANT_UNKNOWN_COMMAND_CLASS, GRANTABLE_COMMAND_CLASSES, COMMAND_CLASSES, GOVERNED_LANES, LANE_MISSION_CHAT,
+    LEGACY_REASON_BY_CLASS, NETWORK_EGRESS, OUTCOME_ALLOW, OUTCOME_GRANTED, OUTCOME_REFUSE, RECURSIVE_DELETE,
+    TerminalEnvelopeScope, blocked_result, classify_command, envelope_decision, explain_terminal_envelope,
+    record_envelope_decision, record_legacy_block, resolve_terminal_envelope_grants, terminal_envelope_scope)
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
 
 
@@ -89,13 +68,13 @@ def _payload(command, *, scope, cfg=None, monkeypatch=None):
     without the test having to shell out and actually push.
     """
 
-    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
+    from agent_runtime.tool_guards import terminal_policy as terminal_tool_module
 
     if cfg is not None:
         # Pin the config the decision reads without touching any real config
         # file. The production reader is exercised separately by the
         # root-config-only tests below.
-        import agent_runtime.chat_tools.terminal_envelope as te
+        from agent_runtime.tool_guards import terminal_envelope as te
 
         monkeypatch.setattr(
             te.grants, "envelope_config", lambda cfg_arg=None: cfg.terminal_envelope
@@ -177,7 +156,7 @@ def test_classify_command(command, expected):
 def test_s12_intentionally_drops_three_upstream_fallback_protections(
     command, tmp_path, monkeypatch
 ):
-    from agent_runtime.chat_tools.terminal_policy import _harness_safety_block
+    from agent_runtime.tool_guards.terminal_policy import _harness_safety_block
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path))
     assert _harness_safety_block(command) is not None
@@ -264,7 +243,7 @@ def test_malformed_grant_value_grants_nothing_and_reports_the_shape():
 
 
 def test_config_load_fault_grants_nothing(monkeypatch, tmp_path):
-    import agent_runtime.chat_tools.terminal_envelope as te
+    from agent_runtime.tool_guards import terminal_envelope as te
 
     def _boom():
         raise RuntimeError("config unreadable")
@@ -579,7 +558,7 @@ def test_worker_lane_keeps_the_legacy_hard_block(tmp_path, monkeypatch):
     """Worker ticks bind no envelope scope ⇒ byte-identical legacy behavior."""
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path))
-    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
+    from agent_runtime.tool_guards import terminal_policy as terminal_tool_module
 
     payload = terminal_tool_module._harness_envelope_gate("git push origin main")[0]
     assert payload == {
@@ -603,7 +582,7 @@ def test_chat_lane_keeps_no_envelope_at_all(monkeypatch):
     """``hermes chat`` never set HERMES_AGENT_RUNTIME_ROOT and binds no scope."""
 
     monkeypatch.delenv("HERMES_AGENT_RUNTIME_ROOT", raising=False)
-    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
+    from agent_runtime.tool_guards import terminal_policy as terminal_tool_module
 
     assert terminal_tool_module._harness_envelope_gate("git push origin main")[0] is None
 
@@ -625,12 +604,12 @@ def test_policy_import_failure_falls_back_to_the_hard_block(tmp_path, monkeypatc
     real_import = builtins.__import__
 
     def _fail(name, *args, **kwargs):
-        if name == "agent_runtime.chat_tools.terminal_envelope":
+        if name == "agent_runtime.tool_guards.terminal_envelope":
             raise ImportError("simulated")
         return real_import(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", _fail)
-    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
+    from agent_runtime.tool_guards import terminal_policy as terminal_tool_module
 
     payload = terminal_tool_module._harness_envelope_gate("git push origin main")[0]
     assert payload is not None
@@ -763,14 +742,14 @@ def _upstream_receipt_writer_source() -> str:
     import ast
     from pathlib import Path
 
-    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
+    from agent_runtime.tool_guards import terminal_policy as terminal_tool_module
 
     path = Path(terminal_tool_module.__file__)
     text = path.read_text(encoding="utf-8")
     for node in ast.walk(ast.parse(text)):
         if isinstance(node, ast.FunctionDef) and node.name == "_log_harness_blocked_attempt":
             return ast.get_source_segment(text, node) or ""
-    raise AssertionError("_log_harness_blocked_attempt not found in agent_runtime/chat_tools/terminal_policy.py")
+    raise AssertionError("_log_harness_blocked_attempt not found in agent_runtime/tool_guards/terminal_policy.py")
 
 
 def test_legacy_block_receipt_keeps_the_row_keys_the_upstream_writer_emits(tmp_path, monkeypatch):
@@ -813,7 +792,7 @@ def test_the_upstream_receipt_writer_delegates_instead_of_resolving_its_own_root
 
     source = _upstream_receipt_writer_source()
     assert "record_legacy_block(command, reason)" in source
-    assert "from agent_runtime.chat_tools.terminal_envelope import record_legacy_block" in source
+    assert "from agent_runtime.tool_guards.terminal_envelope import record_legacy_block" in source
     # No local root resolution, no local row construction, no silent early exit.
     assert "HERMES_AGENT_RUNTIME_ROOT" not in source
     assert "blocked_tool_attempts.jsonl" not in source
@@ -879,7 +858,7 @@ def test_a_grant_for_a_hard_floor_class_is_a_typed_issue_that_grants_nothing(mon
     naming a floor class must come back as ``GRANT_CLASS_NOT_GRANTABLE`` and
     must not reach ``classes``."""
 
-    import agent_runtime.chat_tools.terminal_envelope as te
+    from agent_runtime.tool_guards import terminal_envelope as te
 
     monkeypatch.setattr(te.grants, "GRANTABLE_COMMAND_CLASSES", frozenset({NETWORK_EGRESS}))
     grants = resolve_terminal_envelope_grants(
@@ -898,7 +877,7 @@ def test_an_unreadable_role_is_empty_text_and_is_granted_nothing():
     """The run scope and the capability account read one role: the record's text, trimmed. A record that holds
     none, or whose role cannot be read, gives an empty role, never a raise, and an empty role holds no grant."""
 
-    from agent_runtime.chat_tools.terminal_envelope import scope_for_persona
+    from agent_runtime.tool_guards.terminal_envelope import scope_for_persona
 
     class Unreadable:
         @property
