@@ -208,8 +208,7 @@ to skip.
 A workspace's board is the `type: queue` notes of every repository it binds: `<bound path>/<brain
 dir>/*.md`, the folder named by the slot's `context.brain_dir` or found as
 `*_Brain/20 — Active Initiatives`. A row of those notes is the task; nothing is copied, and a task is keyed
-by its slot and ID. The calls are `runtime.work.*` ([03](03-transport-and-wire.md) § Native Work methods;
-[plan](archive/work-on-markdown-2026-10-18.md)).
+by its slot and ID. The calls are `runtime.work.*` ([03](03-transport-and-wire.md#native-work-methods)).
 
 **The workspace's own brain** (slot `brain`, `Work_Brain/`) stands beside those. A missing one is reported,
 never made by a read: `runtime.work.create_brain` makes it, on this machine

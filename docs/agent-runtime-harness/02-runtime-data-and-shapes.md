@@ -31,7 +31,7 @@ Each feature names its own files in its `locations.py`; add a path there, never 
 | `flow_graphs/` | `flow_charts/flow_graph.py` | flow charts |
 | `realm_sync/`, `realm_sync_state/` | `realm_kit/locations.py`, `realm_kit/sync_state.py` | each realm's git clone (`realm_git/realm_clone.py::sync_repo_path`) and sync state |
 | `work/<ws>/`, `workspace_slots/` | `work/locations.py`, `workspaces/locations.py` | a workspace's brain and worktrees; the folder each slot stands for on this computer |
-| `chat_folders/<instance>/<chat>/` | `chat_turn/locations.py` | a chat's scratch folder |
+| `chat_folders/<instance>/<chat>/` | `chat_turn/locations.py` | where a chat works when its agent has no repository slot and no `repo_scope`; made on the first turn that needs it. No code of ours removes it when the chat or agent goes |
 | `persona_chat_leases/`, `persona_chat_moves.json` | `chats/locations.py` | per-chat leases; chats moved to another placement of the same agent |
 | `workspace_chats/<ws>/state.db` | `chats/locations.py` | a workspace's shared chats (below) |
 | `run_records/` | `turn_requests/run_record.py` | what a sender lends one run; the owner removes it when the turn ends |

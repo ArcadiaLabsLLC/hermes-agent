@@ -1085,6 +1085,9 @@ What a value means when two readers could disagree:
   about the end of the work: read the receipt for that. `runtime.local_llama.status` gives them for `start`,
   `stop` and `config.set`, and per model for `load` and `unload`. A load refused `replacement_required` wants
   the loaded model named in `replace_model_id`.
+- **One local model is in memory at a time** (`local_llm/manager.py`). Turning llama on loads nothing. While a turn runs on
+  the model, start, stop, load and unload are refused `active_turns`. A turn whose model is not loaded is refused
+  `model_not_ready` and never moved to another provider. The serve that owns the store root stops llama when it ends.
 - **A setting's bounds** come with it: `runtime.local_llama.config.get` answers `constraints` keyed like
   `config`. A bound includes its value unless it is marked exclusive, `less_than` names another field of the
   same preset, `values` is what may be saved and `load_values` what may be loaded.

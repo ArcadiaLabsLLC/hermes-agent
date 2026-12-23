@@ -244,7 +244,8 @@ What the lane then ships (`agent_runtime/chat_tools/chat_lane_scope.py`):
 - **Deferred tools** (`agent_runtime.personas.<id>.chat_lane_defer_tools`, root config) leave the tool list for the
   `tool_search` listing in every mode and stay callable. Deferring is never a grant.
   `tools.tool_search.never_defer` keeps more names in the list; it cannot take out a built-in one and grants nothing
-  (`chat_tools/never_defer.py`).
+  (`chat_tools/never_defer.py`): messages to agents, the board, schedules, the plan, `skill_search` and three
+  `launcher_qa` verbs, which an agent must see without a search.
 - On the bundled edition the toolsets the install withholds are disabled for every agent until granted
   (`chat_tools/bundled_toolsets.py`).
 
@@ -483,6 +484,12 @@ whose prompt holds something shaped like a credential is refused. Its ids come f
 same press finds the agent it already made. `runtime.agent.duplicate` copies memory and skill files too, never a sign-in
 (`agent_duplicate.py`). An unknown source agent is `persona_not_found`, kept apart from `persona_roster_unavailable`: one is
 the caller's mistake, the other passes.
+
+**What Hermes writes into an agent's `config.yaml`** (`agents/create/persona_seed_defaults.py`), when the profile is made
+and again at a start: the agent's own `HERMES_HOME` for each stdio MCP server, `least_used` for each provider with pooled
+sign-ins, and `agent.clarify_timeout: 0`, so a question waits until somebody answers. These only where the key is missing.
+It also adds the skills an agent chat cannot load to `skills.disabled`; `seed_receipt.json` beside the file remembers which
+names are ours, so a person's own entry stays and a skill that fits again comes back.
 
 `correlation_id` is the caller's: it is carried to the desk's event and echoed on the answer, never minted here.
 `agent_create_phases.py` logs where the time of `instance_ms` went (`agent_create_phases` in the log).
