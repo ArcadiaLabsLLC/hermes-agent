@@ -23,6 +23,40 @@ __layer__ = "lanes"
 _RESERVATION_CONFLICTS = frozenset({"idempotency_conflict", "create_lock_unavailable"})
 
 
+def refuse_only_read(realm_id: str | None, workspace_id: str, *, scope: str | None) -> AgentCreateOutcome | None:
+    """An agent added to a realm this account may read and is KNOWN not to publish: the realm would never get it.
+    Asked in the one sequence every add runs, a person's, an agent's own and the terminal's. A process Eternia tells
+    nothing asks the serve; no answer, or a realm with no server, adds."""
+
+    from agent_runtime.realm_membership import told_only_read
+    from agent_runtime.store import RealmStore
+    from agent_runtime.vocabulary import NotFound
+    from agent_runtime.workspace_access import account_may_only_read
+
+    if not realm_id:
+        return None
+    try:
+        realm = RealmStore().get(realm_id)
+    except (FileNotFoundError, NotFound):
+        return None
+    if not realm.server_id:
+        return None
+    only_read = account_may_only_read(realm, scope)
+    # MUTATION: never ask the serve and test_an_agents_own_add's tool seats an agent the realm never gets.
+    if only_read is None:
+        only_read = told_only_read(realm.id)
+    return only_read_refusal(workspace_id) if only_read else None
+
+
+def only_read_refusal(workspace_id: str) -> AgentCreateOutcome:
+    """``role_insufficient``, in the same words at every door."""
+
+    said = ("This account may only read the realm this workspace is shared in, so an agent cannot be added to it. "
+            "Someone who may publish the realm can add one.")
+    return refused(ERR_CONFLICT, said, {"reason": "role_insufficient", "detail": said, "workspace_id": workspace_id,
+                                        "rolled_back": True})
+
+
 def refuse_unauthorized(authority: Any, *, method: str) -> AgentCreateOutcome | None:
     """The authorization backstop (Stage A6, plan H-H13), FIRST of all: *authority* is the serve's
     ``AuthorizedCaller`` (minted by the serve's dispatch or the CLI entry), asked again for *method*.

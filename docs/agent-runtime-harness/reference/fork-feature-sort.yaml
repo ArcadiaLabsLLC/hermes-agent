@@ -1121,7 +1121,6 @@ sorts:
       - agent_runtime/chat_settings/persona_chat_session.py
       - agent_runtime/chat_settings/chat_model_override.py
       - agent_runtime/chat_settings/standing_rule.py
-      - agent_runtime/chats/sessions/session_extensions.py
       - agent_runtime/chats/sessions/session_lineage_stamp.py
       - agent_runtime/chat_settings/session_model_catalog.py
     kind: good
@@ -1867,7 +1866,6 @@ sorts:
       - agent_runtime/peer_calls/pair_call/registry.py
       - agent_runtime/peer_calls/reverse_lane/__init__.py
       - agent_runtime/peer_calls/reverse_lane/accepts.py
-      - agent_runtime/peer_calls/reverse_lane/dialer.py
       - agent_runtime/peer_calls/grants.py
       - agent_runtime/peer_calls/reverse_lane/lanes.py
       - agent_runtime/peer_calls/reverse_lane/offer.py

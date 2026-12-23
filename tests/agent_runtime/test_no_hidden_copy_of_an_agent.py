@@ -131,6 +131,16 @@ def test_a_held_copy_is_never_addressable():
     assert [i.id for i in roster] == ["personainst_dev", "personainst_qa", "personainst_dev_k1"]
 
 
+def _chats_of(agent):
+    from agent_runtime.chats import open_chat
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.upstream_doors import session_db_read_all
+
+    with open_chat(PersonaInstanceStore().get(agent).default_chat_session_id) as (_chat, db):
+        return [item for (item,) in session_db_read_all(
+            db, "SELECT id FROM sessions WHERE json_extract(model_config,'$.persona_instance_id')=?", [agent])]
+
+
 def test_the_cli_operator_chat_opens_on_a_placed_instance(capsys):
     """``harness persona-instance create --display-name`` opens its chat on a placed instance.
 
@@ -149,5 +159,9 @@ def test_the_cli_operator_chat_opens_on_a_placed_instance(capsys):
     assert lifecycle_commands._cmd_persona_instance_create(args) == 0
     row = json.loads(capsys.readouterr().out)
     assert row["persona_instance_id"].startswith(f"{persona_instance_id_for('dev')}_agent_")
-    assert PersonaInstanceStore().get(row["persona_instance_id"]).workspace_id == DEFAULT_WORKSPACE_ID
+    placed = PersonaInstanceStore().get(row["persona_instance_id"])
+    assert (placed.workspace_id, placed.display_name) == (DEFAULT_WORKSPACE_ID, "Cli chat")
+    # The one chat its placing made, no empty one beside it.
+    assert row["session_id"] == placed.default_chat_session_id
+    assert _chats_of(placed.id) == [placed.default_chat_session_id]
     assert _hidden_copies() == []

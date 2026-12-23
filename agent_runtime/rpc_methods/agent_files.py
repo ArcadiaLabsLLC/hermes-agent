@@ -3,7 +3,7 @@
 Eternia row ``MC-PHONE-FILES-AN-AGENTS-FILES-ARE-SERVED-BY-ITS-ENGINE-AS-ONE-TREE``. Owner, 2026-11-21:
 Eternia reads its own device's folders directly; another device's files are always read through
 that device's Hermes. These are the verbs that Hermes answers: a phone driving a computer's engine
-(the gateway's device lane) and a computer driving a phone's engine (the reverse lane) both call
+(the gateway's device lane) and a computer driving a phone's engine (the call between them) both call
 them. The reader is ``agent_runtime/agent_views/agent_tree.py``: the agent's roots are enumerated
 here and a caller names a file only by a path relative to one of them.
 

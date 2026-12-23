@@ -11,7 +11,7 @@ the door.
 (``agent_runtime.peer_calls.grants``), naming ``pair_call``. Checked in address order — the grant's machine id
 first, then this namespace (``hello_address``) — and only then the grant's proof, bound to this listener's port
 (``serve_gateway_auth.proof.grant_dial_proof``). No pairing code, peer code, peer credential, device credential,
-reverse lane, attach or unauthenticated op is served here: every other hello is the one ``bad_proof`` refusal,
+attach or unauthenticated op is served here: every other hello is the one ``bad_proof`` refusal,
 charged to the listener's rate limiter like the desktop gateway's. An admitted hello is never served as a
 connection: the hook turns it into the call (:meth:`~.calls.PairCalls.accept_granted`) or refuses it, so the
 only thing a computer reaches through this door is the call, whose every lane proves its own caller again.

@@ -133,9 +133,7 @@
     "runtime.gateway.peers.subscribe",
     "runtime.gateway.reverse.accept",
     "runtime.gateway.reverse.decline",
-    "runtime.gateway.reverse.dial",
     "runtime.gateway.reverse.grant",
-    "runtime.gateway.reverse.hangup",
     "runtime.gateway.reverse.held",
     "runtime.gateway.reverse.lanes",
     "runtime.gateway.reverse.offer",
@@ -327,6 +325,7 @@
     "runtime.realm.list",
     "runtime.realm.publishing.push",
     "runtime.realm.revoked",
+    "runtime.realm.rights.get",
     "runtime.realm.rights.set",
     "runtime.realm.set_default",
     "runtime.realm.skills.list",
@@ -1107,6 +1106,9 @@
       "realm_id",
       "reason",
       "server_name"
+    ],
+    "runtime.realm.rights.get": [
+      "realm_id"
     ],
     "runtime.realm.rights.set": [
       "client_scope",

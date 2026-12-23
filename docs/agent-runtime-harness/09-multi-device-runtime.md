@@ -165,7 +165,7 @@ its own bot token; hermes never holds one. `harness gateway pair --kind channel 
 
 Product pairing is account pairing (owner 2026-11-23: "wait to be honest we should just have
 account pairing only"): a person's devices pair through their account, and a phone's engine answers a
-paired computer over the reverse lane only at the account level, as one of your own computers (03
+paired computer only at the account level, as one of your own computers (03
 §1.2a; hermes row `RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN`). The manual
 ceremonies (`harness gateway pair` for a device, `harness gateway peers pair | join` for an install)
 still exist for the operator's own CLI, messaging channels (`--kind channel`) and Eternia's QA lane;

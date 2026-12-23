@@ -53,7 +53,6 @@ Native persistence:
   database flush.
 - ``compression_metadata.py``: keeps a chat's persona ownership on the new session when native compression
   rotates it.
-- ``session_extensions.py``: purges retired scratch sessions.
 
 Outside code imports ``agent_runtime.chats``, never this folder.
 """

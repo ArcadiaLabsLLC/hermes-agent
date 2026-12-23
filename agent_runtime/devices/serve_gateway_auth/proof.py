@@ -67,18 +67,18 @@ def proof_from_verifier(verifier: str, nonce: str, *, port: int, device_id: str)
     return keyed_proof(verifier, message)
 
 
-# ── the reverse lane's proof (review w1118a.79) ──────────────────────────────
+# ── a granted computer's proof on a lane of a call (review w1118a.79) ─────────
 
 
 def reverse_lane_proof(token: str, nonce: str, *, lane_id: str, device_id: str) -> str:
-    """A granted computer's answer to a phone's challenge over a lane the phone dialled.
+    """A granted computer's answer to a phone's challenge on a lane of the call between them.
 
     ``HMAC-SHA256(key=sha256(token), msg="gwvr<contract>|<lane id>|<device_id>|<nonce>")``:
     the device proof's shape (:func:`device_proof`) with the LANE ID in place of the
-    port. Through the computer's splice the computer's Eternia dials a loopback port the
+    port. Through the computer's bridge the computer's Eternia dials a loopback port the
     phone never sees, so the port binds nothing here; the lane id is the value each end
-    knows from its own side — the phone minted it, the computer's Eternia read it from
-    its own Hermes when it attached. A proof answered for one lane does not verify on
+    knows from its own side: the computer's Hermes minted it on the call, and its Eternia read it
+    when it attached. A proof answered for one lane does not verify on
     another, and the ``gwvr`` prefix keeps it from ever verifying as a device proof.
     """
 

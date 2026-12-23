@@ -124,6 +124,26 @@ def test_a_goal_round_is_yours_only_in_a_chat_no_outsider_wrote_in(persona_turns
     assert round_is_held(chat)
 
 
+@pytest.mark.timeout(30)  # three turns of a running owner
+def test_only_a_persons_own_message_ends_at_a_free_models_long_wait(persona_turns, monkeypatch):  # noqa: F811
+    """A person reads the answer, so theirs ends at once; a goal's round and a schedule in the same chat wait it out."""
+    from tests.agent_runtime.test_authority_current_chat import _lend
+
+    authority, model, _persona = persona_turns
+    authority.identity = _owner()
+    monkeypatch.setattr("hermes_cli.anon_auth.on_free_model", lambda *_a, **_k: True)
+    monkeypatch.setattr("agent.retry_utils.provider_retry_after_seconds", lambda _error: 1000.0)
+
+    def asked(run):
+        model.script, before = [{"status": 429, "text": "slow down"}, {"text": "answered"}], len(model.requests)
+        return run(), len(model.requests) - before
+
+    mine, times = asked(lambda: authority.turn("mine"))
+    assert times == 1
+    assert asked(lambda: authority.run(_automatic_turn(authority, mine.session_id)))[1] == 2
+    assert asked(lambda: authority.turn("due", session_id=mine.session_id, submission_id=_lend("sched:s:1")))[1] == 2
+
+
 async def _resumed(authority, session_id):
     rpc, _viewer = await authority.client()
     return await rpc("session.resume", session_id=session_id)

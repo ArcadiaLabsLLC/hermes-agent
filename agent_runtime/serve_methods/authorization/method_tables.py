@@ -151,6 +151,7 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # What this computer's account may publish, as its own Eternia read it: a device or a peer that could say it
         # would grant itself the right.
         "runtime.realm.rights.set",
+        "runtime.realm.rights.get",
         "runtime.gateway.peers.subscribe",
         "runtime.gateway.peers.list",
         "runtime.gateway.peers.roster",
@@ -209,10 +210,7 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # agent map (Eternia marks both localOnly).
         "runtime.harness.skills.sync",
         "runtime.flow.apply",
-        # The reverse lane (MC-PHONE-DRIVEN-THE-PHONE-DIALS-OUT-…): only this install's owner
-        # starts, stops or reads its dials, which carry its own credential on the computer.
-        "runtime.gateway.reverse.dial",
-        "runtime.gateway.reverse.hangup",
+        # The offers, accepts and grants between a phone and a computer: only this install's owner reads them.
         "runtime.gateway.reverse.lanes",
         # The grant (MC-PHONE-DRIVEN-A-PHONE-LETS-…): the phone's owner grants and revokes, the
         # computer's Eternia accepts and declines. ``offer``, ``withdraw`` (the phone's switch off,

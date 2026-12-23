@@ -631,6 +631,7 @@
    "module": "agent_runtime.realm_membership",
    "door": "agent_runtime/realm_membership/__init__.py",
    "calls": [
+    "runtime.realm.rights.get",
     "runtime.realm.rights.set"
    ],
    "commands": [],
@@ -1191,9 +1192,7 @@
     "runtime.gateway.call.unlisten",
     "runtime.gateway.reverse.accept",
     "runtime.gateway.reverse.decline",
-    "runtime.gateway.reverse.dial",
     "runtime.gateway.reverse.grant",
-    "runtime.gateway.reverse.hangup",
     "runtime.gateway.reverse.held",
     "runtime.gateway.reverse.lanes",
     "runtime.gateway.reverse.offer",

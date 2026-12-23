@@ -177,7 +177,7 @@ class SubscriptionLanes:
         added once.
         """
 
-        for server in (self.socket_server, self.gateway_server, getattr(self, "reverse_lanes", None)):
+        for server in (self.socket_server, self.gateway_server, getattr(getattr(self, "reverse_lanes", None), "calls", None)):
             if server is None:
                 continue
             try:
@@ -198,8 +198,7 @@ class SubscriptionLanes:
         with self.lane_lock:
             server, self.socket_server = self.socket_server, None
             gateway, self.gateway_listener = self.gateway_listener, None
-            # The reverse lanes too: a drained runtime must not keep serving a computer
-            # over a lane it dialled, or keep a phone's lane parked.
+            # The calls too: a drained runtime must not keep serving another device over one.
             reverse, self.reverse_lanes = getattr(self, "reverse_lanes", None), None
             lock, self.socket_lock = self.socket_lock, None
             forget_closer, self._forget_line_closer = getattr(self, "_forget_line_closer", None), None

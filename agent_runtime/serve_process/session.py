@@ -424,7 +424,7 @@ class ServeSession(
         self.instance_block: dict[str, Any] = {"outcome": "error:root_unresolved"}
         self.gateway_listener: Any = None
         self._inactive_gateway_block = {"outcome": "socket_unavailable"}
-        #: The reverse lanes (``reverse_lanes.open_reverse_lanes``), opened beside the pool.
+        #: The calls with your other devices (``reverse_lanes.open_reverse_lanes``), opened beside the pool.
         self.reverse_lanes: Any = None
         self._forget_line_closer: Callable[[], None] | None = None
         #: ONE lock over the lane handles above, which the drain, shutdown and EOF paths all
@@ -449,8 +449,8 @@ class ServeSession(
 
     def _start_pool(self) -> None:
         self.pool = RequestPool(self.pool_size, scope=self.scope)
-        # Beside the pool, for the reason the socket waits for it: a computer's call over a
-        # reverse lane dispatches into this pool. Opens no socket by itself.
+        # Beside the pool, for the reason the socket waits for it: what another device asks on a
+        # call dispatches into this pool. Opens no socket by itself.
         from agent_runtime.serve_process.reverse_lanes import open_reverse_lanes
 
         with self.lane_lock:

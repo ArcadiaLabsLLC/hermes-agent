@@ -219,7 +219,7 @@ def _runtime_gateway_access_set(rid: Any, params: dict, context: RpcContext | No
 
     Params: ``allow`` (required bool). Result: ``{access, changed, closed}``. Takes effect at once, no respawn:
     every later call from a device or peer reads it (``serve_methods.authorization``'s access arm), and on a change the
-    serve closes every open device, peer and channel connection (parked reverse lanes stay), so each says hello
+    serve closes every open device, peer and channel connection (the calls stay), so each says hello
     again, reads the new ``access`` answer, and no subscription opened while on outlives an off; ``closed`` is
     how many. Refusals: ``invalid_request`` (+ ``field``) -32602, ``config_managed`` / ``config_unreadable`` /
     ``config_write_failed`` 4090. Local console only.
