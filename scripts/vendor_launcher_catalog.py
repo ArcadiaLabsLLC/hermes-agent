@@ -1,6 +1,6 @@
 """Vendor the Launcher's app-function catalog export into the hermes test fixture.
 
-R10 (``docs/agent-runtime-harness/planned/p10-agent-2026-10-19.md`` §2): hermes never
+Hermes never
 derives a Launcher tool name; it reads ``launcher.app_functions.list`` at runtime. The
 source gates still need the catalog to know what a leaked name looks like, so the
 Launcher exports it (``EterniaLauncher/docs/embedded_hermes/generated/app_function_catalog.json``,

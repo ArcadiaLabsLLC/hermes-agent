@@ -166,7 +166,7 @@ def test_both_nested_payloads_carry_the_candidate_list_and_a_dialable_first_row(
         )
     monkeypatch.setattr(
         "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses",
-        lambda: ["192.168.1.203", "10.97.7.100"],
+        lambda: ["192.168.50.203", "10.97.7.100"],
     )
 
     code, payload = _introduce(
@@ -175,7 +175,7 @@ def test_both_nested_payloads_carry_the_candidate_list_and_a_dialable_first_row(
     assert code == 0
 
     expected = [
-        {"host": "192.168.1.203", "port": 8765},
+        {"host": "192.168.50.203", "port": 8765},
         {"host": "10.97.7.100", "port": 8765},
     ]
     join = json.loads(payload["grant_payload"]["peer_join_payload"])
@@ -183,7 +183,7 @@ def test_both_nested_payloads_carry_the_candidate_list_and_a_dialable_first_row(
 
     for nested in (join, pair):
         assert nested["endpoints"] == expected
-        assert (nested["host"], nested["port"]) == ("192.168.1.203", 8765)
+        assert (nested["host"], nested["port"]) == ("192.168.50.203", 8765)
     # The grant's own list, the two nested lists, and the envelope's: one answer.
     assert payload["endpoints"] == payload["grant_payload"]["endpoints"] == expected
     assert "0.0.0.0" not in json.dumps(payload)
@@ -557,8 +557,8 @@ def test_gateway_id_prints_candidate_endpoints_without_loopback_and_the_capabili
 def test_gateway_id_names_the_dial_host_and_keeps_the_listener_block_on_the_bind(
     capsys, monkeypatch, named_install
 ):
-    """R-D4's source. The launcher paints ``Windows PC (192.168.1.203)`` and
-    ``Listening on 192.168.1.203:8765 · all interfaces`` from this one key.
+    """R-D4's source. The launcher paints ``Windows PC (192.168.50.203)`` and
+    ``Listening on 192.168.50.203:8765 · all interfaces`` from this one key.
 
     It is a key and not a slice of ``endpoints`` because two surfaces computing
     "the first one" independently is how a sheet ends up naming an address no
@@ -576,12 +576,12 @@ def test_gateway_id_names_the_dial_host_and_keeps_the_listener_block_on_the_bind
         )
     monkeypatch.setattr(
         "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses",
-        lambda: ["192.168.1.203", "10.97.7.100"],
+        lambda: ["192.168.50.203", "10.97.7.100"],
     )
 
     _code, payload = _run(capsys, "id")
 
-    assert payload["dial_host"] == {"host": "192.168.1.203", "port": 8765}
+    assert payload["dial_host"] == {"host": "192.168.50.203", "port": 8765}
     assert payload["dial_host"] == payload["endpoints"][0]
     assert payload["listener"]["host"] == "0.0.0.0"
 
@@ -707,7 +707,7 @@ def test_the_default_route_probe_asks_the_internet_and_its_answer_is_offered_fir
 ):
     """R-D2, on the operator's own measured fixture set.
 
-    This Windows PC has four addresses: a router-granted ``192.168.1.203`` on
+    This Windows PC has four addresses: a router-granted ``192.168.50.203`` on
     Wi-Fi, a ``10.97.7.100`` "Local Area Connection" with no gateway, a
     Hamachi-class ``25.3.92.221``, and a global v6. The old probe connected to
     ``10.255.255.255``, so the kernel named the 10.x interface, and the only
@@ -732,7 +732,7 @@ def test_the_default_route_probe_asks_the_internet_and_its_answer_is_offered_fir
             asked.append(address)
 
         def getsockname(self):
-            return ("192.168.1.203", 0)
+            return ("192.168.50.203", 0)
 
         def close(self):
             pass
@@ -742,7 +742,7 @@ def test_the_default_route_probe_asks_the_internet_and_its_answer_is_offered_fir
             socket.AF_INET: [
                 (socket.AF_INET, 0, 0, "", ("10.97.7.100", 0)),
                 (socket.AF_INET, 0, 0, "", ("25.3.92.221", 0)),
-                (socket.AF_INET, 0, 0, "", ("192.168.1.203", 0)),
+                (socket.AF_INET, 0, 0, "", ("192.168.50.203", 0)),
             ],
             socket.AF_INET6: [
                 (socket.AF_INET6, 0, 0, "", ("2620:9b::1903:5cdd", 0, 0, 0)),
@@ -757,7 +757,7 @@ def test_the_default_route_probe_asks_the_internet_and_its_answer_is_offered_fir
     monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.default_route_address", lambda: None)
 
     assert gateway_endpoints.machine_addresses() == [
-        "192.168.1.203",
+        "192.168.50.203",
         "10.97.7.100",
         "25.3.92.221",
         "2620:9b::1903:5cdd",
@@ -786,7 +786,7 @@ def test_a_second_address_on_the_default_routes_own_subnet_outranks_other_privat
             pass
 
         def getsockname(self):
-            return ("192.168.1.203", 0)
+            return ("192.168.50.203", 0)
 
         def close(self):
             pass
@@ -796,8 +796,8 @@ def test_a_second_address_on_the_default_routes_own_subnet_outranks_other_privat
             return []
         return [
             (socket.AF_INET, 0, 0, "", ("172.20.5.5", 0)),
-            (socket.AF_INET, 0, 0, "", ("192.168.1.77", 0)),
-            (socket.AF_INET, 0, 0, "", ("192.168.1.203", 0)),
+            (socket.AF_INET, 0, 0, "", ("192.168.50.77", 0)),
+            (socket.AF_INET, 0, 0, "", ("192.168.50.203", 0)),
         ]
 
     monkeypatch.setattr(socket, "getaddrinfo", _fake_getaddrinfo)
@@ -805,8 +805,8 @@ def test_a_second_address_on_the_default_routes_own_subnet_outranks_other_privat
     monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.default_route_address", lambda: None)
 
     assert gateway_endpoints.machine_addresses() == [
-        "192.168.1.203",
-        "192.168.1.77",
+        "192.168.50.203",
+        "192.168.50.77",
         "172.20.5.5",
     ]
 
@@ -831,7 +831,7 @@ def test_the_cap_is_applied_after_the_order_so_the_lan_address_survives_it(
             pass
 
         def getsockname(self):
-            return ("192.168.1.203", 0)
+            return ("192.168.50.203", 0)
 
         def close(self):
             pass
@@ -843,7 +843,7 @@ def test_the_cap_is_applied_after_the_order_so_the_lan_address_survives_it(
         # how a machine with several virtual adapters enumerates.
         return [
             (socket.AF_INET, 0, 0, "", (f"25.3.92.{n}", 0)) for n in range(1, 6)
-        ] + [(socket.AF_INET, 0, 0, "", ("192.168.1.203", 0))]
+        ] + [(socket.AF_INET, 0, 0, "", ("192.168.50.203", 0))]
 
     monkeypatch.setattr(socket, "getaddrinfo", _fake_getaddrinfo)
     monkeypatch.setattr(socket, "socket", lambda *a, **k: _Probe())
@@ -851,7 +851,7 @@ def test_the_cap_is_applied_after_the_order_so_the_lan_address_survives_it(
 
     offered = gateway_endpoints.machine_addresses()
     assert len(offered) == gateway_endpoints.MAX_CANDIDATE_ENDPOINTS
-    assert offered[0] == "192.168.1.203"
+    assert offered[0] == "192.168.50.203"
 
 
 # ── R-D8: the routing table names the first candidate ───────────────────────
@@ -868,7 +868,7 @@ _WINDOWS_ROUTE_PRINT = """\
 ===========================================================================
 Active Routes:
 Network Destination        Netmask          Gateway       Interface  Metric
-          0.0.0.0          0.0.0.0      192.168.1.1    192.168.1.203     35
+          0.0.0.0          0.0.0.0      192.168.50.1    192.168.50.203     35
           0.0.0.0        128.0.0.0        10.97.0.1      10.97.7.100      3
        10.0.0.243  255.255.255.255        10.97.0.1      10.97.7.100      3
         10.97.0.0      255.255.0.0         On-link       10.97.7.100    259
@@ -885,7 +885,7 @@ _MACOS_ROUTE_GET_DEFAULT = """\
    route to: default
 destination: default
        mask: default
-    gateway: 192.168.1.1
+    gateway: 192.168.50.1
   interface: en0
       flags: <UP,GATEWAY,DONE,STATIC,PREFIXES>
  recvpipe  sendpipe  ssthresh  rtt,msec    rttvar  hopcount      mtu     expire
@@ -900,7 +900,7 @@ en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
 \toptions=400<CHANNEL_IO>
 \tether f0:18:98:1a:2b:3c
 \tinet6 fe80::14b3:2f1c:8a4d:9e02%en0 prefixlen 64 secured scopeid 0xc
-\tinet 192.168.1.87 netmask 0xffffff00 broadcast 192.168.1.255
+\tinet 192.168.50.87 netmask 0xffffff00 broadcast 192.168.50.255
 \tnd6 options=201<PERFORMNUD,DAD>
 \tmedia: autoselect
 \tstatus: active
@@ -910,7 +910,7 @@ en0: flags=8863<UP,BROADCAST,SMART,RUNNING,SIMPLEX,MULTICAST> mtu 1500
 #: The DHCP form carries ``src``, which is the address the kernel will stamp on
 #: packets leaving by this route — the answer outright.
 _LINUX_IP_ROUTE_WITH_SRC = (
-    "default via 192.168.1.1 dev wlan0 proto dhcp src 192.168.1.42 metric 600\n"
+    "default via 192.168.50.1 dev wlan0 proto dhcp src 192.168.50.42 metric 600\n"
 )
 
 #: The same command on a statically configured route, which carries no ``src`` and
@@ -940,7 +940,7 @@ def test_the_windows_table_names_the_lan_and_never_the_vpns_split_default():
         windows_default_route_address,
     )
 
-    assert windows_default_route_address(_WINDOWS_ROUTE_PRINT) == "192.168.1.203"
+    assert windows_default_route_address(_WINDOWS_ROUTE_PRINT) == "192.168.50.203"
 
 
 def test_dropping_the_true_default_row_leaves_the_vpn_rows_unable_to_answer():
@@ -976,11 +976,11 @@ def test_two_default_rows_are_decided_by_the_lowest_metric():
     printed = (
         "Active Routes:\n"
         "Network Destination        Netmask          Gateway       Interface  Metric\n"
-        "          0.0.0.0          0.0.0.0      192.168.1.1    192.168.1.9     45\n"
-        "          0.0.0.0          0.0.0.0      192.168.1.1    192.168.1.203     35\n"
+        "          0.0.0.0          0.0.0.0      192.168.50.1    192.168.50.9     45\n"
+        "          0.0.0.0          0.0.0.0      192.168.50.1    192.168.50.203     35\n"
     )
 
-    assert windows_default_route_address(printed) == "192.168.1.203"
+    assert windows_default_route_address(printed) == "192.168.50.203"
 
 
 def test_a_persistent_route_row_is_not_an_active_one():
@@ -997,7 +997,7 @@ def test_a_persistent_route_row_is_not_an_active_one():
     printed = (
         "Persistent Routes:\n"
         "  Network Address          Netmask  Gateway Address  Metric\n"
-        "          0.0.0.0          0.0.0.0     192.168.1.1  Default\n"
+        "          0.0.0.0          0.0.0.0     192.168.50.1  Default\n"
     )
 
     assert windows_default_route_address(printed) is None
@@ -1013,7 +1013,7 @@ def test_the_macos_arm_reads_an_interface_name_and_then_its_first_inet():
     )
 
     assert macos_default_route_interface(_MACOS_ROUTE_GET_DEFAULT) == "en0"
-    assert first_inet_address(_MACOS_IFCONFIG_EN0) == "192.168.1.87"
+    assert first_inet_address(_MACOS_IFCONFIG_EN0) == "192.168.50.87"
 
 
 def test_the_linux_arm_prefers_src_and_falls_back_to_the_devices_address():
@@ -1027,7 +1027,7 @@ def test_the_linux_arm_prefers_src_and_falls_back_to_the_devices_address():
     )
 
     assert linux_default_route(_LINUX_IP_ROUTE_WITH_SRC) == (
-        "192.168.1.42",
+        "192.168.50.42",
         "wlan0",
     )
     assert linux_default_route(_LINUX_IP_ROUTE_WITHOUT_SRC) == (None, "eth0")
@@ -1040,19 +1040,19 @@ def test_the_linux_arm_prefers_src_and_falls_back_to_the_devices_address():
         (
             "win32",
             [_WINDOWS_ROUTE_PRINT],
-            "192.168.1.203",
+            "192.168.50.203",
             [["route", "print", "-4"]],
         ),
         (
             "darwin",
             [_MACOS_ROUTE_GET_DEFAULT, _MACOS_IFCONFIG_EN0],
-            "192.168.1.87",
+            "192.168.50.87",
             [["route", "-n", "get", "default"], ["ifconfig", "en0"]],
         ),
         (
             "linux",
             [_LINUX_IP_ROUTE_WITH_SRC],
-            "192.168.1.42",
+            "192.168.50.42",
             [["ip", "-4", "route", "show", "default"]],
         ),
         (
@@ -1120,7 +1120,7 @@ def _pia_getaddrinfo(family_module):
             family_module.AF_INET: [
                 (family_module.AF_INET, 0, 0, "", ("10.97.7.100", 0)),
                 (family_module.AF_INET, 0, 0, "", ("25.3.92.221", 0)),
-                (family_module.AF_INET, 0, 0, "", ("192.168.1.203", 0)),
+                (family_module.AF_INET, 0, 0, "", ("192.168.50.203", 0)),
             ],
             family_module.AF_INET6: [
                 (family_module.AF_INET6, 0, 0, "", ("2620:9b::1903:5cdd", 0, 0, 0)),
@@ -1173,7 +1173,7 @@ def test_the_table_outranks_the_probe_so_the_lan_address_is_offered_first(
     )
 
     assert gateway_endpoints.machine_addresses() == [
-        "192.168.1.203",
+        "192.168.50.203",
         "10.97.7.100",
         "25.3.92.221",
         "2620:9b::1903:5cdd",
@@ -1199,7 +1199,7 @@ def test_a_table_that_declines_to_answer_leaves_d1s_order_exactly_as_it_was(
 
     assert gateway_endpoints.machine_addresses() == [
         "10.97.7.100",
-        "192.168.1.203",
+        "192.168.50.203",
         "25.3.92.221",
         "2620:9b::1903:5cdd",
     ]

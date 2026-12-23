@@ -1,5 +1,5 @@
 """When an owed realm re-key runs and what makes it wait (``agent_runtime.realm_rekey.realm_rekey_triggers``,
-RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START; plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §5).
+RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START; ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Leaving and joining).
 
 The realm is the census test's: real stores, a bare team repository, a real leave, a local-era sync. The busy
 facts are the real ones (a chat's turn on the session owner, a Work run waiting there, the workspace-writer lock, a rename the

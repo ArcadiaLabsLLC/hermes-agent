@@ -1,6 +1,7 @@
 """When an owed realm re-key runs, and what makes it wait (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START).
 
-Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §5. ``agent_runtime.realm_rekey.realm_rekey``
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Leaving and joining.
+``agent_runtime.realm_rekey.realm_rekey``
 owns the operation and trusts its caller for idle; this module is that caller, the only one. A re-key renames
 folders a running turn has open and ids a running turn holds in memory, so it runs only when nothing is
 running, from three triggers:

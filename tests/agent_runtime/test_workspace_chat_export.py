@@ -1,5 +1,5 @@
-"""Shared chats travel as per-chat per-writer turn logs into a workspace's chats folder (plan
-project-slots-and-shared-chats §5, row RT-PROJECT-CHAT-TURN-LOGS; the workspace absorbed Projects, RT-WS-ABSORB-RETIRE-PROJECT)."""
+"""Shared chats travel as per-chat per-writer turn logs into a workspace's chats folder (manual
+02-runtime-data-and-shapes § Shared workspace chats)."""
 
 from __future__ import annotations
 

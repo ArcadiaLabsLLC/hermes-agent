@@ -1,6 +1,6 @@
 """RT-GENERATED-TREE-TEACH-NEW-VERBS: the teach names the Launcher's tool-shaped verbs.
 
-Plan ``docs/agent-runtime-harness/planned/generated-tree-host-path-teach-2026-10-31.md`` §4.
+Manual ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § Generated-document paths in host file tools.
 ``launcher.generated.patch`` / ``.write`` landed as twins of ``patch`` / ``write_file``, and
 ``glob`` / ``file_glob`` as arguments of ``.tree`` / ``.grep`` (not a verb of their own). A
 link offering a twin is taught the twin; a link offering only ``edit`` keeps the old teach.

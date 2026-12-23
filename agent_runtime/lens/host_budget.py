@@ -1,6 +1,6 @@
 """W3: one read budget per HOST, shared by every monitor that reads it.
 
-Plan ``LENS_EXTENSIONS_2026-10-27.md`` §2 decisions 1–3. A feed's own pacing
+Manual ``docs/agent-runtime-harness/lens.md#pacing``. A feed's own pacing
 (``poller._FeedClock.period``) cannot see that four monitors read one host; this can.
 
 * The host key is the lowercase hostname and effective port of the address a pulled HTTP

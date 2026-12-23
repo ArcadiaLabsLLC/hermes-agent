@@ -24,7 +24,7 @@ __layer__ = "stores"
 #: virtual NIC) the kernel correctly answers with the 10.x address, so the
 #: router-granted LAN address was ranked below an interface with no gateway at
 #: all. Measured on the operator's Windows PC 2026-09-04: the LAN address
-#: 192.168.1.203 came out THIRD.
+#: 192.0.2.203 came out THIRD.
 #:
 #: ``1.1.1.1:53`` resolves nothing and is never contacted — see the connect
 #: comment below — so this is a routing-table lookup wearing a socket, not a

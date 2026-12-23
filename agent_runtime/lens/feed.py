@@ -1,14 +1,14 @@
 """A Lens FEED (what one source is asked) and an OBSERVATION (what it answered).
 
 Ported from Companion's ``monitor_feed.dart`` / ``monitor_snapshot.dart``, reduced
-to the hermes contract (plan ``eternia-lens-in-hermes.md`` §3): a feed names its
+to the hermes contract (manual ``docs/agent-runtime-harness/lens.md#feeds-and-sources``): a feed names its
 kind, its cadence and its kind's source block; nothing else survives the reader.
 
 Feed kinds: the poll door's (L1) ``http_json`` and ``prometheus`` (L4: or through
 ``kubectl proxy``, ``via: kube_proxy``); the push door's (L3) ``push`` — a feed
 nothing polls, written only by an ingress route (``lens.ingress_routes``; its source
 block is empty, its ``interval_ms`` the cadence a rule expects); and the pull
-door's local sources (L4, plan ``p10-agent-2026-10-19.md`` §5.5 L4.3):
+door's local sources (L4, manual ``docs/agent-runtime-harness/lens.md#feeds-and-sources``):
 
 * ``sql_readonly`` — ``{database, query}``: an absolute SQLite path, opened
   read-only, and ONE statement that begins with ``SELECT`` or ``WITH``
@@ -32,9 +32,9 @@ credential file, addressed by the feed's opaque ``credential_ref`` (L1, ``lens.c
 A feed may declare what its number IS (``value_type``: count, money with its
 currency, an instant in epoch milliseconds) and the range a read must fall in
 (``plausible``); :func:`typed_reading` turns a read that breaks either into a
-recorded gap with its reason, before any rule sees it (plan §6b W2, W5).
+recorded gap with its reason, before any rule sees it.
 
-Two more guards stand between a read and a rule (plan §6b W2(c), W5):
+Two more guards stand between a read and a rule:
 
 * ``outlier_guard: {window, deviations}`` — a fast feed's read more than
   ``deviations`` robust deviations (1.4826 x the median absolute deviation) from
@@ -49,8 +49,8 @@ Two more guards stand between a read and a rule (plan §6b W2(c), W5):
   rate older than ``fx.max_age_ms`` at the read, or none, is a gap ``fx_stale``:
   a comparison never silently mixes currencies. ``best_of`` compares the total.
 
-``product: {identity, variant, condition}`` (W5, plan
-``planned/lens-deadline-schedule-equivalence-report-2026-10-27.md`` §3) labels WHAT a listing is: a
+``product: {identity, variant, condition}`` (W5, manual
+``docs/agent-runtime-harness/lens.md#comparing-prices``) labels WHAT a listing is: a
 money ``best_of`` seals only over members that share ``condition`` and ``variant``
 (``manifest.check_sealable``). Absent is today's canonical bytes.
 

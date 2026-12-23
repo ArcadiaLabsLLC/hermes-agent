@@ -1,5 +1,5 @@
 """Lens's words to a persona: the OPENING BLOCK an Episode's forged turn carries, and the
-PULL DOOR — the tools a persona calls (plan ``p10-agent-2026-10-19.md`` §5.3 L2.3, §5.5 L4).
+PULL DOOR — the tools a persona calls (manual ``docs/agent-runtime-harness/lens.md#agent-tools``).
 
 The tools live in the opt-in ``lens`` toolset (:data:`LENS_TOOLSET`), registered by
 ``plugins/eternia-lens``: a persona reaches them only when its bound profile's
@@ -20,8 +20,8 @@ through ``harness_core``.
   ``proposals_full`` while ``store.MAXIMUM_PROPOSALS`` never-sealed drafts wait, so
   proposals never take the operator's capacity). It never seals and never enables: the operator's confirm in Mission Control
   (``runtime.lens.seal``) is the only way a proposal starts polling.
-* ``lens_propose_repair {monitor_id, feed_id, source}`` (:func:`propose_repair`, plan
-  ``planned/LENS_EXTENSIONS_2026-10-27.md`` §1 decision 7) — admitted only while that feed has an
+* ``lens_propose_repair {monitor_id, feed_id, source}`` (:func:`propose_repair`, manual
+  ``docs/agent-runtime-harness/lens.md#agent-tools``) — admitted only while that feed has an
   open ``source_broken:<feed_id>`` Episode; the sealed manifest with ONLY that feed's ``source``
   replaced, previewed (the feed must answer a value) and stored as the monitor's next-revision
   draft. Sealed only by ``runtime.lens.seal``, dropped by ``runtime.lens.draft.drop``.
@@ -90,7 +90,7 @@ def act_closing(actions: list[str]) -> str:
 
 
 def episode_title(episode: Episode) -> str:
-    """The forged chat's title: ``<monitor_id> · <rule_id> · #<ordinal>`` (§5.2 decision 2)."""
+    """The forged chat's title: ``<monitor_id> · <rule_id> · #<ordinal>``."""
 
     return f"{episode.monitor_id} · {episode.rule_id} · #{episode.ordinal}"
 

@@ -1,6 +1,6 @@
 """The ``messaging_turn`` lane — a platform message from the moment it queues until its turn settles.
 
-p10-messaging §2.5 / §3 M4 (RT-MESSAGING-M4-APPROVALS-OFF-DESKTOP): a message is one lent run of the bound agent's chat
+A message is one lent run of the bound agent's chat
 on its session owner until that is over, and can be stopped. ``phase`` says whether the turn waits for its chat
 (``queued``) or runs (``running``).
 """

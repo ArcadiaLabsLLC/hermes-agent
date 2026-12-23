@@ -4,7 +4,7 @@ An office write whose next row differs from the live row only in the
 bookkeeping a write stamps — ``revision``, ``updated_at``, ``updated_by`` and
 the ``created_at`` the next row copies — changed nothing, so it writes no
 file, bumps no revision and emits no event; the write door acks the live row
-(``docs/agent-runtime-harness/planned/office-page-open-write-storm.md`` §3).
+(``docs/agent-runtime-harness/06-office-and-board.md`` § No-op writes).
 
 Pure: no store, no lock, no file. The write lanes decide WHEN the rule may
 answer (after every fence and the revision check, for a LIVE row only); this

@@ -132,7 +132,7 @@ NOT_FOUND_REFUSALS = frozenset({StoreRefusal.NOT_FOUND, StoreRefusal.RECEIPT_NOT
 
 
 class ReceiptOutcome(str, Enum):
-    """How the exit door settled one Episode (plan p10-agent §5.2 decision 6).
+    """How the exit door settled one Episode (``lens.md#episodes-and-the-exit-door``).
 
     ``forging`` is the receipt written BEFORE the turn runs; the turn's end moves it
     to ``forged`` or ``forge_failed:<reason>`` (:data:`FORGE_FAILED_PREFIX`)."""
@@ -153,7 +153,7 @@ class ReceiptOutcome(str, Enum):
     #: The stored Episode stopped being owed (a decision, a snooze) after the door read it — no turn.
     SKIPPED_DECIDED = "skipped_decided"
     #: The investigate turn ran until its token or call budget was spent, then landed: the reply so far
-    #: is the report (``lens/budget.py``, design ``lens-act-and-safe-investigate.md`` §3).
+    #: is the report (``lens/budget.py``, manual ``docs/agent-runtime-harness/lens.md#budgets``).
     BUDGET_SPENT = "budget_spent"
 
 

@@ -1,7 +1,7 @@
 """The pure-Python git's answers to the realm-sync port (``git_port.SyncGit``), for a device with no git program.
 
-A phone runs realm sync through ``dulwich`` (plan
-``docs/agent-runtime-harness/planned/phone-realm-sync-dulwich-2026-11-16.md``, owner RULED dulwich).
+A phone runs realm sync through ``dulwich`` (``docs/agent-runtime-harness/01-system-architecture.md`` § Which git runs
+a sync, owner RULED dulwich).
 This module NEVER starts a process (iOS ``subprocess`` raises ``ENOTSUP``): no ``porcelain``
 network verb, no transport guessed from a URL, and commits are built from objects, so no hook
 in ``.git/hooks`` can run. ``tests/agent_runtime/test_realm_sync_dulwich_spawns_nothing.py``

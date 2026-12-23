@@ -1,8 +1,8 @@
 """ripgrep's matcher, loaded in process: the ctypes binding of ``crates/project_files_match`` (ABI 1).
 
-Row ``RT-PHONE-REGEX-SEARCH-RUNS-RIPGREPS-MATCHER-FROM-A-NATIVE-LIBRARY`` (plan
-``docs/agent-runtime-harness/planned/phone-regex-engine-in-process-2026-11-21.md`` §5). A phone's
-``search_files`` runs a regular expression here first (``phone_file_tools._content_matcher``); the
+Row ``RT-PHONE-REGEX-SEARCH-RUNS-RIPGREPS-MATCHER-FROM-A-NATIVE-LIBRARY`` (manual
+``docs/agent-runtime-harness/04-boot-and-lifecycle.md`` § Before Stage 1 — the bundled-phone build). A phone's
+``search_files`` runs a regular expression here first (``phone/file_tools.py::_content_matcher``); the
 fallback is ``fallback_match``, and Python ``re`` never runs on a caller's pattern.
 
 * **Bytes, never a path.** Python's walk picks the files and ``reader.read_regular_file`` opens them;
@@ -49,7 +49,7 @@ logger = logging.getLogger(__name__)
 LIBRARY_ENV = "ETERNIA_PROJECT_FILES_MATCH_LIB"
 #: The ABI this binding speaks (``pfm_abi_version``).
 ABI_VERSION = 1
-#: The compiled program's size cap and the lazy DFA's cache cap (plan §5: start at 1 MiB and 8 MiB;
+#: The compiled program's size cap and the lazy DFA's cache cap (1 MiB and 8 MiB;
 #: ``\p{L}{30}c`` is refused at 1 MiB, ran). The nesting limit (64) is the library's own.
 SIZE_LIMIT = 1 << 20
 DFA_LIMIT = 8 << 20

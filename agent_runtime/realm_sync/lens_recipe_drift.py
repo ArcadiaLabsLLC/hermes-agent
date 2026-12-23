@@ -1,6 +1,6 @@
 """The shared LENS RECIPE family's drift rows and its revert arm (row ``RT-LENS-RECIPE-DRIFT-ARM``).
 
-Plan ``docs/agent-runtime-harness/planned/lens-shared-recipes-2026-11-15.md`` §3 (Drift, Revert):
+Manual ``docs/agent-runtime-harness/lens.md#shared-recipes`` (Drift, Revert):
 the ``level`` family's pair (``level_drift.py``, ``realm_revert_level.py``) over the shelf, joined in
 one change, because a drift row the revert lane cannot address is an exit that does not exist.
 ``drift.DRIFT_WALKS`` / ``drift_items._BASELINE_KEY_OF`` and ``realm_revert_families.FAMILY_ARMS`` register it.

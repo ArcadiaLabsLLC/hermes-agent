@@ -1,4 +1,4 @@
-"""``runtime.lens.*`` — Eternia Lens on the method lane (plan ``eternia-lens-in-hermes.md`` §3).
+"""``runtime.lens.*`` — Eternia Lens on the method lane (manual ``docs/agent-runtime-harness/lens.md``).
 
 The one-import seam the plan names: Lens's verbs register here, in fork-owned
 ``serve_rpc/``, so no upstream file is edited. Tier ``console`` for every verb: a
@@ -292,7 +292,7 @@ def _runtime_lens_latest(store, params: dict) -> dict:
 @method("runtime.lens.range", tier=TIER_CONSOLE)
 @_scoped
 def _runtime_lens_range(store, params: dict) -> dict:
-    """A bounded series with EXPLICIT gaps (the Generative UI chart's one read, plan §6a)."""
+    """A bounded series with EXPLICIT gaps (the Generative UI chart's one read)."""
 
     from agent_runtime.lens import bounded_int, opaque_id
 

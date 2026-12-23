@@ -1,5 +1,5 @@
-"""Undo an action Lens took (row ``RT-LENS-UNDO-ACTION``, design ``planned/lens-act-and-safe-investigate.md``
-§4: "the receipt carries the undo handle").
+"""Undo an action Lens took (row ``RT-LENS-UNDO-ACTION``, manual
+``docs/agent-runtime-harness/lens.md#act-proposals-and-undo``): the receipt carries the undo handle.
 
 A file write an ``act`` turn is allowed to make is undoable only when Lens holds its BEFORE image: the gate
 (``act.ActTurn.decide``) reads the target file before the call runs (:func:`capture`) — the bytes, or that

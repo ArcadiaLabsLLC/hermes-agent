@@ -1,5 +1,5 @@
-"""Lens W3 — one read budget per HOST, shared across monitors (plan
-``LENS_EXTENSIONS_2026-10-27.md`` §2, rows ``RT-LENS-HOST-READ-BUDGET`` and
+"""Lens W3 — one read budget per HOST, shared across monitors (manual
+``docs/agent-runtime-harness/lens.md#pacing``, rows ``RT-LENS-HOST-READ-BUDGET`` and
 ``RT-LENS-CONDITIONAL-READS``).
 
 No real network: every read goes through an ``httpx.MockTransport``; the poller is driven by ``tick`` on a fake clock.

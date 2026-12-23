@@ -1,4 +1,4 @@
-"""The serve's authority at the features' doors (plan ``call-authorization-option-a.md``, breaking-case matrix)."""
+"""The serve's authority at the features' doors (03-transport-and-wire.md § The authority a guarded feature takes)."""
 
 from __future__ import annotations
 

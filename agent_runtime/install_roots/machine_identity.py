@@ -1,7 +1,7 @@
 """One machine id per PC, kept with the shared namespaces folder (rows ``RT-MACHINE-ID``,
 ``RT-SLOT-MACHINE-ID-IS-NAMESPACE-INSTALL``).
 
-Plan ``docs/agent-runtime-harness/planned/naming-and-address-map-2026-10-25.md``, ruling 3: the
+Manual: ``docs/agent-runtime-harness/02-runtime-data-and-shapes.md`` § Names and addresses: the
 machine id and the install id are split. The install id (``gateway/install.json`` under a store
 root, :mod:`agent_runtime.install_roots.install_identity`) names ONE namespace's data root and is re-minted by a
 reseed; it stays per namespace. The machine id names the PC: one file,

@@ -1,7 +1,7 @@
 """The git half of a realm re-key: worktrees found again, and ONE new commit in the workspace's own brain
 (RT-REKEY-BRAIN-AND-WORKTREES-FOLLOW).
 
-Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §4(e). ``work/<workspace>/`` moved
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Leaving and joining. ``work/<workspace>/`` moved
 whole in the rename step, so by the time this runs every path below is the NEW one.
 
 * **Worktrees.** A linked worktree's ``.git`` file names its repository by absolute path, and the repository

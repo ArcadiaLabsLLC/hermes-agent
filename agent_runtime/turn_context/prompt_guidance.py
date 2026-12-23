@@ -38,7 +38,7 @@ CLARIFY_CHOICES_GUIDANCE = (
 SKILL_MANAGE_CONFIRM_GUIDANCE = "Confirm with the user before creating or deleting a skill."
 
 #: Which hand-off to pick, rendered only when both hand-off tools are present
-#: (RT-DELEGATE-VS-CHAT-VS-WORK, plan p10-agent §4).
+#: (05-chat-turn-lane § Which hand-off an agent picks).
 DELEGATION_HANDOFF_GUIDANCE = (
     "Pick the hand-off by its lifetime: `delegate_task` for a bounded side job whose "
     "result you need back in this turn; `agent_chat_send` to ask a persistent teammate "
