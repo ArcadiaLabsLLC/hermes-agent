@@ -15,12 +15,7 @@
   that binds a review to one intent.
 - ``edit_preimage.py``: the check, inside a store's write lock, that a record still is what a reviewed edit was checked
   against.
-- ``edits/``: the reviewed agent edits: the admission check, the one apply boundary, signed
-  reviews and receipts, and the settings, instructions and copy writes.
-- ``actions.py``: which actions (open, edit, copy, delete and so on) each agent offers a caller, and the fresh check
-  that authorizes one at the write.
-- ``impact.py``: which realms and shared profiles reference an agent, the evidence an agent action's offer and
-  refusal read.
+- ``edits/``: the signed reviews and receipts of an agent edit, and the operator guidance it may change.
 - ``targets.py``: resolves typed agent targets on one install to exactly one reachable record, refusing a sibling or
   a borrowed chat.
 - ``install_fallback.py``: an agent whose profile names no fallback models has the ones saved at its install.

@@ -196,7 +196,7 @@ class AgentCreate:
         return outcome
 
     def authorize_access(self) -> None:
-        from agent_runtime.agents import authorize_action_ids
+        from agent_runtime.agent_actions import authorize_action_ids
 
         request = self.request
         reason = authorize_action_ids("copy", request.persona_id, request.source_instance_id,
@@ -380,12 +380,12 @@ class AgentPlace(AgentCreate):
     SEAT_OPTIONAL = False
 
     def authorize_access(self) -> None:
-        from agent_runtime.agents import authorize_placement
+        from agent_runtime.agent_actions import authorize_placement
 
         authorize_placement(self.params, authority=self.authority, live_only=True, step=not self.call)
 
     def authorize(self, *, resume: bool = False) -> None:
-        from agent_runtime.agents import authorize_placement
+        from agent_runtime.agent_actions import authorize_placement
 
         authorize_placement(self.params, authority=self.authority, resume=resume, step=not self.call)
 

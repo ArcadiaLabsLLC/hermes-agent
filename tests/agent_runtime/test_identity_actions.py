@@ -8,7 +8,8 @@ import pytest
 
 from tests.serve_authority import minted
 
-from agent_runtime.agents import AgentStore, PersonaInstanceStore, agent_action_facts, authorize_action_ids
+from agent_runtime.agents import AgentStore, PersonaInstanceStore
+from agent_runtime.agent_actions import agent_action_facts, authorize_action_ids
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve_methods import serve_rpc

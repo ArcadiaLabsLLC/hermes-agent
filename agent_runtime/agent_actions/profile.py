@@ -4,15 +4,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from agent_runtime.agents.character_choice import effective_assignment
-from agent_runtime.agents.catalog import shipped_agent
-from agent_runtime.agents.shipped_records import shipped_reference
-from agent_runtime.agents.identity.edit_contracts import AgentEditRefused, fingerprint, nonblank, require_shape
-from agent_runtime.agents.identity.edits.instructions import read_instructions
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
-from agent_runtime.agents.identity.targets import ExactInstances, TargetRefused, target_for
-from agent_runtime.agents.locations import agent_path, persona_instance_path
-from agent_runtime.agents.profiles.profile_avatar import handle_for_bytes, read_profile_avatar
+from agent_runtime.agents import (
+    agent_path, AgentEditRefused, effective_assignment, ensure_persisted_personas, ExactInstances, fingerprint,
+    handle_for_bytes, nonblank, persona_instance_path, read_instructions, read_profile_avatar, require_shape,
+    shipped_agent, shipped_reference, target_for, TargetRefused,
+)
 from agent_runtime.agent_readiness import profile_home_for_token
 from agent_runtime.skills import skill_pointers
 from agent_runtime.vocabulary import read_json, skill_pointer_row
@@ -77,7 +73,7 @@ class Subject:
 
     @classmethod
     def load(cls, key, seat=None, kind=None, expected=None):
-        from agent_runtime.agents.identity.agent_store import AgentStore
+        from agent_runtime.agents import AgentStore
         persona = exact_persona(key)
         images = {}
         if agent_path(persona.id).is_file():
@@ -123,7 +119,7 @@ class Subject:
 
     def profile(self, authority, scope, *, facts=None):
         """The profile as *authority* (the serve's ``AuthorizedCaller``) is offered it."""
-        from agent_runtime.agents.identity.actions import agent_action_facts
+        from agent_runtime.agent_actions.actions import agent_action_facts
         from agent_runtime.chats import mission_as_read_by
         if facts is None:
             facts = agent_action_facts(self.persona, self.instance, authority=authority,

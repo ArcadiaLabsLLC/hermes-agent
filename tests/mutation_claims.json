@@ -4654,7 +4654,7 @@
     },
     {
       "id": "identity20-guess-first-seat",
-      "path": "agent_runtime/agents/identity/actions.py",
+      "path": "agent_runtime/agent_actions/actions.py",
       "symbol": "_ActionRead.for_row",
       "operator": "guess-first-seat",
       "find": "if len(placements) == 1:",
@@ -4729,7 +4729,7 @@
     },
     {
       "id": "identity20-hide-inherited-character",
-      "path": "agent_runtime/agents/identity/edits/profile.py",
+      "path": "agent_runtime/agent_actions/profile.py",
       "symbol": "Subject.profile",
       "operator": "hide-inherited-character",
       "find": "effective_assignment(assignment, persona.character_assignment)",

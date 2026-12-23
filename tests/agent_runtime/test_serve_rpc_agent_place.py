@@ -79,7 +79,7 @@ def test_a_place_replays_its_key_without_a_second_instance(qa_persona):
 def test_a_place_finished_before_is_not_replayed_to_a_caller_refused_now(qa_persona, monkeypatch):
     # Mutation (red recorded 2026-12-22): drop the ``authorize_placement`` call in ``AgentPlace.authorize_access``
     # → the receipt answers a caller the action check refuses.
-    from agent_runtime.agents.identity import actions
+    from agent_runtime.agent_actions import actions
 
     _seed_workspace()
     body = _params(display_name=None, idempotency_key="drop-1", placement_id="qa_agent_2")

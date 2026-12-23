@@ -19,9 +19,9 @@ from agent_runtime.agent_views.summary import instance_activity, persona_instanc
 from agent_runtime.agent_views.template_listing import persona_readiness
 from agent_runtime.agent_views.template_rows import profile_card_fields
 from agent_runtime.agents import (
-    AgentStore, PersonaInstanceStore, Subject, action_inventory, agents_in_turn, directory_fields, instance_for_id,
-    is_runtime_persona, project_agent_read, target_for, unreachable_reason,
-)
+    AgentStore, PersonaInstanceStore, agents_in_turn, directory_fields, instance_for_id, is_runtime_persona,
+    target_for, unreachable_reason)
+from agent_runtime.agent_actions import Subject, action_inventory, project_agent_read
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.agent_readiness import profile_readiness_for_visibility
 from agent_runtime.chat_tools import resolve_tool_visibility

@@ -167,6 +167,14 @@
     "runtime.persona.instance.create"
    ]
   },
+  "agent-actions": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.agent_actions",
+   "door": "agent_runtime/agent_actions/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "agent-views": {
    "package": "agent_runtime",
    "module": "agent_runtime.agent_views",

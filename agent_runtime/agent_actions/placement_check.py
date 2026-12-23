@@ -6,10 +6,10 @@ way.
 """
 from __future__ import annotations
 
-from agent_runtime.agents.create.agent_create.request import AGENT_PLACE_METHOD_PARAMS
-from agent_runtime.agents.identity.edit_contracts import AgentEditRefused, Edit, fingerprint, require_shape
-from agent_runtime.agents.identity.edits.profile import Subject
-from agent_runtime.agents.identity.edits.receipts import principal, verified
+from agent_runtime.agents import (
+    AGENT_PLACE_METHOD_PARAMS, AgentEditRefused, Edit, fingerprint, principal, require_shape, verified,
+)
+from agent_runtime.agent_actions.profile import Subject
 from agent_runtime.chats import request_client_scope
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.vocabulary import TIER_CONSOLE, authority_refusal
@@ -32,8 +32,8 @@ def require_access(method, authority, params):
 
 
 def check_place(params, subject):
-    from agent_runtime.agents.create.agent_create.request import normalize_agent_create
-    from agent_runtime.agents.create.agent_create.outcome import AgentCreateInvalid
+    from agent_runtime.agents import normalize_agent_create
+    from agent_runtime.agents import AgentCreateInvalid
     try:
         request = normalize_agent_create(params, persona=subject.persona)
     except AgentCreateInvalid as exc:
@@ -116,7 +116,7 @@ def authorize_placement(params, *, authority, resume=False, live_only=False, ste
     """The place admission. *step* is a place that is a step of an already-decided call (``place_agent_seat``):
     no call check, the target checks only, with *authority* (the outer call's, or none for a runtime step) kept
     for the review's actor."""
-    from agent_runtime.agents.identity.actions import action_target_refusal, authorize_action_ids
+    from agent_runtime.agent_actions.actions import action_target_refusal, authorize_action_ids
     if step:
         scope = request_client_scope(params)
         reason = action_target_refusal("place", params["persona_id"], client_scope=scope)
@@ -128,7 +128,7 @@ def authorize_placement(params, *, authority, resume=False, live_only=False, ste
     if live_only:
         return
     if "review" not in params:
-        from agent_runtime.agents.catalog import shipped_agent
+        from agent_runtime.agents import shipped_agent
         if not (params.get("display_name") and shipped_agent(params["persona_id"])):
             return
     subject = Subject.load(params["persona_id"])

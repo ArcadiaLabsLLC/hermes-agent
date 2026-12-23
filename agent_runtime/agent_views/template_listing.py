@@ -27,9 +27,9 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.agents import (
-    PersonaInstanceStore, action_inventory, admit_new_profile_personas, directory_fields, home_agent_persona_id,
-    instances_by_identity, not_checked_readiness, offered, persona_profiles, project_agent_read, readied_persona_ids,
-)
+    PersonaInstanceStore, admit_new_profile_personas, directory_fields, home_agent_persona_id, instances_by_identity,
+    not_checked_readiness, offered, persona_profiles, readied_persona_ids)
+from agent_runtime.agent_actions import action_inventory, project_agent_read
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agent_views.roster import runtime_personas_by_id
 import agent_runtime.agent_views.template_rows as rows

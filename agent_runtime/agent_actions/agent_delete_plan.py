@@ -1,6 +1,6 @@
 """May this agent copy be deleted, and what goes with it: the plan, read-only.
 
-Asked twice: when an agent's actions are offered (``agents.identity.actions``, with one read snapshot for all of
+Asked twice: when an agent's actions are offered (``agent_actions.actions``, with one read snapshot for all of
 them) and again by the delete itself (``agent_copy_delete``, always with a new snapshot), so the offer and the write
 refuse for the same reasons. The rules and their rows are in that module's docstring.
 """
@@ -13,16 +13,12 @@ from typing import Any
 
 from hermes_cli.profiles import get_profile_dir
 
-from agent_runtime.agents.create.bundled_agents.realm import is_shipped_id, shipped_profile_tokens
-from agent_runtime.agents.shipped_records import shipped_reference
-from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
-from agent_runtime.agents.locations import AGENT_OWNER_FILE, agent_path
-from agent_runtime.install_roots import active_profile_name
-from agent_runtime.install_roots import roots
-from agent_runtime.runtime_config import load_agent_runtime_config
-from agent_runtime.runtime_config import persona_records_from_config
+from agent_runtime.agents import (
+    AGENT_OWNER_FILE, agent_path, ensure_persisted_personas, is_agent_copy, is_shipped_id, PersonaInstanceStore,
+    shipped_profile_tokens, shipped_reference,
+)
+from agent_runtime.install_roots import active_profile_name, roots
+from agent_runtime.runtime_config import load_agent_runtime_config, persona_records_from_config
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, Refusal
 

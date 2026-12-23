@@ -30,9 +30,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done; wave 15 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agent-readiness, agents, chat-media, chat-tools, chats, flow-charts, install-roots, office, project-files, runtime-config, skills, store, vocabulary, workspace-access.
+- Waits on: agent-actions, agent-readiness, agents, chat-media, chat-tools, chats, flow-charts, install-roots, office, project-files, runtime-config, skills, store, vocabulary, workspace-access.
 - Waited on by: agent-edits, device-media, harness-cli, phone, prompt-observability, rpc-methods, serve, workspace-admin.
-- Uses (links): agents (57), vocabulary (23), chat-tools (17), project-files (14), agent-readiness (10), install-roots (8), chats (7), workspace-access (5), runtime-config (3), store (3), flow-charts (2), skills (2), chat-media (1), office (1).
+- Uses (links): agents (52), vocabulary (23), chat-tools (17), project-files (14), agent-readiness (10), install-roots (8), chats (7), agent-actions (5), workspace-access (5), runtime-config (3), store (3), flow-charts (2), skills (2), chat-media (1), office (1).
 - Used by (links): rpc-methods (13), harness-cli (6), device-media (2), agent-edits (1), phone (1), prompt-observability (1), serve (1), workspace-admin (1).
 
 ### Upward edges it owns

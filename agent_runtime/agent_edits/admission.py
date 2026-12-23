@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 from agent_runtime.agents import (
-    ART, AgentEditRefused, BODIES, CharacterAssignmentChange, EDIT_METHOD_PARAMS, Edit, PLACE_PARAMS, SETTINGS,
-    Subject, check_place, decision, fingerprint, issue, name_is_taken, nonblank, placement_revision, portrait_png,
-    principal, require_access, require_shape, require_subject, settle_review, validate_instructions,
-)
+    ART, AgentEditRefused, BODIES, CharacterAssignmentChange, EDIT_METHOD_PARAMS, Edit, SETTINGS, fingerprint, issue,
+    name_is_taken, nonblank, portrait_png, principal, require_shape, validate_instructions)
+from agent_runtime.agent_actions import (
+    PLACE_PARAMS, Subject, check_place, decision, placement_revision, require_access, require_subject, settle_review)
 from agent_runtime.vocabulary import InstanceKind
 from agent_runtime.store import WorkspaceStore
 
