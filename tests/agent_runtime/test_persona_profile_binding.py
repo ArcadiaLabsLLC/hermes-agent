@@ -15,7 +15,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.agents import REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, rebind_persona_profile
+from agent_runtime.agent_edits import REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, rebind_persona_profile
 from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore

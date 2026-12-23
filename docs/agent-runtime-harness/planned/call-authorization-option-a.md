@@ -20,7 +20,7 @@ serve (L4). It cannot move today because ten sites below the serve import it to 
 |---|---|---|
 | `agents/create/agent_create/gates.py` | `service_backstop` | create / place / copy (the class's `METHOD`), console |
 | `agents/create/agent_retire.py` | `service_backstop` | `runtime.agent.retire`, console |
-| `agents/identity/edits/admission.py` | `service_backstop` | each edit method, console |
+| `agent_edits/admission.py` | `service_backstop` | each edit method, console |
 | `agents/identity/targets.py` | `service_backstop` | `runtime.persona.instance.resolve`, read |
 | `agents/identity/actions.py` | `authorize_call`, `SERVICE_DEFAULT_CALLER` | five OTHER methods, to offer actions on a read |
 | `console/drafts/service.py` | `authorize_call` | `<prefix>.subscribe`, again at each delivery |
@@ -129,7 +129,7 @@ no re-export, every importer repointed in the same slice (the move is a rewrite,
 | `agents/create/agent_create/gates.py` `refuse_unauthorized` | takes `authority`; `authority_refusal(authority, method=METHOD, tier=console)` |
 | `agents/create/agent_create/perform.py` | `caller=` parameter becomes required `authority=`; `AgentCreate`/`AgentPlace` hold it |
 | `agents/create/agent_retire.py` `perform_agent_retire` | `authority=` required; same check, first, before the id is read |
-| `agents/identity/edits/admission.py` `require_access` (+ `apply.py` callers) | `authority`; `principal(authority.caller, scope)` |
+| `agent_edits/admission.py` `require_access` (+ `apply.py` callers) | `authority`; `principal(authority.caller, scope)` |
 | `agents/identity/targets.py` `resolve_agent_targets` | `authority`; check at read tier |
 | `agents/identity/actions.py` offers / `authorize_agent_action` | `authority.permits(_METHOD[action], console)` per offer; a missing authority offers nothing (every action `scope_denied`), never the machine owner's offers |
 | `agents/identity/persona_templates/listing.py`, `persona_assignments/detail.py` | pass `authority` through to `action_inventory` |
@@ -144,7 +144,7 @@ and runs as the machine owner through the grandfather: the first send's place an
 (`chat_turn/engine/first_send_start.py`), staffing (`agents/create/agent_create/staff.py`, reached from
 `runtime.persona.instance.open_chat` and from the `agent_add_instance` agent tool in
 `running_work/dispatch/agent_chat/instances.py`), and an edit's copy that places its new seat
-(`agents/identity/edits/copy.py`). These are not calls: each is a step of a call the serve already decided
+(`agent_edits/copy.py`). These are not calls: each is a step of a call the serve already decided
 (`runtime.chat.message`, `open_chat`, an edit) or the runtime's own agents' work, which the coordinator's
 permissions govern, not the call policy. Passing them a call authority and asking `runtime.agent.place` would
 refuse steps that run today (a channel's open_chat moving off a busy seat, a peer's first send), which is a

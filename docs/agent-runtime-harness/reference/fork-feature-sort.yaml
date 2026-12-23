@@ -2319,10 +2319,10 @@ sorts:
       - agent_runtime/agents/create/agent_create/resume.py
       - agent_runtime/agents/create/agent_create/finish.py
       - agent_runtime/agents/create/agent_create/attempt.py
-      - agent_runtime/agents/profiles/persona_profile_binding.py
+      - agent_runtime/agent_edits/persona_profile_binding.py
       - agent_runtime/agents/identity/persona_instance_prune_rules.py
       - agent_runtime/agents/profiles/instance_busy.py
-      - agent_runtime/agents/profiles/profile_rebind_report.py
+      - agent_runtime/agent_edits/profile_rebind_report.py
       - agent_runtime/agents/identity/progress.py
       - agent_runtime/agents/identity/progress_payload.py
       - agent_runtime/agents/identity/persona_assignments/retire.py
@@ -2431,16 +2431,17 @@ sorts:
       - agent_runtime/agents/create/agent_create/recovery.py
       - agent_runtime/agents/identity/actions.py
       - agent_runtime/agents/identity/edits/__init__.py
-      - agent_runtime/agents/identity/edits/admission.py
+      - agent_runtime/agent_edits/__init__.py
+      - agent_runtime/agent_edits/admission.py
       - agent_runtime/agents/identity/edits/placement_check.py
-      - agent_runtime/agents/identity/edits/apply.py
+      - agent_runtime/agent_edits/apply.py
       - agent_runtime/agents/identity/edit_contracts.py
       - agent_runtime/agents/identity/edit_preimage.py
-      - agent_runtime/agents/identity/edits/copy.py
+      - agent_runtime/agent_edits/copy.py
       - agent_runtime/agents/identity/edits/instructions.py
       - agent_runtime/agents/identity/edits/profile.py
       - agent_runtime/agents/identity/edits/receipts.py
-      - agent_runtime/agents/identity/edits/settings.py
+      - agent_runtime/agent_edits/settings.py
       - agent_runtime/agents/identity/impact.py
       - agent_runtime/agents/identity/targets.py
       - agent_runtime/agents/identity/target_replies.py

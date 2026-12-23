@@ -22,7 +22,7 @@ def test_history_persona_spelling_uses_the_shared_token_fold():
 
 def test_stored_profile_persona_keeps_explicit_binding_and_exact_settings_target():
     from types import SimpleNamespace
-    from agent_runtime.agents import exact_persona_settings_target
+    from agent_runtime.agent_edits import exact_persona_settings_target
     stored = SimpleNamespace(id="profile_audit", hermes_profile="rebound")
     sibling = SimpleNamespace(id="sibling", hermes_profile="audit")
     target, refusal = exact_persona_settings_target(

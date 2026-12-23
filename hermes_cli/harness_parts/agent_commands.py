@@ -39,7 +39,7 @@ def _cmd_agent_set_profile(args) -> int:
     bug twice (the 2026-07-17 office verb family).
     """
 
-    from agent_runtime.agents import PersonaProfileRebindError, rebind_persona_profile
+    from agent_runtime.agent_edits import PersonaProfileRebindError, rebind_persona_profile
     from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 
     dry_run = bool(getattr(args, "dry_run", False))

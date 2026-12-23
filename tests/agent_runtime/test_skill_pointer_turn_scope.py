@@ -75,7 +75,7 @@ def test_a_bare_name_on_a_persona_list_no_longer_loads():
 
 def test_set_skills_refuses_a_bare_name():
     # Mutation: safe_skill_overrides keeps a bare name as it is -> the write lands and this goes red.
-    from agent_runtime.agents import apply_agent_edit
+    from agent_runtime.agent_edits import apply_agent_edit
     from agent_runtime.install_roots import ensure_install_identity
     from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import AgentPersona

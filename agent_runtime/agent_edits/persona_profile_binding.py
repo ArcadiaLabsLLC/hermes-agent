@@ -34,8 +34,8 @@ from hermes_time import now
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, AgentRuntimeError, Event, optional_text
 
-from agent_runtime.agents.profiles.instance_busy import instance_rows_for_persona
-from agent_runtime.agents.profiles.profile_rebind_report import (
+from agent_runtime.agents import instance_rows_for_persona
+from agent_runtime.agent_edits.profile_rebind_report import (
     binding_files,
     measured_artifact_delta,
     one_line_text,
@@ -127,7 +127,7 @@ def rebind_persona_profile(
     returns with ``dry_run: True`` having written nothing and emitted nothing.
     """
 
-    from agent_runtime.agents.identity.agent_store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     log = event_log or EventLog()
     store = AgentStore(event_log=log)

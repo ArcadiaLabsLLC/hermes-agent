@@ -8,16 +8,11 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
-from agent_runtime.agents.create.agent_create.roster import persona_by_id
-from agent_runtime.agents.identity.agent_store import AgentStore
-from agent_runtime.agents.identity.edit_contracts import AgentEditRefused, BODIES, Edit, fingerprint
-from agent_runtime.agents.identity.edit_preimage import guard_preimage
-from agent_runtime.agents.identity.persona_assignments.errors import StaleModelOverrideWrite
-from agent_runtime.agents.identity.persona_assignments.profile import _as_utc, safe_skill_overrides
-from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_summary
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
-from agent_runtime.agents.locations import persona_instance_path
+from agent_runtime.agents import (
+    AgentEditRefused, AgentStore, BODIES, Edit, PersonaInstanceStore, StaleModelOverrideWrite, _as_utc,
+    ensure_persisted_personas, fingerprint, guard_preimage, persona_by_id, persona_instance_path,
+    persona_instance_summary, safe_skill_overrides,
+)
 from agent_runtime.chats import log_model_selection, safe_chat_model_override_value
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.providers import model_api_mode
@@ -193,7 +188,7 @@ def _instance_model(params: dict, cfg) -> dict:
         data = {"ok": False, "error_code": "invalid_value", "error": safe_assignment_text(str(exc), limit=320), "persona_instance_id": persona_instance_id}
         return data
     persona = persona_by_id(cfg, updated.persona_id)
-    from agent_runtime.agents.profiles.profile_model import agent_model_choice
+    from agent_runtime.agents import agent_model_choice
 
     # The tier below the instance: the agent's profile model, else the runtime default.
     below = agent_model_choice(persona, None, cfg) if persona is not None else None
@@ -265,7 +260,7 @@ def _persona_model(params: dict, cfg) -> dict:
     target, refusal = exact_persona_settings_target(AgentStore(), persona_id, what="agent defaults")
     if target is None:
         return refusal
-    from agent_runtime.agents.profiles.profile_model import ProfileModelRefused, set_persona_profile_model
+    from agent_runtime.agents import ProfileModelRefused, set_persona_profile_model
 
     try:
         written = set_persona_profile_model(
