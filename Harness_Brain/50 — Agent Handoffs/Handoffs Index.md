@@ -5,19 +5,17 @@ tags: [moc, handoff]
 
 # Agent Handoffs — Index
 
-Pre-baked context primers for common task shapes in the hermes fork. Each compresses "what an agent needs to know before touching X" into one page. A brief names ONE of these (or the refactor EXEC_CARD) as its one page to read — it never pastes the paragraph (`docs/agent_context/BRIEFING_SUBAGENTS.md`).
-
-## Primers
+One page per kind of task in the fork: what to know before you touch it. A brief names ONE of these (or a program's
+EXEC_CARD) as the page to read and never pastes it (`docs/agent_context/BRIEFING_SUBAGENTS.md`).
 
 **Per surface:**
 
-- [[Touching the harness CLI]] — `harness.py`, the part modules, where a test patches a name, the contract dump.
-- [[Touching a chat turn]] — the v3 ledger, the pre-admit span, the three skill walkers, what a turn must not do.
-- [[Touching serve and boot]] — `serve_loop`, the restart fence, the receipts, what a boot proof looks like.
+- [[Touching the harness CLI]] — adding or moving a verb, where a test patches a name, the contract dump.
+- [[Touching a chat turn]] — the session owner that runs every turn, the one policy door, what a turn leaves behind.
+- [[Touching serve and boot]] — the boot order, the session owner's start, drain and restart, what to quote as proof.
 
-**Per task shape:**
+**Per kind of task:**
 
-- [[Merging upstream]] — the weekly merge: worktree, rules, tests, landing.
-- [[Running the tests]] — the landing gate (`run_tests_bundled.sh tests`), what a lane runs, proving a red pre-existing, heavy-command habits.
-- [[Dispatching a lane]] — the brief shape, model tiering, the batched landing.
-- [[God-file program — handoff 2026-09-25]] — population ZERO on 2026-09-25; landing protocol, known reds and their owners, open owner calls, what is left in order, the traps the program measured. Read before touching any package the program split.
+- [[Running the tests]] — which run when, prepush, the landing gate, judging a red.
+- [[Dispatching a lane]] — what running lanes here adds to Eternia's method.
+- [[Merging upstream]] — a release tag into the fork, and the daily branch.
