@@ -12,6 +12,7 @@ import queue
 import threading
 import uuid
 from dataclasses import replace
+from unittest.mock import create_autospec
 
 import pytest
 
@@ -135,13 +136,13 @@ def test_a_device_opens_an_old_chat_first(persona_turns, older):  # noqa: F811
         return {row["session_id"] for scope in ("live", "stored")
                 for row in link.ask("session.list", scope=scope)["sessions"]}
 
-    def broken(store, donor, session_id):
+    def broken(store, donor, session_id, **more):
         if session_id == retired:
             raise OSError("disk")
-        return move(store, donor, session_id)
+        return move(store, donor, session_id, **more)
 
     with pytest.MonkeyPatch.context() as patched:
-        patched.setattr(lineage_adoption, "adopt_session_lineage", broken)
+        patched.setattr(lineage_adoption, "adopt_session_lineage", create_autospec(move, side_effect=broken))
         patched.setattr("agent_runtime.old_chats.legacy_adoption._WAIT_S", 0.0)
         with persona_chat_root_lease(own):
             assert chat in listed(phone) and retired not in listed(phone)

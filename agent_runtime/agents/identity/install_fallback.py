@@ -34,8 +34,8 @@ def fall_back_as_the_install() -> None:
 
 def keep_agents_on_the_installs_model() -> None:
     """Upstream drops an agent after a turn that ran on another model than its profile names, as a fallback did. One whose
-    profile names none runs on the install's, so it was dropped after every turn: built again for the next one, its
-    provider's cached prompt lost, and the helpers it left running without the agent that Stop looks for."""
+    profile names none runs on the install's, so it was dropped after every turn: built again for the next one, and the
+    helpers it left running without the agent that Stop looks for."""
     from agent_runtime.upstream_doors import fallback_baseline_model
     from gateway import run_agent_cache
 
