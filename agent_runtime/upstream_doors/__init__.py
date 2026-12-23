@@ -234,6 +234,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "update_snapshot_stage": "agent_runtime.upstream_doors.install_and_update",
     "update_source_completion_request": "agent_runtime.upstream_doors.install_and_update",
     "valid_approval_modes": "agent_runtime.upstream_doors.tool_guards",
+    "wrap_approval_answers": "agent_runtime.upstream_doors.tool_guards",
     "whisper_confident_text": "agent_runtime.upstream_doors.transcription",
     "xai_device_code_login": "agent_runtime.upstream_doors.sign_in",
 }

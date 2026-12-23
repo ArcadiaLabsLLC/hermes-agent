@@ -34,5 +34,7 @@ class SessionControlStore:
                 record.pop(key, None)
             else:
                 record[key] = value
+            if key == "approval_mode":
+                record["approval_mode_picks"] = record.get("approval_mode_picks", 0) + 1
             record.update(schema_version=1, session_id=session_id)
             write_json_atomic(self._path(session_id), record)

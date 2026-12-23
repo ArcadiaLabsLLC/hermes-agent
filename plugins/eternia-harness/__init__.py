@@ -694,12 +694,14 @@ def _register_chat_owner_rpcs(ctx) -> None:
 def _put_eternias_rules_on_the_owner() -> None:
     """Each holds for every chat of the process and takes hold once."""
     from agent_runtime.plugin_doors.harness import (
-        fall_back_as_the_install, hold_other_shells, learn_eternias_model_picks, leave_remote_writes_to_the_owners_answer,
-        mask_settled_inputs, quicken_owner_start, settle_lost_automation)
+        fall_back_as_the_install, hold_other_shells, keep_answers_where_they_were_given, learn_eternias_model_picks,
+        leave_remote_writes_to_the_owners_answer, mask_settled_inputs, quicken_owner_start, settle_lost_automation,
+        surface_answers_since, surface_gateway_session)
 
     hold_other_shells()  # an agent without the shell gets none through Codex or a language server
     learn_eternias_model_picks()
     leave_remote_writes_to_the_owners_answer()
+    keep_answers_where_they_were_given(ours=surface_gateway_session, mode_since=surface_answers_since)
     quicken_owner_start()  # what one profile's start costs is paid again for each agent
     settle_lost_automation()  # a chat owner's start ends the automated messages the last one lost, so their chats go on
     fall_back_as_the_install()  # an agent whose profile names no fallback models has the person's

@@ -387,6 +387,7 @@ def session_approval_scope(session_id: str | None, *, requested_by_session: str 
     from agent_runtime.chat_tools import scoped_approval_policy
 
     policy = turn_approval_policy(session_id, requested_by_session=requested_by_session)
+    picks = SessionControlStore().read(session_id).get("approval_mode_picks", 0)
     token = set_current_session_key(session_id)
     # The existing queue is the replay authority, read by the attached console; a registered
     # notifier (approval cards, M4) is told as well.
@@ -395,7 +396,9 @@ def session_approval_scope(session_id: str | None, *, requested_by_session: str 
     try:
         with scoped_approval_policy("manual" if person_answers and policy.mode == "smart" else policy.mode,
                                     gateway_session=True, wait_without_expiry=policy.dispatched,
-                                    also_deny=policy.lead_deny):
+                                    also_deny=policy.lead_deny,
+                                    # A mode picked again ends the "in this chat" answers given before it.
+                                    answers_since=f"{policy.mode}:{picks}"):
             if key:
                 baseline = human_wait_seconds(session_id)
                 with _dispatch_lock:

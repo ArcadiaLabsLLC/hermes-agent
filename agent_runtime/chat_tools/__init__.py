@@ -196,6 +196,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ShellVars": "agent_runtime.chat_tools.self_repo_guard_vars",
     "shipped": "agent_runtime.chat_tools.loop_tool_lifecycles",
     "surface_buckets": "agent_runtime.chat_tools.capability_block",
+    "surface_answers_since": "agent_runtime.chat_tools.approval_surface_policy",
     "surface_gateway_session": "agent_runtime.chat_tools.approval_surface_policy",
     "surface_mode": "agent_runtime.chat_tools.approval_surface_policy",
     "terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope.records",

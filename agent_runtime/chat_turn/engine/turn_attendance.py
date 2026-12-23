@@ -23,7 +23,7 @@ from contextvars import ContextVar
 from typing import NamedTuple
 
 __layer__ = "policy"
-__all__ = ["LENT_PREFIX", "SUBMISSION_KINDS", "SubmissionKind", "attended_override", "leave_remote_writes_to_the_owners_answer", "no_person_sends", "person_must_answer", "sent_by_a_person", "started_by_itself"]
+__all__ = ["LENT_PREFIX", "SUBMISSION_KINDS", "SubmissionKind", "answers_another_agent", "attended_override", "in_a_persons_own_chat", "leave_remote_writes_to_the_owners_answer", "no_person_sends", "person_must_answer", "sent_by_a_person", "started_by_itself"]
 
 _ATTENDED: ContextVar[bool | None] = ContextVar("mission_chat_turn_attended", default=None)
 def attended_override() -> bool | None:
@@ -61,16 +61,19 @@ _UNNAMED = "something that is not known to be a person"
 _PREFIXED = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*:")
 _starter: ContextVar[str | None] = ContextVar("turn_started_by", default=None)
 _in_a_room: ContextVar[bool] = ContextVar("turn_answers_a_person_in_a_room", default=False)
+_for_an_agent: ContextVar[bool] = ContextVar("turn_answers_another_agent", default=False)
 
 
 @contextmanager
-def started_by_itself(submission_id: object, *, by_a_person: bool, no_person: object = True) -> Iterator[None]:
+def started_by_itself(submission_id: object, *, by_a_person: bool, no_person: object = True,
+                      lead: object = None) -> Iterator[None]:
     """For the width of the block, whether a person sent the turn ``submission_id`` names, for upstream's own approval
     rule (``approval.context``). Nobody can answer a prompt of a turn no person sent, so a dangerous call is decided at
     once: by ``approvals.cron_mode`` for a schedule, by ``approvals.unattended_mode`` for the rest, both deny by
     default. ``by_a_person``: its sender is proven to be one and does not call itself a bot, which an id of no known
     kind and a room's member turn go by. ``no_person``: what the sending turn recorded of itself for another agent's
-    message (:func:`no_person_sends`); not recorded is no person. A helper copies the turn's context, and with it this."""
+    message (:func:`no_person_sends`); not recorded is no person. ``lead``: the chat another agent's work is done for, which an
+    answer that comes back to an agent on the way names too. A helper copies the turn's context, and with it this."""
 
     # MUTATION: keep the mark and test_a_kind_nobody_named_counts_as_sent_by_no_person's lent message asks nobody.
     named = str(submission_id or "").removeprefix(LENT_PREFIX)
@@ -84,9 +87,12 @@ def started_by_itself(submission_id: object, *, by_a_person: bool, no_person: ob
     else:
         starter = SUBMISSION_KINDS[prefix].started_by
     held, asked = _starter.set(starter), _in_a_room.set(room)
+    # MUTATION: drop the lead and test_a_chats_yolo_does_not_cover_what_another_agent_asks's delivery reddens.
+    agents = _for_an_agent.set(prefix == "dispatch:" or bool(lead))
     try:
         yield
     finally:
+        _for_an_agent.reset(agents)
         _in_a_room.reset(asked)
         _starter.reset(held)
 
@@ -135,6 +141,19 @@ def leave_remote_writes_to_the_owners_answer() -> None:
 
     held_writes.asks_the_answer = True
     gate.detect_remote_writes = held_writes
+
+
+def answers_another_agent() -> bool:
+    """Whether the running turn does what another agent asked for, or goes on with it."""
+
+    return _for_an_agent.get()
+
+
+def in_a_persons_own_chat() -> bool:
+    """Whether the running turn is a person's message in their own chat with one agent: no room, no other agent's
+    request, nothing that started itself."""
+
+    return _starter.get() is None and not _for_an_agent.get() and not _in_a_room.get()
 
 
 def person_must_answer() -> bool:

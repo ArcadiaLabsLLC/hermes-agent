@@ -123,7 +123,7 @@ def _attendance(owner, submission_id, run):
     by_a_person = turn_requester().kind != CALLER_UNKNOWN and not (author or {}).get("is_bot")
     if str(submission_id or "").startswith("discussion:"):  # a member's message is a bot's: its proven sender counts
         by_a_person = turn_requester().kind != CALLER_UNKNOWN
-    return started_by_itself(submission_id, by_a_person=by_a_person, no_person=run.get("no_person"))
+    return started_by_itself(submission_id, by_a_person=by_a_person, no_person=run.get("no_person"), lead=run.get("lead"))
 
 
 def _withhold_toolsets(ctx):

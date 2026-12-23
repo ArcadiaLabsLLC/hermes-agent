@@ -92,6 +92,7 @@ budgets it, and pushes when it settles. Its modules:
 - ``title_upgrade_defer``: h-title-defer: a turn's title upgrade starts at its ``request_sent``, never before
   (2026-10-06).
 - ``tool_call_outcome``: How a finished tool call ended, carried from one record of it to the next.
+- ``standing_answers``: What a person's answer to an approval covers beyond the one call: their own chat, until its mode is set again.
 - ``submission_lends``: What Eternia lends one message's turn on the session authority, in memory only: the
   composer's skills, an app surface's added text and the course grant.
 - ``turn_attendance``: Whether a person is reading the Mission Control chat turn that is running (RT-MC-TURN-READS-

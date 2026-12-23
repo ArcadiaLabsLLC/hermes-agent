@@ -19,6 +19,7 @@ __all__ = [
     "terminal_foreground_timeouts",
     "tool_registry_generation",
     "valid_approval_modes",
+    "wrap_approval_answers",
 ]
 
 
@@ -96,3 +97,21 @@ def tool_registry_generation() -> int:
     from tools.registry import registry
 
     return registry.generation
+
+
+def wrap_approval_answers(**wraps) -> None:
+    """Hang *wraps* (the gate's own name for a step -> what wraps it) on how upstream asks for, keeps and reads an
+    approval's answer; ``approval.gateway_wait`` is asked under its own name too. Once a process. By name: upstream
+    publishes none of these steps, and one it drops raises here."""
+
+    from approval import gate, gateway_wait
+
+    for name, wrap in wraps.items():
+        step = getattr(gate, name)
+        if hasattr(step, "eternias"):
+            return
+        wrapped = wrap(step)
+        wrapped.eternias = True
+        setattr(gate, name, wrapped)
+        if hasattr(gateway_wait, name):
+            setattr(gateway_wait, name, wrapped)

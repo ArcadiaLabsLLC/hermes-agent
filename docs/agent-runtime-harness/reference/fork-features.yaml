@@ -906,6 +906,7 @@ features:
           - agent_runtime/chat_turn/engine/mission_chat_clarify.py
           - agent_runtime/chat_turn/engine/mission_chat_slots.py
           - agent_runtime/chat_turn/engine/title_upgrade_defer.py
+          - agent_runtime/chat_turn/engine/standing_answers.py
           - agent_runtime/chat_turn/engine/turn_attendance.py
           - agent_runtime/chat_turn/engine/turn_pipeline/
           - agent_runtime/chat_turn/engine/turn_secrets.py
