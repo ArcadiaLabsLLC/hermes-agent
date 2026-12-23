@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chats import APPROVAL_CHOICES
+from agent_runtime.chat_settings import APPROVAL_CHOICES
 from agent_runtime.messaging import ApprovalCards, Binding, BindingStore, MessagingBridge, Operator, OperatorStore, Platform
 from tests.agent_runtime.messaging.recording_transport import RecordingTransport
 

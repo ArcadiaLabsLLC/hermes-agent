@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.chats import session_controls
+from agent_runtime.chat_settings import session_controls
 from agent_runtime.observability import emit
 from agent_runtime.messaging.platforms.bindings import BindingStore
 from agent_runtime.messaging.platforms.models import Platform, Reason

@@ -677,17 +677,6 @@ features:
           - agent_runtime/chats/sessions/persona_chat_history/messages.py
           - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
           - agent_runtime/chats/sessions/persona_chat_history/text.py
-      # Final feature chat-settings (L2): home agent_runtime/chat_settings/, door
-      # agent_runtime/chat_settings/__init__.py with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its
-      # files have not moved yet.
-      - id: chats.chat-settings
-        name: A chat's settings
-        does: >-
-          Keeps a chat's settings: approval mode, speed, standing rule.
-        paths:
-          - agent_runtime/chats/sessions/chat_standing_rule.py
-          - agent_runtime/chats/sessions/session_control_store.py
-          - agent_runtime/chats/sessions/session_controls.py
       # Final feature chat-mint (L2): home agent_runtime/chat_mint/, door agent_runtime/chat_mint/__init__.py with
       # its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
       - id: chats.chat-mint
@@ -758,7 +747,9 @@ features:
 
   - id: chat-settings
     name: What a person set on one chat
-    does: Keeps what a person set on one chat, its model choices and the skills queued for its next turn.
+    does: >-
+      Keeps what a person set on one chat: its model choices, speed and approvals, its standing rule and the skills
+      queued for its next turn.
     layer: L2
     home: agent_runtime/chat_settings/
     door: agent_runtime/chat_settings/__init__.py

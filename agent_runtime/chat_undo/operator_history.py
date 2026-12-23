@@ -16,7 +16,7 @@ from agent_runtime.chats import chat_session_db
 from agent_runtime.chat_undo import history_controls
 from agent_runtime.chats import resume_tip
 from agent_runtime.chats import require_session_owner
-from agent_runtime.chats import STANDING_RULE_CONFIG_KEY
+from agent_runtime.chat_settings import STANDING_RULE_CONFIG_KEY
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock
 from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read

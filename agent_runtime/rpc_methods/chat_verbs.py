@@ -49,11 +49,12 @@ _RULE_SET_KEYS = frozenset(CHAT_VERB_METHOD_PARAMS["runtime.persona.chat.rule.se
 
 @method("runtime.persona.chat.rule.set", tier=TIER_CONSOLE)
 def set_chat_standing_rule_method(rid: Any, params: dict, _context: RpcContext | None = None) -> dict:
-    """Set or clear a chat's standing rule (``agent_runtime.chats.set_chat_standing_rule``). Params, exactly:
+    """Set or clear a chat's standing rule (``agent_runtime.chat_settings.set_chat_standing_rule``). Params, exactly:
     ``session_id`` (the chat root), ``text`` (a string, or null to clear), ``expected_revision`` (int >= 0; 0 =
     no rule set yet), ``client_scope`` (optional: a scoped caller sets its account's chat or an untagged one).
     Answers ``{"ok", "session_id", "standing_rule": {"text", "revision"}}``."""
-    from agent_runtime.chats import request_client_scope, set_chat_standing_rule
+    from agent_runtime.chats import request_client_scope
+    from agent_runtime.chat_settings import set_chat_standing_rule
 
     params = _params(params)
     session_id, expected = params.get("session_id"), params.get("expected_revision")

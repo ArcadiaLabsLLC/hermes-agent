@@ -146,7 +146,8 @@ def wire_chat_core_hooks() -> None:
     (the chat core's cut lane, row ``RT-PKG-THE-CHAT-CORE-IMPORTS-NO-FEATURE-ABOVE-IT``): a raised approval reaches
     running work's section; a chat's head is read off the agents' instance store. Idempotent."""
 
-    from agent_runtime.chats import add_approval_raised_listener, bind_chat_head_instances
+    from agent_runtime.chat_settings import add_approval_raised_listener
+    from agent_runtime.chats import bind_chat_head_instances
 
     add_approval_raised_listener(_APPROVAL_RAISED)
     bind_chat_head_instances(_persona_instances, _late("agent_runtime.vocabulary", "chat_session_owner_instance_id"))

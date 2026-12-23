@@ -987,7 +987,7 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # chats
   - paths:
-      - agent_runtime/chats/sessions/session_controls.py
+      - agent_runtime/chat_settings/session_controls.py
     kind: good
     why: 'A chat''s session controls; approval notifiers live in one ApprovalNotifiers owner keyed by chat root.'
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
@@ -1052,7 +1052,7 @@ sorts:
       - agent_runtime/chat_views/operator_conversation.py
       - agent_runtime/chat_verbs/operator_session_controls.py
       - agent_runtime/chat_verbs/operator_session_inspection.py
-      - agent_runtime/chats/sessions/session_control_store.py
+      - agent_runtime/chat_settings/session_control_store.py
       - agent_runtime/workspace_checkpoints/__init__.py
       - agent_runtime/workspace_checkpoints/checkpoint_config.py
       - agent_runtime/chat_undo/history_cancellation.py
@@ -1110,7 +1110,7 @@ sorts:
       - agent_runtime/chat_binding/persona_chat_move.py
       - agent_runtime/chats/sessions/persona_chat_session.py
       - agent_runtime/chats/sessions/chat_model_override.py
-      - agent_runtime/chats/sessions/chat_standing_rule.py
+      - agent_runtime/chat_settings/standing_rule.py
       - agent_runtime/chats/sessions/session_extensions.py
       - agent_runtime/chats/sessions/session_lineage_stamp.py
       - agent_runtime/chat_settings/session_model_catalog.py

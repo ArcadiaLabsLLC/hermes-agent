@@ -7,7 +7,7 @@ from agent_runtime.chat_history import (
     OperatorConversationRefused, exact_operator_target, inspection_identity, operator_session_read)
 from agent_runtime.chats import reserve_chat_read_revision
 from agent_runtime.chats import ConversationOwnerError, request_client_scope
-from agent_runtime.chats import chat_standing_rule
+from agent_runtime.chat_settings import chat_standing_rule
 from agent_runtime.chats import ChatSessionReadRefused, existing_chat_session
 from agent_runtime.chats import persona_chat_session_owner
 from agent_runtime.install_roots import read_install_identity
@@ -18,8 +18,9 @@ from agent_runtime.chat_verbs.operator_session_models import _require_idle
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.agents import PersonaInstanceStore, persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
-from agent_runtime.chats import SessionControlStore
-from agent_runtime.chats import APPROVAL_CHOICES, approval_row, pending_session_approvals, resolved_session_controls
+from agent_runtime.chat_settings import SessionControlStore
+from agent_runtime.chat_settings import (
+    APPROVAL_CHOICES, approval_row, pending_session_approvals, resolved_session_controls)
 from agent_runtime.chat_turn import AuthorityClient
 from agent_runtime.store import OwnerChat, owner_work
 

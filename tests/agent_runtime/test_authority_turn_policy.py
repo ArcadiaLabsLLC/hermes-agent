@@ -256,7 +256,7 @@ def test_a_persona_turn_is_refused_while_the_harness_plugin_is_off(persona_turns
 
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: 'off'\n  timeout: 1\n"], indirect=True)
 def test_the_chats_approval_mode_holds_a_dangerous_command_over_the_profiles(persona_turns, tmp_path):
-    from agent_runtime.chats import SessionControlStore
+    from agent_runtime.chat_settings import SessionControlStore
 
     authority, model, _persona = persona_turns
     (tmp_path / "victim").mkdir()

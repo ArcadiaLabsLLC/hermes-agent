@@ -8,8 +8,8 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
-from agent_runtime.chats import SessionControlStore, pending_session_approvals
-from agent_runtime.chats.sessions import session_controls
+from agent_runtime.chat_settings import SessionControlStore, pending_session_approvals
+from agent_runtime.chat_settings import session_controls
 from tests.agent_runtime.test_agent_list_pushes_waits_and_approvals import _manual_approvals
 from tests.agent_runtime.test_dispatched_helper_approvals import (
     HELPER, RISKY_PROBE, _answer, _helper_step, _waiting_card, lead, placed_agent, qa_persona,

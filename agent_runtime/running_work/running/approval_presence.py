@@ -140,7 +140,7 @@ def pending_approvals() -> list[dict[str, Any]]:
     """The best-effort frame section. An inventory request uses the strict reader instead."""
     def read(root):
         try:
-            from agent_runtime.chats import pending_session_approvals
+            from agent_runtime.chat_settings import pending_session_approvals
 
             return pending_session_approvals(root)
         except Exception:
