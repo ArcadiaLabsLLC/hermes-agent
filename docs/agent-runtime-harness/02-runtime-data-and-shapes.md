@@ -1372,13 +1372,14 @@ log, 13:45–13:46). The `events` section is not the problem; the two walks are.
   fix at source.
 - **The supersede guard on the active pointers.** `WorkspaceStore.set_active`
   and `RealmStore.set_active` are one write,
-  `agent_runtime/store/base.py::apply_activation`, whose compare-and-set
+  `agent_runtime/store/base.py::activate_together`, whose compare-and-set
   (`_resolve_activation_write`) orders intents by their issue instant
   (`issued_at`, stored as `intent_issued_at`; a caller with none is stamped
   `now()`), not by arrival: an older basis answers `superseded`, the same basis
   and target answers `duplicate`, and both write nothing and emit nothing; only
-  `apply` writes the pointer, then the scope patch, then the `<kind>.activated`
-  event. The three words ride the RPC result as `reason`
+  `apply` writes. A workspace selection and the realm it implies (or the reverse)
+  are decided together: both pointers are written, then both `<kind>.activated`
+  events are told, or nothing moves. The three words ride the RPC result as `reason`
   (`ACTIVATION_APPLY` / `ACTIVATION_SUPERSEDED` / `ACTIVATION_DUPLICATE`).
 
 ---
