@@ -197,6 +197,10 @@ def test_an_agents_own_add_is_refused_by_what_the_serve_was_told(account, monkey
         return staff_agent_instances("dev", workspace=workspace, requested_by=account["team"])
 
     before = _seats()
+    _say(said)  # told in this process too: asked in a chat of an account that cannot even read the realm
+    elsewhere = staff_agent_instances("dev", workspace=TEAM, requested_by=account["team"], chat_account=STRANGER)
+    assert elsewhere["stopped"]["reason"] == "role_insufficient" and _seats() == before
+    _say(None)
     stopped = add()["stopped"]
     assert stopped["reason"] == "role_insufficient" and "Tell the person" in stopped["message"] and _seats() == before
     said = {account["realm"]: True}

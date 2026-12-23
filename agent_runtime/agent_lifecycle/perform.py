@@ -238,7 +238,9 @@ class AgentCreate:
         # MUTATION: ask it too and test_an_add_where_you_may_only_read's first message finds no agent to answer it.
         if not self.call and self.requested_by == "operator":
             return None
-        return refuse_only_read(workspace.realm_id, workspace.id, scope=request.client_scope)
+        # An agent's own add is judged by this computer's account, which publishes it, whoever's chat asked.
+        # MUTATION: name the chat's and test_an_agents_own_add's agent, asked in another account's chat, is seated.
+        return refuse_only_read(workspace.realm_id, workspace.id, scope=request.client_scope if self.call else None)
 
     def intent(self) -> str:
         """What the press asked and who asked it: the same key with anything else here is refused."""
