@@ -91,6 +91,8 @@ def _utc_now() -> datetime:
 
 @dataclass
 class _FeedClock:
+    #: The source block everything below was learned from (:meth:`LensPoller._clock`).
+    source: dict[str, Any]
     last_read: datetime | None = None
     failures: int = 0
     #: When a due read was first deferred by its host's budget (None while not deferred).
@@ -181,7 +183,7 @@ class LensPoller:
             for feed in sorted(manifest["feeds"], key=lambda f: not _is_rate_feed(manifest, f["id"])):
                 if is_push_feed(feed):
                     continue
-                clock = self._clocks.setdefault((monitor_id, feed["id"]), _FeedClock())
+                clock = self._clock(monitor_id, feed)
                 if clock.last_read is not None and now < clock.last_read + clock.period(feed, deadline):
                     continue
                 if self._admitted(store, monitor_id, feed, clock, now, wrote):
@@ -193,6 +195,16 @@ class LensPoller:
         self._retention(store, now)
         WATCHER.last_tick = now
         return reads
+
+    def _clock(self, monitor_id: str, feed: dict[str, Any]) -> _FeedClock:
+        """The feed's clock, a new one when a sealed revision gave the feed another source: the old
+        source's validators, recent values and backoff say nothing about the new one, and a ``304``
+        against its validators would record the old source's value as the new one's."""
+
+        clock = self._clocks.get((monitor_id, feed["id"]))
+        if clock is None or clock.source != feed["source"]:
+            clock = self._clocks[(monitor_id, feed["id"])] = _FeedClock(source=feed["source"])
+        return clock
 
     def _admitted(self, store: LensStore, monitor_id: str, feed: dict[str, Any], clock: _FeedClock,
                   now: datetime, wrote: dict[str, None]) -> bool:
@@ -222,7 +234,7 @@ class LensPoller:
 
     def _read(self, store: LensStore, monitor_id: str, manifest: dict[str, Any], feed: dict[str, Any],
               now: datetime) -> None:
-        clock = self._clocks.setdefault((monitor_id, feed["id"]), _FeedClock())
+        clock = self._clock(monitor_id, feed)
         result = read_feed_source(feed, owner=store.owner_of(monitor_id), client=self.client,
                                   sealed=True, validators=clock.validators)
         received = self.clock()
@@ -338,7 +350,7 @@ class LensPoller:
                 pulled = not is_push_feed(feed) and RuleForm(rule["form"]) in DEADLINE_FORMS
                 if pulled and (clock is None or clock.last_read != now) and self._would_open(
                         store, monitor_id, manifest, rule, now):
-                    clock = self._clocks.setdefault((monitor_id, feed["id"]), _FeedClock())
+                    clock = self._clock(monitor_id, feed)
                     if not self._admitted(store, monitor_id, feed, clock, now, wrote):
                         # No confirming read the host allows: judge it next tick, never on a stale read.
                         continue
