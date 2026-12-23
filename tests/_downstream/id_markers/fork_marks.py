@@ -75,6 +75,13 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         f"tests/agent/transports/test_provider_wire_snapshot.py::{name}": (_UPSTREAM_WIRE_UNBRIEFED,)
         for name in ("test_provider_wire_matches_snapshot", "test_base_url_only_wire_matches_snapshot")
     },
+    # The fork's own Gemini provider (plugins/model-providers/gemini-api) has no cell in upstream's snapshot.
+    **{
+        f"tests/agent/transports/test_provider_wire_snapshot.py::{name}": (
+            _fork_replaces("plugins/model-providers/gemini-api", "tests/agent_runtime/test_gemini_api_provider.py"),
+        )
+        for name in ("test_provider_wire_matches_snapshot[gemini-api]", "test_snapshot_covers_every_provider")
+    },
     # Upstream v0.23.1 (e240d617e8): the control half rewrites clarify's schema and reads it back
     # off the wire, which the brief would collapse first.
     "tests/agent/test_session_prompt_refresh.py::test_refresh_keeps_the_sessions_tools_pin": (

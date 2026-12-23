@@ -2038,6 +2038,7 @@ features:
     # One door per fork plugin, each published in hermes_cli/data/plugin_api_fork.json (coordinator 2026-12-19).
     doors:
       - agent_runtime/plugin_doors/fork_tools.py
+      - agent_runtime/plugin_doors/gemini_api.py
       - agent_runtime/plugin_doors/harness.py
       - agent_runtime/plugin_doors/harness_dashboard.py
       - agent_runtime/plugin_doors/lens.py
@@ -2047,10 +2048,13 @@ features:
       # <repo>/plugins/<name>/ (hermes_cli/plugins.py get_bundled_plugins_dir); moved out, Lens's
       # pull-door tools would never register.
       - {path: plugins/eternia-lens/, reason: upstream discovery path}
+      # Google Gemini with an API key: upstream finds a provider profile only under plugins/model-providers/.
+      - {path: plugins/model-providers/gemini-api/, reason: upstream discovery path}
     paths:
       - agent_runtime/plugin_doors/
       # the Lens plugin's registration, through its door here (the harness plugin is harness-cli's)
       - plugins/eternia-lens/
+      - plugins/model-providers/gemini-api/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: harness-cli

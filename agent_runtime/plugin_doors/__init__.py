@@ -17,6 +17,7 @@ Its modules:
 - ``harness_dashboard``: The harness dashboard's door: the three runtime names its routes use, at the dashboard's
   lower layer.
 - ``lens``: The eternia-lens plugin's door: the Lens pull-door tools.
+- ``gemini_api``: The gemini-api provider plugin's door: Google's OpenAI-style wire.
 - ``fork_tools``: Imports the fork's own self-registering tool modules for the harness plugin, since upstream no
   longer scans ``tools/``.
 """

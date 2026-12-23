@@ -7,9 +7,10 @@
   ],
   "groups": [
     {
-      "source": "fork plugins (plugins/eternia-*) — agent_runtime/plugin_doors/",
+      "source": "fork plugins (plugins/eternia-*, plugins/model-providers/gemini-api) — agent_runtime/plugin_doors/",
       "entries": [
         "agent_runtime.plugin_doors.fork_tools",
+        "agent_runtime.plugin_doors.gemini_api",
         "agent_runtime.plugin_doors.harness",
         "agent_runtime.plugin_doors.harness_dashboard",
         "agent_runtime.plugin_doors.lens"
