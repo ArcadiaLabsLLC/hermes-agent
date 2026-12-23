@@ -24,6 +24,9 @@ Eternia half is ``EterniaLauncher/test/support/test_seal.dart``, the same four p
     ``[test-seal] leftover`` line in the run's summary and is left alone (a shared server a later
     test reuses may be one) until its folder is read and added. The list only grows: it is the
     shrink-only baseline of known leakers, stated as the folders that are NOT on it.
+(e) A test cut at its time limit takes this process down with no tear-down and no session end (where
+    ``tests/conftest.py::pytest_unconfigure`` ends what is left), so :func:`end_descendants` first ends
+    everything running under it. Real gateways of cut tests used to run on for a day.
 """
 
 from __future__ import annotations
@@ -137,10 +140,33 @@ def _tracked_popen_init(self, *args, **kwargs):
             running.children.append((self, site))
 
 
+def end_descendants() -> None:
+    """End every process under this one, by the process tree and never by name."""
+    import psutil
+
+    for child in psutil.Process().children(recursive=True):
+        with contextlib.suppress(psutil.Error):
+            child.kill()
+
+
 def install() -> None:
-    """Process-wide, at plugin import: count the threads and children tests start (d)."""
+    """Process-wide, at plugin import: count the threads and children tests start (d), and end them
+    when the time limit takes this process down (e)."""
     threading.Thread.start = _tracked_thread_start
     subprocess.Popen.__init__ = _tracked_popen_init
+    with contextlib.suppress(ImportError):
+        import pytest_timeout
+
+        dump_stacks = pytest_timeout.dump_stacks
+
+        def dump_then_end(terminal):
+            try:
+                dump_stacks(terminal)
+            finally:
+                if isinstance(threading.current_thread(), threading.Timer):  # the way that exits the process
+                    end_descendants()
+
+        pytest_timeout.dump_stacks = dump_then_end
 
 
 def is_sealed(relpath: str) -> bool:

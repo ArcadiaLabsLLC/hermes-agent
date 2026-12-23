@@ -12,9 +12,11 @@ import textwrap
 import threading
 from pathlib import Path
 
+import psutil
 import pytest
 
 from tests._downstream import seal
+from tests._downstream.load_wait import wait_for
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -131,6 +133,32 @@ def test_a_leftover_elsewhere_is_reported_and_left_alone(tmp_path):
     assert result.returncode == 0, out
     assert out.count(seal.LEFTOVER_REPORT) == 2, out
     assert "test_cleans_up" not in out.split("test-seal", 1)[-1], out
+
+
+_CUT_WITH_CHILDREN = """
+    import subprocess, sys, time
+    import pytest
+
+    SLEEP = [sys.executable, "-c", "import time; time.sleep(60)"]
+    UNDER = "import subprocess, time; print(subprocess.Popen(%r, start_new_session=True).pid, flush=True); time.sleep(60)"
+
+    @pytest.mark.timeout(2)
+    def test_hangs():
+        child = subprocess.Popen([sys.executable, "-c", UNDER % SLEEP], stdout=subprocess.PIPE, text=True)
+        with open(PIDS, "w") as out:
+            print(child.pid, int(child.stdout.readline()), file=out)
+        time.sleep(60)
+"""
+
+
+def test_a_test_cut_at_its_limit_leaves_no_process(tmp_path):
+    """Neither its child nor the detached one under that."""
+    pids = tmp_path / "pids"
+    result = _run_planted(tmp_path, _CUT_WITH_CHILDREN.replace("PIDS", repr(str(pids))), sealed=False)
+    assert result.returncode == 1 and "Timeout" in result.stdout + result.stderr, result.stdout + result.stderr
+    started = [int(pid) for pid in pids.read_text(encoding="utf-8").split()]
+    assert len(started) == 2
+    wait_for(lambda: not any(psutil.pid_exists(pid) for pid in started), 5, what="the cut run's processes to end")
 
 
 def test_the_sealed_roots_list_names_real_folders_and_files():
