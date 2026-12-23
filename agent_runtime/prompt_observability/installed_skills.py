@@ -26,7 +26,8 @@ __all__ = ["INSTALLED_SKILL_LIST_FIELDS", "read_installed_skill", "read_installe
 
 #: A lean installed-skill row: the id, a one-line reminder of what it is, whether an agent can load it, and
 #: where it lives (``source``: ``local`` with its ``pointer`` for the shared folder, else the root kind).
-INSTALLED_SKILL_LIST_FIELDS = ("name", "category", "description", "source_kind", "loadable", "source", "pointer")
+INSTALLED_SKILL_LIST_FIELDS = ("name", "category", "description", "source_kind", "loadable", "source", "pointer",
+                               "duplicates")
 
 
 def _installed_rows() -> list[dict[str, Any]]:

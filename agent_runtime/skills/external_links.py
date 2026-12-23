@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Iterable
 
 from agent_runtime.install_roots import get_shared_skills_dir
+from agent_runtime.skills.resolution import named_skill_packages
 
 __layer__ = "stores"
 
@@ -177,14 +178,8 @@ def _create_dir_link(link_path: Path, src: Path) -> str:
 
 
 def shared_skill_names(shared_root: Path) -> list[str]:
-    """Names of real skills (a non-dot dir containing SKILL.md) in *shared_root*."""
-    if not shared_root.exists():
-        return []
-    names: list[str] = []
-    for child in sorted(shared_root.iterdir()):
-        if child.is_dir() and not child.name.startswith(".") and (child / "SKILL.md").is_file():
-            names.append(child.name)
-    return names
+    """The bare names of the skills in *shared_root*, categorized ones too: the other tools' folders are flat."""
+    return [package.name for package in named_skill_packages(shared_root)]
 
 
 # ── reconciliation ───────────────────────────────────────────────────────────
@@ -246,7 +241,8 @@ def link_shared_skills_into_external_harnesses(
     shared_root = shared_root or get_shared_skills_dir()
     dirs = list(external_dirs) if external_dirs is not None else default_external_skill_dirs()
     report = LinkReport()
-    skills = shared_skill_names(shared_root)
+    # A name used more than once links the first, the top-level one when there is one, as before.
+    skills = {package.name: package.package_dir for package in named_skill_packages(shared_root)}
     keep = set(skills)
     for ext in dirs:
         if not ext.parent.exists():
@@ -257,8 +253,8 @@ def link_shared_skills_into_external_harnesses(
         except OSError as err:
             report.add(ext, "*", "failed", f"mkdir: {err}")
             continue
-        for skill in skills:
-            _reconcile_one(report, ext, skill, shared_root / skill)
+        for skill, source in skills.items():
+            _reconcile_one(report, ext, skill, source)
         _prune_stale(report, ext, shared_root, keep)
     return report
 

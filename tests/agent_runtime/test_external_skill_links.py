@@ -55,6 +55,15 @@ def test_links_shared_skills_into_external_dir(shared_root, tmp_path):
     assert (ext / "multi" / "references" / "g.md").read_text(encoding="utf-8") == "g"
 
 
+def test_a_categorized_skill_is_linked_by_its_bare_name(shared_root, tmp_path):
+    _make_skill(shared_root / "sea", "tides")
+    _make_skill(shared_root / "sea", "multi")  # the top-level one keeps the link it has today
+    ext = _ext(tmp_path, ".claude")
+    assert link_shared_skills_into_external_harnesses(shared_root=shared_root, external_dirs=[ext]).ok
+    assert (ext / "tides").resolve() == (shared_root / "sea" / "tides").resolve()
+    assert (ext / "multi").resolve() == (shared_root / "multi").resolve()
+
+
 def test_idempotent(shared_root, tmp_path):
     ext = _ext(tmp_path, ".claude")
     link_shared_skills_into_external_harnesses(shared_root=shared_root, external_dirs=[ext])

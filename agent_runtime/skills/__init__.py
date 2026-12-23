@@ -96,6 +96,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REPLACED_ARCHIVE_DIR_NAME": "agent_runtime.skills.install",
     "required_preload_skill_ids": "agent_runtime.skills.pointers",
     "resolution": "agent_runtime.skills.resolution",
+    "skill_places": "agent_runtime.skills.resolution",
     "resolve_skill": "agent_runtime.skills.resolution",
     "resolve_skill_pointer": "agent_runtime.skills.pointers",
     "resolve_skill_runtime_defaults": "agent_runtime.skills.policy",
