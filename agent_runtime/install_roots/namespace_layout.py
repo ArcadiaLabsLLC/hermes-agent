@@ -115,6 +115,12 @@ MAX_PATH_CHARS = 259
 #: ``tests/agent_runtime/test_namespace_path_budget.py`` re-measures it from the module itself.
 LONGEST_STORE_SUFFIX = 146
 ROOT_BUDGET = MAX_PATH_CHARS - LONGEST_STORE_SUFFIX
+#: The longest path of a folder in which Windows starts a program, with long paths switched on too (measured 2026-12-23
+#: with python, cmd and git: 258 works, 259 ends in WinError 267).
+PROGRAM_FOLDER_CHARS = 258
+#: The longest root a person may choose or move to on Windows: a chat's own folder takes 56 characters below it
+#: (``chat_turn.locations.chat_folder``) and leaves 62 for the folders an agent makes. Never asked at a start.
+CHOSEN_ROOT_BUDGET = 140
 
 
 class Reason(StrEnum):

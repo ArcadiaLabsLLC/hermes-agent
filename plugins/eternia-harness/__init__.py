@@ -289,13 +289,15 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     profile's config (``agent_runtime.namespace_admin.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
     did not allow (``agent_runtime.lens.act``), an agent's write to a skill set to manual
     (``agent_runtime.skill_review.skill_modes``), a host write to a generated-document
-    path (``agent_runtime.chat_tools.generated_tree_teach``), then a ``flutter build`` that collides with the live
+    path (``agent_runtime.chat_tools.generated_tree_teach``), then a call in a folder too deep for Windows
+    (``agent_runtime.tool_guards.long_folder``) and a ``flutter build`` that collides with the live
     Launcher (``agent_runtime.tool_guards.flutter_build_guard``); last, a remote requester's turn that
     manages agents or reads the serve's secrets is held for your approval (``agent_runtime.public_access.remote_turn_approval``).
-    One callback for all eight.
+    One callback for all nine.
     """
     from agent_runtime.plugin_doors.harness import (
-        agent_skill_write_refusal, flutter_build_refusal, gate_tool_call, profile_personas, side_run_refusal,
+        agent_skill_write_refusal, flutter_build_refusal, gate_tool_call, long_folder_refusal, profile_personas,
+        side_run_refusal,
     )
 
     # Again here: a ``pre_llm_call`` that fails or runs out of time lets the run go on, this hook does not.
@@ -319,7 +321,7 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     taught = _generated_tree_write(tool_name, args)
     if taught is not None:
         return taught
-    message = flutter_build_refusal(tool_name, args, task_id=task_id)
+    message = long_folder_refusal(tool_name, args, task_id) or flutter_build_refusal(tool_name, args, task_id=task_id)
     if message is not None:
         return {"action": "block", "message": message}
     from agent_runtime.plugin_doors.harness import remote_turn_approval
