@@ -11,7 +11,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **live-turn** (A turn while it runs): Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir, settle outbox.
 - **chat-heads** (Which session is a chat): Finds which stored session is a chat's head, keeping its row in place: owner, model, the root minted before the pointer binds.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 31 / 3,790; not sorted yet 2 / 376.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 31 / 3,789; not sorted yet 2 / 376.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.chat.get`: hermes-connection.agents
@@ -22,9 +22,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, providers, store, upstream-doors, vocabulary.
-- Waited on by: agent-actions, agent-edits, agent-lifecycle, agent-requests, agent-views, agents, chat-binding, chat-history, chat-settings, chat-tools, chat-undo, chat-verbs, chat-views, devices, discussions, harness-cli, lens, messaging, old-chats, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, turn-run, work.
+- Waited on by: agent-actions, agent-edits, agent-lifecycle, agent-requests, agent-views, agents, chat-binding, chat-history, chat-settings, chat-tools, chat-undo, chat-verbs, devices, discussions, harness-cli, lens, messaging, old-chats, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, turn-run, work.
 - Uses (links): vocabulary (31), upstream-doors (18), install-roots (9), store (4), providers (1).
-- Used by (links): chat-history (64), chat-binding (57), old-chats (21), rpc-methods (19), chat-verbs (18), chat-undo (14), discussions (13), serve (10), serve-methods (9), agents (7), chat-settings (7), devices (7), agent-lifecycle (6), agent-requests (6), agent-views (6), harness-cli (6), serve-process (6), shared-chats (5), turn-run (5), work (4), agent-actions (3), prompt-observability (3), chat-tools (2), messaging (2), running-work (2), agent-edits (1), chat-views (1), lens (1), realm-sync (1).
+- Used by (links): chat-history (65), chat-binding (57), old-chats (21), rpc-methods (19), chat-verbs (18), chat-undo (14), discussions (13), serve (10), serve-methods (9), agents (7), chat-settings (7), devices (7), agent-lifecycle (6), agent-requests (6), agent-views (6), harness-cli (6), serve-process (6), shared-chats (5), turn-run (5), work (4), agent-actions (3), prompt-observability (3), chat-tools (2), messaging (2), running-work (2), agent-edits (1), lens (1), realm-sync (1).
 
 ### Upward edges it owns
 
@@ -36,7 +36,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chats/__init__.py` |  | sessions | 164 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agent-actions, agent-edits, agent-lifecycle, agent-requests, agent-views, agents, chat-binding, chat-history, chat-settings, chat-tools, chat-undo, chat-verbs, chat-views, devices, discussions, harness-cli, lens, messaging, old-chats, plugin-doors, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, turn-run, upstream, work | agent/ (2), gateway/ (1) |
+| `agent_runtime/chats/__init__.py` |  | sessions | 163 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agent-actions, agent-edits, agent-lifecycle, agent-requests, agent-views, agents, chat-binding, chat-history, chat-settings, chat-tools, chat-undo, chat-verbs, devices, discussions, harness-cli, lens, messaging, old-chats, plugin-doors, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, turn-run, upstream, work | agent/ (2), gateway/ (1) |
 | `agent_runtime/chats/locations.py` | names where the chats feature keeps its files under the store root: chat mint receipts, each workspace's shared chat store, its export cursors and fold offsets, and the chat lease folder. | sessions | 67 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/chats/sessions/__init__.py` |  | sessions | 60 | good | move whole | The sessions part's package: a docstring naming its modules, no behaviour. |  |  |
 | `agent_runtime/chats/sessions/chat_activity.py` | tells in-process listeners when a chat's turn starts or ends or a question is asked or answered, and which chats are running. | sessions | 69 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

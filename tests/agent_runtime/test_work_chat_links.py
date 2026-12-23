@@ -28,14 +28,14 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
     and a ``kind: agent`` list from the chat answers that instance's own rows (RT-FU-AN-OPERATOR-CHATS-
     WORK-CONTEXT-OFFERS-THE-AGENT-IT-TALKS-TO). Mutation: key ``agent`` on ``WorkContext.profile`` in
     ``work.context.WorkContext.wire`` -> red (scopes ``["all"]``)."""
-    from agent_runtime import chat_history, chat_views
+    from agent_runtime import chat_history
 
     alice = mint_placed_instance("alice", placement="agent_1", workspace_id=work.ws)
     bob = mint_placed_instance("bob", placement="agent_1", workspace_id=work.ws)
     reference = {"kind": "operator", "workspace_id": work.ws, "persona_id": alice.persona_id,
                  "persona_instance_id": alice.id, "session_id": "operator-session"}
     calls = []
-    monkeypatch.setattr(chat_views, "validate_operator_conversation", lambda value: calls.append(value))
+    monkeypatch.setattr(chat_history, "validate_operator_conversation", lambda value: calls.append(value))
     context = call(work, "context", conversation=reference)
     assert context["scopes"] == ["agent", "all"] and context["agent_profile"] is None
     assert context["assignee"] == f"persona:{alice.id}"
@@ -54,7 +54,7 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
     def refuse(value):
         raise chat_history.OperatorConversationRefused("foreign_session")
 
-    monkeypatch.setattr(chat_views, "validate_operator_conversation", refuse)
+    monkeypatch.setattr(chat_history, "validate_operator_conversation", refuse)
     with pytest.raises(WorkRefused) as refused:
         call(work, "list", view="all", conversation=reference)
     assert refused.value.reason is Reason.OWNER_CHANGED
