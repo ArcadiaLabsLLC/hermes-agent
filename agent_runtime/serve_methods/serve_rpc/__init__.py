@@ -32,8 +32,8 @@ Lanes:
 
 - ``caller_scope``: which account a caller may act as on a request; a paired device is held to the scope its
   pairing bound.
-- ``method_manifest``: the manifest that rides ``ready``, ``hello_ok`` and the ``version`` reply: methods, tiers,
-  params and limits.
+- ``method_manifest``: the manifest that rides ``ready``, ``hello_ok`` and the ``version`` reply: methods, params
+  and limits.
 - ``dispatch``: detects a JSON-RPC frame, normalises the request, checks the caller against the method's tier and
   runs its handler.
 

@@ -1171,7 +1171,7 @@ sorts:
   - paths:
       - agent_runtime/turn_run/profile_runner/workdir.py
     kind: good
-    why: "w1127m-hmdoors-chat-turn: no hermes_cli import is left (only upstream's hermes_constants), and the in-flight run count is declared process state (the process-wide question the demote deferral and the prewarm yield ask)"
+    why: "w1127m-hmdoors-chat-turn: no hermes_cli import is left (only upstream's hermes_constants)"
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/turn_run/agent_commit_attribution.py
@@ -1916,7 +1916,7 @@ sorts:
   - paths:
       - agent_runtime/observability/stream_observer.py
     kind: good
-    why: "rebuilt lean by lane w1127m-hmdoors-observability: stream_observer's globals are declared process state; turn_latency_check reads the census's widened parsers; turn_timing_census no longer reaches serve."
+    why: "rebuilt lean by lane w1127m-hmdoors-observability: stream_observer's globals are declared process state."
     by: lane w1127m-hmdoors-observability
   - paths:
       - agent_runtime/observability/__init__.py
@@ -1928,7 +1928,7 @@ sorts:
       - agent_runtime/observability/transport_phase_trace.py
       - agent_runtime/observability/turn_context_timing.py
     kind: good
-    why: "Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached."
+    why: "Used receipt, trace and redaction modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py, so it is not unreached."
     by: sort sweep (w1127m-hmsort1)
   # what the snapshot frame left (now vocabulary and store)
   - paths:

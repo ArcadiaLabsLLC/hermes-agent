@@ -9,8 +9,8 @@ __layer__ = "models"
 __all__ = ["ACCESS_OFF_ANSWERS", "CHANNEL_METHOD_ALLOWLIST", "LOCAL_CONSOLE_METHODS", "PEER_METHOD_ALLOWLIST"]
 
 
-#: **Exactly what a paired install may call on this one.** Six names, and the
-#: shortness is still the design: Stage 6 proved an edge exists (``peer.ping``,
+#: **Exactly what a paired install may call on this one.** The
+#: shortness is the design: Stage 6 proved an edge exists (``peer.ping``,
 #: which answers "are you there" and touches nothing), Stage 7 lets that edge
 #: carry ONE thing (``peer.agent_chat.execute``, a chat turn), Stage P4 lets it
 #: carry the PICTURES that turn's own reply declared, and S2/S2b/S2c let it

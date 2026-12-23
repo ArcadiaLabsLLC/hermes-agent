@@ -192,3 +192,64 @@ def test_an_agent_uses_the_schedules_for_its_own_account_alone(persona_turns, se
     for turn in (lambda: named.turn(chat, text="which"), authority.turn,
                  lambda: authority.run(_automatic_turn(authority, chat))):
         assert lists(turn)["error"] == "other_account"
+
+
+@pytest.mark.timeout(90)  # the running gateway and its six short turns
+def test_a_scheduled_run_keeps_to_the_accounts_own_chat(persona_turns, seat, monkeypatch):  # noqa: F811
+    """Where another account's phone holds the agent's current chat, a schedule writes in one of this account's; that
+    phone's chat stays the current one, and work claimed by hand still goes there."""
+
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_binding import bind_chat
+    from agent_runtime.devices import peer_store_root, remove_device
+    from agent_runtime.turn_requests import AuthorityClient
+    from agent_runtime.work import PersonaTurnExecutor, RowRef, WorkRefused
+    from agent_runtime.work.boards.work_store import persona_turn
+    from agent_runtime.work.boards.work_store.executor import Assignment
+    from agent_runtime.work.boards.work_store.models import Brief
+    from tests.agent_runtime import test_device_chat_link as link
+
+    authority, _model, _persona = persona_turns
+    client, turns = AuthorityClient(authority.held["runner"], authority.loop), PersonaTurnExecutor()
+    _in_namespace(monkeypatch, ACCOUNT)
+    pair = link._pair
+    monkeypatch.setattr(link, "_pair", lambda scope: pair(scope, for_device_id="acctdev_phone"))
+    mine = link._Link(authority, MEMBER)
+    monkeypatch.setattr(link, "_pair", pair)
+
+    def current(chat=None):
+        store = PersonaInstanceStore()
+        if chat is not None:
+            bind_chat(store, persona_id="neko", session_id=chat, persona_instance_id=seat)
+        return store.get(seat).default_chat_session_id
+
+    def fire(name):
+        return turns.submit_message(client, seat, "water the plants", key="daily", fire_id=name, origin={}).root_session_id
+
+    def claim(name, **origin):
+        task = Assignment((RowRef("repo", "q.md", "RT-1"),), seat, Brief(title="Do it", objective="Do it"), name)
+        return turns.submit_from(client, task, origin).root_session_id
+
+    of_nobody = fire("d:1")
+    assert of_nobody == current()  # only this account's phone is paired: as ever
+    theirs = link._Link(authority, STRANGER)
+    own = fire("d:2")  # the current chat names no account, so that phone reads it too
+    hers = current(theirs.chat(seat))
+    assert fire("d:3") == claim("c1", schedule="daily") == own != of_nobody and claim("c2") == current() == hers
+    assert theirs.ask("session.resume", session_id=own) == "conversation_owner_changed"
+    home = turns._ready_on(client, seat, "any")[0]
+    assert persona_turn._scheduled_chat(client, home, PersonaInstanceStore().get(seat), STRANGER) not in (own, hers)
+    assert mine.ask("session.resume", session_id=own)["session_id"] == own
+    mine.quiet(own)
+    now = mine.ask("session.resume", session_id=own)
+    assert mine.ask("session.mutate", session_id=own, operation="delete", request_id="x", payload={},
+                    expected_revision=now["revision"], expected_generation=now["execution_generation"])["operation"]
+    assert own != fire("d:4") == fire("d:5") != hers  # deleted by the person: the next one, and it stays that
+    assert current(mine.chat(seat)) == fire("d:6")
+    remove_device(peer_store_root(), mine.gate._caller.device_id)
+    for namespace, why, helps in ((ACCOUNT, "other_account", "End its old pairing"),
+                                  ("base", "signed_out_here", "Sign in on this computer")):
+        _in_namespace(monkeypatch, namespace)
+        with pytest.raises(WorkRefused) as kept_back:
+            fire("d:7")
+        assert kept_back.value.reason == why and helps in kept_back.value.detail

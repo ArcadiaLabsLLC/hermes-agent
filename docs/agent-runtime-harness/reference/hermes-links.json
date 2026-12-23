@@ -909,6 +909,7 @@
     "runtime.lens.artifact",
     "runtime.lens.budget.get",
     "runtime.lens.budget.set",
+    "runtime.lens.clock.dismiss",
     "runtime.lens.create",
     "runtime.lens.credential.set",
     "runtime.lens.draft.drop",

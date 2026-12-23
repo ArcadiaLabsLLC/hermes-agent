@@ -29,7 +29,6 @@ from agent_runtime.workspaces import bound_path
 from agent_runtime.work.boards.work_store.grammar import ARCHIVE_DIR, Row, Status, is_queue, is_queue_archive, parse_note
 from agent_runtime.work.boards.work_store.queue_notes import note_paths
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work.boards.work_store.tasks import parked_task
 
 #: The personal board's reserved Work id (RT-GENERAL-TODO-G1, plan ``general-todo-2026-10-25.md`` §2.2):
 #: one per operator per namespace, a machine-local default brain under ``work/personal/`` that never
@@ -58,7 +57,6 @@ __all__ = [
     "pick",
     "preferred",
     "read_binding",
-    "ready",
     "rows",
     "workspace_boards",
 ]
@@ -281,23 +279,6 @@ def rows(
         if (status is None or row.status is status)
         and (assignee is None or (row.assignee is not None and row.assignee.token == assignee))
     ]
-
-
-def ready(workspace_id: str, *, read_roots: Mapping[str, Path] | None = None) -> list[Row]:
-    """The rows a claim may take (:func:`claimable`) across the workspace's boards."""
-
-    return claimable(rows(workspace_id, read_roots=read_roots))
-
-
-def claimable(every: list[Row]) -> list[Row]:
-    """Of ``every`` row the boards read (all statuses, so tasks are visible), those a claim may take: ``READY``, not
-    ``TAKEN``, and not a subtask of a task that holds its subtasks back (``tasks.task_holds_subtasks``; RT-QUEUE-TASKS-DOORS; launcher plan
-    QUEUE_TASKS_AND_SUBTASKS_2026-11-09 D3: the task's status is the owner's lever over every subtask). The Work
-    engine and a planned wave take ``READY`` only: a ``NEEDS PLAN`` or ``LIVE CHECK`` row is startable
-    (``grammar.STARTABLE`` — it keeps its task READY) but is started by a claim that names it, never swept up."""
-
-    return [row for row in every
-            if row.status is Status.READY and row.taken is None and parked_task(row, every) is None]
 
 
 def ids_in_brain(board: Board) -> set[str]:

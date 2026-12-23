@@ -250,8 +250,8 @@ def ensure_certificate(
         except HarnessLockUnavailable:
             return _error(store_root, "mint_contended")
     except ImportError:
-        # `cryptography` is a declared dependency (pyproject pins 48.0.1, pulled
-        # in by PyJWT[crypto] anyway), so this arm is a broken install rather
+        # `cryptography` is a declared dependency (pulled in by
+        # PyJWT[crypto] anyway), so this arm is a broken install rather
         # than a missing feature — and it degrades to "the gateway lane does not
         # come up", never to "the gateway lane comes up in the clear".
         return _error(store_root, "cryptography_unavailable")

@@ -25,8 +25,8 @@ __layer__ = "models"
 # vs-profile-memory).
 #
 # The block is by TOOLSET MEMBERSHIP, read from the generated builtin manifest
-# (``agent_runtime/chat_tools/toolset_manifest.json``, drift-gated by ``tests/tools/
-# test_toolset_manifest.py``), not a hand-kept tool list: upstream grows these
+# (``agent_runtime/chat_tools/toolset_manifest.json``, drift-gated by ``tests/agent_runtime/
+# chat_tools/test_toolset_manifest.py``), not a hand-kept tool list: upstream grows these
 # toolsets (+5 kanban verbs at the 2026-07-31 sync, ``kanban_schedule`` at
 # v0.21.6), and an enumerated list let each new verb resolve on a declaring lane
 # until someone noticed. Upstream kanban itself is KEPT (it is not the fork

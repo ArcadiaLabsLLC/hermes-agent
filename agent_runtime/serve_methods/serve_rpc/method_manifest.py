@@ -1,5 +1,5 @@
-"""The method lane's manifest: which methods this runtime offers, the credential each wants and the
-parameters each honours, for the greeting frames (``ready`` / ``hello_ok`` / the ``version`` reply).
+"""The method lane's manifest: which methods this runtime offers and the parameters each honours, for the
+greeting frames (``ready`` / ``hello_ok`` / the ``version`` reply).
 
 It reads the ``@method`` registry, where every verb family publishes its parameter table when it loads
 (``registry.publish_params``), so it imports no family; the lower features' tables it reads from their doors.
@@ -35,22 +35,8 @@ def manifest() -> dict[str, Any]:
     shape; a runtime that predates the lane carries no ``rpc`` block at all,
     which reads as "argv only" rather than as an error.
 
-    ``tiers`` (Stage A1) says WHAT CREDENTIAL each method wants, so a connector
-    can know before it tries. Additive by the set-plus-integer rule this
-    module's header states and the D12 rollout already proved: it adds a key
-    beside ``methods`` and changes no existing method's request or result shape,
-    so ``RPC_CONTRACT_VERSION`` does not move. A client that ignores it is a
-    client that keeps working — which is the point of shipping the declaration
-    one stage ahead of the enforcement.
-
-    It is deliberately a MAP and not a per-method sub-object. A tier is one
-    string, and ``{"runtime.office.get": "read"}`` is the shape a client can
-    index; wrapping each value in ``{"tier": …}`` would buy room for fields that
-    do not exist and would make the addition of one look like a shape change.
-
-    ``params`` (R-C8) says WHICH KEYS a method honours, for the same reason and
-    under the same additive rule. A client that cannot tell "ignored" from
-    "honoured" must assume the worst about every key it is not certain of. This
+    ``params`` (R-C8) says WHICH KEYS a method honours. A client that cannot tell
+    "ignored" from "honoured" must assume the worst about every key it is not certain of. This
     lane ignores unknown params by contract — a client cannot be refused for a
     key a runtime has never heard of — so the only way to make that safe is to
     publish what is heard. It does not cover every method: a block that claimed to be

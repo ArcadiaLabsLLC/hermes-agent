@@ -11,14 +11,7 @@ from pathlib import Path
 from typing import Iterable
 
 
-#: Overridable, because a committed absolute path is only correct on the one
-#: machine it was written on. `--launcher-root` still wins over both.
-DEFAULT_LAUNCHER_ROOT = Path(
-    os.environ.get(
-        "ETERNIALAUNCHER_ROOT",
-        r"X:\Unreal Engine\Engine\Launcher\EterniaLauncher",
-    )
-)
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 #: Paths whose change means a sync touched the agent-tool surface and the
 #: LAUNCHER lane must be re-run. A seam missing from this tuple does not fail
@@ -62,7 +55,7 @@ class GateResult:
 def main(argv: list[str] | None = None) -> int:
     args = _parse_args(argv)
     repo_root = Path(args.repo_root).resolve()
-    launcher_root = Path(args.launcher_root).resolve()
+    launcher_root = Path(args.launcher_root or os.environ.get("ETERNIALAUNCHER_ROOT") or _launcher_beside(repo_root)).resolve()
     changed_paths = _changed_paths(repo_root, args.base_ref, args.changed_path)
     include_launcher = bool(args.include_launcher or _touches_agent_tool_seam(changed_paths))
     commands = build_gate_commands(
@@ -105,6 +98,15 @@ def main(argv: list[str] | None = None) -> int:
     print(json.dumps(payload, indent=2))
     print(f"UPSTREAM_SYNC_GATE {'PASS' if passed else 'FAIL'}")
     return 0 if passed else 1
+
+
+def _launcher_beside(repo_root: Path) -> Path:
+    """The Eternia checkout beside this one or its primary checkout, as ``scripts/work_row.py`` finds the sibling brains."""
+
+    sys.path.insert(0, str(REPO_ROOT))
+    from agent_runtime.work import sibling_checkout
+
+    return sibling_checkout(repo_root, "EterniaLauncher") or repo_root.parent / "EterniaLauncher"
 
 
 def build_gate_commands(
@@ -229,8 +231,8 @@ def _quote_command(argv: list[str]) -> str:
 
 def _parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run the Hermes fork upstream-sync merge gate.")
-    parser.add_argument("--repo-root", default=str(Path(__file__).resolve().parents[1]))
-    parser.add_argument("--launcher-root", default=str(DEFAULT_LAUNCHER_ROOT))
+    parser.add_argument("--repo-root", default=str(REPO_ROOT))
+    parser.add_argument("--launcher-root", default=None, help="The Eternia checkout; default $ETERNIALAUNCHER_ROOT, else the one beside this repository.")
     parser.add_argument("--base-ref", default=None, help="Optional base ref for changed-path detection, e.g. upstream/main.")
     parser.add_argument("--changed-path", action="append", default=[], help="Explicit changed path; may be passed more than once.")
     parser.add_argument("--include-launcher", action="store_true", help="Force the Launcher Mission Control gate.")

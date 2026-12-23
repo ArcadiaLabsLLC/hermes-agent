@@ -113,7 +113,6 @@ QA judges work, never patches code.
 | realms / workspaces / Projects (repo slots: `references/operations.md`) | `hermes harness realm list --json` · `hermes harness workspace list --json` |
 | shared skills substrate | `hermes harness skills inventory --json` |
 | level agents shown in Mission Control | Stage C MCP `mcp_launcher_qa_get_buttons` with `scope=mission_control.agent` |
-| compact Mission Control graph probe | Stage C MCP `mcp_launcher_qa_get_widget_state` with `widget=mission_control.graph` |
 
 **Not for level agents:** `status.agents` and `agent list` show
 configured/installed Harness agents, not what is placed on a level — use the `roster` and

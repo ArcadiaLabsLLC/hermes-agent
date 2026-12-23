@@ -1,7 +1,7 @@
 """Rows (win32 only): upstream's OWN Windows reds at release tag v0.22.4 -- retired by an upstream fix.
 
 Every id here was red on both runs of the pure tag ``v0.22.4`` (``4d04303818``, a detached worktree,
-no fork code; ``scripts/classify_reds_on_tag.py --tag v0.22.4``, 2026-10-22 release merge) AND red on
+no fork code; 2026-10-22 release merge) AND red on
 the merge candidate. A per-test strict xfail, so an upstream fix turns the row into an XPASS(strict)
 red that retires it. Registered in ``hooks._merge`` and the map ``tests/_downstream/id_markers/__init__.py``.
 """

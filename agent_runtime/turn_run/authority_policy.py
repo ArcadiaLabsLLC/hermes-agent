@@ -226,7 +226,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.turn_run.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
     from agent_runtime.chat_turn import ProfileRunnerError
     from agent_runtime.turn_run.profile_runner.status import _binding_for_profile
-    from agent_runtime.turn_run.profile_runner.workdir import _counted_agent_run, _validate_workdir
+    from agent_runtime.turn_run.profile_runner.workdir import _validate_workdir
     from agent_runtime.turn_run.submission_lends import lent_text
     from agent_runtime.chat_turn import sent_by_a_person
     from agent_runtime.providers import refuse_an_unusable_chosen_credential, unsent_reason
@@ -264,7 +264,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     turn.note = "\n\n".join(filter(None, (given.note, skipped_question_note(root))))
     typed, composed = ctx.message, request.user_message
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
-    with _counted_agent_run(), operator_turn_scopes.scopes(turn) as scope:
+    with operator_turn_scopes.scopes(turn) as scope:
         _refuse_without_the_harness_guard(ProfileRunnerError)
         turn.tail += lent_text(*lent, ctx.session_id)
         turn.mcp_scope = scope

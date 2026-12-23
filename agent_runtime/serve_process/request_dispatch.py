@@ -202,8 +202,7 @@ class RequestDispatch:
             # argv would mean deciding a tier for every CLI verb this repo
             # has and keeping that map correct forever, which is the
             # duplicated-authority shape this stack keeps retiring. A device
-            # has the method lane, whose tiers ride the manifest it already
-            # reads.
+            # has the method lane.
             sink.emit(
                 {
                     "id": message.get("id") if isinstance(message.get("id"), str) else None,
@@ -211,8 +210,7 @@ class RequestDispatch:
                     "error": "argv_lane_unavailable",
                     "detail": (
                         "the argv lane is the local console's; a paired "
-                        "device calls JSON-RPC methods, whose tiers ride "
-                        "the rpc manifest on hello_ok"
+                        "device calls JSON-RPC methods"
                     ),
                 }
             )

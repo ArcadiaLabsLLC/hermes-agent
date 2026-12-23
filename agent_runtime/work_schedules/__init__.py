@@ -8,6 +8,7 @@ one another, never this door. Its modules:
 - ``scheduler.py``: the SCHEDULER contract: triggers, actions and what an armed schedule is (dispatcher plan §2.3).
 - ``schedule_clock.py``: our own EVERY / CRON maths, the same on every platform (no upstream cron).
 - ``schedule_store.py``: armed schedules on disk, ``store/schedules/<key>.json``.
+- ``monitor_look.py``: whether a fire may carry a Lens monitor's readings, and the message with them.
 - ``schedule_ops.py``: the ``arm | disarm | list | pause | resume`` verbs ``runtime.schedule.*`` and the tool share.
 - ``schedule_tool.py``: ``schedule_manage``, the opt-in ``schedule`` toolset's one tool.
 """

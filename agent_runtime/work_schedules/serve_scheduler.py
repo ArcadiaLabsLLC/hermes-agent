@@ -66,6 +66,7 @@ from agent_runtime.observability import receipts
 from agent_runtime.store import owner_runs_chat
 from agent_runtime.work import GoalMode, Reason, RowRef, WorkRefused, this_machine
 from agent_runtime.work_schedules import schedule_clock, schedule_store
+from agent_runtime.work_schedules.monitor_look import monitor_look
 from agent_runtime.work_schedules.schedule_store import ScheduleRecord
 from agent_runtime.work_schedules.scheduler import (
     KEY, Action, Armed, Fire, PersonaPrompt, RunAssignment, RunTask, Trigger, TriggerKind,
@@ -450,8 +451,12 @@ class ServeTickScheduler:
         origin = {"owner": None, "gateway": False, **origin}
         from agent_runtime.turn_requests import AuthorityClient
 
-        run = self._turns().submit_message(AuthorityClient(), action.persona_instance_id, action.prompt,
-                                           key=record.key, fire_id=fire_id, origin=origin)
+        message, account = action.prompt, {}
+        if action.monitor_id is not None:
+            message, owner = monitor_look(record, action, self._clock())
+            account = {"client_scope": owner}
+        run = self._turns().submit_message(AuthorityClient(), action.persona_instance_id, message,
+                                           key=record.key, fire_id=fire_id, origin=origin, **account)
         return {"run_id": run.run_id}
 
     def _row_door(self) -> Callable[..., Any]:
