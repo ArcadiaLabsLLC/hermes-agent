@@ -1,35 +1,26 @@
 # 10 — Operator command directory
 
-**Start with the task, not the subsystem.** This directory covers the Hermes
-command surface behind Launcher Mission Control. It is not a Launcher keyboard
-palette and does not claim that QA MCP can attach to a normal Launcher window.
+The `hermes harness` commands by task, for a person or an agent in a terminal who wants to look or repair. Eternia works
+over RPC methods ([transport](03-transport-and-wire.md)) and runs only a few of these; the
+[feature map](reference/fork-feature-map.md#eternias-calls) lists which.
 
 - All commands and flags: `hermes harness --help`, and `--help` after any command
 - [Architecture and contracts](00-index.md)
 - [In-turn agent tools](harness-skills/harness-runtime-model/references/tool-inventory.md)
 
-The parser's `--help` owns syntax. This page owns recipes, scope and cautions;
-the linked domain docs own behavior. CLI declarations live in
-`hermes_cli/harness_parts/parser/`; `hermes_cli.harness_parts.parser.build_parser` assembles them.
+The commands are declared in `hermes_cli/harness_parts/parser/`. The recorded list with every flag is
+`tests/fixtures/hermes_cli_contract.json` (`python scripts/dump_cli_contract.py --check`).
 
 ## Before you start
 
-**READ** means inspect; **WRITE** changes durable state; **EXECUTE** starts or
-steers agent work and can incur provider charges. This classification applies to
-the recipes below, not automatically to every command under a command group.
+**READ** only looks; **WRITE** changes saved state; **EXECUTE** starts or steers agent work and can cost money.
 
-Replace `WORKSPACE_ID`, `PERSONA_ID`, `INSTANCE_ID`, `SESSION_ID`, `MAP_ID` and
-`UNIQUE_REQUEST_ID` with values you discovered, not guessed IDs. Examples are
-single-line commands usable from Bash or PowerShell. Do not paste WRITE/EXECUTE
-examples until you intend that action. For help, append `--help` at any depth.
+Replace `WORKSPACE_ID`, `PERSONA_ID`, `INSTANCE_ID`, `MAP_ID` and the like with values you looked up, never a guess.
+Name the workspace on every write: without one, the active workspace is used. After a write, read the same thing back;
+that shows what is saved, not what a running Eternia draws.
 
-Profile and runtime store are different: a profile chooses configuration and
-authentication; the runtime root chooses the world being inspected or changed.
-Check the serve receipt for the runtime root and profile when CLI and Launcher
-disagree. Use an explicit workspace on writes. A successful
-write is followed by a read of the exact target; stored state alone is not proof
-that a running Launcher has rendered it. See [data ownership](02-runtime-data-and-shapes.md)
-and [transport](03-transport-and-wire.md).
+A profile chooses settings and sign-ins; the runtime root chooses which world you look at. When the command line and
+Eternia disagree, compare both first ([where data lives](02-runtime-data-and-shapes.md)).
 
 ## Inspect a level — READ
 
@@ -40,7 +31,7 @@ hermes harness office show --workspace WORKSPACE_ID --full --json
 ```
 
 - `workspace list`: discover workspace IDs and realm membership.
-- `level show` reads the selected workspace’s stored scene.
+- `level show`: the workspace's 3D scene.
 - `office show --full`: placed actors, unlike `agent list` (definitions) or
   `persona list` (instances). Read `actor_defs[].persona_instance_id` and
   `actor_defs[].item_defs[]`; agent items have `kind: agent`, `display_name`, and
@@ -48,17 +39,15 @@ hermes harness office show --workspace WORKSPACE_ID --full --json
   `actors` is a count. An unauthored office can omit `actor_defs` entirely.
 - Do not report a complete inventory when `actors_truncated` or
   `actors_unreadable` is nonzero. Review the hold for the exact actor and use its
-  `conflict_review_versions` entry. A missing version means the hold cannot be resolved.
+  `conflict_review_versions` entry; a hold without one cannot be resolved here.
 
-Preview keeping the local copy with the reviewed key and version. Remove
-`--dry-run` to commit that choice. If the version has changed, review again.
+This previews keeping the local copy. Remove `--dry-run` to do it. If the version has changed, look again first.
 
 ```bash
 hermes harness office resolve-conflict --workspace WORKSPACE_ID --actor ACTOR_KEY --review-version REVIEW_VERSION --take local --dry-run --json
 ```
 
-**Launcher counterpart:** Mission Office scene. [Office contracts](06-office-and-board.md)
-own actor/item shapes and the `runtime.office.*` RPC family.
+Shapes and the `runtime.office.*` calls: [the office surface](06-office-and-board.md).
 
 ## Choose and place an agent — READ, then WRITE
 
@@ -67,19 +56,13 @@ hermes harness agent list --json
 hermes harness office show --workspace WORKSPACE_ID --full --json
 ```
 
-Choose the persona from `agent list` (the configured Launcher Dev persona is
-commonly `dev`; the display name does not select the persona). **Placing is
-method-only:** the instance, chat root and office placement are created together
-by `runtime.agent.create`, which Mission Control calls; the argv `agent create`
-was deleted 2026-10-02 (owner ruling). Omit `position` for a runtime-selected
-free slot. The response names `persona_instance_id`, `default_chat_session_id`,
-`actor_key` and `position`; verify that exact instance in the office readback.
-**Placing does not send it work.** `persona instance create` is a lower-level
-roster/recovery surface that mints no placement.
+Choose the persona by its `id` from `agent list`, not by its display name. **There is no command that places an agent**:
+`runtime.agent.create` makes the instance, its chat and its desk together, and Eternia calls it. Without `position`
+the runtime picks a free place. The answer names `persona_instance_id`, `default_chat_session_id`, `actor_key` and
+`position`; find that instance in the office readback. Placing sends it no work. `persona instance create` is a repair
+command that makes an instance without a desk.
 
-**Launcher counterpart:** agent drop / Add new instance to level.
-**RPC:** `runtime.agent.create`. See [unified create](06-office-and-board.md) and
-[chat/create lifecycle](05-chat-turn-lane.md).
+See [the placement verb](06-office-and-board.md) and [the agent create path](05-chat-turn-lane.md).
 
 ## Rename, move or retire — WRITE
 
@@ -90,10 +73,7 @@ hermes harness persona instance update-profile INSTANCE_ID --display-name "Launc
 hermes harness persona show INSTANCE_ID --json
 ```
 
-This edits the instance profile; verify its name there. Do not assume every
-cached scene-item label changed merely because the instance profile did.
-**Launcher counterpart:** agent profile editing; the instance/profile contract
-lives in [system architecture](01-system-architecture.md).
+This changes the instance's name. The label on its desk item is separate office data.
 
 ### Move an existing placement (advanced)
 
@@ -112,8 +92,7 @@ revision, not the surface revision. Inspect the dry-run before removing
 read and reconcile rather than forcing. Do not add `--resurrect` as an
 error workaround.
 
-**Launcher counterpart:** scene move. **RPC:** `runtime.office.upsert`.
-The actor payload and concurrency contract live in [Office and board](06-office-and-board.md).
+The RPC is `runtime.office.upsert`; its rules: [the office surface](06-office-and-board.md).
 
 ### Retire a placed agent
 
@@ -122,20 +101,14 @@ hermes harness persona instance retire INSTANCE_ID --reason "Operator removed pl
 hermes harness office show --workspace WORKSPACE_ID --full --json
 ```
 
-Archive operation, not permanent history deletion: it retires the instance and
-archives its bound office actors (`delete` is an alias; the RPC twin is
-`runtime.agent.retire`). Confirm the intended instance is absent from
-the active placements and inspect any reported per-actor failures.
-**Launcher counterpart:** remove placed agent. See [retirement](06-office-and-board.md).
+This archives the instance and its desks; the chats stay (`delete` is another name for it; the RPC is
+`runtime.agent.retire`). Read `office_archive_failures`: a desk named there is still on the map.
 
-## Chat with an instance — READ
+## Chat with an agent
 
-A chat has no command here: the client's own chat calls serve it, the same ones upstream's
-clients use. `session.create` / `session.resume` open a chat, `prompt.submit` sends work,
-`session.steer` and `session.interrupt` act on the running turn, `session.history` reads it.
-
-**Launcher counterpart:** Agent Console / Operator Channel. In-model agents use
-`agent_chat_send` when available, not a new subprocess.
+There is no command for it. A chat runs over [the engine door](03-transport-and-wire.md#the-engine-door), with the same
+calls upstream's own clients use: `session.create` / `session.resume`, `prompt.submit`, `session.steer`,
+`session.interrupt`. An agent writes to another agent with its tool `agent_chat_send`, never by starting a command.
 
 ## Environment, maps and folders — READ / WRITE
 
@@ -146,9 +119,7 @@ hermes harness level show --workspace WORKSPACE_ID --json
 hermes harness map show --map MAP_ID --full --json
 ```
 
-The level document describes the environment; the office describes placed actors;
-the map catalogue contains named scene documents. They are not interchangeable.
-**Launcher counterpart:** level/map authoring. See [Office and board](06-office-and-board.md).
+The level is the surroundings, the office the agents and things placed in it, and the map catalogue holds named scenes.
 
 Preview changes (**WRITE recipes, dry-run only as shown**):
 
@@ -156,12 +127,9 @@ Preview changes (**WRITE recipes, dry-run only as shown**):
 hermes harness office set-folders --workspace WORKSPACE_ID --folders "Agents,Desks,Review" --dry-run --json
 ```
 
-Inspect the preview, then apply intentionally by removing `--dry-run`. For
-folders, use `--expect-revision` with the current surface revision. It replaces
-state, not append patches; preserve unrelated contents. Read back with
-`office show --full`. Level and map WRITES (and the map catalogue listing) are
-method-only since 2026-10-02 — `runtime.level.set` / `.clear`, `runtime.map.set`
-/ `.clear` / `.list`, called by the launcher's level/map authoring.
+Remove `--dry-run` to apply. The list replaces the old one, so name every folder that should stay; `--expect-revision`
+takes the office's current revision. Levels and maps are written only over RPC: `runtime.level.set` / `.clear`,
+`runtime.map.set` / `.clear` / `.list`.
 
 ## A workspace's repo slots — READ, then WRITE
 
@@ -171,11 +139,10 @@ hermes harness workspace slots declare WORKSPACE_ID --slots-file slots.json --js
 hermes harness workspace slots bind WORKSPACE_ID SLOT /abs/checkout --json
 ```
 
-- Repo slots are declared on the workspace's own slot document (the workspace absorbed
-  Projects, RT-WS-ABSORB-RETIRE-PROJECT).
-- `declare` REPLACES the slot set (a name left out is tombstoned).
-- `slots clone` / `slots env-set` / `slots report` are the rest of the
-  `runtime.workspace.slots.*` verbs.
+- `declare` replaces the whole list of slots; a name left out is gone.
+- `slots clone`, `slots env-set` and `slots report` do the rest. Binding, cloning, the environment values and the report
+  touch this computer's folders, so over RPC only this computer may ask for them. See
+  [Workspace slot methods](03-transport-and-wire.md#workspace-slot-methods).
 
 ## Diagnose the connection and runtime — READ
 
@@ -184,11 +151,23 @@ hermes harness status --json
 hermes harness work list --json
 ```
 
-Inspect the root/profile, typed errors and task-specific receipts instead of assuming an
-empty panel means an empty runtime. [Observability](07-observability.md),
-[boot/lifecycle](04-boot-and-lifecycle.md) and [transport](03-transport-and-wire.md)
-explain the evidence. Never restart or reap the operator's Launcher merely to
-attach a QA session. `stagec-smoke` QA attachment is not normal-window control.
+`status` says which runtime you are talking to: its root, profile and build, and which serves run. An empty panel does
+not mean an empty runtime, so compare the root first. How to read the evidence: [observability](07-observability.md),
+[boot and lifecycle](04-boot-and-lifecycle.md). Never stop a person's running Eternia to look at something.
+
+## Update a checkout — READ, then WRITE
+
+```bash
+hermes harness update check --json
+```
+
+`harness update apply` is what Eternia runs with the exact branch and revisions `check` answered. It moves only a clean
+checkout: `--mode fast-forward`, or `--mode preserve-and-reset` when the histories parted, which first saves both ends
+and then runs `git reset --keep` (`hermes_cli/harness_parts/update/commands.py`).
+
+`hermes update` in a checkout of this fork goes on only when the history is equal, a fast-forward or ahead. Otherwise it
+saves both ends under `refs/hermes-update-backups/review-<id>/` (they never expire), changes nothing and exits 2;
+`--yes` does not get past that (`hermes_cli/fork_update/update_history.py::guard_fork_history`).
 
 ## Run the runtime as a service — WRITE / EXECUTE
 
@@ -201,33 +180,26 @@ hermes harness serve --ndjson --service
 hermes harness serve connect --drain
 ```
 
-Never pass `--parent-pid` to a service. Messaging is off until both of these hold: the setting
-`plugins.entries.eternia-harness.settings.messaging_enabled` is true (`runtime.messaging.platform.enable`,
-or `hermes config set plugins.entries.eternia-harness.settings.messaging_enabled true` on a checkout) and the
-bot token is set through `runtime.messaging.credential.set` from this machine's console. Read
-`runtime.messaging.status` for `credential` and `lane`; allow your platform user with
-`runtime.messaging.operator.allow` before the first message (a refused first message puts your user id in
-`runtime.messaging.refused.recent`), then send `/persona <name>` in the chat.
+Never pass `--parent-pid` to a service. More on it: [multi-device](09-multi-device-runtime.md).
 
-**The Telegram connector** is upstream's Telegram adapter, used as a plain pipe behind
-`agent_runtime/messaging/platforms/upstream_adapter_transport.py::TelegramUpstreamAdapterTransport`, with the fork's bridge,
-operator list, bindings and approval cards on top. The Harness's own httpx connector and its
-`messaging_telegram_transport` setting were retired after the opt-in trial (RT-MESSAGING-RETIRE-FORK-TELEGRAM); a
-value left in `config.yaml` is ignored. python-telegram-bot is the opt-in `messaging` extra: the serve asks the
-adapter's own lazy installer before it builds the adapter, as upstream's gateway does, and reads `start_failed`
-where it cannot be installed. Replies are formatted (Telegram MarkdownV2), messages sent in quick succession are
-merged into one turn, and a stranger is refused by the adapter before anything they sent is fetched. Evidence:
-`docs/agent-runtime-harness/evidence/upstream-adapter-as-transport-2026-11-14/SWITCH_AUDIT.md`.
+### The Telegram bridge
 
-**A local stand-in Bot API, for a live check**, is the setting
-`plugins.entries.eternia-harness.settings.messaging_telegram_api_base`: an origin such as
-`http://127.0.0.1:8081`, used by the adapter in place of `https://api.telegram.org`. It accepts a loopback
-host only (`localhost`, `127.0.0.0/8`, `::1`), a port and nothing else, because the bot token is in the path of
-every request; any other value leaves the lane `start_failed` rather than falling back to the real API. Unset, the
-real Bot API is used.
+It runs when three things are done:
 
-An upstream connector is wired in only for a platform whose shim subclass puts the operator list at that
-adapter's own intake (`agent_runtime/messaging/platforms/upstream_adapter_transport.py::INTAKE_GATED`: Telegram, and
-Signal and Discord ready for their builds); any other platform's upstream row reads `start_failed`.
-[Transport](03-transport-and-wire.md) owns the verbs; [multi-device](09-multi-device-runtime.md) the
-service model.
+1. it is switched on: `runtime.messaging.platform.enable`, which writes
+   `plugins.entries.eternia-harness.settings.messaging_enabled`;
+2. the bot token is saved with `runtime.messaging.credential.set`, from this computer only;
+3. you are on the list: send the bot a message, find your id in `runtime.messaging.refused.recent`, and pass it to
+   `runtime.messaging.operator.allow`.
+
+Then `/persona <name>` in the chat picks the agent. `runtime.messaging.status` shows `credential` and `lane`.
+
+It is upstream's Telegram adapter used as a plain pipe (`agent_runtime/messaging/platforms/upstream_adapter_transport.py`);
+the operator list, the bindings and the approval cards are ours. A stranger is refused inside the adapter, before
+anything they sent is fetched. A platform runs only when its adapter has such a gate and is listed in `INTAKE_GATED`;
+today that is Telegram alone. python-telegram-bot is an extra that the adapter installs when it is missing; if that
+fails the lane reads `start_failed`.
+
+For a live check without Telegram, `plugins.entries.eternia-harness.settings.messaging_telegram_api_base` names a
+stand-in such as `http://127.0.0.1:8081`. Only this computer's own addresses are taken, because the bot token is in
+every request; any other value gives `start_failed`, never the real service.

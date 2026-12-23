@@ -17,7 +17,7 @@ __layer__ = "stores"
 _LAZY_EXPORTS: dict[str, str] = {
     "agent_skill_write_refusal": "agent_runtime.skill_review.skill_modes",
     "arm_review_prompts": "agent_runtime.skill_review.review_prompts",
-    "fold_review_timing": "agent_runtime.skill_review.review_prompts:on_post_tool_call",
+    "fold_review_timing": "agent_runtime.skill_review.skill_modes:on_post_tool_call",
     "set_skill_mode": "agent_runtime.skill_review.skill_modes",
     "SkillModeError": "agent_runtime.skill_review.review_words",
 }

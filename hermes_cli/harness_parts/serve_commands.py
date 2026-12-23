@@ -151,7 +151,7 @@ def _cmd_serve(args, *, harness: ServeHarness | None = None) -> int:
     # tool list and persona prewarm. Production wiring only, like the warmups.
     from agent_runtime.chat_tools import enable_selective_load
 
-    enable_selective_load(serve=True)
+    enable_selective_load()
     protocol_in, protocol_out = _claim_protocol_pipes()
     writer = os.fdopen(protocol_out, "w", encoding="utf-8", newline="\n")
 

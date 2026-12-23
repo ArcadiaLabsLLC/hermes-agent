@@ -55,7 +55,7 @@ def announce_chat_list_move(*, session_id: str, persona_instance_id: str | None,
 def announce_chat_deleted(*, session_id: str, persona_instance_id: str | None, persona_id: str | None,
                           client_scope: str | None, **detail: Any) -> bool:
     """Append the one ``persona_chat.deleted`` a removed chat writes, its owner carried as in
-    :func:`announce_chat_list_move`; *detail* rides along (the delete verb's ``cleared_bindings``, ``requested_by``)."""
+    :func:`announce_chat_list_move`; *detail* rides along (``requested_by``)."""
 
     payload: dict[str, Any] = {"session_id": session_id, "deleted_session": True, **detail}
     if persona_instance_id:

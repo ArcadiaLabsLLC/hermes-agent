@@ -31,16 +31,13 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.work.locations import schedules_dir
 from agent_runtime.vocabulary import write_json_atomic
-from agent_runtime.work.boards.work_store.executor import Assignment, Brief, GoalMode
-from agent_runtime.work.boards.work_store.grammar import RowRef
-from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
-from agent_runtime.work.boards.work_store.scheduler import KEY, Action, Armed, PersonaPrompt, RunAssignment, RunTask, Trigger, TriggerKind
+from agent_runtime.work import Assignment, Brief, GoalMode, Reason, RowRef, WorkRefused
+from agent_runtime.work_schedules.scheduler import KEY, Action, Armed, PersonaPrompt, RunAssignment, RunTask, Trigger, TriggerKind
 
 __layer__ = "lanes"
 __all__ = ["RESULT_VERDICTS", "SCHEMA_VERSION", "ScheduleRecord", "action_from_wire", "action_wire", "ends_from_wire",
-           "last_result", "load_all", "load_one", "record_wire", "remove", "save", "trigger_from_wire", "trigger_wire",
+           "last_result", "load_all", "load_one", "record_wire", "remove", "save", "schedules_dir", "trigger_from_wire", "trigger_wire",
            "write_result"]
 
 logger = logging.getLogger(__name__)
@@ -51,6 +48,12 @@ SCHEMA_VERSION = 1
 #: ``last_result.verdict``: a run's four endings, plus the two a fire that started no run can have.
 RESULT_VERDICTS: frozenset[str] = frozenset({"done", "blocked", "stopped", "failed", "skipped", "refused"})
 _RESULT_DETAIL = 500
+
+
+def schedules_dir() -> Path:
+    """One JSON file per key, ``next_fire`` written on every advance."""
+
+    return roots.store_root() / "schedules"
 
 
 def _stamp(value: datetime | None) -> str | None:

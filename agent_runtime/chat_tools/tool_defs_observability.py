@@ -30,7 +30,7 @@ def ensure_plugin_tools_discovered(enabled_toolsets=None) -> bool:
     of a home was stored under a generation that no longer exists and built a second time.
 
     In a process that loads only the plugins its agents use (``agent_runtime.chat_tools.plugin_uses``:
-    the serve and the snapshot worker), ``enabled_toolsets`` are admitted first (``None`` =
+    the serve), ``enabled_toolsets`` are admitted first (``None`` =
     every toolset), so the list never misses a plugin it asks for; elsewhere a no-op.
     """
     try:

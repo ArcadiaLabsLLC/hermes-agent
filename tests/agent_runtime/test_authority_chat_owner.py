@@ -13,6 +13,7 @@ from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 STAMP, READABLE, ARCHIVED = ("plugin.eternia-harness.chat_owner." + verb for verb in ("stamp", "readable", "archived"))
+PAGE = "plugin.eternia-harness.chat_page"
 MINE, OTHER = "a" * 64, "b" * 64
 
 
@@ -131,7 +132,7 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
         for changed in (MINE, None):
             assert (await rpc(acts, refused=True, client_scope=changed))["data"]["reason"] == "account_already_named"
         for verb, params in (
-                ("session.resume", {}), ("prompt.submit", {"text": "x", "submission_id": "s1"}),
+                ("session.resume", {}), ("session.resume", {"omit_messages": True}), (PAGE, {}), ("prompt.submit", {"text": "x", "submission_id": "s1"}),
                 change("rename", title="x"), change("archive", archived=True), change("delete"),
                 change("rewind", target_message_id=1),
                 ("approval.respond", {"prompt_id": "p", "choice": "deny", "execution_generation": 1}),
@@ -141,6 +142,8 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
         # A chat is named by its id alone, an account is this connection's, and what Eternia does not send is refused.
         for verb, params, reason in (
                 ("session.resume", {"session_id": "gone"}, "not_found"),
+                ("session.resume", {"session_id": "gone", "omit_messages": True}, "not_found"),
+                (PAGE, {"session_id": "gone"}, "not_found"), (PAGE, {"session_id": own, "order": "x"}, "invalid_params"),
                 ("session.resume", {"session_id": theirs[:22]}, "not_found"),
                 ("session.resume", {"session_id": anothers_new}, "conversation_owner_changed"),
                 ("session.resume", {"title": "Of a"}, "invalid_params"),
@@ -158,7 +161,8 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
             assert theirs not in str(await rpc("session.list", scope=scope, picker=True)), scope
         assert own in str(await rpc("session.list", scope="live", picker=True))
         assert (await rpc("delegation.status", session_id=own))["active"] == []
-        await rpc("session.resume", session_id=own)
+        assert (await rpc("session.resume", session_id=own, omit_messages=True))["message_count"] == 0
+        assert (await rpc(PAGE, session_id=own))["messages"] == []
         just_made = (await rpc("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"]
         await rpc("session.resume", session_id=just_made)
         await rpc(STAMP, session_id=just_made, persona_instance_id=seat, client_scope=OTHER)

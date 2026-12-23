@@ -1,33 +1,26 @@
 # `runtime.embed.texts` — method contract
 
-A small local ONNX model on the onnxruntime the speech pack already ships: sentence
-embeddings for the Launcher's local semantic index. Registered by `agent_runtime/rpc_methods/local_inference.py`; the work is
-`agent_runtime/local_inference/` (its `__init__` carries the module map). Frames, error codes and
-the manifest follow [03 — transport and wire](03-transport-and-wire.md). Plan: launcher
-`docs/messaging/planned/LOCAL_SEMANTIC_INDEX_2026-10-27.md` S2 (row `RT-LOCAL-EMBED-TEXTS`).
-
-Every success result carries `contract: 1`. Adding the method grows the manifest set without
-moving `RPC_CONTRACT_VERSION`.
+Sentence embeddings from a small local ONNX model, for the Launcher's local semantic index
+(`EterniaLauncher/docs/messaging/LOCAL_SEMANTIC_INDEX_2026-10-27.md`). It runs on the onnxruntime of the speech pack.
+Registered by `agent_runtime/rpc_methods/local_inference.py`; the work is `agent_runtime/local_inference/`. Frames,
+error codes and the manifest: [03 — transport and wire](03-transport-and-wire.md). Every success result carries
+`contract: 1`.
 
 ## Models: an installed folder, never a download
 
 A model is a row of `EMBED_MODELS` (`agent_runtime/local_inference/models.py`).
 The client passes its id as `model` and the absolute `models_dir` it installed into; the folder
-is `<models_dir>/<model>`, **flat**, with exactly these names (the Launcher's catalog entry
-places each file under them):
+is `<models_dir>/<model>`, **flat**, with these file names:
 
 | `model` | runner | files | dim |
 |---|---|---|---|
 | `bge-small-en-v1.5` | WordPiece ids, `[CLS]` row of `last_hidden_state`, L2-normalised | `model_quantized.onnx`, `vocab.txt` | 384 |
 
-The same lists, as data, are `tests/fixtures/local_inference_model_files.json`, pinned equal to
-the table by `tests/agent_runtime/test_local_inference_model_files_fixture.py`; the Launcher
-mirrors that file beside its catalog so a rename on either side reds.
+The same lists, as data, are `tests/fixtures/local_inference_model_files.json`; the Launcher keeps a copy
+(`EterniaLauncher/test/fixtures/hermes_contracts/local_inference_model_files.json`), so change both together.
 
-It is Xenova's transformers.js int8 export (the repo keeps the `.onnx` file under `onnx/`;
-the folder here is flat). Sizes and SHA-256 are pinned by the Launcher's catalog entry, read from
-the Hugging Face API, not here. The tokenizer is pure Python
-(`local_inference/wordpiece.py`): the pack adds no `tokenizers` or `regex` wheel.
+Hermes checks that the files are there, not their size or hash. The tokenizer is
+pure Python (`local_inference/wordpiece.py`), so the pack needs no `tokenizers` or `regex` wheel.
 
 Nothing is fetched: a missing folder is `model_missing`, a folder short of a file is
 `model_partial` with `missing` naming the files, and an interpreter without onnxruntime / numpy
@@ -51,8 +44,8 @@ call reloads); during a call it is busy and refuses. A load that does not fit is
 
 **`runtime.embed.texts`.** `texts` is 1–64 strings of at most 16 000 characters (the tokenizer
 keeps the first 512 tokens). `encoding` is `f32le_base64`: `vectors[i]` is the base64 of `dim`
-little-endian float32 values for `texts[i]`, unit length, so a dot product is the cosine. bge
-v1.5 needs no query instruction; a client that wants one prepends it to the text.
+little-endian float32 values for `texts[i]`, unit length, so a dot product is the cosine. A query
+instruction, if the client wants one, is part of the text it sends.
 
 ## Refusals
 
