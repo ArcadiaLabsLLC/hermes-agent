@@ -32,8 +32,8 @@ Directories present in the live root, with the module that owns each:
 | `persona_assignments/` + `_archive/` | `paths.py:37,41` | persona↔channel bindings |
 | `persona_chat_mint_receipts/` | `paths.py:45` | durable idempotency receipts for server-minted chat roots |
 | `persona_chat_leases/`, `persona_chat_clarify_tickets/` | `agent_runtime/chats/sessions/persona_chat_continuity/lease.py::persona_chat_root_lease`, `agent_runtime/chats/sessions/persona_chat_continuity/clarify_tickets.py::PersonaChatClarifyTicketStore` | per-chat leases and clarify tickets |
-| `mission_chat_turns/` + `_archive/` | `mission_chat_turns/storage.py:33-42` | one `<safe_session_key>.json` + `.lock` per chat |
-| `mission_chat_steer/` | `mission_chat_steer.py:328` | per-session steer drops |
+| `mission_chat_turns/` + `_archive/` | `mission_chat_turns/storage.py` | one `<safe_session_key>.json` + `.lock` per chat |
+| `mission_chat_steer/` | `mission_chat_steer.py` | per-session steer drops |
 | `tool_turn_context/`, `queued_skills/` | `tool_turn_history.py:132`, `agent_runtime/skills/queued.py` | per-turn tool context; skill inbox |
 | `prompt_observability/` | `paths.py:450` | one `ctx_<id>.json` per captured prompt context |
 | `prompt_observability_catalogs/` | `paths.py:454` | content-addressed `<hash>.json` skill catalogs, written iff absent |
@@ -228,10 +228,10 @@ that session's `{client_message_id: record}` map, plus a co-located
 `.lock` (`mission_chat_turns/storage.py:30-42`). Concurrent turns in *different* chats
 never contend. The filename is a sanitized 80-char prefix plus a 12-char sha256
 suffix, keeping the total under the Windows `MAX_PATH` budget
-(`mission_chat_turns/storage.py:43-49`). The pre-2026-07-17 single-file monolith is
+(`mission_chat_turns/storage.py`). The pre-2026-07-17 single-file monolith is
 not read (no migration). Retention is
 `_RETENTION_MAX_TURNS_PER_SESSION = 100` turns per session (`:65`, applied in
-`mission_chat_turns/journal.py:410` inside the per-session lock), which must stay comfortably above the
+`mission_chat_turns/journal.py` inside the per-session lock), which must stay comfortably above the
 projection's displayable tail — `MAX_PERSONA_CHAT_MESSAGE_TAIL = 40` in
 `agent_runtime/chats/sessions/persona_chat_history/vocabulary.py` — or a displayable agent row loses its
 `turn_elements` (`agent_runtime/chats/sessions/persona_chat_history/curation_state.py`, which joins them through
