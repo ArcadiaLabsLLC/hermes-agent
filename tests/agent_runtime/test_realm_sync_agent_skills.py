@@ -85,6 +85,22 @@ def test_a_yes_holds_for_what_was_shown(team):
     assert _sent(repo, realm, "review") == "shown" and _asked(realm) == {}
 
 
+def test_names_with_other_letters_and_spaces_are_shown_and_published(team):
+    realm, repo, skills = team
+    names = ["begrüßung", "two words"]
+    for name in names:
+        _write(skills / name, "v1")
+        (skills / name / "grüße an alle.md").write_text("hallo\n", encoding="utf-8")
+    (skills / "über uns.md").write_text("beside the skills\n", encoding="utf-8")
+    rows = _asked(realm)
+    assert {name: {part["path"] for part in row["diff"]} for name, row in rows.items()} == {
+        name: {"SKILL.md", "grüße an alle.md"} for name in names}
+    sent = publish_realm_sync(realm.id, agent_skills={name: row["content"] for name, row in rows.items()})
+    assert sent["changed"] is True and set(sent["changed_paths"]) >= {
+        "skills/über uns.md", *(f"skills/{name}/{file}" for name in names for file in ("SKILL.md", "grüße an alle.md"))}
+    assert _asked(realm) == {} and not sync_git(repo).state().dirty
+
+
 def test_a_skill_changed_while_it_is_committed_is_not_sent(team, monkeypatch):
     realm, repo, skills = team
     _write(skills / "review", "shown")

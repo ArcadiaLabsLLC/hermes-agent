@@ -76,7 +76,7 @@ def changed_places(realm_id: str, repo: Path, contents: Mapping[str, str | None]
     loose = {path for path in paths if path.startswith(f"{subtree}/skills/") and path.count("/") == 3
              and not (repo / path).is_dir() and not any(other.startswith(f"{path}/") for other in paths)}
     skills = [_skill_rel(realm_id, skill) for skill in contents if skill not in held]
-    changed = {change.path.lstrip('"') for change in git.changed([subtree], untracked_all=True)}
+    changed = {change.path for change in git.changed([subtree], untracked_all=True)}
     return [place for place in [*sorted(tops | loose), *skills]
             if any(path == place or path.startswith(f"{place}/") for path in changed)]
 
