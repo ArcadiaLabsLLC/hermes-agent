@@ -10,6 +10,7 @@ import functools
 import socket
 import time
 
+from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
 from agent_runtime.vocabulary import when_whole
 
@@ -34,6 +35,7 @@ def shorten_the_gateways_start() -> None:
 
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
     take_chats_before_tool_servers(run)
+    let_the_owner_rest()
 
 
 def _leave_messaging_platforms_unread(gateway) -> None:

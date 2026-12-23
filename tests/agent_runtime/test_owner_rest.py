@@ -1,0 +1,61 @@
+"""An outdated chat owner under steady work gets its moment of rest, and no reply is cut or refused for it."""
+
+import asyncio
+import threading
+import time
+
+import pytest
+
+from agent_runtime.serve.lifecycle import owner_rest
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
+
+pytestmark = pytest.mark.timeout(60)  # a real gateway start
+
+
+def _until(happened, seconds=20):
+    end = time.monotonic() + seconds
+    while not happened():
+        assert time.monotonic() < end, "did not come about"
+        time.sleep(0.02)
+
+
+def test_steady_work_gives_an_outdated_owner_its_rest(persona_turns, monkeypatch):  # noqa: F811
+    """Two chats of which one always runs. The reply under way ends as it would, the other waits for it and comes after;
+    one that takes too long is not waited for."""
+    from gateway import restart_when_idle
+
+    authority, model, _persona = persona_turns
+    monkeypatch.setattr(owner_rest, "FIRST_AFTER_S", 0.2)
+    monkeypatch.setattr(owner_rest, "SHORTEST_S", 1.5)
+    runner = authority.held["runner"]
+    monkeypatch.setattr(runner, "_sessions_only", True, raising=False)
+    first, second = (authority.turn("hello").session_id for _ in range(2))
+
+    def begins(chat, text, **step):
+        model.script = [{"text": f"answer to {text}", **step}]
+        before = len(model.requests)
+        said = threading.Thread(target=lambda: ends.append(authority.turn(text, session_id=chat).outcome))
+        ends: list[str] = []
+        said.start()
+        return before, said, ends
+
+    slow = threading.Event()
+    before, one, one_ended = begins(first, "a long one", until=slow)
+    _until(lambda: len(model.requests) > before)
+    resting = asyncio.run_coroutine_threadsafe(restart_when_idle.await_idle(runner), authority.loop)
+    _until(lambda: any(live.claim_gate.locked() for live in authority.held["authority"].sessions.values()))
+    before, two, two_ended = begins(second, "another")
+    time.sleep(0.4)
+    assert len(model.requests) == before and not resting.done(), "the second waits, the first goes on"
+    _until(lambda: two_ended == ["completed"])  # too long: the others go on
+    assert not one_ended and not resting.done()
+
+    _until(lambda: any(live.claim_gate.locked() for live in authority.held["authority"].sessions.values()))
+    before, three, three_ended = begins(second, "a third")
+    slow.set()
+    assert resting.result(10) is True
+    one.join(5)
+    assert one_ended == ["completed"] and len(model.requests) == before, "the owner's moment of rest: nothing runs, nothing has started"
+    _until(lambda: three_ended == ["completed"])  # here it did not leave: the message was kept and is answered
+    for thread in (one, two, three):
+        thread.join(5)
