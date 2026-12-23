@@ -101,8 +101,7 @@ _LIFE = textwrap.dedent('''
         from agent_runtime.serve import ServeSocketClient
         from agent_runtime.serve_process.in_memory import EmbeddedServe
         from agent_runtime.store import owner_work
-        from agent_runtime.chat_turn import AuthorityClient
-        from agent_runtime.turn_requests import submit_lent_run
+        from agent_runtime.turn_requests import AuthorityClient, submit_lent_run
         from gateway.owner_identity import host_owner_subject
         from hermes_cli.config import save_env_value
         from hermes_cli.harness_parts.chat_turn_argv import serve_harness

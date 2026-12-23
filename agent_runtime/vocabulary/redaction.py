@@ -120,7 +120,7 @@ TEXT_SECRET_VALUE_ASSIGNMENT_RE = re.compile(
 # ── file labels ───────────────────────────────────────────────────────────────
 
 
-#: A clarify token is the asking turn's ``client_message_id`` (``chat_turn.engine.clarify_waiting``): a LOOKUP KEY
+#: A clarify token is the asking turn's ``client_message_id`` (``turn_requests.clarify_waiting``): a LOOKUP KEY
 #: the asking agent echoes back whole, never a capability secret (RT-DISPATCH-DELIVERY-CLARIFY-TOKEN-MASKED). Spared
 #: here are the shapes the runtime itself mints for an agent's asking turn (``agent-dispatch-dispatch-<12 hex>``, a
 #: dispatch's turn; ``agent-chat-send-<12 hex>``, a send that named no id) and the ``clarify-<12 hex>`` of tokens
