@@ -1138,6 +1138,7 @@
       "workspace_id"
     ],
     "runtime.realm.sync.publish": [
+      "agent_skills",
       "credential",
       "dry_run",
       "expected_binding",
