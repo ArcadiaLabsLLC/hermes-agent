@@ -159,9 +159,9 @@ def test_persisted_leave_restart_rejoin_and_repeat(gateway_on, monkeypatch, tmp_
                     {"persona_instance_ids": [LEAD, copy]})["result"]["canonical"] == {
                         LEAD: LEAD, copy: copy}
         detail = _rpc(connection, "runtime.persona.instance.detail", {"instance_id": copy})
-        new_chat = detail["result"]["persona_instance"]["default_chat_session_id"]
-        assert new_chat == PersonaInstanceStore().get(copy).default_chat_session_id
-        assert chat and new_chat and new_chat != chat and copy in new_chat
+        # Never the team's chat, and none of its own until somebody writes to it.
+        assert chat and detail["result"]["persona_instance"]["default_chat_session_id"] is None
+        assert PersonaInstanceStore().get(copy).default_chat_session_id is None
         local = {"realm_id": first["map"]["realm_new"]}
         assert _rpc(connection, "runtime.realm.get", local)["result"]["realm"]["rekeyed_from"] is None
         with loopback_client(handle) as operator:
