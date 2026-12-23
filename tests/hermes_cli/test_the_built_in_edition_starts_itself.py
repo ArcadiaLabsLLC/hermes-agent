@@ -11,7 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.install_roots import installed_profile
+from agent_runtime.install_roots import installed_profile, own_hermes_argv, store_root
+from agent_runtime.tool_guards import pinned_launcher_dir
 from bots import dm_delivery
 from hermes_cli import relaunch
 from hermes_cli.fork_install import hold_to_shipped_plugins
@@ -81,6 +82,16 @@ def test_an_agents_terminal(computer, monkeypatch):
                          capture_output=True, text=True)
     assert ran.returncode == 0, ran.stderr
     assert computer.said() == ["-m", "hermes_cli.main", "harness", "a", "b"]
+
+
+@pytest.mark.parametrize("program", ["", None])
+def test_a_python_inside_an_app_has_nothing_to_start(monkeypatch, program):
+    monkeypatch.setattr(sys, "executable", program)
+    monkeypatch.setattr(installed_profile, "toolsets_withheld", lambda root=None: True)
+    monkeypatch.setattr("agent_runtime.tool_guards.terminal_pinned_hermes.PIN_OWN_LAUNCHERS", True)
+    # MUTATION: leave the program out of the question and a starter of nothing is written.
+    assert own_hermes_argv() is None and pinned_launcher_dir(None, store_root() / "none") is None
+    assert not (store_root() / "hermes_command").exists()
 
 
 def test_a_developers_install_looks_as_before(computer, monkeypatch):

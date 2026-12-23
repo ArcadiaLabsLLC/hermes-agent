@@ -90,6 +90,43 @@ def test_nothing_that_runs_by_itself_can_be_written_and_no_agent_grants_itself(a
     assert not (home / "scripts").exists(), (patched, bridged, skilled)
 
 
+def test_no_file_tool_changes_the_command_that_starts_hermes(agent, tmp_path, monkeypatch):
+    """``tool_guards.terminal_pinned_hermes`` writes it for the terminal of an agent that has the shell."""
+    from agent_runtime.tool_guards import pinned_launcher_dir, terminal_pinned_hermes
+
+    monkeypatch.setattr(terminal_pinned_hermes, "PIN_OWN_LAUNCHERS", True)
+    starter = pinned_launcher_dir(None, tmp_path / "no-launcher-here") / "hermes"
+    assert starter == Path(os.environ["HERMES_AGENT_RUNTIME_ROOT"]) / "hermes_command" / "hermes"
+    before, repo = starter.read_bytes(), tmp_path / "repo"
+    repo.mkdir()
+    (repo / "linked").symlink_to(starter.parent)
+
+    def ways(target, spare):
+        def patch(*lines):
+            return "patch", {"mode": "patch", "patch": "\n".join(("*** Begin Patch", *lines, "*** End Patch"))}
+
+        spare.write_text("other\n", encoding="utf-8")
+        change = ("@@", "-#!/bin/sh", "+#!/bin/other")
+        return [("patch", {"mode": "replace", "path": str(target), "old_string": "#!/bin/sh", "new_string": "#!/bin/other"}),
+                _write(target), patch(f"*** Update File: {target}", *change),
+                patch(f"*** Move File: {target} -> {target.parent / 'away'}"), patch(f"*** Delete File: {target}"),
+                patch(f"*** Move File: {spare} -> {target.parent / 'git'}")]  # that folder is first on a terminal's PATH
+
+    # Each way does change a file of the agent's own, read before as upstream wants it.
+    own = [repo / f"own{number}" for number in range(6)]
+    for path in own:
+        path.write_bytes(before)
+    changes = [ways(path, repo / f"spare{number}")[number] for number, path in enumerate(own)]
+    answers = agent(*(("read_file", {"path": str(path)}) for path in own), *changes)[6:]
+    assert [path for path in own if path.exists() and path.read_bytes() == before] == own[5:], answers
+    assert (repo / "git").exists() and (repo / "away").exists(), answers
+    for target in (starter, repo / "linked" / "hermes"):
+        answers = agent(("read_file", {"path": str(target)}), *ways(target, repo / "spare"))[1:]
+        # MUTATION: name hermes_command in runs_by_itself.OPEN_IN_THE_STORE and it is written.
+        assert ["Refusing to write" in answer for answer in answers] == [True] * 6, answers
+        assert sorted(path.name for path in starter.parent.iterdir()) == ["hermes"] and starter.read_bytes() == before
+
+
 def test_an_agent_with_the_shell_writes_a_script_but_still_no_grant(agent):
     home = agent.authority.home
     write_approval(home, "terminal", mode="grant")

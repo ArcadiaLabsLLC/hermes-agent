@@ -58,10 +58,10 @@ def toolsets_withheld(root: Path | None = None) -> bool:
 
 def own_hermes_argv() -> list[str] | None:
     """What starts this very install in Eternia's built-in edition, which has no file called ``hermes``: the way
-    ``gateway.run`` starts itself again. None in a developer's install. Eternia's place for bytecode is in the
-    environment (``PYTHONPYCACHEPREFIX``)."""
+    ``gateway.run`` starts itself again. None in a developer's install, and where Python runs inside an app and names
+    no program (a phone). Eternia's place for bytecode is in the environment (``PYTHONPYCACHEPREFIX``)."""
 
-    return [sys.executable, "-m", "hermes_cli.main"] if toolsets_withheld() else None
+    return [sys.executable, "-m", "hermes_cli.main"] if sys.executable and toolsets_withheld() else None
 
 
 def install_is_bundled() -> bool:
