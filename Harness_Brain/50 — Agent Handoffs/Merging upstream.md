@@ -104,7 +104,7 @@ release branch, open pull requests and the state: [[Upstream Sync]].
    - The gate is `scripts/run_tests_bundled.sh --since-merge <merge-sha> tests`: every fork file, and the upstream files
      reached by what the merge itself produced and by the commits after it. Never `--since <main>` or `--since
      <tag>`: both select nearly every file.
-   - `python scripts/upstream_sync_gate.py --base-ref upstream/main` ends in `UPSTREAM_SYNC_GATE PASS` or `FAIL`; its own
+   - `python scripts/upstream_sync_gate.py --base-ref upstream/main --launcher-root <Eternia worktree>` ends in `UPSTREAM_SYNC_GATE PASS` or `FAIL`; its own
      test lane is the ordinary landing gate (`agent_runtime/upstream_doors/docs/upstream_sync_workflow.md`).
    - The two contract dumps `--check`, and the doc-cite walk.
    - Lint: `python scripts/check --only footguns,no-tmp,ruff` is green (fork lines). Then once

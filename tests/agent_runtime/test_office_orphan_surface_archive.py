@@ -1,30 +1,4 @@
-"""`harness office archive-surface` — the operator's exit from an orphan.
-
-An office surface whose workspace record has gone is projected anyway, ACCOUNTED
-rather than hidden: ``snapshot._offices_summary`` stamps ``orphaned: true`` and
-``snapshot._office_parity_warnings`` turns that into an ``orphaned_office``
-warning, which the Launcher renders as a ``parity warnings`` chip. There was no
-way to clear it. Board cards have had an "archive to repair" route since
-inception; the office side had none, so the only exit was deleting directories by
-hand inside the operator's live runtime root.
-
-That is not academic: the 2026-08-17 investigation (EG-0.1 / HC §3) found the HUD
-chip lit by exactly one such surface — ``ws_office_patch_test``, a workspace-less
-office the test suite had been writing into the live root on every run. The leak
-itself is fixed elsewhere in this stage (the three scoped-context sites plus
-``isolate_agent_runtime_root``'s teardown tripwire); this file covers the verb
-that lets the operator clear what the leak left behind.
-
-THE VERB IS SHIPPED, NOT RUN. Clearing the real surface in ``X:/Eternia/.hermes``
-is live-root surgery and stays the operator's hands only (standing rule, the
-unified-create plan §7). Everything below runs against the per-test sandbox.
-
-WHAT THE TESTS PROBE. The warning list ``_office_parity_warnings`` computes over
-a real fixture store, before and after — presence then absence of the exact
-``entity_id`` — plus the projection row itself. Both directions on the refusal,
-because a guard test that only shows the refusal is green against a verb that
-refuses everything. No timing anywhere.
-"""
+"""``harness office archive-surface``: the surface of a workspace whose record is gone is moved away, a live one is refused."""
 
 from __future__ import annotations
 
@@ -126,8 +100,7 @@ def test_archiving_an_orphaned_surface_answers_its_archive_row(capsys):
 def test_the_surface_is_moved_and_not_deleted(capsys):
     """Archive-never-delete, like every other removal in this store.
 
-    A verb that unlinked the directory would clear the chip too — and would make
-    a mis-aimed archive unrecoverable. The placement JSON has to still exist.
+    A verb that unlinked the directory would make a mis-aimed archive unrecoverable. The placement JSON has to still exist.
     """
 
     _seed_orphan()

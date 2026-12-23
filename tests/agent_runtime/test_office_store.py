@@ -933,8 +933,7 @@ def test_an_existing_surface_is_still_returned_after_its_workspace_disappears():
     """THE MUTATION MOST LIKELY TO BE MISSED, and the one that breaks the live store.
 
     The refusal guards CREATION, never reading. An office whose workspace record
-    has since gone must still be returned: the projection, the ``orphaned_office``
-    parity warning and ``archive_orphaned_surface`` all read through
+    has since gone must still be returned: the projection and ``archive_orphaned_surface`` read through
     ``ensure_surface``, and that verb's entire precondition is
     ``workspace_resolves() is False``. A refusal placed above the
     ``surface_exists`` short-circuit would make the live orphan UNARCHIVABLE by

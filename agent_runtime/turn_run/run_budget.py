@@ -69,24 +69,19 @@ class RunBudgetKind(str, Enum):
 
 
 class RunBudgetEnforcement(str, Enum):
-    """HOW exhaustion is expressed — the three semantics, kept distinct.
+    """HOW exhaustion is expressed — the two semantics, kept distinct.
 
     ``TRIPS_RUN``    — raises ``RunBudgetExceeded``; the turn ends without a
                        reply and the caller settles it from the exception.
     ``LANDS_TURN``   — no exception: the agent is steered to a final checkpoint
                        reply and the turn settles as ``budget_exhausted``.
-    ``REFUSES_CALL`` — no exception and no turn-level effect: the individual
-                       call is refused with a typed row and the agent keeps
-                       working with what it has.
 
     Recorded per budget so the accounting block states not only *that* a bound
-    was hit but what hitting it did — which is the difference between "the turn
-    died" and "one tool call was declined".
+    was hit but what hitting it did.
     """
 
     TRIPS_RUN = "trips_run"
     LANDS_TURN = "lands_turn"
-    REFUSES_CALL = "refuses_call"
 
     @property
     def severity(self) -> int:
@@ -102,7 +97,6 @@ class RunBudgetEnforcement(str, Enum):
 
 
 _ENFORCEMENT_SEVERITY: dict[RunBudgetEnforcement, int] = {
-    RunBudgetEnforcement.REFUSES_CALL: 1,
     RunBudgetEnforcement.LANDS_TURN: 2,
     RunBudgetEnforcement.TRIPS_RUN: 3,
 }

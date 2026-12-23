@@ -97,7 +97,7 @@ def office_conflict_path(workspace_id: str, actor_key: str) -> Path:
 def office_surface_archive_root() -> Path:
     """The graveyard for a whole orphaned surface: a SIBLING of :func:`office_root`, because
     ``OfficeStore.list_workspaces()`` lists ``office_root()``'s children that hold ``office.json``, so an archive
-    nested under it would still be projected and still warn ``orphaned_office``."""
+    nested under it would still be listed."""
 
     return install_roots.store_root() / OFFICE_ARCHIVE_DIRNAME
 
