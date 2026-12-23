@@ -1472,6 +1472,9 @@ sorts:
       - agent_runtime/providers/auth_noninteractive.py
       - agent_runtime/providers/picker_policy.py
       - agent_runtime/providers/login_catalog.py
+      - plugins/model-providers/gemini-api/__init__.py
+      - plugins/model-providers/gemini-api/plugin.yaml
+      - plugins/model-providers/gemini-api/wire.py
     kind: good
     why: "Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state)."
     by: sort sweep (w1127m-hmsort1)

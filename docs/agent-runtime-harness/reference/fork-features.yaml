@@ -1021,8 +1021,12 @@ features:
     door: agent_runtime/provider_connections/__init__.py
     truth: upstream
     extraction: RT-END-SIX-PARTS-THAT-SHARE-NO-IMPORTS-WITH-THEIR-FEATURE-MOVE-OUT
+    fixed_homes:
+      - {path: plugins/model-providers/gemini-api/, reason: upstream discovery path}
     paths:
       - agent_runtime/provider_connections/
+      # Google Gemini with an API key: a provider profile, found by upstream's loader only in this folder
+      - plugins/model-providers/gemini-api/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: providers

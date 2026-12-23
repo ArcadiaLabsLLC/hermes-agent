@@ -6,6 +6,7 @@ them; the real service was never asked. Every case runs on both clients: the SDK
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -198,3 +199,17 @@ def test_a_wrong_key_says_so_and_is_not_repeated(person):
     assert "Google does not accept this API key" in result["final_response"], result
     assert wrong not in json.dumps(result, default=str)
     assert result["failure_reason"] == "auth"
+
+
+def test_beside_upstreams_plugin_the_two_geminis_have_two_names(monkeypatch):
+    from agent_runtime.providers import login_catalog
+    from hermes_cli import provider_catalog
+
+    def names():
+        return {row["id"]: row["name"] for row in login_catalog.provider_login_catalog() if "gemini" in row["id"]}
+
+    assert names() == {"gemini-api": "Google Gemini"}
+    ours = next(row for row in provider_catalog.provider_catalog() if row.slug == "gemini-api")
+    theirs = dataclasses.replace(ours, slug="gemini", label="Google AI Studio")
+    monkeypatch.setattr(provider_catalog, "provider_catalog", lambda: [ours, theirs])
+    assert names() == {"gemini-api": "Google Gemini (built in)", "gemini": "Google Gemini (plugin)"}

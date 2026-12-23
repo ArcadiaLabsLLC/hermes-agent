@@ -12,6 +12,8 @@ runs on is ``providers``', above. Its modules:
   redaction-safe evidence of it.
 - ``stream_reuse``: hands a finished provider stream's connection back to the pool instead of dropping it.
 - ``sdk_free/``: the raw-httpx provider clients of a build without the provider SDKs.
+- ``plugins/model-providers/gemini-api/wire.py``: what Google's OpenAI-style address says differently: refusals,
+  thoughts, and tool calls it did not sign.
 """
 
 from agent_runtime.vocabulary import lazy_door
