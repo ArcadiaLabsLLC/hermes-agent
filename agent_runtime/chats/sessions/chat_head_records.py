@@ -18,7 +18,9 @@ __all__ = [
     "DECLARED_HEAD_HOME_KEY",
     "chat_head_pointer_path",
     "declared_chat_head_home",
+    "home_in_this_root",
     "recorded_chat_head_home",
+    "root_of_home",
 ]
 
 #: Lives beside ``persona_instances/`` in the SHARED runtime store root, because
@@ -52,13 +54,35 @@ def recorded_chat_head_home() -> Path | None:
     recorded = str(raw.get("head_home") or "").strip()
     if not recorded:
         return None
-    candidate = Path(recorded).expanduser()
+    candidate = home_in_this_root(Path(recorded).expanduser(), path.parent)
     try:
         if not candidate.is_dir():
             return None
     except OSError:  # pragma: no cover - defensive
         return None
     return candidate
+
+
+def home_in_this_root(recorded: Path, store_root: Path) -> Path:
+    """The home a file under *store_root* means by *recorded*. A copied or restored root still names the homes of the
+    one it was made from, by their whole path: such a name means the same place in its own root, never the other's."""
+
+    from hermes_constants import get_process_hermes_home
+
+    root = root_of_home(recorded)
+    beside = store_root.parent if store_root.name == "agent-runtime" else None
+    own = [home for home in (beside, root_of_home(get_process_hermes_home())) if home is not None]
+    # MUTATION: answer ``recorded`` for every root and test_a_copied_home_finds_and_moves_its_own_chats moves the original's.
+    # By the exact path: two folders that differ in case alone are two homes on Linux.
+    if any(root.resolve() == home.resolve() for home in own):
+        return recorded
+    return own[0] / recorded.relative_to(root)
+
+
+def root_of_home(home: Path) -> Path:
+    """The Hermes root *home* belongs to: itself, or the one whose ``profiles`` folder it lies in."""
+
+    return home.parent.parent if home.parent.name == "profiles" else home
 
 
 def declared_chat_head_home() -> Path | None:

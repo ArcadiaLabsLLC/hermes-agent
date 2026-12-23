@@ -141,6 +141,7 @@ from agent_runtime.install_roots import configured_head_home
 from agent_runtime.chats.sessions.chat_head_records import (
     chat_head_pointer_path,
     declared_chat_head_home,
+    home_in_this_root,
     recorded_chat_head_home,
 )
 from agent_runtime.chats.sessions.chat_scope_model import (
@@ -427,6 +428,8 @@ def _instance_chat_head(match: Any) -> InstanceChatHead:
             InstanceChatHeadStatus.UNRECORDED, instance_id=instance_id
         )
     candidate = Path(recorded).expanduser()
+    if (pointer := chat_head_pointer_path()) is not None:
+        candidate = home_in_this_root(candidate, pointer.parent)
     try:
         home_exists = candidate.is_dir()
     except OSError:  # pragma: no cover - defensive

@@ -216,6 +216,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "stamp_chat_owner": "agent_runtime.chats.sessions.authority_chat_owner",
     "record_wire_boundary_drift": "agent_runtime.chats.sessions.persona_chat_continuity.wire",
     "recorded_chat_head_home": "agent_runtime.chats.sessions.chat_head_records",
+    "root_of_home": "agent_runtime.chats.sessions.chat_head_records",
     "recorded_instance_chat_head": "agent_runtime.chats.sessions.chat_session_scope",
     "account_reads_chat": "agent_runtime.chats.sessions.chat_record",
     "agent_chat_sql": "agent_runtime.chats.sessions.chat_record",

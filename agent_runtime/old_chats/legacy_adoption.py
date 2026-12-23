@@ -12,6 +12,7 @@ backup (``switch_backup``): once upstream has opened an old chat, the engine it 
 from __future__ import annotations
 
 import asyncio
+import functools
 import logging
 import time
 from collections.abc import Collection, Iterator, Mapping, Sequence
@@ -24,7 +25,7 @@ from agent_runtime.chats import (
     PERSONA_CHAT_SESSION_SOURCE, SETTLED_MARK, UNSTAMPED, ConversationOwnerError, PersonaChatBusyError, agent_chat_sql,
     apply_chat_model_override, chat_holder, chat_in, chat_model_override_from_config, chat_session_db,
     chat_session_model_config, mark_compacted_rows, owner_row, persona_chat_root_lease, recorded_chat_holder,
-    recorded_client_scope, row_metadata, stored_reasoning_effort)
+    recorded_client_scope, root_of_home, row_metadata, stored_reasoning_effort)
 from agent_runtime.old_chats.old_chat_parts import follow_old_chat_parts, old_chat_parts
 from agent_runtime.old_chats.switch_backup import ChatNotAdopted, backup_chats_once
 from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all, session_record_row
@@ -86,7 +87,7 @@ def _adopt(profile_home: Path, session_id: str, wait_s: float | None, *, one_of_
     from lineage_adoption import adopt_session_lineage
     from persistence_assembly import open_persistence, profile_scope
 
-    head = chat_session_db.chat_session_db_path().parent
+    head = _old_store_of(profile_home)
     if _same_home(head, profile_home) or not (agent := _held_for(head, profile_home, session_id)):
         if session_id in _unsettled(profile_home, session_id):
             _require_one_chat(session_id, profile_home)
@@ -204,7 +205,7 @@ def _keep_new_chats_here(home: Path, *, agent: str | None = None, left: Collecti
 
     from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
-    head = chat_session_db.chat_session_db_path().parent
+    head = _old_store_of(home)
     if _same_home(head, home):
         return
     for seat in PersonaInstanceStore().list_all():
@@ -251,7 +252,8 @@ async def settle_before_opening(authority: Any, session: Any) -> None:
 def _settle_before_opening(authority: Any, session: str) -> None:
     from persistence.core.errors import AuthorityRefusal
 
-    home, head = Path(str(authority.profile_id)), chat_session_db.chat_session_db_path().parent
+    home = Path(str(authority.profile_id))
+    head = _old_store_of(home)
     ran_here = False
     try:
         found = _root_of(home, session) or _root_of(head, session)
@@ -422,7 +424,7 @@ def adopt_legacy_chats(home: Path, *, only: Sequence[str] | None = None, limit: 
 def _named_chats(home: Path, named: Sequence[str]) -> tuple[dict[str, str], list[str], list[str]]:
     """:func:`_legacy_chats` and :func:`_unsettled` of the chats *named* alone."""
 
-    head = chat_session_db.chat_session_db_path().parent
+    head = _old_store_of(home)
     moving, unread, settling = {}, [], []
     for session_id in dict.fromkeys(named):
         try:
@@ -440,7 +442,7 @@ def _legacy_chats(home: Path) -> tuple[dict[str, str], list[str]]:
     """``(chats, unread)``: the chats the chat head holds for the agents of the profile at *home*, newest first, each
     with its agent; and those of an agent whose record does not read, so nobody can say which profile it runs in."""
 
-    head = chat_session_db.chat_session_db_path().parent
+    head = _old_store_of(home)
     if _same_home(head, home) or not (head / "state.db").is_file():
         return {}, []
     from persistence_assembly import open_persistence_reader
@@ -516,6 +518,24 @@ def _held_for(head: Path, home: Path, session_id: str) -> str | None:
     if (here := _runs_here(home, chat.instance_id)) is None:
         raise ChatNotAdopted("agent_unreadable", session_id)
     return chat.instance_id if here else None
+
+
+def _old_store_of(home: Path) -> Path:
+    """The chat head's home, whose store older chats of the profile at *home* may lie in; *home* itself when the head is
+    another Hermes root's, as it can be for a copied home: a move archives the chat where it was, and that chat is not
+    this root's. However the head was named, and said once in the log."""
+
+    head = chat_session_db.chat_session_db_path().parent
+    # MUTATION: answer ``head`` always and test_no_chat_is_moved_out_of_another_root_even_when_it_is_named archives the original's.
+    if _same_home(root_of_home(head), root_of_home(home)):
+        return head
+    _say_left_alone(head, home)
+    return home
+
+
+@functools.lru_cache(maxsize=None)
+def _say_left_alone(head: Path, home: Path) -> None:
+    logger.warning("older chats in %s are left where they are: %s is not of the same Hermes root", head, home)
 
 
 def _same_home(left: Path, right: Path) -> bool:
