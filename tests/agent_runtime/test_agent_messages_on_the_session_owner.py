@@ -87,11 +87,12 @@ def two(start_owner, persona_turns, monkeypatch):  # noqa: F811
 def _serve(until, script, seconds=60):
     """The serve's pass, about as often as the serve makes it, until ``until()``."""
     from agent_runtime.agent_requests import settle_requests
+    from agent_runtime.running_work import build_running_work
 
     def a_pass():
         if found := until():
             return found
-        settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs))
+        settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs), build_running_work)
         return None
 
     try:
@@ -176,6 +177,7 @@ def test_a_request_never_loops_reaches_only_its_accounts_chats_and_waits_its_tur
 def test_a_killed_owner_runs_no_request_twice_and_the_asker_is_told_it_may_have_run(start_owner, two):  # noqa: F811
     from agent_runtime.running_work import in_flight_requests, request_of
     from agent_runtime.agent_requests import settle_requests
+    from agent_runtime.running_work import build_running_work
 
     owner = start_owner()
     script, chat, tell, homes = two
@@ -187,7 +189,7 @@ def test_a_killed_owner_runs_no_request_twice_and_the_asker_is_told_it_may_have_
     dispatch = request_of(in_flight_requests()[0])["dispatch_id"]
     owner.kill()
     owner.wait()
-    settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs))  # no owner: nothing is lost, nothing is said
+    settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs), build_running_work)  # no owner: nothing is lost, nothing is said
     assert len(in_flight_requests()) == 1
 
     start_owner()

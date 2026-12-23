@@ -1086,6 +1086,7 @@ sorts:
       - agent_runtime/shared_chats/workspace_chat_recall.py
       - agent_runtime/chats/sessions/authority_chat_owner.py
       - agent_runtime/chats/sessions/chat_record.py
+      - agent_runtime/chats/sessions/stored_chat_row.py
       - agent_runtime/chats/sessions/compaction_marks.py
       - agent_runtime/chats/sessions/agent_chat_list.py
       - agent_runtime/chats/sessions/agent_recall.py

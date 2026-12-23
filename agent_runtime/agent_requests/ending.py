@@ -6,7 +6,7 @@ the ending itself, off the turn's own verdict, and what the asked agent last sai
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from typing import Any
 
 __layer__ = "lanes"
@@ -77,14 +77,13 @@ def _why(state: str, turn: dict[str, Any]) -> str:
     return f"their turn {why.rstrip('. ')}.{again.get(turn.get('failure_retryable'), '')}"
 
 
-def still_running(started: dict[str, bool], chats: Collection[str]) -> list[dict[str, Any]]:
+def still_running(started: dict[str, bool], chats: Collection[str],
+                  running_work: Callable[[], dict[str, Any]]) -> list[dict[str, Any]]:
     """Of the background work ``started`` in one of ``chats`` (the asked chat, by its ids), what runs now; ``reports``: its
-    end comes back to that chat."""
-
-    from agent_runtime.running_work import build_running_work
+    end comes back to that chat. ``running_work`` reads the list of what runs now, asked only when something was started."""
 
     left = []
-    for row in build_running_work()["rows"] if started else ():
+    for row in running_work()["rows"] if started else ():
         work = next((each for each in (row["work_id"], row["work_id"].partition(":")[2], f"job:{row.get('job_id')}")
                      if each in started), None)
         if work and not row.get("finished_at") and row["owner"]["session_id"] in chats:

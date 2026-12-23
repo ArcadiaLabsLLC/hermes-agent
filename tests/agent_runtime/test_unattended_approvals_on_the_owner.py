@@ -294,6 +294,7 @@ def test_a_request_follows_its_senders_chat_down_the_chain(owner, victim, asker,
     """The first chat's mode decides what the third agent may do, though the chats between are on Off; an answer that
     comes back to the second is still the first one's work. The second's own turn is its own."""
     from agent_runtime.agent_requests import settle_requests
+    from agent_runtime.running_work import build_running_work
     from agent_runtime.chats import SessionControlStore
     from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
 
@@ -311,7 +312,7 @@ def test_a_request_follows_its_senders_chat_down_the_chain(owner, victim, asker,
     authority.send("a-persons-own", chats[first])
     for agent in (third, second):  # the request's turn, then the one its answer starts
         def settled():
-            settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs))
+            settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs), build_running_work)
             return authority.sender.prompts(authority.home, chats[agent]) or (runs and not victim.exists())
         wait_until(settled, timeout=60)
         assert victim.exists() is not runs

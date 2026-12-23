@@ -190,7 +190,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_at_rest": "agent_runtime.chats.sessions.persona_chat_continuity.lease",
     "persona_chat_root_lease": "agent_runtime.chats.sessions.persona_chat_continuity.lease",
     "persona_chat_session": "agent_runtime.chats.sessions.persona_chat_session",
-    "persona_chat_session_owner": "agent_runtime.chats.sessions.persona_chat_session",
+    "persona_chat_session_owner": "agent_runtime.chats.sessions.stored_chat_row",
     "read_thread": "agent_runtime.chats.sessions.persona_chat_history.thread_reader",
     "PERSONA_CHAT_SESSION_SOURCE": "agent_runtime.chats.sessions.persona_chat_identity",
     "PERSONA_RUNTIME_NOTICE_KIND": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",

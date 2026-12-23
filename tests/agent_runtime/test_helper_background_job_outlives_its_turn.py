@@ -63,7 +63,7 @@ def test_the_asker_is_told_a_background_job_goes_on_and_what_ends_it(start_owner
 
     # MUTATION: go by the id alone and a job of her other account's chat is named to whoever holds its id.
     other = {jobs()["sleep 900"]: True, jobs()["sleep 902"]: True}
-    assert [job["command"] for job in still_running(other, {hers})] == ["sleep 902"]
+    assert [job["command"] for job in still_running(other, {hers}, build_running_work)] == ["sleep 902"]
 
     script.turns["just run it"] = [_job("true"), {"sleep": 3, "text": "Ran it."}]
     script.on("ask Mika again", **_send(message="just run it", session_id=hers))

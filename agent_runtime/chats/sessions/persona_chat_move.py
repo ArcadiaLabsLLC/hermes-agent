@@ -14,7 +14,7 @@ else —
 1. the move ledger (``persona_assignments.chat_moves``), which the bind and the
    default-chat resolver read;
 2. the transcript's own ``persona_instance_id``, which history, recall and the
-   owner check read (``persona_chat_session.persona_chat_session_owner``
+   owner check read (``stored_chat_row.persona_chat_session_owner``
    accepts it only when the ledger records this move);
 3. the bind itself, through ``bind_chat`` (the one write of
    an instance's chat pointers), after which the instance the chat came from has
@@ -43,7 +43,7 @@ from agent_runtime.agents import record_chat_move, restore_chat_move
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED
 from agent_runtime.chats.sessions.chat_bind import bind_chat
 from agent_runtime.chats.sessions.chat_list_moves import announce_saved_chat_move
-from agent_runtime.chats.sessions.persona_chat_session import persona_chat_session_owner, chat_session_model_config
+from agent_runtime.chats.sessions.stored_chat_row import persona_chat_session_owner, stored_model_config
 
 __layer__ = "lanes"
 
@@ -87,7 +87,7 @@ def _write_move_owner(session_db: Any, session_id: str, owner: dict[str, Any]) -
 
     with chat_root_config_lock(session_id):
         recorded_client_scope(session_record_row(session_db, session_id) or {})  # one that does not read is refused
-        config = chat_session_model_config(session_db, session_id)
+        config = stored_model_config(session_db, session_id)
         before = {key: config.get(key) for key in owner}
         # The move's keys alone: the session owner writes others in the same row while the chat's turn runs.
         session_store(session_db).sessions.patch_model_config(session_id, owner)
@@ -192,7 +192,7 @@ def move_chat(
 
     with _move_locks(store, holder_id, target, staffing_held=staffing_held), \
             nullcontext() if in_its_turn else chat_at_rest(session, owner_id=requested_by, observer_kind="move"):
-        config = chat_session_model_config(session_db, session)
+        config = stored_model_config(session_db, session)
         moves = list(config.get(_MOVES_CONFIG_KEY) or []) if isinstance(config.get(_MOVES_CONFIG_KEY), list) else []
         moves.append({"from": holder_id, "to": target.id, "at": now().isoformat()})
         previous_entry = record_chat_move(session, target.id)

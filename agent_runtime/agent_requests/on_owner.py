@@ -253,21 +253,21 @@ def owner_requests() -> list[OwnerRequest]:
     return found
 
 
-def settle_requests(in_background: Callable[..., Any]) -> None:
+def settle_requests(in_background: Callable[..., Any], running_work: Callable[[], dict[str, Any]]) -> None:
     """One pass of the serve: every request that ended is answered to its sender. ``in_background`` runs a call to a
-    paired install, which may take as long as the far turn."""
+    paired install, which may take as long as the far turn; ``running_work`` reads the list of what runs now."""
 
     for note, request in _notes():
         try:
             if request.get("far"):
                 _settle_far(note, request, in_background)
             else:
-                _settle_here(note, request)
+                _settle_here(note, request, running_work)
         except Exception:
             logger.warning("request %s could not be settled in this pass", request.get("dispatch_id"), exc_info=True)
 
 
-def _settle_here(note: dict[str, Any], request: dict[str, Any]) -> None:
+def _settle_here(note: dict[str, Any], request: dict[str, Any], running_work: Callable[[], dict[str, Any]]) -> None:
     from agent_runtime.chat_turn import AuthorityClient
 
     dispatch_id = request["dispatch_id"]
@@ -280,7 +280,7 @@ def _settle_here(note: dict[str, Any], request: dict[str, Any]) -> None:
         chats = {note["root_session_id"], result.get("target_session_id")}
         # MUTATION: leave the jobs out and test_the_asker_is_told_a_background_job_goes_on's asker hears of none.
         _deliver_answer(note, request, {"target_session_id": note["root_session_id"], **result,
-                                        "background_jobs": still_running(result.get("started") or {}, chats)})
+                                        "background_jobs": still_running(result.get("started") or {}, chats, running_work)})
         return
     if _asker_was_stopped(request) and _due_now("stop", dispatch_id, _AGAIN_S):
         stop_request(dispatch_id)

@@ -87,7 +87,7 @@ def _listed_chat(session_db: Any, session_id: str) -> tuple[str, str | None, str
     (``None`` for an untagged chat), else ``None``. *session_db* answers ``get_session`` with the stored row."""
 
     from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, session_client_scope
-    from agent_runtime.chats.sessions.persona_chat_session import chat_session_model_config, persona_chat_session_owner
+    from agent_runtime.chats.sessions.stored_chat_row import persona_chat_session_owner, stored_model_config
 
     if not (instance_id := persona_chat_session_owner(session_db, session_id)):
         return None
@@ -95,7 +95,7 @@ def _listed_chat(session_db: Any, session_id: str) -> tuple[str, str | None, str
         owner = session_client_scope(owner_row(session_db, session_id))
     except ConversationOwnerError:
         return None
-    persona_id = chat_session_model_config(session_db, session_id).get("persona_id")
+    persona_id = stored_model_config(session_db, session_id).get("persona_id")
     return instance_id, persona_id if isinstance(persona_id, str) else None, owner
 
 

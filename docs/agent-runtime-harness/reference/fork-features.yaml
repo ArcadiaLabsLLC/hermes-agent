@@ -680,6 +680,7 @@ features:
           - agent_runtime/chats/sessions/chat_list_moves.py
           - agent_runtime/chats/sessions/persona_chat_durability.py
           - agent_runtime/chats/sessions/persona_chat_session.py
+          - agent_runtime/chats/sessions/stored_chat_row.py
       # Final feature chat-history (L2): home agent_runtime/chat_history/, door
       # agent_runtime/chat_history/__init__.py with its door classes; slot: TARGET_MAP's slot, above
       # workspace-checkpoints (MIDSIZE_UPPER). Its files have not moved yet.

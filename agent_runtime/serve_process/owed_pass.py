@@ -26,9 +26,10 @@ _MAX_FAR_CALLS = 4
 def _pass(in_background: Callable[..., Any]) -> None:
     from agent_runtime.agent_requests import settle_requests
     from agent_runtime.realm_rekey import retry_owed_rekeys
+    from agent_runtime.running_work import build_running_work
     from agent_runtime.work import engine_hooks, settle_runs
 
-    settle_requests(in_background)
+    settle_requests(in_background, build_running_work)
     settle_runs(**engine_hooks())
     retry_owed_rekeys(in_background)
 

@@ -222,7 +222,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     # Before the model is asked: an owner that dies mid-reply has it already.
     # MUTATION: drop either test and test_only_the_persons_turn's schedule, agent, room or goal round moves the chat.
     if own_message(ctx) is not None and sent_by_a_person():
-        chats.make_current(chat)
+        chats.make_current(chat, place=chats.reuse_or_place)
     binding = _binding_for_profile(request.profile)
     if binding.readiness != "ready":
         raise ProfileRunnerError(binding.summary)

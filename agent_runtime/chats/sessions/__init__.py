@@ -24,8 +24,9 @@ Which store is the chat store:
 
 One chat's session and settings:
 
-- ``persona_chat_session.py``: reads a persona chat's session row: its owner, model override, the effective
-  model and reasoning for the next turn.
+- ``stored_chat_row.py``: reads a saved chat's own row: who holds it and the model config stored in it.
+- ``persona_chat_session.py``: chooses a persona chat's model from its row: its override, the effective model, the native
+  history tip.
 - ``persona_chat_identity.py``: names the ``source`` tag of a persona-chat row.
 - ``persona_chat_durability.py``: makes sure a chat root's SessionDB row and ownership exist before its pointer
   is bound, and heals a minted stub prompt.
