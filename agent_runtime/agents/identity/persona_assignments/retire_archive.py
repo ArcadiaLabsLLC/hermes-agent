@@ -12,7 +12,6 @@ from hermes_time import now
 
 from agent_runtime.agents.locations import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed
 from agent_runtime.agents.identity.persona_assignments.steering import _release_parent_references
 
 if TYPE_CHECKING:
@@ -86,5 +85,5 @@ def _archive_instance_row(store: PersonaInstanceStore, instance: PersonaInstance
     target = archive_dir / source.name
     shutil.move(str(source), str(target))
     # MUTATION: drop this and test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice reddens.
-    instance_listing_changed(instance.id, (instance.workspace_id,))
+    store.listing_changed(instance.id, instance.workspace_id)
     return target

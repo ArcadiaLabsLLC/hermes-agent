@@ -131,7 +131,7 @@ def watch_approvals(rid, params: dict, context: RpcContext | None = None):
                         context.emit(frame)
 
                 CHAT_APPROVAL_SUBSCRIPTIONS.register(context.connection_key, emit, session_id)
-                list_changes.follow_chat_moves()
+                list_changes.follow_list_moves()
         else:
             CHAT_APPROVAL_SUBSCRIPTIONS.unwatch(context.connection_key, session_id)
         return {"subscribed": watching, "session_id": session_id}

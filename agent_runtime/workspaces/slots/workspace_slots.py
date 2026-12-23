@@ -145,9 +145,9 @@ def write_document(workspace_id: str, document: dict[str, Any]) -> None:
     target = workspace_slots_path(workspace_id)
     target.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(target, document, indent=2, sort_keys=True)
-    from agent_runtime.store import announce_store_change
+    from agent_runtime.store import EventLog, emit_store_event
 
-    announce_store_change(SLOTS_WRITTEN, {"workspace_id": workspace_id})
+    emit_store_event(EventLog(), SLOTS_WRITTEN, {"workspace_id": workspace_id}, domain="workspaces")
 
 
 def live_slots(document: dict[str, Any]) -> dict[str, dict[str, Any]]:

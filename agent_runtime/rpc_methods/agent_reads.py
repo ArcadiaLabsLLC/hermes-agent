@@ -95,7 +95,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
                                                                       workspace_id):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "runtime.persona.instance.list instead.", {"reason": "no_push_channel"})
-    list_changes.follow_chat_moves()
+    list_changes.follow_list_moves()
 
     def read() -> dict:
         from agent_runtime.agent_views import read_persona_instance_list

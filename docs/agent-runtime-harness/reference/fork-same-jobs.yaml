@@ -155,7 +155,7 @@ groups:
     side: upstream
     sort: read-alike
     job: Tell a client which chats another process created, deleted, archived, renamed or titled.
-    keeps: agent_runtime/serve/socket/list_changes.py (follow_chat_moves, the event-log follower)
+    keeps: agent_runtime/serve/socket/list_changes.py (follow_list_moves, the event-log follower)
     goes: []
     rec: >-
       Kept, read in code by w1219aq-hmjobs (2026-12-19): upstream's sessions_change_journal (tui_gateway/change_notice_log.py)

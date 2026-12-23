@@ -345,23 +345,17 @@ def test_a_fresh_replica_reads_zero_drift_immediately(tmp_path):
     ]
 
 
-def test_the_mint_reaches_the_live_agent_list_push(tmp_path, monkeypatch):
+def test_the_mint_reaches_the_live_agent_list_push(tmp_path):
     """Asserted on the live feed, not on the file, because the defect this
     forbids is invisible to a file assertion: a replicated instance that needs an
-    app restart to appear has not been replicated. The instance store's listing
-    listeners (``persona_instance_changes``) are what ``runtime.lists.changed``
-    hears."""
+    app restart to appear has not been replicated. The instance store's
+    ``persona_instance.listing_changed`` is what ``runtime.lists.changed`` follows."""
 
-    from agent_runtime.agents.identity import persona_instance_changes
-
-    heard: list[tuple[str, tuple[str, ...]]] = []
-    monkeypatch.setattr(persona_instance_changes, "_LISTING_LISTENERS",
-                        [lambda instance_id, workspaces: heard.append((instance_id, workspaces))])
     realm_id, _ = _realm_workspace()
     _write_remote(tmp_path, _body())
     apply_persona_instance_pull(realm_id, tmp_path)
 
-    assert INSTANCE_ID in [instance_id for instance_id, _ in heard], "the mint reached no live consumer"
+    assert INSTANCE_ID in [row["payload"]["persona_instance_id"] for row in _events("persona_instance.listing_changed")]
     types = [row["type"] for row in _events()]
     assert "persona_instance.replicated" in types
     # NOT the authored-create event: that means "this machine authored an agent"

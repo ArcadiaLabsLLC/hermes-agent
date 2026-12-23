@@ -12,13 +12,18 @@ kind           params beside ``kind``                          sent when / re-re
 flow charts    graph_id, owner_instance_id, revision           flow_graph.changed, gated at delivery
 workspaces     ``workspace_id``, ``realm_id?``, ``change``     a workspace store event (created,
                                                                saved, renamed, archived, deleted,
-                                                               activated); ``runtime.workspace.list``
+                                                               activated, used in another minute)
+                                                               or a ``slots.`` event (a folder slot
+                                                               declared, checked, bound, released);
+                                                               ``runtime.workspace.list``
 realms         ``realm_id``, ``change``                        a realm store event (created, saved,
                                                                archived, activated, default set,
                                                                rekeyed); ``runtime.realm.list``
 agents         ``persona_instance_id``, ``workspace_ids``      an agent row created, renamed, placed
                                                                or moved (both workspaces named), or
                                                                archived; ``runtime.persona.instance.list``
+agents         ``persona_id``                                  an agent profile added, renamed or edited;
+                                                               ``runtime.persona.list``
 missions       install_id, workspace_id                       reader-visible goal, members or phase
 chats          ``persona_instance_id``, ``session_id``,        a new chat of the agent's exists
                ``change``                                      (``created``), or a listed chat was
@@ -43,15 +48,18 @@ build          (none)                                          the checkout's ``
 =============  ==============================================  =======================================
 
 A call's change is published here by the peer calls themselves (``peer_calls.pair_call.changes``), and a
-build's by the chat move follower's own watch on the checkout (``build_identity.BuildWatch``), made when the
+build's by the follower's own watch on the checkout (``build_identity.BuildWatch``), made when the
 follower starts and read on its poll, so it lives exactly as long as someone subscribes (rows RT-PKG-ETERNIA-HEARS-WHEN-A-PAIRED-COMPUTERS-CALL-OPENS-OR-DROPS,
 RT-PKG-ETERNIA-HEARS-WHEN-THE-INSTALLED-HERMES-BUILD-CHANGES, RT-PKG-EVERY-BUILD-WATCHER-HEARS-THE-INSTALLED-BUILD-MOVE).
 
-A chat's creation, delete, archive, unarchive, rename or automatic title can be written by ANOTHER process (the
-command line), so it is read off the event log, not a listener: the writes announce it there
-(``persona_chat.deleted``; ``persona_chat.metadata_updated``, ``chat_list_moves.CHAT_LIST_MOVES``)
-and :func:`follow_chat_moves` tails the log from the first subscription until the last one leaves, every
-:data:`CHAT_FOLLOW_POLL_SECONDS` (row RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED).
+A workspace, realm, agent or chat can be changed by ANOTHER process (the command line), so each of those moves is
+read off the event log, where every write announces it (the ``workspace.``, ``slots.``, ``realm.`` and
+``persona.updated`` store events, ``persona_instance.listing_changed``, ``persona_chat.deleted``,
+``persona_chat.metadata_updated``), and from there only: one sender, so one notice per write whoever wrote it.
+:func:`follow_list_moves` tails the log from the first subscription until the last one leaves, every
+:data:`FOLLOW_POLL_SECONDS`, and at once when this serve's own store wrote
+(rows RT-PKG-THE-CHATS-LIST-PUSH-ALSO-FIRES-WHEN-A-CHAT-IS-DELETED-RENAMED-OR-ARCHIVED,
+RT-PKG-AN-AGENT-RETIRED-FROM-THE-COMMAND-LINE-IS-PUSHED-TO-AN-OPEN-ETERNIA).
 
 A turn on the session owner is another process's too: the owner logs its start, end, questions and approvals, and the
 same follower tells them on (``owner_activity``), also while only an agent or approvals watcher listens.
@@ -63,14 +71,11 @@ continuity registry and the clarify-ticket store tell ``chats.add_chat_activity_
 A ``chats`` notice reaches only the connections whose account may read that chat (its recorded owner rides
 the publish's facts, ``serve_workspace_subscriptions.OWNER_FACT``). Mission notices use that same audience.
 
-``change`` is the store event's type (``workspace.created``, ``realm.updated``, ...). The senders are the
-stores' own write points, which call DOWN into listener lists (``store_events``,
-``persona_instance_changes``); this lane registers into the feature lists when it loads, and into the store
-bus of the serve that holds the subscribers when one subscribes (:func:`hear_store_writes`, from
-``runtime.lists.subscribe``: the store bus belongs to that serve's scope). With no subscriber it reads and sends nothing. It is not built
+``change`` is the store event's type (``workspace.created``, ``realm.updated``, ...). The store bus of the serve that
+holds the subscribers wakes the follower (:func:`hear_store_writes`, from ``runtime.lists.subscribe``: the bus belongs
+to that serve's scope). With no subscriber it reads and sends nothing. It is not built
 from the frame, so it outlives it (``RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL``).
-Not sent: a workspace's last activity moving, a folder slot change, and the identity
-reconciler's archive of a legacy-id or orphan row (``persona_instance_identity``: no offered list row moves).
+Not sent: the identity reconciler's archive of a legacy-id or orphan row (``persona_instance_identity``: no offered list row moves).
 """
 
 from __future__ import annotations
@@ -81,7 +86,6 @@ from collections.abc import Mapping
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.agents import add_listing_listener
 from agent_runtime.chats import add_chat_activity_listener
 from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
 from agent_runtime.serve.socket.owner_activity import OwnerActivity
@@ -91,12 +95,12 @@ from agent_runtime.store import add_store_event_listener
 
 __layer__ = "lanes"
 
-__all__ = ["CHAT_FOLLOW_POLL_SECONDS", "ListKind", "follow_chat_moves", "hear_store_writes", "publish_list_change"]
+__all__ = ["FOLLOW_POLL_SECONDS", "ListKind", "follow_list_moves", "hear_store_writes", "publish_list_change"]
 
 logger = logging.getLogger(__name__)
 
-#: How often the chat-move follower reads the event log's new lines while anyone subscribes.
-CHAT_FOLLOW_POLL_SECONDS = 0.5
+#: How often the follower reads the event log's new lines while anyone subscribes.
+FOLLOW_POLL_SECONDS = 0.5
 
 
 class ListKind(StrEnum):
@@ -111,7 +115,8 @@ class ListKind(StrEnum):
 
 
 #: A store event's type prefix -> the list it moves.
-_EVENT_KINDS: dict[str, ListKind] = {"workspace.": ListKind.WORKSPACES, "realm.": ListKind.REALMS}
+_EVENT_KINDS: dict[str, ListKind] = {"workspace.": ListKind.WORKSPACES, "slots.": ListKind.WORKSPACES,
+                                     "realm.": ListKind.REALMS}
 
 
 def publish_list_change(kind: ListKind, facts: Mapping[str, Any], *, owned_by: Mapping[str, Any] | None = None) -> int:
@@ -123,27 +128,39 @@ def publish_list_change(kind: ListKind, facts: Mapping[str, Any], *, owned_by: M
     return LIST_SUBSCRIPTIONS.publish(LIST_WATCH_KEY, {"kind": kind.value, **facts}, owned_by)
 
 
-def _store_event(event_type: str, payload: Mapping[str, Any]) -> None:
-    kind = next((kind for prefix, kind in _EVENT_KINDS.items() if event_type.startswith(prefix)), None)
-    if kind is None:
-        return
+def _list_move(event: Any) -> tuple[ListKind, dict[str, Any]] | None:
+    """The list a workspace, realm or agent event moves and what the notice says of it, else ``None``. A realm's
+    sync counts are no list row: what a pull changed announces itself, one event per write."""
+
+    if event is None:
+        return None
+    if event.type == "persona_instance.listing_changed":
+        return ListKind.AGENTS, {key: event.payload[key] for key in ("persona_instance_id", "workspace_ids")}
+    if event.type == "persona.updated":
+        return ListKind.AGENTS, {"persona_id": event.payload["persona_id"]}
+    kind = next((kind for prefix, kind in _EVENT_KINDS.items() if event.type.startswith(prefix)), None)
+    if kind is None or event.type.startswith("realm.sync."):
+        return None
     id_key = "workspace_id" if kind is ListKind.WORKSPACES else "realm_id"
-    facts: dict[str, Any] = {id_key: payload.get(id_key), "change": event_type}
-    if kind is ListKind.WORKSPACES and payload.get("realm_id"):
-        facts["realm_id"] = payload["realm_id"]
-    publish_list_change(kind, facts)
+    facts: dict[str, Any] = {id_key: event.payload.get(id_key), "change": event.type}
+    if kind is ListKind.WORKSPACES and event.payload.get("realm_id"):
+        facts["realm_id"] = event.payload["realm_id"]
+    return kind, facts
+
+
+#: Set when this serve's own store wrote: the follower reads the log at once, not at its next poll.
+_written = threading.Event()
+
+
+def _store_wrote(_event_type: str, _payload: Mapping[str, Any]) -> None:
+    _written.set()
 
 
 def hear_store_writes() -> None:
-    """Hear this serve's workspace and realm writes (its store bus, ``store.add_store_event_listener``). Kept once
-    per serve; called where a connection subscribes, inside the serve's scope."""
+    """Wake the follower on this serve's own store writes (its store bus, ``store.add_store_event_listener``). Kept
+    once per serve; called where a connection subscribes, inside the serve's scope."""
 
-    add_store_event_listener(_store_event)
-
-
-def _agent_listing(persona_instance_id: str, workspace_ids: tuple[str, ...]) -> None:
-    publish_list_change(ListKind.AGENTS, {"persona_instance_id": persona_instance_id,
-                                          "workspace_ids": list(workspace_ids)})
+    add_store_event_listener(_store_wrote)
 
 
 def publish_chat_change(persona_instance_id: str | None, session_id: str, change: str,
@@ -182,8 +199,8 @@ _follower: threading.Thread | None = None
 _holders: dict[str, tuple[str, str | None]] = {}
 
 
-def follow_chat_moves() -> None:
-    """Start tailing the event log for chart and chat moves, from its end, and watching the installed build,
+def follow_list_moves() -> None:
+    """Start tailing the event log for list and chart moves, from its end, and watching the installed build,
     unless a follower already runs.
     Called after a connection subscribes; the follower stops once no connection subscribes."""
 
@@ -194,7 +211,7 @@ def follow_chat_moves() -> None:
         if _follower is not None:
             return
         _follower = threading.Thread(target=_follow, args=(event_rotation.log_end_offset(),),
-                                     name="lists-chat-moves", daemon=True)
+                                     name="lists-moves", daemon=True)
         _follower.start()
 
 
@@ -204,11 +221,11 @@ def _follow(offset: int) -> None:
     from agent_runtime.chat_binding import CHAT_MOVED_EVENT
     from agent_runtime.store import EventLog, event_rotation
 
-    stop = threading.Event()
     previous, activity = {}, OwnerActivity()
     _holders.clear()
     build = BuildWatch.of_running_build()
     while True:
+        _written.clear()
         # MUTATION: drop this publish and test_the_list_push_tells_a_moved_build_once reddens.
         if build is not None and build.moved():
             publish_list_change(ListKind.BUILD, {})
@@ -216,6 +233,8 @@ def _follow(offset: int) -> None:
             for offset, event in EventLog().iter_from_offset(offset):
                 if event is not None and event.type == ListKind.FLOW:
                     publish_list_change(ListKind.FLOW, event.payload)
+                if (moved := _list_move(event)) is not None:
+                    publish_list_change(*moved)
                 if (move := _chat_move(event)) is not None:
                     publish_chat_change(*move)
                     _holders.pop(move[1], None)
@@ -227,14 +246,14 @@ def _follow(offset: int) -> None:
         except Exception:  # health: allow BLE001 -- a bad line or a moved log must not end the push
             # An unreadable line would stop every later read at it: skip to the log's end (a notice is a
             # hint to re-read, and the client's next read of the list is still whole).
-            logger.warning("chat move follower read failed at offset %s", offset, exc_info=True)
+            logger.warning("list move follower read failed at offset %s", offset, exc_info=True)
             offset = event_rotation.log_end_offset()
         with _FOLLOW_LOCK:
             if not any(feed.has_subscribers() for feed in _FOLLOWED_FOR):
                 _follower = None
                 return
         if not LIST_SUBSCRIPTIONS.has_subscribers():
-            stop.wait(CHAT_FOLLOW_POLL_SECONDS)
+            _written.wait(FOLLOW_POLL_SECONDS)
             continue
         try:
             # Goal-manager writes and journal transitions can occur without a chat list event.
@@ -246,7 +265,7 @@ def _follow(offset: int) -> None:
                 publish_list_change(ListKind.MISSIONS, facts, owned_by={OWNER_FACT: owner})
         except Exception:  # health: allow BLE001 -- retain the last fingerprints until a complete read
             logger.debug("mission refresh unavailable", exc_info=True)
-        stop.wait(CHAT_FOLLOW_POLL_SECONDS)
+        _written.wait(FOLLOW_POLL_SECONDS)
 
 
 def _chat_activity(session_id: str, change: Any, _persona_instance_id: str | None) -> None:
@@ -265,5 +284,4 @@ def _chat_activity(session_id: str, change: Any, _persona_instance_id: str | Non
     publish_chat_change(chat[0], session_id, str(change), chat[1])  # the chat's recorded holder, as the list names it
 
 
-add_listing_listener(_agent_listing)
 add_chat_activity_listener(_chat_activity)
