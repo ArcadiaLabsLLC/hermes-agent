@@ -6,6 +6,11 @@ Hook-PR rows (each door goes when upstream publishes its name):
 
 from __future__ import annotations
 
+import functools
+from collections.abc import Callable
+from contextlib import asynccontextmanager
+from contextvars import ContextVar
+
 __layer__ = "models"
 __all__ = [
     "mcp_key_name",
@@ -13,6 +18,7 @@ __all__ = [
     "mcp_resolve_server_key",
     "mcp_sdk_available_flag",
     "mcp_server_map",
+    "mcp_tell_starts",
     "mcp_wait_for_session",
 ]
 
@@ -33,6 +39,43 @@ def mcp_server_map() -> tuple[dict, object]:
 
     store = get_runtime_store()
     return store.servers, store.lock
+
+
+def mcp_tell_starts(heard: Callable[[str], None]) -> None:
+    """``heard(name)`` as a server's process has started, or as a network server's first connection begins, in the
+    profile it is for. A program is checked before it is run, so its task starts earlier. Once a process."""
+    from tools.mcp import connection
+
+    begin = connection.MCPServerTask.start
+    if hasattr(begin, "__wrapped__"):
+        return
+    whose: ContextVar[str | None] = ContextVar("mcp_server_starting", default=None)
+
+    def telling(open_program):
+        @functools.wraps(open_program)
+        @asynccontextmanager
+        async def program(*args, **kwargs):
+            async with open_program(*args, **kwargs) as streams:
+                if (name := whose.get()) is not None:
+                    heard(name)
+                yield streams
+
+        program.tells_starts = True
+        return program
+
+    @functools.wraps(begin)
+    async def told(self, config):
+        if "url" in config:
+            heard(self.name)
+        elif not hasattr(connection.stdio_client, "tells_starts"):  # it is there once the SDK is loaded
+            connection.stdio_client = telling(connection.stdio_client)
+        token = whose.set(self.name)  # the task it makes copies this
+        try:
+            return await begin(self, config)
+        finally:
+            whose.reset(token)
+
+    connection.MCPServerTask.start = told
 
 
 def mcp_key_name(key: object) -> str:

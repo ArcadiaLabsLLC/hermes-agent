@@ -278,7 +278,10 @@ See `agent_runtime/discussions/room_state.py::RoomState.presentation` and
 returns the current scoped run marks. It then emits `runtime.discussion.changed`
 when the marks or attempt evidence change. The notification can repeat the same
 `revision`, `phase` and `latest_seq` when only an attempt, a request or a
-recovery offer changed. The existing hosted-room reconciliation loop observes
+recovery offer changed. Without a `workspace_id` one subscription hears the runs of
+every workspace the account reads (each checked at its own delivery; no table or
+preset change), its answer has `workspace_id: null` and the live runs of them all.
+The existing hosted-room reconciliation loop observes
 vanished workers even when their process cannot send a callback.
 See `agent_runtime/discussions/service.py::DiscussionService.announce` and
 `agent_runtime/discussions/service.py::DiscussionService._observe_attempt_changes`.

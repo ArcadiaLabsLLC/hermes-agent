@@ -110,9 +110,10 @@ def console_actor_id(caller: Any) -> str:
 
 @dataclass(frozen=True)
 class DiscussionWatch:
-    """One ``subscribe`` call: the workspace it watches, which changes it may hear, and the runs live now."""
+    """One ``subscribe`` call: the workspace it watches (``None``: every one its account reads), which changes it may
+    hear, and the runs live now."""
 
-    workspace_id: str
+    workspace_id: str | None
     accepts: Callable[[Mapping[str, Any]], bool]
     baseline: Callable[[], dict[str, Any]]
 
@@ -120,7 +121,9 @@ class DiscussionWatch:
 def subscription(service: DiscussionService, raw: Any, *, principal=None, granted) -> DiscussionWatch:
     """Registration precedes this scoped snapshot. Reauthorize on every delivery."""
     params = _principal_request("subscribe", raw, principal)
-    workspace, owner = params["workspace_id"], params.get("client_scope")
+    workspace, owner = params.get("workspace_id"), params.get("client_scope")
+    if workspace is None:
+        return _account_subscription(service, owner, principal, granted)
 
     def authorize():
         return definition_access(service.context, workspace, owner, granted, own=principal.own)
@@ -147,3 +150,30 @@ def subscription(service: DiscussionService, raw: Any, *, principal=None, grante
         return {"runs": runs, "definition_seq": covered}
 
     return DiscussionWatch(workspace, accepts, baseline)
+
+
+def _account_subscription(service: DiscussionService, owner: Any, principal: Any, granted) -> DiscussionWatch:
+    """The account's runs in every workspace it reads, each asked at its own delivery and in the baseline: one whose
+    membership cannot be checked is left out, never the whole watch."""
+
+    from agent_runtime.chats import client_scope, ConversationOwnerError
+
+    try:
+        if not client_scope(owner) or not granted():
+            raise DiscussionError("scope_denied")
+    except ConversationOwnerError as exc:
+        raise DiscussionError("scope_denied") from exc
+
+    def reads(workspace: str) -> bool:
+        try:
+            definition_access(service.context, workspace, owner, granted, own=principal.own).require(workspace)
+            return True
+        except DiscussionError:
+            return False
+
+    def accepts(facts: Mapping[str, Any]) -> bool:
+        # MUTATION: drop the workspace's own check and test_one_watch_hears_every_workspace's left realm is still heard.
+        return facts.get("client_scope") == owner and reads(facts["workspace_id"])
+
+    return DiscussionWatch(None, accepts, lambda: {
+        "runs": [run for run in service.changes(None, client_scope=owner) if reads(run["workspace_id"])]})

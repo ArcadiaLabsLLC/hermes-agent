@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Iterable
 
 from agent_runtime.install_roots import get_shared_skills_dir
+from agent_runtime.skills.resolution import named_skill_packages
 
 __layer__ = "stores"
 
@@ -177,14 +178,9 @@ def _create_dir_link(link_path: Path, src: Path) -> str:
 
 
 def shared_skill_names(shared_root: Path) -> list[str]:
-    """Names of real skills (a non-dot dir containing SKILL.md) in *shared_root*."""
-    if not shared_root.exists():
-        return []
-    names: list[str] = []
-    for child in sorted(shared_root.iterdir()):
-        if child.is_dir() and not child.name.startswith(".") and (child / "SKILL.md").is_file():
-            names.append(child.name)
-    return names
+    """The names of the skills at the top level of *shared_root*. One in a category folder is not put into the
+    person's folders of other programs."""
+    return [package.name for package in named_skill_packages(shared_root) if package.category is None]
 
 
 # ── reconciliation ───────────────────────────────────────────────────────────
@@ -223,7 +219,7 @@ def _prune_stale(report: LinkReport, ext: Path, shared_root: Path, keep: set[str
         if entry.name in keep or not _is_managed_link(entry):
             continue
         # Only prune links WE manage — i.e. that resolve into the shared root.
-        if not _resolves_under(entry, shared_root):
+        if not _resolves_under(entry, shared_root) or (entry / "SKILL.md").is_file():  # its skill is still there
             continue
         try:
             _remove_link(entry)

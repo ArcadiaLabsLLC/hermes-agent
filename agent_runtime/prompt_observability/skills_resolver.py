@@ -22,6 +22,7 @@ __all__ = [
     "_accessible_skills_context",
     "_installed_skill_catalog",
     "_skill_candidate_content_hash",
+    "catalog_name",
 ]
 
 
@@ -141,12 +142,7 @@ class _SkillObservabilityResolver:
         if root_key not in self._resolutions_by_roots:
             names = list(dict.fromkeys([
                 *names,
-                *(
-                    safe_assignment_token(item.get("name"))
-                    for item in _installed_skill_catalog()
-                    if isinstance(item, dict)
-                    and safe_assignment_token(item.get("name"))
-                ),
+                *(name for item in _installed_skill_catalog() if (name := catalog_name(item))),
             ]))
         missing = [name for name in names if name not in cached]
         if missing:
@@ -175,6 +171,12 @@ class _SkillObservabilityResolver:
         return self._hashes[key]
 
 
+def catalog_name(item: Any) -> str | None:
+    """An installed skill's bare name. Upstream's catalog says ``<category>/<skill>`` for a name used twice."""
+    name = item.get("name") if isinstance(item, dict) else None
+    return safe_assignment_token(str(name or "").rpartition("/")[2])
+
+
 def _accessible_skills_context(
     persona: Any,
     profile: str,
@@ -197,6 +199,7 @@ def _accessible_skills_context(
 
     pointers = skill_pointers(getattr(persona, "skills", None))[:80]
     declared = [pointer.skill for pointer in pointers]
+    pointed = {pointer.skill: str(pointer) for pointer in reversed(pointers)}
     source_label = "persona_definition"
     if not declared:
         declared = _profile_snapshot_skill_names(profile)
@@ -258,18 +261,16 @@ def _accessible_skills_context(
             if skill_resolver is not None
             else _skill_candidate_content_hash(selected)
         )
+        assigned_by = "persona_instance" if token in instance_override_names else source_label
         skills.append(
             {
                 "name": token,
+                "pointer": pointed.get(name),
                 "kind": "skill",
                 "status": status,
                 "hash_tracked": content_hash is not None,
-                "source": (
-                    "persona_instance" if token in instance_override_names else source_label
-                ),
-                "assignment_source": (
-                    "persona_instance" if token in instance_override_names else source_label
-                ),
+                "source": assigned_by,
+                "assignment_source": assigned_by,
                 "assignment_policy": assignment_policy,
                 "load_state": "assigned_not_loaded",
                 "resolution_status": resolution.status,

@@ -38,9 +38,10 @@ def _start_lens_workers(stop: threading.Event) -> None:
     def _forge() -> None:
         from agent_runtime.turn_requests import AuthorityClient
         from agent_runtime.lens import start_lens_forge
-        from agent_runtime.serve_process.lens_session_turn import session_episode_forge
+        from agent_runtime.serve_process.lens_session_turn import left_episode_turn, session_episode_forge
 
-        start_lens_forge(stop_event=stop, forge=session_episode_forge(AuthorityClient()))
+        client = AuthorityClient()
+        start_lens_forge(stop_event=stop, forge=session_episode_forge(client), left=left_episode_turn(client))
 
     def _ingress() -> None:
         from agent_runtime.lens import start_lens_ingress

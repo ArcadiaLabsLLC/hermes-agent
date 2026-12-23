@@ -61,6 +61,7 @@ def inspect_operator_permissions(params: dict[str, Any]) -> dict[str, Any]:
 
 def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
     """The conversation's skills."""
+    from agent_runtime.skills import agent_skill_pointers, skill_pointer_scope
     from agent_runtime.subagents import SKILLS_OPERATIONS
 
     operation = params.get("operation")
@@ -74,7 +75,8 @@ def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
             persona = apply_instance_model_overrides(persona, instance)
             tip = persona_chat_native_tip(session.db, params["session_id"])
             current = session_record_row(session.db, tip) or session.row
-            data = _operator_skill_document(persona, params, cwd=current.get("cwd"))
+            with skill_pointer_scope(agent_skill_pointers(persona.skills, instance.workspace_id)):
+                data = _operator_skill_document(persona, params, cwd=current.get("cwd"))
         return {**inspection_identity(params, session.owner), **data}
 
 

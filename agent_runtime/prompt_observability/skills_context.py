@@ -16,6 +16,7 @@ from .skills_resolver import (
     _SkillObservabilityResolver,
     _installed_skill_catalog,
     _skill_candidate_content_hash,
+    catalog_name,
 )
 
 __layer__ = "stores"
@@ -48,11 +49,7 @@ def available_skills_context(
     installed = _installed_skill_catalog()
     from agent_runtime.skills import resolve_skills
 
-    installed_names = [
-        safe_assignment_token(item.get("name"))
-        for item in installed
-        if isinstance(item, dict) and safe_assignment_token(item.get("name"))
-    ]
+    installed_names = [name for item in installed if (name := catalog_name(item))]
     resolutions = (
         skill_resolver.resolve(installed_names)
         if skill_resolver is not None
@@ -109,11 +106,11 @@ def _skill_row(
 ) -> dict[str, Any] | None:
     """One installed skill's catalog row, or ``None`` when it has no name or no resolution."""
 
-    from agent_runtime.skills import skill_runtime_compatibility
+    from agent_runtime.skills import skill_places, skill_runtime_compatibility
 
     if not isinstance(skill, dict):
         return None
-    name = safe_assignment_token(skill.get("name"))
+    name = catalog_name(skill)
     if not name:
         return None
     accessible = accessible_by_name.get(name)
@@ -155,6 +152,7 @@ def _skill_row(
     # holds for it; one from another root (profile, external) has no pointer and says its root kind.
     source_kind = selected.source_kind if selected else None
     in_shared_folder = source_kind == "shared_core"
+    places = skill_places(resolution)
     return {
         "name": name,
         "kind": "skill",
@@ -169,7 +167,8 @@ def _skill_row(
         "source": "local" if in_shared_folder else source_kind,
         "pointer": f"local/{name}" if in_shared_folder else None,
         "category": safe_assignment_token(skill.get("category")) or "skills",
-        "description": safe_assignment_text(skill.get("description"), limit=220) or "",
+        "description": safe_assignment_text(_doubled(places) or skill.get("description"), limit=220) or "",
+        "duplicates": places,
         "loadable": bool(
             resolution.status == "resolved"
             and compatibility.get("compatible")
@@ -186,6 +185,11 @@ def _skill_row(
         "publishable_reason": publishable_reason,
         "compatibility": compatibility,
     }
+
+
+def _doubled(places: list[str]) -> str:
+    """What the row of a name used more than once says in place of one skill's description."""
+    return f"{len(places)} skills have this name: {', '.join(places)}. Rename or remove one." if places else ""
 
 
 def _accessible_only_rows(accessible_by_name: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:

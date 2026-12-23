@@ -1613,9 +1613,7 @@
       "run_id",
       "workspace_id"
     ],
-    "runtime.discussion.subscribe": [
-      "workspace_id"
-    ],
+    "runtime.discussion.subscribe": [],
     "runtime.discussion.table.custom": [
       "expect_revision",
       "idempotency_key",

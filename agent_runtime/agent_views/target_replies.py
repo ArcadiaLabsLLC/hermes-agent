@@ -64,7 +64,7 @@ class _Batch:
             client_scope=scope,
         )
 
-    def _placement(self, target: dict, seat: PersonaInstance, canonical: str, profile: str | None) -> None:
+    def _placement(self, target: dict, seat: PersonaInstance, canonical: str) -> None:
         from agent_runtime.office import OfficeStore
 
         workspace = target["workspace_id"]
@@ -80,8 +80,8 @@ class _Batch:
         if len(actors) != 1:
             raise TargetRefused(TargetStatus.AMBIGUOUS, "ambiguous_instance")
         actor = actors[0]
-        if (actor.workspace_id != workspace or actor.persona_id != seat.persona_id
-                or (actor.backing_profile and actor.backing_profile != profile)):
+        # Not the profile the desk was placed with: the agent's own counts, and it may have changed since.
+        if actor.workspace_id != workspace or actor.persona_id != seat.persona_id:
             raise TargetRefused(TargetStatus.DENIED, "target_mismatch")
 
     def _parents(self, workspace: str | None, canonical: str) -> list[dict]:
@@ -136,7 +136,7 @@ class _Batch:
                 raise TargetRefused(TargetStatus.DENIED, "target_mismatch")
             subject["realm_id"] = workspace.realm_id
         if "placement_id" in target:
-            self._placement(target, seat, canonical, persona.hermes_profile)
+            self._placement(target, seat, canonical)
         parents = self._parents(seat.workspace_id, canonical)
         if "parent_instance_id" in target:
             self._child(target, parents)

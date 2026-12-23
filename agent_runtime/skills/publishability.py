@@ -535,16 +535,11 @@ def build_publishability_rows(roots: Iterable[Path] | None = None) -> list[dict[
                 )
             except Exception:  # an unreadable package still reports
                 content_hash = None
-            rows.append(
-                classify_publishability(
-                    slug,
-                    package_dir,
-                    Path(root),
-                    source_kind=source_kind,
-                    content_hash=content_hash,
-                ).as_dict()
-            )
+            category, _, name = slug.rpartition("/")
+            row = classify_publishability(
+                name, package_dir, Path(root), source_kind=source_kind, content_hash=content_hash).as_dict()
+            rows.append({**row, "category": category or None})
 
     order = {"shared_core": 0, "profile_local": 1, "external": 2}
-    rows.sort(key=lambda row: (order.get(row["source_kind"], 3), row["skill"], row["root_label"]))
+    rows.sort(key=lambda row: (order.get(row["source_kind"], 3), row["skill"], row["root_label"], row["category"] or ""))
     return rows

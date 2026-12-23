@@ -23,9 +23,6 @@ def _view(tmp_path, name, scope=None, **args):
             return raw, transform_skill_view_result(tool_name="skill_view", args={"name": name, **args}, result=raw)
 
 
-_STAMPS = ("resolution_status", "source_kind", "content_hash")
-
-
 def test_an_incompatible_skill_is_refused_on_the_model_path(tmp_path):
     _make_skill(tmp_path, "root-only", frontmatter_extra=_ROOT_ONLY)
     _raw, out = _view(tmp_path, "root-only", scope={"surface": "mission_chat"})
@@ -36,18 +33,11 @@ def test_an_incompatible_skill_is_refused_on_the_model_path(tmp_path):
     assert refused["mode"] == "standard"
 
 
-def test_the_same_skill_on_its_own_surface_is_served_and_stamped(tmp_path):
+def test_the_same_skill_on_its_own_surface_is_served_as_it_is(tmp_path):
     """Positive control for the refusal above: same bytes, the surface it declares."""
     _make_skill(tmp_path, "root-only", frontmatter_extra=_ROOT_ONLY)
     raw, out = _view(tmp_path, "root-only", scope={"surface": "mission_worker", "root_node_mode": True})
-    served = json.loads(out)
-    assert served["success"] is True
-    assert served["resolution_status"] == "resolved"
-    assert len(served["content_hash"]) == 64
-    assert served["source_kind"] == "external"
-    assert list(served)[:3] == list(_STAMPS)
-    unstamped = {k: v for k, v in json.loads(raw).items() if k not in _STAMPS}
-    assert {k: v for k, v in served.items() if k not in _STAMPS} == unstamped
+    assert out is None and json.loads(raw)["success"] is True
 
 
 def test_a_linked_file_of_an_incompatible_skill_is_refused(tmp_path):
@@ -62,8 +52,8 @@ def test_outside_a_lane_nothing_is_refused_and_linked_files_are_left_alone(tmp_p
     skill_dir = _make_skill(tmp_path, "root-only", frontmatter_extra=_ROOT_ONLY)
     (skill_dir / "references").mkdir()
     (skill_dir / "references" / "api.md").write_text("# api\n")
-    _raw, out = _view(tmp_path, "root-only")
-    assert json.loads(out)["success"] is True
+    raw, out = _view(tmp_path, "root-only")
+    assert out is None and json.loads(raw)["success"] is True
     _raw, out = _view(tmp_path, "root-only", file_path="references/api.md")
     assert out is None
 
@@ -111,7 +101,7 @@ def test_the_plugin_hook_refuses_on_the_model_dispatch_path(tmp_path, monkeypatc
 
     assert _call(surface="mission_chat")["reason"] == "surface_not_supported"
     served = _call(surface="mission_worker", root_node_mode=True)
-    assert served["success"] is True and len(served["content_hash"]) == 64
+    assert served["success"] is True
 
 
 def test_a_direct_caller_in_a_lane_is_served(tmp_path):
@@ -123,7 +113,6 @@ def test_a_direct_caller_in_a_lane_is_served(tmp_path):
     with patch("tools.skills_tool.SKILLS_DIR", tmp_path), skill_runtime_scope(surface="mission_chat"):
         served = json.loads(skill_view("root-only"))
     assert served["success"] is True
-    assert not set(_STAMPS) & set(served)
 
 
 def test_the_refusal_holds_without_upstreams_internal_source_path(tmp_path):
@@ -144,6 +133,5 @@ def test_the_refusal_holds_without_upstreams_internal_source_path(tmp_path):
             assert json.loads(out)["reason"] == "surface_not_supported", file_path
         with skill_runtime_scope(surface="mission_worker", root_node_mode=True):
             raw = {k: v for k, v in json.loads(skill_view("root-only")).items() if k != "_source_path"}
-            served = json.loads(transform_skill_view_result(
-                tool_name="skill_view", args={"name": "root-only"}, result=json.dumps(raw)))
-    assert served["resolution_status"] == "resolved" and len(served["content_hash"]) == 64
+            assert transform_skill_view_result(
+                tool_name="skill_view", args={"name": "root-only"}, result=json.dumps(raw)) is None
