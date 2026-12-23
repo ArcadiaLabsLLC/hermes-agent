@@ -146,10 +146,11 @@ Build a replacement beside the live one and move the link only once `tests/tooli
 ## Runs nobody has to start by hand
 
 - **Fork CI**, `.github/workflows/fork-gates.yml`: on a push to `main` that touches more than `Harness_Brain/`
-  it checks the changed lines' mutation claims, blob sizes and the ripgrep matcher crate, and runs the validated
-  suite plus `tests/tooling` and `tests/scripts` on Linux and Windows; a pull request gets all but the suite.
-  It never runs the landing gate. Look for a finished run of your commit before you rely on it
-  (`gh run list --workflow fork-gates.yml`): on 2026-12-23 the newest one listed was from 2026-11-06, and red.
+  it checks the changed lines' mutation claims and blob sizes, tests the ripgrep matcher crate when the diff
+  reaches it, and runs the validated suite plus `tests/tooling` and `tests/scripts` on Linux and Windows; a pull
+  request gets all but the suite. It never runs the landing gate. Look for a finished run of your commit before
+  you rely on it (`gh run list -R ArcadiaLabsLLC/hermes-agent --workflow fork-gates.yml`; without `-R`, `gh` may
+  ask upstream's repository): on 2026-12-23 the newest one listed was from 2026-11-06, and red.
 - **`scripts/daily_full_run.sh`**: every test file once except the upstream skip list, the prepush gates, the
   doc-cite check and `tests/tooling`, each with a log and a summary under `_lane_logs/daily-<date>/`. Eternia's
   `dart tool/daily/full_run.dart` calls it; `--dry-run` lists the steps.
