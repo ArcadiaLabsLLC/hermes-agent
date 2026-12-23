@@ -18,8 +18,9 @@ Modules, lowest layer first:
 - ``registry``: keeps at most one call per far install, closing the duplicate by a rule both sides compute the
   same way.
 - ``dialer``: keeps redialing one far install until a call connects, from whichever side reaches the other first.
-- ``listener``: opens the phone's port for the call while its Eternia is in front and signed in, admitting only
-  computers holding this phone's grant.
+- ``introduction``: lets one of your phones into another: a code made for it, proved once on the listener for a grant.
+- ``listener``: opens the phone's port for the call while its Eternia is in front and signed in, admitting only who
+  holds this phone's grant, or a code it made for one.
 - ``calls``: the serve's whole call surface: dial, accept, attach, admit each lane and check that lane's
   credential.
 """

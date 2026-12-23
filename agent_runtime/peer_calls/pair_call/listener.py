@@ -7,7 +7,7 @@ Eternia asks: in front and signed in (``runtime.gateway.call.listen``), and clos
 sign-out and on an account change (``runtime.gateway.call.unlisten``). Eternia decides when; this module owns
 the door.
 
-**Who gets in.** ONE hello: a computer holding a grant this phone minted for it
+**Who gets in.** A computer, or another of your phones, holding a grant this phone minted for it
 (``agent_runtime.peer_calls.grants``), naming ``pair_call``. Checked in address order — the grant's machine id
 first, then this namespace (``hello_address``) — and only then the grant's proof, bound to this listener's port
 (``serve_gateway_auth.proof.grant_dial_proof``). No pairing code, peer code, peer credential, device credential,
@@ -15,6 +15,8 @@ attach or unauthenticated op is served here: every other hello is the one ``bad_
 charged to the listener's rate limiter like the desktop gateway's. An admitted hello is never served as a
 connection: the hook turns it into the call (:meth:`~.calls.PairCalls.accept_granted`) or refuses it, so the
 only thing a computer reaches through this door is the call, whose every lane proves its own caller again.
+While a code this phone made for another of your phones stands (:mod:`.introduction`), that phone's hello naming it is
+answered with a grant, once, and the line closes.
 
 **The certificate** is the desktop gateway's mint (``agent_runtime/devices/gateway_tls.py``), which needs
 ``cryptography``: on phones Flet's 48.0.0, under the desktop's floor, by the one phone-only exception
@@ -31,6 +33,7 @@ from agent_runtime.devices import hello_address_refusal
 from agent_runtime.serve import HelloAuthOutcome
 from agent_runtime.serve import REJECT_BAD_PROOF, REJECT_REVERSE_LANE_REFUSED
 from .envelope import FOREIGN_CREDENTIALS
+from .introduction import Introduction, Introductions
 
 __layer__ = "lanes"
 
@@ -44,8 +47,9 @@ DEFAULT_HOST = "0.0.0.0"
 
 def grant_listener_authenticator(
     store_root: Path | str, *, phone_account_scope: Callable[[], str | None] | None = None,
+    introductions: Introductions | None = None,
 ) -> Callable[[dict[str, Any], str, Any], HelloAuthOutcome]:
-    """The listener's one credential: a computer holding this phone's grant, on the grant's machine."""
+    """The listener's two credentials: a grant this phone made, on the grant's machine, and a code it made for one."""
 
     root = Path(store_root)
 
@@ -55,7 +59,13 @@ def grant_listener_authenticator(
     def authenticate(message: dict[str, Any], nonce: str, port: Any) -> HelloAuthOutcome:
         # MUTATION: answer through the desktop gateway's table (serve_gateway_credentials.authenticate_hello)
         # and test_phone_listener's pairing-code test is admitted.
-        if any(message.get(name) for name in _FOREIGN) or not isinstance(message.get("pair_call"), dict):
+        if any(message.get(name) for name in _FOREIGN):
+            return refused()
+        if introductions is not None and message.get("pair_call") is None and message.get("grant_request") is not None:
+            introduced = introductions.proved(message, nonce, port)
+            return refused() if introduced is None else HelloAuthOutcome(
+                ok=True, computer_binding=introduced, machine_id=introduced.machine_id)
+        if not isinstance(message.get("pair_call"), dict):
             return refused()
         import agent_runtime.peer_calls.grants as _grants
 
@@ -82,6 +92,8 @@ class GrantListener:
     """One serve's phone listener: opened and closed on its Eternia's word, never by itself."""
 
     def __init__(self, store_root: Path | str, *, accept: Callable[[Any, Any, Any], str | None],
+                 introductions: Introductions | None = None,
+                 introduced: Callable[[Any, Introduction], bool] | None = None,
                  phone_account_scope: Callable[[], str | None] | None = None,
                  boot_id: str = "pair-call-listener", frame_contract: int = 1,
                  log: Callable[[dict[str, Any]], None] | None = None,
@@ -89,6 +101,8 @@ class GrantListener:
         self._store_root = Path(store_root)
         self._phone_account_scope = phone_account_scope
         self._accept = accept
+        self._introductions = introductions
+        self._introduced = introduced
         self._boot_id = boot_id
         self._frame_contract = frame_contract
         self._log = log
@@ -118,7 +132,8 @@ class GrantListener:
                 self._store_root, boot_id=self._boot_id, dispatch_line=_never_served, may_send_pictures=caller_may_send_pictures,
                 hello_payload=lambda message, connection: {"event": "hello_ok"},
                 token_provider=lambda: None, authenticator=grant_listener_authenticator(
-                    self._store_root, phone_account_scope=self._phone_account_scope),
+                    self._store_root, phone_account_scope=self._phone_account_scope,
+                    introductions=self._introductions),
                 ssl_context=server_ssl_context(self._store_root), host=host, port=port, transport_name="gateway",
                 frame_contract=self._frame_contract, log=self._log, handoff=self._hook, **self._server_options)
             bound = server.bind()
@@ -143,10 +158,16 @@ class GrantListener:
             return dict(self._block) if self._block is not None else None
 
     def _hook(self, admitter: Any, connection: Any, reader: Any, message: dict[str, Any]) -> bool:
-        """Every admitted hello becomes the call or is refused: nothing here is served as a connection."""
+        """Every admitted hello becomes the call, is answered with a grant, or is refused: nothing here is served as a
+        connection."""
 
         refusal: str | None = REJECT_REVERSE_LANE_REFUSED
-        if connection.computer_id and isinstance(message.get("pair_call"), dict):
+        if isinstance(connection.computer_binding, Introduction):
+            if self._introduced is not None and self._introduced(connection, connection.computer_binding):
+                connection.close("grant_issued")
+                return True
+            refusal = REJECT_BAD_PROOF
+        elif connection.computer_id and isinstance(message.get("pair_call"), dict):
             refusal = self._accept(connection, reader, message.get("pair_call"))
         if refusal is not None:
             from agent_runtime.serve import reject
