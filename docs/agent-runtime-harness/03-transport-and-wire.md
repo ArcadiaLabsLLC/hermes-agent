@@ -43,15 +43,15 @@ and chats does not apply to workspace inventories (owner 2026-12-15).
 
 | method (params) | result | builder |
 |---|---|---|
-| `runtime.persona.instance.list` (`workspace_id?` or `realm_id?`) | `{persona_instances: [{persona_instance_id, persona_id, display_name, state, effective_model, character_assignment, workspace_id, updated_at}]}`: the workspace's agents, roster order; by `realm_id`, the agents of that realm's workspaces (unknown realm: `not_found`); unscoped, the 5 most recently updated. `character_assignment` is the portrait/character block the frame row carries | `agent_views/roster.py::read_persona_instance_list` |
+| `runtime.persona.instance.list` (`workspace_id?` or `realm_id?`) | `{persona_instances: [{persona_instance_id, persona_id, display_name, state, effective_model, character_assignment, workspace_id, updated_at}]}`: the workspace's agents, roster order; by `realm_id`, the agents of that realm's workspaces (unknown realm: `not_found`); unscoped, the 5 most recently updated. `character_assignment` is the portrait/character block the frame row carries. `working` null with `status` `unknown`: the session owner does not answer; every light is told again once it does | `agent_views/roster.py::read_persona_instance_list` |
 | `runtime.persona.instance.detail` (`instance_id`) | the tool detail, directory fields and settings, plus `persona_instance`: the full row (null for a stored instance the roster does not offer); a miss is `{found: false, instance_id}` | `agent_views/detail.py::persona_instance_detail_for_id` |
 | `runtime.persona.instance.steering` (`workspace_id`) | `{workspace_id, complete, reason?, steering: [{persona_instance_id, parents: [{persona_instance_id, flow_graph_id}], steers}]}`: the workspace's agents, roster order; each one's `steered_by` in fan-in order by canonical id (a record that named only `spawned_by` reads it here, the fallback Hermes'), the saved flow chart that set each edge (`flow_graph_id`, null when none), and the agents it steers in that workspace | `agent_views/roster.py::read_persona_instance_steering` |
 | `runtime.persona.list` | `{agents: [{persona_id, display_name, profile_readiness, home_agent, gateway_running, placements}], available_personas: [{persona_id, display_name, profile_readiness, gateway_running, placements}], unlisted_instances}`: the runtime personas (readiness under the demand rule) and the profile templates. Where each is placed, ids only: `placements: [{persona_instance_id, workspace_id}]` names every offered instance of that profile by its canonical id (the identity map's), `workspace_id` null when placed nowhere; `unlisted_instances: [{persona_instance_id, persona_id, workspace_id}]` the offered instances whose profile neither list names. The workspace is a placement record, never part of an agent's address. An instance's row is `runtime.persona.instance.list`'s. Admits new local profiles first, at most once per discovery window | `agent_views/template_listing.py::read_persona_list` |
 | `runtime.persona.get` (`persona_id`) | `{persona}`: the `agents` row (missing skills, MCP servers, tool scalars), or a profile template's `available_personas` row | `agent_views/template_listing.py::read_persona_template` |
-| `runtime.workspace.list` (`realm_id?`, `limit?`) | `{workspaces: [{id, name, realm_id, archived, last_activity_at, agents, isolation, repo_slots, actions}], active_workspace_id, scope, complete}`: the realm's workspaces (archived included), most recently used first; unscoped, every workspace (unknown realm: `not_found`) | `workspace_lists.py::read_workspace_list` |
+| `runtime.workspace.list` (`realm_id?`, `limit?`) | `{workspaces: [{id, name, realm_id, archived, last_activity_at, agents, agent_names, isolation, repo_slots, actions}], active_workspace_id, scope, complete}`: the realm's workspaces (archived included), most recently used first; unscoped, every workspace (unknown realm: `not_found`) | `workspace_lists.py::read_workspace_list` |
 | `runtime.workspace.get` (`workspace_id`) | `{workspace}`: the workspace row plus `actions` | `workspace_lists.py::read_workspace` |
 | `runtime.realm.list` (`limit?`) | `{realms: [{id, name, archived, default_workspace_id, slug, server_id, workspaces, sync, actions}], active_realm_id, default_realm_id}` (archived included), most recently updated first | `workspace_lists.py::read_realm_list` |
-| `runtime.lists.subscribe` (`watch?`, `client_scope?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}`, `chats {persona_instance_id, session_id, change}` (`created`, `deleted`, `archived`, `unarchived`, `renamed`, `titled`; every change but `created` is read off the event log, so a command-line process's change is heard too); `missions {install_id, workspace_id}` (revision 15). Re-read only that list. A `chats` or `missions` notice reaches only connections whose account (a paired device's bound one) may read that chat (`serve_workspace_subscriptions.watch_as_account`). `watch: false` stops it | `serve/socket/list_changes.py` |
+| `runtime.lists.subscribe` (`watch?`, `client_scope?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}` or, for a profile added, renamed or edited, `agents {persona_id}`, `chats {persona_instance_id, session_id, change}` (`created`, `deleted`, `archived`, `unarchived`, `renamed`, `titled`). Every one of these is read off the event log, once per write, so a command-line process's change is heard too; `workspaces` also tells a folder slot declared, bound or released (`slots.*`) and a workspace last used in another minute (`workspace.used`). Re-read only that list. A `chats` notice reaches only connections whose account (a paired device's bound one) may read that chat (`serve_workspace_subscriptions.watch_as_account`). `watch: false` stops it | `serve/socket/list_changes.py` |
 | `runtime.realm.get` (`realm_id`) | `{realm}` with `actions` and `rekeyed_from` null for server realms and remote callers | `workspace_lists.py::read_realm` |
 | `runtime.realm.agent_rekeys.resolve` (`realm_id`, `persona_instance_ids`, `client_scope?`) | Read 1-200 prior placements on this install using their original realm ID. `results` preserves request order and duplicates. Each row has `requested_id` and `status`. Only `rekeyed` adds `realm_id_was`, `realm_id`, `persona_instance_id_was`, `persona_instance_id` and the completion time `at`. The destination is a distinct agent with its own chats. Prefer a restored `original_live`. Never redirect on `unchanged`, `pending`, `ambiguous` or refusal. A remote read requires the live paired account and install bound on fresh adoption. Unattributed history stays local to the operator. A hidden or unknown resource refuses the entire batch with `not_found`. | `realm_rekey_journal.py::resolve_agent_rekeys` |
 | `runtime.persona.chat.get` (`session_id`, `client_scope?`) | `{chat: {session_id, persona_instance_id, title, state, updated_at, clarify_token, holder_retired, persona_id, workspace_id}}`: one chat by its id alone, its list row plus the agent and workspace that hold it (`workspace_id` null for a retired or unplaced holder); `session_not_found` (4001) when no chat has that id or the asking account may not open it, answered alike | `chat_history/instance_history.py::read_persona_chat` |
@@ -569,9 +569,9 @@ or any other value = off), written only by the local-console verb `runtime.gatew
 so it needs no respawn. While off, `authorize_call` refuses a `device` (either kind) or `peer` caller
 `access_off` for every verb outside `ACCESS_OFF_ANSWERS` (`runtime.gateway.reverse.offer` / `.withdraw`,
 `peer.ping`, `peer.announce`); console kinds and a
-`computer` caller are untouched. The hello is unchanged — admission, code redemption and the reverse-lane
-park still run — and a device's or peer's `hello_ok` carries `access` (bool). A change closes every open
-device, peer and channel connection on both listeners (a parked or attached reverse lane is not in a
+`computer` caller are untouched. The hello is unchanged — admission, code redemption and opening a
+call still run — and a device's or peer's `hello_ok` carries `access` (bool). A change closes every open
+device, peer and channel connection on both listeners (a call is not in a
 listener's table and stays), so each says hello again and reads the new answer.
 A confirmed denial closes device lanes on shared calls while preserving the calls.
 If persistence cannot confirm a denial, the owner withdraws the gateway and blocks
@@ -714,36 +714,22 @@ Staleness is R8's retry posture, built in Stage 7. Acceptance:
 `tests/agent_runtime/test_gateway_peer_two_roots_e2e.py` — two real serve
 children, two isolated roots, both CLI verbs, `peer.ping` A→B.
 
-### 1.2a The reverse lane — a computer drives a phone over the lane the PHONE dialled
+### 1.2a A phone lends its agents to your computer
 
 Product pairing is account pairing (owner 2026-11-23: "wait to be honest we should just have account
-pairing only"): Eternia pairs a person's devices through their account, and the reverse lane answers a
+pairing only"): Eternia pairs a person's devices through their account, and a phone answers a
 computer only at the account level, as one of your own computers (hermes row
 `RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN`). `harness gateway pair` and its
 unlabelled device codes stay for the operator's own CLI, messaging channels (`--kind channel`) and
 Eternia's QA lane; hermes never sees an account, so it cannot be the account gate.
 
-A phone runs no listener (D3 2026-09-30; superseded 2026-11-23, see the note below), so a computer reaches a phone's engine over a
-connection the phone opens (Eternia row `MC-PHONE-DRIVEN-THE-PHONE-DIALS-OUT-SO-A-COMPUTER-CAN-REACH-ITS-ENGINE`,
-plan `EterniaLauncher/docs/embedded_hermes/planned/PHONE_DRIVEN_BY_A_COMPUTER_2026-11-21.md`, review
-w1118a.79). `agent_runtime/peer_calls/reverse_lane/`:
+The computer reaches the phone's engine on a lane of the one call the two keep (1.2b), whichever of them opened it.
+The older way, a connection of its own that the phone parked on the computer (`reverse.dial`, `reverse.hangup`,
+`reverse_lane`, `reverse_attach`), is gone since 2026-12-23: Eternia uses the call since 2026-11-26.
+`agent_runtime/peer_calls/reverse_lane/`:
 
-**2026-11-24 note (review w1122d.28).** The owner superseded "a phone runs no listener" on 2026-11-23: "when i heard the phone never listens is that right? why? shouldn't they both try to call". A phone now listens too whenever its OS lets it. Any two of your devices keep one call between them, and that call carries both directions. The reverse lane above becomes one lane of that call. Rows `RT-ACCOUNT-ONLY-ANY-TWO-OF-YOUR-DEVICES-SHARE-ONE-CONNECTION-WHICHEVER-OPENS-IT-FIRST` and `RT-ACCOUNT-ONLY-A-CONNECTION-FROM-ANOTHER-MACHINE-THAN-THE-ONE-YOUR-DEVICE-PAIRED-WITH-IS-DROPPED-FIRST`. The ruling is in `EterniaLauncher/docs/embedded_hermes/subsystems/PHONE_DRIVEN_BY_A_COMPUTER_2026-11-21.md` §18. The decision recorded as D3 2026-09-30, the phone's secrets vault (`docs/downstream/phone-gate-to-zero-plan-2026-09-30.md`), is unchanged. The no-listener rule was that plan's M5 premise.
-
-- **Park.** The phone's engine (`runtime.gateway.reverse.dial`, asked by its owner) dials the
-  computer's gateway, pinned, with its own device hello plus `reverse_lane: <lane id>` (32 hex,
-  minted per dial). The computer's hello hook (`ConnectionAdmitter`'s `handoff`) parks the
-  connection by device id and answers `reverse_lane_parked`.
-- **Attach.** The computer's owner says the loopback hello with `reverse_attach: <device id>`.
-  The hook answers `reverse_attached` with the lane id, tells the phone, and copies bytes both
-  ways. The hooks run after the credential verified and on the connection's own thread; a park
-  off the gateway or by anything but a plain device, or an attach by anything but the loopback
-  owner, is `reverse_lane_refused`; no lane, or a device unpaired since it parked, is
-  `reverse_lane_absent`. The splice is trusted as the owner's process: the lane's TLS ends there.
-- **The lane hello.** The phone hands the socket to a listener-less `ConnectionAdmitter`
-  (`serve_socket/admit.py`, split from `server.py`'s bind and accept) on the `gateway` transport,
-  which runs this section's hello with the proof bound to the lane id instead of a port:
-  `HMAC(sha256(token) hex, "gwvr<contract>|<lane id>|<computer id>|<nonce>")`
+- **The lane hello.** The computer's Eternia, attached to the call, runs this section's hello with the proof bound to
+  the lane id instead of a port: `HMAC(sha256(token) hex, "gwvr<contract>|<lane id>|<computer id>|<nonce>")`
   (`serve_gateway_auth/proof.py::reverse_lane_proof`), verified against the phone's grant
   (`peer_calls/grants.py`). The caller is `computer` with the grant level `account`, the one
   level: a computer the phone's own signed-in Eternia proved is on the phone's account (hermes
@@ -757,9 +743,9 @@ w1118a.79). `agent_runtime/peer_calls/reverse_lane/`:
   grant (its computer's next hello is refused) and a stored accept holding one is dropped on read,
   with no store migration. No verb states a per-level reach and the manifest carries no
   `computer_reach` block.
-- **The grant is bound to the pairing.** A dial whose device id is not the grant's pairing finds
-  no grant (a re-pair starts with none); a dial refused `bad_proof` (the computer unpaired the
-  phone) deletes the phone's grant for that computer; turning a grant off closes its lane.
+- **The grant is bound to the pairing.** It is offered again only under the pairing it was made for; an offer refused
+  `bad_proof` (the computer unpaired the phone) deletes the phone's grant for that computer. Turning a grant off
+  closes the computer's lines at once: every call it opened, and its lanes on a call the phone opened.
 - **The grant, offer and accept (one consent, the phone's: the computer's Eternia accepts an offer from a phone on its own account by itself, owner 2026-11-23 "No, drop Accept", Eternia row `MC-ACCOUNT-ONLY-YOUR-COMPUTER-USES-YOUR-PHONES-AGENTS-WITHOUT-PRESSING-ACCEPT`)** (Eternia row
   `MC-PHONE-DRIVEN-A-PHONE-LETS-A-PAIRED-COMPUTER-USE-ITS-AGENTS`, plan §15). The phone's owner
   asks its engine to grant (`runtime.gateway.reverse.grant`: the computer's address, pin and the
@@ -773,15 +759,14 @@ w1118a.79). `agent_runtime/peer_calls/reverse_lane/`:
   and a non-secret accept row in `gateway/reverse_accepts.json`) or `.decline`. An accept whose
   device is no longer paired is dropped on read. `runtime.gateway.reverse.revoke` is the phone's
   switch off and the phone's unpair of that computer; when the phone's serve knows the way to that
-  computer (a grant or dial named it since it started, held in memory only), the engine then calls
+  computer (a grant or a renewed offer named it since it started, held in memory only), the engine then calls
   `runtime.gateway.reverse.withdraw` over its pinned device connection, and the computer forgets that
   device's accept and any offer it still holds (read tier, answered only to a plain paired device, keyed
   by the transport's device id; row `RT-FU-A-PHONES-REVOKE-TELLS-THE-COMPUTER-SO-IT-DROPS-ITS-ACCEPT`;
-  a phone whose serve no longer knows the way tells nothing, and the computer's owner declines or unpairs). `.lanes` also answers the held offers, the
-  accepted phones, the phone's grants and when each phone's lane was last here (`seen`); a parked
-  lane whose phone hung up is evicted on that read. Every verb but `offer` and `withdraw` is local console.
+  a phone whose serve no longer knows the way tells nothing, and the computer's owner declines or unpairs). `.lanes` answers the held offers, the
+  accepted phones and the phone's grants. Every verb but `offer` and `withdraw` is local console.
 
-Acceptance: `tests/agent_runtime/peer_calls/test_reverse_lane.py` (the real phone `serve_loop`, the
+Acceptance: `tests/agent_runtime/peer_calls/test_a_computer_uses_a_phone.py` (the real phone `serve_loop`, the
 computer's real listeners) and `tests/agent_runtime/test_reverse_grant.py`.
 
 ### 1.2b The call — one connection between two of your devices, both directions on it
@@ -808,7 +793,7 @@ the call" / "they should both be able to confirm that requests are applied"; 202
   `pair_call_address_mismatch` (ids only). Either side opens a lane (`{"ctl": "lane_open"}`); the far side admits
   it through a socket pair into a listener-less admitter on the `gateway` transport whose check
   (`calls.call_lane_authenticator`) wants the lane caller's OWN credential: a computer holding this phone's grant
-  (the reverse lane's proof, bound to the lane id), or a device paired here on the call's far machine
+  (1.2a's proof, bound to the lane id), or a device paired here on the call's far machine
   (`serve_gateway_auth/proof.py::call_lane_proof`, bound to the call and lane ids). The machine owner's Eternia
   attaches over loopback with `call_attach: <far install id>` and is answered `call_attached` with the lane id;
   its bytes are bridged, unread.
@@ -828,8 +813,8 @@ the call" / "they should both be able to confirm that requests are applied"; 202
   the desktop's 50.0.0 floor, by the one phone-only exception in `scripts/bundles/phone_wheels.py`
   (`PHONE_ONLY_VERSION_EXCEPTIONS`, owner RULED 2026-11-24) until
   `RT-FU-BEFORE-RELEASE-PHONES-SHIP-A-CRYPTOGRAPHY-AT-OR-ABOVE-THE-SECURITY-FLOOR`.
-- **Not yet:** the reverse lane's own socket, the offer and withdraw one-shots and the peer methods move onto the
-  call once Eternia uses it (`RT-ACCOUNT-ONLY-YOUR-DEVICES-HOLD-ONLY-THE-CALL-ONCE-ETERNIA-USES-IT`).
+- **A serve that is ending** tells every caller on a lane (`draining`) and admits no new lane.
+- **Not yet:** the offer and withdraw one-shots and the peer methods move onto the call (`RT-ACCOUNT-ONLY-YOUR-DEVICES-HOLD-ONLY-THE-CALL-ONCE-ETERNIA-USES-IT`).
 
 Acceptance: `tests/agent_runtime/peer_calls/test_pair_call.py` (two engines' real gateway listeners, TLS, pins and proofs;
 and the real phone `serve_loop` dialling a computer whose Eternia drives it on a lane) and
@@ -1282,9 +1267,7 @@ For `open_console`, the target repeats both scope IDs and gives the exact `perso
 `persona_instance_id` and root `session_id`. Never move a chat or pick another seat.
 An archived or retired destination yields `none` and null target.
 
-The existing subscribed list follower coalesces goal, member and phase changes between observations.
-`runtime.lists.changed` sends `kind=missions` and only the two scope IDs to readers of the affected
-root. Refresh the list on subscription and on a matching notice. The notice contains no chat content.
+No notice says that this list moved: re-read it when it is shown.
 
 #### Realms at revision 14
 
@@ -1725,17 +1708,6 @@ choice. An expired request gives no evidence of who answered it.
 Both share one implementation with the CLI (`agent_runtime/workspace_admin/scope_activation.py`), and neither joins
 `PEER_METHOD_ALLOWLIST`.
 
-`runtime.workspace.assign_realm` (`console` tier; RT-WORKSPACE-REALM-ASSIGN-VERB) homes a realm-less
-workspace: params exactly `workspace_id`, `realm_id`; the answer is the workspace row (`realm_id` now set)
-plus `assigned` (false when that realm already owned it whole; a missing forward entry is healed and
-answers true). It writes the workspace's `realm_id` back-reference, then the realm's `workspace_ids`
-forward entry (lifting a delete-ledger entry for it), under one lock
-(`agent_runtime/workspace_admin/workspace_create.py::assign_workspace_realm`). Refusals ride `error.data.reason`:
-`invalid_request` (-32602), `workspace_not_found` / `realm_not_found` (4001), and `workspace_archived`,
-`realm_archived`, or `workspace_owned_by_other_realm` (4090). An archived destination leaves both ownership
-records unchanged. An ownership conflict carries `owner_realm_id`: the workspace’s `realm_id` or another
-realm’s `workspace_ids` already identifies its owner.
-
 `runtime.realm.set_default` (`console` tier; RT-ACCOUNT-DEFAULT-REALM; argv twin `harness realm default <id>`)
 chooses the account's default realm — where a workspace created with no realm lands. Params exactly `realm_id`;
 the answer is the realm row plus `default_realm_id` (the resolved default after the write) and `changed` (false
@@ -1772,8 +1744,7 @@ ride `error.data.reason`: `invalid_request` (-32602), `workspace_not_found` (400
 
 `runtime.workspace.move_realm` (`console` tier; RT-WORKSPACE-MOVE-REALM, RT-WORKSPACE-MOVE-OUT-OF-SERVER-REALM;
 argv twin `harness workspace move-realm <workspace_id> <realm_id> [--confirm-leave-realm <id or name>]
-[--credential-file <path>]`) moves a workspace into another realm — what `assign_realm` refuses as
-`workspace_owned_by_other_realm`. Params `workspace_id`, `realm_id`, and optionally `confirm_leave_realm` (a
+[--credential-file <path>]`) moves a workspace into another realm. Params `workspace_id`, `realm_id`, and optionally `confirm_leave_realm` (a
 string) and `credential` (the launcher-brokered object the `runtime.realm.*` verbs take); the answer is the
 workspace row (`realm_id` now the target) plus `moved` (false when that realm already owned it whole),
 `from_realm_id` (the realm it left, null for a realm-less one), `active_workspace_id` (the pointer after the

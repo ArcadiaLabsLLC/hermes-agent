@@ -9,7 +9,7 @@ install / age phrasings.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 from typing import Any, Iterable
 
 from agent_runtime.vocabulary import parse_iso_utc

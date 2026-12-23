@@ -100,6 +100,7 @@ def _quiet_follower() -> None:
 
     from agent_runtime.serve.socket import list_changes
 
+    list_changes._written.set()
     wait_for(lambda: list_changes._follower is None, 5, interval=0.05, what="the earlier follower stopping")
 
 

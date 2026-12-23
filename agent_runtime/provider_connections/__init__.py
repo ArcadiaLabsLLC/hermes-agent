@@ -12,6 +12,8 @@ runs on is ``providers``', above. Its modules:
   redaction-safe evidence of it.
 - ``stream_reuse``: hands a finished provider stream's connection back to the pool instead of dropping it.
 - ``sdk_free/``: the raw-httpx provider clients of a build without the provider SDKs.
+- ``gemini_wire``: what Google's OpenAI-style address says differently: refusals,
+  thoughts, and tool calls it did not sign.
 """
 
 from agent_runtime.vocabulary import lazy_door
@@ -25,7 +27,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "APIError": "agent_runtime.provider_connections.sdk_free.client",
     "APITimeoutError": "agent_runtime.provider_connections.sdk_free.client",
     "AsyncSdkFreeClient": "agent_runtime.provider_connections.sdk_free.client",
+    "classify_gemini_refusal": "agent_runtime.provider_connections.gemini_wire",
     "chat_tool_call_factories": "agent_runtime.provider_connections.sdk_free.client",
+    "gemini_api_client": "agent_runtime.provider_connections.gemini_wire",
+    "sign_unsigned_tool_calls": "agent_runtime.provider_connections.gemini_wire",
     "drain_settled_stream": "agent_runtime.provider_connections.stream_reuse",
     "missing_sdk": "agent_runtime.provider_connections.sdk_free.client",
     "packages_this_build_needs": "agent_runtime.provider_connections.sdk_free.client",

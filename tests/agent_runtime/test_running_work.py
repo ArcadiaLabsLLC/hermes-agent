@@ -1928,21 +1928,42 @@ def test_a_settled_delegation_stays_listed_with_its_outcome(home, monkeypatch):
     conn = sqlite3.connect(home / "state.db")
     conn.execute("""CREATE TABLE async_delegations (delegation_id TEXT PRIMARY KEY, origin_session TEXT NOT NULL
         DEFAULT '', parent_session_id TEXT, state TEXT NOT NULL, dispatched_at REAL NOT NULL, completed_at REAL,
-        owner_pid INTEGER, owner_started_at INTEGER, task_json TEXT)""")
+        owner_pid INTEGER, owner_started_at INTEGER, task_json TEXT, result_json TEXT)""")
     now = time.time()
-    conn.execute("INSERT INTO async_delegations VALUES (?,?,?,?,?,?,?,?,?)",
-                 ("deleg-1", "s", "s", "interrupted", now - 20, now - 5, 1, 1, json.dumps({"goal": "Index docs"})))
+    conn.execute("INSERT INTO async_delegations VALUES (?,?,?,?,?,?,?,?,?,?)",
+                 ("deleg-1", "s", "s", "interrupted", now - 20, now - 5, 1, 1, json.dumps({"goal": "Index docs"}), None))
+    conn.execute("INSERT INTO async_delegations VALUES (?,?,?,?,?,?,?,?,?,?)",
+                 ("deleg-2", "s", "s", "error", now - 20, now - 6, 1, 1, json.dumps({"goal": "Stopped by you"}),
+                  json.dumps({"results": [{"status": "interrupted"}]})))
     conn.commit()
     conn.close()
 
     rows = _rows_of_kind(build_running_work(), KIND_DELEGATION)
 
-    assert [(row["work_id"], row["label"]) for row in rows] == [("delegation:deleg-1", "Index docs")]
-    assert _ended_shape(rows[0]) == ("error", "stopped", True, False)
+    assert sorted((row["work_id"], row["label"]) for row in rows) == [
+        ("delegation:deleg-1", "Index docs"), ("delegation:deleg-2", "Stopped by you")]
+    assert [_ended_shape(row) for row in rows] == [("error", "stopped", True, False)] * 2
+    rows.sort(key=lambda row: row["work_id"])
     assert rows[0]["elapsed_seconds"] == 15
 
     _past_the_window(monkeypatch)
     assert _rows_of_kind(build_running_work(), KIND_DELEGATION) == []
+
+
+@pytest.mark.parametrize("result,outcome", [
+    ({"results": [{"status": "interrupted"}, {"status": "interrupted"}]}, "stopped"),
+    ({"results": [{"status": "interrupted"}, {"status": "error"}]}, "failed"),
+    ({"results": [{"status": "error"}]}, "failed"),
+    ({"results": [], "error": "crashed"}, "failed"),
+    ({"results": [{"status": "interrupted"}], "stall_grace_seconds": 60}, "failed"),  # the stall monitor stopped it
+    ({"results": [{"status": "interrupted", "auto_resume": {}}]}, "failed"),  # it is resumed by itself
+])
+def test_a_stopped_helper_reads_stopped_and_a_crashed_one_failed(result, outcome):
+    """The store says ``error`` for all of them. Mutations, each red: read the state alone; ask ``any`` task; skip the
+    stall; skip the resume. That a row carries it is the test above."""
+    from agent_runtime.running_work.running.ended import delegation_outcome
+
+    assert delegation_outcome("error", json.dumps(result)) == outcome
 
 
 # --- RT-FU-AN-AGENT-REQUESTS-OWN-TURN-NAMES-ITS-REQUEST (review w1118a.58 D3) ---

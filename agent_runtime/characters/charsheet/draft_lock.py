@@ -72,7 +72,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 from pathlib import Path
 
 from agent_runtime.characters.charsheet.errors import DraftBusy

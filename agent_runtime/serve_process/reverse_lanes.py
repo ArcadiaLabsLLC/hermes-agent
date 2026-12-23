@@ -1,15 +1,12 @@
-"""The serve's reverse lanes: opened beside the pool, closed with the socket lanes.
+"""The serve's calls with your other devices: opened beside the pool, closed with the socket lanes.
 
-Both roles of ``agent_runtime.peer_calls.reverse_lane`` run in one object per serve. As a COMPUTER,
-its hello hook (``reverse_lane.lanes.handoff``, installed on the loopback and gateway
-listeners) parks a paired phone's lane and splices the owner's attach onto it. As a PHONE,
-its admitter — a ``ConnectionAdmitter`` with no listener — serves the computer over the
-lane this engine dialled, with this session's own dispatcher, greeting and disconnect path,
-on the ``gateway`` transport so every remote-door refusal (the argv lane, the denied ops,
-the unknown-caller guard) applies to it unchanged.
+One object per serve (``agent_runtime.peer_calls.reverse_lane.lanes``), its hello hook installed on the loopback and
+gateway listeners. A lane of a call is served by a ``ConnectionAdmitter`` with no listener, with this session's own
+dispatcher, greeting and disconnect path, on the ``gateway`` transport so every remote-door refusal (the argv lane,
+the denied ops, the unknown-caller guard) applies to it unchanged.
 
 Opened on every serve, the embedded (phone) one included: it opens no socket by itself.
-Per serve, never process-global: the hook and the ``runtime.gateway.reverse.*`` verbs reach
+Per serve, never process-global: the hook and the ``runtime.gateway.reverse.*`` and ``.call.*`` verbs reach
 this session's lanes through the session (``RpcContext.reverse_lanes``).
 """
 
@@ -25,32 +22,13 @@ __all__ = ["close_reverse_lanes", "open_reverse_lanes", "reverse_handoff"]
 
 
 def open_reverse_lanes(session: Any) -> Any:
-    """Build this serve's reverse lanes; ``None`` without a store root."""
+    """Build this serve's calls with your other devices; ``None`` without a store root."""
 
     store_root = getattr(session, "store_root_path", None)
     if store_root is None:
         return None
     account = getattr(session, "phone_account_scope", None)
-    from agent_runtime.peer_calls import ReverseLanes, lane_authenticator
-
-    def admitter() -> Any:
-        from agent_runtime.serve import ConnectionAdmitter
-        from agent_runtime.serve_methods import caller_may_send_pictures
-
-        return ConnectionAdmitter(
-            store_root,
-            boot_id=session.boot_id,
-            dispatch_line=session._handle_socket_line,
-            may_send_pictures=caller_may_send_pictures,
-            hello_payload=session._hello_ok_frame,
-            # No root token on a lane: the grant's lane proof is the only credential.
-            token_provider=lambda: None,
-            authenticator=lane_authenticator(store_root, phone_account_scope=account),
-            transport_name=GATEWAY_TRANSPORT,
-            frame_contract=SERVE_SCHEMA_VERSION,
-            on_disconnect=session._on_connection_closed,
-            log=session._service_log,
-        )
+    from agent_runtime.peer_calls import ReverseLanes
 
     def call_admitter() -> Any:
         from agent_runtime.peer_calls import call_lane_authenticator
@@ -73,8 +51,8 @@ def open_reverse_lanes(session: Any) -> Any:
             log=session._service_log,
         )
 
-    return ReverseLanes(store_root, phone_account_scope=account, admitter_factory=admitter,
-                        call_admitter_factory=call_admitter, log=session._service_log)
+    return ReverseLanes(store_root, phone_account_scope=account, call_admitter_factory=call_admitter,
+                        log=session._service_log)
 
 
 def close_reverse_lanes(lanes: Any, reason: str) -> None:

@@ -1,4 +1,4 @@
-"""Calls between your devices: the pair call, reverse lanes and the gateway hello's credential check.
+"""Calls between your devices: the pair call, the phone's grants and the gateway hello's credential check.
 
 The door of the fork feature ``peer_calls``: upstream code, the serve's entry and every other fork feature import only
 the names in ``__all__``; the modules here import the ``devices`` door, never its modules. The serve itself never
@@ -7,9 +7,9 @@ imports this door: its RPC methods reach these calls through the reverse lanes i
 
 - ``serve_gateway_credentials``: the gateway hello's credential kinds, as a table.
 - ``grants``: stores the phone's grants: which paired computer may drive this phone's engine, at what level, with
-  which verifier, bound to which pairing; the call and the reverse lane both read them.
+  which verifier, bound to which pairing; a lane of the call is checked against them.
 - ``pair_call/``: the one call two of your devices keep between their engines.
-- ``reverse_lane/``: a computer driving a phone's engine over a lane the phone dials.
+- ``reverse_lane/``: the serve's hold on its calls, and a phone's offer of its agents to a computer.
 - ``dial``: one outbound handshake to a paired install (``dial_peer``), the dialler the process entry installs.
 
 The surface is exported lazily (PEP 562, :func:`agent_runtime.vocabulary.lazy_doors.lazy_door`): the serve and its socket import
@@ -35,7 +35,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "forget_accept": "agent_runtime.peer_calls.reverse_lane.accepts",
     "grant_and_offer": "agent_runtime.peer_calls.reverse_lane.offer",
     "handoff": "agent_runtime.peer_calls.reverse_lane.lanes",
-    "lane_authenticator": "agent_runtime.peer_calls.reverse_lane.lanes",
     "list_accepts": "agent_runtime.peer_calls.reverse_lane.accepts",
     "record_accept": "agent_runtime.peer_calls.reverse_lane.accepts",
     "reoffer": "agent_runtime.peer_calls.reverse_lane.offer",

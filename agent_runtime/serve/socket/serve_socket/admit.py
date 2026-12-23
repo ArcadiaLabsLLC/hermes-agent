@@ -2,14 +2,13 @@
 
 The half of the socket lane that needs no listener (review w1118a.79 of
 `MC-PHONE-DRIVEN-THE-PHONE-DIALS-OUT-SO-A-COMPUTER-CAN-REACH-ITS-ENGINE`): ``server.py``
-keeps the bind and the accept loop, and hands each accepted socket here. A phone, which
-runs no listener (D3 2026-09-30), hands its OUTBOUND lane here instead
-(``agent_runtime.peer_calls.reverse_lane``): the same hello, the same authentication, the same
-typed rejections, the same read loop, the same connection table, on a byte source the
-phone dialled rather than one it accepted.
+keeps the bind and the accept loop, and hands each accepted socket here. A lane of a call between
+two devices is handed here too (``agent_runtime.peer_calls.pair_call``): the same hello, the same
+authentication, the same typed rejections, the same read loop, the same connection table, whichever
+side opened the call.
 
 ``binding`` is what the proof is bound to, and each end knows it from its own side: the
-port a listener listens on, or the lane id a phone minted for its outbound lane. It is
+port a listener listens on, or the ids of the call and its lane. It is
 never read off the peer's frame.
 """
 
@@ -58,14 +57,14 @@ __all__ = [
 
 def _mint_connection_key() -> str:
     """A ``conn-N`` key no other connection holds, with no count to share: ``N`` is 63 random bits, so the
-    loopback and gateway listeners, each reverse lane (rebuilt after it closes) and every serve in the process
+    loopback and gateway listeners, each lane of a call and every serve in the process
     mint apart without one process-wide counter (a per-instance count minted ``conn-1`` on two doors at once,
     RT-FU-A-PHONE-AND-THE-LOCAL-APP-ON-THE-SAME-CONNECTION-NUMBER-GET-EACH-OTHERS-ANSWERS)."""
     return f"conn-{secrets.randbits(63)}"
 
 
 #: After a hello authenticated, before the connection joins the table: a hook that may
-#: TAKE the socket for another use (the reverse lane's park and attach) and answers True
+#: TAKE the socket for another use (a call opened or attached to) and answers True
 #: when it did. Called on the connection's own thread, which is the one point nothing
 #: else reads the socket.
 HandoffHook = Callable[["ConnectionAdmitter", SocketConnection, _LineReader, dict[str, Any]], bool]
@@ -133,7 +132,7 @@ class ConnectionAdmitter:
         #: ``None`` on the loopback lane — local trust model unchanged, and a
         #: local process pays no handshake to reach a service it could read the
         #: token file of anyway. Set on the gateway lane (R1). ``None`` on a
-        #: reverse lane too: its TLS is the dialler's, already negotiated.
+        #: call's lane too: the call's TLS is already negotiated.
         self._ssl_context = ssl_context
         #: The credential model. ``None`` means the per-root token, i.e. exactly
         #: what this class did before the seam existed — see
@@ -141,7 +140,7 @@ class ConnectionAdmitter:
         self._authenticator = authenticator
         #: What every frame this lane answers is tagged with, and what
         #: ``serve_methods.authorization`` keys its structural guard on. ``socket`` for
-        #: loopback, ``gateway`` for the second listener and for a reverse lane.
+        #: loopback, ``gateway`` for the second listener and for a call's lane.
         self._transport_name = str(transport_name or "socket")
         self._frame_contract = int(frame_contract)
         self._max_connections = max(1, int(max_connections))
@@ -314,7 +313,7 @@ class ConnectionAdmitter:
         """Walk one connected socket through the hello, then serve it until it ends.
 
         Blocks for the connection's life, on the caller's thread: the accept loop
-        gives each socket its own thread, and a reverse lane's dialler is already
+        gives each socket its own thread, and a call gives each of its lanes
         one. ``binding`` defaults to the listener's port. ``initial_bytes`` are
         bytes the caller read past its own last line before handing the socket
         over, so none is lost at the seam.

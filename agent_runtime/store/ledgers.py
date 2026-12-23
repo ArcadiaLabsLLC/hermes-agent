@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 from typing import Any, TypeVar
 
 from hermes_time import now

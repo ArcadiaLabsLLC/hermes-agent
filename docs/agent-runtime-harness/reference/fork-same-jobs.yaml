@@ -155,7 +155,7 @@ groups:
     side: upstream
     sort: read-alike
     job: Tell a client which chats another process created, deleted, archived, renamed or titled.
-    keeps: agent_runtime/serve/socket/list_changes.py (follow_chat_moves, the event-log follower)
+    keeps: agent_runtime/serve/socket/list_changes.py (follow_list_moves, the event-log follower)
     goes: []
     rec: >-
       Kept, read in code by w1219aq-hmjobs (2026-12-19): upstream's sessions_change_journal (tui_gateway/change_notice_log.py)
@@ -390,15 +390,6 @@ groups:
       secret file; it also creates the parent through mkdir_under_hermes_home (refuses a deleted profile's home,
       user-dir ACLs) for stores under the runtime root outside any home, and fsyncs every serve-registry and
       work-store write. A fold passes an explicit mode and is measured on the serve registry first.
-  - id: compression-lineage-delete
-    side: upstream
-    sort: twice
-    job: Delete a chat and its whole compression chain from state.db, with its session files.
-    keeps: hermes_state.py (SessionDB.delete_session(id, sessions_dir, include_compression_chain=True))
-    goes:
-      - "agent_runtime/chats/sessions/session_extensions.py: whole file (delete_compression_lineage; purge_retired_scratch_sessions is a one-time purge, legacy)"
-      - "agent_runtime/upstream_doors/sessions.py: non_continuation_child_filter"
-    rec: The raw DELETE skips upstream's media retire, prompt cleanup and after_sessions_removed hooks; check chain-from-any-segment and delegate-child cascade against the persona chat delete first.
   - id: path-containment
     side: upstream
     sort: twice

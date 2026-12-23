@@ -31,7 +31,7 @@ from agent_runtime.devices.serve_gateway_auth.proof import device_proof, grant_d
 from agent_runtime.serve import ServeSocketClient
 
 from tests.agent_runtime.peer_calls.test_pair_call import ROOT_TOKEN, WAIT, _Engine, _rpc, _until
-from tests.agent_runtime.peer_calls.test_reverse_lane import _phone_root, phone
+from tests.agent_runtime.peer_calls._phone_and_computer import _phone_root, phone
 from tests.agent_runtime.serve_hellos import lane_hello
 
 LOOPBACK = "127.0.0.1"
@@ -162,7 +162,6 @@ def test_a_granted_computers_hello_without_the_call_or_with_a_lane_is_refused(do
 
     offer = {"call": "d" * 32, "install": computer.install}
     assert _hello(block, granted())["reason"] == "bad_proof"
-    assert _hello(block, granted(pair_call=offer, reverse_lane="e" * 32))["reason"] == "bad_proof"
     assert _hello(block, granted(pair_call=offer, call_attach=computer.install))["reason"] == "bad_proof"
     assert phone_engine.calls.registry.calls() == []
 
@@ -205,7 +204,7 @@ def test_an_offer_naming_another_install_than_the_grants_is_refused(door):
 
 def test_revoking_the_grant_ends_the_call_the_computer_opened(door):
     """The switch off on the phone: the computer's call goes at once. Killing mutation: drop
-    ``self.calls.drop_granted(gone)`` in ``ReverseLanes._grants_revoked``."""
+    ``add_revoke_listener`` in ``ReverseLanes.__init__``."""
     phone_engine, computer, block = door
     credential = _grant(phone_engine.root, computer)
     computer.calls.dial(_way(credential.computer_id, credential.token, install=phone_engine.install,

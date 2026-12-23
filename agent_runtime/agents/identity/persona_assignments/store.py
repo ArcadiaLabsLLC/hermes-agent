@@ -26,8 +26,7 @@ from utils import atomic_json_write
 
 from agent_runtime.agents.locations import persona_instances_dir, persona_instance_path
 from agent_runtime.agents.character_choice import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
-from agent_runtime.store import agent_record_write_lock
-from agent_runtime.store import EventLog
+from agent_runtime.store import EventLog, agent_record_write_lock, emit_store_event
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
@@ -52,9 +51,9 @@ __all__ = [
 #: The stored fields an agent list row shows its identity and place by: a write that moves one (or a
 #: new row) is a listing change (row RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME).
 #: The model lane and the skill overrides move what an agent's prompt details show, so they take the same
-#: listing notice (row RT-FU-AN-AGENTS-MODEL-SKILLS-OR-A-CHATS-PERMISSION-CHANGE-TELLS-THE-LISTS); never
-#: ``updated_at`` alone.
-_LISTING_FIELDS = ("persona_id", "display_name", "workspace_id",
+#: listing notice (row RT-FU-AN-AGENTS-MODEL-SKILLS-OR-A-CHATS-PERMISSION-CHANGE-TELLS-THE-LISTS), and so does its
+#: current chat, which the row names; never ``updated_at`` alone.
+_LISTING_FIELDS = ("persona_id", "display_name", "workspace_id", "default_chat_session_id",
                    "provider", "model", "api_mode", "reasoning_effort", "skill_overrides")
 
 
@@ -255,8 +254,18 @@ class PersonaInstanceStore:
             atomic_json_write(path, written, indent=2, sort_keys=True)
         if not stored or _listing_fields(stored) != _listing_fields(written):
             # MUTATION: drop this and test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice reddens.
-            instance_listing_changed(instance.id, (stored.get("workspace_id"), written.get("workspace_id")))
+            self.listing_changed(instance.id, stored.get("workspace_id"), written.get("workspace_id"))
         return instance
+
+    def listing_changed(self, persona_instance_id: str, *workspace_ids: str | None) -> None:
+        """An agent's list row was created, renamed, re-placed or archived: one event names the agent and the
+        workspaces whose lists it left or joined, so an open Eternia hears it from any process
+        (``serve/socket/list_changes.py`` follows the log), then this process's listeners are told."""
+
+        workspaces = list(dict.fromkeys(item for item in workspace_ids if item))
+        emit_store_event(self.event_log, "persona_instance.listing_changed",
+                         {"persona_instance_id": persona_instance_id, "workspace_ids": workspaces}, domain="store")
+        instance_listing_changed(persona_instance_id, workspaces)
 
     def set_character_assignment(self, instance_id: str, change: CharacterAssignmentChange) -> PersonaInstance:
         instance = self.get(instance_id)

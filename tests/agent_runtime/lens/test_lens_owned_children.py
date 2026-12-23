@@ -69,7 +69,6 @@ def test_account_filter_precedes_counts_limits_and_cursor_lookup():
     for filters in ({}, {"workspace_id": TEAM}):
         receipts = _ok(B, "receipts", limit=1, **filters)["receipts"]
         assert [row["episode_id"] for row in receipts] == [own.id]
-        assert [row["id"] for row in _ok(B, "episodes", **filters)["episodes"]] == [own.id]
         fold = _ok(B, "fold", **filters)
         assert fold["monitors_enabled"] == 1
         assert [row["id"] for row in fold["open_episodes"]] == [own.id]
@@ -135,7 +134,7 @@ def test_detached_data_stays_operator_only_even_if_an_account_tries_to_reuse_the
     detached = _episode("detached")
     assert write_reply_report(detached.id, "operator only")
     _refused(B, "create", "monitor_not_found", manifest=_manifest("detached"), workspace_id=TEAM)
-    assert _ok(B, "episodes")["episodes"] == []
+    assert _ok(B, "fold")["open_episodes"] == []
     _refused(B, "artifact", "artifact_not_found", episode_id=detached.id, name="report.md")
     assert _ok(None, "artifact", episode_id=detached.id, name="report.md")["content"] == "operator only"
 

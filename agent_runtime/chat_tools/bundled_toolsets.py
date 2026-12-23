@@ -18,7 +18,7 @@ request-build time, cached by file mtime, so a grant takes effect on the next tu
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 from enum import StrEnum
 from pathlib import Path
 from typing import Any

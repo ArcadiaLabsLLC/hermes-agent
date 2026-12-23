@@ -11,10 +11,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "policy"
 __all__ = [
-    "CHAT_READ_FAILED",
-    "CHAT_READ_UNAVAILABLE",
     "CHAT_REDACTION_UNKNOWN",
-    "DEFAULT_PERSONA_CHAT_MESSAGE_TAIL",
     "ChatReadStatus",
     "canonical_chat_persona_id",
     "logical_persona_chat_client_message_id",
@@ -59,16 +56,9 @@ class ChatReadStatus(StrEnum):
     INVALID_CURSOR = "invalid_history_cursor"  # a ``before`` cursor that does not resolve
 
 
-CHAT_READ_UNAVAILABLE = ChatReadStatus.UNAVAILABLE  # no SessionDB to read from
-CHAT_READ_FAILED = ChatReadStatus.FAILED  # the read itself raised
-
-
 # The ``redaction_status`` an unread body reports. Not a redaction verdict —
 # the absence of one. "safe" here is a claim about content nobody loaded.
 CHAT_REDACTION_UNKNOWN = "unknown"
-
-
-DEFAULT_PERSONA_CHAT_MESSAGE_TAIL = 40
 
 
 _ASSISTANT_CLIENT_MESSAGE_ID_RE = re.compile(r"^(.+):assistant:\d+$")

@@ -6,11 +6,10 @@ above them. ``agent_runtime/serve/socket/instance_push.py`` registers here and t
 the Eternias that watch the agent's workspace (row
 RT-FU-HERMES-SAYS-WHETHER-EACH-AGENT-IS-WORKING-AND-READY-AND-PUSHES-THE-CHANGE).
 
-One more fact rides the same kind of list, for the push that says a list moved
-(``agent_runtime.serve.socket.list_changes``): :func:`instance_listing_changed` — the instance store
-created, renamed, re-placed or archived an agent (row
-RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME). A new chat is
-announced on the event log instead (``chat_binding.chat_list_moves``), so another process's mint is heard.
+One more fact rides the same kind of list, for the paired computers' announcement (``devices.roster_moved``):
+:func:`instance_listing_changed` — the instance store created, renamed, re-placed or archived an agent. Eternia's
+own push that a list moved is read off the event log instead (``agent_runtime.serve.socket.list_changes``), where
+the store writes ``persona_instance.listing_changed``, so another process's write is heard too.
 """
 
 from __future__ import annotations
@@ -54,11 +53,11 @@ def add_listing_listener(listener: Callable[[str, tuple[str, ...]], None]) -> No
         _LISTING_LISTENERS.append(listener)
 
 
-def instance_listing_changed(persona_instance_id: str, workspace_ids: Iterable[str | None]) -> None:
+def instance_listing_changed(persona_instance_id: str, workspace_ids: Iterable[str]) -> None:
     """An agent's list row was created, renamed, re-placed or archived: tell every listener which agent
-    and which workspaces' lists it left or joined (each once, ``None`` dropped)."""
+    and which workspaces' lists it left or joined."""
 
-    workspaces = tuple(dict.fromkeys(item for item in workspace_ids if item))
+    workspaces = tuple(workspace_ids)
     for listener in tuple(_LISTING_LISTENERS):
         try:
             listener(persona_instance_id, workspaces)

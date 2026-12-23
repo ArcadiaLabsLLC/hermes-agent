@@ -82,6 +82,7 @@ def test_an_old_chat_on_a_bare_name_goes_on_with_an_idle_copy(start_owner, perso
     """Opened, written in, renamed and deleted on the owner; another account never sees it. With no copy, one is placed."""
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.old_chats import adopt_legacy_chats
+    from agent_runtime.agents import AgentStore
     from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID, ensure_default_scope
     from hermes_cli.gateway_client import connect_gateway
@@ -104,7 +105,8 @@ def test_an_old_chat_on_a_bare_name_goes_on_with_an_idle_copy(start_owner, perso
     moved = _rows()[chat]
     # As a removed copy's chat: Eternia opens it in the Default workspace.
     assert (moved["persona_id"], moved["persona_instance_id"], moved["holder_retired"], moved["workspace_id"],
-            moved["openable"], moved["readable"]) == ("neko", bare, True, DEFAULT_WORKSPACE_ID, True, True)
+            moved["openable"], moved["readable"], moved["display_name"]) == (
+                "neko", bare, True, DEFAULT_WORKSPACE_ID, True, True, AgentStore().get("neko").display_name)
 
     async def rpc(verb, **params):
         set_hermes_home_override(home)
@@ -121,13 +123,17 @@ def test_an_old_chat_on_a_bare_name_goes_on_with_an_idle_copy(start_owner, perso
 
     assert "question 0" in json.dumps(ask("session.resume", session_id=chat)["messages"])
     assert _rows()[chat]["persona_instance_id"] == bare  # looking at it moves nothing
-    model.script = [{"text": "the lighthouse"}, {"text": "still here"}]
+    pwd = {"tool": "terminal", "args": {"command": "pwd"}}
+    model.script = [pwd, {"text": "the lighthouse"}, pwd, {"text": "still here"}]
     client = AuthorityClient()
     for number, said in enumerate(("the lighthouse", "still here")):
         sent = _answered(lambda: client.submit(home, chat, f"message {number}", subject=host_owner_subject(),
                                                submission_id=f"mine-{number}", turn_author=None))
         assert _wait(client, home, chat, sent["admission_id"], "terminal")["result"]["final_response"] == said
     assert "answer 0" in json.dumps(model.requests[0]["messages"])
+    # MUTATION: make it current after the turn is composed and the first message runs in the home folder.
+    first, second = (json.loads(result)["output"].strip() for result in (model.tool_results()[0], model.tool_results()[-1]))
+    assert first == second != str(Path.home())
     [copy] = store.list_all()
     # MUTATION: leave ``_move_onto_a_copy`` out and the chat stays under the bare name, no copy's current one.
     assert (copy.default_chat_session_id, copy.workspace_id) == (chat, DEFAULT_WORKSPACE_ID)

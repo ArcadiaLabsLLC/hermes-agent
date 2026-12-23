@@ -162,7 +162,7 @@ def test_a_run_beside_a_chat_is_nobodys(chats):
 def test_another_accounts_chats_do_not_shorten_a_page(chats, monkeypatch):
     from agent_runtime.chat_history import agent_chat_list
 
-    monkeypatch.setattr(agent_chat_list, "_WEIGHED", 20)
+    monkeypatch.setattr(agent_chat_list, "_PAGE", 20)
     _agent, store, chat = chats
     own = {chat(f"a{n}", MINE, "harbour") for n in range(4)}
     for n in range(60):
@@ -203,7 +203,7 @@ def test_an_old_chat_that_runs_is_listed_for_its_own_account_alone(chats, monkey
     theirs, mine = chat("1", OTHER, SECRET), chat("2", MINE, "old")
     asker = [chat(f"a{n}", MINE, "hello") for n in range(5)][0]
     running = frozenset({theirs, mine})
-    monkeypatch.setattr(agent_chat_list, "_WEIGHED", 2)
+    monkeypatch.setattr(agent_chat_list, "_PAGE", 2)
     monkeypatch.setattr(instance_history, "live_chats", lambda: LiveChats(running, {}, running))
 
     def listed(account_chat):

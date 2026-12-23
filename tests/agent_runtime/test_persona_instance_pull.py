@@ -136,8 +136,9 @@ def test_absent_local_absent_baseline_present_remote_mints(tmp_path):
     assert minted.workspace_id == "ws_testv4_afb811"
     # §1.3: derived HERE, never carried.
     assert minted.runtime_root == str(roots.store_root())
-    assert minted.default_chat_session_id
-    assert minted.default_chat_session_id.startswith(f"persona_chat_{INSTANCE_ID}_")
+    # A pull knows no person: whoever writes first makes the first chat, as their own.
+    # MUTATION: make one here and it is in no account's list.
+    assert minted.default_chat_session_id is None
 
 
 def test_first_pull_mints_agent_with_published_character_assignment(tmp_path):
@@ -196,7 +197,7 @@ def test_unchanged_local_moved_remote_adopts_only_travelling_fields(tmp_path):
     local.chat_head_home = "alice"
     local.current_chat_goal = "ship the thing"
     local.token_budget_used = 4242
-    chat_root = local.default_chat_session_id
+    chat_root = local.default_chat_session_id = f"persona_chat_{INSTANCE_ID}_0123456789ab"
     PersonaInstanceStore().write(local)
 
     _write_remote(tmp_path, _body(display_name="Neko II", model="claude-x"))
@@ -345,23 +346,17 @@ def test_a_fresh_replica_reads_zero_drift_immediately(tmp_path):
     ]
 
 
-def test_the_mint_reaches_the_live_agent_list_push(tmp_path, monkeypatch):
+def test_the_mint_reaches_the_live_agent_list_push(tmp_path):
     """Asserted on the live feed, not on the file, because the defect this
     forbids is invisible to a file assertion: a replicated instance that needs an
-    app restart to appear has not been replicated. The instance store's listing
-    listeners (``persona_instance_changes``) are what ``runtime.lists.changed``
-    hears."""
+    app restart to appear has not been replicated. The instance store's
+    ``persona_instance.listing_changed`` is what ``runtime.lists.changed`` follows."""
 
-    from agent_runtime.agents.identity import persona_instance_changes
-
-    heard: list[tuple[str, tuple[str, ...]]] = []
-    monkeypatch.setattr(persona_instance_changes, "_LISTING_LISTENERS",
-                        [lambda instance_id, workspaces: heard.append((instance_id, workspaces))])
     realm_id, _ = _realm_workspace()
     _write_remote(tmp_path, _body())
     apply_persona_instance_pull(realm_id, tmp_path)
 
-    assert INSTANCE_ID in [instance_id for instance_id, _ in heard], "the mint reached no live consumer"
+    assert INSTANCE_ID in [row["payload"]["persona_instance_id"] for row in _events("persona_instance.listing_changed")]
     types = [row["type"] for row in _events()]
     assert "persona_instance.replicated" in types
     # NOT the authored-create event: that means "this machine authored an agent"

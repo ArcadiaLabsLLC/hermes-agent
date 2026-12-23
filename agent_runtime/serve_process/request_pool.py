@@ -23,8 +23,9 @@ logger = logging.getLogger(__name__)
 
 
 
-#: Workers of the read lane (:meth:`RequestPool.submit_read`): reads only, so a few are enough.
-READ_LANE_WORKERS = 4
+#: Workers of the read lane (:meth:`RequestPool.submit_read`): reads only. Eternia asks for eight lists
+#: together when it opens; with fewer workers the quick ones (workspaces, realms) wait behind the slow ones.
+READ_LANE_WORKERS = 8
 #: A shared-lane wait or run at least this long is logged (:data:`SHARED_LANE_SLOW_RECEIPT`).
 SHARED_LANE_SLOW_MS = 1000
 SHARED_LANE_SLOW_RECEIPT = "shared_lane_slow lane=%s label=%s queue_ms=%d run_ms=%d busy_at_submit=%d origin=%s"

@@ -1,4 +1,4 @@
-"""A concurrent realm archive and workspace create or assignment cannot both win."""
+"""A concurrent realm archive and workspace create cannot both win."""
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 
@@ -13,25 +13,17 @@ def _rpc(method, **params):
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": method, "method": method, "params": params})
 
 
-@pytest.mark.parametrize("operation", ["create", "assign_realm"])
 @pytest.mark.parametrize("archive_first", [True, False], ids=["archive-first", "workspace-first"])
-def test_archive_serializes_with_workspace_membership(monkeypatch, operation, archive_first):
+def test_archive_serializes_with_workspace_membership(monkeypatch, archive_first):
     realms = RealmStore()
     home = realms.create(name="Home")
     realms.set_active(home.id)
     target = realms.create(name="Destination")
-    existing = None
-    if operation == "assign_realm":
-        existing = WorkspaceStore().create(name="Unassigned")
-        params = {"workspace_id": existing.id, "realm_id": target.id}
-        workspace_write = "save"
-    else:
-        params = {"name": "New workspace", "idempotency_key": "first", "realm_id": target.id}
-        workspace_write = "create"
+    params = {"name": "New workspace", "idempotency_key": "first", "realm_id": target.id}
     archive = ("runtime.realm.archive", {"realm_id": target.id})
-    membership = (f"runtime.workspace.{operation}", params)
+    membership = ("runtime.workspace.create", params)
     first, second = (archive, membership) if archive_first else (membership, archive)
-    store, method = (RealmStore, "archive") if archive_first else (WorkspaceStore, workspace_write)
+    store, method = (RealmStore, "archive") if archive_first else (WorkspaceStore, "create")
     write = getattr(store, method)
     acquire = file_locks.try_lock_exclusive
     first_at_write = Event()
@@ -68,7 +60,7 @@ def test_archive_serializes_with_workspace_membership(monkeypatch, operation, ar
         assert accepted["changed"] and stored.archived
         assert refusal["reason"] == "realm_archived"
         assert stored.workspace_ids == []
-        assert WorkspaceStore().list_all(include_archived=True) == ([existing] if existing else [])
+        assert WorkspaceStore().list_all(include_archived=True) == []
     else:
         assert refusal == {"reason": "realm_not_empty", "workspace_ids": [accepted["id"]]}
         assert not stored.archived

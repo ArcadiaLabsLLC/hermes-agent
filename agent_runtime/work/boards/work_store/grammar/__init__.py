@@ -68,6 +68,7 @@ from agent_runtime.work.boards.work_store.grammar.waits import (
     WAITS_PREFIX,
     WaitTarget,
     parse_waits,
+    waits_in,
     waits_segment_defects,
 )
 
@@ -121,5 +122,6 @@ __all__ = [
     "row_defects",
     "segment_text",
     "split_segments",
+    "waits_in",
     "waits_segment_defects",
 ]

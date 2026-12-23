@@ -16,6 +16,7 @@ from typing import Any
 from agent_runtime.chats.sessions.chat_scope_model import ChatSessionScope
 from agent_runtime.chats.sessions.chat_session_policy import CANONICAL_SESSION_PERSISTENCE_ATTR
 from agent_runtime.chats.sessions import chat_session_scope as _scope
+from agent_runtime.upstream_doors import session_db_read_all
 
 __layer__ = "stores"
 
@@ -27,7 +28,6 @@ __all__ = [
     "chat_session_db_read_scope",
     "chat_session_store_exists",
     "open_chat_session_db",
-    "prepare_chat_session_writer",
 ]
 
 
@@ -84,7 +84,7 @@ def open_chat_session_db(
     if read:
         if lifetime is None:
             raise TypeError("a chat reader requires an owning ExitStack")
-        if not _store_exists(resolved.db_path):
+        if not _is_file(resolved.db_path):
             return None
         from persistence_assembly import open_persistence_reader
 
@@ -94,6 +94,8 @@ def open_chat_session_db(
             try:
                 db = opening.enter_context(open_persistence_reader(resolved.db_path))
                 db.ready()
+                if not session_db_read_all(db, _SESSIONS_TABLE):
+                    return None
             except Exception:
                 logger.debug("chat reader unavailable", exc_info=True)
                 return None
@@ -101,16 +103,10 @@ def open_chat_session_db(
             lifetime.enter_context(opening.pop_all())
             return db
     try:
-        db = open_head_writer(resolved)
+        return open_head_writer(resolved)
     except Exception:
         logger.debug("chat writer unavailable", exc_info=True)
         return None
-    try:
-        prepare_chat_session_writer(db, resolved)
-    except BaseException:
-        db.close()
-        raise
-    return db
 
 
 def open_head_writer(scope: ChatSessionScope):
@@ -137,11 +133,6 @@ def chat_session_db_read_scope(scope: ChatSessionScope | None = None):
             logger.debug("closing the chat reader failed", exc_info=True)
 
 
-def prepare_chat_session_writer(db: Any, scope: ChatSessionScope) -> None:
-    """Apply the existing writer-only preparation to a bare or leased writer."""
-    _purge_retired_scratch(db, scope.db_path)
-
-
 def chat_session_store_exists(scope: ChatSessionScope | None = None) -> bool:
     """Is there a chat store at all? Tells a READ's ``None`` for "absent" from "failed"."""
 
@@ -156,12 +147,17 @@ def _store_exists(db_path: Any) -> bool:
     (RT-CONVERSATION-LIST-FRESH-STORE-NO-SESSIONS-TABLE). A schema-less file holds
     no conversation, so every READ answers it like an absent store.
     """
+    return _is_file(db_path) and _has_sessions_table(Path(db_path))
+
+
+def _is_file(db_path: Any) -> bool:
     try:
-        if not Path(db_path).is_file():
-            return False
+        return Path(db_path).is_file()
     except (OSError, TypeError, ValueError):
         return False
-    return _has_sessions_table(Path(db_path))
+
+
+_SESSIONS_TABLE = "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sessions'"
 
 
 def _has_sessions_table(db_path: Path) -> bool:
@@ -175,41 +171,9 @@ def _has_sessions_table(db_path: Path) -> bool:
     except sqlite3.Error:
         return True
     try:
-        found = conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sessions'"
-        ).fetchone()
+        found = conn.execute(_SESSIONS_TABLE).fetchone()
     except sqlite3.Error:
         return True
     finally:
         conn.close()
     return found is not None
-
-
-def _purge_retired_scratch(db: Any, db_path: Any) -> None:
-    """The ONE chokepoint that deletes retired-source scratch sessions.
-
-    Runs at every writer open and asks the store itself whether any retired row
-    is left (an indexed read, no write transaction when none is), so a store
-    replaced at the same path or a purge that failed is purged at the next open;
-    it REPORTS the count on stderr, and a purge failure never costs the caller its handle.
-    """
-
-    key = str(db_path)
-    try:
-        from agent_runtime.chats.sessions.session_extensions import (
-            RETIRED_SCRATCH_SOURCE,
-            purge_retired_scratch_sessions,
-        )
-
-        removed = purge_retired_scratch_sessions(db)
-    except Exception as exc:  # reported, never fatal
-        logger.warning("retired_scratch_purge_failed db=%s error=%s", key, exc)
-        return
-    if removed:
-        logger.warning(
-            "retired_scratch_sessions_purged source=%s count=%d db=%s",
-            RETIRED_SCRATCH_SOURCE,
-            len(removed),
-            key,
-        )
-

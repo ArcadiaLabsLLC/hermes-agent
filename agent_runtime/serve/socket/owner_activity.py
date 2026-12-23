@@ -70,7 +70,10 @@ class OwnerActivity:
         """Tell each ended turn whose chat the owner has let go of, and each running one it no longer runs."""
 
         from agent_runtime.running_work import owner_turns
+        from agent_runtime.store import owner_speaks_again
 
+        if owner_speaks_again():
+            _tell_what_was_not_known(owner_turns()[0])
         look = time.monotonic() >= self._next_look and (self._running or not self._next_look)
         if not self._ending and not look:
             return
@@ -99,6 +102,20 @@ class OwnerActivity:
         agent = self._ending.pop(root, running)
         tell_chat_activity(root, ChatActivity.TURN_ENDED, agent)
         _light(agent)
+
+
+def _tell_what_was_not_known(turns: Any) -> None:
+    """The owner was silent while somebody looked at a list: every agent's light and every running chat, once."""
+
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import tell_chat_activity
+
+    # MUTATION: tell nobody and test_a_silent_owners_agents_and_chats_are_not_said_to_be_idle stays at "not known".
+    for turn in turns:
+        if turn.session_id:
+            tell_chat_activity(turn.session_id, ChatActivity.TURN_STARTED, turn.instance_id)
+    for agent in PersonaInstanceStore().list_all():
+        _light(agent.id)
 
 
 def _ready(agent: str) -> None:

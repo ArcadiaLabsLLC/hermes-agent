@@ -43,17 +43,11 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     good, asker = client_scope_param(params)
     if not good:
         return bad_param(rid, "client_scope")
-    from agent_runtime.rpc_methods.instance_history import chat_reader_current, mission_reader_current
-
-    audience = {
-        list_changes.ListKind.CHATS: chat_reader_current,
-        list_changes.ListKind.MISSIONS: mission_reader_current,
-    }
+    from agent_runtime.rpc_methods.instance_history import chat_reader_current
 
     def emit(frame):
         kind = frame["params"].get("kind")
-        check = audience.get(kind)
-        if check and not check(context.caller, asker):
+        if kind == list_changes.ListKind.CHATS and not chat_reader_current(context.caller, asker):
             return
         if not list_notice_readable(frame["params"], params, context):
             return
@@ -70,5 +64,5 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
                    "the lists by call instead.", {"reason": "no_push_channel"})
     # MUTATION: drop this and test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list hears nothing.
     list_changes.hear_store_writes()
-    list_changes.follow_chat_moves()
+    list_changes.follow_list_moves()
     return ok(rid, {"subscribed": True})

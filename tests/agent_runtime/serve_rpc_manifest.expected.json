@@ -133,9 +133,7 @@
     "runtime.gateway.peers.subscribe",
     "runtime.gateway.reverse.accept",
     "runtime.gateway.reverse.decline",
-    "runtime.gateway.reverse.dial",
     "runtime.gateway.reverse.grant",
-    "runtime.gateway.reverse.hangup",
     "runtime.gateway.reverse.held",
     "runtime.gateway.reverse.lanes",
     "runtime.gateway.reverse.offer",
@@ -155,7 +153,6 @@
     "runtime.lens.enable",
     "runtime.lens.episode.close",
     "runtime.lens.episode.decide",
-    "runtime.lens.episodes",
     "runtime.lens.episodes.close_orphans",
     "runtime.lens.fold",
     "runtime.lens.get",
@@ -327,6 +324,7 @@
     "runtime.realm.list",
     "runtime.realm.publishing.push",
     "runtime.realm.revoked",
+    "runtime.realm.rights.get",
     "runtime.realm.rights.set",
     "runtime.realm.set_default",
     "runtime.realm.skills.list",
@@ -385,7 +383,6 @@
     "runtime.work.unlink_board",
     "runtime.workspace.archive",
     "runtime.workspace.artifacts.list",
-    "runtime.workspace.assign_realm",
     "runtime.workspace.category.set",
     "runtime.workspace.chat.share",
     "runtime.workspace.conversations",
@@ -1107,6 +1104,9 @@
       "realm_id",
       "reason",
       "server_name"
+    ],
+    "runtime.realm.rights.get": [
+      "realm_id"
     ],
     "runtime.realm.rights.set": [
       "client_scope",

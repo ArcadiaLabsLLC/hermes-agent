@@ -45,6 +45,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "perform_agent_create": "agent_runtime.agent_lifecycle.perform",
     "perform_agent_place": "agent_runtime.agent_lifecycle.perform",
     "perform_agent_retire": "agent_runtime.agent_lifecycle.agent_retire",
+    "only_read_refusal": "agent_runtime.agent_lifecycle.gates",
     "place_agent_seat": "agent_runtime.agent_lifecycle.perform",
     "seed_fresh_install_persona": "agent_runtime.agent_lifecycle.fresh_install_seed",
     "_reply": "agent_runtime.agent_lifecycle.phases",

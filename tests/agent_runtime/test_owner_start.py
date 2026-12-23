@@ -73,6 +73,54 @@ def test_an_updated_plugin_shows_its_new_version(tmp_path):
     assert plugins_manifest.declared_version.cache_info().hits == known + 1  # upstream's own reader asked the kept answer
 
 
+@pytest.mark.skipif(sys.platform != "linux", reason="other systems look in one call")
+def test_stores_that_open_together_look_in_turn_each_for_itself(monkeypatch, tmp_path):
+    """A look that fails passes the turn on, and one that hangs holds the others up for a moment only."""
+    from persistence.sqlite._state import dbfile
+
+    looking, together, looks, hangs = [], [], [], threading.Event()
+
+    def open_files():
+        looking.append(1)
+        looks.append(1)
+        together.append(len(looking))
+        try:
+            if len(looks) == 5:
+                raise OSError("a process went away")
+            if len(looks) == 7:
+                hangs.wait(10)
+            time.sleep(0.01)
+            yield from ()
+        finally:
+            looking.pop()
+
+    monkeypatch.setattr(dbfile, "_iter_proc_fd_targets", open_files)
+    monkeypatch.setattr(owner_start, "_TURN_WITHIN_S", 5)
+    quicken_owner_start()
+
+    def opens(count):
+        stores = [threading.Thread(target=dbfile.refuse_deleted_wal_generation, args=(tmp_path / f"{n}.db",))
+                  for n in range(count)]
+        for store in stores:
+            store.start()
+        return stores
+
+    for store in opens(6):
+        store.join(5)
+    assert together == [1] * 6
+    monkeypatch.setattr(owner_start, "_TURN_WITHIN_S", 0.1)
+    hanging, = opens(1)
+    while len(looks) < 7:
+        time.sleep(0.001)
+    try:
+        after, = opens(1)
+        after.join(5)
+        assert not after.is_alive() and hanging.is_alive() and len(looks) == 8
+    finally:
+        hangs.set()
+        hanging.join(5)
+
+
 class _AmazonMachine(BaseHTTPRequestHandler):
     """The machine address as an Amazon computer (or aws-vault on a laptop) answers it."""
 

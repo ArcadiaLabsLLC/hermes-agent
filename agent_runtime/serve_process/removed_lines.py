@@ -31,7 +31,7 @@ def close_removed_lines(session: Any, gone: GoneLines) -> int:
     # A chat link and every subscription end with their connection (``_on_connection_closed``).
     closed = drop_session_remote_callers(session, REASON_REMOVED, remote=theirs)
     lanes = getattr(session, "reverse_lanes", None)
-    # MUTATION: skip the lanes and test_a_removed_devices_lane_into_it_is_closed keeps the phone's lane open.
+    # MUTATION: skip the calls and test_a_removed_devices_call_is_closed keeps the phone's call open.
     if lanes is not None:
-        closed += lanes.drop_far(gone.device_ids, gone.install_ids, reason=REASON_REMOVED)
+        closed += lanes.calls.drop_far(gone.device_ids, gone.install_ids, reason=REASON_REMOVED)
     return closed
