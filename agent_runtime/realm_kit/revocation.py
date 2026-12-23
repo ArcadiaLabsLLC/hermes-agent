@@ -144,7 +144,7 @@ def realm_shared_from_path(realm_id: str) -> Path:
 
 
 def read_realm_shared_from(realm_id: str) -> dict[str, Any] | None:
-    """``{server_id, server_name, reason, left_at}`` — the server a now-local
+    """``{server_id, server_name, reason, left_at, kept_skills}`` — the server a now-local
     realm was shared from — or ``None``. A pure file read (the snapshot's)."""
     try:
         raw = json.loads(realm_shared_from_path(realm_id).read_text(encoding="utf-8"))
@@ -158,13 +158,16 @@ def read_realm_shared_from(realm_id: str) -> dict[str, Any] | None:
         "server_name": name if isinstance(name, str) and name else None,
         "reason": raw.get("reason"),
         "left_at": raw.get("left_at"),
+        "kept_skills": raw["kept_skills"] if isinstance(raw.get("kept_skills"), list) else [],
     }
 
 
 def write_realm_shared_from(
-    realm_id: str, *, server_id: str, server_name: str | None, reason: RealmRevokedReason
+    realm_id: str, *, server_id: str, server_name: str | None, reason: RealmRevokedReason,
+    kept_skills: list[dict[str, str]] | None = None,
 ) -> dict[str, Any]:
-    """Record where a realm came from. Holds ids, a display name and a reason
+    """Record where a realm came from, and which of its skills the member had not published went to the skills
+    archive (``[{skill, archived_to}]``). Beside those holds ids, a display name and a reason
     only — never a URL, a token or a credential. No event: its caller's
     ``became_local`` event is the one that advances the watermark."""
     payload = {
@@ -174,6 +177,7 @@ def write_realm_shared_from(
         "server_name": server_name or None,
         "reason": reason.value,
         "left_at": now().astimezone(UTC).isoformat(),
+        "kept_skills": kept_skills or [],
     }
     atomic_json_write(realm_shared_from_path(realm_id), payload)
     return read_realm_shared_from(realm_id) or {}
