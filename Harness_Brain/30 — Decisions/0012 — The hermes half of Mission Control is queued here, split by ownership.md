@@ -18,7 +18,8 @@ ADR 0011 put every Mission Control row in the launcher's queue because the domai
 ## Decision
 
 - **A row lives in the repository whose tree must change.** A cross-repo finding is filed on the side that must move FIRST and names the other side in the row; it is never filed twice.
-- [[runtime-queue]] holds the hermes half. Whose file a row touches says what a lane may do: refactor freely, additive seam edits only, or never edit (memo on our side, marker, or upstream issue). The queue's own table states the three kinds; its rows stand under one `Rows` heading and are not sorted by kind.
+- [[runtime-queue]] holds the hermes half under three headings that are the Fork Boundary Map's three kinds of file — because the heading tells a lane what it may do: refactor freely, additive seam edits only, or never edit (memo on our side, marker, or upstream issue).
+  *(Today: since 2026-12-23 the queue has one `Rows` heading; its table states the three kinds and what each allows, and the rows are not sorted by them.)*
 - Fork-hygiene findings (CI, the suite, the mutation gate, upstream reds) go to [[fork-hygiene-queue]] whichever repo noticed them.
 - Both vaults' TODO files point at both halves. The launcher's `TODO.md` calls its queue "the Eternia half" and names [[runtime-queue]] as the other.
 - Nothing enforces this: no check reads which repository a row's fix lives in.
