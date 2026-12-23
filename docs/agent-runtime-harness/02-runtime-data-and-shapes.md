@@ -1,345 +1,285 @@
 # 02 — Runtime Data and Shapes
 
-Where runtime state lives, what shape it takes, and which artifact is authority
-for which question. Three storage families answer three different questions: an
-append-only **event log** that owns ordering, a tree of **atomic JSON stores**
-that own durable entity state, and per-profile **SQLite** that owns chat
-sessions. Chat is the only lane; the goal/task mission lane was removed 2026-07-30.
+Where runtime state lives, what shape it takes, and which file is the authority for which question.
+Three kinds of storage answer three questions: an append-only **event log** owns ordering, a tree of
+**atomic JSON files** owns durable entities, and **SQLite** in each agent's own profile owns its chats.
 
 ---
 
 ## The store root
 
-`roots.store_root()` (`agent_runtime/install_roots/roots.py`) resolves the runtime root —
-live, `X:\Eternia\hermes-namespaces\acct-26858805fff7de3b\agent-runtime` — a namespace's store since the
-account namespace was seeded from the base root on 2026-10-20 (the base root's own `agent-runtime` is a stale
-copy); machine → install → namespace → store is drawn in
-[the naming and address map](planned/naming-and-address-map-2026-10-25.md). Every durable JSON write in this tree
-goes through `utils.atomic_json_write` (stage a temp file, `os.replace` it into
-position).
+`roots.store_root()` (`agent_runtime/install_roots/roots.py`) answers the store: the `agent-runtime` folder of
+the Hermes root in use. Under Eternia that root is a namespace (below). How machine, install, namespace and store
+fit together is drawn in [the naming and address map](planned/naming-and-address-map-2026-10-25.md).
 
-Directories present in the live root, with the module that owns each:
+Every durable JSON file is written to a temp file and moved into place with `os.replace`. Entity stores use
+`utils.atomic_json_write`; the serve's own records use `agent_runtime/vocabulary/serde.py::write_json_atomic`.
+Each feature names its own files in its `locations.py`; add a path there, never as a string at the call.
 
-| Path | Owner | Shape |
+| Path under the store | Named in | What it holds |
 | --- | --- | --- |
-| `events.jsonl` | `agent_runtime/store/events.py`, `store/locations.py::events_path` | the base-0 slice — the live file until the first rotation, **sealed** after it (live: `end_offset` 81417412) |
-| `events_archive/` | `agent_runtime/store/event_rotation.py` | where every post-rotation slice is minted — including the **live, actively-appended** one (live: `events.81417412.jsonl`); sealed slices here are immutable and offset-load-bearing |
-| `events_manifest.json` | `event_rotation.manifest_path()` | slice table (below) |
-| `persona_instances/`, `persona_instances_archive/` | `agent_runtime/agents/locations.py` | one `personainst_*.json` per instance |
-| `persona_chat_leases/` | `agent_runtime/chats/sessions/persona_chat_continuity/lease.py::persona_chat_root_lease` | per-chat leases |
-| `mission_chat_turns/` | `agent_runtime/store/chat_facts.py::TURN_JOURNAL_DIRNAME` | the turn records of chats from before the session owner, one file per chat; read only |
-| `mission_chat_steer/` | `agent_runtime/store/chat_facts.py::MISSION_CHAT_STEER_DIRNAME` | steer drops from before the session owner; read only |
-| `prompt_observability/`, `prompt_observability_archive/` | `agent_runtime/prompt_observability/context_store.py` | one `ctx_<id>.json` per stored prompt context; read only |
-| `prompt_observability_catalogs/` | `agent_runtime/prompt_observability/catalog_store.py` | content-addressed `<hash>.json` skill catalogs, written iff absent |
-| `agent_create_reservations/` | `agents/locations.py::agent_create_reservations_dir` | one receipt per retry key of `runtime.agent.create`: what was asked, then the answer |
-| `office/`, `workspaces/`, `realms/`, `agents/` | `office/locations.py`, `store/locations.py`, `agents/locations.py` | Office and topology entities |
-| `levels/` | `realm_kit/realm_locations.py::levels_root`, `agent_runtime/realm_families/level_sync.py` | one `<workspace token>.json` per workspace LEVEL — the launcher's `SceneSerializer` bytes VERBATIM. hermes validates only that it is UTF-8 JSON carrying a `version` and reformats nothing; realm-synced whole-document (adopt / converge / keep-local / HOLD) |
-| `flow_graphs/` | `agent_runtime/flow_charts/flow_graph.py` | flow graphs |
-| `realm_sync/`, `realm_sync_state/` | `realm_git/realm_clone.py` (`sync_repo_path`), `realm_kit/sync_state.py` (`realm_sync_sidecar_path`) | per-realm git worktrees + sync state |
-| `derived_cache/` | `store/locations.py::DERIVED_CACHE_DIRNAME` | derived per-machine caches a new process reads instead of redoing work: `skill_frontmatter.json` (parsed SKILL.md frontmatter keyed by file stamp, `parse_cache.DiskTier`, flushed by the serve in `serve_process/owed_pass.py`; D1.05 CF-2). Out of realm sync by that constant |
-| `serve_instances/` | `serve/registry/serve_files.py` (`SERVE_INSTANCES_DIRNAME`) | one `<pid>.json` per live serve, one `<pid>.ended.json` per serve that ended, one `<pid>.stderr.log` per `--service` runtime (below) |
-| `deleted_archive/`, `locks/` | `store/locations.py` | archive-never-delete and lock trees |
+| `events.jsonl`, `events_archive/`, `events_manifest.json` | `store/locations.py`, `store/event_rotation.py` | the event log, its later slices, the slice table (below) |
+| `events_journal.json` | `store/locations.py` | the id of this log, which a `runtime.events.after` cursor carries |
+| `workspaces/`, `realms/`, `active_workspace.json`, `active_realm.json` | `store/locations.py` | topology and the active pointers |
+| `agents/`, `persona_instances/` | `agents/locations.py` | agent definitions; one file per placed agent |
+| `agent_create_reservations/` | `agents/locations.py` | one receipt per retry key of `runtime.agent.create`: what was asked, then the answer |
+| `office/<ws>/` | `office/locations.py` | the Office document, `actors/`, `archive/`, `conflicts/` |
+| `levels/` | `realm_kit/realm_locations.py` | one file per workspace level (below) |
+| `flow_graphs/` | `flow_charts/flow_graph.py` | flow charts |
+| `realm_sync/`, `realm_sync_state/` | `realm_kit/locations.py`, `realm_kit/sync_state.py` | each realm's git clone (`realm_git/realm_clone.py::sync_repo_path`) and sync state |
+| `work/<ws>/`, `workspace_slots/` | `work/locations.py`, `workspaces/locations.py` | a workspace's brain and worktrees; the folder each slot stands for on this computer |
+| `chat_folders/<instance>/<chat>/` | `chat_turn/locations.py` | a chat's scratch folder |
+| `persona_chat_leases/`, `persona_chat_moves.json` | `chats/locations.py` | per-chat leases; chats moved to another placement of the same agent |
+| `workspace_chats/<ws>/state.db` | `chats/locations.py` | a workspace's shared chats (below) |
+| `run_records/` | `turn_requests/run_record.py` | what a sender lends one run; the owner removes it when the turn ends |
+| `prompt_observability/`, `prompt_observability_archive/` | `prompt_observability/context_store.py` | stored prompt contexts; read only |
+| `prompt_observability_catalogs/` | `prompt_observability/catalog_store.py` | skill catalogs named by content hash, written only if absent |
+| `lens_recipes/` | `lens/locations.py` | the monitors a workspace shares (below) |
+| `derived_cache/` | `store/locations.py` | per-machine caches, safe to delete; never synced |
+| `serve_instances/` | `serve/registry/serve_files.py` | running and ended serves (below) |
+| `locks/` | `store/locations.py` | lock files |
 
-An office actor file (`office/<ws>/actors/<key>.json`) stores the kind validated by
-`agent_runtime/office/normalize.py::normalize_actor_kind`. On upsert, `actor_kind` defaults
-to `persona`. The other allowed value is `furniture`, for desks only.
-`agent_runtime/office/actor_writes.py::_next_actor` persists the value. A record without
-that fact has unknown kind. `agent_runtime/office/defaults.py::office_content_hash`
-keeps its semantic hash stable until the actor is authored.
+Removed entities move to an archive (`persona_instances_archive/`, `agents_archive/`, `office_archive/`,
+`office/<ws>/archive/`, `flow_graphs_stale/`); they are not deleted.
 
-### The namespace manifest and the store epoch (`namespace.json`)
+`mission_chat_turns/`, `mission_chat_steer/` and `chat_root_send_queue/` belong to chats from before the session
+owner. Nothing writes new records there. `store/chat_facts.py::last_turn_started_by_instance` reads when an agent
+was last used, and `old_chats/waited_messages.py` shows a message or question that was still waiting, once.
 
-A namespace (`<namespaces dir>/<id>/`, 04 § "Before Stage 1 — the profile namespace") is named by its
-`namespace.json`. Both editions open ONE shared namespaces dir — the launcher hands every child of
-either edition the same `HERMES_NAMESPACES_DIR` (launcher plan
-`EterniaLauncher/docs/archive/embedded_hermes/EDITION_SWITCH_NAMESPACE_STORE_2026-10-20.md` §2.1;
-rule page `EterniaLauncher/docs/embedded_hermes/subsystems/EDITION_STORE_2026-10-20.md`) — so the
-manifest records which store shape last wrote it:
+**An Office actor** (`office/<ws>/actors/<key>.json`) stores `actor_kind`, checked by
+`office/normalize.py::normalize_actor_kind`: `persona` by default, `furniture` for desks only. A record without
+the field has an unknown kind, and `office/defaults.py::office_content_hash` leaves the field out of its hash then.
 
-| Key | Written by | Shape |
-| --- | --- | --- |
-| `schema`, `id`, `created_at` | `namespace_bootstrap.ensure_manifest` (first resolve), `namespace_admin.reset` | `1`, the id, ISO time |
-| `seeded_from`, `seeded_at`, … | `namespace_seed.seed` | the one-time seed's receipt |
-| `epoch` | `ensure_manifest`, `reset`/`seed` and every open by a serve (this build's store shape) | `{"value": N}`; ABSENT means 0; a block that does not parse is treated as newer |
-| `last_written_by` | every open by a serve | `{"commit", "edition", "hermes_version", "at"}` — provenance, never compared |
-| `secure_store` | the first OS-secure-store bind in the namespace (`hermes_cli.fork_install.desktop_secure_store`) | `true`: sign-ins live in the OS secure store (`<namespace>/secure-store`) and EVERY edition binds it, whatever its own `auth.os_secure_store` says — the bundled edition moves plaintext `auth.json`/`.env` in and unlinks it, so a file-reading edition would otherwise be signed out (RT-NAMESPACE-SECURE-STORE-SHARED) |
-
-**The rule** (owner 2026-12-11, "Keep the refusal"): `agent_runtime/install_roots/namespace_manifest.py`
-holds `STORE_EPOCH`, the store shape this build reads and writes, raised by one when a change leaves the
-stores in a shape an older build misreads. There is no migration registry, shape-pin file or consent
-path. `python -m agent_runtime.install_roots.namespace_manifest` prints `{"schema": 1, "store_epoch": N}`
-for Eternia's release receipt. The verdicts are 04's.
-
-**Which install serves the store** (RT-NAMESPACE-OWNER-INSTALL-STAMP): the socket-owner record and
-every `serve_instances` row carry `install {base_root, edition}` beside `namespace`
-(`agent_runtime.install_roots.namespace.store_identity`; `edition` is the build stamp's, `bundled` or `developer`).
-A contender that finds a live owner reports `lock_held_by` with `owner_install` — the owner's block —
-so the launcher can name the edition holding the store; the takeover-on-drain rule is unchanged.
-
-### serve_instances — the row, the end-reason sidecar, and the service log
-
-Three file shapes, one directory. `<pid>.json` is the REGISTRY ROW: written at
-boot, removed on any clean exit, classified at read time by
-`list_serve_instances` (see `04-boot-and-lifecycle.md`).
-
-`<pid>.ended.json` is the END-REASON SIDECAR (RL-16, 2026-09-05,
-`serve/registry/end_records.py`), written on the way out through
-the same `write_json_atomic` helper the row uses:
-
-```json
-{
-  "reason": "drained",
-  "at": "2026-09-06T01:26:35.245Z",
-  "boot_id": "1cb3ba7986944cff9968e67f7124bb67",
-  "pid": 39584
-}
-```
-
-Four keys, no `schema_version`: a fifth would be a fact about a process that no
-longer exists to be asked about it. The vocabulary is CLOSED — `drained`,
-`shutdown_op`, `stdin_eof`, `ctrl_close`, `ctrl_c`, `sigterm`, `parent_exited`,
-`logoff`, `unknown_exit`, plus the one open-ended `uncaught:<ExceptionTypeName>` — because
-the launcher's runtime sheet switches on it; a word the recorder does not
-recognise is written as `unknown_exit` rather than passed through to an
-operator's screen. Which ending writes which word is tabulated in
-`04-boot-and-lifecycle.md`.
-
-Three properties are load-bearing:
-
-1. **It is a separate file** because the row is REMOVED on a clean exit and the
-   reason has to outlive that removal.
-2. **Absence is a reading.** `TerminateProcess` (a `taskkill /F`, a Job kill)
-   runs no code in the target and writes nothing, so a stale row with no
-   sidecar says *something killed this without asking* — the launcher words it
-   `ended=absent`. Nothing may write a placeholder for an end it did not
-   observe.
-3. **Every reader of this directory filters the suffix.** `list_serve_instances`
-   is the single scan the rest of the tree is built on (`resolve_socket_target`
-   → `harness serve connect` and the launcher's `local_serve_attach`,
-   `prune_stale_serve_instances`, `harness status`'s `serves=` count), and a
-   sidecar read as a row is a pid-less record that classifies `unknown` — the
-   fail-safe direction, and therefore silent. Since RL-19 the filter is a tuple
-   (`NON_ROW_SUFFIXES`), and the `.stderr.log` below is excluded twice over: it
-   is not a `.json`, and it is named there anyway.
-
-Retention is a boot-time floor: `prune_serve_ended` keeps the newest
-`SERVE_ENDED_RETENTION = 20` by the record's own `at` (never mtime — a copied or
-restored store's mtimes say when it was moved), because nothing ever consumes a
-reason. It is blind to rows by construction.
-
-`<pid>.stderr.log` is the SERVICE RUNTIME'S OWN STDERR (RL-19, 2026-09-06,
-`serve/registry/end_records.py`). Written only under
-`--service`, opened by `open_serve_stderr_log` at boot — line-buffered UTF-8,
-truncated per pid, never closed — and carrying one header line before anything
-the runtime says:
-
-```
-# harness serve --service pid=8476 boot_id=e64d4601872544e694530de3b34586b0 build=f7b89826eb28eb825a2c99029887b857c01ce8f2 started=2026-09-06T09:55:48.649Z
-```
-
-It exists because RL-17 hands the launcher's runtime three `DEVNULL` handles: a
-pipe nobody reads is a runtime that blocks on its first full buffer (the older
-defect), and the price was that everything it wrote to stderr went nowhere.
-Measured 2026-09-06: an uncaught fault in a serve child leaves NO traceback on
-any channel — the harness dispatch turns it into an error envelope the `--ndjson`
-serve never emits — so `serve_loop`'s uncaught arm writes the traceback into this
-file itself, beside the `uncaught:<Type>` the sidecar records. Two records, one
-death: the reason and the cause, joined by `boot_id`.
-
-Not a contract and not parsed — the header is read back for one purpose only,
-ordering the retention. `prune_serve_ended` floors this family at the same
-newest-20, SEPARATELY from the reasons (pooling them would let twenty service
-boots evict every reason a non-service serve wrote). A non-service serve writes
-no log at all: its parent is holding its stderr pipe and reading it as frames.
-
-#### Who removed a row: `serve_registry_pruned` (RO-3, 2026-09-06)
-
-The boot prune (`prune.prune_stale_serve_instances`, called once from
-`serve_loop` right after this runtime registers itself) was this directory's one
-silent writer. It reported only in aggregate — `serve_instances_pruned`, and only
-when the count was non-zero — so the question the 2026-09-06 field run actually
-asked, *who removed the row for pid 43244 and when*, had no answer on any channel
-while `SocketOwnerLock`'s takeover and the end-reason sidecar each had one.
-
-It now emits one event per row it ACTED ON, through the caller's sink (the serve
-passes `_service_log`, so the line lands in `<pid>.stderr.log` under `--service`
-and reaches the supervisor as an ordinary `stderr` frame otherwise):
-
-```json
-{"event": "serve_registry_pruned", "action": "removed", "pid": 43244,
- "reason": "stale_dead_pid", "classification_reason": "pid_not_running",
- "by_pid": 11728, "row_boot_id": "1cb3ba79...", "boot_id": "e64d4601..."}
-```
-
-Four things are load-bearing, and each is a rule a neighbouring lane already
-follows:
-
-* **`action` is three words**: `removed`,
-  `refused` — a recycled or unclassifiable row the prune deliberately KEEPS, the
-  ruling's "and what it refuses" — and `remove_failed`. A deletion count cannot
-  carry the middle one, and a surviving recycled pid is exactly what an operator
-  wants told.
-* **The vocabulary is `classify_serve_instance`'s, not a second one.** `reason`
-  is the classification verbatim (`stale_dead_pid` / `stale_recycled_pid` /
-  `unknown`) and `classification_reason` its finer word — the same two keys the
-  aggregate report's rows already carry.
-* **A `live` row says nothing.** That is this boot's own entry on every boot, and
-  a line every boot is how a channel stops being read. The pruner's OWN row,
-  matched by `boot_id`, says nothing whatever it classifies as. Its command
-  line is only a hint, and under pytest, or in a checkout whose path lacks
-  `hermes`, it reads `cmdline_not_serve_like` (2026-09-24).
-* **`boot_id` is the PRUNER's**, so an event joins that boot's `ready` frame the
-  way `serve_instances_pruned` does; the pruned row's own boot rides as
-  `row_boot_id`. Best effort throughout: a sink that raises changes nothing about
-  what the prune removed or kept.
-
-Ordering moved with it: `open_serve_stderr_log` is now armed BEFORE the prune,
-not after. Armed after, a `--service` runtime's verdicts went to the `DEVNULL`
-stderr RL-17 hands it — which is the silence this event exists to end. The real
-`--service` boot that removes a planted dead row and leaves the line in its own
-log is `tests/agent_runtime/test_serve_socket_child_e2e.py::test_a_service_boots_and_writes_what_its_prune_removed_into_its_own_log`.
+**A level** is the launcher's bytes, stored verbatim. `realm_families/level_sync.py` checks only that it is UTF-8
+JSON with a `version`, and a realm syncs it as one whole document.
 
 ---
 
-### mission_chat_turns
+## Namespaces: one Hermes root per account
 
-One file per chat of before the session owner, `mission_chat_turns/<name>_<hash>.json`, holding that chat's
-`{client_message_id: record}` map; the hash is the first 12 digits of the chat id's sha256. Nothing writes
-them. Two things are read: when an agent was last used (`agent_runtime/store/chat_facts.py::last_turn_started_by_instance`)
-and a question left open at the end of such a chat (`agent_runtime/old_chats/waited_messages.py`).
+A namespace is a complete Hermes root of its own at `<namespaces dir>/<id>/`: profiles, `agent-runtime`, shared
+folders, sign-ins and pairing. Eternia keeps one per signed-in account and names it `acct-` plus the first 16 hex
+digits of the SHA-256 of the account's subject, so no account name appears in a path; its sandbox adds `-dev`. Both
+Eternia editions open the same namespaces folder. How a process picks its namespace is
+[04](04-boot-and-lifecycle.md)'s.
+
+### The namespace manifest and the store epoch (`namespace.json`)
+
+| Key | Written by | Shape |
+| --- | --- | --- |
+| `schema`, `id`, `origin`, `created_at` | `install_roots/namespace_manifest.py::ensure_manifest` at first use; `namespace_admin/namespace_admin.py::reset`, which adds `reset_at` | `1`, the id, who made it (`account` or `launcher-profile`), ISO time |
+| `seeded_from`, `seeded_at`, and what was copied and skipped | `namespace_admin/namespace_seed/` | the receipt of the one seed |
+| `epoch` | the three above and every open by a serve | `{"value": N}`; absent means 0; unreadable counts as newer |
+| `last_written_by` | the same | `{"commit", "edition", "hermes_version", "at"}`; for people, never compared |
+| `former_roots` | `namespace_admin.py::move` | the folders this namespace was moved from |
+| `secure_store` | the first use of the OS secure store (`hermes_cli/fork_install/desktop_secure_store.py`) | `true` |
+
+- `STORE_EPOCH` in `namespace_manifest.py` is the store shape this build reads and writes. Raise it by one when a
+  change leaves files an older build would misread. There is no migration registry and no consent path. What a build
+  does with a newer store is in [04](04-boot-and-lifecycle.md).
+- `python -m agent_runtime.install_roots.namespace_manifest` prints `{"schema": 1, "store_epoch": N}` for Eternia's
+  release receipt.
+- With `secure_store: true` every edition uses the OS secure store, whatever its own `auth.os_secure_store` says.
+  Binding it moves the plaintext sign-in files away, so an edition that read files would appear signed out.
+- The socket owner's record and every `serve_instances` row carry `namespace` and `install {base_root, edition}`
+  (`install_roots/namespace.py::store_identity`). A serve refused because another holds the store reports that
+  owner's block as `owner_install`.
+
+### Stored paths after a namespace move
+
+`namespace_admin.py::move` copies the namespace, checks every file and its size, adds the old folder to `former_roots`, runs
+the follow-up steps and only then removes the old folder (`--keep` leaves it). The steps
+(`upstream_doors/moved_home.py::MOVED_HOME_STEPS` and `work.worktrees_follow`) mend config references, cron
+folders and git worktrees, and have saved prompts made anew. A failed step undoes the copy.
+
+Stores keep absolute paths exactly as they were written. **Code that reads an absolute path from a store must pass
+it through `install_roots.path_here`** (`install_roots/former_roots.py`): it maps a path under a former root to this
+one and returns any other unchanged. Without it, attachments, folders and run records from before the move point at
+a folder that is gone.
+
+---
+
+## `serve_instances/`
+
+### serve_instances — the row, the end-reason sidecar, and the service log
+
+| File | Written | Removed |
+| --- | --- | --- |
+| `<pid>.json`, the row | at boot | on a clean exit, or by a later boot's prune |
+| `<pid>.ended.json`, the end reason | on the way out | by the boot prune, newest 20 kept |
+| `<pid>.stderr.log`, the service log | from boot, only under `--service` | by the boot prune, newest 20 kept |
+
+**The end reason** has exactly four keys: `reason`, `at`, `boot_id`, `pid`. The words are closed
+(`serve_process/end_reason.py::EndReason`), because the launcher switches on them: `drained`, `shutdown_op`,
+`stdin_eof`, `ctrl_close`, `ctrl_c`, `sigterm`, `parent_exited`, `launcher_quit`, `launcher_restart_limit`,
+`logoff`, `unknown_exit`, and `uncaught:<ExceptionTypeName>`. An unknown word is written as `unknown_exit`.
+[04](04-boot-and-lifecycle.md) says which ending writes which.
+
+1. It is a separate file because the row is removed on a clean exit and the reason must outlive it.
+2. **A missing reason is a reading.** A forced kill runs no code, so a stale row without a reason says something
+   killed the process. Never write a placeholder for an end nobody observed.
+3. **Every reader of the folder leaves out `NON_ROW_SUFFIXES`.** `list_serve_instances` is the one scan;
+   `resolve_socket_target`, the prune and `harness status` build on it. A reason read as a row would class as
+   `unknown`, silently.
+4. Never put `serve_instances/` in a freshness fingerprint.
+
+**The service log** holds a service's own stderr, whose handles are otherwise closed to everyone: a header
+(`# harness serve --service pid=… boot_id=… build=… started=…`), then what the process says. An uncaught fault
+writes its traceback here and `uncaught:<Type>` in the end reason; `boot_id` joins the two. Nothing parses it. A
+serve without `--service` writes none, because its parent reads its stderr as frames.
+
+`prune_serve_ended` (`serve/registry/end_records.py`) keeps the newest 20 of each kind **separately**, ordered by
+the time recorded inside the file: a copied store has false file times.
+
+#### Who removed a row: `serve_registry_pruned`
+
+After it registers itself, a serve runs `prune_stale_serve_instances` once. It removes rows whose process is dead
+and emits one event for each row it acted on, into the service log or as a `stderr` frame:
+
+```json
+{"event": "serve_registry_pruned", "action": "removed", "pid": 101,
+ "reason": "stale_dead_pid", "classification_reason": "pid_not_running",
+ "by_pid": 202, "row_boot_id": "…", "boot_id": "…"}
+```
+
+- `action` is `removed`, `refused` (a recycled or unclassifiable pid, which stays) or `remove_failed`.
+- `reason` and `classification_reason` are `classify_serve_instance`'s own words.
+- `boot_id` is the pruning serve's, `row_boot_id` the pruned row's.
+- Live rows and the serve's own row say nothing.
+- The service log is opened before the prune, so a service's verdicts are kept.
 
 ---
 
 ## The event log is the ordering authority
 
-`event_offset` is a **byte position**, and every watermark in the runtime is one.
-`store.events_watermark` (`agent_runtime/store/event_watermark.py`) reads it via `stat`, in
-O(1), without scanning the log.
+`event_offset` is a **byte position**, and so is every watermark. `store/event_watermark.py::events_watermark` reads
+it with `stat`, without scanning the log. `EventLog.iter_from_offset` is the one read of the log's rows.
 
-**An unreadable log yields `None`, never `0`** (`event_watermark.py`, `events_position`). Zero is the
-single most damaging value the field can carry: every reader treats it as a real
-position, so a swallowed stat error replays the entire log as fresh activity.
+**An unreadable log answers `None`, never `0`.** Readers take zero as a real position and would replay the whole log
+as new. **Take the position before a long read, not after it**, or what happened meanwhile is lost.
 
 ### Rotation preserves logical offsets
 
-`agent_runtime/store/event_rotation.py` seals slices in place rather than renaming or
-truncating, because on Windows `os.replace` of a file with an open handle raises
-`PermissionError` and a paused `iter_from_offset` generator holds exactly such a
-handle across yields (the module docstring).
+`store/event_rotation.py` seals a full slice where it lies and starts a new one in `events_archive/`. It never
+renames or truncates, because Windows refuses that on a file a paused reader still holds open.
 
     logical_offset(x) = slice.start_offset + byte_position_within(slice)
 
-The manifest lists sealed slices as `(file, start_offset, end_offset)` plus one
-open-ended live slice carrying `base_offset` (`SliceRef`). `offset_reads()`
-resolves which slice a logical offset lives in and seeks there; `log_end_offset()`
-is the live slice's `start_offset` plus its size on disk. Every existing reader keeps working unmodified
-and stored watermarks resolve exactly as before. With no rotation the manifest is
-absent, the single live slice is `events.jsonl` at base 0, and logical == byte
-offset. Live cap: `DEFAULT_ROTATION_CAP_BYTES = 16 MiB`,
-overridable by `event_log.rotation_cap_bytes` or the env equivalent. Live
-manifest, verbatim:
+`events_manifest.json` lists the sealed slices and the live one; `log_end_offset()` is the live slice's start plus
+its size. Without a rotation there is no manifest and `events.jsonl` starts at 0.
 
 ```json
-{"version":1,"slices":[{"file":"events.jsonl","start_offset":0,"end_offset":81417412}],
- "live":{"file":"events_archive/events.81417412.jsonl","base_offset":81417412}}
+{"version":1,"slices":[{"file":"events.jsonl","start_offset":0,"end_offset":16777300}],
+ "live":{"file":"events_archive/events.16777300.jsonl","base_offset":16777300}}
 ```
 
-`EventLog.iter_from_offset` is the one read of the log's rows; nothing filters it by task or chat.
+The cap is `DEFAULT_ROTATION_CAP_BYTES`, 16 MiB; `event_log.rotation_cap_bytes` or
+`HERMES_EVENT_LOG_ROTATION_CAP_BYTES` changes it, and 0 or less turns rotation off. Sealed slices never change:
+stored offsets point into them.
 
 ---
 
-## SessionDB — `state.db`
+## Chats
 
-Chat sessions live in `state.db` under `get_hermes_home()` — **per profile**,
-not in the store root. `persistence_assembly.open_persistence` opens it for a
-profile scope and `store_location` answers its path. Live: 10 of the 11 profile
-directories under `.hermes/profiles/` carry one — `profiles/unbounded/` has
-none — plus a root `.hermes/state.db`. A test process is refused a production
-database (`persistence/sqlite/_holder.py::_ensure_test_isolation`).
+### Which store holds a chat
 
-Journal mode is `WAL` by default, resolved by
-`sqlite_support.py::resolve_journal_mode` from `database.journal_mode` in `config.yaml`.
-`sqlite_support.py::apply_wal_with_fallback` falls back to `journal_mode=DELETE` when the
-filesystem cannot support WAL's shared-memory and byte-range locking (NFS,
-SMB/CIFS, some FUSE, WSL1) — and it treats a `PRAGMA journal_mode=WAL` that
-returns a non-WAL mode *without raising* as a refusal, because that
-PRAGMA is a query-that-sets. The upstream guard also refuses unsafe WAL use
-with vulnerable SQLite builds; `sqlite_support.py::is_sqlite_wal_reset_vulnerable`
-and `apply_wal_with_fallback` own that decision. Deployment must verify the
-linked SQLite version rather than disabling the guard.
+An agent's chat is in the `state.db` of **that agent's own profile**, not in the store root. The placed agent's
+record names the home (`chat_head_home`, `chat_head_kind: per_profile`), stamped at its first chat by
+`chat_binding/chat_bind.py`. If that home is gone the chat does not open (`chat_head_missing`); it never falls back
+to another store. For an agent without that stamp, `chats/sessions/chat_session_scope.py` finds the process's head
+home. Reading never creates a store; writing does (`chats/sessions/chat_session_db.py`).
 
-An operator turn runs `session_search` through `agent.inline_tool_executors` and
-`agent_runtime.shared_chats.workspace_chat_recall.recall_session_search`. Local searches keep the agent's
-own persistence handle and current lineage. Discovery and links into the instance's workspace
-use that workspace's read-only handle when both the instance recall switch and chat sharing are on.
-Registry callers reach the same policy through `route_registered_handler`. The
-[operator-turn receipt](evidence/workspace-session-search-2026-12-09.md) records the results with each switch off and on.
+Turns, the send queue and results that wait are rows the session owner keeps in the same `state.db`
+([05](05-chat-turn-lane.md)).
+
+**Journal mode** is WAL unless `database.journal_mode` says otherwise (`sqlite_support.py`). A filesystem that
+cannot carry WAL gets `DELETE`, and so does a new database on a SQLite build with the WAL-reset fault: update SQLite,
+do not disable that guard. A test process is refused a production database.
+
+### The account stamp
+
+A new chat is stamped once with whose it is (`chat_binding/authority_chat_owner.py::stamp_chat_owner`). The facts go
+in the row's `model_config`: the placed agent, the root chat, and `client_scope`, a digest of the account and never a
+credential. Only a new, empty chat without an owner takes a stamp. A branch, a reset and a compressed continuation
+read as their origin's (`chats/sessions/continuation_owner.py`).
+
+One rule decides who may open a chat (`chats/sessions/conversation_owner.py::require_session_owner`):
+
+- The computer's own operator, who names no account, sees every chat.
+- A caller that names an account sees that account's chats and chats that name none. Using an unnamed chat does not
+  claim it.
+- Chats from another computer, Lens Episodes nobody is named for, and chats the owner made that nobody stamped are
+  the operator's alone.
+- A connection that names an account is held to it for its whole life (`chat_binding/acting_account.py`). A paired
+  device is held to the account it was paired under ([09](09-multi-device-runtime.md)).
+
+Every door that lists or opens chats asks this rule. Do not write a second one.
+
+### Old chats
+
+A chat from before agents had their own stores lies in the head home's `state.db`.
+`agent_runtime/old_chats/legacy_adoption.py` brings it to its agent's profile with its rows, metadata and goal. The
+head's copy is archived, not deleted. An old chat already in the right store is only settled for the session owner.
+
+- **When:** as a list asks for it, as the owner opens one, or as a paired device first uses that agent. Nothing
+  sweeps at start.
+- **One backup first:** `old_chats/switch_backup.py` copies the chats to `<root>/backups/chat-backup-before-switch`.
+  Code never overwrites or deletes it, and `hermes backup` leaves it out. Without the backup nothing moves.
+- **A chat that cannot move leaves its own store as it was**, and the answer says why (`session_busy`,
+  `backup_no_space`, `chat_diverged` and others).
+- Chats of a head in another Hermes root are left alone.
+- After an agent's last old chat has moved, its record names its own store.
+
+### Shared workspace chats
+
+`workspace_chats/<ws>/state.db` holds chats that arrived through a workspace's shared chats folder. It is never an
+agent's chat store. Its one writer is the fold (`shared_chats/workspace_chat_fold.py`), which can refill it from the
+folder.
+
+`session_search` always searches the agent's own store. It reads the workspace's shared store, read-only, only when
+the agent's `recall_shared_workspaces` and the workspace's `chats` share are both on
+(`shared_chats/workspace_chat_recall.py`). Any new way to run that tool must go through this module.
 
 ---
 
 ## The parse cache
 
-`agent_runtime/vocabulary/file_memo.py` is a process-wide, stamp-keyed memo for hot
-idempotent leaf loads — YAML config/meta files, skill frontmatter, file hashes. It
-is keyed on `(path, device, inode, ctime_ns, mtime_ns, size)`, bounded at
-`_MAX_ENTRIES = 4096` and self-clearing on overflow; a stamp younger than
-`RACY_STAMP_NS` is never memoized. `agent_runtime/store/parse_cache.py::DiskTier`
-is the cross-process tier under it (`derived_cache/`).
+`agent_runtime/vocabulary/file_memo.py` remembers parsed small files in one process: YAML, skill headers, file
+hashes. The key is path, device, inode, ctime, mtime and size. It holds 4096 entries and empties itself when full. A
+file changed within the last 100 ms is not remembered, because a second write could carry the same stamp.
+`store/parse_cache.py::DiskTier` keeps parsed skill headers in `derived_cache/` for the next process.
 
 ---
 
-## Invariants
+## The active workspace and realm
 
-1. **`event_offset` is a byte position, and unknown is `None` — never `0`.** A
-   swallowed stat error must not render as the head of the log.
-2. **Rotation preserves logical offsets.** Sealed slices are immutable and
-   offset-load-bearing; nothing rewrites them. A reader mid-iteration keeps its
-   handle and continues into the new live slice with no gap and no duplicate.
-3. **Every durable JSON write is atomic** (`utils.atomic_json_write`: stage +
-   `os.replace`).
-4. **Archive, never delete.** `events_archive/`, `deleted_archive/` and `*_archive/`
-   are all kept.
+`WorkspaceStore.set_active` and `RealmStore.set_active` share one write, `store/base.py::activate_together`. It
+orders choices by when they were **made** (`issued_at`), not by when they arrive. An older choice answers
+`superseded`, the same one `duplicate`; both write nothing and emit nothing, and the RPC result carries the word as
+`reason`. A workspace and the realm it implies are decided together: both pointers are written before either
+`<kind>.activated` event is told.
 
 ---
-
-## The supersede guard on the active pointers (verified 2026-10-28)
-
-`WorkspaceStore.set_active` and `RealmStore.set_active` are one write,
-`agent_runtime/store/base.py::activate_together`, whose compare-and-set
-(`_resolve_activation_write`) orders intents by their issue instant
-(`issued_at`, stored as `intent_issued_at`; a caller with none is stamped
-`now()`), not by arrival: an older basis answers `superseded`, the same basis
-and target answers `duplicate`, and both write nothing and emit nothing; only
-`apply` writes. A workspace selection and the realm it implies (or the reverse)
-are decided together: both pointers are written, then both `<kind>.activated`
-events are told, or nothing moves. The two refusals ride the RPC result as `reason`
-(`ACTIVATION_SUPERSEDED` / `ACTIVATION_DUPLICATE`).
-
----
-
-## Supersedes
-
-- [archive/2026-08-22-pre-consolidation/05-runtime-data-enterprise-storage.md](archive/2026-08-22-pre-consolidation/05-runtime-data-enterprise-storage.md)
-  — primary.
-  Its RD7 `(segment_seq, byte)` segmentation proposal was **not** built as
-  specified — `event_rotation.py`'s manifest scheme shipped instead. Its header
-  claim that the "NDJSON change feed … is live and current" is false.
-- [14-snapshot-core-build-performance.md](archive/2026-08-22-pre-consolidation/14-snapshot-core-build-performance.md)
-  — the `base_offset` design originates here, not in doc 05.
-- [12-read-path-freshness-hardening.md](archive/2026-08-22-pre-consolidation/12-read-path-freshness-hardening.md)
-  · [13-write-path-intent-integrity.md](archive/2026-08-22-pre-consolidation/13-write-path-intent-integrity.md)
-  · [MC_DROPS_SNAPSHOT_CACHE_INVESTIGATION_2026-08-18.md](archive/2026-08-22-pre-consolidation/MC_DROPS_SNAPSHOT_CACHE_INVESTIGATION_2026-08-18.md)
-  · [SCOPED_INVALIDATION_PLAN_2026-08-16.md](archive/2026-08-22-pre-consolidation/SCOPED_INVALIDATION_PLAN_2026-08-16.md)
-  · [EG0_2_RECEIPTS_2026-08-17.md](archive/2026-08-22-pre-consolidation/EG0_2_RECEIPTS_2026-08-17.md)
-  · [MISSION_CONTROL_ENTERPRISE_PLAN_2026-08-17.md](archive/2026-08-22-pre-consolidation/MISSION_CONTROL_ENTERPRISE_PLAN_2026-08-17.md)
-  · [MISSION_CONTROL_LEDGER_REFACTOR_PLAN_2026-08-17.md](archive/2026-08-22-pre-consolidation/MISSION_CONTROL_LEDGER_REFACTOR_PLAN_2026-08-17.md)
 
 ## Lens state and retention
 
-`agent_runtime/lens/store.py::LensStore` owns one WAL database at `<head home>/lens/lens.sqlite3` for manifests/drafts, observations, minute rollups, Episodes, receipts and ingress routes. `bcacd6935a` makes persona tools and RPC/poller use the same head-home store. Source credentials resolve separately through `lens/credentials.py::credentials_path` to `<head home>/lens/credentials.json`, not the upstream pool; only presence/rotation is returned externally. A credential is saved for one address (scheme, name, port): `lens/credentials.py::sign_in_host` reads it off the monitors that name the ref, never off the request, and `resolve_credential` refuses any other address as the gap `credential_host_mismatch`; a row written before addresses were recorded is never sent until it is saved again.
+`agent_runtime/lens/store.py::LensStore` owns one WAL database, `<head home>/lens/lens.sqlite3`: manifests and
+drafts, observations, minute rollups, Episodes, receipts and ingress routes.
 
-What a workspace SHARES of its monitors is a separate store, the recipe shelf: one document per shared monitor under `lens/locations.py::lens_recipes_root` (`lens/recipe_shelf.py::LENS_RECIPE_FAMILY`, a whole-document realm-sync family). It holds the sealed manifest only, and `recipe_shelf.py` does not import the Lens store. `runtime.lens.recipe.add` (`rpc_methods/lens_recipes.py`) turns a recipe into a DRAFT through `LensStore.create` with `recipe_shelf.py::localize`'s manifest (credential refs renamed, `automation.actions` dropped); `monitors.recipe_hash` marks which recipe version the sealed revision came from and `monitors.draft_recipe_hash` which one a waiting draft came from (dropped with the draft, moved at seal). Design and the unbuilt slices: [shared recipes](planned/lens-shared-recipes-2026-11-15.md).
+**Sign-ins** are in `<head home>/lens/credentials.json` (`lens/credentials.py`), outside upstream's pool; callers
+only learn whether one is present and when it changed. A sign-in is saved for one scheme, host and port, which
+`sign_in_host` takes from the monitors that name it, never from the request. `resolve_credential` refuses any other
+address, and a saved row without one, as `credential_host_mismatch`.
 
-`lens/retention.py::apply_retention` keeps 24 h raw observations and 7 d minute rollups. `fold_receipts` folds receipts older than 30 d into per-monitor/day/outcome counts, deletes old non-active Episodes and collects their artifact folders after the transaction. At the receipt budget `store_receipts.py::save_receipt` folds first; a still-full store settles the Episode with the `receipts_full` sentinel rather than retrying it forever. Built `61e98c9894`, `a2c894a501`, `b9920f49ae`; the [executed retention design](archive/lens-receipt-retention-2026-10-21.md) preserves the original tests and decisions. This does not add per-monitor retention, report supersession or export.
+**Shared monitors** are a separate store, `lens_recipes/<ws>/`: one sealed manifest per shared monitor
+(`lens/recipe_shelf.py`), synced as whole documents. That module does not import the Lens store, so nothing that
+syncs can start a monitor. `runtime.lens.recipe.add` makes a **draft** from a recipe, with sign-in names localised
+and actions dropped. `recipe_hash` and `draft_recipe_hash` say which version a revision or draft came from. What is
+not built is in [shared recipes](planned/lens-shared-recipes-2026-11-15.md).
 
-Remaining Lens work routes through [the open plan](planned/eternia-lens-in-hermes.md#current-implementation-and-queue-coverage) and the domain queues.
+**Retention** (`lens/retention.py::apply_retention`): raw observations 24 hours, minute rollups 7 days. Receipts
+older than 30 days become counts per monitor, day and outcome, and their Episodes and folders go, except each rule's
+newest Episode. At the receipt limit `save_receipt` folds first; a store still full settles the Episode as
+`receipts_full` instead of trying forever.
+
+Open Lens work: [the plan](planned/eternia-lens-in-hermes.md#current-implementation-and-queue-coverage).
