@@ -18,10 +18,10 @@ model}`` and, on the session owner, ``waiting`` (for a person's answer), and a
 ``tool_call``'s ``tool_call_id, command, tool_name, timeout_seconds, seconds_since_output,
 tail_preview`` (each as the projection wrote it; absent stays absent). The scope rules and why a
 poll is enough:
-``agent_runtime/running_work/running/scoped.py``. The detail of one row is ``runtime.work.running.peek``.
+``agent_runtime/running_work/running/scoped.py``.
 
 Refused ``invalid_params`` with ``data.field``: an unknown key, a non-text or blank value, a second
-scope; an unknown ``kind`` also carries ``supported``. Tier ``console``, as the list and the peek.
+scope; an unknown ``kind`` also carries ``supported``. Tier ``console``, as the list.
 Read-only, on the read lane. Imports nothing under ``agent_runtime.snapshot``.
 """
 

@@ -24,7 +24,6 @@ from agent_runtime.serve_methods import _correlation_id_param
 __layer__ = "lanes"
 
 __all__ = [
-    "_runtime_gateway_listen_get",
     "_runtime_gateway_listen_subscribe",
     "_runtime_gateway_listen_set",
     "_runtime_gateway_peers_list",
@@ -192,16 +191,6 @@ def _runtime_gateway_listen_set(rid: Any, params: dict, context: RpcContext | No
     if not context or not context.gateway_listener:
         return _no_owner(rid)
     return ok(rid, context.gateway_listener.set(**params))
-
-
-@method("runtime.gateway.listen.get", tier=TIER_READ, takes_client_scope=False)
-def _runtime_gateway_listen_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Read the current boot and revision without opening or retrying a listener."""
-    if params != {}:
-        return err(rid, ERR_INVALID_PARAMS, "No parameters expected.", {"reason": "invalid_request"})
-    if not context or not context.gateway_listener:
-        return _no_owner(rid)
-    return ok(rid, context.gateway_listener.snapshot())
 
 
 @method("runtime.gateway.listen.subscribe", tier=TIER_READ, takes_client_scope=False)

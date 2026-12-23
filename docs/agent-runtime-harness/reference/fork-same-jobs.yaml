@@ -390,15 +390,6 @@ groups:
       secret file; it also creates the parent through mkdir_under_hermes_home (refuses a deleted profile's home,
       user-dir ACLs) for stores under the runtime root outside any home, and fsyncs every serve-registry and
       work-store write. A fold passes an explicit mode and is measured on the serve registry first.
-  - id: compression-lineage-delete
-    side: upstream
-    sort: twice
-    job: Delete a chat and its whole compression chain from state.db, with its session files.
-    keeps: hermes_state.py (SessionDB.delete_session(id, sessions_dir, include_compression_chain=True))
-    goes:
-      - "agent_runtime/chats/sessions/session_extensions.py: whole file (delete_compression_lineage; purge_retired_scratch_sessions is a one-time purge, legacy)"
-      - "agent_runtime/upstream_doors/sessions.py: non_continuation_child_filter"
-    rec: The raw DELETE skips upstream's media retire, prompt cleanup and after_sessions_removed hooks; check chain-from-any-segment and delegate-child cascade against the persona chat delete first.
   - id: path-containment
     side: upstream
     sort: twice
@@ -464,14 +455,6 @@ groups:
       - "agent_runtime/peer_calls/grants.py: the hand-copied presented-proof compare"
       - "agent_runtime/peer_calls/pair_call/calls.py: the hand-copied presented-proof compare"
     rec: Every prefix and contract stays; the derivation and the non-ASCII-safe compare live once so the next fix lands once.
-  - id: refusing-param-readers
-    side: fork
-    sort: twice
-    job: Read one RPC param as text, a flag or a string list, and refuse a wrong type.
-    keeps: agent_runtime/serve_methods/serve_rpc/param_readers.py (read_text, read_flag, read_strings)
-    goes:
-      - "agent_runtime/rpc_methods/course.py: _text"
-    rec: Fold into param_readers, each method keeping its refusal envelope; check Eternia reads no refusal wording.
   - id: agent-working-verdict
     side: fork
     sort: twice

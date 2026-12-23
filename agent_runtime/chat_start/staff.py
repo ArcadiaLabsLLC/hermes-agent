@@ -344,10 +344,9 @@ def _staff(persona: Any, workspace_id: str, *, count: int, requested_by: str, se
             return staffing.answer(wanted=count, refusal=refusal)
         outcome = _place(persona.id, workspace_id, requested_by=requested_by)
         if outcome.refusal is not None:
-            return staffing.answer(wanted=count, refusal={
-                "reason": (outcome.refusal.data or {}).get("reason") or "place_refused",
-                "message": str(outcome.refusal.message),
-            })
+            reason = (outcome.refusal.data or {}).get("reason") or "place_refused"
+            tell = " Tell the person this; asking again cannot help." if reason == "role_insufficient" else ""
+            return staffing.answer(wanted=count, refusal={"reason": reason, "message": f"{outcome.refusal.message}{tell}"})
         staffing.instances.append(_placed_row(outcome.result))
     return staffing.answer(wanted=count)
 

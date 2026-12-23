@@ -11,7 +11,7 @@ from agent_runtime.serve_methods import read_flag, read_strings, read_text
 
 from agent_runtime.serve_methods import ERR_INVALID_PARAMS, RpcContext, defer_or_inline, defer_read, err, ok
 from agent_runtime.serve_methods import method
-from agent_runtime.rpc_methods.account_fence import changes
+from agent_runtime.rpc_methods.account_fence import changes, reads
 
 __layer__ = "lanes"
 
@@ -204,6 +204,29 @@ def _runtime_realm_rights_set(rid: Any, params: dict, context: RpcContext | None
     return ok(rid, {"known": None if rights is None else len(rights)})
 
 
+@method("runtime.realm.rights.get", tier=TIER_CONSOLE)
+def _runtime_realm_rights_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """``{realm_id}`` -> ``{only_read}``: whether the account this computer's Eternia spoke for reads the realm and is
+    known not to publish it. Asked by this install's other processes (``serve.realm_only_read_on_the_serve``), which
+    Eternia tells nothing, before they add an agent; ``false`` when nobody could say or the realm is not here. This
+    computer's console alone (``LOCAL_CONSOLE_METHODS``)."""
+
+    from agent_runtime.serve_methods import defer_or_inline
+    from agent_runtime.store import RealmStore
+    from agent_runtime.workspace_access import account_may_only_read
+
+    realm_id = params.get("realm_id")
+    if set(params) != {"realm_id"} or not isinstance(realm_id, str) or not realm_id:
+        return err(rid, ERR_INVALID_PARAMS, "realm_id is required, and nothing else.", {"reason": "invalid_params"})
+
+    def answer() -> dict:
+        realm = next((item for item in RealmStore().list_all(include_archived=True) if item.id == realm_id), None)
+        return ok(rid, {"only_read": realm is not None and account_may_only_read(realm) is True})
+
+    # The backend may be asked, so off the reader lane.
+    return defer_or_inline(rid, "runtime.realm.rights.get", context, answer)
+
+
 @method("runtime.realm.agent_rekeys.resolve", tier=TIER_READ)
 def _runtime_realm_agent_rekeys_resolve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Resolve prior placements on this install. Hidden and unknown resources have the same refusal."""
@@ -255,8 +278,13 @@ _CHANGE_THE_REALM = frozenset({
 })
 
 
+#: The ones that tell of the realm they name.
+_TELL_OF_THE_REALM = frozenset({"runtime.realm.sync.history", "runtime.realm.sync.status", "runtime.realm.agents.show"})
+
+
 def _register(name: str, body: Callable[[dict], dict]) -> None:
     @method(name, tier=TIER_CONSOLE)
+    @reads(*(("realm_id",) if name in _TELL_OF_THE_REALM else ()))
     @changes(*(("realm_id",) if name in _CHANGE_THE_REALM else ()), pulls=name == "runtime.realm.sync.pull")
     def _handler(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
         def _answer() -> dict:

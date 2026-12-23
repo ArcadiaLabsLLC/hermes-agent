@@ -20,13 +20,13 @@ logger = logging.getLogger(__name__)
 Placing = Callable[[str], tuple[str | None, Any]]
 
 
-def make_current(chat: Any, *, place: Placing) -> None:
+def make_current(chat: Any, *, place: Placing) -> bool:
     """Make ``chat`` (a ``ChatRecord``) its agent's current one, for the person's message in it. One held by an agent's
-    bare name moves onto the copy of that agent ``place`` answers first (:func:`_move_onto_a_copy`). A chat that is current already costs
+    bare name moves onto the copy of that agent ``place`` answers first (:func:`_move_onto_a_copy`); True then. A chat that is current already costs
     one small read, and nothing raises: the caller is the person's own turn, and their message goes first."""
 
     if chat is None or chat.instance_id is None:
-        return
+        return False
     root = str(chat.root["id"])
     try:
         store = PersonaInstanceStore()
@@ -40,9 +40,10 @@ def make_current(chat: Any, *, place: Placing) -> None:
             bind_chat(store, persona_id=agent.persona_id, persona_instance_id=agent.id, session_id=root)
     except Exception:  # a removed agent's chat, a record that does not read
         logger.warning("chat %s was not made its agent's current one", chat.session_id, exc_info=True)
+    return False
 
 
-def _move_onto_a_copy(store: PersonaInstanceStore, root: str, persona_id: str, place: Placing) -> None:
+def _move_onto_a_copy(store: PersonaInstanceStore, root: str, persona_id: str, place: Placing) -> bool:
     """Chat *root*, held by the bare name of *persona_id*, becomes the chat of an idle copy of that agent in the Default
     workspace, in place of the one that copy had, else of a copy placed there (owner 2026-11-22)."""
 
@@ -52,10 +53,11 @@ def _move_onto_a_copy(store: PersonaInstanceStore, root: str, persona_id: str, p
     placed, refusal = place(persona_id)
     if placed is None:
         logger.warning("chat %s stays under %s's bare name: %s", root, persona_id, refusal)
-        return
+        return False
     with open_chat_writer(root) as db:
         move_chat(session_db=db, session_id=root, to_instance_id=placed, requested_by="operator", store=store,
                   in_its_turn=True)
+    return True
 
 
 def move_chat_rpc(params: dict[str, Any], *, session_id: str | None = None, **_context: Any) -> dict[str, Any]:

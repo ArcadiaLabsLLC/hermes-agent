@@ -7,7 +7,7 @@ from functools import wraps
 from threading import Lock
 
 from agent_runtime.chats.sessions.chat_scope_model import ChatSessionScope
-from agent_runtime.chats.sessions.chat_session_db import open_head_writer, prepare_chat_session_writer
+from agent_runtime.chats.sessions.chat_session_db import open_head_writer
 
 __layer__ = "stores"
 
@@ -20,11 +20,6 @@ class ChatSessionWriterLease:
         self.scope = scope
         self._lock = Lock()
         self.db = open_head_writer(scope)
-        try:
-            prepare_chat_session_writer(self.db, scope)
-        except BaseException:
-            self.db.close()
-            raise
         self._released = False
 
     def close(self) -> None:

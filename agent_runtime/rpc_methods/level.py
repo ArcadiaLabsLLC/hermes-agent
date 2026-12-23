@@ -16,7 +16,7 @@ from agent_runtime.serve_methods import (
     _level_workspace_id_or_error,
 )
 from agent_runtime.rpc_methods.office_read import log_office_write
-from agent_runtime.rpc_methods.account_fence import changes
+from agent_runtime.rpc_methods.account_fence import changes, reads
 
 __layer__ = "lanes"
 
@@ -45,6 +45,7 @@ __all__ = [
 
 
 @method("runtime.level.get", tier=TIER_CONSOLE)
+@reads("workspace_id")
 def _runtime_level_get(
     rid: Any, params: dict, context: RpcContext | None = None
 ) -> dict:

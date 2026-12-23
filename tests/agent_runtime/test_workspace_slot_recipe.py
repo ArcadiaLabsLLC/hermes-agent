@@ -203,13 +203,6 @@ def test_recipe_script_shows_the_text_and_its_hash(workspace, bound, ending):
     assert blank["error"]["data"]["reason"] == "recipe_blank"
 
 
-def test_recipe_set_is_refused_the_recipe_lives_in_the_repository(workspace):
-    reply = call("runtime.workspace.recipe.set", {"workspace_id": workspace, "slot": "launcher", "steps": [],
-                                                  "revision": 0, "issued_at": LATER})
-    assert reply["error"]["data"]["reason"] == "recipe_in_repository"
-    assert "recipe" not in load_document(workspace)["slots"]["launcher"]
-
-
 # ── the slot record's revision (read old, write new) ─────────────────────────
 
 

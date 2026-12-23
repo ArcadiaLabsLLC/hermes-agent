@@ -136,8 +136,9 @@ def test_absent_local_absent_baseline_present_remote_mints(tmp_path):
     assert minted.workspace_id == "ws_testv4_afb811"
     # §1.3: derived HERE, never carried.
     assert minted.runtime_root == str(roots.store_root())
-    assert minted.default_chat_session_id
-    assert minted.default_chat_session_id.startswith(f"persona_chat_{INSTANCE_ID}_")
+    # A pull knows no person: whoever writes first makes the first chat, as their own.
+    # MUTATION: make one here and it is in no account's list.
+    assert minted.default_chat_session_id is None
 
 
 def test_first_pull_mints_agent_with_published_character_assignment(tmp_path):
@@ -196,7 +197,7 @@ def test_unchanged_local_moved_remote_adopts_only_travelling_fields(tmp_path):
     local.chat_head_home = "alice"
     local.current_chat_goal = "ship the thing"
     local.token_budget_used = 4242
-    chat_root = local.default_chat_session_id
+    chat_root = local.default_chat_session_id = f"persona_chat_{INSTANCE_ID}_0123456789ab"
     PersonaInstanceStore().write(local)
 
     _write_remote(tmp_path, _body(display_name="Neko II", model="claude-x"))

@@ -9,6 +9,7 @@ holds none. A paired device never names its account: the dispatcher injects the 
 from __future__ import annotations
 from agent_runtime.chat_binding import add_instance
 
+import dataclasses
 import json
 
 import pytest
@@ -119,7 +120,7 @@ def _single_reads(w):
          {"realm_id": "realm_ghost", "workspace_id": None}),
         ("runtime.persona.instance.resolve", {"persona_instance_ids": [w["alias"]]},
          {"persona_instance_ids": ["persona_personainst_ghost"]}),
-        ("runtime.character.assignment.get", target, dict(target, id="personainst_ghost")),
+        ("runtime.character.portrait", target, dict(target, id="personainst_ghost")),
         ("runtime.persona.instance.resolve", exact(w["team"]), exact("personainst_ghost")),
     ]
 
@@ -166,7 +167,8 @@ def test_lists_answer_only_the_readers_rows(world):
     assert world["realm"] not in json.dumps(realms) and realms["complete"] is True
     assert world["realm"] in json.dumps(result(MEMBER, "runtime.realm.list"))
     assert "complete" not in result(None, "runtime.realm.list")
-    for method in ("runtime.persona.instance.list", "runtime.persona.list"):
+    _install()  # the directory names it
+    for method in ("runtime.persona.instance.list", "runtime.persona.list", "runtime.agent.directory"):
         assert world["team"] in json.dumps(result(MEMBER, method)), method
         assert world["team"] not in json.dumps(result(STRANGER, method)), method
     assert TEAM not in json.dumps(result(STRANGER, "runtime.persona.list"))
@@ -185,6 +187,62 @@ def test_an_unchecked_membership_is_unavailable_never_denied(world):
         assert call(MEMBER, method, **params)["error"]["data"]["reason"] == "membership_unavailable", method
     assert result(MEMBER, "runtime.persona.list")["complete"] is False
     assert result(None, "runtime.workspace.get", workspace_id=TEAM)["workspace"]["id"] == TEAM
+
+
+#: Each console-tier call that only tells of what it names, and what of the team it is asked about.
+CONSOLE_READS = {
+    **dict.fromkeys(("runtime.level.get", "runtime.workspace.artifacts.list", "runtime.workspace.recipe.script",
+                     "runtime.workspace.recipe.show", "runtime.workspace.slots.show"), {"workspace_id": TEAM}),
+    "runtime.persona.instance.slots.show": {"persona_instance_id": "team"},
+    **dict.fromkeys(("runtime.realm.agents.show", "runtime.realm.sync.history", "runtime.realm.sync.status"),
+                    {"realm_id": "realm"}),
+}
+
+
+def test_a_console_read_tells_a_stranger_nothing(world):
+    assert set(CONSOLE_READS) == {name for name in method_names() if getattr(serve_rpc._METHODS[name], "reads", ())}
+
+    def reason(account, method):
+        named = {key: world.get(value, value) for key, value in CONSOLE_READS[method].items()}
+        return call(account, method, **named).get("error", {}).get("data", {}).get("reason")
+
+    ours = ("not_found", "membership_unavailable")
+    for method in CONSOLE_READS:
+        assert reason(STRANGER, method) == "not_found", method
+        assert reason(MEMBER, method) not in ours and reason(None, method) not in ours, method
+    assert result(STRANGER, "runtime.level.get", workspace_id=WORKSPACE)["present"] is False  # any account's to read
+    world["backend"]["up"] = False
+    assert {reason(MEMBER, method) for method in CONSOLE_READS} == {"membership_unavailable"}
+
+
+def test_a_paired_account_works_on_no_board_of_a_team_it_is_not_in(world):
+    from agent_runtime.work import Reason
+    from agent_runtime.work.boards.model import WorkScope
+
+    install, observe = _install(), {"observe": True}
+
+    def ask(account, method, **params):
+        built = []
+        context = dataclasses.replace(_context(account), spawn_reply=lambda build: built.append(build) or True)
+        frame = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, context)
+        return built[0]() if built else frame
+
+    def owners(account, method="runtime.work.capabilities", **params):
+        return {row["workspace_id"] for row in ask(account, method, **params, **observe)["result"]["owners"]}
+
+    def reason(account, method, workspace=TEAM):
+        board = {"install_id": install, "owner": WorkScope(install, workspace).owner}
+        return ask(account, method, **board).get("error", {}).get("data", {}).get("reason")
+
+    assert TEAM in owners(None) & owners(MEMBER) and WORKSPACE in owners(STRANGER) and TEAM not in owners(STRANGER)
+    tasks_of_the_persona = {"install_id": install, "kind": "agent", "assignee": "persona:dev"}
+    assert TEAM in owners(MEMBER, "runtime.work.list", **tasks_of_the_persona)
+    assert TEAM not in owners(STRANGER, "runtime.work.list", **tasks_of_the_persona)
+    for method in ("runtime.work.list", "runtime.work.start", "runtime.batch.status"):
+        assert reason(STRANGER, method) == "work_owner_changed", method
+        assert "work_owner_changed" not in (reason(MEMBER, method), reason(STRANGER, method, WORKSPACE)), method
+    world["backend"]["up"] = False
+    assert reason(MEMBER, "runtime.work.list") == Reason.UNAVAILABLE.value
 
 
 def test_the_operator_is_told_a_missing_workspace_is_missing(world):

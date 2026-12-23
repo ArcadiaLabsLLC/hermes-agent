@@ -13,7 +13,6 @@ __layer__ = "models"
 __all__ = [
     "CHARACTERS_METHOD_PARAMS",
     "CHAT_VERB_METHOD_PARAMS",
-    "COURSE_METHOD_PARAMS",
     "GATEWAY_ACTION_METHOD_PARAMS",
     "HEALTH_METHOD_PARAMS",
     "PERSONA_TOOLSET_METHOD_PARAMS",
@@ -43,7 +42,7 @@ PETS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.pets.thumb": ("slug", "url"),
 }
 
-#: ``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` (``rpc_methods/gateway_actions.py``),
+#: ``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` (``rpc_methods/gateway_actions.py``),
 #: the method twins of the ``harness gateway`` verbs; each key is the verb's own argparse destination.
 GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.gateway.attach": (),
@@ -54,7 +53,6 @@ GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.gateway.introduce": ("client_scope", "correlation", "for_device", "for_install", "for_machine", "note"),
     "runtime.gateway.peers.join": (
         "account_device_id", "correlation", "expect_fingerprint", "host", "payload", "port"),
-    "runtime.gateway.peers.revoke": ("peer_install_id",),
 }
 
 #: ``runtime.profiles.avatar`` (``rpc_methods/profiles.py``), a profile's avatar bytes for a remote reader.
@@ -79,21 +77,16 @@ REALM_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
                  "sync.revert", "sync.status")
 }
 
-#: ``runtime.course.*`` (``rpc_methods/course.py``) — method-lane-only, no argv twin; listed
-#: here because this is the ``models`` table the manifest reads without importing a lane.
-COURSE_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.course.checkout": ("credential",),
-    "runtime.course.commit": ("branch", "credential", "deletes", "files", "message", "persona_id", "persona_name"),
-    "runtime.course.pull_request": ("body", "branch", "credential", "persona_id", "title"),
-}
-
 #: ``runtime.skills.mode.set`` (``rpc_methods/skill_modes.py``) — method-lane-only, no argv twin.
 SKILL_MODE_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.skills.mode.set": ("client_scope", "mode", "profile", "skill"),
 }
 
-#: ``runtime.realm.rights.set`` (``rpc_methods/realm.py``) — method-lane-only, no argv twin: no shell verb says it.
-REALM_RIGHTS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {"runtime.realm.rights.set": ("client_scope", "rights")}
+#: ``runtime.realm.rights.*`` (``rpc_methods/realm.py``) — method-lane-only, no argv twin: no shell verb says it.
+REALM_RIGHTS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
+    "runtime.realm.rights.get": ("realm_id",),
+    "runtime.realm.rights.set": ("client_scope", "rights"),
+}
 
 #: ``runtime.persona.toolset.*`` (``rpc_methods/console_operations.py``) — method-lane-only, no argv twin.
 PERSONA_TOOLSET_METHOD_PARAMS: dict[str, tuple[str, ...]] = {

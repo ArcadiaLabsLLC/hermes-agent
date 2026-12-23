@@ -1,9 +1,8 @@
-"""The setup recipe's doors: ``recipe.show`` and ``recipe.script`` read it; ``recipe.set`` is refused.
+"""The setup recipe's doors: ``recipe.show`` and ``recipe.script`` read it.
 
 Plan ``docs/agent-runtime-harness/planned/slot-setup-recipe-2026-11-15.md`` §3. The recipe lives
 IN THE REPOSITORY (``.eternia/setup/``, read by ``workspace_slot_repo_recipe.read_recipe`` from
-this computer's checkout); hermes has no door that writes it, so ``recipe.set`` answers
-``recipe_in_repository``.
+this computer's checkout) and changes by a commit there: hermes has no door that writes it.
 
 * **show** is read-only: every live slot's readiness on THIS machine (the checkout alone, read
   from this machine's last report — ``ready``, ``checklist``, ``steps``, ``blocking``, ``notes``,
@@ -29,8 +28,6 @@ from agent_runtime.workspaces.slots.workspace_slots import REASON_SLOT_NOT_DECLA
 
 __layer__ = "stores"
 
-#: ``recipe.set``: the recipe changes by a commit to the repository, never through hermes.
-REASON_RECIPE_IN_REPOSITORY = "recipe_in_repository"
 #: ``recipe.script`` on a slot whose checkout has no recipe for this platform (the ``why`` rides the detail).
 REASON_RECIPE_BLANK = "recipe_blank"
 #: ``recipe.script`` on a recipe that names no install script for this platform.
@@ -40,12 +37,6 @@ SCRIPT_ITEM_ID = "script"
 _RUN_SUCCEEDED = "succeeded"
 _STATE_TODO = "todo"
 _RECIPE_SOURCE = ".eternia/setup/recipe.json"
-
-
-def set_recipe(workspace_id: str | None, slot: str, *_args: Any, **_kwargs: Any) -> dict[str, Any]:
-    """Refused: the recipe lives in the repository and changes by a commit (plan slot-setup-recipe §4)."""
-
-    raise SlotRefused(REASON_RECIPE_IN_REPOSITORY, f"{slot}'s setup recipe is .eternia/setup/ in its repository")
 
 
 def checkout_commit(path: Path) -> str | None:
@@ -136,4 +127,4 @@ def show_script(workspace_id: str | None, slot: str) -> dict[str, Any]:
     return {"slot": slot, "platform": read.platform, "commit": checkout_commit(path), **shown}
 
 
-__all__ = ["bound_recipe", "recipe_block", "set_recipe", "read_recipe_checklist", "show_script"]
+__all__ = ["bound_recipe", "recipe_block", "read_recipe_checklist", "show_script"]

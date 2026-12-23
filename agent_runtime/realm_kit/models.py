@@ -109,6 +109,8 @@ class RealmSyncError(Refusal, RuntimeError):
     merge in the repo), ``sync_behind`` and ``sync_push_rejected`` (another member
     published between our fetch and our push — the cure is a pull, which is why it is
     never ``sync_remote_unreachable``; RT-REALM-PUBLISH-RACE-SAYS-UNREACHABLE):
+    ``sync_remote_moved`` — the host says the repository was renamed or moved
+    (``realm_membership.host_refusal``; asking again cannot help);
     ``sync_remote_diverged`` — the personal
     repo a ``local:`` credential names holds an unrelated history that shares a path
     with this machine's (``safe_details.detail`` names them); ``sync_remote_mismatch``

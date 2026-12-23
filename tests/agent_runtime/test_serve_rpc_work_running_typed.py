@@ -14,8 +14,7 @@ import pytest
 
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.running_work import surface
-from agent_runtime.running_work.running import peek
-from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona
+from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona  # noqa: F401  (fixture)
 
 
 def _rpc(method, **params):
@@ -82,26 +81,11 @@ def test_an_unknown_kind_names_the_supported_ones(projection):
     assert "terminal" in data["supported"]
 
 
-def test_the_peek_answers_the_payload_and_its_refusals(monkeypatch):
-    """Mutation: answer a not-found peek ``ok`` -> the second assert, red; drop the malformed arm -> the third."""
-    monkeypatch.setattr(peek, "find_work_row", lambda work_id: {"work_id": work_id, "kind": "chat_turn"}
-                        if work_id == "chat_turn:c" else None)
-    found = _rpc("runtime.work.running.peek", work_id="chat_turn:c")["result"]
-    assert found["found"] is True and found["work_kind"] == "chat_turn" and found["consumed"] is False
-    assert found["tail_reason"] == "no_output_stream"
-
-    missing = _rpc("runtime.work.running.peek", work_id="terminal:gone")["error"]
-    assert missing["code"] == serve_rpc.ERR_NOT_FOUND and missing["data"]["reason"] == "not_found"
-    malformed = _rpc("runtime.work.running.peek", work_id="no-colon")["error"]
-    assert malformed["code"] == serve_rpc.ERR_INVALID_PARAMS and malformed["data"]["reason"] == "invalid_request"
-    assert _rpc("runtime.work.running.peek")["error"]["data"]["reason"] == "invalid_request"
-
-
-def test_the_two_methods_are_on_the_manifest_and_the_board_list_is_untouched():
+def test_both_lists_are_on_the_manifest():
     from agent_runtime.serve_methods import manifest
 
     names = set(manifest()["methods"])
-    assert {"runtime.work.running.list", "runtime.work.running.peek", "runtime.work.list"} <= names
+    assert {"runtime.work.running.list", "runtime.work.list"} <= names
 
 
 def test_elevate_tools_once_is_the_typed_permission_set(qa_persona):

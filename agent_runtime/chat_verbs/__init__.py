@@ -26,7 +26,6 @@ __layer__ = "lanes"
 
 _LAZY_EXPORTS: dict[str, str] = {
     "inspect_operator": "agent_runtime.chat_verbs.delegation_settings",
-    "inspect_operator_memory": "agent_runtime.chat_verbs.operator_session_inspection",
     "inspect_operator_permissions": "agent_runtime.chat_verbs.operator_session_inspection",
     "inspect_operator_settings": "agent_runtime.chat_verbs.operator_session_inspection",
     "inspect_operator_skills": "agent_runtime.chat_verbs.operator_session_inspection",
@@ -38,7 +37,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "learn_eternias_model_picks": "agent_runtime.chat_verbs.session_picks",
     "offered_model": "agent_runtime.chat_verbs.operator_session_models",
     "operator_model_facts": "agent_runtime.chat_verbs.operator_session_models",
-    "operator_selected_model_facts": "agent_runtime.chat_verbs.operator_session_models",
     "operator_session_controls": "agent_runtime.chat_verbs.operator_session_controls",
     "operator_session_models": "agent_runtime.chat_verbs.operator_session_models",
     "respond_operator_approval": "agent_runtime.chat_verbs.operator_session_controls",

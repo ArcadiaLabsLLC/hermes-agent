@@ -262,28 +262,6 @@ def _image_input_mode(instance, provider, model) -> str | None:
         return None
 
 
-def operator_selected_model_facts(params: dict) -> dict:
-    """Current and inherited selection facts without a provider inventory walk."""
-    from hermes_cli.config import is_managed
-    settings = inspect_operator_settings(params)
-    model = settings["model"]
-    provider, name = model["effective_provider"], model["effective_model"]
-    default_provider, default_name = model["agent_provider"], model["agent_model"]
-    return {**settings, "facts": {
-        "session_id": params["session_id"],
-        "current_model_id": model_key(provider, name) if provider and name else None,
-        "default_model_id": model_key(default_provider, default_name)
-                            if default_provider and default_name else None,
-        "can_save_model_default": not is_managed(),
-        "default_affects_inherited_sessions": True,
-        "can_reset_model_override": True,
-        "model_is_default": model["model_is_default"],
-        "reasoning_effort": model["effective_reasoning_effort"],
-        "reasoning_effort_source": model["reasoning_effort_source"],
-        "reasoning_capabilities": model["reasoning_capabilities"],
-    }}
-
-
 def _require_idle(session_id: str) -> None:
     if chat_may_be_busy(session_id):
         raise OperatorConversationRefused("conversation_busy")
@@ -445,4 +423,3 @@ def _write_model(params: dict, selection: tuple[str, str, str] | None, *, save_d
             if kept.get("reasoning_effort"):
                 override = _with_chat_effort(db, params["session_id"], kept["reasoning_effort"], base={})
         persist_chat_model_override(session_db=db, session_id=params["session_id"], override=override)
-
