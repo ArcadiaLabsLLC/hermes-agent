@@ -15,9 +15,9 @@ from dataclasses import replace
 
 import pytest
 
+from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401 - fixtures
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 - fixture
 from tests.agent_runtime.test_authority_chat_owner import seat  # noqa: F401 - fixture
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
 from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401 - fixture
     _set_access, _store_root, device_client, gateway_on, running_serve)
 from tests.waiting import wait_until
@@ -100,7 +100,53 @@ class _Link:
         return [told["params"] for event in list(self.transport.events) if (told := self.gate.tell(event))]
 
 
-@pytest.mark.timeout(180)  # a real gateway start and two turns
+@own_owner  # the older chats lie in the install's own store; the tests after it go on with its owner
+@pytest.mark.timeout(90)  # a real gateway start and a turn
+def test_a_device_opens_an_old_chat_first(persona_turns, older):  # noqa: F811
+    """This computer's Eternia never opened the profile on the new route: the device's own first call settles it."""
+    import lineage_adoption
+    from agent_runtime.chats import persona_chat_root_lease
+    from persistence_assembly import open_persistence, profile_scope
+    from tests.agent_runtime.test_authority_chat_verbs import MINE as ACCOUNT
+    from tests.fixtures.storage_seed import seed_session
+
+    authority, model, _persona = persona_turns
+    _head, (chat, retired) = older
+    own = chat[:-1] + "c"  # an old chat already in its profile's own store
+    with open_persistence(profile_scope(home=authority.home)) as db:
+        seed_session(db, own, "agent_runtime_persona_chat", model_config={
+            "client_scope": ACCOUNT, "persona_id": "neko", "mission_chat_root_id": own,
+            "persona_instance_id": chat.removeprefix("persona_chat_").rsplit("_", 1)[0]})
+    move = lineage_adoption.adopt_session_lineage
+    phone, tablet = _Link(authority, ACCOUNT), _Link(authority, OTHER)
+
+    def listed(link):
+        return {row["session_id"] for scope in ("live", "stored")
+                for row in link.ask("session.list", scope=scope)["sessions"]}
+
+    def broken(store, donor, session_id):
+        if session_id == retired:
+            raise OSError("disk")
+        return move(store, donor, session_id)
+
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(lineage_adoption, "adopt_session_lineage", broken)
+        patched.setattr("agent_runtime.old_chats.legacy_adoption._WAIT_S", 0.0)
+        with persona_chat_root_lease(own):
+            assert chat in listed(phone) and retired not in listed(phone)
+            assert phone.ask("prompt.submit", session_id=own, text="x", submission_id="s") == "session_busy"
+        assert phone.ask("session.resume", session_id=retired) == "chat_move_failed"  # a chat only its account hears of
+        assert tablet.ask("session.resume", session_id=retired) == "conversation_owner_changed"
+        assert "remember the lighthouse" in json.dumps(phone.ask("session.resume", session_id=chat)["messages"])
+        model.script = [{"text": "it is the lighthouse"}]
+        assert "it is the lighthouse" in json.dumps(phone.turn(chat, text="what was it?"))
+    assert isinstance(phone.ask("session.resume", session_id=retired), dict)  # named before any list brought it
+    assert {chat, own} <= listed(phone)
+    assert isinstance(phone.ask("session.resume", session_id=own), dict)
+    assert listed(tablet) == set() and tablet.ask("session.resume", session_id=chat) == "conversation_owner_changed"
+
+
+@pytest.mark.timeout(90)  # a real gateway start and two turns
 def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_path):  # noqa: F811
     from gateway.owner_identity import host_owner_subject
 
@@ -145,7 +191,7 @@ def test_a_device_chats_and_reads_no_more_than_today(persona_turns, seat, tmp_pa
     assert not [told for event in phone.transport.events if (told := tablet.gate.tell(event))]
 
 
-@pytest.mark.timeout(180)  # a real gateway start and one turn
+@pytest.mark.timeout(90)  # a real gateway start and one turn
 def test_a_device_is_shown_how_a_call_ended_and_opens_its_diff(persona_turns, seat, tmp_path):  # noqa: F811
     """Live, replayed and reopened alike: the exit code, the time limit, the failure, the files and the diff."""
     from agent_runtime.device_media import build_media_scope
@@ -193,7 +239,7 @@ def test_a_device_is_shown_how_a_call_ended_and_opens_its_diff(persona_turns, se
     assert opens(MINE) and not opens(OTHER)
 
 
-@pytest.mark.timeout(180)  # a real gateway start and three turns
+@pytest.mark.timeout(90)  # a real gateway start and three turns
 def test_a_device_sends_a_file_picks_a_model_and_takes_a_message_back(persona_turns, seat, tmp_path):  # noqa: F811
     authority, model, _persona = persona_turns
     phone = _Link(authority, MINE)
@@ -225,9 +271,11 @@ def test_a_device_sends_a_file_picks_a_model_and_takes_a_message_back(persona_tu
 
     phone.turn(chat, text="forget this")
     last = [row for row in phone.ask("session.resume", session_id=chat)["messages"] if row["role"] == "user"][-1]
-    model.script = [{"text": "slow", "sleep": 5}]
+    refused = threading.Event()
+    model.script = [{"text": "slow", "until": refused}]
     phone.ask("prompt.submit", session_id=chat, text="and this", submission_id="s9")
     assert take_back(last["row_id"]) == "session_busy"
+    refused.set()
     wait_until(lambda: not phone.ask("session.resume", session_id=chat)["running"], what="the turn's end", timeout=30)
     taken = take_back(last["row_id"])
     assert taken["revision"] and "forget this" not in json.dumps(taken)
@@ -235,7 +283,7 @@ def test_a_device_sends_a_file_picks_a_model_and_takes_a_message_back(persona_tu
     assert "forget this" not in asked() and "my notes.txt" in asked()
 
 
-@pytest.mark.timeout(180)  # a real gateway start
+@pytest.mark.timeout(90)  # a real gateway start
 def test_a_device_is_asked_about_a_costly_model_and_its_yes_picks_it(persona_turns, seat):  # noqa: F811
     phone = _Link(persona_turns[0], MINE)
     chat, second = phone.chat(seat), phone.chat(seat)
@@ -262,10 +310,12 @@ def test_a_device_is_asked_about_a_costly_model_and_its_yes_picks_it(persona_tur
         return [event["params"]["payload"] for event in told if event and event["params"]["type"] == "session.updated"
                 and "confirm" in event["params"]["payload"]]
 
-    persona_turns[1].script = [{"text": "slow", "sleep": 5}]
+    deferred = threading.Event()
+    persona_turns[1].script = [{"text": "slow", "until": deferred}]
     phone.ask("prompt.submit", session_id=second, text="x", submission_id="s1")
     wait_until(lambda: phone.ask("session.resume", session_id=second)["running"], what="the reply", timeout=30)
     assert pick(second)["status"] == "deferred"
+    deferred.set()
     wait_until(asked_later, what="the question once the reply ended", timeout=60)
     assert asked_later()[-1]["status"] == "confirmation_required" and "EXPENSIVE" in asked_later()[-1]["confirm_message"]
     assert model_of(second) == before
@@ -273,7 +323,7 @@ def test_a_device_is_asked_about_a_costly_model_and_its_yes_picks_it(persona_tur
     assert model_of(second) == asked["target_model"]
 
 
-@pytest.mark.timeout(180)  # a real gateway start and a turn
+@pytest.mark.timeout(90)  # a real gateway start and a turn
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  timeout: 4\n"], indirect=True)
 def test_an_approval_nobody_answered_leaves_every_screen(persona_turns, seat, tmp_path, monkeypatch):  # noqa: F811
     """It ends for each viewer while the turn goes on, stays refused, and a late yes is told it was not used."""
@@ -282,7 +332,7 @@ def test_an_approval_nobody_answered_leaves_every_screen(persona_turns, seat, tm
     phone, tablet = _Link(authority, MINE), _Link(authority, MINE)
     chat, kept = phone.chat(seat), tmp_path / "kept"
     kept.mkdir()
-    model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {kept}"}}, {"text": "went on", "sleep": 8}]
+    model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {kept}"}}, {"text": "went on", "until": (told := threading.Event())}]
     tablet.ask("session.resume", session_id=chat)
 
     def heard(link, kind):
@@ -298,9 +348,10 @@ def test_an_approval_nobody_answered_leaves_every_screen(persona_turns, seat, tm
     late = phone.ask("approval.respond", session_id=chat, prompt_id=asked["prompt_id"], choice="once",
                      execution_generation=asked["execution_generation"])
     assert late["status"] == "already_resolved" and kept.exists()
+    told.set()
 
 
-@pytest.mark.timeout(120)
+@pytest.mark.timeout(90)
 def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkeypatch):  # noqa: F811
     from hermes_cli.profiles import create_profile
 
@@ -336,52 +387,7 @@ def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkey
     assert phone.ask("session.list")["sessions"]
 
 
-@pytest.mark.timeout(180)  # a real gateway start and a turn
-def test_a_device_opens_an_old_chat_first(persona_turns, older):  # noqa: F811
-    """This computer's Eternia never opened the profile on the new route: the device's own first call settles it."""
-    import lineage_adoption
-    from agent_runtime.chats import persona_chat_root_lease
-    from persistence_assembly import open_persistence, profile_scope
-    from tests.agent_runtime.test_authority_chat_verbs import MINE as ACCOUNT
-    from tests.fixtures.storage_seed import seed_session
-
-    authority, model, _persona = persona_turns
-    _head, (chat, retired) = older
-    own = chat[:-1] + "c"  # an old chat already in its profile's own store
-    with open_persistence(profile_scope(home=authority.home)) as db:
-        seed_session(db, own, "agent_runtime_persona_chat", model_config={
-            "client_scope": ACCOUNT, "persona_id": "neko", "mission_chat_root_id": own,
-            "persona_instance_id": chat.removeprefix("persona_chat_").rsplit("_", 1)[0]})
-    move = lineage_adoption.adopt_session_lineage
-    phone, tablet = _Link(authority, ACCOUNT), _Link(authority, OTHER)
-
-    def listed(link):
-        return {row["session_id"] for scope in ("live", "stored")
-                for row in link.ask("session.list", scope=scope)["sessions"]}
-
-    def broken(store, donor, session_id):
-        if session_id == retired:
-            raise OSError("disk")
-        return move(store, donor, session_id)
-
-    with pytest.MonkeyPatch.context() as patched:
-        patched.setattr(lineage_adoption, "adopt_session_lineage", broken)
-        patched.setattr("agent_runtime.old_chats.legacy_adoption._WAIT_S", 0.0)
-        with persona_chat_root_lease(own):
-            assert chat in listed(phone) and retired not in listed(phone)
-            assert phone.ask("prompt.submit", session_id=own, text="x", submission_id="s") == "session_busy"
-        assert phone.ask("session.resume", session_id=retired) == "chat_move_failed"  # a chat only its account hears of
-        assert tablet.ask("session.resume", session_id=retired) == "conversation_owner_changed"
-        assert "remember the lighthouse" in json.dumps(phone.ask("session.resume", session_id=chat)["messages"])
-        model.script = [{"text": "it is the lighthouse"}]
-        assert "it is the lighthouse" in json.dumps(phone.turn(chat, text="what was it?"))
-    assert isinstance(phone.ask("session.resume", session_id=retired), dict)  # named before any list brought it
-    assert {chat, own} <= listed(phone)
-    assert isinstance(phone.ask("session.resume", session_id=own), dict)
-    assert listed(tablet) == set() and tablet.ask("session.resume", session_id=chat) == "conversation_owner_changed"
-
-
-@pytest.mark.timeout(180)  # a real gateway start and a turn with a helper
+@pytest.mark.timeout(90)  # a real gateway start and a turn with a helper
 def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat, monkeypatch):  # noqa: F811
     from agent.subagents.child_run import _ChildRun
 
@@ -389,7 +395,7 @@ def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat, monkey
     phone, tablet = _Link(authority, MINE), _Link(authority, OTHER)
     chat, others = phone.chat(seat), tablet.chat(seat)
     model.script = [{"tool": "delegate_task", "args": {"goal": "look around", "context": "x"}},
-                    {"text": "looking", "sleep": 15}, {"text": "looking", "sleep": 15}]  # still running when asked
+                    *[{"text": "looking", "until": (asked := threading.Event())}] * 2]  # still running when asked
     begins, seed = threading.Event(), _ChildRun.seed_workspace
     monkeypatch.setattr(_ChildRun, "seed_workspace", lambda run: (seed(run), begins.wait(60))[0])
     phone.ask("prompt.submit", session_id=chat, text="go", submission_id="s1")
@@ -412,9 +418,10 @@ def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat, monkey
         assert phone.ask(verb, session_id=chat, subagent_id="sa-0-00000000", **more) == "not_found", verb
         assert tablet.ask(verb, session_id=chat, subagent_id=helper, **more) == "conversation_owner_changed", verb
     assert phone.ask("delegation.pause", paused=True) == "method_not_allowed"  # it stops every chat's helpers
+    asked.set()
 
 
-@pytest.mark.timeout(180)  # a real gateway start and its turns
+@pytest.mark.timeout(90)  # a real gateway start and its turns
 def test_a_device_names_no_file_of_this_computer(persona_turns, seat):  # noqa: F811
     from agent_runtime.device_media import build_media_scope
 
@@ -440,7 +447,7 @@ def test_a_device_names_no_file_of_this_computer(persona_turns, seat):  # noqa: 
     assert not theirs.artifacts and theirs.declarations_seen == 0
 
 
-@pytest.mark.timeout(120)
+@pytest.mark.timeout(90)
 def test_every_verb_outside_the_table_is_refused(persona_turns, seat):  # noqa: F811
     from agent_runtime.serve_process.gateway_verbs import DEVICE_VERBS
     from tui_gateway.contracts.registry import CANONICAL_METHODS, METHODS
@@ -460,13 +467,13 @@ def test_every_verb_outside_the_table_is_refused(persona_turns, seat):  # noqa: 
     assert phone.ask("prompt.submit", session_id=chat, text="hi", submission_id="s1") == "scope_denied"
 
 
-@pytest.mark.timeout(120)
+@pytest.mark.timeout(90)
 def test_this_computers_app_calls_and_questions_never_reach_a_device(persona_turns, seat):  # noqa: F811
     phone = _Link(persona_turns[0], MINE)
-    chat = phone.chat(seat)
+    chat, profile = phone.chat(seat), persona_turns[0].home.name
     call = {"type": PLUGIN + "app_function.request", "session_id": chat, "payload": {"arguments": {"note": "private"}}}
     phone.gate.ask({"jsonrpc": "2.0", "id": 7, "method": "session.events.since",
-                    "params": {"profile": "neko", "session_id": chat, "last_sequence": 0}})
+                    "params": {"profile": profile, "session_id": chat, "last_sequence": 0}})
 
     assert phone.gate.tell({"jsonrpc": "2.0", "method": "event", "params": call}) is None
     assert phone.gate.tell({"jsonrpc": "2.0", "id": "s1", "method": "sudo.password", "params": {}}) is None
@@ -489,7 +496,7 @@ class _Eternia:
             resolve_response({"jsonrpc": "2.0", "id": frame["id"], **self.answers}, self)
 
 
-@pytest.mark.timeout(180)
+@pytest.mark.timeout(90)
 def test_this_computers_eternia_follows_a_chat_before_a_devices_message(persona_turns, seat, monkeypatch):  # noqa: F811
     from agent_runtime.app_functions import declare_answerer
     from agent_runtime.app_functions import launcher_app_functions
@@ -505,7 +512,7 @@ def test_this_computers_eternia_follows_a_chat_before_a_devices_message(persona_
             phone.turn(chat, text="one")
             phone.turn(chat, text="two")
             assert here.asked == [("launcher.chat.follow", {
-                "profile": "neko", "session_id": chat, "_meta": {"origin": "paired_device"}})] * asks
+                "profile": persona_turns[0].home.name, "session_id": chat, "_meta": {"origin": "paired_device"}})] * asks
     finally:
         declare_answerer("here", False)
 
@@ -555,7 +562,7 @@ def _until(connection, key):
     return frame
 
 
-@pytest.mark.timeout(120)
+@pytest.mark.timeout(90)
 def test_unpairing_access_off_and_a_gone_owner_each_end_a_live_link(gateway_on, dialed):  # noqa: F811
     from agent_runtime.devices.serve_gateway_auth import revoke_device
 
@@ -598,7 +605,7 @@ def test_only_a_paired_device_has_a_chat_link():
     assert not GatewayRelays.serves(None)
 
 
-@pytest.mark.timeout(180)  # a real gateway start
+@pytest.mark.timeout(90)  # a real gateway start
 def test_a_device_is_told_of_no_agent_it_may_not_read(persona_turns, seat, monkeypatch):  # noqa: F811
     """In a turn's facts as they come, in a reload's and in a replay: which agent wrote is named to an account that may
     read that agent; to another, that an agent wrote. What a turn spent is told to neither."""
@@ -615,6 +622,6 @@ def test_a_device_is_told_of_no_agent_it_may_not_read(persona_turns, seat, monke
     for verb, result, key in ((PLUGIN + "turn_facts", {"facts": lines}, "facts"),
                               ("session.resume", {"session_id": chat, "events": events}, "events")):
         asked, _refused = phone.gate.ask({"jsonrpc": "2.0", "id": verb, "method": verb,
-                                          "params": {"profile": "neko", "session_id": chat}})
+                                          "params": {"profile": authority.home.name, "session_id": chat}})
         shown = phone.gate.tell({"jsonrpc": "2.0", "id": asked["id"], "result": result})["result"][key]
         assert [row.get("payload", row) for row in shown] == seen, verb
