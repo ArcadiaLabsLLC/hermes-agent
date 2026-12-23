@@ -18,6 +18,7 @@ from tests.agent_runtime.test_authority_chat_owner import ARCHIVED, MINE, STAMP,
 from tests.agent_runtime.test_authority_chat_verbs import _call
 
 FACTS = "plugin.eternia-harness.turn_facts"
+PAGE = "plugin.eternia-harness.chat_page"
 #: Openings of what the compressor writes for the model.
 MODEL_TEXT = ("CONTEXT COMPACTION", "PRIOR CONTEXT", "demoted at compaction", "Duplicate tool output")
 
@@ -33,6 +34,18 @@ def _ask(authority, method, **params):
         return await rpc(method, **params)
 
     return authority.run(call())
+
+
+def _by_the_page(authority, chat):
+    """The chat read from its end, three rows a page and as many as its first turn needs; the last page has no older."""
+    rows, cursor = [], {}
+    while cursor is not None:
+        page = _ask(authority, PAGE, session_id=chat, limit=3, **cursor)
+        assert page["messages"][0]["role"] == "user" or not page["next_cursor"], page["messages"][0]
+        rows[:0] = page["messages"]
+        cursor = page["next_cursor"] and {"cursor": page["next_cursor"]}
+    assert len({row["row_id"] for row in rows}) == len(rows)
+    return rows
 
 
 def _shown(rows):
@@ -95,8 +108,23 @@ def test_a_chat_compressed_twice_reads_whole_under_one_id(persona_turns, seat, m
     assert (title, count) == ("New name", 24) and updated[:19] >= before[:19]  # said, and two tool calls with results
     opened = _ask(authority, "session.resume", session_id=chat)
     reads_whole(opened["messages"])
-    device = json.dumps(device_result("session.resume", opened)["messages"])
-    assert "answer 5" in device and not any(mark in device for mark in MODEL_TEXT)
+    paged = _by_the_page(authority, chat)
+    reads_whole(paged)
+    # A page's row is the opened chat's, field for field, without the model's own copy of the words.
+    whole = {row["row_id"]: row for row in opened["messages"]}
+    assert {row["row_id"] for row in paged} == {i for i, row in whole.items()
+                                                if not (row.get("display_metadata") or {}).get("model_only")}
+    for row in paged:
+        opened_row = whole[row["row_id"]]
+        assert {key: opened_row.get(key) for key in (*row, "archived")} == {"archived": None, **row}
+    assert not any("api_content" in row for row in paged)
+    end = _ask(authority, PAGE, session_id=chat, limit=6)
+    assert end["messages"] == paged[-6:] and end["next_cursor"]
+    other = _ask(authority, "session.create", request_id=uuid.uuid4().hex, source="gui")["session_id"]
+    assert "lineage" in str(_ask(authority, PAGE, session_id=other, cursor=end["next_cursor"], refused=True))
+    for verb, answer in (("session.resume", opened), (PAGE, {"messages": paged})):
+        device = json.dumps(device_result(verb, answer)["messages"])
+        assert "answer 5" in device and not any(mark in device for mark in MODEL_TEXT)
     assert any("CONTEXT COMPACTION" in json.dumps(body["messages"]) for body in model.requests)  # the model has it
     facts = _ask(authority, FACTS, session_id=chat)["facts"]
     assert [(line["submission_id"], line["session_id"]) for line in facts] == [(f"c{n}", chat) for n in range(10)]

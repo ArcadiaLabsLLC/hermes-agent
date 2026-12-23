@@ -370,13 +370,20 @@ class DulwichLocalSteps:
 
     def reset_hard(self, ref: str) -> None:
         with self._open() as repo:
-            sha = self._resolve(repo, ref)
-            if sha is None:
-                raise failure(["reset", "-q", "--hard", ref], f"fatal: ambiguous argument '{ref}'")
-            target = self._head_ref(repo)
-            if target is not None:
-                repo.refs[target] = sha
+            reset_worktree(repo, self._move_head(repo, ref, "--hard"))
+
+    def uncommit(self, ref: str | None) -> None:
+        with self._open() as repo:
+            if ref:
+                self._move_head(repo, ref, "--soft")
             else:
-                repo.refs[b"HEAD"] = sha
-            reset_worktree(repo, sha)
+                del repo.refs[self._head_ref(repo) or b"HEAD"]
+
+    def _move_head(self, repo: Repo, ref: str, how: str) -> bytes:
+        sha = self._resolve(repo, ref)
+        if sha is None:
+            raise failure(["reset", "-q", how, ref], f"fatal: ambiguous argument '{ref}'")
+        target = self._head_ref(repo)
+        repo.refs[target if target is not None else b"HEAD"] = sha
+        return sha
 

@@ -9,7 +9,7 @@ import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_settings import chat_goal
-from agent_runtime.chat_views import mission_list
+from agent_runtime.chat_history import mission_list
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve_methods import serve_rpc
