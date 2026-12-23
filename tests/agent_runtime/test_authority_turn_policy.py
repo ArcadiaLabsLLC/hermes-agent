@@ -24,7 +24,8 @@ pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
 
 
 class _Model:
-    """Scripted chat-completions endpoint: each request pops one reply (text, a tool call, or a slow text)."""
+    """Scripted chat-completions endpoint: each request pops one reply (text, a tool call; ``held``: an event it
+    waits for; ``sleep``: seconds)."""
 
     def __init__(self):
         self.script, self.requests = [], []
@@ -44,6 +45,8 @@ class _Model:
                     if body.get("tools"):
                         model.requests.append(body)
                         step = model.script.pop(0) if model.script else {"text": "done"}
+                    if "held" in step:  # until the test has seen what it wants while the answer is awaited
+                        step["held"].wait(60)
                     time.sleep(step.get("sleep", 0))
                     if "until" in step:  # an event of the test's
                         step["until"].wait(60)
