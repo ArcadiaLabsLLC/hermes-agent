@@ -71,6 +71,7 @@ def _revert(scope, p):
         require_history_version(realm, p["to"])
     elif "all" in p:
         from agent_runtime.realm_git import _reset_clone_to_team_copy
+        from agent_runtime.realm_revert import keep_unsent_skills
         from agent_runtime.realm_sync import reset_preview
         from agent_runtime.realm_kit import _safe_display_path
 
@@ -81,7 +82,9 @@ def _revert(scope, p):
                 plan = verbs.realm_sync_revert(realm.id, revert_all=True, dry_run=True)
             compare(p["expected_sync_revision"], sync_revision(realm, scope.key))
             if p["dry_run"]:
-                return dict(plan, clone_reset=reset, sync_repo=_safe_display_path(live))
+                unsent = [row.as_dict() for row in keep_unsent_skills(realm.id, live, dry_run=True)]
+                return dict(plan, clone_reset=reset, sync_repo=_safe_display_path(live), items=[*plan["items"], *unsent],
+                            count=plan["count"] + len(unsent), reverted=plan["reverted"] + len(unsent))
     return verbs.realm_sync_revert(realm.id, items=items, revert_all="all" in p, to=p.get("to"), dry_run=p["dry_run"])
 
 

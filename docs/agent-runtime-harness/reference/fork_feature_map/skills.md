@@ -34,7 +34,7 @@ Extraction: done (`RT-PKG-FINDING-INSTALLING-AND-REVIEWING-SKILLS-LIVES-IN-ONE-F
 - Waits on: install-roots, realm-git, realm-kit, realm-membership, store, upstream-doors, vocabulary.
 - Waited on by: agent-actions, agent-edits, agent-readiness, agent-views, agents, chat-settings, chat-tools, chat-verbs, harness-cli, prompt-observability, realm-revert, realm-sync, realms, rpc-methods, serve-process, skill-review, turn-context, turn-run.
 - Uses (links): vocabulary (20), install-roots (8), store (4), upstream-doors (4), realm-kit (2), realm-git (1), realm-membership (1).
-- Used by (links): prompt-observability (22), rpc-methods (10), turn-run (9), agent-readiness (8), harness-cli (8), realms (8), skill-review (6), chat-verbs (5), chat-tools (4), realm-revert (3), turn-context (3), agent-edits (2), agent-views (2), chat-settings (2), realm-sync (2), serve-process (2), agent-actions (1), agents (1).
+- Used by (links): prompt-observability (22), rpc-methods (10), turn-run (9), agent-readiness (8), harness-cli (8), realms (8), skill-review (6), chat-verbs (5), chat-tools (4), realm-revert (4), turn-context (3), agent-edits (2), agent-views (2), chat-settings (2), realm-sync (2), serve-process (2), agent-actions (1), agents (1).
 
 ### Upward edges it owns
 

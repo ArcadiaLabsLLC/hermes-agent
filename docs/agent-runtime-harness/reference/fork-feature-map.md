@@ -8,13 +8,13 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1614 | 269,990 |
-| ... owned by a feature | 1614 | 269,990 |
+| Mapped fork files | 1614 | 270,031 |
+| ... owned by a feature | 1614 | 270,031 |
 | ... unowned | 0 | 0 |
 | dead | 0 | 0 |
 | copy | 0 | 0 |
 | needs rewrite | 0 | 0 |
-| good | 1531 | 257,700 |
+| good | 1531 | 257,741 |
 | not sorted yet | 83 | 12,290 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 390, 390 claimed by a feature. Fork commands: 136, each owned by a feature (`--check` reds an unowned file, call or command).
@@ -72,9 +72,9 @@ Counts are files / lines.
 | <a id="realm-families"></a>[How each synced family travels](fork_feature_map/realm-families.md) `realm-families` | L2 | Each synced family's projection, pull and baseline: the board, the office, flow charts, levels, maps, persona config and instances, profile artifacts and workspace slots. | `agent_runtime/realm_families/`, door `agent_runtime/realm_families/__init__.py` (exists) | backend | 16 / 6,024 | 0 / 0 | 0 / 0 | 0 / 0 | 16 / 6,024 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES` |
 | <a id="realm-sync"></a>[Keeping a realm's clone and your stores in step](fork_feature_map/realm-sync.md) `realm-sync` | L2 | Keeps a realm's clone and your stores in step: the repository, publish, pull, drift, status, history, settling a held conflict, and the checked scope every realm request runs in. | `agent_runtime/realm_sync/`, door `agent_runtime/realm_sync/__init__.py` (exists) | backend | 31 / 7,133 | 0 / 0 | 0 / 0 | 0 / 0 | 30 / 7,023 | 1 / 110 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES` |
 | <a id="realm-rekey"></a>[Re-keying a realm](fork_feature_map/realm-rekey.md) `realm-rekey` | L2 | Gives a realm that turned local its own keys, agents and commit. | `agent_runtime/realm_rekey/`, door `agent_runtime/realm_rekey/__init__.py` (exists) | backend | 8 / 1,497 | 0 / 0 | 0 / 0 | 0 / 0 | 8 / 1,497 | 0 / 0 | no | 1 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING` |
-| <a id="realm-revert"></a>[Reverting to the realm's version](fork_feature_map/realm-revert.md) `realm-revert` | L2 | Puts unpublished local changes back to the realm's version. | `agent_runtime/realm_revert/`, door `agent_runtime/realm_revert/__init__.py` (exists) | backend | 7 / 1,625 | 0 / 0 | 0 / 0 | 0 / 0 | 7 / 1,625 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING` |
+| <a id="realm-revert"></a>[Reverting to the realm's version](fork_feature_map/realm-revert.md) `realm-revert` | L2 | Puts unpublished local changes back to the realm's version. | `agent_runtime/realm_revert/`, door `agent_runtime/realm_revert/__init__.py` (exists) | backend | 7 / 1,663 | 0 / 0 | 0 / 0 | 0 / 0 | 7 / 1,663 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING` |
 | <a id="realm-publishing"></a>[Publishing a folder](fork_feature_map/realm-publishing.md) `realm-publishing` | L2 | Puts a ready-made folder on the web. | `agent_runtime/realm_publishing/`, door `agent_runtime/realm_publishing/__init__.py` (exists) | backend | 2 / 461 | 0 / 0 | 0 / 0 | 0 / 0 | 2 / 461 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-REALMS-SPLITS-INTO-REALM-REKEY-REALM-REVERT-AND-REALM-PUBLISHING` |
-| <a id="realms"></a>[Belonging to a realm](fork_feature_map/realms.md) `realms` | L2 | Your membership of a realm: adopt one, leave it, share into it, send it reviewed requests. | `agent_runtime/realms/`, door `agent_runtime/realms/__init__.py` (exists) | backend | 11 / 1,458 | 0 / 0 | 0 / 0 | 0 / 0 | 11 / 1,458 | 0 / 0 | no | 12 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
+| <a id="realms"></a>[Belonging to a realm](fork_feature_map/realms.md) `realms` | L2 | Your membership of a realm: adopt one, leave it, share into it, send it reviewed requests. | `agent_runtime/realms/`, door `agent_runtime/realms/__init__.py` (exists) | backend | 11 / 1,461 | 0 / 0 | 0 / 0 | 0 / 0 | 11 / 1,461 | 0 / 0 | no | 12 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="flow-charts"></a>[Flow charts](fork_feature_map/flow-charts.md) `flow-charts` | L2 | The agent flow charts you draw: the stored documents and their reads. | `agent_runtime/flow_charts/`, door `agent_runtime/flow_charts/__init__.py` (exists) | hermes | 3 / 782 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 782 | 0 / 0 | no | 3 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES` |
 | <a id="office"></a>[The office floor, levels, maps and prefabs](fork_feature_map/office.md) `office` | L2 | Where each agent sits on the office floor and its surfaces, workspace levels and maps, and the prefabs you save. | `agent_runtime/office/`, door `agent_runtime/office/__init__.py` (exists) | hermes | 18 / 4,018 | 0 / 0 | 0 / 0 | 0 / 0 | 18 / 4,018 | 0 / 0 | no | 16 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="running-work"></a>[What is running now](fork_feature_map/running-work.md) `running-work` | L2 | Shows what is running now on this machine, stopping or restarting it. | `agent_runtime/running_work/`, door `agent_runtime/running_work/__init__.py` (exists) | hermes | 24 / 4,303 | 0 / 0 | 0 / 0 | 0 / 0 | 22 / 4,011 | 2 / 292 | no | 4 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES`, `RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-MODEL-ROUTE` |
@@ -113,7 +113,7 @@ Counts are files / lines.
 
 ## Feature dependencies
 
-A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 794 feature edges carry 7,246 links; 0 edges (0 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
+A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 794 feature edges carry 7,252 links; 0 edges (0 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
 
 The drawing puts each layer's features in one box, lowest at the bottom. Black arrows are what a feature waits on once the cycles are cut (an arrow another path implies is left out); red arrows are the upward edges of 5 links or more, labelled with their links (every upward edge is in the table below and on its feature's page).
 
@@ -837,14 +837,14 @@ None.
 | realm-rekey | L2 | workspaces | L2 | 2 |  |
 | realm-revert | L2 | agents | L2 | 2 |  |
 | realm-revert | L2 | flow-charts | L2 | 6 |  |
-| realm-revert | L2 | install-roots | L1 | 3 |  |
+| realm-revert | L2 | install-roots | L1 | 4 |  |
 | realm-revert | L2 | lens | L2 | 1 |  |
 | realm-revert | L2 | office | L2 | 4 |  |
 | realm-revert | L2 | realm-families | L2 | 40 |  |
 | realm-revert | L2 | realm-git | L2 | 9 |  |
-| realm-revert | L2 | realm-kit | L2 | 16 |  |
-| realm-revert | L2 | realm-sync | L2 | 24 |  |
-| realm-revert | L2 | skills | L2 | 3 |  |
+| realm-revert | L2 | realm-kit | L2 | 17 |  |
+| realm-revert | L2 | realm-sync | L2 | 26 |  |
+| realm-revert | L2 | skills | L2 | 4 |  |
 | realm-revert | L2 | store | L1 | 3 |  |
 | realm-revert | L2 | vocabulary | L0 | 3 |  |
 | realm-sync | L2 | agents | L2 | 14 |  |
@@ -873,7 +873,7 @@ None.
 | realms | L2 | realm-membership | L2 | 5 |  |
 | realms | L2 | realm-publishing | L2 | 2 |  |
 | realms | L2 | realm-rekey | L2 | 12 |  |
-| realms | L2 | realm-revert | L2 | 2 |  |
+| realms | L2 | realm-revert | L2 | 3 |  |
 | realms | L2 | realm-sync | L2 | 29 |  |
 | realms | L2 | skills | L2 | 8 |  |
 | realms | L2 | store | L1 | 17 |  |
@@ -1252,8 +1252,8 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 24 | [realm-sync](fork_feature_map/realm-sync.md) | L2 | done | agents, chat-media, chats, flow-charts, install-roots, lens, office, realm-families, realm-git, realm-kit, realm-membership, runtime-config, shared-chats, skills, store, vocabulary, work, workspace-admin | harness-cli, prompt-observability, realm-publishing, realm-revert, realms, rpc-methods | 31 / 7,133 | 0 | 6 | 18 | 0 (0) |  |
 | 25 | [prompt-observability](fork_feature_map/prompt-observability.md) | L3 | done | agent-readiness, agent-views, agents, chat-history, chat-media, chats, install-roots, realm-sync, skills, store, turn-context, upstream-doors, vocabulary, workspaces | harness-cli, rpc-methods | 15 / 2,571 | 0 | 2 | 14 | 0 (0) |  |
 | 25 | [realm-publishing](fork_feature_map/realm-publishing.md) | L2 | done | realm-git, realm-kit, realm-membership, realm-sync, vocabulary | realms | 2 / 461 | 0 | 1 | 5 | 0 (0) |  |
-| 25 | [realm-revert](fork_feature_map/realm-revert.md) | L2 | done | agents, flow-charts, install-roots, lens, office, realm-families, realm-git, realm-kit, realm-sync, skills, store, vocabulary | harness-cli, realms | 7 / 1,625 | 0 | 2 | 12 | 0 (0) |  |
-| 26 | [realms](fork_feature_map/realms.md) | L2 | done | agent-actions, agents, install-roots, realm-git, realm-kit, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, skills, store, vocabulary, work, workspace-admin | harness-cli, rpc-methods, serve-methods | 11 / 1,458 | 0 | 3 | 15 | 0 (0) |  |
+| 25 | [realm-revert](fork_feature_map/realm-revert.md) | L2 | done | agents, flow-charts, install-roots, lens, office, realm-families, realm-git, realm-kit, realm-sync, skills, store, vocabulary | harness-cli, realms | 7 / 1,663 | 0 | 2 | 12 | 0 (0) |  |
+| 26 | [realms](fork_feature_map/realms.md) | L2 | done | agent-actions, agents, install-roots, realm-git, realm-kit, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, skills, store, vocabulary, work, workspace-admin | harness-cli, rpc-methods, serve-methods | 11 / 1,461 | 0 | 3 | 15 | 0 (0) |  |
 | 27 | [serve-methods](fork_feature_map/serve-methods.md) | L4 | done | agents, build-identity, chat-history, chat-media, chat-turn, chats, devices, discussions, install-roots, local-llm, messaging, phone, realms, store, subagents, turn-run, vocabulary, work | harness-cli, peer-calls, public-access, rpc-methods, serve-process | 26 / 3,731 | 4 | 5 | 18 | 0 (0) |  |
 | 28 | [peer-calls](fork_feature_map/peer-calls.md) | L4 | done | devices, install-roots, messaging, secret-files, serve, serve-methods, vocabulary | harness-cli, serve-process | 16 / 3,325 | 0 | 2 | 7 | 0 (0) |  |
 | 28 | [public-access](fork_feature_map/public-access.md) | L4 | done | chat-turn, install-roots, lens, serve, serve-methods, vocabulary | nothing | 2 / 195 | 0 | 0 | 6 | 0 (0) |  |

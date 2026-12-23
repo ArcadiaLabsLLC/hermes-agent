@@ -20,6 +20,7 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__).
 _LAZY_EXPORTS: dict[str, str] = {
     "OUTCOME_ARCHIVED_LOCAL_ONLY": "agent_runtime.realm_revert.realm_revert_decision",
+    "keep_unsent_skills": "agent_runtime.realm_revert.realm_revert",
     "revert_realm_sync": "agent_runtime.realm_revert.realm_revert",
     "revert_realm_sync_to_version": "agent_runtime.realm_revert.realm_revert_version",
 }

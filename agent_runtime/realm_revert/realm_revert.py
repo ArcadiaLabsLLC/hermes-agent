@@ -53,7 +53,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.install_roots import roots
 from agent_runtime.realm_revert.realm_revert_decision import (
+    OUTCOME_ARCHIVED_LOCAL_ONLY,
     REFUSED_ADMISSION,
     REFUSED_STORE_ERROR,
     REFUSED_UNKNOWN_ITEM,
@@ -69,9 +71,9 @@ from agent_runtime.realm_revert.realm_revert_families import (
     classify_revert,
     parse_item_spec,
 )
-from agent_runtime.realm_sync import StoreDriftItem, _append_realm_sync_event, _workspaces_for_realm, store_drift_items
+from agent_runtime.realm_sync import DRIFT_KIND_ADDED, StoreDriftItem, _append_realm_sync_event, _workspaces_for_realm, store_drift_items
 from agent_runtime.realm_git import _realm_subtree, sync_repo_path
-from agent_runtime.realm_kit import RealmSyncError, _safe_display_path
+from agent_runtime.realm_kit import RealmSyncError, SyncFamily, _safe_display_path
 from agent_runtime.realm_git import _reset_clone_to_team_copy, sync_git
 from agent_runtime.realm_sync import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
@@ -83,6 +85,7 @@ __all__ = [
     "admission_refusal",
     "apply_revert",
     "check_selection",
+    "keep_unsent_skills",
     "require_pulled_subtree",
     "revert_realm_sync",
     "select_items",
@@ -238,12 +241,17 @@ def revert_realm_sync(
     # Revert ALL starts from the team's copy in the clone too: a clone stuck mid-merge (``sync_conflict``) or
     # holding commits the team never took drops them first, so the rows below revert to what the team has
     # (TASK-REALM-DELETE-MEETS-AN-EDIT, review w1118a.36 D1). A per-item revert never touches the clone.
-    clone_reset = _reset_clone_to_team_copy(repo, dry_run=dry_run) if revert_all else None
+    # A new skill in one of those commits is nowhere else, so it is moved away first; one that will not move keeps them.
+    # MUTATION: answer [] here and test_a_new_skill_that_was_committed_but_never_sent_is_kept_by_revert_all reddens.
+    unsent = keep_unsent_skills(realm.id, repo, dry_run=dry_run) if revert_all else []
+    resets = revert_all and all(row.applied for row in unsent)
+    clone_reset = _reset_clone_to_team_copy(repo, dry_run=dry_run) if resets else None
 
     workspaces = _workspaces_for_realm(realm)
     selected, rows = select_items(
         store_drift_items(realm.id, workspaces), requested, revert_all=revert_all
     )
+    rows += unsent
 
     head = sync_git(repo).resolve("HEAD")
     upstream = Upstream(subtree, realm_id=realm.id, skill_commit=(repo, head) if head else None)
@@ -297,6 +305,35 @@ def revert_realm_sync(
         # What Revert all reset the clone from and to (``None``: it already sat on the team's copy). Additive.
         "clone_reset": clone_reset,
     }
+
+
+def keep_unsent_skills(realm_id: str, repo: Path, *, dry_run: bool) -> list[RevertRow]:
+    """Before Revert all resets the clone to the team's copy: a row for each skill committed here that the team's copy
+    does not have, moved to the skills archive (``dry_run``: only named). None when there is nothing to reset."""
+
+    from agent_runtime.realm_sync import unpublished_skill_places
+    from agent_runtime.skills import keep_skill
+
+    reset = _reset_clone_to_team_copy(repo, dry_run=True)
+    if reset is None:
+        return []
+    git, skills_rel = sync_git(repo), f"realms/{roots.safe_path_token(realm_id)}/skills"
+    here, theirs = git.tree_paths("HEAD"), git.tree_paths(reset["to"])
+    rows = []
+    for place in unpublished_skill_places(realm_id, repo):
+        rel = f"{skills_rel}/{place}"
+        if any(path == rel or path.startswith(f"{rel}/") for path in theirs) or not any(
+                path == rel or path.startswith(f"{rel}/") for path in here):
+            continue  # the team has it, or it is in no commit: the reset leaves it to its own drift row
+        row = RevertRow(family=SyncFamily.SKILL, container="", item_key=place, kind=DRIFT_KIND_ADDED,
+                        outcome=OUTCOME_ARCHIVED_LOCAL_ONLY)
+        if not dry_run:
+            try:
+                row.archived_to = keep_skill(repo.joinpath(*rel.split("/")), place)
+            except OSError as exc:
+                row.outcome, row.detail = REFUSED_STORE_ERROR, type(exc).__name__
+        rows.append(row)
+    return rows
 
 
 def _revert_one(
