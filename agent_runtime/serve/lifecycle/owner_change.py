@@ -2,12 +2,14 @@
 
 Upstream attaches to any running owner as it is, so an owner from before an update, or from before chats moved to
 it, would go on running the old code. An attach here first compares the owner with this install: its commit, whether
-it is from before every chat ran on the owner, and its data folder. An outdated owner is asked to leave with upstream's own verb,
-which ends it once nothing runs and nothing is queued. Until then one that is only older goes on answering; one on
-the other route is refused in words, because the two routes may not mix.
+it is from before every chat ran on the owner, its data folder, and the engine folders it was started with. An outdated
+owner is asked to leave with upstream's own verb, which ends it once nothing runs and nothing is queued; it keeps that
+request, so nobody asks a busy one again. Until then one that is only older, or on other engine folders, goes on
+answering; one on the other route is refused in words, because the two routes may not mix.
 
 Of two installs on one computer the newer one replaces the other's owner and the older one attaches: the owner's
-commit time is kept beside it (:data:`RECORD`), and no owner is stopped within a minute of the last.
+commit time is kept beside it (:data:`RECORD`), and no owner is stopped within a minute of the last. Each install has
+engine folders of its own, so only an owner started from this very install is compared by them.
 """
 
 from __future__ import annotations
@@ -20,12 +22,13 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from agent_runtime.serve.lifecycle.owner_whole import WHOLE, missing_in
+from agent_runtime.serve.lifecycle.owner_whole import ENGINES, WHOLE, missing_in
 from agent_runtime.serve.registry.serve_liveness import pid_alive
 from agent_runtime.vocabulary import HarnessLockUnavailable, hold_file_lock, read_json_dict, write_json_atomic
 
 __layer__ = "lanes"
-__all__ = ["ATTACH_SECONDS", "OwnerRefused", "OwnerStop", "current_owner", "no_new_owner", "stop_session_owner"]
+__all__ = ["ATTACH_SECONDS", "OwnerRefused", "OwnerStop", "answering_owner", "current_owner", "no_new_owner",
+           "stop_session_owner"]
 
 logger = logging.getLogger(__name__)
 
@@ -72,6 +75,9 @@ class _Owner(NamedTuple):
     route: bool | None
     store: str | None
     whole: bool = True
+    ours: bool | None = None  # started from this very install
+    engines: frozenset[str] | None = None  # the engine folders it was started with
+    uses: dict[str, str] | None = None  # the engine folders it says it imports from, by pack
 
 
 def current_owner(home: Path) -> Any:
@@ -81,12 +87,12 @@ def current_owner(home: Path) -> Any:
     from hermes_constants import get_default_hermes_root
 
     root = get_default_hermes_root(home=home)
-    owner = _answering_owner(root)
+    owner = answering_owner(root)
     if owner is not None and not _differs(root, owner):
         return ensure_gateway_runtime(home, idle_exit=True, sessions_only=True)
     try:
         with hold_file_lock(root / ".session-owner.lock", timeout_seconds=ATTACH_SECONDS):
-            if (owner := _answering_owner(root)) is not None and (differs := _differs(root, owner)):
+            if (owner := answering_owner(root)) is not None and (differs := _differs(root, owner)):
                 _replace(root, owner, differs)
             found = ensure_gateway_runtime(home, idle_exit=True, sessions_only=True)
             _keep(root, owner)
@@ -99,7 +105,7 @@ def current_owner(home: Path) -> Any:
 def _refuse_in_part(root: Path) -> None:
     """A new owner that started in part is asked to leave at once, so the next attach starts another."""
 
-    if (owner := _answering_owner(root)) is None or _differs(root, owner) != "part":
+    if (owner := answering_owner(root)) is None or _differs(root, owner) != "part":
         return
     why = missing_in(root)
     logger.error("session owner %s started without all of Eternia's part and is asked to leave: %s", owner.pid, why)
@@ -108,7 +114,7 @@ def _refuse_in_part(root: Path) -> None:
     raise OwnerRefused("owner_in_part", f"{_IN_PART} ({why})")
 
 
-def _answering_owner(root: Path) -> _Owner | None:
+def answering_owner(root: Path) -> _Owner | None:
     """The live owner that answers for ``root``; None when there is none to judge (absent, starting, silent)."""
 
     if not (root / "gateway.lock").exists():
@@ -119,14 +125,22 @@ def _answering_owner(root: Path) -> _Owner | None:
     pid = said.get("pid")
     if not isinstance(pid, int):
         return None
-    argv, env, _cwd = _process(pid)
+    from hermes_cli._startup_fast import project_root_str
+
+    from agent_runtime.install_roots import same_path
+    from agent_runtime.providers import engine_folders
+
+    argv, env, folder = _process(pid)
     instance, record = str(said.get("instance_id") or ""), read_json_dict(root / RECORD) or {}
     # A packaged owner names no commit (its stamp has none): what was kept beside it when it started does.
     commit = said.get("code_sha") or (record.get("commit") if record.get("instance") == instance else None)
     return _Owner(pid, instance, commit, "--idle-exit" in argv,
                   None if env is None else env.get(_ROUTE_ENV) == "1",
                   None if env is None else env.get("HERMES_AGENT_RUNTIME_ROOT") or str(root / "agent-runtime"),
-                  said.get(WHOLE) is True)
+                  said.get(WHOLE) is True,
+                  None if folder is None else same_path(folder, project_root_str()),
+                  None if env is None else engine_folders(env),
+                  said[ENGINES] if isinstance(said.get(ENGINES), dict) else None)
 
 
 def _process(pid: int) -> tuple[list[str], dict[str, str] | None, str | None]:
@@ -142,9 +156,11 @@ def _process(pid: int) -> tuple[list[str], dict[str, str] | None, str | None]:
 
 def _differs(root: Path, owner: _Owner) -> str:
     """``route`` (from before every chat ran on the owner, or another data folder), ``code`` (another version),
-    ``part`` (this version, started without all of Eternia's part), or nothing."""
+    ``part`` (this version, started without all of Eternia's part), ``engines`` (this version, on other engine folders
+    than this process's), or nothing."""
 
     from agent_runtime.install_roots import roots, same_path
+    from agent_runtime.providers import engine_folders
 
     another = _another_version(owner.commit)
     # MUTATION: ask for the variable whatever the version and an owner started by hand from this version is replaced.
@@ -156,7 +172,13 @@ def _differs(root: Path, owner: _Owner) -> str:
     if another:
         return "code"
     # MUTATION: leave it out and test_an_owner_that_started_in_part_is_not_attached_to reddens.
-    return "" if owner.whole else "part"
+    if not owner.whole:
+        return "part"
+    # MUTATION: ask no install and test_two_installs_keep_their_own_engines's two take turns; compare nothing and
+    # test_an_owner_on_other_engine_folders's stays on the old copy.
+    if owner.ours and owner.engines is not None and owner.engines != engine_folders(os.environ):
+        return "engines"
+    return ""
 
 
 def _commit_on_disk() -> str | None:
@@ -181,14 +203,17 @@ def _replace(root: Path, owner: _Owner, differs: str) -> None:
     """Have the outdated ``owner`` leave, or say why it stays: a return means attach to whatever is there now."""
 
     record = read_json_dict(root / RECORD) or {}
-    route = differs != "code"
+    route = differs in ("route", "part")
     if not _older(owner, record) and _another_version(owner.commit):
         # MUTATION: go on here and test_two_versions_do_not_stop_each_others_owner stops a third owner.
         return _stays(route, "owner_newer", _NEWER)
     if not owner.on_demand:
         return _stays(route, "owner_not_ours", _NOT_OURS)
     asked = record.get("asked") == owner.instance
-    if not asked and time.time() - float(record.get("asked_at") or 0) < _STOP_AGAIN_AFTER_S:
+    # The minute keeps two versions from taking turns. One install does not take turns with itself, and nobody would ask
+    # about its engines later.
+    # MUTATION: wait for it all the same and test_a_repair_within_a_minute keeps the old copy.
+    if differs != "engines" and not asked and time.time() - float(record.get("asked_at") or 0) < _STOP_AGAIN_AFTER_S:
         return _stays(route, "owner_changing", _FINISHING)
     write_json_atomic(root / RECORD, {**record, "asked": owner.instance,
                                       "asked_at": record.get("asked_at") if asked else time.time()})
@@ -246,7 +271,7 @@ def _keep(root: Path, before: _Owner | None) -> None:
 
     from hermes_cli._startup_fast import project_root_str
 
-    if (owner := _answering_owner(root)) is None:
+    if (owner := answering_owner(root)) is None:
         return
     started = before is None or owner.instance != before.instance
     commit = owner.commit or (_commit_on_disk() if started else None)

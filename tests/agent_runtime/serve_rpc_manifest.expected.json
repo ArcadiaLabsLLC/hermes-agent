@@ -114,6 +114,7 @@
     "runtime.discussion.table.save",
     "runtime.discussion.workspaces",
     "runtime.embed.texts",
+    "runtime.engines.in_use",
     "runtime.events.after",
     "runtime.files.diff",
     "runtime.files.status",

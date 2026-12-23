@@ -176,7 +176,8 @@ NUL; `data.max_chars`); `no_key_var` (`invalid_params`: an unknown provider, or 
 variable — sign it in instead); anything else is `handler_failed` with the exception class only.
 
 **pack.activate** — `{contract, pack, site_packages, activated}`; `activated: false`
-when the pack was already on the import path.
+when the pack was already on the import path. After `activated: true` the process the chats run in is looked at in the
+background: an idle one is replaced by one that has the pack, a busy one once its work is done.
 
 **models** — `{contract, catalog: {<catalog id>: <that id's models.dev entry>}}`, only
 the asked ids (never the whole registry). An id the registry lacks is absent, not an error;
@@ -300,6 +301,7 @@ and removes the `env:VAR` pool entry, as `hermes auth remove` does for that sour
 | -32000 | `pack_not_found` | `pack.activate`: not an absolute directory with an `engine-pack.json` one level up |
 | -32000 | `pack_unknown` (+`pack`) | `pack.activate`: a pack this bundle does not offer |
 | -32000 | `pack_mismatch` (+`pack`) | `pack.activate`: built from another commit than this bundle |
+| -32000 | `pack_copy_in_use` (+`pack`) | `pack.activate`: this process already has another folder of that pack; nothing changed, a restarted runtime takes the new one |
 | 4001 | `agent_unknown` (+`persona_instance_id` / `persona_id`) | `list`, `usage`: the named agent is not one this runtime knows (or the two ids disagree) |
 | 4090 | `agent_profile_unavailable` (+`persona_id`, `profile`) | `list`, `usage`: the agent's Hermes profile does not exist |
 | -32000 | `handler_failed` (+`method`, `error_class`) | anything else |

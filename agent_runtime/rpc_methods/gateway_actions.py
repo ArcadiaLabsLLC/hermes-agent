@@ -14,6 +14,8 @@ on the ``devices`` door, the same body the harness CLI prints, and shapes the an
   (``gateway_devices_remove``); no command twin;
 * ``runtime.gateway.attach`` — the sessions-only session owner of this root and one host ticket to dial it
   (``serve.attach_session_owner``); no command twin;
+* ``runtime.engines.in_use`` — which engine folders this serve and that session owner use (``serve.engines_in_use``);
+  no command twin;
 * ``runtime.gateway.turn_token`` — the token that session owner puts in a turn's shell
   (``serve.TurnRequesters.lend``); no command twin.
 
@@ -239,6 +241,20 @@ def _runtime_gateway_attach(rid: Any, params: dict, context: RpcContext | None =
             return err(rid, ERR_CONFLICT, str(exc), {"state": exc.state, "reason": exc.reason, "detail": exc.detail})
 
     return defer_or_inline(rid, "runtime.gateway.attach", context, attach)
+
+
+@method("runtime.engines.in_use", tier=TIER_CONSOLE)
+def _runtime_engines_in_use(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Which folder this serve and the chats' process import each engine pack from, said by each of itself. Params:
+    none. It names places on this machine's disk, so the method is local-console only."""
+
+    def read():
+        from agent_runtime.serve import engines_in_use
+        from hermes_constants import get_hermes_home
+
+        return ok(rid, engines_in_use(get_hermes_home()))
+
+    return defer_or_inline(rid, "runtime.engines.in_use", context, read)
 
 
 #: Who a lent token stands for, by the turn's origin word. Nobody else's turn is lent one: its shell is refused.

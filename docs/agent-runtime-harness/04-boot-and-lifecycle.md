@@ -134,6 +134,19 @@ unpack finds every ready pack through `HERMES_ENGINE_PACKS`, which the core's
 `agent_runtime/providers/packs.py`). No pack = the engine's imports fail = that provider or engine
 reports unavailable, never a crash and never a download by the runtime.
 
+**Which copy of a pack is used.** Each install of a pack has a folder of its own, so a repaired one stands beside the
+old. A process keeps the folder it has: another copy of the same pack (known by the name in its `engine-pack.json`) is
+refused `pack_copy_in_use` before anything changes, and a start that was handed two joins the first and passes only that
+one on. The way to a repaired copy is a restart of the serve. Its start compares the engine folders of the chats' process
+with its own; one of this same install that has others is asked to leave, once: it goes on answering, leaves by itself
+when nothing runs in it, and the next attach starts one with the current folders
+(`agent_runtime/serve/lifecycle/owner_change.py`). A pack turned on in a running serve is followed by the same look, in the
+background. `runtime.engines.in_use` (this machine's console alone) answers, for the serve and for the chats' process,
+the folder each really imports a pack from, whether it was started from this install, and whether it is replaced by
+itself once idle: `{contract, processes: [{process: "serve" | "chats", this_install, answered, restarts_when_idle,
+engines: {pack: folder}}]}` (`agent_runtime/serve/lifecycle/engine_report.py`). `this_install` is null when it cannot be
+told; `engines` is null, with `answered: false`, when the process does not say; `chats` is absent when none runs.
+
 **The build phases, measured.** Every phase prints `phase <name>: <s>s` into the build log, flushed
 as it ends, and the build closes with `phase total` (`phase` in `scripts/bundle_profile_package.py`),
 so the QA bundle log says where its time went. The closure step plans the core and every pack in

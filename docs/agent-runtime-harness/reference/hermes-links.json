@@ -1238,6 +1238,7 @@
    "module": "agent_runtime.serve",
    "door": "agent_runtime/serve/__init__.py",
    "calls": [
+    "runtime.engines.in_use",
     "runtime.events.after",
     "runtime.gateway.attach",
     "runtime.gateway.listen.get",

@@ -89,6 +89,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "put_on_the_owner": "agent_runtime.serve.lifecycle.owner_whole",
     "missing_in_this_process": "agent_runtime.serve.lifecycle.owner_whole",
     "attach_session_owner": "agent_runtime.serve.lifecycle.gateway_attach",
+    "engines_in_use": "agent_runtime.serve.lifecycle.engine_report",
+    "renew_session_owner_soon": "agent_runtime.serve.lifecycle.gateway_attach",
     "dial_session_owner": "agent_runtime.serve.lifecycle.gateway_attach",
     "stop_session_owner": "agent_runtime.serve.lifecycle.owner_change",
     "no_new_owner": "agent_runtime.serve.lifecycle.owner_change",

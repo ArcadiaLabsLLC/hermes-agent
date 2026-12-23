@@ -9,7 +9,7 @@ Lets your agents talk on chat platforms such as Telegram, and keeps the fork's s
 - **platforms** (The Telegram bridge): Binds a platform chat to an agent, admits its senders, carries its messages and approval cards, and answers the runtime.messaging calls.
 - **upstream_gateway** (Upstream's messaging gateway, fork side): What an external gateway's channel credential may reach and when, which home a gateway booted under, and the hermes gateway command's fork half.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 19 / 2,830; not sorted yet 2 / 427.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 19 / 2,830; not sorted yet 2 / 432.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.messaging.binding.clear`: hermes-connection
@@ -33,7 +33,7 @@ Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 
 - Waits on: agents, chat-settings, chats, install-roots, observability, runtime-config, secret-files, store, turn-requests, upstream-doors, vocabulary, work.
 - Waited on by: harness-cli, hermes-install, peer-calls, rpc-methods, serve-methods, serve-process.
-- Uses (links): vocabulary (19), work (8), turn-requests (7), install-roots (6), agents (5), observability (5), runtime-config (3), chats (2), store (2), chat-settings (1), secret-files (1), upstream-doors (1).
+- Uses (links): vocabulary (19), work (8), install-roots (7), turn-requests (7), agents (5), observability (5), runtime-config (3), chats (2), store (2), chat-settings (1), secret-files (1), upstream-doors (1).
 - Used by (links): rpc-methods (7), hermes-install (3), harness-cli (2), peer-calls (1), serve-methods (1), serve-process (1).
 
 ### Upward edges it owns
@@ -55,7 +55,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/messaging/platforms/credentials.py` | the platform bot tokens, one file behind the host-store seam. | platforms | 133 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/models.py` | the messaging vocabularies: the platforms the fork carries and every refusal, as enums. | platforms | 52 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/operators.py` | who may talk to the runtime from a platform, failing closed. | platforms | 103 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
-| `agent_runtime/messaging/platforms/owner_turns.py` | a platform message as one turn on the session owner, kept until its reply is on the platform. | platforms | 290 | not sorted yet |  |  |  |  |
+| `agent_runtime/messaging/platforms/owner_turns.py` | a platform message as one turn on the session owner, kept until its reply is on the platform. | platforms | 295 | not sorted yet |  |  |  |  |
 | `agent_runtime/messaging/platforms/refused.py` | the last platform users the bridge refused as strangers. | platforms | 66 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/serve_lane.py` | the bridge as a serve lane, reconciled per tick. | platforms | 374 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/status_feed.py` | the settled messaging lane and its connection-scoped status feed. | platforms | 156 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |

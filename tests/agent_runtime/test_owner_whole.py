@@ -1,5 +1,7 @@
 """An owner says it has all of Eternia's part only when it does."""
 
+import sys
+
 import gateway.run  # noqa: F401  -- Eternia's part goes on at once
 import pytest
 from gateway import control_socket
@@ -38,3 +40,14 @@ def test_an_owner_that_lacks_a_change_to_the_gateway_does_not_say_it_is_whole(ow
     owner_whole.put_on_the_owner(lambda: None)
     owner_whole.put_on_the_owner(fails)
     assert said() is None
+
+
+def test_an_owner_says_the_engine_folder_it_imports_from_and_not_the_one_it_was_handed(owner, monkeypatch, tmp_path):
+    used, handed = (tmp_path / attempt / "site-packages" for attempt in ("speech-1", "speech-2"))
+    for folder in (used, handed):
+        folder.mkdir(parents=True)
+        (folder.parent / "engine-pack.json").write_text('{"pack": "speech"}')
+    monkeypatch.setattr(sys, "path", [*sys.path, str(used)])
+    monkeypatch.setenv("HERMES_ENGINE_PACKS", str(handed))
+    owner_whole.put_on_the_owner(lambda: None)
+    assert control_socket.build_identify_payload()[owner_whole.ENGINES] == {"speech": str(used.resolve())}

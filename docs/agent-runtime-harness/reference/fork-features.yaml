@@ -1958,6 +1958,7 @@ features:
           serve on request, and says when the serve is busy or idle.
         calls:
           - runtime.gateway.attach
+          - runtime.engines.in_use
           - runtime.gateway.listen.*
         commands:
           - harness serve recover

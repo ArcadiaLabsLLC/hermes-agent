@@ -4,6 +4,9 @@ Upstream loads the first profile's plugins on a thread of its own while the main
 starts without a plugin that failed. So what the eternia-harness plugin changes in the gateway goes on in one place,
 once the gateway is whole, and an owner answers :data:`WHOLE` only when nothing of it is missing. An attach asks for
 that word: one that cannot say it is asked to leave, and the next attach starts another (``owner_change``).
+
+Beside it stands :data:`ENGINES`, which engine folders the process really imports from (``runtime.engines.in_use``).
+The control socket answers programs of this computer's user alone, never a ticket, a paired device or a messaging user.
 """
 
 from __future__ import annotations
@@ -18,12 +21,14 @@ from typing import Any
 from agent_runtime.vocabulary import when_whole
 
 __layer__ = "lanes"
-__all__ = ["WHOLE", "missing_in", "missing_in_this_process", "put_on_the_owner"]
+__all__ = ["ENGINES", "WHOLE", "missing_in", "missing_in_this_process", "put_on_the_owner"]
 
 logger = logging.getLogger(__name__)
 
 #: In the owner's ``identify`` answer: true, absent otherwise.
 WHOLE = "eternia_whole"
+#: In the same answer: ``{pack: folder}``.
+ENGINES = "eternia_engines"
 _FAILED = re.compile(rb"Failed to load plugin 'eternia-harness': ([^\r\n]+)")
 _LOG_TAIL = 256 * 1024
 
@@ -66,13 +71,16 @@ def missing_in_this_process(home: Path) -> str | None:
 def _tell_it_is_whole() -> None:
     from gateway import control_socket
 
+    from agent_runtime.providers import engines_on_path
+
     identify = control_socket.build_identify_payload
     if hasattr(identify, "__wrapped__"):
         return
 
     @functools.wraps(identify)
     def with_the_word() -> dict[str, Any]:
-        said = identify()
+        # MUTATION: answer HERMES_ENGINE_PACKS and test_an_owner_says_the_engine_folder_it_imports_from reads the other one.
+        said = {**identify(), ENGINES: engines_on_path()}
         # MUTATION: say it always and test_an_owner_whose_plugin_failed_does_not_say_it_is_whole reddens.
         whole = missing_in_this_process(Path(said.get("hermes_home") or ".")) is None
         return {**said, WHOLE: True} if whole else said

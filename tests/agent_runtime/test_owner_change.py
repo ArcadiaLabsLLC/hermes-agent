@@ -3,6 +3,9 @@ process table say of it; the live runs with real owners are in the landing notes
 
 from __future__ import annotations
 
+import os
+import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -21,13 +24,15 @@ def machine(tmp_path, monkeypatch):
     (tmp_path / "gateway.lock").touch()
     store = tmp_path / "agent-runtime"
     box = SimpleNamespace(root=tmp_path, mine="new", owner="old", instance="i1", switch="1", store=str(store), folder=None,
-                          argv=["gateway", "run", "--idle-exit"], waiting=[], whole=True, next_whole=True, alive=True, asked=[], now=1000.0)
+                          argv=["gateway", "run", "--idle-exit"], cwd=None, engines="", says=None, waiting=[], whole=True,
+                          next_whole=True, alive=True, asked=[], now=1000.0)
 
     def ensure(home, **_how):
         if not box.alive:
             box.alive, box.owner, box.instance = True, box.mine, box.instance + "+"
             box.switch, box.store, box.argv = "1", str(store), ["gateway", "run", "--idle-exit"]
             box.whole = box.next_whole
+            box.engines = os.environ.get("HERMES_ENGINE_PACKS", "")
         return box.instance
 
     def ask(home):
@@ -36,14 +41,16 @@ def machine(tmp_path, monkeypatch):
         return {"waiting_on": box.waiting}
 
     monkeypatch.setattr("gateway.control_socket.query_gateway_control", lambda *a, **k: (
-        {"pid": 42, "instance_id": box.instance, "code_sha": box.owner, "eternia_whole": box.whole} if box.alive else None))
+        {"pid": 42, "instance_id": box.instance, "code_sha": box.owner, "eternia_whole": box.whole,
+         "eternia_engines": box.says} if box.alive else None))
     monkeypatch.setattr("gateway.control_socket.pause_gateway_for_update", ask)
     monkeypatch.setattr(gateway_runtime, "ensure_gateway_runtime", ensure)
     monkeypatch.setattr(version_info, "installed_commit_sha", lambda: box.mine)
     monkeypatch.setattr("hermes_cli._startup_fast.project_root_str", lambda: box.folder or f"/{box.mine}")
     monkeypatch.setattr(owner_change, "_commit_time", {"old": 1, "new": 2}.get)
     monkeypatch.setattr(owner_change, "_process", lambda pid: (
-        box.argv, {"HERMES_SESSION_OWNER_CHATS": box.switch, "HERMES_AGENT_RUNTIME_ROOT": box.store}, None))
+        box.argv, None if box.engines is None else {"HERMES_SESSION_OWNER_CHATS": box.switch, "HERMES_AGENT_RUNTIME_ROOT":
+                  box.store, "HERMES_ENGINE_PACKS": box.engines}, box.cwd))
     monkeypatch.setattr(owner_change, "pid_alive", lambda pid: box.alive)
     monkeypatch.setattr(owner_change, "_LEAVES_WITHIN_S", 0.2)
     monkeypatch.setattr(roots, "store_root", lambda: store)
@@ -160,6 +167,89 @@ def test_no_second_owner_is_stopped_within_a_minute(machine):
     assert current_owner(machine.root) == "i1+" and machine.asked == ["i1"]
     machine.now += 61
     assert current_owner(machine.root) == "i1++"
+
+
+@pytest.fixture
+def repaired(machine, monkeypatch):
+    """An owner of this very install that runs on an engine's old copy, and this process on the repaired one."""
+
+    old, new = (machine.root / "engines" / name / "site-packages" for name in ("speech-1", "speech-2"))
+    for folder in (old, new):
+        folder.mkdir(parents=True)
+    machine.owner, machine.cwd, machine.engines, machine.new = "new", "/new", str(old), str(new)
+    monkeypatch.setenv("HERMES_ENGINE_PACKS", str(new))
+    return machine
+
+
+def test_an_owner_on_other_engine_folders_finishes_its_reply_and_is_replaced(repaired):
+    repaired.waiting = ["chat"]
+    assert current_owner(repaired.root) == "i1" and repaired.asked == ["i1"]
+    repaired.waiting = []
+    assert current_owner(repaired.root) == "i1+" == current_owner(repaired.root)
+    assert repaired.asked == ["i1", "i1"]
+
+
+def test_a_repair_within_a_minute_of_the_last_change_is_not_waited_for(repaired):
+    repaired.owner = "old"
+    assert current_owner(repaired.root) == "i1+"
+    repaired.engines = str(repaired.root / "engines" / "speech-1" / "site-packages")
+    assert current_owner(repaired.root) == "i1++"
+
+
+@pytest.mark.parametrize("case", ["other_install", "unreadable", "gone_and_reordered"])
+def test_two_installs_keep_their_own_engines_and_what_cannot_be_told_changes_nothing(repaired, case, monkeypatch):
+    if case == "other_install":
+        repaired.cwd = "/other"
+    elif case == "unreadable":
+        repaired.engines = None
+    else:
+        two, link = repaired.root / "vertex", repaired.root / "link"
+        two.mkdir()
+        if os.name == "nt":  # a link needs a right there; letter case is the other spelling
+            link = repaired.new.upper()
+        else:
+            link.symlink_to(repaired.new)
+        monkeypatch.setenv("HERMES_ENGINE_PACKS", os.pathsep.join([repaired.new, str(two)]))
+        repaired.engines = os.pathsep.join([str(two), str(repaired.root / "gone"), str(link)])
+    assert current_owner(repaired.root) == "i1" and repaired.asked == []
+
+
+USES = {"speech": "/new"}
+
+
+@pytest.mark.parametrize("case, row", [
+    ("none runs", None),
+    ("ours", dict(this_install=True, answered=True, restarts_when_idle=True, engines=USES)),
+    ("the other install's", dict(this_install=False, answered=True, restarts_when_idle=False, engines=USES)),
+    ("a person's gateway", dict(this_install=True, answered=True, restarts_when_idle=False, engines=USES)),
+    ("does not say", dict(this_install=True, answered=False, restarts_when_idle=True, engines=None)),
+    ("silent", dict(this_install=None, answered=False, restarts_when_idle=False, engines=None))])
+def test_each_process_says_which_engine_folders_it_uses(repaired, monkeypatch, case, row):
+    from agent_runtime.serve.lifecycle import engine_report
+
+    repaired.alive = case not in ("none runs", "silent")
+    repaired.says = None if case == "does not say" else USES  # an older one, or one without Eternia's plugin
+    repaired.cwd = "/other" if case == "the other install's" else repaired.cwd
+    repaired.argv = ["gateway", "run"] if case == "a person's gateway" else repaired.argv
+    monkeypatch.setattr("hermes_cli.gateway_runtime.discover_gateway_endpoint", lambda home: SimpleNamespace(
+        state="absent" if case == "none runs" else "inaccessible"))
+    monkeypatch.setattr(engine_report, "engines_on_path", lambda: {})
+    serve = dict(process="serve", this_install=True, answered=True, restarts_when_idle=False, engines={})
+    assert engine_report.engines_in_use(repaired.root) == {
+        "contract": 1, "processes": [serve] if row is None else [serve, {"process": "chats", **row}]}
+
+
+def test_two_engines_turned_on_at_once_are_one_look_at_a_running_owner(repaired, monkeypatch):
+    from agent_runtime.serve.lifecycle import gateway_attach
+
+    looks, looked = [], threading.Event()
+    monkeypatch.setattr(gateway_attach, "RENEW_AFTER_SECONDS", 0.1)
+    monkeypatch.setattr(gateway_attach, "start_session_owner", lambda home: looks.append(home) or looked.set())
+    for _engine in range(2):
+        gateway_attach.renew_session_owner_soon(repaired.root)
+    assert looked.wait(5)
+    time.sleep(0.15)
+    assert looks == [repaired.root]
 
 
 @pytest.fixture

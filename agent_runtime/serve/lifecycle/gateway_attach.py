@@ -10,14 +10,17 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 from concurrent.futures import Future
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.serve.lifecycle.owner_change import OwnerRefused, current_owner
+from agent_runtime.serve.lifecycle.owner_change import OwnerRefused, answering_owner, current_owner
+from agent_runtime.vocabulary import register_process_state, start_serve_thread
+from hermes_constants import get_default_hermes_root
 
 __layer__ = "lanes"
-__all__ = ["SessionOwnerUnavailable", "attach_session_owner", "start_session_owner"]
+__all__ = ["SessionOwnerUnavailable", "attach_session_owner", "renew_session_owner_soon", "start_session_owner"]
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +51,33 @@ def start_session_owner(home: Path) -> None:
         mine.set_exception(exc)
     finally:
         _starting.pop(home, None)
+
+
+#: How long a changed engine waits for another change, so that several at once are one look at the owner.
+RENEW_AFTER_SECONDS = 1.0
+_renewing: set[Path] = set()
+register_process_state(__name__, _renewing.clear, holds=("_renewing",))
+
+
+def renew_session_owner_soon(home: Path) -> None:
+    """What this serve runs on changed while it was up (an engine turned on): look at the owner again as at the
+    serve's own start, beside the call that changed it. An owner that is not there stays so; an idle one leaves for a
+    new one now, a busy one after its work."""
+
+    # MUTATION: start one for each and test_two_engines_turned_on_at_once_are_one_look counts two.
+    if home not in _renewing:
+        _renewing.add(home)
+        start_serve_thread(_renew_session_owner, args=(home,), name="harness-serve-session-owner-renewal")
+
+
+def _renew_session_owner(home: Path) -> None:
+    time.sleep(RENEW_AFTER_SECONDS)
+    _renewing.discard(home)
+    try:
+        if answering_owner(get_default_hermes_root(home=home)) is not None:
+            start_session_owner(home)
+    except Exception:
+        logger.warning("the session owner was not looked at again after a change of engines", exc_info=True)
 
 
 def attach_session_owner(home: Path) -> dict[str, Any]:

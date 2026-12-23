@@ -1,0 +1,49 @@
+"""``runtime.engines.in_use``: which folder each running process of this root imports its engines from.
+
+Handing a process a folder proves nothing, so each one says it of itself: this serve here, the process the chats run in
+over its control socket (``owner_whole.ENGINES``). Workers and helpers are not listed: they are short, and start with the
+folders of the process that starts them.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from agent_runtime.providers import engines_on_path
+from agent_runtime.serve.lifecycle.owner_change import answering_owner
+
+__layer__ = "lanes"
+__all__ = ["ENGINES_CONTRACT", "engines_in_use"]
+
+ENGINES_CONTRACT = 1
+
+
+def engines_in_use(home: Path) -> dict[str, Any]:
+    """``{contract, processes: [{process, this_install, answered, restarts_when_idle, engines}]}``. The chats' process is
+    left out when none runs. ``this_install`` is None when it cannot be told, ``engines`` when it did not say them (an
+    older one, or one without Eternia's plugin). ``restarts_when_idle``: once nothing runs in it, it leaves by itself for
+    one with the current folders."""
+
+    rows = [_row("serve", this_install=True, restarts=False, engines=engines_on_path())]
+    chats = _chats(home)
+    return {"contract": ENGINES_CONTRACT, "processes": rows if chats is None else [*rows, chats]}
+
+
+def _row(process: str, *, this_install: bool | None, restarts: bool, engines: dict[str, str] | None) -> dict[str, Any]:
+    return {"process": process, "this_install": this_install, "answered": engines is not None,
+            "restarts_when_idle": restarts, "engines": engines}
+
+
+def _chats(home: Path) -> dict[str, Any] | None:
+    from agent_runtime.store import owner_in_this_process
+    from hermes_cli.gateway_runtime import discover_gateway_endpoint
+    from hermes_constants import get_default_hermes_root
+
+    if owner_in_this_process() is not None:  # a phone: the serve's own row
+        return None
+    if (owner := answering_owner(get_default_hermes_root(home=home))) is None:
+        silent = discover_gateway_endpoint(home).state != "absent"
+        return _row("chats", this_install=None, restarts=False, engines=None) if silent else None
+    return _row("chats", this_install=owner.ours, engines=owner.uses,
+                restarts=owner.on_demand and owner.ours is True and owner.engines is not None)

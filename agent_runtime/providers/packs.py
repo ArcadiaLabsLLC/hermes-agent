@@ -16,6 +16,7 @@ it only when the user signs in to that provider. The runtime never downloads
   after the unpack finds the pack through ``HERMES_ENGINE_PACKS`` and the core's
   ``hermes-engine-packs.pth``, the speech pack's door; this is the same
   ``site.addsitedir`` that ``.pth`` line runs, for a runtime already up.
+* :func:`engines_on_path` — which folder of each pack this process really imports from.
 * :func:`join_engine_packs` — the serve's start runs that ``.pth`` line's rule itself, so a
   serve whose launch line never read the ``.pth`` (``harness serve recover --restart`` builds a
   fresh argv; ``pm.environments.activate_dependencies`` re-adds only its environment's
@@ -32,7 +33,9 @@ import os
 import site
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable, Mapping
+
+from agent_runtime.install_roots import same_path
 
 __layer__ = "stores"
 
@@ -43,6 +46,8 @@ __all__ = [
     "PROVIDER_PACK_PREFIX",
     "activate_pack",
     "bundle_packs",
+    "engine_folders",
+    "engines_on_path",
     "join_engine_packs",
     "pack_for_extra",
 ]
@@ -126,7 +131,8 @@ def activate_pack(site_packages: str, app_dir: Path | None = None) -> dict:
 
     The pack must be one this bundle offers, built from this bundle's commit (its
     ``engine-pack.json`` one level up says so) — a pack from another release would
-    load an SDK the core was never resolved against. Idempotent.
+    load an SDK the core was never resolved against. Idempotent. Another folder of a pack this process has is
+    refused before anything changes: imports would go on coming from the first one.
     ``{pack, site_packages, activated}``: ``activated`` is False when it was already on the path.
     """
     commit, packs = bundle_packs(app_dir)
@@ -144,38 +150,74 @@ def activate_pack(site_packages: str, app_dir: Path | None = None) -> dict:
         raise _refused("pack_unknown", pack=name if isinstance(name, str) else None)
     if commit is None or record.get("commit") != commit:
         raise _refused("pack_mismatch", pack=name)
-    resolved = str(directory.resolve())
+    resolved, listed = str(directory.resolve()), _listed(os.environ)
+    # MUTATION: ask for no copy and test_a_second_copy_of_an_engine_is_refused answers activated.
+    if (used := _first_copies([*sys.path, *listed]).get(name)) and not same_path(used, resolved):
+        raise _refused("pack_copy_in_use", pack=name)
     already = not _join(resolved)
-    if not already:
+    if not already and not any(same_path(resolved, p) for p in listed):
         # A child this runtime starts inherits the pack, as one started after a restart would.
-        listed = [p for p in os.environ.get(ENGINE_PACKS_ENV, "").split(os.pathsep) if p]
-        if not any(_same_site_path(resolved, p) for p in listed):
-            os.environ[ENGINE_PACKS_ENV] = os.pathsep.join([*listed, resolved])
+        os.environ[ENGINE_PACKS_ENV] = os.pathsep.join([*listed, resolved])
     return {"pack": name, "site_packages": resolved, "activated": not already}
 
 
 def join_engine_packs() -> list[str]:
     """Put each existing ``HERMES_ENGINE_PACKS`` folder on this process's import path, once.
 
-    The rule of the core's ``hermes-engine-packs.pth`` line (a missing folder is skipped),
-    run by the serve at its start whatever argv started it. Returns the folders it added.
+    The rule of the core's ``hermes-engine-packs.pth`` line (a missing folder is skipped), run by the serve at its
+    start whatever argv started it. Of two folders of one pack only the first stays, here and for the processes this
+    one starts. Returns the folders it added.
     """
-    listed = [p for p in os.environ.get(ENGINE_PACKS_ENV, "").split(os.pathsep) if p]
-    return [resolved for resolved in (str(Path(p).resolve()) for p in listed if os.path.isdir(p))
-            if _join(resolved)]
+    listed = [p for p in _listed(os.environ) if os.path.isdir(p)]
+    first = _first_copies([*sys.path, *listed])
+    # MUTATION: drop none and test_of_two_copies_handed_in_at_a_start_only_the_first_joins names both.
+    second = [p for p in listed if (pack := _pack_name(p)) is not None and not same_path(first[pack], p)]
+    if second:
+        sys.path[:] = [entry for entry in sys.path if not any(same_path(entry, p) for p in second)]
+        listed = [p for p in listed if p not in second]
+        os.environ[ENGINE_PACKS_ENV] = os.pathsep.join(listed)
+    return [resolved for resolved in (str(Path(p).resolve()) for p in listed) if _join(resolved)]
+
+
+def engines_on_path() -> dict[str, str]:
+    """``{pack: folder}``: the ``site-packages`` this process imports each engine pack from, read off its import path."""
+
+    return {pack: str(Path(folder).resolve()) for pack, folder in _first_copies(sys.path).items()}
+
+
+def engine_folders(env: Mapping[str, str]) -> frozenset[str]:
+    """The folders ``env`` hands a process as engine packs: those that exist, however they are spelled or ordered."""
+
+    return frozenset(os.path.normcase(os.path.realpath(p)) for p in _listed(env) if os.path.isdir(p))
+
+
+def _listed(env: Mapping[str, str]) -> list[str]:
+    return [p for p in env.get(ENGINE_PACKS_ENV, "").split(os.pathsep) if p]
+
+
+def _first_copies(folders: Iterable[str]) -> dict[str, str]:
+    """The first of ``folders`` that holds each pack, by the name in its record, never the folder's own."""
+
+    found: dict[str, str] = {}
+    for folder in filter(None, folders):
+        if (name := _pack_name(folder)) is not None:
+            found.setdefault(name, folder)
+    return found
+
+
+def _pack_name(folder: str) -> str | None:
+    try:
+        record = json.loads((Path(folder).parent / PACK_RECORD).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    name = record.get("pack") if isinstance(record, dict) else None
+    return name if isinstance(name, str) else None
 
 
 def _join(resolved: str) -> bool:
     """``site.addsitedir`` *resolved* unless it is already on the path; True when it was added."""
-    if any(_same_site_path(resolved, entry) for entry in sys.path):
+    if any(same_path(resolved, entry) for entry in sys.path):
         return False
     site.addsitedir(resolved)
     importlib.invalidate_caches()
     return True
-
-
-def _same_site_path(a: str, b: str) -> bool:
-    try:
-        return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
-    except (TypeError, ValueError):
-        return False

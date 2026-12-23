@@ -145,6 +145,30 @@ def test_a_pack_this_bundle_did_not_build_is_refused(bundled, tmp_path, isolated
     assert str(site_dir.resolve()) not in sys.path
 
 
+def test_a_second_copy_of_an_engine_is_refused_before_anything_changes(bundled, tmp_path, isolated_path):
+    """Known by the name in its record: a repaired copy stands in a folder of another name."""
+    first, again = (_pack(tmp_path / attempt, "speech", "w1246_engine") for attempt in ("attempt-1", "attempt-2"))
+    provider_packs.activate_pack(str(first))
+    before = list(sys.path), os.environ[provider_packs.ENGINE_PACKS_ENV]
+    with pytest.raises(ProviderRefused) as refused:
+        provider_packs.activate_pack(str(again))
+    assert (refused.value.reason, refused.value.data) == ("pack_copy_in_use", {"pack": "speech"})
+    assert (sys.path, os.environ[provider_packs.ENGINE_PACKS_ENV]) == before
+    assert provider_packs.activate_pack(str(first))["activated"] is False
+    assert provider_packs.engines_on_path() == {"speech": str(first.resolve())}
+
+
+def test_of_two_copies_handed_in_at_a_start_only_the_first_joins(tmp_path, isolated_path, monkeypatch):
+    first, again = (_pack(tmp_path / attempt, "speech", "w1246_engine") for attempt in ("attempt-1", "attempt-2"))
+    other = _pack(tmp_path, "provider-vertex", "w1246_vertex")
+    monkeypatch.setenv(provider_packs.ENGINE_PACKS_ENV, os.pathsep.join(map(str, (first, again, other))))
+    sys.path += [str(first), str(again)]  # the core's own .pth line joined both before any code of ours ran
+    provider_packs.join_engine_packs()
+    assert provider_packs.engines_on_path() == {"speech": str(first.resolve()), "provider-vertex": str(other.resolve())}
+    assert str(again) not in sys.path
+    assert os.environ[provider_packs.ENGINE_PACKS_ENV] == os.pathsep.join(map(str, (first, other)))  # what a child gets
+
+
 def test_activation_outside_a_bundle_or_of_a_missing_folder_is_refused(tmp_path, monkeypatch, isolated_path):
     with pytest.raises(ProviderRefused) as refused:
         provider_packs.activate_pack(str(tmp_path))
@@ -156,13 +180,20 @@ def test_activation_outside_a_bundle_or_of_a_missing_folder_is_refused(tmp_path,
         assert refused.value.reason == "pack_not_found"
 
 
-def test_the_activate_method_answers_a_frame(bundled, tmp_path, isolated_path):
+def test_the_activate_method_answers_a_frame_and_has_the_chats_process_looked_at(
+        bundled, tmp_path, isolated_path, monkeypatch):
+    from agent_runtime import serve
     from agent_runtime.rpc_methods import provider as family
+
+    looks = []
+    monkeypatch.setattr(serve, "renew_session_owner_soon", looks.append, raising=False)
 
     site_dir = _pack(tmp_path / "packs", "provider-vertex", "w1015i_frame_sdk")
     try:
         frame = family._runtime_provider_pack_activate(1, {"site_packages": str(site_dir)})
-        assert frame["result"]["pack"] == "provider-vertex"
+        assert frame["result"]["pack"] == "provider-vertex" and len(looks) == 1
+        assert family._runtime_provider_pack_activate(1, {"site_packages": str(site_dir)})["result"]["activated"] is False
+        assert len(looks) == 1  # nothing changed
         missing = family._runtime_provider_pack_activate(2, {})
         assert missing["error"]["data"]["reason"] == "site_packages_required"
     finally:

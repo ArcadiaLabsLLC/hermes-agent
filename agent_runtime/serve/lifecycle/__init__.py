@@ -5,6 +5,8 @@
 - ``serve_idle``: what holds an idle drain or a drain for restart (``IdleDrainHold``).
 - ``gateway_attach``: ensures this root's sessions-only session owner and mints a host ticket to dial it
   (``runtime.gateway.attach``).
+- ``engine_report``: which engine folders this serve and the chats' process really import from
+  (``runtime.engines.in_use``).
 - ``owner_change``: which session owner may serve this root: an outdated one leaves before a new one starts, and the
   clean stop before an install's files are replaced.
 - ``owner_away``: no session owner in a data root that is emptied, removed or moved, and none may start there.
