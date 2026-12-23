@@ -150,7 +150,6 @@ def _cmd_persona_instance_create(args) -> int:
     from agent_runtime.agents import require_known_persona
     from agent_runtime.agents import AGENT_CREATE_REFUSED_REASON
     from agent_runtime.chats import ConversationOwnerError, client_scope as _valid_client_scope
-    from agent_runtime.chat_turn import ChatErrorKind
     # RT-INSTANCE-CREATE-MAKES-A-CHAT-WITH-NO-ACCOUNT: the account the new chat
     # belongs to, validated before anything is written; ``None`` keeps the
     # operator (unscoped) behaviour for local callers.
@@ -203,13 +202,12 @@ def _cmd_persona_instance_create(args) -> int:
         # one "reuse idle, else place in the Default workspace" rule, never on a hidden copy.
         # MUTATION: skip this and test_the_cli_operator_chat_opens_on_a_placed_instance reddens.
         from agent_runtime.chat_start import reuse_or_place
+        from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
 
         target_instance_id, place_refusal = reuse_or_place(persona_id, place=bool(getattr(args, "session_id", None)))
         if target_instance_id is None and place_refusal is None:
             # Placing it makes its first chat, which is the one asked for: a second beside it stayed empty.
             # MUTATION: place it here and test_the_cli_operator_chat_opens_on_a_placed_instance finds two chats.
-            from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
-
             args.workspace_id = DEFAULT_WORKSPACE_ID
             return _place_or_make_through_agent_create(
                 args, persona_id=persona_id, persona=persona, independent=False, display_name=display_name,
@@ -240,16 +238,7 @@ def _cmd_persona_instance_create(args) -> int:
             # The mint itself now refuses rather than binding a root it could not
             # persist, so this frame arrives from INSIDE the store. Same shape as
             # the post-bind one below; there is simply no instance yet to name.
-            data = {
-                "ok": False,
-                "error_kind": _owner_refusal_reason(exc) or ChatErrorKind.CHAT_SESSION_PERSIST_FAILED,
-                "persistence_operation": exc.operation,
-                "error": str(exc),
-                "persona_id": persona_id,
-                "next_expected": "restore canonical persona chat transcript storage and retry",
-            }
-            emit_persona_verb_payload(args, data)
-            return 2
+            return _chat_not_kept(args, exc, persona_id=persona_id)
         try:
             _ensure_persona_chat_session(
                 session_db=instance_session_db(instance),
@@ -260,22 +249,26 @@ def _cmd_persona_instance_create(args) -> int:
                 client_scope=owner,
             )
         except PersonaChatPersistenceError as exc:
-            data = {
-                "ok": False,
-                "error_kind": _owner_refusal_reason(exc) or ChatErrorKind.CHAT_SESSION_PERSIST_FAILED,
-                "persistence_operation": exc.operation,
-                "error": str(exc),
-                "persona_id": instance.persona_id,
-                "persona_instance_id": instance.id,
-                "session_id": instance.default_chat_session_id,
-                "next_expected": "restore canonical persona chat transcript storage and retry",
-            }
-            emit_persona_verb_payload(args, data)
-            return 2
+            return _chat_not_kept(args, exc, persona_id=instance.persona_id, persona_instance_id=instance.id,
+                                  session_id=instance.default_chat_session_id)
         data = _instance_created_reply(instance, owner=owner, coordinator_scope=coordinator_scope)
         emit_persona_verb_payload(args, data, plain=f"created {instance.id} on chat {instance.default_chat_session_id}")
         return 0
     return _retired_assignment_lane_refusal(args, persona_id)
+
+
+def _chat_not_kept(args, exc, **named) -> int:
+    from agent_runtime.chat_turn import ChatErrorKind
+
+    emit_persona_verb_payload(args, {
+        "ok": False,
+        "error_kind": _owner_refusal_reason(exc) or ChatErrorKind.CHAT_SESSION_PERSIST_FAILED,
+        "persistence_operation": exc.operation,
+        "error": str(exc),
+        **named,
+        "next_expected": "restore canonical persona chat transcript storage and retry",
+    })
+    return 2
 
 
 def _instance_created_reply(instance, *, owner, coordinator_scope) -> dict:
