@@ -8,13 +8,13 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1604 | 275,733 |
-| ... owned by a feature | 1604 | 275,733 |
+| Mapped fork files | 1605 | 275,749 |
+| ... owned by a feature | 1605 | 275,749 |
 | ... unowned | 0 | 0 |
 | dead | 0 | 0 |
 | copy | 0 | 0 |
 | needs rewrite | 0 | 0 |
-| good | 1534 | 265,213 |
+| good | 1535 | 265,229 |
 | not sorted yet | 70 | 10,520 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 408, 408 claimed by a feature. Fork commands: 136, each owned by a feature (`--check` reds an unowned file, call or command).
@@ -34,7 +34,7 @@ Counts are files / lines.
 | <a id="secret-files"></a>[Private secret files](fork_feature_map/secret-files.md) `secret-files` | L1 | Keeps a secret file private on this host: owner-only atomic writes, the Windows ACL, the host secure store, a read-only open. | `agent_runtime/secret_files/`, door `agent_runtime/secret_files/__init__.py` (exists) | hermes | 8 / 1,178 | 0 / 0 | 0 / 0 | 0 / 0 | 8 / 1,178 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="subagents"></a>[An agent's child runs](fork_feature_map/subagents.md) `subagents` | L2 | Lets you see, steer or stop the child runs an agent starts, under its delegation settings. | `agent_runtime/subagents/`, door `agent_runtime/subagents/__init__.py` (exists) | upstream | 7 / 341 | 0 / 0 | 0 / 0 | 0 / 0 | 7 / 341 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="characters"></a>[Character sheets and pets](fork_feature_map/characters.md) `characters` | L2 | Draws a character sheet and its sprites step by step, and shows and installs pets. | `agent_runtime/characters/`, door `agent_runtime/characters/__init__.py` (exists) | hermes | 43 / 9,575 | 0 / 0 | 0 / 0 | 0 / 0 | 43 / 9,575 | 0 / 0 | no | 20 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
-| <a id="agents"></a>[Agents](fork_feature_map/agents.md) `agents` | L2 | Knows who each agent is: its template, instances, roster, seats, profile, look, readiness, the shipped catalog. | `agent_runtime/agents/`, door `agent_runtime/agents/__init__.py` (exists) | hermes | 113 / 17,524 | 0 / 0 | 0 / 0 | 0 / 0 | 112 / 17,447 | 1 / 77 | no | 26 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME`, `RT-PKG-PLACEMENTS-AND-FLOW-CHILDREN-RESOLVE-TO-THE-EXACT-AGENT`, `RT-PKG-TEAM-CARDS-SHOW-AUTHORITATIVE-ACTIONS-AND-WARNINGS`, `RT-PKG-SHIPPED-AGENT-CHANGES-RETURN-THE-AUTHORIZED-TARGET`, `RT-PKG-PROFILE-EDITS-DECLARE-THEIR-SUBJECT-AND-SCOPE`, `RT-PKG-A-MAP-DROP-KEEPS-ONE-AGENT-ONE-CHAT-AND-ONE-PLACEMENT` |
+| <a id="agents"></a>[Agents](fork_feature_map/agents.md) `agents` | L2 | Knows who each agent is: its template, instances, roster, seats, profile, look, readiness, the shipped catalog. | `agent_runtime/agents/`, door `agent_runtime/agents/__init__.py` (exists) | hermes | 114 / 17,540 | 0 / 0 | 0 / 0 | 0 / 0 | 113 / 17,463 | 1 / 77 | no | 26 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME`, `RT-PKG-PLACEMENTS-AND-FLOW-CHILDREN-RESOLVE-TO-THE-EXACT-AGENT`, `RT-PKG-TEAM-CARDS-SHOW-AUTHORITATIVE-ACTIONS-AND-WARNINGS`, `RT-PKG-SHIPPED-AGENT-CHANGES-RETURN-THE-AUTHORIZED-TARGET`, `RT-PKG-PROFILE-EDITS-DECLARE-THEIR-SUBJECT-AND-SCOPE`, `RT-PKG-A-MAP-DROP-KEEPS-ONE-AGENT-ONE-CHAT-AND-ONE-PLACEMENT` |
 | <a id="agent-views"></a>[What Eternia reads of an agent](fork_feature_map/agent-views.md) `agent-views` | L2 | Builds an agent's rows as Eternia reads them: the directory, one agent's detail, whether it works, a target's proven row, its files. | `agent_runtime/agent_views/`, door `agent_runtime/agent_views/__init__.py` (exists) | hermes | 7 / 858 | 0 / 0 | 0 / 0 | 0 / 0 | 7 / 858 | 0 / 0 | no | 8 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="agent-edits"></a>[Changes to an agent](fork_feature_map/agent-edits.md) `agent-edits` | L2 | Applies a reviewed change to an agent: its name, guidance, settings, art, files or bound profile, on itself or on a copy. | `agent_runtime/agent_edits/`, door `agent_runtime/agent_edits/__init__.py` (exists) | hermes | 7 / 1,644 | 0 / 0 | 0 / 0 | 0 / 0 | 7 / 1,644 | 0 / 0 | no | 3 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="chats"></a>[Where saved chats are kept](fork_feature_map/chats.md) `chats` | L2 | Keeps saved chats: which state.db holds each one, opening and writing it, who owns it, who may read it. | `agent_runtime/chats/`, door `agent_runtime/chats/__init__.py` (exists) | upstream | 73 / 10,767 | 0 / 0 | 0 / 0 | 0 / 0 | 67 / 10,048 | 6 / 719 | no | 2 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
@@ -103,7 +103,7 @@ Counts are files / lines.
 
 ## Feature dependencies
 
-A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 632 feature edges carry 6,881 links; 0 edges (0 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
+A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 632 feature edges carry 6,883 links; 0 edges (0 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
 
 The drawing puts each layer's features in one box, lowest at the bottom. Black arrows are what a feature waits on once the cycles are cut (an arrow another path implies is left out); red arrows are the upward edges of 5 links or more, labelled with their links (every upward edge is in the table below and on its feature's page).
 
@@ -368,7 +368,7 @@ flowchart BT
 | agents | L2 | chat-turn | L2 | 12 |  |
 | agents | L2 | chats | L2 | 26 |  |
 | agents | L2 | flow-charts | L2 | 2 |  |
-| agents | L2 | install-roots | L1 | 46 |  |
+| agents | L2 | install-roots | L1 | 47 |  |
 | agents | L2 | local-llm | L2 | 2 |  |
 | agents | L2 | mcp | L2 | 9 |  |
 | agents | L2 | office | L2 | 14 |  |
@@ -379,7 +379,7 @@ flowchart BT
 | agents | L2 | skills | L2 | 19 |  |
 | agents | L2 | store | L1 | 45 |  |
 | agents | L2 | upstream-doors | L0 | 4 |  |
-| agents | L2 | vocabulary | L0 | 223 |  |
+| agents | L2 | vocabulary | L0 | 224 |  |
 | agents | L2 | workspace-access | L2 | 2 |  |
 | agents | L2 | workspaces | L2 | 8 |  |
 | app-functions | L2 | vocabulary | L0 | 7 |  |
@@ -1007,7 +1007,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 10 | [chat-tools](fork_feature_map/chat-tools.md) | L2 | done | app-functions, build-identity, install-roots, mcp, runtime-config, skills, upstream-doors, vocabulary | agent-views, agents, chat-turn, chat-undo, chat-verbs, chats, console, harness-cli, lens, plugin-doors, rpc-methods, serve-process | 61 / 12,038 | 4 | 12 | 11 | 0 (0) | 1 |
 | 10 | [flow-charts](fork_feature_map/flow-charts.md) | L2 | done | install-roots, store, vocabulary, workspace-access | agents, harness-cli, realm-families, realm-revert, realm-sync, rpc-methods | 3 / 782 | 0 | 6 | 4 | 0 (0) |  |
 | 10 | [skill-review](fork_feature_map/skill-review.md) | L2 | done | install-roots, skills, upstream-doors, vocabulary | rpc-methods | 4 / 340 | 0 | 1 | 4 | 0 (0) |  |
-| 11 | [agents](fork_feature_map/agents.md) | L2 | done | app-functions, chat-media, chat-tools, flow-charts, install-roots, local-llm, mcp, office, provider-connections, providers, realm-kit, runtime-config, skills, store, upstream-doors, vocabulary, workspace-access, workspaces | agent-edits, agent-requests, agent-views, chat-turn, chat-undo, chat-verbs, chats, console, devices, discussions, harness-cli, lens, messaging, old-chats, prompt-observability, realm-families, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, work, workspace-admin | 113 / 17,524 | 6 | 29 | 20 | 0 (0) | 1 |
+| 11 | [agents](fork_feature_map/agents.md) | L2 | done | app-functions, chat-media, chat-tools, flow-charts, install-roots, local-llm, mcp, office, provider-connections, providers, realm-kit, runtime-config, skills, store, upstream-doors, vocabulary, workspace-access, workspaces | agent-edits, agent-requests, agent-views, chat-turn, chat-undo, chat-verbs, chats, console, devices, discussions, harness-cli, lens, messaging, old-chats, prompt-observability, realm-families, realm-rekey, realm-revert, realm-sync, realms, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, work, workspace-admin | 114 / 17,540 | 6 | 29 | 20 | 0 (0) | 1 |
 | 12 | [chats](fork_feature_map/chats.md) | L2 | done | agents, chat-media, chat-tools, install-roots, providers, runtime-config, skills, store, upstream-doors, vocabulary, workspace-access, workspaces | agent-edits, agent-requests, agent-views, chat-turn, chat-undo, chat-verbs, chat-views, device-media, devices, discussions, harness-cli, lens, messaging, old-chats, prompt-observability, realm-families, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, work | 73 / 10,767 | 11 | 25 | 13 | 0 (0) | 1 |
 | 13 | [agent-edits](fork_feature_map/agent-edits.md) | L2 | done | agents, chats, install-roots, local-llm, providers, realm-kit, runtime-config, skills, store, vocabulary | harness-cli, rpc-methods | 7 / 1,644 | 0 | 2 | 10 | 0 (0) |  |
 | 13 | [agent-views](fork_feature_map/agent-views.md) | L2 | done | agents, chat-media, chat-tools, chats, install-roots, office, project-files, runtime-config, store, vocabulary, workspace-access | device-media, harness-cli, phone, rpc-methods, serve | 7 / 858 | 0 | 5 | 11 | 0 (0) |  |

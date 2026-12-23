@@ -487,6 +487,7 @@ features:
           - agent_runtime/agents/identity/persona_templates/
           - agent_runtime/agents/identity/persona_assignments/
           - agent_runtime/agents/identity/roster.py
+          - agent_runtime/agents/identity/profile_owners.py
           - agent_runtime/agents/identity/mission_chat_persona.py
           - agent_runtime/agents/identity/persona_instance_prune_rules.py
           - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md

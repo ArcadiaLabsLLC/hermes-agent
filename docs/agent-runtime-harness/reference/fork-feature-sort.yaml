@@ -817,6 +817,7 @@ sorts:
       - agent_runtime/runtime_config/loader.py
       - agent_runtime/runtime_config/persona_records.py
       - agent_runtime/agents/identity/roster.py
+      - agent_runtime/agents/identity/profile_owners.py
       - agent_runtime/runtime_config/schema.py
       - agent_runtime/runtime_config/sections.py
       - agent_runtime/runtime_config/harness_settings.py
