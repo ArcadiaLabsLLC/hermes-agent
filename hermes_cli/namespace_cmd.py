@@ -18,7 +18,8 @@ when it ran — a refusal of the asked id rides its ``refusal`` field); exit 2: 
   ``--from acct-<the same hex>`` (the sanctioned copy, RT-NAMESPACE-SANDBOX-KIND). ``--dry-run`` prints that plan, refuses as
   the real seed would, and writes nothing.
 * ``move <id> --to <namespaces-dir> [--keep]`` — copy, verify and delete under the namespace's hold, answering the new
-  ``root`` (``--keep``: the old folder stays whole, named in ``kept``); the caller then saves its own namespaces dir (row RT-PKG-HERMES-MOVES-AN-ACCOUNT-FOLDER-ITSELF).
+  ``root`` (``--keep``: the old folder stays whole, named in ``kept``; with ``not_removed`` beside it, one that could not be
+  removed after the copy, whose rest ``delete`` takes away); the caller then saves its own namespaces dir (row RT-PKG-HERMES-MOVES-AN-ACCOUNT-FOLDER-ITSELF).
   Refused like ``delete``, and for a destination inside a namespace, the namespaces dir or the install, a
   symlink, or a non-empty folder.
 * ``reset <id>`` / ``delete <id>`` — refused while a serve holds the namespace or a session owner works in it (an

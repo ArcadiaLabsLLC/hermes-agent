@@ -419,6 +419,28 @@ def test_a_move_that_keeps_its_source_leaves_it_whole(base: Path, tmp_path: Path
         **json.loads(before["namespace.json"]), "former_roots": [str(item.root)]}
 
 
+def test_a_move_says_so_when_the_old_folder_stays(base: Path, tmp_path: Path, monkeypatch):
+    """The copy is whole and checked, then a file of the old folder can not go: the move is done and says what stayed; the
+    rest goes with ``delete``."""
+    env = _env(base)
+    seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
+    item, elsewhere, before = ns.layout(QA, env), tmp_path / "moved", _files(ns.layout(QA, env).root)
+    remove = admin._rm
+
+    def held(path: Path) -> None:
+        if path == item.root / "config.yaml":
+            raise PermissionError(13, "in use")
+        remove(path)
+
+    monkeypatch.setattr(admin, "_rm", held)
+    answer = admin.move(QA, str(elsewhere), env, serve=SERVE)
+    assert (answer["ok"], answer["root"]) == (True, str(elsewhere / QA))
+    assert (answer["kept"], answer["not_removed"]) == (str(item.root), "PermissionError")
+    assert _files(elsewhere / QA) == before
+    monkeypatch.setattr(admin, "_rm", remove)
+    assert admin.delete(QA, env, serve=SERVE)["ok"] and not item.root.exists() and _files(elsewhere / QA) == before
+
+
 def test_a_move_is_fenced(base: Path, tmp_path: Path):
     """KILLING MUTATION: drop the namespaces-dir arm in ``_move_destination`` -> a move into another namespace lands."""
     env = _env(base)
