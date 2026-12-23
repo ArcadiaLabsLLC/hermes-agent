@@ -1,5 +1,5 @@
-"""Lens W1 slice 2 — the reserved ``source_broken:<feed_id>`` Episode (plan
-``planned/LENS_EXTENSIONS_2026-10-27.md`` §1 decisions 5–6, row ``RT-LENS-SOURCE-BROKEN-EPISODE``).
+"""Lens W1 slice 2 — the reserved ``source_broken:<feed_id>`` Episode (manual
+``docs/agent-runtime-harness/lens.md#broken-sources``, row ``RT-LENS-SOURCE-BROKEN-EPISODE``).
 
 No real network: reads go through an ``httpx.MockTransport``; the exit door
 runs through the recorded owner of ``test_lens_exit_door.py``.

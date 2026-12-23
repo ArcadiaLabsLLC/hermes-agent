@@ -1,6 +1,6 @@
 """RT-EXTERNAL-GATEWAY-SWITCH-GATE: a channel credential only while the external switch names us.
 
-Plan ``docs/agent-runtime-harness/planned/external-gateway-namespace-access-2026-11-05.md`` §2 D5
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § Channel credentials
 (owner ruling 2026-11-05: yes). The switch is ``<base>/namespace-active.json`` — the "Allow agent
 use outside the launcher" record — and :func:`gateway_channel.external_access_on` reads it against
 THIS process's ``HERMES_NAMESPACE``. The hello tests run a REAL serve with the gateway lane over

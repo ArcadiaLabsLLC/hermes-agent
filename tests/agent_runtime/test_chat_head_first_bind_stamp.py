@@ -1,7 +1,7 @@
 """RT-CHAT-HEAD-CH2C-FIRST-BIND-STAMP — a never-bound instance's first bind stamps ``per_profile``.
 
-Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
-§7.2 decision 8 (a); test plan §7.4 (CH2C).
+Manual: ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 8. Session scope and continuity
+(the first bind).
 """
 
 from __future__ import annotations

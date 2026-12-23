@@ -1,6 +1,6 @@
-"""The messaging serve lane — the bridge runs inside the serve, with the Work engine (p10-messaging §3 M5).
+"""The messaging serve lane — the bridge runs inside the serve, with the Work engine.
 
-Plan ``docs/agent-runtime-harness/planned/p10-messaging-2026-10-19.md`` §2.5–2.6. Owner RULED 2026-10-19:
+Manual ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Messaging methods. Owner RULED 2026-10-19:
 v1 runs on the serve the OS scheduler starts (``harness serve --ndjson --service``, no ``--parent-pid``,
 templates under ``docs/agent-runtime-harness/reference/service/``); no installer, no third bundle profile.
 

@@ -87,8 +87,8 @@ config:
   # agent.log records each turn's opening words at INFO (agent/turn_context.py); a phone keeps no
   # plaintext chat on disk, so its file log starts at WARNING.
   logging.level: WARNING
-  # Realm sync runs the pure-Python git (dulwich): no git program on a phone (plan
-  # phone-realm-sync-dulwich-2026-11-16; agent_runtime/realm_git/git_plumbing.py::sync_git_backend).
+  # Realm sync runs the pure-Python git (dulwich): no git program on a phone
+  # (01-system-architecture.md § Which git runs a sync; agent_runtime/realm_git/git_plumbing.py::sync_git_backend).
   realm_sync.git_backend: dulwich
 
 environment:
@@ -132,7 +132,7 @@ packaging:
   # architecture §6 admits Pillow alone.
   pure_wheels: [dulwich, charset-normalizer]
   # The pool installs only the closure's distributions, not the whole export: several base dependencies
-  # have no phone wheel (docs/agent-runtime-harness/planned/bundled-phone-pool-2026-10-22.md).
+  # have no phone wheel (docs/agent-runtime-harness/04-boot-and-lifecycle.md § Before Stage 1 — the bundled-phone build).
   pool: closure
   # Compiled distributions the gate admits (architecture §6: small, ships for both platforms,
   # no pure alternative). CPython's own ssl / sqlite3 are the interpreter, not distributions.
@@ -410,7 +410,7 @@ packaging:
     - agent_runtime.work.boards.batch
     - agent_runtime.rpc_methods.work_tasks   # the Task and batch RPC methods over Work, off with it
     - agent_runtime.rpc_methods.batch
-    - agent_runtime.messaging.platforms   # p10-messaging: the bridge part; the headless gateway is never a phone feature
+    - agent_runtime.messaging.platforms   # the bridge part; the headless gateway is never a phone feature
     - agent_runtime.rpc_methods.messaging   # the bridge part's runtime.messaging.* methods
     # the managed llama; local-llm's memory budget and context-floor exemption ship (speech, embeddings, the floor seams)
     - agent_runtime.local_llm.binding

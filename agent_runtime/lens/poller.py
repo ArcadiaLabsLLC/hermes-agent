@@ -1,6 +1,6 @@
 """The Lens poll door: a reader with a clock, under ``harness serve``.
 
-Plan ``eternia-lens-in-hermes.md`` §3 (``poller.py``), stage L1. Started by the
+Manual ``docs/agent-runtime-harness/lens.md#pacing`` (``poller.py``), stage L1. Started by the
 serve that owns the home's socket (one writer over the store), stopped with the
 serve's liveness event. It reads; it never schedules an agent (the exit door is
 stage L2, and reads :func:`~agent_runtime.lens.episode.needs_admission`).
@@ -32,7 +32,7 @@ Each :meth:`LensPoller.tick` polls every due feed of every ENABLED monitor once:
 * a read is typed by ``sources.typed_result`` with the feed's recent raw reads (the
   outlier window, kept in memory: a restart refills it, and the guard abstains
   until it is full) and the monitor's newest dated exchange rate (W2(c), W5);
-* ``missing_data`` (§5) is a clock form too: every tick it is judged with its gaps' reasons and
+* ``missing_data`` is a clock form too: every tick it is judged with its gaps' reasons and
   the time the feed has been watched since (``WATCHER.since``, or the ingress listener's
   ``bound_since`` for a ``push`` feed) — never given a confirming read;
 * W7 adaptive cadence: while a monitor's ``ends_within`` deadline is ahead, every

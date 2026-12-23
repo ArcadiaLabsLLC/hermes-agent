@@ -1,7 +1,7 @@
 """An agent looking for who to message lists the agents of a paired machine it names, and only then.
 
-Row ``RT-FU-AN-AGENT-LOOKING-FOR-WHO-TO-MESSAGE-SEES-THE-AGENTS-ON-YOUR-PAIRED-MACHINES`` (plan
-``docs/agent-runtime-harness/planned/agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D3). Driven
+Row ``RT-FU-AN-AGENT-LOOKING-FOR-WHO-TO-MESSAGE-SEES-THE-AGENTS-ON-YOUR-PAIRED-MACHINES`` (manual
+``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 1. A request from an agent). Driven
 through the tools an agent calls: ``agent_chat_installs(install=…)`` fetches one machine's roster once,
 ``agent_chat_threads(machine=…)`` lists it from the cache with each agent's full address and dials nothing, a
 call naming no machine lists this machine only, and a peer cannot offer agents its address says it does not host.

@@ -1,6 +1,6 @@
 """``runtime.events.after`` — events after a durable cursor (row RT-LAUNCHER-EVENT-CURSOR).
 
-Plan ``docs/agent-runtime-harness/planned/launcher-event-cursor-2026-10-28.md`` §6. Autouse
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Events after a durable cursor. Autouse
 conftest fixtures isolate the runtime root.
 """
 

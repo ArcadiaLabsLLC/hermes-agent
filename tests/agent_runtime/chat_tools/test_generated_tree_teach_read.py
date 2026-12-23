@@ -1,6 +1,6 @@
 """RT-GENERATED-TREE-TEACH-READ: a host miss on a generated-document path names the tree verb.
 
-Plan ``docs/agent-runtime-harness/planned/generated-tree-host-path-teach-2026-10-31.md`` §1-§2.
+Manual ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § Generated-document paths in host file tools.
 A ``read_file`` / ``search_files`` HOST MISS on a ``/doc`` · ``/runtime`` · ``/ref`` path, in a
 turn whose bound Launcher link offers the verb, carries ``generated_tree: {path, use, why}``;
 a host hit, no link, or a relative path keep upstream's bytes.

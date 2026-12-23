@@ -1,7 +1,7 @@
 """``runtime.events.after`` — Lens-episode and agent-turn events after a durable cursor.
 
-Row ``RT-LAUNCHER-EVENT-CURSOR``; plan
-``docs/agent-runtime-harness/planned/launcher-event-cursor-2026-10-28.md``. The
+Row ``RT-LAUNCHER-EVENT-CURSOR``; manual
+``docs/agent-runtime-harness/03-transport-and-wire.md`` § Events after a durable cursor. The
 launcher's webhook source reads this on attach so an event produced while no
 launcher ran is sent once and never lost silently. The journal and its bounds
 are ``agent_runtime/store/event_cursor.py``; this module owns what a caller may see:

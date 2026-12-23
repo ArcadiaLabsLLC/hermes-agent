@@ -1,4 +1,4 @@
-"""p10-messaging M3: a platform message is one turn of the bound agent on its session owner; a stranger's is nothing.
+"""A platform message is one turn of the bound agent on its session owner; a stranger's is nothing.
 
 The transport is a ``RecordingTransport`` (``recording_transport.py``, never a platform) and the owner a recorded one
 (``desk``); the binding, operator and agent stores are the real ones on this test's isolated home.

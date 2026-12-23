@@ -20,7 +20,7 @@ __all__ = [
 
 
 def messaging_dir() -> Path:
-    """Messaging platforms' machine-local state (p10-messaging §2.3): bindings and operators, never a session."""
+    """Messaging platforms' machine-local state: bindings and operators, never a session."""
 
     return install_roots.store_root() / "messaging"
 

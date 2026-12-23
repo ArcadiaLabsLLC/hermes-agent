@@ -1,6 +1,6 @@
 """The serve's half of launcher supervision: the ``launcher_beat`` op and the parent-watch hook.
 
-Plan ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` slices W1, W2, G1 and P1
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher
 (the ``play_sessions_pending`` / ``play_sessions_ack`` ops). The
 watchdog (``agent_runtime.launcher_supervision``) owns the watch and the table; this mixin answers
 the op (``SubscriptionLanes._on_connection_closed`` routes a closed connection to it), and carries out its effects — latch an end reason,

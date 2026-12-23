@@ -1,4 +1,4 @@
-"""Platform chat → persona instance bindings (p10-messaging §2.3) — a POINTER, never a session.
+"""Platform chat → persona instance bindings — a POINTER, never a session.
 
 ``store/messaging/bindings/<platform>/<digest(chat_id, thread_id)>.json``, one file per chat (or forum
 thread). A binding names the persona INSTANCE; the session a turn runs on is that instance's current chat

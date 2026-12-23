@@ -1,7 +1,7 @@
 """RT-CHAT-HEAD-CH2-LADDER — a ``per_profile`` instance record outranks the env head.
 
-Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
-§7.2 decisions 1, 2, 4 and 8's no-downgrade guard; test plan §7.4.
+Manual: ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 8. Session scope and continuity
+(the ladder, and that a later bind never downgrades it).
 """
 
 from __future__ import annotations

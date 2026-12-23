@@ -1,6 +1,6 @@
 """``runtime.channel.message``: one inbound platform message from the owner's own external gateway.
 
-Plan ``docs/agent-runtime-harness/planned/external-gateway-namespace-access-2026-11-05.md`` §2 D2–D4
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § Channel credentials
 (row ``RT-EXTERNAL-GATEWAY-CHANNEL-MESSAGE-VERB``, owner ruling C 2026-11-05). The gateway owns the
 platform side — polling, webhooks, formatting, its bot token; hermes never sees a token. This verb
 is one turn on the session owner (``messaging.channel_turn``): the first message of a pair (the proven device,

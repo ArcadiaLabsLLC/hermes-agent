@@ -119,8 +119,9 @@ class PersonaInstanceStore:
     # ``ensure_for_personas``: they minted a hidden copy ``personainst_<persona>`` of every agent on
     # discovery, prewarm, every snapshot build, status, the peer roster, every send and the CLI, so a
     # read wrote the rows it read (a named ``never_converged`` trigger of the snapshot cache). An
-    # agent's template is its persona; every live agent is a placed instance (plan
-    # ``agent-template-vs-canonical-instance-2026-11-21``). Readers list the store; a profile rebind
+    # agent's template is its persona; every live agent is a placed instance (manual
+    # ``docs/agent-runtime-harness/01-system-architecture.md`` § The entity chain). Readers list the store; a profile
+    # rebind
     # cascades through ``agent_edits.persona_profile_binding``; a persona's name was synced only onto the hidden
     # copy, never onto a placement, so nothing replaces that half.
 

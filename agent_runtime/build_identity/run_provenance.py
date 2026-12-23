@@ -1,6 +1,6 @@
 """``ran_by`` — which edition, commit and code tree ran a turn (row ``RT-TURN-EDITION-STAMP``).
 
-Plan ``docs/agent-runtime-harness/planned/naming-and-address-map-2026-10-25.md`` ruling 9: editions are
+Manual: ``docs/agent-runtime-harness/02-runtime-data-and-shapes.md`` § Names and addresses: editions are
 not an address segment — the data is the same whichever edition reads it — so every turn record carries
 the edition (``developer`` / ``bundled``, from the install stamp :func:`namespace_manifest.provenance` reads),
 the commit and the code-tree digest (:mod:`agent_runtime.build_identity.process_stamp`, RS-6) of the process that ran it.

@@ -2,7 +2,7 @@
 
 The scope module resolves WHERE one chat lives (the ladder, the process and
 instance doors); this one answers the questions a ``per_profile`` record adds
-(chat-head plan, ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``):
+(chat-head plan, ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 8. Session scope and continuity):
 which scope a per-conversation writer acquires (:func:`resolve_conversation_chat_scope`),
 which head a new record names (:func:`chat_head_for`, :func:`first_bind_chat_head`),
 and the cross-agent read fan-out (:func:`per_profile_read_heads`, and
@@ -43,7 +43,7 @@ def resolve_conversation_chat_scope(
     instance_store: Any = None,
     persona_id: str | None = None,
 ) -> ChatSessionScope:
-    """The chat scope a per-conversation WRITER acquires (plan §7.2 decision 5). Never raises.
+    """The chat scope a per-conversation WRITER acquires. Never raises.
 
     The owning instance answers when it can be named — ``instance`` itself, else
     the owner the session id encodes (``persona_chat_<instance>_<hex>``), else
@@ -144,7 +144,7 @@ def _load_instance(instance_id: str, instance_store: Any) -> Any:
 
 
 def chat_head_for(persona: Any) -> Path:
-    """The chat head a NEW per-profile record names (plan §7.2 decision 2).
+    """The chat head a NEW per-profile record names.
 
     The home the persona RUNS in — ``install_roots.persona_profile.resolve_persona_profile``,
     the one derivation the worker store and recall already use — so the chat,

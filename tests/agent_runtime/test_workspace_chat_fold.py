@@ -1,4 +1,4 @@
-"""The shared chat store per workspace, folded by turn (plan project-slots-and-shared-chats §6, row
+"""The shared chat store per workspace, folded by turn (02-runtime-data-and-shapes § Shared workspace chats, row
 RT-PROJECT-CHAT-SHARED-FOLD; the workspace absorbed Projects, RT-WS-ABSORB-RETIRE-PROJECT)."""
 
 from __future__ import annotations

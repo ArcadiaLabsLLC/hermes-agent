@@ -1960,7 +1960,7 @@ sorts:
       - agent_runtime/serve_methods/authorization/turn_tokens.py
       - hermes_cli/harness_parts/cli_authority.py
     kind: good
-    why: "Call authorization option A (docs/agent-runtime-harness/planned/call-authorization-option-a.md): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve_methods/authorization; new code, one job each."
+    why: "Call authorization (docs/agent-runtime-harness/03-transport-and-wire.md § The authority a guarded feature takes): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve_methods/authorization; new code, one job each."
     by: lane w1220c-hmauthz
   # serve
   - paths:

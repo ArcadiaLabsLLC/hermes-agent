@@ -1,6 +1,6 @@
 """The HTTP read every Lens poll source shares: classified, bounded, never redirected.
 
-Plan ``eternia-lens-in-hermes.md`` W10 (stage L1), ported in spirit from Companion's
+Manual ``docs/agent-runtime-harness/lens.md#feeds-and-sources`` (stage L1), ported in spirit from Companion's
 ``monitor_http_transport.dart``:
 
 * the address is upstream's to judge (``utils.url_safety``): ``is_safe_url`` before a byte
@@ -15,14 +15,14 @@ Plan ``eternia-lens-in-hermes.md`` W10 (stage L1), ported in spirit from Compani
 * only :data:`ENCODINGS` are asked for and unpacked, so a small body cannot unfold without bound;
 * a caller that holds :class:`Validators` (the poller, per ``http_json`` feed, in memory)
   sends ``If-None-Match`` / ``If-Modified-Since``; a ``304`` then answers
-  ``not_modified`` and the caller replays the value it last read (plan
-  ``LENS_EXTENSIONS_2026-10-27.md`` §2 decision 5). A validator never reaches the store;
+  ``not_modified`` and the caller replays the value it last read (manual
+  ``docs/agent-runtime-harness/lens.md#pacing``). A validator never reaches the store;
 * a ``429`` / ``503`` with ``Retry-After`` (upstream's ``parse_retry_after_seconds``) answers it as a
   bounded delay in ``ReadResult.retry_after_ms`` (at most :data:`MAXIMUM_RETRY_AFTER_MS`), which
-  the poller turns into a pause of every feed on that host (plan
-  ``LENS_EXTENSIONS_2026-10-27.md`` §2 decision 4) — an integer, never the header's text;
+  the poller turns into a pause of every feed on that host (manual
+  ``docs/agent-runtime-harness/lens.md#pacing``) — an integer, never the header's text;
 * every read names its reader: ``User-Agent: EterniaLens/<version>`` (:data:`USER_AGENT`,
-  plan ``LENS_EXTENSIONS_2026-10-27.md`` §2 decision 6).
+  manual ``docs/agent-runtime-harness/lens.md#pacing``).
 
 A failed read answers a typed :class:`ReadReason` and the HTTP status — never the
 body, a header or an exception message, so nothing a server says (an echoed

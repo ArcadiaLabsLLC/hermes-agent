@@ -1,7 +1,7 @@
 """Slice P1 of launcher supervision: the play-session handback (row RT-PLAY-SESSION-HANDBACK).
 
-Plan ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` §2 and §3 decisions
-16–18, §5's P1 cases. The records are G1's game files, written here directly; the ops are driven through
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher.
+The records are G1's game files, written here directly; the ops are driven through
 the serve's op table. Autouse conftest fixtures isolate the runtime root.
 """
 

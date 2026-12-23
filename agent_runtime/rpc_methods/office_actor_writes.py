@@ -64,8 +64,8 @@ def _runtime_office_upsert(
     which is the truth and is what makes a retry visible as two receipts under
     one id.
 
-    Rationale (4 sections) relocated verbatim to
-    ``docs/agent-runtime-harness/history/serve_rpc.md`` § `runtime.office.upsert` (rule 7).
+    See
+    ``docs/agent-runtime-harness/06-office-and-board.md`` § The write verbs.
     """
 
     from agent_runtime.office import OfficeStore
@@ -165,8 +165,8 @@ def _runtime_office_remove(
     deletion with a placement's ack. One word makes the two frames
     self-describing.
 
-    Rationale (3 sections) relocated verbatim to
-    ``docs/agent-runtime-harness/history/serve_rpc.md`` § `runtime.office.remove` (rule 7).
+    See
+    ``docs/agent-runtime-harness/06-office-and-board.md`` § The write verbs.
     """
 
     from agent_runtime.office import OfficeStore

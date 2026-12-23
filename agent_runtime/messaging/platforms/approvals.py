@@ -1,6 +1,6 @@
-"""Approval cards — an exec approval on any bound root reaches the operator on the platform (p10-messaging §3 M4).
+"""Approval cards — an exec approval on any bound root reaches the operator on the platform.
 
-Plan ``docs/agent-runtime-harness/planned/p10-messaging-2026-10-19.md`` §2.5. Owner RULED 2026-10-19: cards
+Manual ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Messaging methods. Owner RULED 2026-10-19: cards
 for EVERY bound root — a platform turn, a launcher turn while the operator walked away, a scheduled fire.
 
 * :meth:`ApprovalCards.refresh` reads which roots the bindings reach: each bound instance's CURRENT chat root. The

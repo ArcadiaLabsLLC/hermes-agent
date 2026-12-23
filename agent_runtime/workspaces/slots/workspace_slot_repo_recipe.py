@@ -1,6 +1,6 @@
 """A repository's own setup recipe: ``.eternia/setup/recipe.json`` in the slot's checkout, read here only.
 
-Plan ``docs/agent-runtime-harness/planned/slot-setup-recipe-2026-11-15.md`` §2 (owner rulings
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Workspace slot methods (owner rulings
 2026-11-15/16). The recipe lives IN THE REPOSITORY, cloned and versioned with it; hermes never
 writes it and never reads another computer's copy. :func:`read_recipe` is its one reader: one
 closed shape, version 1, per platform —

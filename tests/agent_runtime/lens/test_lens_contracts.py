@@ -1,4 +1,4 @@
-"""Lens L0 — the contract gates the plan names (``eternia-lens-in-hermes.md`` §5 L0).
+"""Lens L0 — the contract gates (``docs/agent-runtime-harness/lens.md#monitors``).
 
 * A manifest with one unknown key is REFUSED (closed schema, every level).
 * A rule "over 90 for 5 min" does NOT fire on a 4-minute breach.

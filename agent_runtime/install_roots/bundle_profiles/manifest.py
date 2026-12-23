@@ -64,7 +64,8 @@ KEYS_READ_OUTSIDE_DEFAULTS = {
     "providers.qwen-oauth.enabled": "hermes_cli/config_providers.py::is_provider_enabled",
     # The Launcher is the one model downloader (embedded-hermes plan D1-D3): default on = full Hermes.
     "local_models.downloads": "agent_runtime/install_roots/bundle_profiles/model_downloads.py::model_downloads_enabled",
-    # Default ``binary`` (the git program); the phone profile picks ``dulwich`` (plan phone-realm-sync-dulwich-2026-11-16).
+    # Default ``binary`` (the git program); the phone profile picks ``dulwich`` (01-system-architecture.md § Which git
+    # runs a sync).
     "realm_sync.git_backend": "agent_runtime/realm_git/git_plumbing.py::sync_git_backend",
     # Default OFF: sign-ins in the OS secure store (owner ruling 2026-09-28 item 4).
     "auth.os_secure_store": "hermes_cli/fork_install/desktop_secure_store.py::os_secure_store_enabled",
@@ -89,7 +90,8 @@ PHONE_TARGETS = (*PACKAGING_TARGETS, *QA_ONLY_PHONE_TARGETS)
 
 
 class PoolScope(Enum):
-    """What the packager's pool phase installs (``packaging.pool``; plan bundled-phone-pool-2026-10-22 §2).
+    """What the packager's pool phase installs (``packaging.pool``; 04-boot-and-lifecycle.md § Before Stage 1 — the
+    bundled-phone build).
 
     ``EXPORT``: the whole ``uv export`` of core + extras (the desktop: every base dependency has a wheel).
     ``CLOSURE``: only the distributions the profile's import closure needs (a phone profile omits base
