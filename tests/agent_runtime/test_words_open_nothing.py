@@ -10,14 +10,15 @@ import pytest
 
 from tests._downstream.load_wait import async_wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
-from tests.agent_runtime.test_agent_messages_on_the_session_owner import _send, _serve, two  # noqa: F401 (a fixture)
-from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
+from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script, _serve
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401 (the fixtures)
+from tests.agent_runtime.session_owner import home_of
+from tests.agent_runtime.test_unattended_approvals_on_the_owner import _placed, _requests_go_through
 from tests.agent_runtime.test_messaging_on_the_session_owner import _say, _texts, _until, chat  # noqa: F401 (a fixture)
 from tests.agent_runtime.two_computers import two_computers  # noqa: F401 (the fixture)
 from tests.waiting import wait_until
 
-pytestmark = pytest.mark.timeout(150)  # a real gateway start and a turn per sender
+pytestmark = pytest.mark.timeout(90)  # a real gateway start and a turn per sender
 
 
 def _signed(*who):
@@ -147,14 +148,8 @@ def test_a_stored_message_is_not_read_for_files_again(owner_chat):
     assert not build_media_scope(chat_admits=lambda chat_id: chat_id == session_id).artifacts
 
 
-def test_a_platform_message_opens_nothing_in_an_owner_of_its_own(start_owner, chat):  # noqa: F811
-    from agent_runtime.turn_requests import AuthorityClient
-
-    chat.bridge.stop()
+def test_a_platform_message_opens_nothing(chat):  # noqa: F811
     marks = _marks(chat.home)
-    start_owner()
-    chat.client = AuthorityClient()
-    chat.bridge = chat.start()
     chat.model.script = [{"text": "read it"}]
     _say(chat, marks)
     _until(lambda: "read it" in _texts(chat), 90)
@@ -169,28 +164,33 @@ def test_a_rooms_words_open_nothing(table, persona_turns):  # noqa: F811
     assert "diary.txt" in json.dumps(table.model.requests[1]) and _opened(table.model.requests) == set()
 
 
-def test_an_agents_request_and_its_reply_open_nothing(start_owner, two):  # noqa: F811
-    """Mika's files named to her by Neko, and Neko's by her answer."""
+def test_an_agents_request_and_its_reply_open_nothing(mimi, owner_chat, monkeypatch):  # noqa: F811
+    """Mimi's files named to her by Neko, and Neko's by her answer."""
+    from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.device_media import build_media_scope
+    from gateway.owner_identity import host_owner_subject
 
-    start_owner()
-    script, chat, tell, homes = two
-    asked, answered = (f"{words} {_marks(homes[name])}" for words, name in (("How many?", "mika"), ("Forty-two.", "neko")))
-    script.on("ask Mika", **_send(message=asked))
-    script.on("How many?", text=answered)
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+    client = AuthorityClient(owner_chat.authority.held["runner"], owner_chat.authority.loop)
+    _requests_go_through(SimpleNamespace(sender=client), monkeypatch)
+    script, homes = _Script(owner_chat.model), {name: home_of(name) for name in ("neko", "mimi")}
+    neko, hers = _placed("neko_1"), _placed("mimi_1")
+    script.on("ask Mimi", tool="agent_chat_send", args={"target": hers, "message": f"How many? {_marks(homes['mimi'])}"})
+    script.on("How many?", text=f"Forty-two. {_marks(homes['neko'])}")
     script.on("Forty-two.", text="thanks")
-    asker = chat("neko")
-    tell("neko", asker, "ask Mika")
-    _serve(lambda: script.heard("Forty-two."), script, 120)
+    asker = client.create_chat(homes["neko"], neko, title="t", request_id="ask")
+    client.submit(homes["neko"], asker, "ask Mimi", subject=host_owner_subject(), submission_id="ask",
+                  turn_author={"id": "you", "name": "You"})
+    _serve(lambda: script.heard("Forty-two."), script, 60)
     for words in ("How many?", "Forty-two."):
         assert "diary.txt" in json.dumps(script.heard(words)[0]["messages"][-1])
     assert _opened(script.model.requests, asker) == set()
     pictures = {row.path.parent for row in build_media_scope().artifacts.values()}
-    assert homes["mika"] not in pictures  # nothing Neko wrote is a picture of any chat
+    assert homes["mimi"] not in pictures  # nothing Neko wrote is a picture of any chat
 
 
 @pytest.mark.live_system_guard_bypass  # two serves and their chat owners, every root and HOME under tmp_path
-@pytest.mark.timeout(210)
+@pytest.mark.timeout(150)
 def test_an_agent_on_another_computer_opens_nothing_here_nor_does_the_reply_there(two_computers):  # noqa: F811
     from tests.agent_runtime.two_computers import _TELL
 

@@ -11,11 +11,11 @@ import uuid
 import pytest
 
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401  (fixtures)
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 - an agent's older chats in the chat head
 from tests.agent_runtime.test_authority_turn_requester import _PEER, _owner
 
-pytestmark = pytest.mark.timeout(90)  # a real gateway start and up to six turns
+pytestmark = pytest.mark.timeout(60)  # a real gateway start and up to six turns
 #: What the bounded tier, this install's default here, does not offer.
 WIDE = "skill_manage"
 #: What a read-only chat is not offered and an unbounded one is, or a bounded one of an agent given it back.
@@ -103,7 +103,7 @@ def test_waiting_messages_answered_together_spend_one(grants):
     assert left(chat) == ("unbounded", 1)
 
 
-def test_a_turn_no_person_sent_neither_uses_nor_spends_the_grant(grants):
+def test_a_turn_no_person_sent_neither_uses_nor_spends_the_grant(grants, tmp_path):
     from agent_runtime.turn_requests.run_record import run_record_path
 
     authority, model, allow, left = grants
@@ -119,12 +119,14 @@ def test_a_turn_no_person_sent_neither_uses_nor_spends_the_grant(grants):
         assert not _offered(model) and left(chat) == ("unbounded", 1), submission_id
     authority.identity = _owner()
     # A result that comes back on its own starts a turn of its own: not the next reply either.
-    model.script = [{"tool": "terminal", "args": {"command": "sleep 2; echo ended", "background": True,
-                                                  "notify_on_complete": True}}, {"text": "I will wait"}]
+    model.script = [{"tool": "terminal", "args": {
+        "command": f"until [ -e {tmp_path}/now ]; do sleep 0.1; done; echo ended", "background": True,
+        "notify_on_complete": True}}, {"text": "I will wait"}]
     assert authority.turn("start it", session_id=chat).outcome == "completed"
     assert _offered(model) and left(chat) == ("profile_default", 0)
     allow(chat)
-    wait_for(lambda: "ended" in json.dumps(model.requests[-1]["messages"][-1]), 40, interval=0.2, what="the result's turn")
+    (tmp_path / "now").touch()
+    wait_for(lambda: "ended\\n" in json.dumps(model.requests[-1]["messages"][-1]), 40, interval=0.2, what="the result's turn")
     assert not _offered(model) and left(chat) == ("unbounded", 1)
 
 
@@ -223,7 +225,6 @@ def test_a_compressed_chat_keeps_what_was_left_and_the_persons_other_choices(gra
     assert left(chat) == ("read_only", 1)
 
 
-@own_owner  # its older chat lies in the install's own store
 @pytest.mark.parametrize("compressed", [False, True])
 def test_a_moved_chat_keeps_what_was_left(grants, older, compressed, monkeypatch):  # noqa: F811
     from agent_runtime.chat_tools import approval_policy_mode

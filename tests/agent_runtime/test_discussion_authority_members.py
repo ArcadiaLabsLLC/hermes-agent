@@ -5,18 +5,24 @@ import time
 import uuid
 from contextlib import closing
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from agent_runtime.discussions import DiscussionError, DiscussionService, NativeContext, console_actor_id
 from agent_runtime.vocabulary import STDIO_OWNER
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime import session_owner as authority_fixture
 from tests.agent_runtime.discussion_principal import call
 from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401
-from tests.agent_runtime.test_discussion_runtime import wait_until
 
-pytestmark = pytest.mark.timeout(120)
+pytestmark = pytest.mark.timeout(90)
 OWNER = "a" * 64
+
+
+def wait_until(done, timeout=45):
+    """A look at the room takes 30 ms of the process its members' turns run in: seldom, they are twice as fast."""
+    return wait_for(done, timeout, interval=.2, what="the room")
 
 
 class _Table:
@@ -127,7 +133,9 @@ def test_a_table_asks_the_person_and_concludes(table):
     assert not readable_profile_chats(home, [chat], client_scope="b" * 64)
 
 
-def test_a_stopped_or_overdue_member_leaves_no_late_reply_and_the_table_goes_on(table, tmp_path):
+def test_a_stopped_or_overdue_member_leaves_no_late_reply_and_the_table_goes_on(table, tmp_path, monkeypatch):
+    from tui_gateway import hosted_room_driver
+
     release = threading.Event()
     table.model.script = [{"held": release, "text": "too late"}]
     table.open("slow")
@@ -140,10 +148,14 @@ def test_a_stopped_or_overdue_member_leaves_no_late_reply_and_the_table_goes_on(
 
     # An unanswered approval is a no: it ends with the turn's own limit, and the next member speaks.
     # MUTATION: approve what still waits in ``AuthorityMemberRPC.interrupt`` and the folder is gone.
-    table.service.runtime.turn_timeout_seconds, kept = 12.0, tmp_path / "kept"
+    kept = tmp_path / "kept"
     kept.mkdir()
     table.model.script = [{"tool": "terminal", "args": {"command": f"rm -rf {kept}"}}, {"text": "Mimi goes on"}]
     table.tell("send", message="go on")
+    table.asked()
+    limit = table.service.runtime.turn_timeout_seconds
+    monkeypatch.setattr(hosted_room_driver, "time", SimpleNamespace(  # the room's half hour goes by
+        time=time.time, monotonic=lambda: time.monotonic() + limit))
     wait_until(lambda: "Mimi goes on" in table.said(), timeout=90)
     assert kept.exists()
     failed = next(e for e in table.events if e["kind"] == "turn.failed")

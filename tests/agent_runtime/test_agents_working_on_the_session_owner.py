@@ -14,12 +14,11 @@ import pytest
 
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
-from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401  (fixture)
 from tests.agent_runtime.test_workspace_chat_export import _lines, _published, team  # noqa: F401  (fixture)
 from tests.agent_runtime.event_rows import newest_events
 
 
-pytestmark = pytest.mark.timeout(90)
+pytestmark = pytest.mark.timeout(60)
 
 
 @pytest.fixture
@@ -92,14 +91,18 @@ def test_an_owner_that_does_not_answer_counts_as_working(two_nekos, monkeypatch)
 
 
 def test_a_message_sent_while_files_are_restored_waits_or_is_refused(two_nekos, monkeypatch, caplog):
+    from agent_runtime import store
     from agent_runtime.turn_run.profile_runner import workdir
-    from agent_runtime.store import workspace_writer_lock
 
+    workspace_writer_lock, at_the_lock = store.workspace_writer_lock, threading.Event()
     authority, model, _store = two_nekos
     turn = threading.Thread(target=authority.turn)
     with workspace_writer_lock():  # as another process's restore holds it
+        monkeypatch.setattr(store, "workspace_writer_lock",
+                            lambda **how: at_the_lock.set() or workspace_writer_lock(**how))
         turn.start()
-        time.sleep(3)
+        assert at_the_lock.wait(30)
+        time.sleep(0.3)
         assert model.requests == []  # the agent reads no half-restored file
     turn.join(60)
     assert len(model.requests) == 1  # and then answers
@@ -219,47 +222,6 @@ def test_a_chat_whose_agent_asked_reads_as_waiting_until_answered(two_nekos, mon
     monkeypatch.setattr("gateway.control_socket.query_gateway_control_checked", lambda *a, **k: (None, True))
     with pytest.raises(OSError):  # an owner that does not answer is not "no question open"
         open_clarify_tickets(strict=True)
-
-
-def test_only_a_dead_owners_reply_ends(start_owner, persona_turns, monkeypatch):  # noqa: F811
-    """An owner in a process of its own, stopped in the middle of a reply, then killed and never started again."""
-    import signal
-    import uuid
-
-    from agent_runtime.turn_requests import AuthorityClient
-    from agent_runtime.chats import add_chat_activity_listener
-    from agent_runtime.serve.socket import owner_activity
-    from agent_runtime.store import OwnerWork, owner_work
-    from gateway.owner_identity import host_owner_subject
-    from tests.agent_runtime.persona_instance_mint import mint_instance
-    from tests.agent_runtime.test_authority_client import WORK, _answered
-
-    held, model, _persona = persona_turns
-    agent, owner, client = mint_instance("neko").id, start_owner(), AuthorityClient()
-    chat = _answered(lambda: client.create_chat(held.home, agent, title="t", request_id="t", client_scope=None))
-    model.script = [{"sleep": 120, "text": "late"}]
-    client.submit(held.home, chat, "go", subject=host_owner_subject(), submission_id=uuid.uuid4().hex, turn_author=WORK)
-    wait_for(lambda: owner_work().chats, 60)
-    monkeypatch.setattr(owner_activity, "LOOK_SECONDS", 0.0)
-    told, follower = [], owner_activity.OwnerActivity()
-    add_chat_activity_listener(lambda sid, change, about: told.append((sid, str(change), about)))
-    follower.settle()  # it finds the reply running
-
-    owner.send_signal(signal.SIGSTOP)  # alive, and as slow as can be
-    # MUTATION: read an owner that does not answer as one that runs nothing and this reply ends while it goes on.
-    assert not owner_work().answered
-    for _ in range(3):
-        follower.settle()
-    assert told == []
-    owner.send_signal(signal.SIGCONT)
-    wait_for(lambda: owner_work().chats, 30)
-
-    owner.kill()
-    owner.wait()
-    assert wait_for(lambda: (work := owner_work()).answered and work, 30) == OwnerWork()  # none runs, not "no answer"
-    for _ in range(2):
-        follower.settle()
-    assert told == [(chat, "turn_ended", agent)]
 
 
 def test_a_turn_whose_owner_died_ends_for_its_listeners(monkeypatch):

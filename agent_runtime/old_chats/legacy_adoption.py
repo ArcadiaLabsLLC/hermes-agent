@@ -134,7 +134,7 @@ def _require_readable(session_id: str, home: Path) -> None:
     with open_persistence_reader(home) as db:
         for part in db.lineage.chain(session_id):
             try:
-                # MUTATION: skip this and test_a_chat_that_does_not_read_stays_nobodys reads it with any account.
+                # MUTATION: skip this and the like check in old_chat_parts, and test_a_chat_that_does_not_read_stays_nobodys reddens.
                 recorded_client_scope(session_record_row(db, part) or {})
             except ConversationOwnerError as unread:
                 raise ChatNotAdopted("chat_unreadable", part) from unread

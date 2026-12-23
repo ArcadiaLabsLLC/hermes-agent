@@ -196,7 +196,7 @@ def _chosen_at_the_install(model, *homes):
 def test_a_schedules_turn_asks_it(owner_client):  # noqa: F811
     authority, model = owner_client
     keys = _chosen_at_the_install(model, authority.home)
-    authority.send("sched:s:1")
+    authority.send("sched:s:1", authority.new_chat("s"))
     assert {body["model"] for body in model.requests} == {"my-model"} and set(keys) == {"Bearer installs-key"}
 
 

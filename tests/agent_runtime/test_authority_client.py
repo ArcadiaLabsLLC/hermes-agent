@@ -3,8 +3,7 @@ owner process that upstream's client dials and the test kills."""
 
 from __future__ import annotations
 
-import asyncio
-import contextvars
+import signal
 import threading
 import time
 import types
@@ -15,11 +14,12 @@ from agent_runtime.turn_requests import AuthorityClient
 from agent_runtime.vocabulary import extract_runtime_context_envelope
 from gateway.owner_identity import host_owner_subject
 from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime import session_owner as policy
-from tests.agent_runtime.one_owner import own_owner, owner_process, persona_turns, shared_owner  # noqa: F401  (fixtures)
+from tests.agent_runtime.one_owner import owner_process, persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 (the fixture)
 
-pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
+pytestmark = pytest.mark.timeout(120)  # a real gateway starts, or an owner process, twice
 
 WORK = {"id": "work:row", "name": "Row", "is_bot": True}
 DAILY = {"id": "schedule:daily", "name": "Daily", "is_bot": True}
@@ -38,11 +38,11 @@ def _answered(call):
 
 
 def _wait(client, home, session_id, admission_id, *statuses):
-    for _ in range(600):
+    for _ in range(300):
         receipt = _answered(lambda: client.receipt(home, session_id, admission_id, include_result=True))
         if receipt["status"] in statuses:
             return receipt
-        time.sleep(0.1)
+        time.sleep(0.2)  # each look takes some of the process the turn runs in
     raise AssertionError(f"still {receipt['status']}")
 
 
@@ -101,36 +101,52 @@ def start_owner(tmp_path, monkeypatch):
         child.wait()
 
 
-def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_about(start_owner, persona_turns):  # noqa: F811
-    from hermes_cli.gateway_client import connect_gateway
-    from hermes_constants import set_hermes_home_override
+def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_about(
+        start_owner, persona_turns, monkeypatch):  # noqa: F811
+    """An owner in a process of its own, stopped in the middle of three replies, then killed, then started again."""
+    from agent_runtime.chats import add_chat_activity_listener
+    from agent_runtime.serve.socket import owner_activity
+    from agent_runtime.store import OwnerWork, owner_work, session_owner
+    from tests.agent_runtime.persona_instance_mint import mint_instance
 
     held, model, _persona = persona_turns
-    client, home, owner = AuthorityClient(), held.home, start_owner()
-    mine, device = host_owner_subject(), 'auth:v1:["eternia-device","ns","phone"]'
-
-    async def new_chat(request_id):
-        set_hermes_home_override(home)
-        async with connect_gateway() as viewer:
-            return (await viewer.rpc("session.create", request_id=request_id, cwd=str(home), source="gui"))["session_id"]
+    agent, client, home, owner = mint_instance("neko").id, AuthorityClient(), held.home, start_owner()
+    mine, device, over = host_owner_subject(), 'auth:v1:["eternia-device","ns","phone"]', threading.Event()
 
     def submit(chat, submission_id, subject):
         return _answered(lambda: client.submit(home, chat, submission_id, subject=subject, submission_id=submission_id,
                                                turn_author=WORK))
 
-    model.script = [{"sleep": 60, "text": "late"}] * 3
+    model.script = [{"held": over, "text": "late"}] * 3
     # An agent's message; a person's; and a paired device's, which it named as automation is named.
     sent = {}
     for name, subject in (("delivery:1", mine), ("typed", mine), ("delivery:x", device)):
-        chat = _answered(lambda: contextvars.copy_context().run(asyncio.run, new_chat(name)))
+        chat = _answered(lambda: client.create_chat(home, agent, title=name, request_id=name, client_scope=None))
         sent[name] = (chat, submit(chat, name, subject)["admission_id"], subject)
     behind = submit(sent["delivery:1"][0], "delivery:2", mine)["admission_id"]
-    for _ in range(600):
-        if len(model.requests) == 3:
-            break
-        time.sleep(0.1)
+    chats = {chat for chat, _admission, _subject in sent.values()}
+    wait_for(lambda: len(model.requests) == 3, 60)
+
+    monkeypatch.setattr(owner_activity, "LOOK_SECONDS", 0.0)
+    told, follower = [], owner_activity.OwnerActivity()
+    add_chat_activity_listener(lambda sid, change, about: told.append((sid, str(change), about)))
+    follower.settle()  # it finds the replies running
+    owner.send_signal(signal.SIGSTOP)  # alive, and as slow as can be: however long it is asked, it does not answer
+    with monkeypatch.context() as asked:
+        asked.setattr(session_owner, "_ANSWER_WITHIN_S", 0.3)
+        # MUTATION: read an owner that does not answer as one that runs nothing and a reply ends while it goes on.
+        assert not owner_work().answered
+        for _ in range(3):
+            follower.settle()
+    assert told == []
+    owner.send_signal(signal.SIGCONT)
+    assert {at.session_id for at in wait_for(lambda: owner_work().chats, 30)} == chats
     owner.kill()
     owner.wait()
+    assert wait_for(lambda: (work := owner_work()).answered and work, 30) == OwnerWork()  # none runs, not "no answer"
+    for _ in range(2):
+        follower.settle()
+    assert sorted(told) == sorted((chat, "turn_ended", agent) for chat in chats)
     start_owner()
 
     ended = _wait(client, home, sent["delivery:1"][0], sent["delivery:1"][1], "unknown", "terminal")
@@ -145,6 +161,7 @@ def test_a_killed_owners_turn_is_never_run_again_and_only_a_persons_is_asked_abo
         settled = client.resolve_unknown(home, chat, admission_id, lost["execution_generation"])
         assert settled["status"] == "terminal" and settled["outcome"] != "completed"
     time.sleep(1)
+    over.set()
     assert len(model.requests) == 4  # each lost turn was asked once, before the kill, whatever was sent again
 
 
@@ -192,8 +209,8 @@ def test_a_run_nobody_watches_is_cut_at_the_default_time_and_a_persons_turn_is_n
     client, home = AuthorityClient(authority.held["runner"], authority.loop), authority.home
     authority.identity = {"user_id": host_owner_subject(), "provider": "local", "capabilities": [
         "session:read", "session:submit", "session:control", "session:create"]}
-    monkeypatch.setattr(runtime_config, "mission_chat_default_max_seconds", lambda: 2.0)
-    slow = {"sleep": 5, "text": "late"}
+    monkeypatch.setattr(runtime_config, "mission_chat_default_max_seconds", lambda: 1.0)
+    slow = {"sleep": 3, "text": "late"}
     model.script = [slow]
     person = authority.turn("take your time")
     # MUTATION: fall to the default in ``_policy_from_persona`` for a turn nobody lent and the person's is cut too.
@@ -279,13 +296,12 @@ def older_home_chat(persona_turns, older, request):  # noqa: F811
         return found
 
     store = PersonaInstanceStore()
-    seat = store.get(chat.removeprefix("persona_chat_").removesuffix("_0123456789ab"))
+    seat = store.get(chat.removeprefix("persona_chat_").rpartition("_")[0])
     seat.default_chat_session_id = chat
     store.write(seat)
     return chat, seat.id, stored
 
 
-@own_owner  # its older chat lies in the install's own store
 def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authority(persona_turns, older_home_chat, monkeypatch):  # noqa: F811
     """A run that comes before anyone opened the chat takes it over and is not lost."""
     from agent_runtime.chats import persona_chat_root_lease

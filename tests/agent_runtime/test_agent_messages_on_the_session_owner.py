@@ -248,7 +248,8 @@ def test_a_killed_owner_runs_no_request_twice_and_the_asker_is_told_it_may_have_
     script.on(ASK, sleep=60, text=REPLY)
     asker = chat("neko")
     tell("neko", asker, "ask Mika")
-    _serve(lambda: script.heard(ASK), script)
+    # The asker's own turn is over too: killed in it, its chat waits for a person before anything else.
+    _serve(lambda: script.heard(ASK) and _admitted(homes["neko"], f"typed-{world.tests}")[0].status == "terminal", script)
     dispatch = request_of(in_flight_requests()[0])["dispatch_id"]
     world.kill()
     settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs), build_running_work)  # no owner: nothing is lost, nothing is said

@@ -86,6 +86,19 @@ def shared_owner():
     owner.close()
 
 
+def _runs_out(authority, model, seconds=5):
+    """What the test left running gets the model's plain answer and ends: with no model it asks again and again, half a
+    minute long, in the process the next tests' turns run in."""
+    from gateway.run_active_work_verb import active_work_verb
+
+    if not authority.thread.is_alive():
+        return
+    model.script, work = [], active_work_verb(authority.held["runner"], authority.loop)
+    end = time.monotonic() + seconds
+    while work({"profile": authority.home.name})["active_work"] and time.monotonic() < end:
+        time.sleep(0.1)
+
+
 @pytest.fixture
 def persona_turns(shared_owner, monkeypatch, request):
     """``(authority, model, persona)``: persona ``neko`` owns a profile of this test's own; an indirect parameter is more
@@ -107,6 +120,7 @@ def persona_turns(shared_owner, monkeypatch, request):
         authority = shared_owner.serve(home)
         monkeypatch.setattr(run_api, "_ACTIVE_RUNNER", authority.held["runner"])
         yield authority, model, persona
+        _runs_out(authority, model)
     model.close()
     shared_owner.put_back()
 

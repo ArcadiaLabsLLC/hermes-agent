@@ -19,13 +19,14 @@ from agent_runtime.turn_requests import submit_lent_run
 from agent_runtime.discussions import console_actor_id
 from agent_runtime.vocabulary import RpcCaller
 from gateway.owner_identity import host_owner_subject
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.session_owner import home_of
 from tests.agent_runtime.test_authority_client import _wait
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_discussion_runtime import wait_until
 
-pytestmark = pytest.mark.timeout(120)  # up to 37 s: turns of three agents on a real gateway
+pytestmark = pytest.mark.timeout(90)  # up to 12 s alone: turns of three agents on a real gateway
 
 
 @pytest.fixture
@@ -216,9 +217,11 @@ def test_a_request_follows_its_senders_chat_down_the_chain(owner, victim, monkey
         def settled():
             settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs), build_running_work)
             return authority.sender.prompts(authority.home, chats[agent])
-        wait_until(settled, timeout=60)
+        wait_for(settled, 60, interval=0.3)  # a pass takes a tenth of a second of the process the turns run in
         assert victim.exists()
         [card] = authority.sender.prompts(authority.home, chats[agent])
+        if agent == second:
+            script.on("BACKGROUND DISPATCH COMPLETE", text="thanks")  # what the first one makes of the end of it
         assert authority.sender.answer_approval(authority.home, chats[agent], card["prompt_id"], "deny")
     script.on("yours alone", **_removes(victim))
     authority.sender.submit(authority.home, chats[second], "yours alone", subject=host_owner_subject(),

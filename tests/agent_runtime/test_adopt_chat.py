@@ -7,14 +7,17 @@ import dataclasses
 import hashlib
 import json
 import os
+import sqlite3
 import threading
 import types
+import uuid
+from contextlib import closing
 from pathlib import Path
 
 import pytest
 
 from agent_runtime import rpc_methods  # noqa: F401 - registers the methods
-from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401  (fixtures)
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, _call, _reason
 
 
@@ -32,7 +35,7 @@ def older(persona_turns, monkeypatch):  # noqa: F811
     seat = mint_instance("neko")
     seats = [seat, dataclasses.replace(seat, id=f"{seat.id}_copy")]
     PersonaInstanceStore().write(seats[1])
-    chats = [f"persona_chat_{seat.id}_0123456789ab" for seat in seats]
+    chats = [f"persona_chat_{seat.id}_{uuid.uuid4().hex[:12]}" for seat in seats]  # an owner remembers a chat by its id
     with open_persistence(profile_scope(home=head)) as db:
         for seat, chat in zip(seats, chats):
             seed_session(db, chat, "agent_runtime_persona_chat", model_config={
@@ -41,11 +44,13 @@ def older(persona_turns, monkeypatch):  # noqa: F811
             db.messages.append(chat, NewMessage(role="user", content="remember the lighthouse"))
             db.messages.append(chat, NewMessage(role="assistant", content="I will"))
     PersonaInstanceStore().retire(seats[1].id, reason="test")
-    return head, chats
+    yield head, chats
+    with closing(sqlite3.connect(head / "state.db", timeout=20)) as db, db:  # the file's owner goes on: its next test starts afresh
+        for table, column in (("messages", "session_id"), ("sessions", "id")):
+            db.execute(f"DELETE FROM {table} WHERE {column} GLOB 'persona_chat_*'")
 
 
-@own_owner  # its older chats lie in the install's own store
-@pytest.mark.timeout(90)  # a real gateway start and three turns
+@pytest.mark.timeout(60)  # a real gateway start and three turns
 def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(persona_turns, older):  # noqa: F811
     from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
     from agent_runtime.old_chats import adopt_chat
@@ -113,8 +118,8 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
             == "session_not_found"
 
 
-@pytest.mark.timeout(90)  # a real gateway start and eight turns
-def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_rule(tmp_path, monkeypatch):
+@pytest.mark.timeout(90)  # a real gateway start and twelve turns
+def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_rule(persona_turns, shared_owner, monkeypatch):  # noqa: F811
     """Base names no model: its chats run the install's, except one a person picked a model for. An effort picked alone
     is kept, and leaves the chat following."""
     from agent_runtime.old_chats import adopt_chat, settled_effort
@@ -124,11 +129,11 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
     from persistence.conversation.messages import NewMessage
     from persistence_assembly import open_persistence, profile_scope
     from tests.agent_runtime.persona_instance_mint import mint_instance
-    from tests.agent_runtime.session_owner import _Authority, _install, _Model, _signed_in
+    from tests.agent_runtime.session_owner import _signed_in
     from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
     from tests.fixtures.storage_seed import seed_session
 
-    head, model = _install(tmp_path, monkeypatch), _Model()
+    (_neko, model, _persona), head = persona_turns, Path(os.environ["HERMES_HOME"])
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))
     (head / "config.yaml").write_text(
         _signed_in(model) + f"providers:\n  other:\n    base_url: {model.base_url}\n    api_key: k\n", encoding="utf-8")
@@ -159,40 +164,37 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
                       ("compressed", place): older(db, first + 4, billed="old-model")}
             db.sessions.end(chats["compressed", place], "compression")
             older(db, first + 5, root=chats["compressed", place], billed="old-model")
-    authority = _Authority(home)
+    authority = shared_owner.serve(home)
     authority.identity = {"provider": "local", "user_id": host_owner_subject()}
-    try:
-        ran = {}
-        for name, chat in chats.items():
-            assert adopt_chat(home, chat)
-            assert authority.turn("go on", session_id=chat).outcome == "completed", name
-            ran[name] = model.requests[-1]["model"], model.requests[-1].get("reasoning_effort")
-        assert ran == {name: ("picked" if name[0] == "picked" else "test-model",
-                              # MUTATION: drop the seam in legacy_bot_chat_launch and the effort is the agent's.
-                              "high" if name[0] == "effort" else ran["answered", 0][1]) for name in chats}
-        assert ran["answered", 0][1] != "high" and "part 15" in str(model.requests[-1]["messages"])
 
-        (head / "config.yaml").write_text((head / "config.yaml").read_text().replace("test-model", "next-model"))
-        chat = chats["effort", 0]
-        assert authority.turn("and now", session_id=chat).outcome == "completed"
-        assert (model.requests[-1]["model"], model.requests[-1]["reasoning_effort"]) == ("next-model", "high")
+    ran = {}
+    for name, chat in chats.items():  # one after another: at once they take twice as long
+        assert adopt_chat(home, chat)
+        assert authority.turn("go on", session_id=chat).outcome == "completed", name
+        ran[name] = model.requests[-1]["model"], model.requests[-1].get("reasoning_effort")
+    assert ran == {name: ("picked" if name[0] == "picked" else "test-model",
+                          # MUTATION: drop the seam in legacy_bot_chat_launch and the effort is the agent's.
+                          "high" if name[0] == "effort" else ran["answered", 0][1]) for name in chats}
+    assert ran["answered", 0][1] != "high" and "part 15" in str(model.requests[-1]["messages"])
 
-        async def reset():
-            rpc, _ = await authority.client()
-            now = await rpc("session.resume", session_id=chat)
-            return await rpc("session.mutate", session_id=chat, request_id="reset", operation="reasoning",
-                             expected_revision=now["revision"], expected_generation=now["execution_generation"], payload={"effort": None})
+    (head / "config.yaml").write_text((head / "config.yaml").read_text().replace("test-model", "next-model"))
+    chat = chats["effort", 0]
+    assert authority.turn("and now", session_id=chat).outcome == "completed"
+    assert (model.requests[-1]["model"], model.requests[-1]["reasoning_effort"]) == ("next-model", "high")
 
-        authority.run(reset())
-        assert authority.turn("and then", session_id=chat).outcome == "completed"
-        assert model.requests[-1].get("reasoning_effort") == ran["answered", 0][1]
-        for config in ("{torn", {"old_engine_effort": "high"}, {"old_engine_settled": True},
-                       {"old_engine_settled": True, "old_engine_effort": "loud"},
-                       {"old_engine_settled": True, "old_engine_effort": "persistent"}):
-            assert settled_effort(config) == {}
-    finally:
-        authority.close()
-        model.close()
+    async def reset():
+        rpc, _ = await authority.client()
+        now = await rpc("session.resume", session_id=chat)
+        return await rpc("session.mutate", session_id=chat, request_id="reset", operation="reasoning",
+                         expected_revision=now["revision"], expected_generation=now["execution_generation"], payload={"effort": None})
+
+    authority.run(reset())
+    assert authority.turn("and then", session_id=chat).outcome == "completed"
+    assert model.requests[-1].get("reasoning_effort") == ran["answered", 0][1]
+    for config in ("{torn", {"old_engine_effort": "high"}, {"old_engine_settled": True},
+                   {"old_engine_settled": True, "old_engine_effort": "loud"},
+                   {"old_engine_settled": True, "old_engine_effort": "persistent"}):
+        assert settled_effort(config) == {}
 
 
 def test_a_finished_chat_the_old_engine_left_hidden_is_shown_once(tmp_path, monkeypatch):
@@ -266,8 +268,7 @@ def owner_here(persona_turns):  # noqa: F811
     return authority, model
 
 
-@own_owner  # its older chats lie in the install's own store
-@pytest.mark.timeout(90)  # a real gateway start and four turns
+@pytest.mark.timeout(60)  # a real gateway start and four turns
 def test_a_chat_opened_before_anyone_listed_it_is_settled_by_its_owner(owner_here, older):  # noqa: F811
     """No way in gets ahead of the move: by its id, by its title, in either store."""
     from persistence_assembly import open_persistence, open_persistence_reader, profile_scope
@@ -301,8 +302,7 @@ def test_a_chat_opened_before_anyone_listed_it_is_settled_by_its_owner(owner_her
         assert db.sessions.get(chat).model_config["follow_profile_config"] is True
 
 
-@own_owner  # its older chats lie in the install's own store
-@pytest.mark.timeout(90)  # a real gateway start and a turn
+@pytest.mark.timeout(60)  # a real gateway start and a turn
 def test_turns_an_older_engine_wrote_after_the_move_come_over(owner_here, older):  # noqa: F811
     """A person went back to the older engine, which goes on writing where the agent's record says: the head."""
     from agent_runtime.agents import PersonaInstanceStore
@@ -350,8 +350,6 @@ def two_stores(tmp_path, monkeypatch):
 
 
 def _counts(home):
-    import sqlite3
-
     with sqlite3.connect(home / "state.db") as db:
         return [db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] for table in ("sessions", "messages")]
 
@@ -421,7 +419,6 @@ def test_a_backup_that_is_not_whole_settles_nothing(two_stores, monkeypatch, fau
         elif fault == "an empty copy":  # it opens and passes the integrity check
             def empty(source, target, **options):
                 assert copies(source, target, **options)
-                import sqlite3
                 with sqlite3.connect(target) as db:
                     db.execute("DELETE FROM messages")
                 return True
@@ -464,13 +461,10 @@ _NOBODYS = {"broken": ("{torn", False), "a list": ("[1]", False), "a word": ('"x
             "an old episode": ({"independent_conversation": True}, True)}
 
 
-@pytest.mark.parametrize("kind", _NOBODYS)
 @pytest.mark.parametrize("place", ["head", "profile"])
-def test_a_chat_that_does_not_read_stays_nobodys(two_stores, kind, place):
+def test_a_chat_that_does_not_read_stays_nobodys(two_stores, place):
     """In either store and in any part: no account lists, opens, searches or reads it, before or after its settling,
     and one whose metadata does not read is refused by name and left as it is."""
-    import sqlite3
-
     from agent_runtime.old_chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
     from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
     from agent_runtime.old_chats.legacy_adoption import _settle_before_opening
@@ -482,55 +476,59 @@ def test_a_chat_that_does_not_read_stays_nobodys(two_stores, kind, place):
     from tests.fixtures.storage_seed import seed_session
 
     head, home, chats = two_stores
-    store, chat = (head, chats[0]) if place == "head" else (home, chats[2])
-    seat, part = chat.removeprefix("persona_chat_").rpartition("_")[0], chat
-    stored, readable = _NOBODYS[kind]
-    if kind == "a later part":
-        part = f"{chat}_two"
-        with open_persistence(profile_scope(home=store)) as db:
-            db.sessions.end(chat, "compression")
-            seed_session(db, part, "agent_runtime_persona_chat", parent_session_id=chat, model_config={})
-    if isinstance(stored, dict):
-        stored = json.dumps({"persona_id": "base", "persona_instance_id": seat, "mission_chat_root_id": chat, **stored})
-    with sqlite3.connect(store / "state.db") as db:
-        db.execute("UPDATE sessions SET model_config=? WHERE id=?", [stored, part])
-        if kind == "an old episode":
-            db.execute("UPDATE messages SET finish_reason=? WHERE session_id=? AND role='user'",
-                       [f"{LENS_EPISODE_FINISH_REASON_PREFIX}e1", chat])
+    store, seat = head if place == "head" else home, chats[0].removeprefix("persona_chat_").rpartition("_")[0]
+    marked, chat_of, part_of = {}, {}, {}
+    for number, (kind, (stored, _readable)) in enumerate(_NOBODYS.items(), 100):
+        chat = chat_of[kind] = part_of[kind] = _old_chat(store, seat, number, persona="base")
+        if kind == "a later part":
+            part_of[kind] = f"{chat}_two"
+            with open_persistence(profile_scope(home=store)) as db:
+                db.sessions.end(chat, "compression")
+                seed_session(db, part_of[kind], "agent_runtime_persona_chat", parent_session_id=chat, model_config={})
+        if isinstance(stored, dict):
+            stored = json.dumps({"persona_id": "base", "persona_instance_id": seat, "mission_chat_root_id": chat, **stored})
+        marked[kind] = stored
+    with closing(sqlite3.connect(store / "state.db")) as db, db:
+        db.executemany("UPDATE sessions SET model_config=? WHERE id=?", [(marked[kind], part_of[kind]) for kind in marked])
+        db.execute("UPDATE messages SET finish_reason=? WHERE session_id=? AND role='user'",
+                   [f"{LENS_EPISODE_FINISH_REASON_PREFIX}e1", chat_of["an old episode"]])
+    unread = {chat_of[kind]: kind for kind, (_stored, readable) in _NOBODYS.items() if not readable}
 
     def rows():
-        with sqlite3.connect(store / "state.db") as db:
-            return db.execute("SELECT * FROM sessions WHERE id IN (?,?)", [chat, part]).fetchall()
+        with closing(sqlite3.connect(store / "state.db")) as db:
+            return [db.execute("SELECT * FROM sessions WHERE id IN (?,?)", [chat, part_of[kind]]).fetchall()
+                    for chat, kind in unread.items()]
 
     install = ensure_install_identity(roots.store_root()).install_id
 
     def nobody_reads():
         for account in (MINE, OTHER):
-            listed = _call("runtime.operator.conversation.list", install_id=install, client_scope=account)
-            assert chat not in json.dumps(listed.get("result", {}).get("conversations", [])) or kind == "a later part"
-            for item in {chat, part} if kind != "a later part" else {part}:
+            listed = json.dumps(_call("runtime.operator.conversation.list", install_id=install, client_scope=account).get(
+                "result", {}).get("conversations", []))
+            for kind, chat in chat_of.items():
+                assert chat not in listed or kind == "a later part", kind
+                item = part_of[kind]
                 for verb, more in (("persona.chat.get", {}), ("prompt_context.chat", {"persona_instance_id": seat})):
                     reply = _call(f"runtime.{verb}", session_id=item, client_scope=account, **more)
-                    assert "error" in reply, (verb, account, reply)
+                    assert "error" in reply, (kind, verb, account, reply)
 
     before = rows()
     nobody_reads()
     for _ in range(2):
         answer = adopt_legacy_chats(home)
-        assert answer["waiting"] == ({} if readable else {chat: "chat_unreadable"}) and answer["left"] == len(answer["waiting"])
+        assert answer["waiting"] == dict.fromkeys(unread, "chat_unreadable") and answer["left"] == len(unread)
         nobody_reads()
     assert set(adopt_legacy_chats(home)["adopted"]) == set()  # the others are there
-    assert all(adopt_chat(home, other) for other in chats if other != chat)
-    if readable:
-        return
+    assert all(adopt_chat(home, other) for other in chats)
     assert rows() == before
-    with pytest.raises(ChatNotAdopted, match="chat_unreadable"):
-        adopt_chat(home, chat)
-    for named in {chat, part}:
-        with pytest.raises(AuthorityRefusal, match="chat_unreadable"):
-            _settle_before_opening(types.SimpleNamespace(profile_id=home), named)
-    with open_persistence(profile_scope(home=store)) as db, pytest.raises(ConversationOwnerError):
-        persist_chat_model_override(session_db=db, session_id=part, override={"model": "picked"})
+    for chat, kind in unread.items():
+        with pytest.raises(ChatNotAdopted, match="chat_unreadable"):
+            adopt_chat(home, chat)
+        for named in {chat, part_of[kind]}:
+            with pytest.raises(AuthorityRefusal, match="chat_unreadable"):
+                _settle_before_opening(types.SimpleNamespace(profile_id=home), named)
+        with open_persistence(profile_scope(home=store)) as db, pytest.raises(ConversationOwnerError):
+            persist_chat_model_override(session_db=db, session_id=part_of[kind], override={"model": "picked"})
     assert rows() == before
 
 
@@ -565,8 +563,7 @@ def test_the_newest_or_the_named_chats_are_settled_first(two_stores):
     assert adopt_legacy_chats(home)["adopted"] == [chats[0]]
 
 
-@own_owner  # its older chats lie in the install's own store
-@pytest.mark.timeout(90)  # a real gateway start
+@pytest.mark.timeout(60)  # a real gateway start
 def test_what_waited_is_shown_until_it_was(persona_turns, older):  # noqa: F811
     """Messages the old engine queued and never sent, in a chat the switch moved: its account alone is answered them,
     and what was not shown is answered again."""
