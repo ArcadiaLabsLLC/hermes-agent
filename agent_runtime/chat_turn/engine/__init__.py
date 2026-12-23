@@ -28,8 +28,8 @@ budgets it, and pushes when it settles. Its modules:
 - ``chat_verb_names``: The chat-turn verbs' method names and the refusal a chat-turn request raises, spelled once.
 - ``chat_turn_redo``: Redo a delivered reply on another model, once, without moving the chat's model (RT-CHAT-TURN-
   MODEL-AND-REDO).
-- ``chat_turn_target``: Which persona and instance a send reaches, and whether its relay chain, its target and a
-  retired placement let it: asked before any send is accepted, on either engine.
+- ``relay_policy``: The relay policy for agent-to-agent chat orchestration: depth, cycle and budget, and the markers a
+  relayed or delivered row carries.
 - ``clarify_waiting``: Whether a chat's open question still waits for the operator (MC-A-QUESTION-THE-CHAT-MOVED-PAST-
   STILL-WAITS-FOR-YOUR-ANSWER).
 - ``gateway/``: The turn engine's native-gateway modules, out of upstream's ``tui_gateway/``.

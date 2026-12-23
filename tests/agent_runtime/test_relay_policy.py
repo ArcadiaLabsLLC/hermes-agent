@@ -1,20 +1,12 @@
 """Relay policy — the single authority for agent-relay depth/cycle/budget
-(agent_runtime/running_work/dispatch/relay_policy.py). Pure decision-table tests."""
+(agent_runtime/chat_turn/engine/relay_policy.py). Pure decision-table tests."""
 
 import pytest
 
-from agent_runtime.running_work import relay_policy
-from agent_runtime.running_work import (
-    DEFAULT_MAX_RELAY_DEPTH,
-    MIN_RELAY_BUDGET_SECONDS,
-    RelaySender,
-    evaluate_relay,
-    max_relay_depth,
-    normalize_chain,
-    parse_deadline_epoch,
-    parse_relay_sender_marker,
-    remaining_budget_seconds,
-)
+from agent_runtime.chat_turn import relay_policy
+from agent_runtime.chat_turn import (
+    DEFAULT_MAX_RELAY_DEPTH, MIN_RELAY_BUDGET_SECONDS, RelaySender, evaluate_relay, max_relay_depth, normalize_chain,
+    parse_deadline_epoch, parse_relay_sender_marker, remaining_budget_seconds)
 
 
 # ── normalize_chain / parse helpers ─────────────────────────────────

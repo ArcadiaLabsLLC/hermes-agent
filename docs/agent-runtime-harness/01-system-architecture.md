@@ -24,7 +24,7 @@ loop. The entry point is `_cmd_mission_chat_message` — defined at
 
 Turn ingress has one path. An asynchronous agent request (`agent_chat_send`) does not inject a
 message: it is an ordinary queued send on the target's chat root, and its reply is one queued turn
-on the sender's root (`agent_runtime/running_work/dispatch/delivery_turn.py::format_dispatch_delivery`), so
+on the sender's root (`agent_runtime/agent_requests/delivery_turn.py::format_dispatch_delivery`), so
 transcript, live log, turn journal and projection stay consistent for free.
 Two narrower append seams do exist and are deliberate, turn-less writes — the
 bounded child-summary mirror (`agent_runtime/chat_verbs/return_summary.py:52-62`, posted by

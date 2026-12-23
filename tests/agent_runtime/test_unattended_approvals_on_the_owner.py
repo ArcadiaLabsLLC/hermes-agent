@@ -218,7 +218,7 @@ def test_a_schedules_word_holds_down_a_chain_of_agents(owner, bundled, judge, vi
     """One agent asks a second, which asks a third to wipe a folder: refused for a schedule's, judged for a person's."""
     from agent_runtime import agent_requests, chat_turn
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.running_work import install_owner_route
+    from agent_runtime.agent_requests import install_owner_route
     from agent_runtime.vocabulary import PersonaInstance
     from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
 
@@ -245,7 +245,7 @@ def test_an_agent_without_the_shell_that_asks_one_with_it_is_held_as_its_own_sen
     """The grant is the asked agent's; the word is still the first sender's: refused for a schedule, judged for a person."""
     from agent_runtime import agent_requests, chat_turn
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.running_work import install_owner_route
+    from agent_runtime.agent_requests import install_owner_route
     from agent_runtime.vocabulary import PersonaInstance
     from hermes_cli.profiles import get_profile_dir
     from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
@@ -276,7 +276,7 @@ def _three(authority, monkeypatch):
     """The chats of three agents of the profile, whose requests to each other go through this owner."""
     from agent_runtime import agent_requests, chat_turn
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.running_work import install_owner_route
+    from agent_runtime.agent_requests import install_owner_route
     from agent_runtime.vocabulary import PersonaInstance
 
     monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: authority.sender)

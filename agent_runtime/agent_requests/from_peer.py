@@ -26,7 +26,7 @@ from typing import TYPE_CHECKING, Any
 
 from agent_runtime.agent_requests.on_owner import (
     _WAKE_S, _author, _due_now, _standing, _target_home, agent_subject)
-from agent_runtime.running_work import SendRefused
+from agent_runtime.agent_requests.owner_route import SendRefused
 from agent_runtime.vocabulary import (
     PEER_CANCEL_ALREADY_FINISHED, PEER_CANCEL_NOT_RUNNING, PEER_CANCEL_STOPPING, PEER_REQUESTED_BY_PREFIX,
     PERSONA_INSTANCE_ID_PREFIX, register_process_state)
@@ -155,8 +155,10 @@ def _run_peer_turn(send: PeerChatSend, submission_id: str, chat: str | None, sto
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
 
-    from agent_runtime.chat_turn import AuthorityClient, run_turn_target, submit_lent_run
-    from agent_runtime.running_work import derive_dispatch_title, resolve_chat_lane_target
+    from agent_runtime.chat_turn import AuthorityClient, submit_lent_run
+    from agent_runtime.agent_requests.chat_turn_target import run_turn_target
+    from agent_runtime.agent_requests.agent_chat.threads import resolve_chat_lane_target
+    from agent_runtime.agent_requests.dispatch_session_policy import derive_dispatch_title
 
     peer, asked = send.peer_install_id, send.turn_request_id
     instance = send.target if send.target.startswith(PERSONA_INSTANCE_ID_PREFIX) else None

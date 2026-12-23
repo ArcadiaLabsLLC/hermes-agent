@@ -282,12 +282,12 @@ _ERROR_KIND_FAMILIES = {
 #: keeps the wire universe documented in one place without minting a second
 #: authority for values another module owns.
 DELEGATED_ERROR_KIND_SOURCES = {
-    "agent_runtime.running_work.dispatch.relay_policy": (
+    "agent_runtime.chat_turn.engine.relay_policy": (
         "relay_depth_limit",
         "relay_cycle",
         "relay_budget_exhausted",
     ),
-    "agent_runtime.running_work.dispatch.target_policy": ("ambiguous_target", "no_instance_in_scope"),
+    "agent_runtime.agent_requests.target_policy": ("ambiguous_target", "no_instance_in_scope"),
     # ``--add-instance`` / ``--independent-agent`` forward an agent create/place refusal's own
     # ``data.reason`` (``agent_create.outcome.AgentCreateRefusal.reason``), the RPC lane's vocabulary.
     "agent_runtime.agents.create.agent_create": ("AgentCreateRefusal.reason",),

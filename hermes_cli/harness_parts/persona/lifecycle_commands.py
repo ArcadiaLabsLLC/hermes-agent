@@ -29,7 +29,8 @@ from .chat_coordinator import (
     _maybe_stamp_spawned_by,
     terminal_request_actor,
 )
-from agent_runtime.chat_turn import emit_persona_verb_payload, retired_persona_instance_payload
+from agent_runtime.chat_turn import emit_persona_verb_payload
+from agent_runtime.agent_requests import retired_persona_instance_payload
 from agent_runtime.agents import persona_by_id
 
 __layer__ = "lanes"

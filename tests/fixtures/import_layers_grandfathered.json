@@ -5,7 +5,6 @@
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,
-  "chat-turn|running-work": 5,
   "chats|chat-turn": 6
  },
  "domain_upward": {},
@@ -161,11 +160,10 @@
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,
-  "chat-turn|agents": 13,
+  "chat-turn|agents": 6,
   "chat-turn|chat-tools": 9,
-  "chat-turn|chats": 21,
+  "chat-turn|chats": 20,
   "chat-turn|console": 5,
-  "chat-turn|running-work": 5,
   "chats|agents": 45,
   "chats|chat-tools": 10,
   "chats|chat-turn": 6,
@@ -173,12 +171,7 @@
   "console|chat-tools": 2,
   "console|devices": 2,
   "devices|agents": 6,
-  "devices|chats": 11,
-  "running-work|agents": 26,
-  "running-work|chat-turn": 14,
-  "running-work|chats": 7,
-  "running-work|console": 1,
-  "running-work|devices": 21
+  "devices|chats": 11
  },
  "undeclared": []
 }

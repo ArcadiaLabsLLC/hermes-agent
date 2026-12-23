@@ -14,7 +14,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 26 / 3,
 
 ## Dependencies
 
-Extraction: done; wave 23 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done; wave 24 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, build-identity, chat-turn, chat-views, chats, devices, discussions, install-roots, local-llm, messaging, phone, realms, store, subagents, vocabulary, work.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.

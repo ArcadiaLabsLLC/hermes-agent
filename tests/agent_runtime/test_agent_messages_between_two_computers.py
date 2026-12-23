@@ -112,7 +112,7 @@ def test_a_request_to_an_agent_on_another_computer_comes_back_once_though_the_se
 
     # And its sender stops it there.
     sent = re.findall(r'dispatch_id\W+(dispatch-\w+)', json.dumps(script.model.requests))[-1]
-    code, output = a.python("import sys\nfrom agent_runtime import agent_requests\nfrom agent_runtime.running_work import "
+    code, output = a.python("import sys\nfrom agent_runtime import agent_requests\nfrom agent_runtime.agent_requests import "
                             "agent_chat_dispatch, install_owner_route\ninstall_owner_route(agent_requests)\n"
                             "print(agent_chat_dispatch.request_cancel(sys.argv[1])['outcome'])", sent)
     assert code == 0 and "stopping" in output, output

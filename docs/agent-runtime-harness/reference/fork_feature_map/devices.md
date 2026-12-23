@@ -45,9 +45,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chats, install-roots, runtime-config, secret-files, store, upstream-doors, vocabulary.
-- Waited on by: agent-requests, console, device-media, discussions, harness-cli, peer-calls, rpc-methods, running-work, serve, serve-methods, serve-process.
+- Waited on by: agent-requests, console, device-media, discussions, harness-cli, peer-calls, rpc-methods, serve, serve-methods, serve-process.
 - Uses (links): vocabulary (54), install-roots (23), chats (11), secret-files (10), agents (6), store (5), runtime-config (3), upstream-doors (2).
-- Used by (links): peer-calls (65), harness-cli (40), rpc-methods (30), running-work (21), serve (21), serve-process (13), serve-methods (7), agent-requests (2), console (2), device-media (2), discussions (2).
+- Used by (links): peer-calls (65), harness-cli (40), rpc-methods (30), agent-requests (23), serve (21), serve-process (13), serve-methods (7), console (2), device-media (2), discussions (2).
 
 ### Upward edges it owns
 
@@ -59,7 +59,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/devices/__init__.py` |  | pairing | 180 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agent-requests, console, device-media, discussions, harness-cli, peer-calls, rpc-methods, running-work, serve, serve-methods, serve-process |  |
+| `agent_runtime/devices/__init__.py` |  | pairing | 180 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agent-requests, console, device-media, discussions, harness-cli, peer-calls, rpc-methods, serve, serve-methods, serve-process |  |
 | `agent_runtime/devices/gateway_access.py` | the "Allow access" fact, read at call time. | pairing | 91 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/gateway_announce.py` | telling paired installs what changed here. | peers | 284 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). |  |  |
 | `agent_runtime/devices/gateway_capabilities.py` | what this build can do on the peer lane. | peers | 103 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |

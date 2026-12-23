@@ -8,7 +8,7 @@ import time
 from collections.abc import Callable, Mapping
 from types import MappingProxyType
 
-from agent_runtime.running_work.dispatch.agent_chat.lane import refusal_json, scope_off
+from agent_runtime.agent_requests.agent_chat.lane import refusal_json, scope_off
 
 __layer__ = "lanes"
 
@@ -23,7 +23,7 @@ def _persona_of_chat_root(root_session_id) -> str:
     """
 
     try:
-        from agent_runtime.running_work.dispatch.delivery_turn import sender_persona
+        from agent_runtime.agent_requests.delivery_turn import sender_persona
 
         owner = sender_persona(str(root_session_id or ""))
     except Exception:  # pragma: no cover - defensive
@@ -47,8 +47,8 @@ def _dispatch_detached(
     :func:`..owner_route.owner_route`; return the handle. A request that cannot be taken REFUSES the send: nothing
     ran, and the caller is told."""
 
-    from agent_runtime.running_work.dispatch.agent_chat_dispatch import local
-    from agent_runtime.running_work.dispatch.owner_route import SendRefused
+    from agent_runtime.agent_requests.agent_chat_dispatch import local
+    from agent_runtime.agent_requests.owner_route import SendRefused
 
     dispatch_id = local.mint_dispatch_id()
     started_at = time.time()
@@ -98,8 +98,8 @@ def _dispatch_detached(
 def _lane_target(persona_id, sender_session):
     """The target's lane as the sender addresses it, or the tool's own refusal raised."""
 
-    from agent_runtime.running_work.dispatch.agent_chat.threads import resolve_chat_lane_target
-    from agent_runtime.running_work.dispatch.owner_route import SendRefused
+    from agent_runtime.agent_requests.agent_chat.threads import resolve_chat_lane_target
+    from agent_runtime.agent_requests.owner_route import SendRefused
 
     target, refusal = resolve_chat_lane_target(persona_id, requested_by_session=sender_session, verb="agent_chat_send")
     if refusal is not None:
@@ -111,7 +111,7 @@ def _lane_target(persona_id, sender_session):
 def _send(dispatch_id, spec, *, sender_session, notify_operator, far):
     """The chat it went to (None: a paired install's own)."""
 
-    from agent_runtime.running_work.dispatch.owner_route import owner_route
+    from agent_runtime.agent_requests.owner_route import owner_route
 
     asked = dict(sender_root=sender_session, message=str(spec["message"]), title=spec["title"], notify_operator=notify_operator)
     if far:
@@ -134,7 +134,7 @@ def agent_chat_dispatches(*, limit=10, state=None, cancel=None, requested_by_ses
             "Tell the operator instead of retrying."
         )
 
-    from agent_runtime.running_work.dispatch.agent_chat_dispatch import in_flight_requests, request_of, summarize_for_caller
+    from agent_runtime.agent_requests.agent_chat_dispatch import in_flight_requests, request_of, summarize_for_caller
 
     scope = str(requested_by_session or "").strip()
     if str(cancel or "").strip():
@@ -197,8 +197,8 @@ def _cancel_own_dispatch(dispatch_id: str, scope: str) -> str:
     request is refused, never stopped.
     """
 
-    from agent_runtime.running_work.dispatch.agent_chat_dispatch import request_cancel
-    from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import find_request, request_of
+    from agent_runtime.agent_requests.agent_chat_dispatch import request_cancel
+    from agent_runtime.agent_requests.agent_chat_dispatch.local import find_request, request_of
 
     entry = find_request(dispatch_id) if scope else None
     # MUTATION: drop the sender_root check and test_another_senders_cancel_of_a_far_request_is_refused reddens.

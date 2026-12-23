@@ -38,7 +38,7 @@ class DispatchLane(LanePass):
         self.context = RowContext()
 
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-        from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import in_flight_requests
+        from agent_runtime.agent_requests import in_flight_requests
 
         try:
             entries = in_flight_requests()
@@ -61,7 +61,7 @@ class DispatchLane(LanePass):
         return self.names[handle] or persona
 
     def row(self, entry: Any) -> dict[str, Any]:
-        from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import request_of
+        from agent_runtime.agent_requests import request_of
 
         self.consider()
         request = request_of(entry) or {}

@@ -13,7 +13,7 @@ canonical id derivation while exercising the persisted session contract.
 
 The live contract on top of that chokepoint is V3 (task-scoped dispatch,
 2026-07-27): an omitted session no longer means "continue", it means "open this
-task's own thread" (``agent_runtime.running_work.dispatch.dispatch_session_policy``, default
+task's own thread" (``agent_runtime.agent_requests.dispatch_session_policy``, default
 ``new_per_dispatch``). Continuation is explicit — pass back the returned
 ``session_id``; ``new_session: false`` continues the target's CURRENT default
 thread, which every fresh mint repoints, so it is not a durable pair thread.

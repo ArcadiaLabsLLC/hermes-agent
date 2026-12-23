@@ -26,7 +26,7 @@ import pytest
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.devices.gateway_peers import record_peer, revoke_peer
-from agent_runtime.running_work.dispatch.agent_chat_dispatch import remote
+from agent_runtime.agent_requests.agent_chat_dispatch import remote
 from agent_runtime.vocabulary import install_peer_dialler
 from tests.agent_runtime.asking_agent import asker, recorded_owner, teammates  # noqa: F401  (fixtures)
 

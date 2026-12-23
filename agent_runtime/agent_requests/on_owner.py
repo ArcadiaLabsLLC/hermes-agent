@@ -7,7 +7,7 @@ request is sent and dropped once its answer is in the sender's chat; the serve r
 (:func:`settle_requests`, the queued-send runner's pass), so a killed owner or serve loses none. A turn lost with its
 owner is told as "may have run" and never sent again.
 
-A request to a paired install is only noted here: the serve holds that install's connection (``running_work.far_result``). The
+A request to a paired install is only noted here: the serve holds that install's connection (``agent_chat_dispatch.remote.far_result``). The
 same request from there runs in ``from_peer``.
 """
 
@@ -21,7 +21,9 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from agent_runtime.agent_requests.ending import MAY_HAVE_RUN, result_of_turn, still_running
-from agent_runtime.running_work import KILL_GRACE_SECONDS, REQUEST_ORIGIN_KEY as _KEY, SendRefused
+from agent_runtime.agent_requests.agent_chat_dispatch.local import REQUEST_ORIGIN_KEY as _KEY
+from agent_runtime.agent_requests.agent_chat_dispatch.outcome import KILL_GRACE_SECONDS
+from agent_runtime.agent_requests.owner_route import SendRefused
 from agent_runtime.vocabulary import AGENT_SUBJECT_PROVIDER, register_process_state
 
 logger = logging.getLogger(__name__)
@@ -97,7 +99,7 @@ def chain_of_the_turn(session_id: str) -> tuple[str, ...]:
     none outside one."""
 
     from agent_runtime.chat_turn import relay_chain_of, turn_submission
-    from agent_runtime.running_work import sender_persona
+    from agent_runtime.agent_requests.delivery_turn import sender_persona
 
     speaker = sender_persona(session_id) if (sent := turn_submission()) else None
     # MUTATION: answer () and test_a_request_never_loops_reaches_only_its_accounts_chats_and_waits_its_turn comes back round to the asker.
@@ -108,7 +110,7 @@ def _noted_request(sender_root: str, dispatch_id: str, message: str, **facts: An
     """``(the request's note, the asking agent)``."""
 
     from agent_runtime.chat_turn import lead_of, turn_submission
-    from agent_runtime.running_work import sender_persona
+    from agent_runtime.agent_requests.delivery_turn import sender_persona
 
     agent = (sender_persona(sender_root) or ("", ""))[1]
     return {"dispatch_id": dispatch_id, "sender_root": sender_root, "sender_agent": agent,
@@ -126,7 +128,7 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
 
     from agent_runtime.chat_turn import AuthorityClient, no_person_sends, submit_lent_run
     from agent_runtime.chats import bind_chat, chat_in_lane, recall_reader
-    from agent_runtime.running_work import (
+    from agent_runtime.agent_requests.dispatch_session_policy import (
         derive_dispatch_title, resolve_dispatch_session_decision)
 
     lane = {"handle": target.handle, "default_session": target.default_session, "asker": sender_root, "peer": False}
@@ -182,7 +184,7 @@ def _thread_that_asked(clarify_token: str, sender_root: str) -> str:
     """The thread of the question this answers; only the agent whose request it was asked in answers it."""
 
     from agent_runtime.chat_turn import CLARIFY_TOKEN_FOREIGN, question_asked_back
-    from agent_runtime.running_work import sender_persona
+    from agent_runtime.agent_requests.delivery_turn import sender_persona
 
     asked = question_asked_back(clarify_token) or {}
     # MUTATION: skip this and test_a_question_asked_back_is_answered_in_its_thread's other agent answers it.
@@ -309,7 +311,7 @@ def _asker_was_stopped(request: dict[str, Any]) -> bool:
 
 
 def _settle_far(note: dict[str, Any], request: dict[str, Any], in_background: Callable[..., Any]) -> None:
-    from agent_runtime.running_work import claim_far_call, request_remote_cancel
+    from agent_runtime.agent_requests.agent_chat_dispatch.remote import claim_far_call, request_remote_cancel
 
     dispatch_id, spec = request["dispatch_id"], request["far"]
     stop = request.get("stop") or ("operator_stop" if _asker_was_stopped(request) else "")
@@ -326,7 +328,8 @@ def _settle_far(note: dict[str, Any], request: dict[str, Any], in_background: Ca
 def _ask_far(note: dict[str, Any], request: dict[str, Any]) -> None:
     """Send the request to its install, or ask after it: the same id is the same turn there however often it is sent."""
 
-    from agent_runtime.running_work import REMOTE_UNREACHABLE_REASON, far_result, release_far_call
+    from agent_runtime.agent_requests.agent_chat_dispatch.remote import (
+        REMOTE_UNREACHABLE_REASON, far_result, release_far_call)
 
     try:
         asked = bool(request.get("sent"))
@@ -362,7 +365,7 @@ def _deliver_answer(note: dict[str, Any], request: dict[str, Any], result: dict[
 
     from agent_runtime.chat_turn import AuthorityClient, drop_run, keep_far_pictures, submit_lent_run
     from agent_runtime.chats import chat_store_home
-    from agent_runtime.running_work import format_dispatch_delivery, sender_persona
+    from agent_runtime.agent_requests.delivery_turn import format_dispatch_delivery, sender_persona
 
     dispatch_id, root = request["dispatch_id"], request["sender_root"]
     if not _due_now("deliver", dispatch_id, _AGAIN_S):

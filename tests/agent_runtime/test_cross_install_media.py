@@ -27,7 +27,7 @@ from agent_runtime.chat_media import artifacts, digests, grammar, mint
 from agent_runtime.device_media.media_handles import remote
 from agent_runtime.device_media.media_handles.scope import build_media_scope, resolve_handle
 from tests._downstream.state_db_scope import seed_chat_message
-from agent_runtime.running_work.dispatch.agent_chat_dispatch import remote as dispatch_remote
+from agent_runtime.agent_requests.agent_chat_dispatch import remote as dispatch_remote
 
 PROOF_BYTES = b"\x89PNG\r\n\x1a\n" + bytes(range(256)) * 5
 PROOF_HANDLE = "sha256:" + hashlib.sha256(PROOF_BYTES).hexdigest()

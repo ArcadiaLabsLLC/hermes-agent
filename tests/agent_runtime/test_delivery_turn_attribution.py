@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.running_work import parse_harness_delivery_marker, parse_relay_sender_marker
+from agent_runtime.chat_turn import parse_harness_delivery_marker, parse_relay_sender_marker
 
 
 def test_a_stored_marker_says_which_request_and_how_it_ended():

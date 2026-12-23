@@ -1,7 +1,7 @@
 """The cross-install leg (Gateway Stage 7): the peer params, one call to the paired install, and its answer
 (``agent_requests.on_owner`` notes the request, asks again and tells the sender).
 
-Map: ``agent_runtime/running_work/dispatch/agent_chat_dispatch/__init__.py``.
+Map: ``agent_runtime/agent_requests/agent_chat_dispatch/__init__.py``.
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.vocabulary import dial_installed_peer, register_process_state
-from agent_runtime.running_work.dispatch.agent_chat_dispatch.outcome import KILL_GRACE_SECONDS, SERVE_STDOUT_EVENT, _detached_error_text, parse_reply_payload
+from agent_runtime.agent_requests.agent_chat_dispatch.outcome import KILL_GRACE_SECONDS, SERVE_STDOUT_EVENT, _detached_error_text, parse_reply_payload
 
 __layer__ = "lanes"
 

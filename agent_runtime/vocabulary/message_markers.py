@@ -1,6 +1,6 @@
 """The marker words a fork-written message row carries in its ``finish_reason``.
 
-The words only: building and reading the full marker is running-work's (``dispatch.relay_policy``); a
+The words only: building and reading the full marker is chat-turn's (``engine.relay_policy``); a
 feature below it that must recognise a marked row (chats' owner check) reads the prefix here.
 """
 

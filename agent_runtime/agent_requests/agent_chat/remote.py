@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.running_work.dispatch.agent_chat.lane import _bounded_limit, refusal_json, scope_off
+from agent_runtime.agent_requests.agent_chat.lane import _bounded_limit, refusal_json, scope_off
 
 __layer__ = "lanes"
 

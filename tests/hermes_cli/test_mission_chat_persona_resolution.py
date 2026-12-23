@@ -1,7 +1,7 @@
 """An agent's copy id (``personainst_*``) in a persona-id slot names the persona, and an unknown id survives as given."""
 
 from agent_runtime.agents import normalize_persona_or_template_id
-from agent_runtime.chat_turn.engine import chat_turn_target
+from agent_runtime.agent_requests import chat_turn_target
 
 
 def test_instance_shaped_id_resolves_to_persona(tmp_path, monkeypatch):

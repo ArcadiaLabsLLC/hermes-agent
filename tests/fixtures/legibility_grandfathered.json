@@ -1,6 +1,16 @@
 {
  "functions": [
   {
+   "depth": 2,
+   "lines": 127,
+   "unit": "agent_runtime/agent_requests/agent_chat/threads.py|agent_chat_threads"
+  },
+  {
+   "depth": 2,
+   "lines": 125,
+   "unit": "agent_runtime/agent_requests/delivery_turn.py|format_dispatch_delivery"
+  },
+  {
    "depth": 1,
    "lines": 127,
    "unit": "agent_runtime/agent_views/summary.py|persona_instance_summary"
@@ -174,16 +184,6 @@
    "depth": 1,
    "lines": 106,
    "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_surface_update"
-  },
-  {
-   "depth": 2,
-   "lines": 127,
-   "unit": "agent_runtime/running_work/dispatch/agent_chat/threads.py|agent_chat_threads"
-  },
-  {
-   "depth": 2,
-   "lines": 125,
-   "unit": "agent_runtime/running_work/dispatch/delivery_turn.py|format_dispatch_delivery"
   },
   {
    "depth": 4,

@@ -1,6 +1,6 @@
-"""The one way running-work reaches an agent request on the session owner.
+"""The one way the agent-chat tools reach an agent request on the session owner.
 
-``agent_requests`` is ordered above running-work, whose tools send, list and stop requests: the process entry installs its
+The tools send, list and stop requests: the process entry installs the feature's
 door here (``hermes_cli.harness_parts.start_time_setup``), as the peer dialler is installed. With none installed no request
 is there, and a send is refused.
 """

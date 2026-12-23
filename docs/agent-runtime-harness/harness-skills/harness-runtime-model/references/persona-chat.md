@@ -60,7 +60,7 @@ orchestration primitive, and it is the only one.
 - `agent_chat_dispatches` lists what still runs and stops one of yours (`cancel=<dispatch_id>`).
 - A relayed-reply claim with no `agent_chat_send` row in your own chat is fabrication.
 - A genuinely large ask must be bounded and split: there is no heavier lane to escalate into.
-- Relays CHAIN (Alice → Neko → Dev). The policy is `agent_runtime/running_work/dispatch/relay_policy.py`:
+- Relays CHAIN (Alice → Neko → Dev). The policy is `agent_runtime/chat_turn/engine/relay_policy.py`:
   at most `HERMES_AGENT_CHAT_MAX_DEPTH` hops (default 3, clamped 1..8); an agent already on the chain is
   `relay_cycle`; all hops share ONE wall deadline (`relay_budget_exhausted` when spent). Every refusal is
   typed and carries `relay_chain`. `HERMES_AGENT_CHAT_SCOPE=off` disables the tool.

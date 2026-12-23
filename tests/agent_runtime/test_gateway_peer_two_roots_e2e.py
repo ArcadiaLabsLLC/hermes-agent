@@ -301,7 +301,7 @@ from contextlib import closing
 from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
 from agent_runtime.devices import peer_store_root
 from agent_runtime.peer_calls import dial_peer
-from agent_runtime.running_work.dispatch.agent_chat_dispatch import remote
+from agent_runtime.agent_requests.agent_chat_dispatch import remote
 
 params = remote.build_peer_execute_params("dispatch-thread-read", {
     "client_message_id": "agent-dispatch-dispatch-thread-read", "remote_target": sys.argv[2],
@@ -629,7 +629,7 @@ import json
 from agent_runtime.install_roots import roots as paths
 from agent_runtime.install_roots import here
 from agent_runtime.vocabulary import Kind
-from agent_runtime.running_work.dispatch.agent_request_route import route
+from agent_runtime.agent_requests.agent_request_route import route
 from agent_runtime.devices import list_peers
 machine = [p.machine_id for p in list_peers(paths.store_root())][0]
 outcome = route(f"machine:{machine}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev")
@@ -654,10 +654,10 @@ _EXECUTE_SOURCE = r"""
 import json, sys
 from agent_runtime.install_roots import here
 from agent_runtime.vocabulary import Kind
-from agent_runtime.running_work.dispatch.agent_request_route import route
+from agent_runtime.agent_requests.agent_request_route import route
 from agent_runtime.peer_calls import dial_peer
 from agent_runtime.devices.gateway_targets import peer_store_root
-from agent_runtime.running_work.dispatch.agent_chat_dispatch import SERVE_STDOUT_EVENT, parse_reply_payload
+from agent_runtime.agent_requests.agent_chat_dispatch import SERVE_STDOUT_EVENT, parse_reply_payload
 
 machine, turn_request_id, method = sys.argv[1], sys.argv[2], sys.argv[3]
 root = peer_store_root()

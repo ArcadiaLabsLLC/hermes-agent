@@ -18,7 +18,7 @@ caller-chosen session id). An already-disambiguated call is never refused, so
 the operator console — which always carries an instance-bearing session id —
 keeps reaching both siblings.
 
-Sibling of :mod:`agent_runtime.running_work.dispatch.relay_policy`: relay_policy owns the relay
+Sibling of :mod:`agent_runtime.chat_turn.engine.relay_policy`: relay_policy owns the relay
 CHAIN dimension (depth / cycle / budget); this owns the TARGET-instance
 dimension. Both are evaluated at the same handler chokepoint and both emit the
 same typed-refusal envelope carrying ``relay_chain`` for provenance parity.

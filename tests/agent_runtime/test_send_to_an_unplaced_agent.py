@@ -26,7 +26,7 @@ HIDDEN = persona_instance_id_for(DEV)
 
 
 def _resolve(**overrides):
-    from agent_runtime.chat_turn.engine.chat_turn_target import resolve_turn_instance
+    from agent_runtime.agent_requests.chat_turn_target import resolve_turn_instance
 
     fields = dict(
         instance_store=PersonaInstanceStore(), normalized_persona=DEV, raw_persona_id=DEV,
@@ -85,7 +85,7 @@ def test_an_agents_send_is_refused_in_the_sending_turn(asker):  # noqa: F811
 
 def test_reading_the_addressable_roster_writes_no_row():
     """Kill-mutation: mint the scope's rows in ``addressing._addressable`` again → red."""
-    from agent_runtime.running_work.dispatch.agent_chat.addressing import _addressable
+    from agent_runtime.agent_requests.agent_chat.addressing import _addressable
 
     before = _stored_ids()
     _addressable(None)

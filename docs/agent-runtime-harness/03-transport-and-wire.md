@@ -952,7 +952,7 @@ and the real phone `serve_loop` dialling a computer whose Eternia drives it on a
 
 An agent on install A reaches an agent on install B by the address B's agent
 carries (`machine:<id>/namespace:<id>/persona-instance:<id>`), read from
-`agent_chat_threads(machine=…)`; one route (`agent_runtime/running_work/dispatch/agent_request_route.py`,
+`agent_chat_threads(machine=…)`; one route (`agent_runtime/agent_requests/agent_request_route.py`,
 plan `planned/agent-request-runs-on-its-targets-own-serve-2026-12-04.md` D4) sends
 it here when the machine and namespace are this process's, to a usable peer whose
 pairing bound that `machine_id` in our namespace, and refuses anything else with a
@@ -964,7 +964,7 @@ address.
 
 **The dispatch row lives on the SENDER install.** `agent_chat_send`
 records it exactly as it does for a local target, and the supervisor
-(`agent_runtime/running_work/dispatch/agent_chat_dispatch`) substitutes a peer-tier call for the native
+(`agent_runtime/agent_requests/agent_chat_dispatch`) substitutes a peer-tier call for the native
 turn it would otherwise run here — `peer.agent_chat.execute`, whose ack is an
 ACCEPT and whose turn's frames ride the per-request lane the local launcher
 already reads. B records the executed turn in its own chat store like any
@@ -973,7 +973,7 @@ Every send returns its handle at once and the far answer arrives as its own
 message (owner 2026-12-04: no sender waits).
 
 **A local dispatch ends with its serve.** Its turn rides the chat send queue
-(`agent_runtime/running_work/dispatch/agent_chat_dispatch/local.py`, row
+(`agent_runtime/agent_requests/agent_chat_dispatch/local.py`, row
 `RT-SM-A-DISPATCH-RUNS-ITS-TARGET-TURN-ON-THE-NORMAL-SEND-RUNNER`), so a serve that stops mid-dispatch takes
 the turn with it, as it takes an operator's own turn; the next boot's queued-send runner finds the entry
 left running and settles the row `unknown`, pointing the sender at the target's thread. (Until 2026-11-21 a dispatch ran in a child process that could outlive its serve, with a result
@@ -1286,7 +1286,7 @@ that correction, made while adding the thirteenth rather than filed for later.
 
 **`peer.agent_chat.cancel` (D1.07).** Cancel is owned by the process that
 supervises the work; for a cross-install dispatch that is the install running
-the turn. The sender (`agent_runtime/running_work/dispatch/agent_chat_dispatch/remote.request_remote_cancel`,
+the turn. The sender (`agent_runtime/agent_requests/agent_chat_dispatch/remote.request_remote_cancel`,
 reached from `running_work.cancel_work("dispatch:…")`) dials ONCE at the dial timeout and sends
 `{dispatch_id, reason}`. The owner (`agent_runtime/devices/peer_chat_cancel.cancel_peer_turn`)
 re-derives the execute's `turn_request_id` (`agent-dispatch-<id>` — a wire literal between builds), refuses to see a receipt
@@ -2578,7 +2578,7 @@ config are unchanged; `release_mcp_admission` unbinds the run's budget at every
 admitted run's end and `drop_resident_scopes` is the explicit removal. Isolation
 between personas is `resolve.py::scope_toolsets_to_admission`
 (`agent_runtime/mcp/admission/resolve.py::resolve_mcp_admission`). Admission POLICY belongs to the
-chat-lane doc. Relay hops are gated by `agent_runtime/running_work/dispatch/relay_policy.py` — one
+chat-lane doc. Relay hops are gated by `agent_runtime/chat_turn/engine/relay_policy.py` — one
 authority, so in-process tool relay, CLI and serve transport get the same depth
 / cycle / budget answer from explicit envelope data rather than inference.
 
@@ -3018,7 +3018,7 @@ refusal is then `no_active_turn` and the client's fall-back to a new message sta
 Every `dispatch` row (an agent request) says where it runs: `target_address`, the target instance's
 address as the send routed it (`machine:…/namespace:…/persona-instance:…`; null when the send named a
 persona and no instance), and `target_machine_name`, the paired machine's announced name (null on this
-machine). Both are recorded on the dispatch store row at send time (`agent_runtime/running_work/dispatch/agent_chat/detached.py::_where_it_runs`)
+machine). Both are recorded on the dispatch store row at send time (`agent_runtime/agent_requests/agent_chat/detached.py::_where_it_runs`)
 and ride the lean row of `runtime.work.running.scoped` (`running_work/scoped.py::KIND_LEAN_KEYS`), so they
 count in its `revision`; neither ticks (RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-REQUEST-RUNS-AND-WHETHER-ITS-SENDER-WAITS,
 2026-12-04; no sender waits, so there is no `waited`).

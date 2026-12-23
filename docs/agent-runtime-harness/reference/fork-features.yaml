@@ -116,8 +116,8 @@ order:
   - console
   - speech
   - chat-turn
-  - running-work
   - agent-requests
+  - running-work
   - chat-views
   - chat-verbs
   - chat-undo
@@ -1501,11 +1501,6 @@ features:
     door: agent_runtime/running_work/__init__.py
     truth: hermes
     extraction: RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
-    fixed_homes:
-      # A tool registrar: upstream's registry calls a tool built-in only when its handler is
-      # defined in the tools package (tools/registry.py is_builtin), which picks its argument
-      # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
-      - {path: tools/agent_chat_tool.py, reason: upstream discovery path}
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES
@@ -1514,18 +1509,6 @@ features:
     # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
     #   agent_runtime/running_work/running/vocabulary.py -> vocabulary
     parts:
-      # Final feature dispatch (L2): home agent_runtime/dispatch/, door agent_runtime/dispatch/__init__.py with its
-      # door classes; slot: TARGET_MAP's slot (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: running-work.dispatch
-        name: Messaging another agent
-        does: >-
-          Sends an agent's message to another agent's chat, then runs the turn it asks for here or on a paired
-          machine.
-        calls:
-          - peer.agent_chat.*
-        paths:
-          - agent_runtime/running_work/dispatch/
-          - tools/agent_chat_tool.py
       - id: running-work.running
         name: What is running now
         does: >-
@@ -1550,9 +1533,17 @@ features:
     door: agent_runtime/agent_requests/__init__.py
     truth: hermes
     extraction: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
+    fixed_homes:
+      # A tool registrar: upstream's registry calls a tool built-in only when its handler is
+      # defined in the tools package (tools/registry.py is_builtin), which picks its argument
+      # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
+      - {path: tools/agent_chat_tool.py, reason: upstream discovery path}
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    calls:
+      - peer.agent_chat.*
     paths:
       - agent_runtime/agent_requests/
+      - tools/agent_chat_tool.py
 
   - id: work
     name: Todo boards

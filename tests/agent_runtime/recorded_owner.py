@@ -88,7 +88,7 @@ class RecordedOwner:
         from agent_runtime.agent_requests.on_owner import agent_subject
         from agent_runtime.agents import install_id
         from agent_runtime.chat_turn import note_run
-        from agent_runtime.running_work import REQUEST_ORIGIN_KEY
+        from agent_runtime.agent_requests import REQUEST_ORIGIN_KEY
 
         home = self._home(home)
         asker = agent_subject(install_id(), request.setdefault("sender_agent", "asker"))
@@ -208,7 +208,7 @@ def recorded_owner(monkeypatch):
     """A :class:`RecordedOwner` that runs nothing yet, for the root this process has now."""
     from agent_runtime import agent_requests, chat_turn
     from agent_runtime.chat_turn.engine import authority_client
-    from agent_runtime.running_work import install_owner_route
+    from agent_runtime.agent_requests import install_owner_route
     from gateway import control_socket
     from hermes_constants import get_default_hermes_root, get_hermes_home
 

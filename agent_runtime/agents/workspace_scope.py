@@ -36,7 +36,7 @@ folded into :func:`scope_roster`, whose pinned contract is a purely additive fil
 drops rows.
 
 Pure and stdlib-only — no I/O, no harness imports — so the scoping table is
-unit-testable in isolation (matches :mod:`agent_runtime.running_work.dispatch.target_policy`).
+unit-testable in isolation (matches :mod:`agent_runtime.agent_requests.target_policy`).
 """
 
 from __future__ import annotations

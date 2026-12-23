@@ -35,18 +35,18 @@ __all__ = [
     "summarize_for_caller",
 ]
 
-from agent_runtime.running_work.dispatch.agent_chat_dispatch.outcome import (  # __all__ + the test-pinned privates
+from agent_runtime.agent_requests.agent_chat_dispatch.outcome import (  # __all__ + the test-pinned privates
     KILL_GRACE_SECONDS,
     SERVE_STDOUT_EVENT,
     _detached_error_text,
     parse_reply_payload,
 )
-from agent_runtime.running_work.dispatch.agent_chat_dispatch.remote import (
+from agent_runtime.agent_requests.agent_chat_dispatch.remote import (
     PEER_DIAL_TIMEOUT_SECONDS,
     _remote_reply_payload,
     build_peer_execute_params,
 )
-from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import (
+from agent_runtime.agent_requests.agent_chat_dispatch.local import (
     cancel_turn_requests,
     dispatch_turn_request_id,
     in_flight_requests,

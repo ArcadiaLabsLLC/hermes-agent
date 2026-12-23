@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from agent_runtime.running_work.dispatch.dispatch_session_policy import coerce_optional_flag
+from agent_runtime.agent_requests.dispatch_session_policy import coerce_optional_flag
 
-from agent_runtime.running_work.dispatch.agent_chat.detached import _dispatch_detached, _persona_of_chat_root
-from agent_runtime.running_work.dispatch.agent_chat.lane import _instance_handle, refusal_json, scope_off
-from agent_runtime.running_work.dispatch.agent_chat.schemas import _MESSAGE_LIMIT
-from agent_runtime.running_work.dispatch.owner_route import owner_route
+from agent_runtime.agent_requests.agent_chat.detached import _dispatch_detached, _persona_of_chat_root
+from agent_runtime.agent_requests.agent_chat.lane import _instance_handle, refusal_json, scope_off
+from agent_runtime.agent_requests.agent_chat.schemas import _MESSAGE_LIMIT
+from agent_runtime.agent_requests.owner_route import owner_route
 
 __layer__ = "lanes"
 
@@ -100,12 +100,12 @@ class Send:
         return None
 
     def target(self):
-        """Where the request goes, by the one route (``agent_runtime.running_work.dispatch.agent_request_route``), before any work.
+        """Where the request goes, by the one route (``agent_runtime.agent_requests.agent_request_route``), before any work.
 
         A bare name stays on this machine (``local_target`` resolves it); an address is here or a paired
         machine of this account; anything else refuses with its typed reason and nothing is dialled.
         """
-        from agent_runtime.running_work.dispatch.agent_request_route import PeerTarget, RouteRefusal, route
+        from agent_runtime.agent_requests.agent_request_route import PeerTarget, RouteRefusal, route
 
         routed = route(self.persona_id)
         if isinstance(routed, RouteRefusal):
@@ -131,7 +131,7 @@ class Send:
         the name is resolved to a handle, then the turn's own target resolver judges it."""
         if self.remote_target is not None:
             return None
-        from agent_runtime.running_work.dispatch.agent_chat.addressing import admit_send, resolve_send_target
+        from agent_runtime.agent_requests.agent_chat.addressing import admit_send, resolve_send_target
 
         self.persona_id, refusal = resolve_send_target(self.persona_id, requested_by_session=self.requested_by_session)
         if refusal is not None:

@@ -13,7 +13,7 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.running_work import agent_chat_dispatch
+from agent_runtime.agent_requests import agent_chat_dispatch
 from persistence.conversation.sessions import NewSession
 from tests.agent_runtime.asking_agent import Asker, asker, recorded_owner, teammates  # noqa: F401  (fixtures)
 from tests.agent_runtime.chat_seed import agent_with_profile, chat_store

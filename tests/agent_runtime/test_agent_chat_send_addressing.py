@@ -1,4 +1,4 @@
-"""``agent_chat_send`` checks a local target BEFORE accepting the send (``agent_runtime/running_work/dispatch/agent_chat/addressing.py``).
+"""``agent_chat_send`` checks a local target BEFORE accepting the send (``agent_runtime/agent_requests/agent_chat/addressing.py``).
 
 RT-AGENT-CHAT-SEND-DISPLAY-NAME-ACCEPTED (found live 2026-11-06, Eternia w1106b-live-a): a display name
 ("QA Agent A") passed, dispatched, and only the background delivery refused ``unknown persona QA_Agent_A``.
@@ -107,7 +107,7 @@ def test_an_invented_handle_is_refused_when_the_sender_has_no_teammates(asker, m
     """Seen live 2026-11-15 (w1115e-h4): Base, alone on its roster, still had its send to
     ``personainst_profile_charsheet`` accepted — an empty roster deferred the handle to the handler.
     Killing mutation: defer a handle again when the roster is empty -> it is sent."""
-    from agent_runtime.running_work import addressing
+    from agent_runtime.agent_requests import addressing
 
     real = addressing._addressable
     monkeypatch.setattr(addressing, "_addressable", lambda session: (*real(session)[:2], []))
@@ -123,7 +123,7 @@ def test_an_at_handle_is_judged_and_sent_on_clean_by_addressing(asker):  # noqa:
     the agent's name (MC-RUNNING-NOW-AN-AGENT-REQUEST-NAMES-ITS-TARGET-BY-A-RAW-HANDLE). Killing mutation: ``resolve_send_target`` returns ``persona_id`` for a reachable
     handle -> it answers "@personainst_dev_agent_2", red."""
 
-    from agent_runtime.running_work import resolve_send_target
+    from agent_runtime.agent_requests import resolve_send_target
 
     assert resolve_send_target("@" + DEV) == (DEV, None)
     assert asker.send("@" + DEV)["ok"] is True
@@ -136,7 +136,7 @@ def test_an_at_handle_opens_that_agents_thread():
     Killing mutation: in ``threads.resolve_chat_lane_target`` forward ``target`` when it is a handle ->
     the lane's instance is "@personainst_dev", red."""
 
-    from agent_runtime.running_work import resolve_chat_lane_target
+    from agent_runtime.agent_requests import resolve_chat_lane_target
 
     clean, refusal = resolve_chat_lane_target("personainst_dev")
     target, refusal_at = resolve_chat_lane_target("@personainst_dev")

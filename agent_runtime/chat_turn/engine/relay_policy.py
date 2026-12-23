@@ -242,7 +242,7 @@ def parse_relay_sender_marker(value) -> RelaySender | None:
 
 # ── Harness-delivery origin attribution ─────────────────────────────
 #
-# A dispatch delivery turn (agent_runtime.running_work.dispatch.delivery_turn) is forged into the
+# A dispatch delivery turn (agent_runtime.agent_requests.delivery_turn) is forged into the
 # SENDER's own chat session as a role="user" row — at rest indistinguishable
 # from a message the operator typed, exactly like a relay. Without a marker the
 # launcher attributes a result the HARNESS delivered to the operator ("You"),

@@ -8,8 +8,8 @@ from types import SimpleNamespace
 from agent_runtime.agents import resolve_mission_chat_persona_id, workspace_scope
 from agent_runtime.install_roots import persona_instance_address_field
 
-from agent_runtime.running_work.dispatch.agent_chat.lane import _canonical_persona_token, _instance_handle, refusal_json, scope_off
-from agent_runtime.running_work.dispatch.agent_chat.remote import _remote_thread_read, machine_threads
+from agent_runtime.agent_requests.agent_chat.lane import _canonical_persona_token, _instance_handle, refusal_json, scope_off
+from agent_runtime.agent_requests.agent_chat.remote import _remote_thread_read, machine_threads
 
 __layer__ = "lanes"
 
@@ -33,7 +33,7 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
 
     # A filter goes through the one route: an address on a paired machine lists that machine's cached row, a
     # malformed or foreign one (``@x/y`` included) refuses, and only a here address or a bare name filters here.
-    from agent_runtime.running_work.dispatch.agent_request_route import PeerTarget, RouteRefusal, route
+    from agent_runtime.agent_requests.agent_request_route import PeerTarget, RouteRefusal, route
 
     if str(persona_id or "").strip():
         routed = route(persona_id)
@@ -224,7 +224,7 @@ def agent_chat_open(*, persona_id, session_id=None, limit=20, query=None, before
 
     # The one route, before anything looks at the target: an address on a paired machine reads there, a
     # malformed or foreign one refuses, and only a here address or a bare name reads this machine's lane.
-    from agent_runtime.running_work.dispatch.agent_request_route import PeerTarget, RouteRefusal, route
+    from agent_runtime.agent_requests.agent_request_route import PeerTarget, RouteRefusal, route
 
     routed = route(persona_id)
     if isinstance(routed, RouteRefusal):

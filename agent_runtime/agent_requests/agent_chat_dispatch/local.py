@@ -3,7 +3,7 @@
 A request is one lent turn on its target's chat, run by the chat's session owner and answered back to its sender by
 the serve's pass (``agent_runtime.agent_requests``, reached through ``dispatch.owner_route``).
 
-Map: ``agent_runtime/running_work/dispatch/agent_chat_dispatch/__init__.py``.
+Map: ``agent_runtime/agent_requests/agent_chat_dispatch/__init__.py``.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ def request_of(entry: Any) -> dict[str, Any] | None:
 def in_flight_requests() -> list[Any]:
     """Every request whose answer is still owed, oldest first."""
 
-    from agent_runtime.running_work.dispatch.owner_route import owner_route
+    from agent_runtime.agent_requests.owner_route import owner_route
 
     return owner_route().owner_requests()
 
@@ -58,7 +58,7 @@ def request_cancel(dispatch_id: str, *, reason: str = "operator_cancel") -> dict
     """Cancel one request: ``stopping`` (its turn runs, or a paired install is asked to stop it), ``cancelled`` (it had
     not started) or ``already_finished``. Its answer still comes and says it was stopped."""
 
-    from agent_runtime.running_work.dispatch.owner_route import owner_route
+    from agent_runtime.agent_requests.owner_route import owner_route
 
     dispatch_id = str(dispatch_id or "")
     outcome = owner_route().stop_request(dispatch_id, reason=reason)

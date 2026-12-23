@@ -44,33 +44,33 @@ Lanes:
 
 from __future__ import annotations
 
-from agent_runtime.running_work.dispatch.agent_chat import detached, lane, query, remote, schemas, send, threads
-from agent_runtime.running_work.dispatch.agent_chat.detached import (
+from agent_runtime.agent_requests.agent_chat import detached, lane, query, remote, schemas, send, threads
+from agent_runtime.agent_requests.agent_chat.detached import (
     DISPATCH_FILTERS,
     FILTER_DONE,
     FILTER_RUNNING,
     agent_chat_dispatches,
 )
-from agent_runtime.running_work.dispatch.agent_chat.lane import (
+from agent_runtime.agent_requests.agent_chat.lane import (
     SCOPE_OFF,
     refusal_json,
     scope_off,
 )
-from agent_runtime.running_work.dispatch.agent_chat.remote import (
+from agent_runtime.agent_requests.agent_chat.remote import (
     agent_chat_installs,
 )
-from agent_runtime.running_work.dispatch.agent_chat.schemas import (
+from agent_runtime.agent_requests.agent_chat.schemas import (
     AGENT_CHAT_DISPATCHES_SCHEMA,
     AGENT_CHAT_INSTALLS_SCHEMA,
     AGENT_CHAT_OPEN_SCHEMA,
     AGENT_CHAT_SEND_SCHEMA,
     AGENT_CHAT_THREADS_SCHEMA,
 )
-from agent_runtime.running_work.dispatch.agent_chat.send import (
+from agent_runtime.agent_requests.agent_chat.send import (
     Send,
     agent_chat_send,
 )
-from agent_runtime.running_work.dispatch.agent_chat.threads import (
+from agent_runtime.agent_requests.agent_chat.threads import (
     agent_chat_open,
     agent_chat_threads,
     resolve_chat_lane_target,

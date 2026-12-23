@@ -57,7 +57,7 @@ def two(start_owner, persona_turns, monkeypatch):  # noqa: F811
 
     from agent_runtime import agent_requests
     from agent_runtime.agents import AgentStore, PersonaInstanceStore
-    from agent_runtime.running_work import install_owner_route
+    from agent_runtime.agent_requests import install_owner_route
     from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 
     install_owner_route(agent_requests)
@@ -111,7 +111,8 @@ def _admitted(home, submission_id):
 
 def test_a_request_and_its_reply_are_each_one_message_by_the_agent_that_wrote_it(start_owner, two):  # noqa: F811
     from agent_runtime.agents import install_id
-    from agent_runtime.running_work import build_running_work, in_flight_requests, request_of
+    from agent_runtime.running_work import build_running_work
+    from agent_runtime.agent_requests import in_flight_requests, request_of
 
     start_owner()
     script, chat, tell, homes = two
@@ -175,7 +176,7 @@ def test_a_request_never_loops_reaches_only_its_accounts_chats_and_waits_its_tur
 
 
 def test_a_killed_owner_runs_no_request_twice_and_the_asker_is_told_it_may_have_run(start_owner, two):  # noqa: F811
-    from agent_runtime.running_work import in_flight_requests, request_of
+    from agent_runtime.agent_requests import in_flight_requests, request_of
     from agent_runtime.agent_requests import settle_requests
     from agent_runtime.running_work import build_running_work
 
@@ -235,7 +236,7 @@ def test_what_the_askers_profile_denies_is_denied_to_the_agent_it_asks(start_own
 
 def test_a_question_asked_back_is_answered_in_its_thread_by_the_one_it_was_put_to(start_owner, two):  # noqa: F811
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.running_work import in_flight_requests, request_of
+    from agent_runtime.agent_requests import in_flight_requests, request_of
     from agent_runtime.vocabulary import PersonaInstance
 
     PersonaInstanceStore().write(PersonaInstance(id="personainst_neko_2", persona_id="neko", role="agent",
@@ -264,7 +265,7 @@ def test_a_question_asked_back_is_answered_in_its_thread_by_the_one_it_was_put_t
 
 
 def test_a_stop_of_either_turn_ends_the_request_and_says_so(start_owner, two):  # noqa: F811
-    from agent_runtime.running_work import agent_chat_dispatch, in_flight_requests, request_of
+    from agent_runtime.agent_requests import agent_chat_dispatch, in_flight_requests, request_of
 
     older = _older_chat("mika")
     start_owner()

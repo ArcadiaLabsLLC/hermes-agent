@@ -11,7 +11,7 @@ import json
 
 import pytest
 
-from agent_runtime.running_work.dispatch.agent_chat_dispatch import local, remote
+from agent_runtime.agent_requests.agent_chat_dispatch import local, remote
 from agent_runtime.vocabulary import install_peer_dialler
 from tests.agent_runtime.asking_agent import asker, recorded_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_remote_dispatch_leg import _FakeConnection, _address, _pair, runtime_root  # noqa: F401

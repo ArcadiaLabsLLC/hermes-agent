@@ -1823,7 +1823,7 @@ def test_the_projection_and_the_delivery_lane_share_one_owner_resolver(monkeypat
     merely agree today would pass a comparison test forever.
     """
 
-    from agent_runtime.running_work.dispatch import delivery_turn as dispatch_delivery
+    from agent_runtime.agent_requests import delivery_turn as dispatch_delivery
     from agent_runtime import agents as agents_door
 
     monkeypatch.setattr(

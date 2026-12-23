@@ -82,7 +82,7 @@ ENDINGS = {
 
 
 def test_a_request_that_got_no_reply_says_so_and_why(start_owner, two):  # noqa: F811
-    from agent_runtime.running_work import agent_chat_dispatch, in_flight_requests, request_of
+    from agent_runtime.agent_requests import agent_chat_dispatch, in_flight_requests, request_of
 
     start_owner()
     script, _chat, tell, homes = two
@@ -124,7 +124,7 @@ def test_the_words_told_are_this_turns_own():
 def test_an_asker_elsewhere_reads_that_the_answer_was_cut_at_the_limit_of_steps():
     from agent_runtime.agent_requests.ending import result_of_turn
     from agent_runtime.agent_requests.from_peer import _peer_turn_answer
-    from agent_runtime.running_work.dispatch.agent_chat_dispatch.remote import _as_result
+    from agent_runtime.agent_requests.agent_chat_dispatch.remote import _as_result
 
     turn = {"turn_exit_reason": "max_iterations_reached(90/90)", "messages": [{"role": "assistant", "content": "Half of it."}]}
     here = _as_result(_peer_turn_answer(result_of_turn("completed", turn), "chat", dict), {}, True)

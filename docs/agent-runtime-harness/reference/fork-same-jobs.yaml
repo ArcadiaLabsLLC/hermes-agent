@@ -453,7 +453,7 @@ groups:
     job: Dial a paired install, send one JSON-RPC request, read its reply, close.
     keeps: agent_runtime/vocabulary/peer_call.py (call_peer_method)
     goes:
-      - "agent_runtime/running_work/dispatch/agent_chat_dispatch/remote.py: request_remote_cancel's dial, _call and close (no reply deadline, so a silent peer holds a cancel open)"
+      - "agent_runtime/agent_requests/agent_chat_dispatch/remote.py: request_remote_cancel's dial, _call and close (no reply deadline, so a silent peer holds a cancel open)"
     rec: The cancel goes through call_peer_method; the streaming dispatch run stays.
   - id: gateway-proof-hmac
     side: fork

@@ -8,14 +8,9 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from agent_runtime.running_work.dispatch.relay_policy import (
-    DELIVERY_BLOCK_OPENER,
-    DELIVERY_ERROR_HEADER,
-    DELIVERY_NOTIFY_OPENER,
-    DELIVERY_QUESTION_HEADER,
-    DELIVERY_REPLY_HEADER,
-    REPLY_LIMIT,
-)
+from agent_runtime.chat_turn import (
+    DELIVERY_BLOCK_OPENER, DELIVERY_ERROR_HEADER, DELIVERY_NOTIFY_OPENER, DELIVERY_QUESTION_HEADER,
+    DELIVERY_REPLY_HEADER, REPLY_LIMIT)
 
 __layer__ = "lanes"
 

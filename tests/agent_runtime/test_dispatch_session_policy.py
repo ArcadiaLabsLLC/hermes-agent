@@ -17,17 +17,10 @@ import pytest
 
 from agent_runtime.runtime_config import DEFAULT_DISPATCH_SESSION_POLICY, STICKY, normalize_dispatch_session_policy
 from agent_runtime.runtime_config.runtime_config import DISPATCH_SESSION_POLICIES, NEW_PER_DISPATCH
-from agent_runtime.running_work import (
-    REASON_CLARIFY_TOKEN,
-    REASON_EXPLICIT_NEW_SESSION,
-    REASON_EXPLICIT_SESSION_ID,
-    REASON_POLICY_NEW_PER_DISPATCH,
-    REASON_POLICY_STICKY,
-    REASON_STICKY_DEFAULT,
-    coerce_optional_flag,
-    derive_dispatch_title,
-    resolve_dispatch_session_decision,
-)
+from agent_runtime.agent_requests import (
+    REASON_CLARIFY_TOKEN, REASON_EXPLICIT_NEW_SESSION, REASON_EXPLICIT_SESSION_ID, REASON_POLICY_NEW_PER_DISPATCH,
+    REASON_POLICY_STICKY, REASON_STICKY_DEFAULT, coerce_optional_flag, derive_dispatch_title,
+    resolve_dispatch_session_decision)
 
 
 # ── the default is the whole point ──────────────────────────────────────────

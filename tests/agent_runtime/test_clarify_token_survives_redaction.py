@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from agent_runtime.running_work.dispatch.delivery_turn import _clarify_lines
+from agent_runtime.agent_requests.delivery_turn import _clarify_lines
 from agent_runtime.chats import native_wire_row
 from agent_runtime.chats import bound_composed_user_content
 

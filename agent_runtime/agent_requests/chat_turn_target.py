@@ -1,7 +1,7 @@
 """Which persona and instance a mission-chat turn runs as, and whether its relay chain lets it run.
 
 ONE target resolver, asked by ``agent_chat_send``'s admission
-(``agent_runtime/running_work/dispatch/agent_chat/addressing.py``) and a paired computer's request, through
+(``agent_runtime/agent_requests/agent_chat/addressing.py``) and a paired computer's request, through
 :func:`run_turn_target` and :func:`admit_turn_target`, in the sender's turn: a send the turn would refuse is refused
 there, with ``ok: false``, and is never queued.
 
@@ -38,7 +38,7 @@ from agent_runtime.vocabulary import canonical_chat_instance_id
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, is_profile_persona, safe_assignment_text, safe_assignment_token
 
 from agent_runtime.agents import persona_by_id, resolve_mission_chat_persona_id as _resolve_mission_chat_persona_id
-from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 
 __layer__ = "lanes"
 __all__ = [
@@ -218,7 +218,7 @@ def _mission_chat_target_decision(
     ``workspace_scope.addressable_roster`` authority; the count-based policy is
     unchanged.
     """
-    from agent_runtime.running_work import target_policy
+    from agent_runtime.agent_requests import target_policy
 
     is_profile = is_profile_persona(normalized_persona)
     raw_token = safe_assignment_token(raw_persona_id)
@@ -315,7 +315,7 @@ def _mission_chat_bare_persona_target(
 
 def resolve_turn_persona(args, cfg) -> tuple[TurnPersona | None, dict[str, Any] | None]:
     """Step 1: ``(TurnPersona, None)``, or ``(None, the handler's refusal payload)``."""
-    from agent_runtime.running_work import relay_policy
+    from agent_runtime.chat_turn import relay_policy
     try:
         normalized_persona = _resolve_mission_chat_persona_id(
             args.persona_id, getattr(args, "persona_instance_id", None)
@@ -427,7 +427,7 @@ def resolve_turn_instance(
         return canonical_chat_instance_id(normalized_persona, None), None
     if requested_by_session or tuple(relay_chain_in or ()):
         # MUTATION: answer the hidden copy here and test_an_agents_send_to_an_unplaced_persona_is_refused reddens.
-        from agent_runtime.running_work import NO_INSTANCE_IN_SCOPE
+        from agent_runtime.agent_requests.target_policy import NO_INSTANCE_IN_SCOPE
 
         return None, _rejected(
             NO_INSTANCE_IN_SCOPE,
@@ -441,7 +441,7 @@ def resolve_turn_instance(
     # MUTATION: answer the hidden copy here and test_an_operator_bare_send_places_in_the_default_workspace reddens.
     instance_id, refusal = reuse_or_place(normalized_persona, place=place)
     if refusal is not None:
-        from agent_runtime.running_work import NO_INSTANCE_IN_SCOPE
+        from agent_runtime.agent_requests.target_policy import NO_INSTANCE_IN_SCOPE
 
         return None, _rejected(
             NO_INSTANCE_IN_SCOPE, safe_assignment_text(refusal.get("message"), limit=400),
@@ -455,7 +455,7 @@ def bind_turn(
     *, relay_chain_in, turn_relay_chain, persona_instance_id, normalized_persona: str,
 ) -> tuple[tuple[str, ...], dict[str, Any] | None]:
     """Step 3: the turn's chain re-keyed onto its final instance, or the ``relay_cycle`` refusal."""
-    from agent_runtime.running_work import relay_policy
+    from agent_runtime.chat_turn import relay_policy
 
     # The turn's instance is final here: its chain entry becomes that instance, and
     # a bare target that resolved onto an instance already on the chain is a cycle.

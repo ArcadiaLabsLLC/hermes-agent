@@ -24,7 +24,7 @@ established one: every dispatch mint repoints that pointer through
 is the only way to continue a SPECIFIC conversation). Every reply carries
 ``session_established`` {fresh, reason, predecessor_session_id}, and a fresh
 thread records its predecessor in the session meta (``_dispatched_from``). The
-decision itself belongs to ``agent_runtime.running_work.dispatch.dispatch_session_policy``; this tool
+decision itself belongs to ``agent_runtime.agent_requests.dispatch_session_policy``; this tool
 only forwards the caller's tri-state intent uncoerced.
 
 Clarify continuity (2026-07-27): a ``clarify_request`` carries a
@@ -36,7 +36,7 @@ resolves in the handler, which reads the asking turn's journal record; this tool
 
 Scope contract (V2 — chained relays enabled 2026-07-08):
 - relays may chain (operator -> Alice -> Neko -> Dev). Depth and cycle
-  decisions are owned by ONE authority — ``agent_runtime.running_work.dispatch.relay_policy``
+  decisions are owned by ONE authority — ``agent_runtime.chat_turn.engine.relay_policy``
   evaluated by the mission-chat handler at the canonical persona chokepoint
   (after persona-id canonicalization, so instance-id targets cannot dodge the
   cycle guard). This tool only CARRIES the chain: it reads it from the policy
@@ -53,20 +53,20 @@ Scope contract (V2 — chained relays enabled 2026-07-08):
   anchor when it lands.
 """
 
-from agent_runtime.running_work.dispatch.agent_chat.detached import agent_chat_dispatches
+from agent_runtime.agent_requests.agent_chat.detached import agent_chat_dispatches
 from agent_runtime.chats import recall_reader
-from agent_runtime.running_work.dispatch.agent_chat.instances import (
+from agent_runtime.agent_requests.agent_chat.instances import (
     AGENT_ADD_INSTANCE_SCHEMA,
     agent_add_instance,
 )
-from agent_runtime.running_work.dispatch.agent_chat.query import (
+from agent_runtime.agent_requests.agent_chat.query import (
     HARNESS_QUERY_SCHEMA,
     harness_query,
 )
-from agent_runtime.running_work.dispatch.agent_chat.remote import (
+from agent_runtime.agent_requests.agent_chat.remote import (
     agent_chat_installs,
 )
-from agent_runtime.running_work.dispatch.agent_chat.schemas import (
+from agent_runtime.agent_requests.agent_chat.schemas import (
     AGENT_CHAT_DISPATCHES_SCHEMA,
     AGENT_CHAT_INSTALLS_SCHEMA,
     AGENT_CHAT_OPEN_SCHEMA,
@@ -74,10 +74,10 @@ from agent_runtime.running_work.dispatch.agent_chat.schemas import (
     AGENT_CHAT_THREADS_SCHEMA,
     _MESSAGE_LIMIT,
 )
-from agent_runtime.running_work.dispatch.agent_chat.send import (
+from agent_runtime.agent_requests.agent_chat.send import (
     agent_chat_send,
 )
-from agent_runtime.running_work.dispatch.agent_chat.threads import (
+from agent_runtime.agent_requests.agent_chat.threads import (
     agent_chat_open,
     agent_chat_threads,
     resolve_chat_lane_target,
@@ -87,7 +87,7 @@ from tools.registry import registry
 __layer__ = "wiring"
 
 #: What this entry re-exports: every name a caller or test spelled on the old
-#: module. The handlers live in ``agent_runtime/running_work/dispatch/agent_chat/``; this file is the eight
+#: module. The handlers live in ``agent_runtime/agent_requests/agent_chat/``; this file is the eight
 #: registrations upstream discovery scans for (``tools/registry.py``).
 __all__ = [
     "AGENT_ADD_INSTANCE_SCHEMA",

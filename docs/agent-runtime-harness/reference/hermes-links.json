@@ -687,8 +687,6 @@
    "module": "agent_runtime.running_work",
    "door": "agent_runtime/running_work/__init__.py",
    "calls": [
-    "peer.agent_chat.cancel",
-    "peer.agent_chat.execute",
     "runtime.work.background.promote",
     "runtime.work.cancel",
     "runtime.work.running.list",
@@ -708,7 +706,10 @@
    "package": "agent_runtime",
    "module": "agent_runtime.agent_requests",
    "door": "agent_runtime/agent_requests/__init__.py",
-   "calls": [],
+   "calls": [
+    "peer.agent_chat.cancel",
+    "peer.agent_chat.execute"
+   ],
    "commands": [],
    "pushes": []
   },

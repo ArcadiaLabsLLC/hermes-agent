@@ -52,7 +52,7 @@ class Asker:
     def notes(self) -> list[dict]:
         """The requests whose answer is owed."""
         from agent_runtime.chat_turn import sent_runs
-        from agent_runtime.running_work import REQUEST_ORIGIN_KEY
+        from agent_runtime.agent_requests import REQUEST_ORIGIN_KEY
 
         return [note["origin"][REQUEST_ORIGIN_KEY] for note in sent_runs(REQUEST_ORIGIN_KEY)]
 

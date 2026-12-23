@@ -19,7 +19,7 @@ background delivery refused ``unknown persona QA_Agent_A``, after the sender had
 - otherwise a display name naming exactly ONE addressable instance (case and spacing ignored) is
   rewritten to that instance's handle;
 - two or more → refused ``ambiguous_target`` (the word and candidate shape
-  :mod:`agent_runtime.running_work.dispatch.target_policy` owns) with the candidates' handles;
+  :mod:`agent_runtime.agent_requests.target_policy` owns) with the candidates' handles;
 - none → refused ``not_here`` listing the addressable handles (a bare name never reaches a paired
   machine, owner 2026-12-04) — except an id-shaped target
   when NO teammate is addressable (a bare home has no roster to judge it by; the handler decides).
@@ -29,9 +29,9 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from agent_runtime.running_work.dispatch.agent_request_route import REASON_NOT_HERE
+from agent_runtime.agent_requests.agent_request_route import REASON_NOT_HERE
 
-from agent_runtime.running_work.dispatch.agent_chat.lane import _instance_handle, refusal_json
+from agent_runtime.agent_requests.agent_chat.lane import _instance_handle, refusal_json
 
 __layer__ = "lanes"
 __all__ = ["admit_send", "resolve_send_target"]
@@ -91,7 +91,7 @@ def resolve_send_target(persona_id: str, *, requested_by_session=None) -> tuple[
     if len(matches) == 1:
         return matches[0].id, None
     if matches:
-        from agent_runtime.running_work.dispatch.target_policy import AMBIGUOUS_TARGET, TargetCandidate
+        from agent_runtime.agent_requests.target_policy import AMBIGUOUS_TARGET, TargetCandidate
 
         listed = [TargetCandidate(instance.id, getattr(instance, "display_name", None) or instance.id)
                   for instance in matches][:_LISTED]
@@ -124,10 +124,10 @@ def admit_send(
     answered ``ok: true, dispatched: true`` and the background turn refused it ``relay_cycle``. The
     cycle, depth, unknown-persona, ambiguous-target and retired-target answers belong to the turn's
     front door; this asks that door's resolver (``chat_turn_target``, through the chat-turn door's
-    :func:`~agent_runtime.chat_turn.engine.chat_turn_target.run_turn_target`) with the very fields the turn will be
+    :func:`~agent_runtime.agent_requests.chat_turn_target.run_turn_target`) with the very fields the turn will be
     handed, so the two cannot disagree, and a refused send is never queued. No rule is restated here.
     """
-    from agent_runtime.chat_turn import run_turn_target
+    from agent_runtime.agent_requests.chat_turn_target import run_turn_target
 
     args = SimpleNamespace(
         persona_id=persona_id,

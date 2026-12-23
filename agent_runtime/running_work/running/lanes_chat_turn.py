@@ -128,7 +128,7 @@ class ChatTurnLane(LanePass):
     def asked(self, submission_id: str) -> dict[str, Any]:
         """Who asked for a turn the session owner runs, and the request it answers, when another agent did."""
 
-        from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import in_flight_requests, request_of
+        from agent_runtime.agent_requests import in_flight_requests, request_of
 
         kind, _, dispatch_id = submission_id.partition(":")
         if kind == "delivery":

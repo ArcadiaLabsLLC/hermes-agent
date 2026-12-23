@@ -376,14 +376,14 @@ transcript durability guard. A sender's execution profile cannot replace the run
 configured persona roster or defaults. The selected target still declares its
 execution profile through `GPTPersonaRuntime.mission_chat_reply`; the sender's
 context is restored on success, refusal or exception. The two roster reads in
-`agent_runtime/running_work/dispatch/agent_chat/threads.py` load that same head's config. This does not merge
+`agent_runtime/agent_requests/agent_chat/threads.py` load that same head's config. This does not merge
 profile catalogs or change workspace, exact-instance, session or relay guards.
 
 **Every agent request is sent at once, and its turn is a native turn of the target's serve** (owner
 rulings 2026-11-21, row `RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES`, and 2026-12-04:
 "it should just send it right away no wait needed, remove the wait feature for now"). `agent_chat_send`
 with `wait:false` queues an entry on the target's real chat root in the chat-root send queue (cmid
-`agent-dispatch-<id>`, origin `agent_request`; `agent_runtime/running_work/dispatch/agent_chat_dispatch/local.py`),
+`agent-dispatch-<id>`, origin `agent_request`; `agent_runtime/agent_requests/agent_chat_dispatch/local.py`),
 and the sender's tool call returns the handle at once. The queued-send runner runs it like any
 queued send. When it settles, the serve's `on_settle` (`queued_turns._work_settled` →
 `local.reply_to_sender`) queues one reply turn (cmid `dispatch-delivery-<id>`) on the sender's root
@@ -697,7 +697,7 @@ Four tiers, highest wins, resolved once in `_chat_effective_model_payload`
 chat-session override  >  instance override  >  persona default  >  config default
 ```
 
-A DISPATCHED thread (minted fresh per task, `agent_runtime/running_work/dispatch/dispatch_session_policy.py`) with no override
+A DISPATCHED thread (minted fresh per task, `agent_runtime/agent_requests/dispatch_session_policy.py`) with no override
 of its own takes the override of the thread it supersedes, walking `_dispatched_from` predecessors
 (every mint repoints the default thread, so the console thread the operator chose a model on can sit
 several dispatches back) — the model the sticky policy would have continued with — at the chat-session

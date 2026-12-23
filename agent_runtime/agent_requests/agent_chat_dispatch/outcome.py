@@ -3,7 +3,7 @@
 The local reply (``local.result_of``) reads the payload straight; the cross-install leg (``remote.py``)
 reads the far install's payload out of its stdout frames with :func:`parse_reply_payload` first.
 
-Map: ``agent_runtime/running_work/dispatch/agent_chat_dispatch/__init__.py``.
+Map: ``agent_runtime/agent_requests/agent_chat_dispatch/__init__.py``.
 """
 
 from __future__ import annotations
@@ -118,7 +118,7 @@ _RELAY_REACH_REWRITE = (
 )
 
 #: The refusals whose guidance is lane-specific, by ``error_kind`` (rule 12).
-#: The relay kinds are ``agent_runtime.running_work.dispatch.relay_policy``'s (recorded in
+#: The relay kinds are ``agent_runtime.chat_turn.engine.relay_policy``'s (recorded in
 #: ``mission_chat_outcome.DELEGATED_ERROR_KIND_SOURCES``); named here, their one
 #: reader, rather than minted as an Enum — they ride every chat payload as
 #: strings. Every other kind

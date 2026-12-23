@@ -217,7 +217,7 @@ def cancel_turn_dispatches(session_id: str, turn_id: str, *, reason: str = "oper
     """Cancel every request the turn ``(session_id, turn_id)`` sent that is still in flight. Each answers for itself:
     ``stopping`` (its turn gets its own Stop), ``cancelled`` (it had not started) or ``already_finished``."""
 
-    from agent_runtime.running_work.dispatch.agent_chat_dispatch.local import cancel_turn_requests
+    from agent_runtime.agent_requests import cancel_turn_requests
 
     return cancel_turn_requests(session_id, turn_id, reason=reason)
 
@@ -295,10 +295,10 @@ def _cancel_dispatch(work_id: str, kind: str, stable: str, row: dict[str, Any], 
     only the store, which any process reads.
     """
 
-    lane = _module("agent_runtime.running_work.dispatch.agent_chat_dispatch")
+    lane = _module("agent_runtime.agent_requests.agent_chat_dispatch")
     if lane is None:
         try:
-            import agent_runtime.running_work.dispatch.agent_chat_dispatch as lane
+            from agent_runtime.agent_requests import agent_chat_dispatch as lane
         except Exception:
             lane = None
     if lane is None:

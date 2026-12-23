@@ -200,7 +200,8 @@ def _peer_agent_chat_execute(
     from agent_runtime.agent_requests import accept_peer_request
     from agent_runtime.chat_media import unmarked
     from agent_runtime.chat_turn import ChatTurnInvalid
-    from agent_runtime.running_work import SendRefused, build_running_work
+    from agent_runtime.running_work import build_running_work
+    from agent_runtime.agent_requests import SendRefused
     from agent_runtime.rpc_methods.chat_send_params import read_peer_chat_execute
 
     if context.emit is None:
@@ -261,7 +262,7 @@ def _peer_agent_chat_cancel(
             "invalid params: dispatch_id must be a non-empty string of at most 160 characters",
             {"reason": RpcRefusal.DISPATCH_ID_REQUIRED},
         )
-    from agent_runtime.running_work import dispatch_turn_request_id
+    from agent_runtime.agent_requests import dispatch_turn_request_id
 
     turn_request_id, reason = dispatch_turn_request_id(dispatch_id), _text_param(params, "reason")
     named = {"peer": peer_install_id, **({} if reason is None else {"reason": reason[:80]})}
@@ -646,7 +647,7 @@ def _peer_thread_read(rid: Any, params: dict, context: RpcContext | None = None)
             {"reason": PEER_UNSUPPORTED_PERSONA_REASON},
         )
 
-    from agent_runtime.running_work import resolve_chat_lane_target
+    from agent_runtime.agent_requests import resolve_chat_lane_target
 
     data = read_chat_lane_tail(target, session_id=session_id, limit=limit or 20, peer=True,
                                peer_install_id=peer_install_id, resolve_target=resolve_chat_lane_target)
