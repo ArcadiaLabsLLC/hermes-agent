@@ -16,10 +16,10 @@ from agent_runtime.messaging import (ApprovalCards, Binding, BindingStore, Messa
 from hermes_cli.gateway_client import GatewayUnavailableError
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.messaging.recording_transport import RecordingTransport
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
 
-pytestmark = pytest.mark.timeout(240)  # each test cold-starts a real gateway
+pytestmark = pytest.mark.timeout(90)  # the first test starts a real gateway, and one starts two of its own
 TG = Platform.TELEGRAM
 ASKING = "approvals:\n  mode: manual\n  timeout: 60\n"
 
@@ -95,10 +95,12 @@ def test_a_message_is_one_turn_of_its_sender_answered_once(chat):
     from persistence_assembly import open_persistence_reader
 
     chat.model.script = [{"tool": "terminal", "args": {"command": "echo [$HERMES_SESSION_TURN_AUTHORITY]"}},
-                         {"sleep": 2, "text": "the password: hunter2hunter2"}, {"text": "second"}]
+                         {"until": (queued := threading.Event()), "text": "the password: hunter2hunter2"}, {"text": "second"}]
     first = _say(chat, "/new shoes, please")
     _until(lambda: len(chat.model.requests) == 2)
     second = _say(chat, "and socks")
+    _until(lambda: _texts(chat))
+    queued.set()
     _until(lambda: "second" in _texts(chat))
     assert _texts(chat)[0] == "Queued behind the current reply."
     assert "hunter2" not in str(chat.platform.sent) and "[redacted]" in _texts(chat)[1]
@@ -219,10 +221,11 @@ def test_the_switch_alone_moves_the_bridge_and_a_turn_lost_with_its_owner_is_sai
 
 def test_messages_that_waited_together_are_answered_once(chat):
     """Each its own turn and answer, as before the switch. Mutation: send them under one author."""
-    chat.model.script = [{"sleep": 3, "text": "one"}, {"text": "two"}, {"text": "three"}]
+    chat.model.script = [{"until": (waited := threading.Event()), "text": "one"}, {"text": "two"}, {"text": "three"}]
     for text in ("first", "alpha", "beta"):
         _say(chat, text)
         time.sleep(0.5)
+    waited.set()
     _until(lambda: not chat.bridge.turns.notes())
     assert [text for text in _texts(chat) if "Queued" not in text] == ["one", "two", "three"]
 

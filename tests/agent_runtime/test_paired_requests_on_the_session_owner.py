@@ -14,18 +14,22 @@ import pytest
 from agent_runtime.agent_requests import from_peer
 from agent_runtime.serve_methods import RpcContext, is_deferred, serve_rpc
 from agent_runtime.vocabulary import CALLER_PEER, RpcCaller
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_discussion_runtime import wait_until
 from tests.agent_runtime.test_unattended_approvals_on_the_owner import _three, owner_client  # noqa: F401  (fixture)
 
-pytestmark = pytest.mark.timeout(300)
+pytestmark = pytest.mark.timeout(90)
 A, B, TARGET = "install-a", "install-b", "personainst_neko_1"
 
 
 class _Installs:
-    def __init__(self):
-        self.frames = []
+    def __init__(self, run):
+        self.frames, self._run = [], run
+
+    def key(self, key):
+        """A request's id is its own on the whole owner, which the file's tests share."""
+        return f"{self._run}-{key}"
 
     def call(self, peer, method, **params):
         answer = serve_rpc.handle_request(
@@ -35,7 +39,7 @@ class _Installs:
         return next(frame for frame in reversed(self.frames) if "result" in frame) if is_deferred(answer) else answer
 
     def ask(self, peer, key, message="hello", target=TARGET, **more):
-        return self.call(peer, "execute", turn_request_id=f"agent-dispatch-{key}", target=target, message=message, **more)
+        return self.call(peer, "execute", turn_request_id=f"agent-dispatch-{self.key(key)}", target=target, message=message, **more)
 
     def refused(self, *asked, **more):
         error = self.ask(*asked, **more)["error"]
@@ -53,7 +57,7 @@ class _Installs:
 def paired(owner_client, monkeypatch):  # noqa: F811
     authority, model = owner_client
     chats = _three(authority, monkeypatch)
-    return _Installs(), _Script(model), chats, authority
+    return _Installs(authority.home.name), _Script(model), chats, authority
 
 
 def test_a_paired_computers_request_runs_once_and_only_that_computer_stops_it(paired):
@@ -64,13 +68,13 @@ def test_a_paired_computers_request_runs_once_and_only_that_computer_stops_it(pa
     again = installs.ask(A, "1")["result"]
     assert again["idempotent_replay"] and again["settled"] and again["answer"]["reply"] == "hello yourself"
     assert len(script.heard("hello")) == 1
-    assert installs.call(A, "cancel", dispatch_id="1")["result"]["outcome"] == "already_finished"
+    assert installs.call(A, "cancel", dispatch_id=installs.key("1"))["result"]["outcome"] == "already_finished"
 
     script.on("take long", sleep=30, text="too late")
     slow = installs.ask(A, "2", "take long")
     wait_until(lambda: script.heard("take long"), timeout=60)
     assert installs.ask(A, "2", "take long")["result"]["answer"] is None
-    stop = {peer: installs.call(peer, "cancel", dispatch_id="2")["result"]["outcome"] for peer in (B, A)}
+    stop = {peer: installs.call(peer, "cancel", dispatch_id=installs.key("2"))["result"]["outcome"] for peer in (B, A)}
     assert stop == {B: "not_running", A: "stopping"}
     began = time.monotonic()
     assert installs.reply(slow)["state"] == "cancelled" and time.monotonic() - began < 20

@@ -3,14 +3,15 @@ background, on the same rig as ``test_messaging_on_the_session_owner``."""
 
 from __future__ import annotations
 
+import threading
 import time
 
 import pytest
 
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401
 from tests.agent_runtime.test_messaging_on_the_session_owner import _say, _texts, _until, chat  # noqa: F401
 
-pytestmark = pytest.mark.timeout(240)  # each test cold-starts a real gateway
+pytestmark = pytest.mark.timeout(90)  # the first test starts a real gateway
 
 
 def _build(until):
@@ -19,18 +20,25 @@ def _build(until):
                                          "background": True, "notify_on_complete": True}}
 
 
+def _end(go):
+    """The work left behind ends, and its owner takes that in, while the model still answers another message."""
+    go.touch()
+    time.sleep(6)  # it looks each 5 s
+
+
 def test_a_background_answer_goes_where_its_message_came_from_once(chat, tmp_path):
     """Work left behind by two messages ends while a third is answered: the owner says both results in one turn.
     Mutations: drop the follow; keep what ended waiting; name the answer's note for the message."""
     build = _build(tmp_path / "go")
     chat.model.script = [build, {"text": "started one"}, build, {"text": "started two"},
-                         {"sleep": 15, "text": "third"}, {"text": "BOTH ARE BUILT, password: hunter2hunter2"}]
+                         {"until": (ended := threading.Event()), "text": "third"}, {"text": "BOTH ARE BUILT, password: hunter2hunter2"}]
     for text, answer in (("build one", "started one"), ("build two", "started two")):
         _say(chat, text)
         _until(lambda: answer in _texts(chat))
     _say(chat, "chat on")
     _until(lambda: len(chat.model.requests) == 5)
-    (tmp_path / "go").touch()
+    _end(tmp_path / "go")
+    ended.set()
     [later] = _until(lambda: [text for text in _texts(chat) if "BOTH ARE BUILT" in text])
     assert "hunter2" not in later
     assert len(chat.model.requests) == 6 and str(chat.model.requests[-1]["messages"][-1]).count("BUILT") >= 2
@@ -47,19 +55,21 @@ def test_a_result_answered_with_a_message_is_not_told_twice_nor_the_others_words
     whoever wrote."""
     from gateway.owner_identity import host_owner_subject
 
-    chat.model.script = [_build(tmp_path / "go"), {"text": "started"}, {"sleep": 15, "text": "third"}, {"text": "private and BUILT"}]
+    chat.model.script = [_build(tmp_path / "go"), {"text": "started"}, {"until": (ended := threading.Event()), "text": "third"},
+                         {"text": "private and BUILT"}]
     _say(chat, "build")
     _until(lambda: "started" in _texts(chat))
     [(_path, note)] = chat.bridge.turns.notes()
     _say(chat, "chat on")
     _until(lambda: len(chat.model.requests) == 3)
-    (tmp_path / "go").touch()
-    time.sleep(6)  # the work ends while that is answered
+    _end(tmp_path / "go")
     if here:
         _say(chat, "and?")
+        _until(lambda: "Queued behind the current reply." in _texts(chat))
     else:
         chat.client.submit(chat.home, note["root"], "a question of my own", subject=host_owner_subject(),
                            submission_id="typed", turn_author={"id": "me", "name": "Me"})
+    ended.set()
     _until(lambda: not chat.bridge.turns.notes() or any("later" in p.name for p, _n in chat.bridge.turns.notes()))
     time.sleep(2)
     assert len(chat.model.requests) == 4

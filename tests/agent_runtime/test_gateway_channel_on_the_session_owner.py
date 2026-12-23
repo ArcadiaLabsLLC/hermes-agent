@@ -4,8 +4,9 @@ the owner's own external gateway, and the same answer however often it asks. Dri
 from __future__ import annotations
 
 import json
-import time
 import sqlite3
+import threading
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -16,14 +17,14 @@ from agent_runtime.install_roots import roots
 from agent_runtime.messaging import gateway_channel
 from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_CHANNEL, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401
 from tests.agent_runtime.test_gateway_channel_switch_gate import NAMESPACE, _record, switch  # noqa: F401
 from tests.agent_runtime.test_messaging_on_the_session_owner import ASKING, _until
 from tests.agent_runtime.test_owner_running_calls import slow_tool  # noqa: F401
 from tests.agent_runtime.test_serve_gateway_lane import _rpc, device_client, gateway_on, running_serve  # noqa: F401
 
-pytestmark = pytest.mark.timeout(240)  # each test cold-starts a real gateway
+pytestmark = pytest.mark.timeout(90)  # the first test starts a real gateway, and one starts its own
 ACCOUNT = "a" * 64
 
 
@@ -203,7 +204,7 @@ def test_over_the_real_listener_a_gateway_is_heard_while_paired_and_allowed(star
         def ended(*asked):
             return _until(lambda: (told := send(*asked))["state"] == "answered" and told)
 
-        model.script = [{"text": "over the wire"}, {"sleep": 5, "text": "never fetched"}]
+        model.script = [{"text": "over the wire"}, {"until": (revoked := threading.Event()), "text": "never fetched"}]
         first = ended("hello", "1")
         assert first["reply"] == "over the wire"
         assert send("hello", "2", persona_instance_id="personainst_other") == "channel_instance_not_bound"
@@ -218,7 +219,8 @@ def test_over_the_real_listener_a_gateway_is_heard_while_paired_and_allowed(star
         _until(lambda: len(model.requests) == 2)
         revoke_device(root, credential.device_id)
         assert send("a long one", "2") == "device_account_unbound" and send("one more", "3") == "device_account_unbound"
-        time.sleep(6)
+        revoked.set()
+        time.sleep(1)  # its turn ends with an answer
         assert send("a long one", "2") == "device_account_unbound" and len(model.requests) == 2
         with device_client(serve, credential) as (_line, refused):
             assert (refused["event"], refused["reason"]) == ("hello_rejected", "bad_proof")
