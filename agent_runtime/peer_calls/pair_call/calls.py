@@ -217,8 +217,13 @@ class PairCalls:
             old = self._dialers.pop(way.install_id, None)
         if old is not None:
             old.stop("redialed")
-        # MUTATION: skip this and test_a_new_pairing_ends_the_grant_of_the_old_one's older line stays open.
-        self._end_grants(way, lambda pairing: pairing != way.device_id)
+        if way.credential == "device":
+            # This device's own dial names the pairing it has: a grant made under an older one ends. A refused dial ends
+            # none: the computer answers ``bad_proof`` too while it cannot read its device list.
+            import agent_runtime.peer_calls.grants as _grants
+
+            # MUTATION: skip this and test_a_new_pairing_ends_the_grant_of_the_old_one's older line stays open.
+            _grants.revoke_install_grants(self._store_root, way.install_id, keep_pairing=way.device_id)
         dialer = CallDialer(self.registry, way.install_id, lambda: self.dial_once(way), **self._dialer_options)
         with self._lock:
             self._dialers[way.install_id] = dialer
@@ -271,10 +276,6 @@ class PairCalls:
         if not isinstance(reply, dict) or reply.get("event") != "pair_call_accepted" or reply.get("call") != call_id:
             client.close()
             reason = reply.get("reason") if isinstance(reply, dict) else None
-            if reason == REJECT_BAD_PROOF:
-                # MUTATION: end them whatever their pairing and the newer grant in
-                # test_a_computer_that_unpaired_this_phone_ends_its_grant goes too.
-                self._end_grants(way, lambda pairing: pairing == way.device_id)
             return f"refused:{reason}" if reason else "refused"
         # After the pin, before the call is used: machine, namespace, then the install id.
         address = answer_address_refusal(reply, expect_machine_id=way.machine_id)
@@ -291,15 +292,6 @@ class PairCalls:
         call.start()
         self.registry.add(call)
         return call
-
-    def _end_grants(self, way: CallWay, ended: Callable[[str], bool]) -> None:
-        """A grant to a computer lasts as long as the pairing it was made under, and this device's own dial says which
-        pairing it has: the one it dials with, until the computer no longer knows it."""
-
-        if way.credential == "device":
-            import agent_runtime.peer_calls.grants as _grants
-
-            _grants.revoke_install_grants(self._store_root, way.install_id, ended)
 
     # ── accept and attach (the hello hook) ──────────────────────────────────
 

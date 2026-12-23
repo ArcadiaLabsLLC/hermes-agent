@@ -13,11 +13,10 @@ import socket
 import pytest
 
 from agent_runtime import vocabulary
-from agent_runtime.devices import device_proof, revoke_device
-from agent_runtime.devices.hello_address import hello_fields, install_address
+from agent_runtime.devices import device_proof
+from agent_runtime.devices.hello_address import hello_fields
 from agent_runtime.devices.serve_gateway_auth.proof import reverse_lane_proof
 from agent_runtime.peer_calls import grants
-from agent_runtime.peer_calls.pair_call.calls import CallWay, PairCalls
 from agent_runtime.serve import ServeSocketClient, hello_proof
 from agent_runtime.serve_methods.authorization import callers as _callers, method_tables as _tables
 from tests.agent_runtime.peer_calls._phone_and_computer import (
@@ -180,28 +179,13 @@ def test_turning_the_grant_off_closes_the_computers_line_at_once(phone, computer
 
 
 def test_a_new_pairing_ends_the_grant_of_the_old_one(phone, computer):
-    with _driven(phone, computer) as (client, _hello, _device, credential):
+    with _driven(phone, computer) as (client, _hello, device, credential):
+        assert "result" in phone.rpc("runtime.gateway.call.dial", _way(computer, device))
+        assert grants.lookup_grant(_phone_root(), credential.computer_id)  # dialled again under the same pairing: it stands
         again = computer.pair_phone()
         assert "result" in phone.rpc("runtime.gateway.call.dial", _way(computer, again))
         _ended(client)
         assert grants.lookup_grant(_phone_root(), credential.computer_id) is None
-
-
-def test_a_computer_that_unpaired_this_phone_ends_its_grant(computer, tmp_path):
-    root, device, machine = tmp_path / "phone-root", computer.pair_phone(), install_address()["machine_id"]
-
-    def grant(pairing):
-        return grants.grant_computer(root, phone_account_scope=lambda: "d" * 64, computer_install_id=computer.install,
-                                     pairing_device_id=pairing, computer_machine_id=machine).computer_id
-
-    grant(device.device_id)
-    assert revoke_device(computer.root, device.device_id)
-    calls, way = PairCalls(root), CallWay(**_way(computer, device))
-    assert calls.dial_once(way) == "refused:bad_proof"
-    assert grants.list_grants(root) == []
-    newer = grant("dev_newer")  # paired anew while the older dial still tries
-    assert calls.dial_once(way) == "refused:bad_proof"
-    assert [row.computer_id for row in grants.list_grants(root)] == [newer]
 
 
 def _store_retired_level(computer_id: str, level: str) -> None:
