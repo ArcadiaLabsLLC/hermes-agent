@@ -1,20 +1,77 @@
-"""A chat's scratch folder inside the namespace (chat-folder plan §2.1–2.3).
-
-``docs/agent-runtime-harness/archive/chat-folder-in-namespace-2026-10-26.md``.
-"""
+"""Which folder a chat works in: a short one of its own, or the one it had before the short names."""
 from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn import chat_folder
+from agent_runtime.chat_turn import chat_folder, chat_folder_path_for
+from agent_runtime.chat_turn.locations import former_chat_folder
+from agent_runtime.install_roots import store_root
 
-pytestmark = pytest.mark.timeout(45)
+pytestmark = pytest.mark.timeout(30)
+
+LONG = "personainst_" + "a" * 108  # as long as an agent copy's id gets
 
 
-def test_chat_folder_is_instance_then_session_under_the_store_root(tmp_path):
-    folder = chat_folder("personainst_qa", "chat_1", root=tmp_path)
-    assert folder == tmp_path / "chat_folders" / "personainst_qa" / "chat_1"
-    assert not folder.exists(), "the helper names a path; it never creates one"
+def _works_in(agent: str, chat: str) -> Path:
+    return Path(chat_folder_path_for(agent, chat))
+
+
+def _left(folder: Path, *names: str) -> Path:
+    folder.mkdir(parents=True)
+    for name in names:
+        (folder / name).write_text("mine", encoding="utf-8")
+    return folder
+
+
+def test_a_chats_folder_is_short_whatever_the_agent_is_called():
+    for agent in ("personainst_qa", LONG, "../../x"):
+        folder = _works_in(agent, f"persona_chat_{agent}_0123456789ab")
+        assert folder.parent == store_root() / "chat_folders" / "c"
+        assert len(folder.name) == 26 and not folder.exists(), "a path; only a turn that works there makes it"
+
+
+def test_a_chat_goes_on_in_the_folder_it_has():
+    """Also under another copy of its agent: the copy's name stood in the path, so the files stayed behind."""
+    chat = "local-" + "0" * 64
+    folder = _left(former_chat_folder("personainst_qa", chat), "notes.md")
+    _left(former_chat_folder("personainst_qa", "local-" + "1" * 64), "another.md")
+    assert _works_in("personainst_qa", chat) == _works_in("personainst_qa_agent_2", chat) == folder
+    assert _works_in("personainst_qa", "local-" + "2" * 64) == chat_folder("local-" + "2" * 64)
+
+
+def test_an_empty_folder_gives_way_to_the_one_with_the_files(caplog):
+    """A chat that moved has two; neither is merged, moved or removed, and the log says which it works in."""
+    chat = "local-" + "0" * 64
+    before, now = (former_chat_folder(agent, chat) for agent in ("personainst_qa", "personainst_qa_agent_2"))
+    _left(before, "notes.md")
+    _left(now)
+    with caplog.at_level("INFO"):
+        assert _works_in("personainst_qa_agent_2", chat) == before
+    assert f"chat_folders/personainst_qa/{chat} (2 of its folders are there)" in caplog.text
+    (now / "newer.md").write_text("mine", encoding="utf-8")
+    assert _works_in("personainst_qa_agent_2", chat) == now
+    assert [path.name for path in (*before.iterdir(), *now.iterdir())] == ["notes.md", "newer.md"]
+
+
+def test_no_later_chat_joins_a_shared_folder():
+    """The ids of a long-named agent's chats were cut alike, so its chats worked in one folder. They go on so; one made
+    since has its own, and no other agent's chat is led there."""
+    from agent_runtime.chat_binding.persona_chat_durability import ensure_durable_persona_chat_root
+    from agent_runtime.serve_process.boot_sweeps import run_boot_sweeps
+
+    old, later = [f"persona_chat_{LONG}_{number:012x}" for number in range(2)], f"persona_chat_{LONG}_{2:012x}"
+    shared = _left(former_chat_folder(LONG, old[0]), "ours.md")
+    assert shared == former_chat_folder(LONG, later)
+    for chat in old:
+        ensure_durable_persona_chat_root(chat, persona_id="qa")
+    run_boot_sweeps(lambda _step: None)
+    ensure_durable_persona_chat_root(later, persona_id="qa")
+    run_boot_sweeps(lambda _step: None)
+
+    assert [_works_in(LONG, chat) for chat in old] == [shared, shared]
+    assert _works_in(LONG, later) == chat_folder(later) != chat_folder(old[0])
+    # MUTATION: also look under other copies and an old chat that its agent's copy took over works in these files.
+    assert _works_in("personainst_other", old[0]) == chat_folder(old[0])
 
 
 def test_the_chat_folder_rung_is_created_when_reached(tmp_path):
@@ -43,6 +100,5 @@ def test_a_turn_with_no_grounding_runs_in_its_chat_folder(tmp_path, monkeypatch)
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     context = _build(resolvers=_resolvers(mission_chat_workdir=_default_mission_chat_workdir))
-    expected = chat_folder("personainst_dev", "chat-root-1")
     assert context.workdir.source == WORKDIR_SOURCE_CHAT_FOLDER
-    assert Path(context.workdir.path) == expected.resolve()
+    assert Path(context.workdir.path) == chat_folder("chat-root-1").resolve()

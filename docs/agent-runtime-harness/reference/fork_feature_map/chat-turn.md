@@ -11,7 +11,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **live-turn** (A turn while it runs): Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir, settle outbox.
 - **turn-engine** (The send pipeline): Carries one chat send through Eternia's pipeline: accepts it once, queues, journals, frames, steers or stops it, settles it.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 27 / 3,457; not sorted yet 1 / 44.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 27 / 3,482; not sorted yet 2 / 139.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.goal.clear`: agent-chat.chat
@@ -22,12 +22,12 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: install-roots, observability, upstream-doors, vocabulary.
+- Waits on: chats, install-roots, observability, upstream-doors, vocabulary.
 - Waited on by: agent-lifecycle, agent-requests, chat-binding, chat-history, chat-undo, chat-verbs, discussions, harness-cli, lens, phone, public-access, realm-rekey, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, work.
-- Uses (links): vocabulary (27), install-roots (5), observability (1), upstream-doors (1).
-- Used by (links): turn-run (46), agent-requests (19), turn-context (9), lens (6), turn-requests (6), harness-cli (4), chat-history (3), running-work (3), serve-process (3), chat-undo (2), agent-lifecycle (1), chat-binding (1), chat-verbs (1), discussions (1), phone (1), public-access (1), realm-rekey (1), serve-methods (1), work (1).
+- Uses (links): vocabulary (27), install-roots (5), chats (2), observability (1), upstream-doors (1).
+- Used by (links): turn-run (46), agent-requests (19), turn-context (9), lens (6), turn-requests (6), harness-cli (4), serve-process (4), chat-history (3), running-work (3), chat-undo (2), agent-lifecycle (1), chat-binding (1), chat-verbs (1), discussions (1), phone (1), public-access (1), realm-rekey (1), serve-methods (1), work (1).
 
 ### Upward edges it owns
 
@@ -39,9 +39,10 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` |  | engine | 148 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-lifecycle, agent-requests, chat-binding, chat-history, chat-undo, chat-verbs, discussions, harness-cli, lens, phone, plugin-doors, public-access, realm-rekey, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, upstream, work | agent/ (2), approval/ (1), terminal_backends/ (1) |
-| `agent_runtime/chat_turn/engine/__init__.py` |  | turn-engine | 28 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
+| `agent_runtime/chat_turn/__init__.py` |  | engine | 149 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-lifecycle, agent-requests, chat-binding, chat-history, chat-undo, chat-verbs, discussions, harness-cli, lens, phone, plugin-doors, public-access, realm-rekey, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, upstream, work | agent/ (2), approval/ (1), terminal_backends/ (1) |
+| `agent_runtime/chat_turn/engine/__init__.py` |  | turn-engine | 29 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/admission_sender.py` | who an admission on the session owner proves sent it. | engine | 44 | not sorted yet |  |  |  |  |
+| `agent_runtime/chat_turn/engine/chat_folder_choice.py` | which folder a chat works in: its short one, or the one it had before the short names. | engine | 95 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/chat_text.py` | Redacts a reply's full text before it is spoken or saved as a persona chat message. | turn-engine | 34 | good | move whole | The chat frame writer, split by job from the event-log publishes, moved out of the command-line layer behind the chat-turn door with its heartbeat and redactor. |  |  |
 | `agent_runtime/chat_turn/engine/chat_turn_redo.py` | Redo a delivered reply on another model, once, without moving the chat's model (RT-CHAT-TURN- MODEL-AND-REDO). | live-turn | 20 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/live_turns.py` | Live chat turns in THIS process: who is executing, what tool call is in flight, and the turn's interrupt seam. | live-turn | 391 | good | move whole | process state declared by w1127m-hmdoors-chat-turn: the per-chat turns, stop handles and pending stops live in one _LiveTurnRegistry owner with one registered reset | long-tool-calls |  |
@@ -56,7 +57,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/turn_budget.py` | Wall-clock turn budget — one authority for a mission-chat turn's time window. | live-turn | 231 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/__init__.py` |  | turn-engine | 12 | good | move whole | A docstring-only package map of the admit, run and settle pipeline; no behaviour and an empty surface (sorted 2026-12-19, w1219ak-hmdomain2). |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_request.py` | Gives one open, delete or create answer to the caller: printed for the command line, handed over in memory for a method. | turn-engine | 49 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
-| `agent_runtime/chat_turn/locations.py` | Names where a chat keeps its scratch folder under the store root. | engine | 29 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
+| `agent_runtime/chat_turn/locations.py` | Names where a chat keeps its scratch folder under the store root. | engine | 52 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/chat_turn/record/__init__.py` |  | record | 19 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/record/plan_fields.py` | The tool element's bounded scalars: the todo checklist, the plan count, the exit code and the file labels. | record | 77 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/record/runtime_notices.py` | The notices the harness steers into a running turn: their kind, their codes, and the one way one is sent and kept. | record | 70 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

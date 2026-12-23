@@ -38,6 +38,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bind_turn_outcome": "agent_runtime.chat_turn.record.turn_outcome",
     "bind_usage_ledger": "agent_runtime.chat_turn.record.usage_ledger",
     "chat_folder_path_for": "agent_runtime.chat_turn.engine.mission_chat_workdir",
+    "note_short_names": "agent_runtime.chat_turn.engine.chat_folder_choice",
     "ChatErrorKind": "agent_runtime.chat_turn.engine.mission_chat_outcome",
     "checkpoint_reserve_seconds": "agent_runtime.chat_turn.engine.turn_budget",
     "CHECKPOINT_TRIGGER_TIMER": "agent_runtime.chat_turn.engine.turn_budget",
