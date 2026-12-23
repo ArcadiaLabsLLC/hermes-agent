@@ -5,7 +5,6 @@ owner of its character: an agent with no record has none until a choice is saved
 """
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.agents import read_character_assignment
 from agent_runtime.serve_methods import ERR_INVALID_PARAMS, ERR_NOT_FOUND, defer_read, err, ok
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve_methods import method
@@ -50,11 +49,6 @@ def _runtime_character_appearance_set(rid, params, context=None):
 def _runtime_character_portrait(rid, params, context=None):
     from agent_runtime.agents import read_agent_portrait
     return _character_response(rid, params, read_agent_portrait, context)
-
-
-@method("runtime.character.assignment.get", tier=TIER_READ)
-def _runtime_character_assignment_get(rid, params, context=None):
-    return _character_response(rid, params, read_character_assignment, context)
 
 
 @method("runtime.character.assignment.set", tier=TIER_CONSOLE)

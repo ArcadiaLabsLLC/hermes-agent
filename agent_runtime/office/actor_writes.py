@@ -82,7 +82,7 @@ def upsert_actor_outcome(
 ) -> WriteOutcome[OfficeActor]:
     """Write ONE actor placement, creating the surface if it does not exist.
 
-    THE NO-OP (``office_store/noop.py``): a payload whose next row equals the
+    THE NO-OP (``office/noop.py``): a payload whose next row equals the
     LIVE row outside the stamped fields writes no file, bumps no revision,
     emits no patch and no event, and returns the live row with
     ``written=False``. It is decided LAST — after every fence and after

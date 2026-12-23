@@ -14,7 +14,7 @@ import pytest
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.prompt_observability.installed_skills import INSTALLED_SKILL_LIST_FIELDS
 from agent_runtime.rpc_methods import console_operations
-from agent_runtime.serve_methods import ERR_INVALID_PARAMS, ERR_NOT_FOUND
+from agent_runtime.serve_methods import ERR_INVALID_PARAMS
 from agent_runtime.serve_methods import method_tier
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.prompt_observability import skills_resolver
@@ -114,39 +114,8 @@ def test_a_categorized_skill_goes_by_the_name_a_turn_loads_and_a_double_says_so(
     assert winds["duplicates"] == [] == own[1]["duplicates"] and winds["loadable"]
 
 
-def test_one_skills_detail_is_the_row_the_agents_context_carries(installed):
-    frame_rows = {row["name"]: row for row in _agents_available_skills(installed["persona_instance_id"])}
-
-    for name in SKILLS:
-        skill = _result("runtime.skills.installed.get", {"skill": name})["skill"]
-        # The agent's own accessible set aside (none of these is assigned to it), the row is the same.
-        assert frame_rows[name]["status"] == "available"
-        assert skill == frame_rows[name]
-    assert method_tier("runtime.skills.installed.get") == "read"
-
-
-def test_an_unknown_skill_is_not_found(installed):
-    reply = _call("runtime.skills.installed.get", {"skill": "no-such-skill"})
-
-    assert reply["error"]["code"] == ERR_NOT_FOUND
-    assert reply["error"]["data"] == {"reason": "not_found", "skill": "no-such-skill"}
-
-
-@pytest.mark.parametrize(
-    ("method", "params"),
-    [
-        ("runtime.skills.installed.list", {"workspace_id": "ws"}),
-        ("runtime.skills.installed.get", {}),
-        ("runtime.skills.installed.get", {"skill": ""}),
-        ("runtime.skills.installed.get", {"skill": 7}),
-        ("runtime.skills.installed.get", {"skill": "a" * 201}),
-        ("runtime.skills.installed.get", {"skill": "meadow-mowing", "name": "meadow-mowing"}),
-    ],
-)
-def test_a_bad_param_is_invalid_params(method, params):
-    reply = _call(method, params)
+def test_a_bad_param_is_invalid_params():
+    reply = _call("runtime.skills.installed.list", {"workspace_id": "ws"})
 
     assert reply["error"]["code"] == ERR_INVALID_PARAMS, reply
     assert reply["error"]["data"]["reason"] == "invalid_params"
-
-

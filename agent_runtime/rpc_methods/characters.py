@@ -42,7 +42,6 @@ from agent_runtime.serve_methods import method
 __layer__ = "lanes"
 
 __all__ = [
-    "_runtime_characters_add_state",
     "_runtime_characters_approve_direction",
     "_runtime_characters_auto",
     "_runtime_characters_base",
@@ -278,7 +277,6 @@ _GENERATION_PARAMS: dict[str, tuple[frozenset, frozenset]] = {
     "compose": (frozenset({"draft"}), frozenset({"accept_handedness"})),
     "auto": (frozenset({"draft"}), frozenset({"through"})),
     "reopen": (frozenset({"draft"}), frozenset()),
-    "add_state": (frozenset({"draft", "state"}), frozenset()),
 }
 
 
@@ -400,9 +398,3 @@ def _runtime_characters_auto(rid: Any, params: dict, context: Any = None) -> dic
 def _runtime_characters_reopen(rid: Any, params: dict, context: Any = None) -> dict:
     """``harness characters reopen``: ``{draft}``."""
     return _generation(rid, params, context, "reopen")
-
-
-@method("runtime.characters.add_state", tier=TIER_CONSOLE, takes_client_scope=False)
-def _runtime_characters_add_state(rid: Any, params: dict, context: Any = None) -> dict:
-    """``harness characters add-state``: ``{draft, state}`` (``'jumping:6'`` / ``'cheer:4:fixed'``)."""
-    return _generation(rid, params, context, "add_state")

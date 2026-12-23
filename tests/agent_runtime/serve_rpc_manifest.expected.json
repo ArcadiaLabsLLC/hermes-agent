@@ -27,8 +27,6 @@
     "peer.ping",
     "peer.roster.list",
     "peer.thread.read",
-    "runtime.admission.release",
-    "runtime.admission.reserve",
     "runtime.admission.status",
     "runtime.agent.create",
     "runtime.agent.delete",
@@ -49,11 +47,9 @@
     "runtime.build.status",
     "runtime.channel.message",
     "runtime.character.appearance.set",
-    "runtime.character.assignment.get",
     "runtime.character.assignment.restore_previous",
     "runtime.character.assignment.set",
     "runtime.character.portrait",
-    "runtime.characters.add_state",
     "runtime.characters.approve_direction",
     "runtime.characters.auto",
     "runtime.characters.base",
@@ -79,9 +75,6 @@
     "runtime.console_suggestions.settings.set",
     "runtime.console_suggestions.settings.subscribe",
     "runtime.console_suggestions.settings.unsubscribe",
-    "runtime.course.checkout",
-    "runtime.course.commit",
-    "runtime.course.pull_request",
     "runtime.default_model.get",
     "runtime.default_model.set",
     "runtime.discussion.capabilities",
@@ -132,12 +125,10 @@
     "runtime.gateway.devices.remove",
     "runtime.gateway.id",
     "runtime.gateway.introduce",
-    "runtime.gateway.listen.get",
     "runtime.gateway.listen.set",
     "runtime.gateway.listen.subscribe",
     "runtime.gateway.peers.join",
     "runtime.gateway.peers.list",
-    "runtime.gateway.peers.revoke",
     "runtime.gateway.peers.roster",
     "runtime.gateway.peers.subscribe",
     "runtime.gateway.reverse.accept",
@@ -241,8 +232,6 @@
     "runtime.office.remove",
     "runtime.office.resolve_conflict",
     "runtime.office.subscribe",
-    "runtime.office.surface.update",
-    "runtime.office.unsubscribe",
     "runtime.office.upsert",
     "runtime.operator.conversation.approval.respond",
     "runtime.operator.conversation.approvals",
@@ -261,15 +250,12 @@
     "runtime.operator.conversation.history.preview",
     "runtime.operator.conversation.history.status",
     "runtime.operator.conversation.list",
-    "runtime.operator.conversation.memory",
-    "runtime.operator.conversation.model.facts",
     "runtime.operator.conversation.model.select",
     "runtime.operator.conversation.models",
     "runtime.operator.conversation.permissions",
     "runtime.operator.conversation.redo.apply",
     "runtime.operator.conversation.redo.available",
     "runtime.operator.conversation.redo.preview",
-    "runtime.operator.conversation.settings",
     "runtime.operator.conversation.skills",
     "runtime.operator.conversation.subagents.settings",
     "runtime.operator.conversation.subagents.settings.set",
@@ -359,7 +345,6 @@
     "runtime.schedule.pause",
     "runtime.schedule.resume",
     "runtime.skills.catalog",
-    "runtime.skills.installed.get",
     "runtime.skills.installed.list",
     "runtime.skills.mode.set",
     "runtime.speech.call_settings",
@@ -394,7 +379,6 @@
     "runtime.work.pull",
     "runtime.work.release",
     "runtime.work.running.list",
-    "runtime.work.running.peek",
     "runtime.work.running.scoped",
     "runtime.work.set_status",
     "runtime.work.start",
@@ -403,7 +387,6 @@
     "runtime.workspace.artifacts.list",
     "runtime.workspace.assign_realm",
     "runtime.workspace.category.set",
-    "runtime.workspace.chat.fold",
     "runtime.workspace.chat.share",
     "runtime.workspace.conversations",
     "runtime.workspace.create",
@@ -414,7 +397,6 @@
     "runtime.workspace.move_realm",
     "runtime.workspace.recipe.run_step",
     "runtime.workspace.recipe.script",
-    "runtime.workspace.recipe.set",
     "runtime.workspace.recipe.show",
     "runtime.workspace.rename",
     "runtime.workspace.skills.add",
@@ -543,12 +525,6 @@
       "client_scope",
       "review"
     ],
-    "runtime.character.assignment.get": [
-      "kind",
-      "id",
-      "persona_id",
-      "client_scope"
-    ],
     "runtime.character.assignment.restore_previous": [
       "kind",
       "id",
@@ -600,25 +576,6 @@
       "row",
       "scale",
       "square"
-    ],
-    "runtime.course.checkout": [
-      "credential"
-    ],
-    "runtime.course.commit": [
-      "branch",
-      "credential",
-      "deletes",
-      "files",
-      "message",
-      "persona_id",
-      "persona_name"
-    ],
-    "runtime.course.pull_request": [
-      "body",
-      "branch",
-      "credential",
-      "persona_id",
-      "title"
     ],
     "runtime.discussion.capabilities": [
       "client_scope"
@@ -844,9 +801,6 @@
       "host",
       "payload",
       "port"
-    ],
-    "runtime.gateway.peers.revoke": [
-      "peer_install_id"
     ],
     "runtime.gateway.turn_token": [
       "origin"
@@ -1233,9 +1187,6 @@
       "realm_id",
       "workspace_id"
     ],
-    "runtime.skills.installed.get": [
-      "skill"
-    ],
     "runtime.skills.mode.set": [
       "client_scope",
       "mode",
@@ -1518,9 +1469,6 @@
       "subpath",
       "shared",
       "context_files"
-    ],
-    "runtime.workspace.chat.fold": [
-      "workspace_id"
     ],
     "runtime.workspace.chat.share": [
       "workspace_id",

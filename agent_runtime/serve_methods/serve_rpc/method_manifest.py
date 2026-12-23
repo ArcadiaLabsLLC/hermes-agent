@@ -81,7 +81,7 @@ def manifest() -> dict[str, Any]:
     from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
     from agent_runtime.realms import REALM_PARAMS
     from agent_runtime.serve_methods.serve_rpc.twin_params import (
-        COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_MODE_METHOD_PARAMS, TWIN_METHOD_PARAMS)
+        PERSONA_TOOLSET_METHOD_PARAMS, SKILL_MODE_METHOD_PARAMS, TWIN_METHOD_PARAMS)
     from agent_runtime.subagents import METHOD_PARAMS as SUBAGENT_METHOD_PARAMS
     from agent_runtime.install_roots import runs_here
 
@@ -112,7 +112,6 @@ def manifest() -> dict[str, Any]:
                 "runtime.realm.revoked": REALM_PARAMS["runtime.realm.revoked"],
                 "runtime.realm.skills.list": ("client_scope", "expected_binding", "install_id", "realm_id", "workspace_id"),
                 "runtime.realm.skills.share": ("credential", "dry_run", "expected_binding", "expected_share_revision", "install_id", "pointer", "realm_id", "workspace_id"),
-                **COURSE_METHOD_PARAMS,
                 **PERSONA_TOOLSET_METHOD_PARAMS,
                 **SKILL_MODE_METHOD_PARAMS,
                 **SUBAGENT_METHOD_PARAMS,

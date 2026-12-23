@@ -54,7 +54,7 @@ from .catalog_store import skills_catalog_by_hash
 from .context_store import (
     load_persisted_context_row,
 )
-from .installed_skills import read_installed_skill, read_installed_skill_list
+from .installed_skills import read_installed_skill_list
 from .locations import (
     prompt_observability_archive_dir,
     prompt_observability_catalogs_dir,
@@ -79,7 +79,6 @@ __all__ = [
     "prompt_observability_catalogs_dir",
     "prompt_observability_dir",
     "prompt_observability_for_instance",
-    "read_installed_skill",
     "read_installed_skill_list",
     "skills_catalog_by_hash",
 ]

@@ -18,7 +18,6 @@ author a course, and ``realm_sync`` already refuses a course credential.
 
 Receipts (``work_store.receipts.emit``; no envelope keys): ``course.checkout {course, outcome, branch}``,
 ``course.commit {course, branch, sha, files}``, ``course.pull_request {course, branch, number}``.
-RPC: ``rpc_methods/course.py``.
 """
 
 from __future__ import annotations
@@ -34,7 +33,7 @@ from typing import TYPE_CHECKING
 
 from agent_runtime.install_roots import roots
 from agent_runtime.work import course_checkout_dir, course_worktrees_dir
-from agent_runtime.vocabulary import ERR_INVALID_PARAMS, ERR_NOT_FOUND, Refusal, run_git
+from agent_runtime.vocabulary import Refusal, run_git
 
 if TYPE_CHECKING:  # the realm lane loads on the first verb, not with the method table
     from agent_runtime.realm_membership import RealmSyncCredential
@@ -90,9 +89,6 @@ class CourseRefusal(StrEnum):
 
 
 class CourseRefused(Refusal, ValueError):
-    wire_codes = {"course_credential_invalid": ERR_INVALID_PARAMS, "course_not_checked_out": ERR_NOT_FOUND,
-                  "course_path_invalid": ERR_INVALID_PARAMS}
-
     def __init__(self, reason: CourseRefusal, detail: str = "") -> None:
         super().__init__(detail or reason.value)
         self.reason = reason
