@@ -8039,6 +8039,14 @@
     "harness realm sync publish": {
       "exclusive_groups": [],
       "options": {
+        "--agent-skills": {
+          "action": "store_true",
+          "canonical": "--agent-skills",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
         "--credential-file": {
           "action": "store",
           "canonical": "--credential-file",
