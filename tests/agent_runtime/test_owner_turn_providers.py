@@ -76,7 +76,7 @@ def test_the_installs_provider_is_asked_with_the_installs_key(two, how, own):
     """``copied``: the profile holds what copying an agent leaves in the copy's, the entry without its key. A key changed
     between two messages is used by the next. MUTATION: leave the key out of ``_agent_config_signature`` and the pool's
     old one is asked with again, red."""
-    from agent_runtime.agents.identity.persona_assignments.independent import _carried_model_config
+    from agent_runtime.agent_lifecycle.independent import _carried_model_config
 
     authority, model, installs, profiles, save = two
     save(how)

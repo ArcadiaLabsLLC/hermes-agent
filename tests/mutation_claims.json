@@ -62,7 +62,7 @@
     },
     {
       "id": "s4-an-unreadable-actor-is-reported-as-fresh",
-      "path": "agent_runtime/agents/create/agent_create/phases.py",
+      "path": "agent_runtime/agent_lifecycle/phases.py",
       "symbol": "_reply",
       "operator": "fabricate-freshness",
       "find": "    actor = observed if observed is not None else _live_actor(result)\n    if actor is None:\n        result[\"actor_fresh\"] = False\n        return result",

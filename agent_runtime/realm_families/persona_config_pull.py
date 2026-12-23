@@ -23,7 +23,8 @@ from agent_runtime.vocabulary import yaml_io
 
 from hermes_constants import get_config_path
 
-from agent_runtime.agents import REFERENCE_BODY, is_reference_body, is_shipped_id, place_if_missing
+from agent_runtime.agents import REFERENCE_BODY, is_reference_body, is_shipped_id
+from agent_runtime.agent_lifecycle import place_if_missing
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import REASON_CONVERGED, PullAction, PullDecision, classify_three_way_pull
 

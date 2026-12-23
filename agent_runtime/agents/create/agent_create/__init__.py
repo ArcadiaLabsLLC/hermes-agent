@@ -7,9 +7,6 @@ Modules, lowest layer first:
 - ``display_name``: names a new seat when the client sends none, numbered across its agent's placed instances.
 - ``placement_id``: mints a seat's placement id when the client sends none and fences a client-sent one.
 - ``request``: ``AgentCreateRequest`` and the one validation walk.
-- ``phases``: the placement payload, the slot policy and the reply read back from the actor.
-- ``seat``: the one write that stands an agent's instance on its workspace's office level.
-- ``finish``: the desk and the answer.
 """
 
 __layer__ = "lanes"

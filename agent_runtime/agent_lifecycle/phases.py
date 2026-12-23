@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.agents.create.agent_create.request import AgentCreateRequest
+from agent_runtime.agents import AgentCreateRequest
 
 __layer__ = "stores"
 

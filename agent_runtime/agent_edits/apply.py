@@ -6,10 +6,11 @@ from pathlib import Path
 from typing import Callable
 
 from agent_runtime.agents import (
-    AGENT_NAME_LOCK, AgentEditRefused, AgentStore, BODIES, Edit, EditReceipt, PROFILE_WRITES, SETTINGS,
-    SHIPPED_AGENTS, duplicate_agent, ensure_persisted_personas, guard_preimage, name_is_taken, nonblank, principal,
-    replace_profile_avatar, request_actor, require_shape, restore_character_assignment, save_instructions, verified,
-    write_agent_appearance, write_character_assignment)
+    AgentEditRefused, AgentStore, BODIES, Edit, EditReceipt, PROFILE_WRITES, SETTINGS, SHIPPED_AGENTS,
+    ensure_persisted_personas, guard_preimage, name_is_taken, nonblank, principal, replace_profile_avatar,
+    request_actor, require_shape, restore_character_assignment, save_instructions, verified, write_agent_appearance,
+    write_character_assignment)
+from agent_runtime.agent_lifecycle import AGENT_NAME_LOCK, duplicate_agent
 from agent_runtime.agent_actions import Subject, exact_instance, require_access
 from agent_runtime.agent_lifecycle import delete_agent_copy
 from agent_runtime.agent_readiness import profile_home_for_token

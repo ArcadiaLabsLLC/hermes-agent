@@ -60,7 +60,7 @@ import os
 from contextlib import contextmanager
 from typing import Iterator
 
-from agent_runtime.agents.instance_write_spans import listening, timed_span
+from agent_runtime.agents import listening, timed_span
 
 __layer__ = "policy"
 

@@ -10,14 +10,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, Iterable
 
+from agent_runtime.agents.catalog import SHIPPED_AGENTS
 from agent_runtime.runtime_config import AgentRuntimeConfig, load_agent_runtime_config, merge_persisted_personas
 
 if TYPE_CHECKING:
-    from agent_runtime.vocabulary import ModelChoice
+    from agent_runtime.vocabulary import AgentPersona, ModelChoice
 
 __layer__ = "stores"
 
-__all__ = ["ensure_persisted_personas", "persisted_agent_models", "persona_profiles"]
+__all__ = ["ensure_persisted_personas", "name_is_taken", "persisted_agent_models", "persona_profiles"]
 
 
 def _stored_personas():
@@ -52,3 +53,17 @@ def persisted_agent_models(config=None) -> list[ModelChoice]:
     from agent_runtime.agent_readiness import persona_profile_model
 
     return [persona_profile_model(persona) for persona in ensure_persisted_personas(config)]
+
+
+def _name_key(name: str) -> str:
+    return " ".join(name.split()).casefold()
+
+
+def name_is_taken(name: str, roster: list[AgentPersona] | None = None, *, excluding: str | None = None) -> bool:
+    """``name`` equals, ignoring case and spacing, a shipped agent's or any agent's name."""
+
+    key = _name_key(name)
+    names = [agent.name for agent in SHIPPED_AGENTS if agent.id != excluding]
+    personas = roster if roster is not None else ensure_persisted_personas()
+    names += [persona.display_name for persona in personas if persona.id != excluding]
+    return any(_name_key(existing) == key for existing in names)

@@ -432,7 +432,7 @@ from process creation. **The 2026-08-21/22 population through this boot is 27 bo
 
 ## Stage 11 — agent-create phases
 
-`agent_runtime/agents/agent_create_phases.py`, receipt at `:77-79` —
+`agent_runtime/agent_lifecycle/agent_create_phases.py`, receipt at `:77-79` —
 `agent_create_phases persona=%s instance_ms=%d phases=%s pid=%d`.
 
 `PHASE_ORDER` (`:92-105`) is the authority and the order is a healthy mint's:

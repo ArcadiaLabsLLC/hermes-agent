@@ -25,7 +25,7 @@ from __future__ import annotations
 
 def test_promotion_clones_the_role_template_and_binds_the_profile():
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.chat_tools import promote_profile_to_persona
+    from agent_runtime.agent_lifecycle import promote_profile_to_persona
     from agent_runtime.agents import AgentStore
 
     template = AgentPersona(
@@ -48,7 +48,7 @@ def test_promotion_clones_the_role_template_and_binds_the_profile():
 
 def test_promotion_unknown_role_does_not_clone_an_unrelated_stored_persona():
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.chat_tools import promote_profile_to_persona
+    from agent_runtime.agent_lifecycle import promote_profile_to_persona
     from agent_runtime.agents import AgentStore
 
     store = AgentStore()

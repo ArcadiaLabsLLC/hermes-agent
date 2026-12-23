@@ -24,7 +24,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.agents.create.agent_create.phases import placement_actor_payload, placement_position_policy
+from agent_runtime.agent_lifecycle.phases import placement_actor_payload, placement_position_policy
 
 __layer__ = "stores"
 __all__ = ["write_seat"]

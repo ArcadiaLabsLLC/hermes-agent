@@ -119,17 +119,12 @@ only: the three line cites this paragraph carried — `models.py:179` / `:157` a
 `office_store.py` at line 113 — had all drifted by 2026-08-31, the last of them onto an
 unrelated constant, and a name is the cheapest thing in this repo to re-find.)
 
-**One call creates all of it.** `agent_create.perform_agent_create` writes the
+**One call creates all of it.** `agent_lifecycle.perform_agent_create` writes the
 roster row, the durable chat root and the placement inside one function. The
 order is instance-first and that is not arbitrary: a placement written first
 would be a half-state naming an instance the runtime never minted, and the
 launcher's codec refuses on principle to derive a binding for an actor that has
-none — the function's own docstring is the long form. (This paragraph carried
-`agent_create/phases.py:25` from consolidation until 2026-08-27, when the correction
-recorded that the function "was at `:1205`". By 2026-08-31 it was at `:1271`:
-the correction rotted the same way the citation it corrected did, which is the
-whole case for naming symbols instead of lines and is why this note no longer
-states either number as current.)
+none — the function's own docstring is the long form.
 
 **And it chooses WHERE, when the caller did not.** `position` is optional on
 both doors (plan S2): absent, the slot comes from

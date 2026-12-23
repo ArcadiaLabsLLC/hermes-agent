@@ -21,7 +21,7 @@ Which tools ride a turn
   check that a bundle profile disables only real toolsets.
 - ``personas``: the toolset words of a persona's declaration: the lane default, the tools a persona is blocked from
   and what a declaration read found.
-- ``persona_profiles``: the bound profile's toolset declaration, and the profile to persona promotion.
+- ``persona_profiles``: the bound profile's toolset declaration.
 - ``harness_toolset``: ``harness_core``, the one toolset an Eternia persona profile declares.
 - ``toolset_names``: a declaration's toolset names, composites expanded, and every known toolset name.
 - ``toolset_manifest``: answers which toolset a builtin tool is in, and which tools a toolset holds, from the
@@ -78,7 +78,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "known_toolset_names": "agent_runtime.chat_tools.toolset_names",
     "PERSONA_BLOCKED_TOOLS": "agent_runtime.chat_tools.personas",
     "personas": "agent_runtime.chat_tools.personas",
-    "promote_profile_to_persona": "agent_runtime.chat_tools.persona_profiles",
     "REGISTRY_HYGIENE_BLOCKED_TOOLS": "agent_runtime.chat_tools.personas",
     "TOOLSET_SOURCE_LANE_DEFAULT": "agent_runtime.chat_tools.personas",
     "TOOLSET_SOURCE_PROFILE_CONFIG": "agent_runtime.chat_tools.personas",

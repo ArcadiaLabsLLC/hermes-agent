@@ -163,9 +163,7 @@
     "harness persona slots show",
     "harness persona tool-diff"
    ],
-   "pushes": [
-    "runtime.persona.instance.create"
-   ]
+   "pushes": []
   },
   "agent-actions": {
    "package": "agent_runtime",
@@ -218,6 +216,7 @@
     "harness persona instance retire"
    ],
    "pushes": [
+    "runtime.persona.instance.create",
     "runtime.persona.prewarm"
    ]
   },

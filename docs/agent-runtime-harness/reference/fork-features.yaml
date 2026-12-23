@@ -507,7 +507,6 @@ features:
           - agent_runtime/agents/identity/request_actor.py
           - agent_runtime/agents/identity/actor_words.py
           - agent_runtime/agents/identity/account_name.py
-          - agent_runtime/agents/identity/seat_follow.py
           - agent_runtime/agents/identity/roster_reach.py
           - agent_runtime/agents/look/
       - id: agents.profiles
@@ -519,27 +518,6 @@ features:
           - runtime.files.*
         paths:
           - agent_runtime/agents/profiles/
-      # Final feature agent-lifecycle (L2): home agent_runtime/agent_lifecycle/, door
-      # agent_runtime/agent_lifecycle/__init__.py with its door classes; slot: above running-work (TARGET_MAP). Its
-      # files have not moved yet.
-      - id: agents.agent-lifecycle
-        name: Which agents exist
-        does: >-
-          Changes which agents exist: creates, copies, places or retires one.
-        paths:
-          - agent_runtime/agents/agent_create_phases.py
-          - agent_runtime/agents/create/agent_create/display_name.py
-          - agent_runtime/agents/create/agent_create/finish.py
-          - agent_runtime/agents/create/agent_create/phases.py
-          - agent_runtime/agents/create/agent_create/placement_id.py
-          - agent_runtime/agents/create/agent_create/request.py
-          - agent_runtime/agents/create/agent_create/seat.py
-          - agent_runtime/agents/create/agent_create_reservations.py
-          - agent_runtime/agents/create/agent_duplicate.py
-          - agent_runtime/agents/create/agent_profile_create.py
-          - agent_runtime/agents/create/bundled_agents/realm.py
-          - agent_runtime/agents/create/bundled_agents/sort_existing.py
-          - agent_runtime/agents/identity/persona_assignments/independent.py
 
   - id: agent-actions
     name: What a caller may do with an agent

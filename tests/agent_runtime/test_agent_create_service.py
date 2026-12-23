@@ -676,7 +676,8 @@ def test_the_policy_excludes_the_actor_it_is_about_to_write(
     that knows which row is "mine".
     """
 
-    from agent_runtime.agents import normalize_agent_create, placement_slot_for
+    from agent_runtime.agents import normalize_agent_create
+    from agent_runtime.agent_lifecycle import placement_slot_for
     from agent_runtime.office import OfficeStore
 
     store = _seed_workspace()
