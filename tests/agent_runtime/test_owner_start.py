@@ -1,12 +1,19 @@
 """The shorter start of the chat owner leaves out nothing another start needs."""
 
 import asyncio
+import json
+import socket
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import pytest
 from gateway.run_platform_reconcile import GatewayPlatformReconcileMixin
 from hermes_cli import plugins_manifest
 from hermes_cli.plugins_manifest import parse_manifest_file
 
+from agent import bedrock_adapter
 from agent_runtime.serve import quicken_owner_start
+from agent_runtime.serve.lifecycle import owner_start
 
 
 def test_a_full_gateway_still_watches_its_messaging_platforms(monkeypatch):
@@ -33,3 +40,73 @@ def test_an_updated_plugin_shows_its_new_version(tmp_path):
     known = plugins_manifest.declared_version.cache_info().hits
     assert parse_manifest_file(manifest, tmp_path, "user", "").version == "1.11"
     assert plugins_manifest.declared_version.cache_info().hits == known + 1  # upstream's own reader asked the kept answer
+
+
+class _AmazonMachine(BaseHTTPRequestHandler):
+    """The machine address as an Amazon computer (or aws-vault on a laptop) answers it."""
+
+    def log_message(self, *_args):
+        pass
+
+    def _say(self, text):
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(text)))
+        self.end_headers()
+        self.wfile.write(text.encode())
+
+    def do_PUT(self):
+        self._say("token")
+
+    def do_GET(self):
+        self._say("its-role" if self.path.endswith("/security-credentials/") else json.dumps({
+            "Code": "Success", "AccessKeyId": "stand-in", "SecretAccessKey": "stand-in", "Token": "stand-in",
+            "Expiration": "2099-01-01T00:00:00Z"}))
+
+
+@pytest.fixture
+def no_other_sign_in(monkeypatch, tmp_path):
+    import os
+
+    for name in [name for name in os.environ if name.startswith("AWS_")]:
+        monkeypatch.delenv(name)
+    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(tmp_path / "none"))
+    monkeypatch.setenv("AWS_CONFIG_FILE", str(tmp_path / "config"))
+    # Unwrapped, so that each test's knock is its own.
+    chain = bedrock_adapter._boto3_chain_has_credentials
+    monkeypatch.setattr(bedrock_adapter, "_boto3_chain_has_credentials", getattr(chain, "__wrapped__", chain))
+
+
+def test_a_person_on_an_amazon_machine_keeps_its_sign_in(monkeypatch, no_other_sign_in):
+    """Found at the usual address, and at one the person named; there nothing is knocked at."""
+    machine = ThreadingHTTPServer(("127.0.0.1", 0), _AmazonMachine)
+    threading.Thread(target=machine.serve_forever, daemon=True).start()
+    try:
+        monkeypatch.setattr(owner_start, "_AMAZON_METADATA", machine.server_address)
+        quicken_owner_start()
+        monkeypatch.setenv("AWS_EC2_METADATA_SERVICE_ENDPOINT", f"http://127.0.0.1:{machine.server_port}")
+        assert bedrock_adapter.has_aws_credentials()
+        asked = []
+        monkeypatch.setattr(bedrock_adapter, "_boto3_chain_has_credentials", lambda **how: asked.append(how))
+        monkeypatch.delenv("AWS_EC2_METADATA_SERVICE_ENDPOINT")
+        quicken_owner_start()
+        bedrock_adapter.has_aws_credentials()
+        assert asked == [{"instance_metadata": True}]
+    finally:
+        machine.shutdown()
+        machine.server_close()
+
+
+def test_elsewhere_the_amazon_address_is_knocked_at_once_and_other_sign_ins_are_found(
+        monkeypatch, no_other_sign_in, tmp_path):
+    knocks = []
+
+    def nobody(self, address):
+        knocks.append(address)
+        return 111
+
+    monkeypatch.setattr(owner_start.socket, "socket", type("Knock", (socket.socket,), {"connect_ex": nobody}))
+    quicken_owner_start()
+    assert [bedrock_adapter.has_aws_credentials() for _ in range(3)] == [False] * 3
+    assert knocks == [("169.254.169.254", 80)]
+    (tmp_path / "config").write_text("[default]\naws_access_key_id = stand-in\naws_secret_access_key = stand-in\n")
+    assert bedrock_adapter.has_aws_credentials()

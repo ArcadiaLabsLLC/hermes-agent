@@ -124,12 +124,6 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/approval/test_approval_quoted_words.py::"
     "test_corpus_head_equals_base_except_quoted_command_and_option_words": (pytest.mark.timeout(120),),
     "tests/approval/test_guard_invariants.py": (pytest.mark.timeout(210),),
-    # Upstream's hub check parses every product module for its imports (ast.walk over ~5,800 files,
-    # ~1,565 of them the fork's agent_runtime): 30.0 s green alone at load 29, 2026-12-20, so the fork's
-    # --timeout=30 killed the file; the 180 s cap covers a loaded box (parallel runner, other lanes).
-    "tests/ci/test_update_ci_routing.py::test_shared_hubs_are_real_hubs_still_on_the_update_path": (
-        pytest.mark.timeout(180),
-    ),
     # MCF-66: these classes exercise the real ~/.claude/.credentials.json
     # reader/writer; each redirects Path.home() at its tmp_path (enforced by
     # tests/test_claude_code_credentials_file_gate.py, which reads this table).
