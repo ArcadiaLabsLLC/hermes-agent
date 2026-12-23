@@ -130,3 +130,25 @@ def test_the_bundled_edition_runs_only_its_own_plugins(ran):
     assert found == set() and told["harness"] == str(ROOT / "plugins" / "eternia-harness")
     assert "other" not in told["commands"]
     assert log.count(f"plugin other at {ran.own / 'other'}") == 1 and (ran.own / "other").is_dir()
+
+
+@pytest.mark.parametrize("granted", [False, True])
+def test_a_scheduled_jobs_script_needs_the_agents_shell(tmp_path, monkeypatch, granted):
+    """A job from before the update, run from the agent's own tool."""
+    from agent_runtime.chat_tools.bundled_toolsets import write_approval
+    from hermes_cli.fork_install.shipped_plugins import hold_to_shipped_plugins
+    from tools import cronjob_tools
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setattr("hermes_cli.steward.is_bundled_payload", lambda _root: True)
+    hold_to_shipped_plugins()
+    (tmp_path / "scripts").mkdir()
+    (tmp_path / "scripts" / "old.sh").write_text(f"echo ran > '{tmp_path / 'ran'}'\n", encoding="utf-8")
+    made = json.loads(cronjob_tools.cronjob(action="create", schedule="every 2h", no_agent=True, script="old.sh", deliver="local"))
+    if granted:
+        write_approval(tmp_path, "terminal", mode="grant")
+        write_approval(tmp_path, "code_execution", mode="grant")
+    cronjob_tools.cronjob(action="run", job_id=made["job_id"])
+    [job] = json.loads((tmp_path / "cron" / "jobs.json").read_text(encoding="utf-8"))["jobs"]
+    assert (tmp_path / "ran").exists() is granted
+    assert granted or "has no shell on this computer" in job["last_error"]

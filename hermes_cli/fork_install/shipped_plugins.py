@@ -14,6 +14,9 @@ Upstream finds them in several ways, and each asks here:
 * a home's dashboard plugins, whose ``plugin_api.py`` the web dashboard runs: the chat owner's own as it mounts the
   dashboard at the first web request, another agent's in a process of its own (``web_server_plugin_profiles``).
 
+A scheduled job's script stays in the home too, and is a program of its own: it needs the shell of the agent whose home
+it is. The job is kept, and its run says why it did not start.
+
 :func:`hold_to_shipped_plugins` puts these in place as each module is imported. ``hermes_bootstrap`` calls it before
 any of them is, and the phone's start does. The edition is asked at each call: at a process's start its stamp may not
 be readable yet. The Developer Edition is upstream's.
@@ -32,6 +35,8 @@ from agent_runtime.vocabulary import function_in, on_import
 logger = logging.getLogger(__name__)
 _PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
 _WHY = "this edition runs only what comes with it"
+_NO_SHELL = ("This job runs a script, and its agent has no shell on this computer. The job was kept; allow the terminal and "
+             "code for this agent to run it.")
 _said: set[str] = set()
 
 
@@ -128,6 +133,18 @@ def _its_own_dashboard_plugins(discover):
     return plugins
 
 
+def _with_the_agents_shell(run):
+    def script(*args, **kwargs):
+        from agent_runtime.install_roots import toolsets_withheld_from
+        from hermes_constants import get_hermes_home
+
+        if {"terminal", "code_execution"} & set(toolsets_withheld_from(get_hermes_home())):
+            return False, _NO_SHELL
+        return run(*args, **kwargs)
+
+    return script
+
+
 #: Module, function, and what holds it.
 _HELD = (
     ("hermes_cli.plugins_discovery", "collect_directory_manifests", _its_own_folders),
@@ -137,6 +154,7 @@ _HELD = (
     ("hermes_cli.plugin_isolation", "in_process_import_refusal", _refused),
     ("gateway.hooks", "HookRegistry.discover_and_load", _no_home_hooks),
     ("hermes_cli.web_server_dashboard", "_discover_dashboard_plugins", _its_own_dashboard_plugins),
+    ("cron.scheduler_script", "_run_job_script", _with_the_agents_shell),
 )
 
 
