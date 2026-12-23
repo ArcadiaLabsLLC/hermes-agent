@@ -339,7 +339,7 @@ def add_query(subs) -> None:
     The choices are the core's own question names, so the verb and the
     in-turn ``harness_query`` tool cannot drift into two vocabularies.
     """
-    from agent_runtime.agents import QUESTIONS
+    from agent_runtime.chat_history import QUESTIONS
 
     query = subs.add_parser(
         "query",

@@ -20,8 +20,8 @@ from agent_runtime.upstream_doors import (
     session_active_transcript_counts, session_check_transcript_write_guards,
     session_clone_message_rows, session_db_resume_lineage_ids, session_dedupe_display_generations,
 )
-from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
-from agent_runtime.chats.sessions.session_store_reads import store_holder
+from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats import store_holder
 
 __layer__ = "stores"
 

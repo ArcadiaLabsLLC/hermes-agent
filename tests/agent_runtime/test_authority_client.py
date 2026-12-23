@@ -207,7 +207,7 @@ def test_a_run_nobody_watches_is_cut_at_the_default_time_and_a_persons_turn_is_n
 
 def test_a_row_and_a_schedule_each_run_once_and_an_until_done_row_is_continued_by_the_owner(
         persona_turns, tmp_path, monkeypatch):  # noqa: F811
-    from agent_runtime.chats.sessions.authority_chat_owner import STAMP_KEYS
+    from agent_runtime.chat_binding.authority_chat_owner import STAMP_KEYS
     from agent_runtime.work import PersonaTurnExecutor, Reason, RowRef, WorkRefused
     from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
     from agent_runtime.work.boards.work_store.models import Brief

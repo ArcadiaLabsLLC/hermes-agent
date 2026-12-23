@@ -22,10 +22,11 @@ from typing import Any
 
 from agent_runtime.agents import PersonaInstanceStore, agent_home
 from agent_runtime.chats import (
-    PERSONA_CHAT_SESSION_SOURCE, SETTLED_MARK, UNSTAMPED, ConversationOwnerError, PersonaChatBusyError, agent_chat_sql,
-    apply_chat_model_override, chat_holder, chat_in, chat_model_override_from_config, chat_session_db,
-    chat_session_model_config, mark_compacted_rows, owner_row, persona_chat_root_lease, recorded_chat_holder,
+    PERSONA_CHAT_SESSION_SOURCE, SETTLED_MARK, UNSTAMPED, ConversationOwnerError, PersonaChatBusyError,
+    agent_chat_sql, apply_chat_model_override, chat_holder, chat_in, chat_model_override_from_config,
+    chat_session_db, chat_session_model_config, owner_row, persona_chat_root_lease, recorded_chat_holder,
     recorded_client_scope, root_of_home, row_metadata, stored_reasoning_effort)
+from agent_runtime.chat_history import mark_compacted_rows
 from agent_runtime.old_chats.old_chat_parts import follow_old_chat_parts, old_chat_parts
 from agent_runtime.old_chats.switch_backup import ChatNotAdopted, backup_chats_once
 from agent_runtime.upstream_doors import session_db_execute_write, session_db_read_all, session_record_row

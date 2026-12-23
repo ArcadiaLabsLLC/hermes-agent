@@ -69,7 +69,8 @@ def _its_chat(send: PeerChatSend, peer: str) -> str | None:
 
     from agent_runtime.turn_requests import CLARIFY_TOKEN_FOREIGN
     from agent_runtime.turn_run import question_asked_back
-    from agent_runtime.chats import ConversationOwnerError, peer_chat_selection, require_peer_chat
+    from agent_runtime.chats import ConversationOwnerError
+    from agent_runtime.chat_history import peer_chat_selection, require_peer_chat
 
     chat = send.session_id or None
     if send.clarify_token:
@@ -97,7 +98,7 @@ def accept_peer_request(send: PeerChatSend, emit: Callable[[dict[str, Any]], Any
     ``running_work`` reads the list of what runs now, for the jobs its turn leaves behind."""
 
     from agent_runtime.turn_requests import PEER_CHAT_EXECUTE_METHOD
-    from agent_runtime.chats import require_peer_chat
+    from agent_runtime.chat_history import require_peer_chat
 
     peer = send.peer_install_id
     submission_id, chat = _submission(peer, send.turn_request_id), _its_chat(send, peer)
@@ -127,7 +128,8 @@ def accept_peer_request(send: PeerChatSend, emit: Callable[[dict[str, Any]], Any
 
 def _run_and_reply(send: PeerChatSend, submission_id: str, chat: str | None, stopped: threading.Event, request_id: str,
                    emit: Callable[[dict[str, Any]], Any], running_work: Callable[[], dict[str, Any]]) -> None:
-    from agent_runtime.chats import ConversationOwnerError, require_peer_chat
+    from agent_runtime.chats import ConversationOwnerError
+    from agent_runtime.chat_history import require_peer_chat
 
     try:
         try:

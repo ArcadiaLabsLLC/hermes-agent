@@ -3,8 +3,8 @@ import json
 
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.vocabulary import Refusal
-from agent_runtime.chats import OperatorConversationRefused
-from agent_runtime.chats import operator_session_read
+from agent_runtime.chat_history import OperatorConversationRefused
+from agent_runtime.chat_history import operator_session_read
 from agent_runtime.chat_verbs import (
     inspect_operator_memory, inspect_operator_permissions, inspect_operator_settings, inspect_operator_skills,
 )

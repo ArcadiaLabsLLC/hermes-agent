@@ -15,14 +15,14 @@ from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.chats import require_session_owner
 from agent_runtime.providers import credential_pool_snapshot
 from agent_runtime.turn_requests import chat_may_be_busy
-from agent_runtime.chats import OperatorConversationRefused, operator_session_read, operator_session_writer
+from agent_runtime.chat_history import OperatorConversationRefused, operator_session_read, operator_session_writer
 from agent_runtime.chat_verbs.operator_session_inspection import inspect_operator_settings, inspection_persona
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats import chat_model_override_from_config, persist_chat_model_override, chat_session_model_config, log_model_selection
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
-from agent_runtime.chats import choices, session_model_facts, inventory_provider, model_key, provider_id
+from agent_runtime.chat_settings import choices, session_model_facts, inventory_provider, model_key, provider_id
 from agent_runtime.chats import ChatActivity, reserve_chat_read_revision, tell_chat_activity
 
 __layer__ = "lanes"

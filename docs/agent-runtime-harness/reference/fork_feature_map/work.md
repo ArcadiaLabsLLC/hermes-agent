@@ -41,9 +41,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-turn, chat-views, chats, install-roots, observability, office, old-chats, realm-git, realm-kit, realm-membership, running-work, store, turn-requests, vocabulary, workspaces.
+- Waits on: agents, chat-history, chat-settings, chat-turn, chat-views, chats, install-roots, observability, office, old-chats, realm-git, realm-kit, realm-membership, running-work, store, turn-requests, vocabulary, workspaces.
 - Waited on by: course, harness-cli, messaging, realm-rekey, realm-sync, realms, rpc-methods, serve-methods, serve-process, shared-chats, work-schedules, workspace-admin.
-- Uses (links): vocabulary (41), workspaces (31), install-roots (19), agents (13), store (13), turn-requests (12), chats (11), realm-git (9), observability (7), chat-turn (5), old-chats (2), running-work (2), chat-views (1), office (1), realm-kit (1), realm-membership (1).
+- Uses (links): vocabulary (41), workspaces (31), install-roots (19), agents (13), store (13), turn-requests (12), realm-git (9), observability (7), chats (6), chat-turn (5), chat-settings (4), old-chats (2), running-work (2), chat-history (1), chat-views (1), office (1), realm-kit (1), realm-membership (1).
 - Used by (links): work-schedules (24), rpc-methods (12), serve-process (10), messaging (8), realm-rekey (7), shared-chats (7), course (4), workspace-admin (3), serve-methods (2), harness-cli (1), realm-sync (1), realms (1).
 
 ### Upward edges it owns

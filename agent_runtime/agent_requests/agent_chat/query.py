@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.agents import QUESTIONS, answer
+from agent_runtime.chat_history import QUESTIONS, answer
 
 __layer__ = "lanes"
 

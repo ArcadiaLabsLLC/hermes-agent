@@ -265,7 +265,7 @@ def read_peer_media(raw: Any, *, chat_admits: Callable[[str], bool]) -> tuple[Me
 
 def _declaring_messages(limit: int) -> tuple[list[tuple[str, str]], bool]:
     try:
-        from agent_runtime.chats import chat_media_messages
+        from agent_runtime.chat_history import chat_media_messages
 
         return chat_media_messages(limit=limit)
     except Exception:  # pragma: no cover - defensive; a scope must never raise

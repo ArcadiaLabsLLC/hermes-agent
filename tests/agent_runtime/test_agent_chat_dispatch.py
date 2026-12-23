@@ -74,7 +74,8 @@ def test_a_new_thread_belongs_to_whom_its_askers_chat_belongs_to(asker, fact):  
     bind every first chat in ``send_request`` -> it is the agent's current one, red; ask ``admits`` in
     ``_admitted_words`` -> the paired install's agent never hears the reply, red."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import ConversationOwnerError, open_chat, require_peer_chat
+    from agent_runtime.chats import ConversationOwnerError, open_chat
+    from agent_runtime.chat_history import require_peer_chat
 
     with closing(chat_store(asker.home)) as db:
         db.sessions.patch_model_config(asker.root, {fact: "far"})

@@ -101,7 +101,7 @@ class RecordedOwner:
 
     def create_chat(self, profile_home, persona_instance_id, *, title, request_id, client_scope=None, **stamp):
         from agent_runtime.agents import profile_agent
-        from agent_runtime.chats.sessions.authority_chat_owner import stamp_chat_owner
+        from agent_runtime.chat_binding.authority_chat_owner import stamp_chat_owner
 
         if request_id not in self._chats:
             with closing(chat_store(Path(profile_home))) as db:

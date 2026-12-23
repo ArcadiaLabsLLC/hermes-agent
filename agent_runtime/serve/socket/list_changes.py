@@ -201,7 +201,7 @@ def follow_chat_moves() -> None:
 def _follow(offset: int) -> None:
     global _follower
     from agent_runtime.build_identity import BuildWatch
-    from agent_runtime.chats import CHAT_MOVED_EVENT
+    from agent_runtime.chat_binding import CHAT_MOVED_EVENT
     from agent_runtime.store import EventLog, event_rotation
 
     stop = threading.Event()

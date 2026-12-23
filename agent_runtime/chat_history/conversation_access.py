@@ -1,14 +1,14 @@
 """Scoped console access through the native transcript reader."""
 from __future__ import annotations
 
-from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, require_peer_owner
+from agent_runtime.chats import ConversationOwnerError, require_peer_owner
 
 __layer__ = "lanes"
 
 
 def require_peer_chat(session_id: str, peer_install_id: str) -> None:
     """Open the canonical head read-only. All unavailable and foreign roots look alike."""
-    from agent_runtime.chats.sessions.persona_chat_history.messages import existing_chat_session
+    from agent_runtime.chats import existing_chat_session
 
     try:
         with existing_chat_session(session_id=session_id) as session:
@@ -20,8 +20,8 @@ def require_peer_chat(session_id: str, peer_install_id: str) -> None:
 def peer_chat_selection(target: str, peer_install_id: str) -> str | None:
     """The newest independent root this peer created on this target, whichever store holds it. Never consult the shared
     pointer."""
-    from agent_runtime.chats.sessions.chat_record import open_chat_stores
-    from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
+    from agent_runtime.chats import open_chat_stores
+    from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
     from agent_runtime.upstream_doors import session_db_read_all
     from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX
 

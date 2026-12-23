@@ -116,7 +116,7 @@ def test_a_manual_leads_helper_card_waits_past_the_helpers_window_until_answered
 def test_a_helper_answers_once_or_deny_never_a_standing_approval(lead):
     """No agent and no card answer picks a session/always approval for a helper. Killing mutation: add
     ``"session"`` to ``APPROVAL_CHOICES`` -> the console accepts a standing answer (red)."""
-    from agent_runtime.chats import OperatorConversationRefused
+    from agent_runtime.chat_history import OperatorConversationRefused
     from agent_runtime.chat_verbs import respond_operator_approval
 
     SessionControlStore().update(lead.root, "approval_mode", "manual")

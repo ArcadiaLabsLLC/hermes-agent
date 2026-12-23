@@ -16,13 +16,13 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.chats.sessions.chat_list_moves import announce_chat_list_move, recorded_chat
-from agent_runtime.chats.sessions.chat_record import chat_in, row_metadata
-from agent_runtime.chats.sessions.conversation_owner import (
+from agent_runtime.chats import announce_chat_list_move, recorded_chat
+from agent_runtime.chats import chat_in, row_metadata
+from agent_runtime.chats import (
     UNSTAMPED, ConversationOwnerError, client_scope as account_digest, owner_admits, require_session_owner,
     session_client_scope)
-from agent_runtime.chats.sessions.episode_marks import owner_row
-from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats import owner_row
+from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE
 
 __layer__ = "lanes"

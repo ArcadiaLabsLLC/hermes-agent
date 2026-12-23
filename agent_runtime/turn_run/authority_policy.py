@@ -183,7 +183,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     """The persona's policy around the turn, composed with this chat's app functions already bound (the lane
     offers their toolset only while the registry holds them)."""
 
-    from agent_runtime import chats
+    from agent_runtime import chat_binding, chats
     from agent_runtime.chat_turn import live_turns
     from agent_runtime.turn_run import operator_turn_scopes
     from agent_runtime.turn_context import TurnGiven, given_to_turn, own_character
@@ -223,7 +223,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     # Before the model is asked: an owner that dies mid-reply has it already.
     # MUTATION: drop either test and test_only_the_persons_turn's schedule, agent, room or goal round moves the chat.
     if own_message(ctx) is not None and sent_by_a_person():
-        chats.make_current(chat, place=chats.reuse_or_place)
+        chat_binding.make_current(chat, place=chats.reuse_or_place)
     binding = _binding_for_profile(request.profile)
     if binding.readiness != "ready":
         raise ProfileRunnerError(binding.summary)

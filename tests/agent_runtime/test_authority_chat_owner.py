@@ -26,7 +26,8 @@ def seat(persona_turns):  # noqa: F811
 @pytest.mark.timeout(120)  # a real gateway start and two turns
 def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_turns, seat):  # noqa: F811
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import chat_in, chat_owner_refusal, readable_profile_chats
+    from agent_runtime.chats import chat_in, chat_owner_refusal
+    from agent_runtime.chat_binding import readable_profile_chats
     from persistence_assembly import open_persistence_reader
 
     authority, _model, _persona = persona_turns
@@ -173,7 +174,8 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
 @pytest.mark.parametrize("persona_turns", ["compression:\n  in_place: false\n"], indirect=True)
 def test_a_continuation_stays_its_accounts(persona_turns, seat):  # noqa: F811
     """A branch, a compressed continuation and a reset write no owner of their own."""
-    from agent_runtime.chats import chat_owner_refusal, readable_profile_chats
+    from agent_runtime.chats import chat_owner_refusal
+    from agent_runtime.chat_binding import readable_profile_chats
     from persistence_assembly import open_persistence_reader
 
     authority, _model, _persona = persona_turns
@@ -267,7 +269,8 @@ def test_an_archived_chat_is_listed_to_its_account_and_keeps_its_turn_facts(pers
 @pytest.mark.timeout(180)
 @pytest.mark.parametrize("persona_turns", ["compression:\n  in_place: false\n"], indirect=True)
 def test_a_chat_compressed_in_the_middle_of_a_reply_stays_its_accounts(persona_turns, seat):  # noqa: F811
-    from agent_runtime.chats import chat_owner_refusal, readable_profile_chats
+    from agent_runtime.chats import chat_owner_refusal
+    from agent_runtime.chat_binding import readable_profile_chats
     from persistence_assembly import open_persistence_reader
 
     authority, model, _persona = persona_turns
@@ -296,7 +299,7 @@ def test_a_chat_compressed_in_the_middle_of_a_reply_stays_its_accounts(persona_t
 def test_a_helper_is_its_parent_chats_accounts(persona_turns, seat):  # noqa: F811
     """``subagent.list`` / ``.tail`` / ``.steer`` / ``.interrupt`` and a helper's ``session.transcript`` name a helper by
     one of its two ids; the account that may not reach its parent chat reaches it by neither."""
-    from agent_runtime.chats import account_reaches_helper
+    from agent_runtime.chat_binding import account_reaches_helper
     from persistence.conversation.sessions import NewSession
     from persistence_assembly import open_persistence, profile_scope
 

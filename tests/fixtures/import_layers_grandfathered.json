@@ -1,11 +1,11 @@
 {
  "against_order": {
   "agents|chat-turn": 1,
-  "agents|chats": 24,
+  "agents|chats": 20,
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 4,
   "chat-tools|chats": 2,
-  "chats|chat-turn": 5
+  "chats|chat-turn": 4
  },
  "domain_upward": {},
  "door_only": {},
@@ -149,15 +149,15 @@
  ],
  "sideways_cycles": {
   "agents|chat-turn": 1,
-  "agents|chats": 24,
+  "agents|chats": 20,
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 4,
   "chat-tools|chats": 2,
   "chat-turn|agents": 1,
   "chat-turn|chats": 3,
-  "chats|agents": 45,
+  "chats|agents": 33,
   "chats|chat-tools": 10,
-  "chats|chat-turn": 5
+  "chats|chat-turn": 4
  },
  "undeclared": []
 }

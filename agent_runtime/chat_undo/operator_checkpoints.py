@@ -15,12 +15,13 @@ from agent_runtime.install_roots import roots
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.workspace_checkpoints import checkpoint_configuration
 from agent_runtime.vocabulary import apply_instance_model_overrides
-from agent_runtime.chats import OperatorConversationRefused, inspection_identity, operator_session_read
+from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read
 from agent_runtime.chat_undo.operator_history import history_write_scope
 from agent_runtime.chat_verbs import inspection_persona
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
-from agent_runtime.chats import fence_history_operation, clear_history_operation, pending_history_operation
+from agent_runtime.chat_undo.history_recovery import (
+    fence_history_operation, clear_history_operation, pending_history_operation)
 from agent_runtime.workspace_checkpoints import restore_revision
 
 __layer__ = "lanes"
@@ -84,7 +85,7 @@ def restore_operator_checkpoint(params):
             or any(not isinstance(path, str) or not path for path in selected)):
         raise OperatorConversationRefused("invalid_restore_request")
     with workspace_writer(), _checkpoint_session(params) as (identity, manager, workdir, _), history_write_scope(params):
-        from agent_runtime.chats import require_not_cancelled
+        from agent_runtime.chat_undo.history_cancellation import require_not_cancelled
         from agent_runtime.chat_undo.operator_history import _receipt_key
         with operator_session_read(params) as (_, session):
             require_not_cancelled(session.db, _receipt_key(params))

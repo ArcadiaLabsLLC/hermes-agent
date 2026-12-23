@@ -288,7 +288,7 @@ See `agent_runtime/discussions/service.py::DiscussionService.announce` and
 ## Operator text admission
 
 The method-lane manifest (`ready` / `hello_ok` / `version`, `rpc.limits`) carries
-`operator_text: {max_length, unit}` from `agent_runtime/chat_turn/engine/operator_message.py`
+`operator_text: {max_length, unit}` from `agent_runtime/chat_media/operator_message.py`
 (`operator_text_admission`): the length every operator-text door admits and the unit
 it counts (`unicode_code_point`, Python `len`). A composer resolves its own limit
 from that value and product entitlements and refuses before send; the server refusal

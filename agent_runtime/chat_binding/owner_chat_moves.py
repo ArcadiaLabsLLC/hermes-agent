@@ -55,8 +55,8 @@ def _moved_chat(authority: Any, session_id: str) -> tuple[str, str, str | None, 
     """``(root, instance id, persona id, account)`` of an agent's chat; None for any other session. Never raises."""
     from gateway.session_persistence import authority_persistence
 
-    from agent_runtime.chats.sessions.chat_list_moves import recorded_chat
-    from agent_runtime.chats.sessions.chat_record import chat_in
+    from agent_runtime.chats import recorded_chat
+    from agent_runtime.chats import chat_in
 
     try:
         chat = chat_in(authority_persistence(authority), session_id)
@@ -69,7 +69,7 @@ def _moved_chat(authority: Any, session_id: str) -> tuple[str, str, str | None, 
 
 def _tell_moves(root: str, instance_id: str, persona_id: str | None, account: str | None, moves: list[str],
                 let_go: Callable[[str], list[str]]) -> None:
-    from agent_runtime.chats.sessions.chat_list_moves import announce_chat_deleted, announce_chat_list_move
+    from agent_runtime.chats import announce_chat_deleted, announce_chat_list_move
 
     for move in moves:
         if move == "deleted":

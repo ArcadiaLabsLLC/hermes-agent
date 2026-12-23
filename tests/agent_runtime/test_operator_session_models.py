@@ -16,7 +16,7 @@ from agent_runtime.chats import (
 from agent_runtime.chats.sessions.persona_chat_session import (
     chat_model_override_from_config,
 )
-from agent_runtime.chats import model_key
+from agent_runtime.chat_settings import model_key
 from hermes_cli import models as hermes_models
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
 from tests.agent_runtime.test_instance_history import create

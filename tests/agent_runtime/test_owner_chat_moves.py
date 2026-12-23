@@ -19,7 +19,7 @@ def test_a_chat_changed_on_the_session_owner_is_told_to_its_accounts_windows(per
     """Mutations: do not wrap ``write_mutation`` and nothing but the replies is heard; announce with no account and the
     other one hears it."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import CHAT_MOVED_EVENT
+    from agent_runtime.chat_binding import CHAT_MOVED_EVENT
     from agent_runtime.chats.sessions import chat_list_moves
     from agent_runtime.serve import release_all
     from agent_runtime.store import EventLog

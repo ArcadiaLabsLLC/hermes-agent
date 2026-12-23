@@ -53,7 +53,7 @@ machine notice never gets the user-steer wrapper and never sets the user-interve
 An agent's waiting question (an open clarify ticket) is settled by the next turn
 in its chat. Controls are in `tests/agent_runtime/test_agent_list_pushes_waits_and_approvals.py`.
 
-`agent_runtime/chat_turn/engine/operator_message.py::normalize_operator_message` is the admission
+`agent_runtime/chat_media/operator_message.py::normalize_operator_message` is the admission
 policy: nonempty text up to 64,000 Unicode characters, preserving whitespace. Oversize input receives a typed refusal
 before dispatch. `agent_runtime/chat_turn/engine/chat_text.py::redact_persona_chat_text` masks secrets and keeps the
 whole text.

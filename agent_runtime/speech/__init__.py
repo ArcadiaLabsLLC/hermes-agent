@@ -17,6 +17,8 @@ Upstream code, the serve's ``runtime.speech.*`` methods and every other fork fea
   chunked decoders.
 - ``onnx_voice``: the Piper and Kokoro voices on onnxruntime.
 - ``phonemize``: text to phonemes for those voices, on their downloadable phonemizer artifacts.
+- ``voice_call_rules``: Hermes's voice-call rules for a client that owns its own microphone (RT-FU-ETERNIAS-AGENT-
+  CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES).
 - ``text``: numbers spelled as words and text cut into sentences, before phonemizing.
 
 The surface is exported lazily (PEP 562): a phone build switches ``service`` off (``bundled-phone.yaml``), so
@@ -39,6 +41,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "finish_spoken_turn": "agent_runtime.speech.spoken_turn",
     "hear_spoken_delta": "agent_runtime.speech.spoken_turn",
     "open_spoken_turn": "agent_runtime.speech.spoken_turn",
+    "call_settings": "agent_runtime.speech.voice_call_rules",
+    "RULE_VECTORS_REVISION": "agent_runtime.speech.voice_call_rules",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

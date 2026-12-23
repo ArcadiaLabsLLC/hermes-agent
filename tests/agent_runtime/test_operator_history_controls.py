@@ -9,8 +9,8 @@ import json
 import pytest
 
 from tests._downstream.state_db_scope import open_test_store
-from agent_runtime.chats import history_controls
-from agent_runtime.chats import HistoryControlError
+from agent_runtime.chat_undo import history_controls
+from agent_runtime.chat_undo import HistoryControlError
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_root_lease
 from tests.agent_runtime.chat_seed import call, fixture
