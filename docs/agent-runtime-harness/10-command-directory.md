@@ -4,11 +4,11 @@
 command surface behind Launcher Mission Control. It is not a Launcher keyboard
 palette and does not claim that QA MCP can attach to a normal Launcher window.
 
-- [All commands and flags — generated from the live parser](reference/harness-commands.md)
+- All commands and flags: `hermes harness --help`, and `--help` after any command
 - [Architecture and contracts](00-index.md)
 - [In-turn agent tools](harness-skills/harness-runtime-model/references/tool-inventory.md)
 
-The generated reference owns syntax. This page owns recipes, scope and cautions;
+The parser's `--help` owns syntax. This page owns recipes, scope and cautions;
 the linked domain docs own behavior. CLI declarations live in
 `hermes_cli/harness_parts/parser/`; `hermes_cli.harness_parts.parser.build_parser` assembles them.
 
@@ -231,19 +231,3 @@ adapter's own intake (`agent_runtime/messaging/platforms/upstream_adapter_transp
 Signal and Discord ready for their builds); any other platform's upstream row reads `start_failed`.
 [Transport](03-transport-and-wire.md) owns the verbs; [multi-device](09-multi-device-runtime.md) the
 service model.
-
-## Keeping this directory current
-
-The exact command inventory and help text are generated; recipes above are
-hand-authored and their argument syntax is checked against the same parser.
-From the repository root:
-
-```text
-python scripts/emit_harness_command_directory.py --write
-python scripts/emit_harness_command_directory.py --check
-```
-
-Parser changes regenerate the reference in the same commit. Generation only
-constructs parsers; it never executes the documented writes.
-The generated reference is a browsable CLI catalogue, not a new runtime/RPC
-registry or a shipped Launcher command palette.

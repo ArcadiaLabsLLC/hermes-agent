@@ -51,11 +51,9 @@ in the stage/docs/deep-audit loop and never replaces them.
 - For Backend product edits, read the backend `docs/testing/README.md` and use the
   `scripts/test.sh` default Postgres/Docker tier. `scripts/test.sh --sqlite` and mocked-only
   tests are not release evidence.
-- For Backend Docker/PostgreSQL runs, use
-  `python scripts/backend_postgres_proof.py --backend-root "X:\Unreal Engine\Engine\EterniaBackend\eternia-backend"`
-  from the Hermes repo, adding focused test targets after `--` only when the work is
-  explicitly focused. The helper tees the real `scripts/test.sh` default tier to backend
-  `qa_artifacts` and refuses SQLite/mocked-only markers.
+- For Backend Docker/PostgreSQL runs, use `scripts/test.sh` in the backend repo, with
+  focused test targets only when the work is explicitly focused, and keep its output in
+  `qa_artifacts`.
 - For Backend smoke with no product edits, default to
   `.EterniaBackendVirtualEnv/Scripts/python.exe manage.py check --deploy` or
   `.EterniaBackendVirtualEnv/Scripts/python.exe manage.py check`. Use

@@ -5,8 +5,7 @@ Split out of ``scripts/fork_feature_map.py`` (row
 ``RT-PKG-EACH-FORK-FEATURE-OWNS-ITS-CALLS-AND-COMMANDS-AND-EVERY-ONE-HAS-AN-OWNER``; owner 2026-12-19, asked
 "shouldn't it be package, and then modules in the python package, feature notes its module and package in
 capability map and links its rpcs and commands?" and said "yes"). The fork's commands are every verb of the
-``hermes harness`` parser tree (``scripts/emit_harness_command_directory.py`` walks the same tree), the
-``hermes namespace`` verbs (dispatched before argparse) and ``hermes postinstall``; each is named by its
+``hermes harness`` parser tree, the ``hermes namespace`` verbs (dispatched before argparse) and ``hermes postinstall``; each is named by its
 words after ``hermes`` (``harness realm sync pull``). A feature's ``commands:`` claims them: an exact name,
 or ``<words> *`` for every command under those words; the longest pattern wins.
 

@@ -26,7 +26,7 @@ eternia-backend/EterniaBackend_brain/
 ## Repo facts a hermes session forgets
 
 - **eternia-backend deploys from `deploy`, NOT `main`.** Land `main` fast-forward; never push `deploy` without an order. Its pre-push hook works from Git Bash (~90 s) — no bypass. (`AGENTS.md` §3 there, fixed 2026-09-03.)
-- Backend Postgres proof for a cross-stack change: `scripts/backend_postgres_proof.py` here; the API contract packet is written by Backend before Frontend integrates (`harness-dev-delivery` skill).
+- Backend Postgres proof for a cross-stack change: `scripts/test.sh` in the backend repo; the API contract packet is written by Backend before Frontend integrates (`harness-dev-delivery` skill).
 
 ## When to write to it (vs. here)
 

@@ -18,8 +18,7 @@ at the bottom; read them before adding a document.
 
 [10 — Command directory](10-command-directory.md) starts with the task: inspect
 placed agents and XY positions, place/retire an agent, chat, manage the environment,
-and diagnose the runtime. Its [complete command reference](reference/harness-commands.md)
-is generated from the live argparse tree, not a second handwritten registry.
+and diagnose the runtime. Every command and flag: `hermes harness --help`.
 
 [11 — Gate directory](11-gate-directory.md) lists every check the repository has,
 what it guarantees and what runs it.

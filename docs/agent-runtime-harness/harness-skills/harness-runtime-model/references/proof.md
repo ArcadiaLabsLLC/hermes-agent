@@ -8,15 +8,10 @@ turn that did the work.
 ## Backend product edits
 
 The deploy gate is the Docker/PostgreSQL + Redis/Centrifugo tier — read
-`X:\Unreal Engine\Engine\EterniaBackend\eternia-backend\docs\testing\README.md`
+`docs/testing/README.md` in the backend repo
 before claiming release proof (`scripts/test.sh --sqlite` and mocked-only runs are
-iteration aids, not release proof). From the hermes repo:
-
-```powershell
-python scripts/backend_postgres_proof.py --backend-root "X:\Unreal Engine\Engine\EterniaBackend\eternia-backend"
-```
-
-Focused targets go after `--`; preserve the generated backend `qa_artifacts` log in the
+iteration aids, not release proof). Run `scripts/test.sh`
+there; focused targets go after it. Keep its output in `qa_artifacts` and name that log in the
 final report. Promotion order: local deterministic tests → staging k8 pod validation →
 production rollout proof. If prod deploy is push-triggered, fetch/rebase before pushing
 and rerun affected local proof after any rebase.

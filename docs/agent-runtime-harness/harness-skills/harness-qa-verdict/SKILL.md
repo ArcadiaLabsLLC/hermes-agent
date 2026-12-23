@@ -131,8 +131,7 @@ no proof runner to ask and no gate to satisfy.
 - Accept only the backend `scripts/test.sh` default Postgres tier, or an equivalent run
   citing the backend `docs/testing/README.md` doctrine and real Docker/PostgreSQL services.
   `scripts/test.sh --sqlite` and mocked-only tests are not release evidence.
-- Logs from
-  `python scripts/backend_postgres_proof.py --backend-root "X:\Unreal Engine\Engine\EterniaBackend\eternia-backend"`
+- Logs from `scripts/test.sh` in the backend repo
   count as release-lane evidence only when the run used the default Docker/PostgreSQL tier
   and exited green. Dry-run, SQLite-escape-hatch, and focused-only output do not.
 - When production deployment is push-triggered, a rollout account must show a remote sync

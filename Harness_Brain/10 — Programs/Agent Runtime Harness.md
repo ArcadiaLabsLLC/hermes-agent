@@ -79,7 +79,7 @@ records the session binding, lifecycle controls and current baseline comparison.
 
 ## Where the truth lives
 
-`commands_cursor::` 2026-09-25 — [Operator command directory](../../docs/agent-runtime-harness/10-command-directory.md): task-oriented recipes and a generated argparse reference; syntax, link and freshness checks live in `tests/scripts/test_emit_harness_command_directory.py`.
+`commands_cursor::` 2026-09-25 — [Operator command directory](../../docs/agent-runtime-harness/10-command-directory.md): task-oriented recipes; `hermes harness --help` has the syntax.
 
 `skills_cursor::` 2026-09-26 — ~~client-neutral session skills over ACP~~ DROPPED
 with the fork's ACP surface (owner ruling 2026-09-26, lane ACP-DROP): the
