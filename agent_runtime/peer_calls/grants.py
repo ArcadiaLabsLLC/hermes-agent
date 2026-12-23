@@ -251,13 +251,15 @@ def revoke_grant(store_root: Path | str, computer_id: str) -> bool:
     return existed
 
 
-def revoke_install_grants(store_root: Path | str, computer_install_id: str) -> list[str]:
-    """Delete every grant for one computer install (it unpaired us). Returns the ids."""
+def revoke_install_grants(store_root: Path | str, computer_install_id: str,
+                          ended: Callable[[str], bool] = lambda _pairing: True) -> list[str]:
+    """Delete one computer install's grants: every one, or those made under a pairing *ended* names. Returns the ids."""
 
     install = str(computer_install_id or "").strip()
     with _lock(store_root):
         rows = _rows(store_root)
-        gone = [cid for cid, row in rows.items() if row.get("computer_install_id") == install]
+        gone = [cid for cid, row in rows.items()
+                if row.get("computer_install_id") == install and ended(str(row.get("pairing_device_id") or ""))]
         for cid in gone:
             rows.pop(cid, None)
         if gone:
