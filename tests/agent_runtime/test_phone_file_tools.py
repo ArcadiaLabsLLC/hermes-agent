@@ -158,6 +158,24 @@ def test_what_the_tools_stored_is_read_not_written(chat):
         assert _call(tools.read_file, path=str(path))["code"] in {"outside_root", "invalid_path"}
 
 
+def test_a_link_out_of_the_agents_own_folders_is_refused(chat, tmp_path):
+    from hermes_constants import get_hermes_home
+
+    away, scratch = tmp_path / "away", Path(get_hermes_home()) / "cache" / "scratch"
+    away.mkdir()
+    (away / "theirs.md").write_text("private\n", encoding="utf-8")
+    scratch.mkdir(parents=True, exist_ok=True)
+    for folder in (chat, scratch):
+        (folder / "out").symlink_to(away, target_is_directory=True)
+        (folder / "one.md").symlink_to(away / "theirs.md")
+        for path in (folder / "out" / "theirs.md", folder / "one.md"):
+            assert "private" not in json.dumps(_call(tools.read_file, path=str(path)))
+            assert "error" in _call(tools.write_file, path=str(path), content="x")
+        assert not _call(tools.search_files, pattern="private", path=str(folder)).get("matches")
+    assert "error" in _call(tools.read_file, path="out/theirs.md") and "error" in _call(tools.read_file, path="one.md")
+    assert (away / "theirs.md").read_text(encoding="utf-8") == "private\n"
+
+
 def test_a_write_through_a_symlinked_folder_out_of_the_root_is_refused(project, tmp_path):
     """Killing mutation: skip the deepest-folder check in ``writer._write_target`` -> the file lands outside, red."""
 
