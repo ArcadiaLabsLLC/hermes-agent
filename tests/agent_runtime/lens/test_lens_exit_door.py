@@ -473,7 +473,8 @@ def test_a_turn_left_by_a_stopped_serve_is_settled_and_never_sent_again(door, mo
 
     [(session_id, _home)] = died
     if dies == "before it is sent":
-        assert restarted(T0).tick() == ["forge_failed:interrupted"]
+        assert restarted(T0 + timedelta(minutes=4)).tick() == []  # another serve may be about to send it
+        assert restarted(T0 + timedelta(minutes=6)).tick() == ["forge_failed:interrupted"]
     else:
         serve = restarted(T0)
         assert serve.tick() == [] and store.receipt(episode_id)["outcome"] == "forging"
@@ -482,7 +483,7 @@ def test_a_turn_left_by_a_stopped_serve_is_settled_and_never_sent_again(door, mo
         assert serve.tick() == ["forged"]
         receipt = store.receipt(episode_id)
         assert receipt["session_id"] == session_id and [item["name"] for item in receipt["files"]] == ["report.md"]
-    assert restarted(T0 + timedelta(minutes=5)).tick() == [] and len(died) == 1
+    assert restarted(T0 + timedelta(minutes=9)).tick() == [] and len(died) == 1
 
 
 def test_the_artifact_verb_reads_only_inside_the_episode_folder(tmp_path):

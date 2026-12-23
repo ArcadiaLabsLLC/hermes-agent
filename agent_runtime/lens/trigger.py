@@ -115,7 +115,8 @@ _EVIDENCE_SHRINKS = 12
 Clock = Callable[[], datetime]
 #: ``(manifest, episode, message) -> (ok, payload)`` — the turn, injectable for tests.
 Forge = Callable[..., "tuple[bool, dict | None]"]
-#: ``(persona_id=, turn_id=) -> (ok, payload, spent) | None`` — what became of a turn an earlier serve sent; None: it runs.
+#: ``(persona_id=, turn_id=, age=) -> (ok, payload, spent) | None`` — what became of a turn an earlier serve began
+#: *age* ago; None: it runs, or may still be sent.
 Left = Callable[..., "tuple[bool, dict, dict | None] | None"]
 #: ``(guidance=, monitor_name=, fired=, turns_left_today=) -> RulesCheck`` — the rules check, injectable for tests.
 Check = Callable[..., RulesCheck]
@@ -237,7 +238,8 @@ class LensForge:
 
     def _settle_left(self, store: LensStore, now: datetime) -> list[str]:
         """Write the end of turns an earlier serve sent and did not live to see. A pass waits for its own turn, so a
-        receipt still ``forging`` when one starts is such a turn."""
+        receipt still ``forging`` when one starts is another serve's. No lock says that serve is gone (one with no
+        socket takes none, and a stopping one finishes its pass), so ``left`` is told the turn's age."""
 
         from .budget import record_spend
 
@@ -249,7 +251,8 @@ class LensForge:
             try:
                 persona_id = store.get(monitor_id)["sealed"]["manifest"]["persona_id"]
                 # MUTATION: settle it without asking and test_a_turn_left_by_a_stopped_serve's running one reads failed.
-                found = self.left(persona_id=persona_id, turn_id=receipt["turn_id"])
+                found = self.left(persona_id=persona_id, turn_id=receipt["turn_id"],
+                                  age=now - from_ms(int(receipt["started_ms"])))
             except Exception:
                 logger.warning("lens turn of episode %s could not be read yet", episode_id, exc_info=True)
                 continue
