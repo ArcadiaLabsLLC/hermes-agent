@@ -26,8 +26,50 @@ logger = logging.getLogger(__name__)
 FIRST_AFTER_S = 120.0
 #: How long the next replies wait, the first time and at most.
 SHORTEST_S, LONGEST_S = 15.0, 120.0
-#: A chat opened meanwhile waits too; and between the owner's last look and its closing of the door nothing may start.
-_LOOKS_EVERY_S, _CLOSES_WITHIN_S = 0.1, 1.0
+#: A chat opened meanwhile waits too. And upstream looks again after its "nothing runs" and mostly finds a last reply still
+#: being handed over: it asks anew within a moment, and nobody who does not ask again is held up longer than this.
+_LOOKS_EVERY_S, _ASKS_AGAIN_WITHIN_S = 0.1, 1.0
+
+
+class _Rest:
+    """One request to leave: when the chats' gates close or open next, and those that are closed."""
+
+    def __init__(self, now: float):
+        self.next_change, self.pause, self.gates, self.asked = now + FIRST_AFTER_S, SHORTEST_S, [], 0
+        self.closed = False
+
+    async def goes_on(self, runner, now: float) -> None:
+        if now >= self.next_change:
+            self.closed = not self.closed
+            if self.closed:
+                logger.info("asked to leave and still at work: the next replies wait up to %.0f s", self.pause)
+                self.next_change, self.pause = now + self.pause, min(2 * self.pause, LONGEST_S)
+            else:
+                # MUTATION: keep them closed and test_steady_work_gives_an_outdated_owner_its_rest's reply never comes.
+                self.open()
+                self.next_change = now + FIRST_AFTER_S
+        if self.closed:
+            # MUTATION: close none and test_steady_work_gives_an_outdated_owner_its_rest's next reply starts.
+            await self._close(runner)
+
+    async def _close(self, runner) -> None:
+        """The gate of every chat that is not behind one already: a compression's, which opens it itself."""
+
+        from gateway.session_authorities import all_authorities
+
+        for authority in all_authorities(runner):
+            for live in list(authority.sessions.values()):
+                if not live.claim_gate.locked():
+                    await live.claim_gate.acquire()  # free, so at once
+                    self.gates.append(live.claim_gate)
+
+    def open(self) -> None:
+        while self.gates:
+            self.gates.pop().release()
+
+
+#: The request this owner waits on; a process runs one gateway.
+_rest: _Rest | None = None
 
 
 def let_the_owner_rest() -> None:
@@ -42,51 +84,32 @@ def let_the_owner_rest() -> None:
 def _with_a_limit(await_idle):
     @functools.wraps(await_idle)
     async def rests(runner) -> bool:
+        global _rest
         from gateway.run_sessions_only import runner_sessions_only
 
         if not runner_sessions_only(runner):  # messages of a messaging gateway do not all wait at these gates
             return await await_idle(runner)
-        idle, gates = asyncio.ensure_future(await_idle(runner)), []
+        loop = asyncio.get_running_loop()
+        # MUTATION: begin anew at each asking and test_steady_work_gives_an_outdated_owner_its_rest waits for good.
+        rest = _rest = _rest or _Rest(loop.time())
+        rest.asked += 1
+        idle = asyncio.ensure_future(await_idle(runner))
         try:
-            pause = SHORTEST_S
-            while not await _is_done(idle, FIRST_AFTER_S):
-                logger.info("asked to leave and still at work: the next replies wait up to %.0f s", pause)
-                until = asyncio.get_running_loop().time() + pause
-                while asyncio.get_running_loop().time() < until and not idle.done():
-                    # MUTATION: close none and test_steady_work_gives_an_outdated_owner_its_rest's next reply starts.
-                    await _close_the_gates(runner, gates)
-                    await _is_done(idle, _LOOKS_EVERY_S)
-                if idle.done():
-                    break
-                # MUTATION: keep them closed and test_steady_work_gives_an_outdated_owner_its_rest's reply never comes.
-                _open(gates)
-                pause = min(2 * pause, LONGEST_S)
+            await rest.goes_on(runner, loop.time())
+            while not (await asyncio.wait({idle}, timeout=_LOOKS_EVERY_S))[0]:
+                await rest.goes_on(runner, loop.time())
             return await idle
         finally:
             idle.cancel()
-            # The owner closes its door right after this answer; if it does not (its transport did not settle), or was
-            # asked to stay, the chats go on.
-            asyncio.get_running_loop().call_later(_CLOSES_WITHIN_S, _open, gates)
+            loop.call_later(_ASKS_AGAIN_WITHIN_S, _forget, rest, rest.asked)
 
     return rests
 
 
-async def _is_done(task: asyncio.Future, within: float) -> bool:
-    return bool((await asyncio.wait({task}, timeout=within))[0])
+def _forget(rest: _Rest, asked: int) -> None:
+    """The owner closed its own door meanwhile, or was asked to stay: whatever waits goes on, here or in the next one."""
 
-
-async def _close_the_gates(runner, gates: list[asyncio.Lock]) -> None:
-    """The gate of every chat that is not behind one already: a compression's, which opens it itself."""
-
-    from gateway.session_authorities import all_authorities
-
-    for authority in all_authorities(runner):
-        for live in list(authority.sessions.values()):
-            if not live.claim_gate.locked():
-                await live.claim_gate.acquire()  # free, so at once
-                gates.append(live.claim_gate)
-
-
-def _open(gates: list[asyncio.Lock]) -> None:
-    while gates:
-        gates.pop().release()
+    global _rest
+    if rest.asked == asked:
+        rest.open()
+        _rest = None
