@@ -1208,7 +1208,6 @@ sorts:
       - agent_runtime/chat_turn/record/summary_call_usage.py
       - agent_runtime/turn_context/surface_prompt_note.py
       - agent_runtime/turn_run/title_upgrade_defer.py
-      - agent_runtime/chat_turn/record/tool_turn_history.py
       - agent_runtime/chat_turn/engine/standing_answers.py
       - agent_runtime/chat_turn/engine/turn_attendance.py
       - agent_runtime/chat_turn/engine/turn_budget.py

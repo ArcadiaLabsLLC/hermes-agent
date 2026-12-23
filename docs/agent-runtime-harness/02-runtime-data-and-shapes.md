@@ -34,7 +34,7 @@ Directories present in the live root, with the module that owns each:
 | `persona_chat_leases/`, `persona_chat_clarify_tickets/` | `agent_runtime/chats/sessions/persona_chat_continuity/lease.py::persona_chat_root_lease`, `agent_runtime/chats/sessions/persona_chat_continuity/clarify_tickets.py::PersonaChatClarifyTicketStore` | per-chat leases and clarify tickets |
 | `mission_chat_turns/` | `agent_runtime/store/chat_facts.py::TURN_JOURNAL_DIRNAME` | the turn records of chats from before the session owner, one file per chat; read only |
 | `mission_chat_steer/` | `agent_runtime/store/chat_facts.py::MISSION_CHAT_STEER_DIRNAME` | steer drops from before the session owner; read only |
-| `tool_turn_context/`, `queued_skills/` | `tool_turn_history.py:132`, `agent_runtime/skills/queued.py` | per-turn tool context; skill inbox |
+| `tool_turn_context/`, `queued_skills/` | none | the tools offered per turn, and the skill inbox, of the engine before the session owner; nothing reads or writes them |
 | `prompt_observability/` | `paths.py:450` | one `ctx_<id>.json` per captured prompt context |
 | `prompt_observability_catalogs/` | `paths.py:454` | content-addressed `<hash>.json` skill catalogs, written iff absent |
 | `prompt_observability_index.json` | `paths.py:468` | latest-pointer cache; **never authority** — a corrupt index falls back to a directory scan |

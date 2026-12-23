@@ -157,6 +157,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_tool_diff": "agent_runtime.chat_tools.permission_operations",
     "persona_toolset_offers": "agent_runtime.chat_tools.bundled_toolsets",
     "probe_rounds_this_thread": "agent_runtime.chat_tools.registry_probe_accounting",
+    "preview_tool_surface": "agent_runtime.chat_tools.permission_operations",
     "profile_permission_preview": "agent_runtime.chat_tools.permission_operations",
     "profile_subject_name": "agent_runtime.chat_tools.tool_permissions",
     "PROMOTED_MCP_TOOLS": "agent_runtime.chat_tools.never_defer",

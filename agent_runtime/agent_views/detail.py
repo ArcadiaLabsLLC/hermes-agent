@@ -24,7 +24,7 @@ from agent_runtime.agents import (
 from agent_runtime.agent_actions import Subject, action_inventory, project_agent_read
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.agent_readiness import profile_readiness_for_visibility
-from agent_runtime.chat_tools import resolve_tool_visibility
+from agent_runtime.chat_tools import preview_tool_surface, resolve_tool_visibility
 
 __layer__ = "lanes"
 
@@ -46,7 +46,9 @@ def agent_tool_detail(agent: Any) -> dict[str, Any]:
         "persona_id": agent.id,
         "display_name": agent.display_name,
         "tool_resolution": tool_resolution,
-        "turn_tool_context": turn_tool_context_for_persona(agent, visibility=tool_resolution),
+        "turn_tool_context": turn_tool_context_for_persona(
+            agent, visibility=tool_resolution,
+            tool_surface=preview_tool_surface(agent, None, tool_resolution["permission_mode"], tool_resolution)),
         "permission_state": permission_state_for_persona(agent, visibility=tool_resolution),
         "blocked_tools": tool_resolution["blocked_tools"],
     }
@@ -89,8 +91,8 @@ def persona_instance_detail_for_id(entity_id: str, *,
         if root and root not in readable_chat_ids([root], client_scope=client_scope):
             instance = replace(instance, default_chat_session_id=None, current_chat_goal=None, goal_id=None)
         persona = personas_by_id.get(str(getattr(instance, "persona_id", "") or ""))
-        detail = persona_instance_tool_detail(instance, persona, roster=ensure_persisted_personas,
-                                              instance_id=instance_id)
+        detail = persona_instance_tool_detail(instance, persona, surface_of=preview_tool_surface,
+                                              roster=ensure_persisted_personas, instance_id=instance_id)
         if detail is None:
             return None
         settings = {} if persona is None else {"settings": agent_settings_summary(persona, instance)}

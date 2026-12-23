@@ -19,7 +19,6 @@ from agent_runtime.chat_tools.persona_profiles import declared_lane_toolsets, ef
 from agent_runtime.mcp import declared_mcp_server_names
 from agent_runtime.vocabulary import unique_texts
 from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
-from agent_runtime.chat_turn import load_tool_turn_history
 
 from agent_runtime.chat_tools.registry_population import get_toolset_for_tool
 from agent_runtime.chat_tools.tool_names import (
@@ -381,13 +380,12 @@ def turn_tool_context_for_persona(
     options: ToolVisibilityOptions | None = None,
     *,
     visibility: dict[str, Any] | None = None,
+    tool_surface: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    """What the next turn may use: ``preview`` says which tools, ``tool_surface`` how each reaches the model
+    (``permission_operations.preview_tool_surface``, handed in by a caller that shows it)."""
+
     visibility = visibility or resolve_tool_visibility(persona, options)
-    history = load_tool_turn_history(
-        persona_id=visibility["persona_id"],
-        session_id=visibility.get("session_id"),
-        limit=10,
-    )
     return {
         "schema_version": TOOL_VISIBILITY_SCHEMA_VERSION,
         "kind": "turn_tool_context",
@@ -396,10 +394,7 @@ def turn_tool_context_for_persona(
         "task_id": visibility.get("task_id"),
         "goal_id": visibility.get("goal_id"),
         "preview": visibility,
-        "last_actual": history["last_actual"],
-        "latest_persona_actual": history["latest_persona_actual"],
-        "last_actual_session_match": history["last_actual_session_match"],
-        "history": history["history"],
+        **({"tool_surface": tool_surface} if tool_surface else {}),
     }
 
 
