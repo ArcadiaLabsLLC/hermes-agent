@@ -887,10 +887,9 @@ sorts:
     why: "Owner 2026-12-20: an agent's model is held once, by its profile's config.yaml; this module reads it, folds the no-chat-override cascade, and writes it through the providers door the runtime default uses."
     by: w1219ba-hmpersona slice 2c-3
   - paths:
-      - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
       - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
     kind: good
-    why: Design notes that describe live persona-instance store behaviour (orphan prune, retired-id reuse); docs, not code, so the import graph never reaches them.
+    why: Design note on live persona-instance store behaviour (retired-id reuse); docs, not code, so the import graph never reaches them.
     by: sort sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/characters/charsheet/__init__.py

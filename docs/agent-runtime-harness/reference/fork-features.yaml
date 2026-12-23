@@ -501,7 +501,6 @@ features:
           - agent_runtime/agents/identity/profile_owners.py
           - agent_runtime/agents/identity/mission_chat_persona.py
           - agent_runtime/agents/identity/persona_instance_prune_rules.py
-          - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
           - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
           - agent_runtime/agents/identity/persona_instance_changes.py
           - agent_runtime/agents/identity/persona_lifecycle.py

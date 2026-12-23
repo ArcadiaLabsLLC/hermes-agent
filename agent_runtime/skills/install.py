@@ -207,9 +207,8 @@ class SkillSizeCeiling:
 #: file's length is a cost paid forever by turns that never look at it. Nothing
 #: measured that: the install gate compares HASHES and is indifferent to length,
 #: and ``tests/agent_runtime/test_persona_skill_policy.py`` asserts STRINGS. The
-#: charsheet package's own field notes record a rewrite taking it 26,042 B ->
-#: 44,478 B (a 70% growth) with nothing reporting it, and filed the missing
-#: measurement as a row. This table is that measurement.
+#: charsheet skill once grew from 26,042 B to 44,478 B (70%) in one rewrite with
+#: nothing reporting it. This table is that measurement.
 #:
 #: WHAT IS COUNTED, and what deliberately is not. ``SKILL.md`` only. A package's
 #: ``references/`` are NOT pasted into the turn — ``_build_skill_message`` lists
@@ -217,9 +216,8 @@ class SkillSizeCeiling:
 #: one with ``skill_view`` when it needs it, which is exactly the split the
 #: reference layout exists to buy. Counting their bytes here would price a cost
 #: no turn pays and would push authors to inline them, which is the opposite of
-#: the intended move. ``FIELD-NOTES.md`` is the same: 208 KB at the charsheet
-#: package root, installed with the package, never in a turn. So "the package
-#: got bigger" is not the question this gate asks; "the PRELOAD got bigger" is.
+#: the intended move. So "the package got bigger" is not the question this gate
+#: asks; "the PRELOAD got bigger" is.
 #:
 #: WHICH COPY. The REPO copy, because that is the one a diff can defend. The
 #: installed copy is derived from it by ``install_harness_skill`` and the same
