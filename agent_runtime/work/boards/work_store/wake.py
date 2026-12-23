@@ -23,7 +23,8 @@ brain cannot see that close, so a row it holds is never woken here, only re-poin
 A row the reason names only in its prose — ``— `A`: why; and `B` (filed …): why`` — is not on the list, but while
 it is open in this brain it still holds the row: a close of ``A`` leaves the row BLOCKED, its list re-written to
 ``B``, the prose kept; a closed row named there for history holds nothing (:func:`prose_row_ids`, row
-FH-QUEUE-CLOSE-WAKES-A-ROW-ITS-REASON-STILL-NAMES, the twin of the launcher's
+FH-QUEUE-CLOSE-WAKES-A-ROW-ITS-REASON-STILL-NAMES; a row only its ``waits:`` field names holds it the same way,
+RT-FU-A-BOARD-CLOSE-KEEPS-A-ROW-BLOCKED-WHILE-A-LISTED-WAIT-IS-LIVE; the twin of the launcher's
 QA-CLOSING-A-ROW-WAKES-A-ROW-STILL-BLOCKED-ON-ANOTHER, ``EterniaLauncher/tool/queue/queue_wake.dart`` at ce96bf5b58).
 """
 
@@ -142,9 +143,9 @@ def wake_dependents(text: str, closed_id: str, close_date: str, how: str, *, liv
 
     A row whose list still names a row in ``live_ids`` (the IDs open after the close, in every brain read) stays
     BLOCKED with its date and its words, the list cut to the rows still open — never woken while another row holds
-    it, and never left naming the archived row. When its list is spent, a row its prose names that is still in
+    it, and never left naming the archived row. When its list is spent, a row its prose or its ``waits:`` field names that is still in
     ``own_live_ids`` (the IDs open in THIS brain after the close) holds it the same way, the list re-written to
-    those rows; None skips that read. A row nothing else holds is woken — back to READY with an
+    those rows, and so does a row of another brain the field names that is in ``live_ids``; None skips that read. A row nothing else holds is woken — back to READY with an
     ``unblocked`` segment — unless ``wake`` is false, when it is left as it stands and reported ``stranded``.
     The claim, rulings and every other segment are kept; a line's own ``\\r`` is kept.
     """
@@ -170,10 +171,16 @@ def wake_dependents(text: str, closed_id: str, close_date: str, how: str, *, liv
         # it: never a wake on a guess (FH-QUEUE-CLOSE-WAKES-A-ROW-ITS-REASON-STILL-NAMES). A closed one holds nothing.
         # MUTATION: drop this arm and test_a_live_row_named_only_in_the_prose_still_holds_it reddens.
         if not still_open and own_live_ids is not None:
-            still_open = [blocker for blocker in prose_row_ids(row.status_body)
-                          if blocker not in (closed_id, row.ref.id) and blocker in own_live_ids]
-            for blocker in still_open:
-                brain_of[blocker] = OWN_BRAIN
+            from agent_runtime.work.boards.work_store.waits import waits_of
+
+            named = {blocker: OWN_BRAIN for blocker in prose_row_ids(row.status_body)}
+            # MUTATION: drop the field and test_a_live_row_only_the_waits_field_names_still_holds_it reddens.
+            for target in waits_of(row, OWN_BRAIN) or ():
+                if target.row_id:
+                    named.setdefault(target.row_id, target.brain)
+            still_open = [blocker for blocker, brain in named.items() if blocker not in (closed_id, row.ref.id)
+                          and blocker in (own_live_ids if brain == OWN_BRAIN else live_ids)]
+            brain_of.update((blocker, named[blocker]) for blocker in still_open)
         if still_open:
             # The new first row takes the reason: when it lives in another brain, the reason word becomes its brain.
             first_brain = brain_of[still_open[0]]
