@@ -44,8 +44,8 @@ process-wide because the start-up records them before anything could own them, s
 they change is guarded instead:
 
 * the two import marks (``MAIN_IMPORT_STARTED``, ``MAIN_IMPORT_COMPLETED``, written at
-  ``main.py``'s module scope) are write-once per process: a second write raises
-  :class:`BootMarkAlreadyRecorded`;
+  ``main.py``'s module scope) are write-once per process: the first value stands. A command run
+  through ``runpy`` imports ``hermes_cli.main`` a second time beside ``__main__``, and must run;
 * the per-call marks (``MAIN_ENTERED``, ``BYTECODE_SWEEP_MS``, ``HARNESS_PARSER_MS``, all
   written inside ``main()``) belong to the boot ``main()`` starts:
   :func:`mark_main_entered` opens a new :class:`_Boot`, and each of its marks is write-once
@@ -91,26 +91,23 @@ _BOOT: _Boot | None = None
 
 
 class BootMarkAlreadyRecorded(RuntimeError):
-    """A boot mark was written a second time in its lifetime (the process for an import mark, the boot for a
-    per-call one); the first value stands."""
+    """A per-call boot mark was written a second time in its boot; the first value stands."""
 
 
 def mark_main_import_started() -> None:
-    """Anchor ``main.py``'s module import. Write-once per process."""
+    """Anchor ``main.py``'s module import; a later import of it keeps the first."""
 
     global MAIN_IMPORT_STARTED
-    if MAIN_IMPORT_STARTED is not None:
-        raise BootMarkAlreadyRecorded("boot mark MAIN_IMPORT_STARTED is write-once per process")
-    MAIN_IMPORT_STARTED = time.monotonic()
+    if MAIN_IMPORT_STARTED is None:
+        MAIN_IMPORT_STARTED = time.monotonic()
 
 
 def mark_main_import_completed() -> None:
-    """Anchor the end of ``main.py``'s module scope. Write-once per process."""
+    """Anchor the end of ``main.py``'s module scope; a later import of it keeps the first."""
 
     global MAIN_IMPORT_COMPLETED
-    if MAIN_IMPORT_COMPLETED is not None:
-        raise BootMarkAlreadyRecorded("boot mark MAIN_IMPORT_COMPLETED is write-once per process")
-    MAIN_IMPORT_COMPLETED = time.monotonic()
+    if MAIN_IMPORT_COMPLETED is None:
+        MAIN_IMPORT_COMPLETED = time.monotonic()
 
 
 def mark_main_entered() -> None:
