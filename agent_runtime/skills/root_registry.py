@@ -7,7 +7,7 @@ import os
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Optional
+from typing import Optional
 
 from agent_runtime.skills.frontmatter import cached_skill_frontmatter
 from agent_runtime.skills.scan import entry_stat, listing, resolved_path

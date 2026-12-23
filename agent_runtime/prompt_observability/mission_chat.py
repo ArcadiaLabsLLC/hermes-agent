@@ -30,6 +30,7 @@ from .skills_context import _chat_metadata, _skill_profile_context, available_sk
 from .skills_resolver import (
     _SkillObservabilityResolver,
     _accessible_skills_context,
+    catalog_name,
     _installed_skill_catalog,
 )
 __layer__ = "lanes"
@@ -180,11 +181,7 @@ class MissionChatObservability:
         if cached_skill_rows is not None:
             self.accessible_skills, self.available_skills = cached_skill_rows
             return
-        installed_names = [
-            safe_assignment_token(item.get("name"))
-            for item in _installed_skill_catalog()
-            if isinstance(item, dict) and safe_assignment_token(item.get("name"))
-        ]
+        installed_names = [name for item in _installed_skill_catalog() if (name := catalog_name(item))]
         # The installed catalog's names, resolved by root search; the persona's pointers resolve in their own
         # folders (``_accessible_skills_context``).
         skill_resolver.resolve(installed_names)

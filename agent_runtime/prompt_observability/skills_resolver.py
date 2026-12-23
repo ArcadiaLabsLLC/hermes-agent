@@ -22,6 +22,7 @@ __all__ = [
     "_accessible_skills_context",
     "_installed_skill_catalog",
     "_skill_candidate_content_hash",
+    "catalog_name",
 ]
 
 
@@ -141,12 +142,7 @@ class _SkillObservabilityResolver:
         if root_key not in self._resolutions_by_roots:
             names = list(dict.fromkeys([
                 *names,
-                *(
-                    safe_assignment_token(item.get("name"))
-                    for item in _installed_skill_catalog()
-                    if isinstance(item, dict)
-                    and safe_assignment_token(item.get("name"))
-                ),
+                *(name for item in _installed_skill_catalog() if (name := catalog_name(item))),
             ]))
         missing = [name for name in names if name not in cached]
         if missing:
@@ -173,6 +169,12 @@ class _SkillObservabilityResolver:
                 candidate.skill_dir, candidate.skill_md
             )
         return self._hashes[key]
+
+
+def catalog_name(item: Any) -> str | None:
+    """An installed skill's bare name. Upstream's catalog says ``<category>/<skill>`` for a name used twice."""
+    name = item.get("name") if isinstance(item, dict) else None
+    return safe_assignment_token(str(name or "").rpartition("/")[2])
 
 
 def _accessible_skills_context(

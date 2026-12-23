@@ -30,6 +30,8 @@ from typing import Any
 
 from agent_runtime.skills.publishability import REASON_SHARED_ROOT
 from agent_runtime.skills.content_hash import package_files, skill_package_content_hash
+from agent_runtime.skills.resolution import named_skill_packages
+from agent_runtime.skills.scan import iter_skill_packages
 
 __layer__ = "stores"
 
@@ -52,11 +54,8 @@ def _skill_metadata(skill_dir: Path) -> tuple[str, str]:
 
 
 def build_shared_catalog() -> tuple[Path | None, bool, list[dict[str, Any]]]:
-    """Walk the canonical shared skills root. Returns ``(root, exists, rows)``.
-
-    A directory is a skill only when it carries a ``SKILL.md`` manifest; dotdirs
-    (``.archive`` / ``.hub`` / …) and manifest-less housekeeping folders are
-    skipped — the same test the realm publisher applies.
+    """The shared skills folder: ``(root, exists, rows)``, one row a skill under the bare name a turn loads it by, its
+    ``category`` beside it. A name used more than once is one row that names every place and loads nowhere.
     """
     from agent_runtime.install_roots import get_shared_skills_dir
 
@@ -65,15 +64,16 @@ def build_shared_catalog() -> tuple[Path | None, bool, list[dict[str, Any]]]:
         return root, False, []
 
     catalog: list[dict[str, Any]] = []
-    for skill_dir in sorted(p for p in root.iterdir() if p.is_dir()):
-        slug = skill_dir.name
-        if slug.startswith(".") or not (skill_dir / "SKILL.md").is_file():
-            continue
+    for package in named_skill_packages(root):
+        skill_dir = package.package_dir
         files = package_files(skill_dir)
         title, description = _skill_metadata(skill_dir)
         catalog.append(
             {
-                "slug": slug,
+                "slug": package.name,
+                "category": package.category,
+                "loads": package.loads,
+                "duplicates": list(package.places),
                 "title": title,
                 "description": description,
                 "multi_file": len(files) > 1,
@@ -110,14 +110,10 @@ def _persona_local_skill_slugs(persona) -> set[str]:
         return set()
     if not skills_dir.exists():
         return set()
-    slugs: set[str] = set()
     try:
-        for child in skills_dir.iterdir():
-            if child.is_dir() and not child.name.startswith(".") and (child / "SKILL.md").is_file():
-                slugs.add(child.name)
+        return {slug.rpartition("/")[2] for slug, _package in iter_skill_packages(skills_dir)}
     except OSError:
         return set()
-    return slugs
 
 
 def build_skills_inventory(*, personas: Iterable[Any], realms: list[dict[str, Any]]) -> dict[str, Any]:
