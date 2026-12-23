@@ -41,7 +41,7 @@ def _written(attached, profile, chat):
             assert "result" in reply, reply
 
 
-def test_a_new_agent_answers_its_first_message(start_owner, persona_turns, monkeypatch, tmp_path):  # noqa: F811
+def test_a_new_agent_answers_its_first_message(start_owner, persona_turns, monkeypatch):  # noqa: F811
     """Its profile is there only once the owner has listed them, and the note of it reached nobody. MUTATION: skip
     ``_serve_every_profile`` in ``_host_ticket`` and the owner refuses the message until its own next look, red."""
     from gateway import control_socket
@@ -52,9 +52,9 @@ def test_a_new_agent_answers_its_first_message(start_owner, persona_turns, monke
     monkeypatch.setenv("HERMES_HEAD_HOME", str(root))  # as Eternia starts both
     _seed_workspace()
     placed = authorized_verb(perform_agent_place, "runtime.agent.place")(_params(persona_id=persona.id)).result
-    held.home.rename(tmp_path / "not-there-yet")
+    held.home.rename(root / "not-there-yet")
     start_owner()
-    (tmp_path / "not-there-yet").rename(held.home)
+    (root / "not-there-yet").rename(held.home)
 
     _written(attach_session_owner(root), held.home.name, placed["default_chat_session_id"])
     assert "hello there" in str(wait_for(lambda: model.requests, 60)[0]["messages"][-1])
