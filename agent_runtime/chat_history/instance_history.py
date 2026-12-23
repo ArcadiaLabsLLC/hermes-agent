@@ -12,7 +12,7 @@ from agent_runtime.chats import mark_lens_episodes
 from agent_runtime.chats import ConversationOwnerError, request_client_scope, require_session_owner
 from agent_runtime.agents import verify_instance_install, InstanceSelectionError
 from agent_runtime.chats import instance_session_clause
-from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agents import AgentStore, PersonaInstanceStore
 from agent_runtime.vocabulary import Refusal, chat_session_owner_instance_id
 from agent_runtime.agents import normalize_persona_or_template_id
 from agent_runtime.chats import ChatNotFound, agent_chat_sql, chat_holder, open_chat, open_chat_stores
@@ -109,7 +109,7 @@ def list_instance_conversations(params: dict) -> dict:
 
 
 def read_instance_chats(instance_id, *, limit, before=None):
-    """``(rows, the next page's position or None)``: one agent's chats, last used first, of EVERY account; it checks none.
+    """``(rows, the next page's position or None)``: one agent's chats, last used first, of EVERY account: none checked.
     For ``agent_chat_list`` alone, which leaves out what the asking agent may not read. The first page also has the ones
     that run or wait for an answer; a later page has them again."""
 
@@ -122,8 +122,8 @@ def read_instance_chats(instance_id, *, limit, before=None):
 
 
 def newest_chat(reader, instance_id: str) -> str | None:
-    """The agent's last used chat that *reader* may read. The operator naming no account reads every account's; an account
-    its own; nobody none."""
+    """The agent's last used chat that *reader* may read. The operator naming no account reads every account's; an
+    account its own; nobody none."""
 
     return _newest_chats(reader, 1, instance_id=instance_id).get(instance_id)
 
@@ -273,7 +273,7 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, retired=
     persona_id = config.get("persona_id") or (
         instance.persona_id if instance else archived.persona_id if archived else "unknown")
     row = chat_history_row(raw, persona_id=persona_id, instance_id=instance_id,
-                       session_id=raw["id"], session_db=db, message_tail=1)
+                       session_id=raw["id"], session_db=db)
     # MUTATION: leave ``bare`` out of the row and test_an_old_chat_on_a_bare_name's chat cannot be opened from the list.
     bare = instance is None and archived is None and PersonaInstanceStore.hidden_copy_agent(instance_id) == persona_id
     # A retired holder's row keeps the workspace and name its instance had, from the archive: a
@@ -286,7 +286,8 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, retired=
                # An agent's bare name was never in a workspace: its chat goes on in the Default one (``current_chat``).
                workspace_id=effective_workspace_id(holder, active_workspace_id=None) if holder else
                DEFAULT_WORKSPACE_ID if bare else None,
-               display_name=holder.display_name if holder else None,
+               # MUTATION: answer None for a bare name and test_an_old_chat_on_a_bare_name's chat has no agent's name.
+               display_name=(holder or AgentStore().get(persona_id)).display_name if holder or bare else None,
                available=instance is not None and instance.persona_id == persona_id,
                # MUTATION: answer False here and test_a_retired_holders_chat_says_so_in_the_directory reddens.
                holder_retired=bare or archived is not None and archived.persona_id == persona_id,
@@ -297,9 +298,6 @@ def _project_instance_history(db, raw, instances, install_id, *, asker, retired=
                permission_mode=permission_options_for_subject(
                    persona_id, session_id=raw["id"], store=permissions).permission_mode)
     live.mark_running(row)
-    if row["messages"]:
-        row["last_message_preview"] = row["messages"][-1]["text"][:180]
-    row.pop("messages")
     return row
 
 
@@ -390,9 +388,9 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, befo
         args.append(persona_id)
         for _, values in fallback:
             args.extend(values)
-    # ``used_at``: when the chat was last talked in, over the parts its compressions rotated it into (upstream's chain: a
-    # child of a session that ended for compression, no branch, no helper), or when it was made. Neither opening a chat
-    # nor leaving it moves it. The row says the same time (``history_rows.chat_lineage_aggregate``).
+    # ``used_at``: when the chat was last talked in, over the parts its compressions rotated it into (upstream's chain:
+    # a child of a session that ended for compression, no branch, no helper), or when it was made. Neither opening a
+    # chat nor leaving it moves it. The row says the same time (``history_rows.chat_lineage_aggregate``).
     # MUTATION: read ``s.started_at`` alone and test_a_chat_used_today_is_on_the_first_page_however_old loses it.
     cte = (f"WITH RECURSIVE listed AS (SELECT s.id FROM sessions s WHERE {' AND '.join(clauses)}), "
            "chain(root_id, cur_id) AS (SELECT id, id FROM listed "
@@ -400,7 +398,8 @@ def _history_page(db, *, owner, asker=None, instance_id=None, persona=None, befo
            "JOIN sessions child ON child.parent_session_id=c.cur_id WHERE parent.end_reason='compression' "
            "AND NOT EXISTS (SELECT 1 FROM json_each(CASE WHEN json_valid(child.model_config) THEN child.model_config "
            "ELSE '{}' END) WHERE key IN ('_branched_from','_delegate_from','_reset_from') AND value IS NOT NULL)), "
-           f"used AS (SELECT root_id, MAX({session_last_message_sql('cur_id')}) AS said_at FROM chain GROUP BY root_id), "
+           f"used AS (SELECT root_id, MAX({session_last_message_sql('cur_id')}) AS said_at FROM chain "
+           "GROUP BY root_id), "
            f"page AS (SELECT {columns}, COALESCE(said_at, s.started_at, 0) AS used_at "
            "FROM used JOIN sessions s ON s.id=root_id")
     if search:

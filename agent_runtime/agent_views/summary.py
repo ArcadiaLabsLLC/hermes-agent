@@ -20,7 +20,7 @@ from agent_runtime.chat_tools import (
 )
 from agent_runtime.chat_tools import (
     permission_state_for_persona, resolve_tool_visibility, turn_tool_context_for_persona)
-from agent_runtime.agent_readiness import profile_readiness_for_visibility
+from agent_runtime.agent_readiness import agent_model_choice, profile_readiness_for_visibility
 
 __layer__ = "stores"
 
@@ -110,7 +110,8 @@ def persona_instance_list_row(
         "loaded_chat_session_id": instance.default_chat_session_id,
         "display_name": instance.display_name,
         **instance_activity(instance, in_turn, instance_id=instance_id),
-        "effective_model": _model_selection(instance, visibility_persona)["effective_model"],
+        # The one name the row shows, by the cascade's own rule; not the reasoning levels and the rest of the full row.
+        "effective_model": agent_model_choice(visibility_persona, instance).model,
         "character_assignment": resolve_character_assignment(instance, visibility_persona),
         "workspace_id": instance.workspace_id,
         "updated_at": instance.updated_at,

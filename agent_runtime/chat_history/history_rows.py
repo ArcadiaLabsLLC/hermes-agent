@@ -6,10 +6,10 @@ Separate because it is the package's one SessionDB reader for session rows
 
 from __future__ import annotations
 
-from agent_runtime.chat_media import outward_preview
 from agent_runtime.upstream_doors import session_record_row
 
 import json
+import logging
 from typing import Any
 
 from agent_runtime.vocabulary import iso_timestamp
@@ -17,18 +17,16 @@ from agent_runtime.agents import persona_instance_display_name
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.vocabulary import positive_int
 from agent_runtime.chats import recorded_client_scope
-from agent_runtime.chat_history.thread_reader import chat_lines
-from agent_runtime.chat_history.text import INTERNAL_SCAFFOLDING_MARKERS, _safe_display_text
+from agent_runtime.chat_history.thread_reader import last_line
+from agent_runtime.chat_history.text import _safe_display_text
 from agent_runtime.chat_settings import CHAT_MODEL_OVERRIDE_CONFIG_KEY
 from agent_runtime.chat_history.read_words import (
-    CHAT_READ_FAILED,
-    CHAT_READ_UNAVAILABLE,
     CHAT_REDACTION_UNKNOWN,
-    DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     canonical_chat_persona_id,
 )
 
 __layer__ = "stores"
+logger = logging.getLogger(__name__)
 __all__ = [
     "chat_history_row",
     "_model_config",
@@ -43,42 +41,21 @@ def chat_history_row(
     instance_id: str,
     session_id: str,
     session_db: Any | None = None,
-    message_tail: int = DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
-    transcript: bool = True,
+    last_words: bool = True,
 ) -> dict[str, Any]:
-    """One chat's row. ``transcript=False`` is the agent-list frame's row: the session row only
-    (title, recency, counts, state, model, usage), with no transcript read and ``messages`` empty (owner ruling 2026-11-23, "Yes, titles
-    only"; RT-FU-EVERY-NEKO-REPLY-RE-READS-THE-WHOLE-LIVE-CHAT-BEFORE-ETERNIA-SHOWS-IT). The
-    transcript loads when the chat is opened (``runtime.persona.chat.history``)."""
+    """One chat's row: title, recency, counts, state, model, usage and the last words said in it. The chat itself is
+    read when it is opened, never for its row. ``last_words=False`` leaves them out."""
 
     persona_id = canonical_chat_persona_id(persona_id) or "unknown"
-    preview, preview_status = _safe_display_text(
-        outward_preview(raw.get("preview")),
-        fallback="No messages yet.",
-        redacted_fallback="Preview hidden by redaction boundary",
-        limit=180,
-    )
-    # What was said, read once: its tail is ``messages`` and its length ``visible_message_count``, beside
-    # SessionDB's stored-row ``message_count`` (RT-CHAT-VISIBLE-MESSAGE-COUNT).
-    if transcript:
-        curated, messages_status, messages_unread = _lines(session_db, session_id)
-        messages = curated[-max(1, message_tail):]
-    else:
-        # The verdict then covers the title and preview this row carries, and nothing unread.
-        curated, messages_status, messages_unread, messages = [], "safe", None, []
-    active_session_id = session_id
-    try:
-        from agent_runtime.upstream_doors import session_store
-
-        active_session_id = session_store(session_db).lineage.resolve_resume_target(session_id)
-    except Exception:
-        pass
     try:
         from agent_runtime.chats import native_lineage_summary
 
         lineage = native_lineage_summary(session_db, session_id)
     except Exception:
-        lineage = {"active_session_id": active_session_id, "continuation_depth": 0}
+        lineage = {"active_session_id": session_id, "continuation_depth": 0}
+    said, said_status, stopped = _last_line(
+        session_db, session_id, lineage["active_session_id"]) if last_words else ("", "safe", False)
+    preview, preview_status = _safe_display_text(said, fallback="No messages yet.", limit=180)
     lineage_aggregate = chat_lineage_aggregate(
         session_db,
         root_session_id=session_id,
@@ -86,32 +63,13 @@ def chat_history_row(
     )
     stored_title = lineage_aggregate.get("title") or raw.get("title")
     raw_title = safe_assignment_text(stored_title, limit=120)
-    title_fallback = "Untitled persona chat" if raw_title else _fallback_title(raw, persona_id=persona_id)
+    title_fallback = "Untitled persona chat" if raw_title else f"{persona_id.replace('_', ' ').strip().title()} chat"
     title, title_status = _safe_display_text(stored_title, fallback=title_fallback, limit=120)
-    _statuses = {title_status, preview_status, messages_status}
-    redaction_status = (
-        "would_redact"
-        if "would_redact" in _statuses
-        else "redacted"
-        if "redacted" in _statuses
-        # An unread transcript cannot be certified safe. Without this branch the
-        # fold fell through to "safe" — a redaction verdict over content that
-        # was never loaded. Launcher readers test for exactly 'redacted' /
-        # 'unsafe' with a safe fallback, so this value degrades to "render
-        # normally" (over an empty body) rather than misrendering anything.
-        else CHAT_REDACTION_UNKNOWN
-        if CHAT_REDACTION_UNKNOWN in _statuses
-        else "safe"
-    )
-    would_redact = {
-        label: status
-        for label, status in {
-            "title": title_status,
-            "preview": preview_status,
-            "messages": messages_status,
-        }.items()
-        if status == "would_redact"
-    }
+    marks = {"title": title_status, "messages": said_status, "preview": preview_status}
+    # A chat that was not read is not certified safe.
+    redaction_status = next((word for word in ("would_redact", "redacted", CHAT_REDACTION_UNKNOWN)
+                             if word in marks.values()), "safe")
+    would_redact = {label: status for label, status in marks.items() if status == "would_redact"}
     return {
         "session_id": session_id,
         **({"client_scope": owner} if (owner := recorded_client_scope(raw)) is not None else {}),
@@ -130,9 +88,11 @@ def chat_history_row(
         "message_count": lineage_aggregate.get(
             "message_count", positive_int(raw.get("message_count"), default=0)
         ),
-        # The operator/agent rows the transcript shows; absent when it was not read.
-        **({"visible_message_count": len(curated)} if transcript and messages_unread is None else {}),
-        # The frame row's banner source: present only on a transcript-free row whose markers read.
+        # The messages a person or the agent wrote in it; absent when they were not counted.
+        **({"visible_message_count": count} if (count := lineage_aggregate.get("visible_message_count")) is not None
+           else {}),
+        # Its last answer was stopped, and nobody wrote after it.
+        **({"last_stopped": True} if stopped else {}),
         "created_at": iso_timestamp(raw.get("started_at")),
         "updated_at": iso_timestamp(
             lineage_aggregate.get("last_active") or raw.get("started_at")
@@ -140,13 +100,8 @@ def chat_history_row(
         "state": "archived" if bool(raw.get("archived")) else "open",
         "redaction_status": redaction_status,
         **({"would_redact": would_redact} if would_redact else {}),
-        # Additive, and present ONLY when the tail could not be read. Its
-        # absence is the healthy path, byte-for-byte as before; its presence is
-        # what stops an empty ``messages`` list reading as an empty chat.
-        **({"messages_unavailable": messages_unread} if messages_unread else {}),
         **token_usage_fields({**raw, **lineage_aggregate}),
         **_history_model_fields(raw, session_id),
-        "messages": messages,
         "root_chat_session_id": session_id,
         "active_session_id": lineage["active_session_id"],
         "runtime_state": "cold",  # ``summary.LiveChats.mark_running`` says ``busy``
@@ -154,18 +109,16 @@ def chat_history_row(
     }
 
 
-def _lines(db: Any | None, session_id: str) -> tuple[list[dict[str, Any]], str, dict[str, Any] | None]:
-    """``thread_reader.chat_lines`` and ``None``, or why the chat was not read."""
+def _last_line(db: Any | None, session_id: str, tip: str) -> tuple[str, str, bool]:
+    """:func:`thread_reader.last_line`, or that this chat was not read: its row stays in the list and says so."""
 
-    if db is None:
-        return [], CHAT_REDACTION_UNKNOWN, {
-            "error_kind": CHAT_READ_UNAVAILABLE,
-            "detail": "no SessionDB is bound for this runtime, so this chat's transcript was never read"}
     try:
-        return *chat_lines(db, session_id), None
-    except Exception as exc:
-        return [], CHAT_REDACTION_UNKNOWN, {
-            "error_kind": CHAT_READ_FAILED, "detail": safe_assignment_text(f"{type(exc).__name__}: {exc}", limit=240)}
+        if db is None:
+            raise LookupError("no chat store is open")
+        return last_line(db, session_id, tip=tip)
+    except Exception:  # health: allow BLE001 -- one chat that does not read leaves the others listed
+        logger.warning("the last words of chat %s do not read", session_id, exc_info=True)
+        return "This chat's messages could not be read.", CHAT_REDACTION_UNKNOWN, False
 
 
 def chat_lineage_aggregate(
@@ -214,14 +167,17 @@ def chat_lineage_aggregate(
     ((latest,),) = session_db_read_all(
         session_db, f"SELECT MAX({session_last_message_sql('value')}) FROM json_each(?)", [parts])
     result["last_active"] = iso_timestamp(latest)
+    # What a compression copied stands twice, beside a summary: each message counts once.
+    ((stored, written),) = session_db_read_all(
+        session_db, "SELECT COUNT(DISTINCT uid), COUNT(DISTINCT CASE WHEN written THEN uid END) FROM (SELECT "
+        "COALESCE(message_uid,id) AS uid, role IN ('user','assistant') AND COALESCE(display_kind,'')<>'hidden' AND "
+        "TRIM(COALESCE(content,''))<>'' AS written FROM messages WHERE session_id IN (SELECT value FROM json_each(?)) "
+        "AND (active=1 OR compacted=1) AND COALESCE(display_metadata,'') NOT LIKE '%\"model_only\"%')", [parts])
+    result["visible_message_count"] = written
     if len(rows) > 1:
-        # A compression moves the title to its new part and copies the last messages there beside a summary.
+        # A compression moves the title to its new part.
         # MUTATION: skip this and test_authority_compressed_chat's list row is the old part's.
-        result["title"] = rows[0].get("title")
-        ((result["message_count"],),) = session_db_read_all(
-            session_db, "SELECT COUNT(DISTINCT COALESCE(message_uid,id)) FROM messages WHERE session_id IN "
-            "(SELECT value FROM json_each(?)) AND (active=1 OR compacted=1) "
-            "AND COALESCE(display_metadata,'') NOT LIKE '%\"model_only\"%'", [parts])
+        result["message_count"], result["title"] = stored, rows[0].get("title")
     return result
 
 
@@ -366,11 +322,3 @@ def token_usage_fields(raw: dict[str, Any]) -> dict[str, int]:
         "cache_read_tokens": cache_read_tokens,
         "cache_write_tokens": cache_write_tokens,
     }
-
-
-def _fallback_title(raw: dict[str, Any], *, persona_id: str) -> str:
-    preview, status = _safe_display_text(outward_preview(raw.get("preview")), fallback="", limit=80)
-    if status == "safe" and preview and not any(marker in preview for marker in INTERNAL_SCAFFOLDING_MARKERS):
-        return preview
-    label = persona_id.replace("_", " ").strip().title() if persona_id else "Persona"
-    return f"{label} chat"

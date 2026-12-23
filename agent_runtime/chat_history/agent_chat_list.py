@@ -57,7 +57,7 @@ def saved_chat_rows(chats: Mapping[str | None, str], *, reader: RecallReader | N
                 if reader is None or reader.admits(chat):
                     rows[session_id] = chat_history_row(
                         dict(chat.row), persona_id=row_metadata(chat.root).get("persona_id"), instance_id=instance_id,
-                        session_id=session_id, session_db=db, transcript=False)
+                        session_id=session_id, session_db=db, last_words=False)
         except ChatNotFound:  # none yet, or in a store that does not read: the agent is listed without it
             continue
     return rows

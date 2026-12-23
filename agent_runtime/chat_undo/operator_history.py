@@ -235,7 +235,7 @@ def _with_branch_entry(db, result):
     if row is None:
         raise OperatorConversationRefused("branch_unavailable")
     entry = chat_history_row(row, persona_id=result["persona_id"], instance_id=result["persona_instance_id"],
-                         session_id=child, session_db=db, message_tail=1)
+                         session_id=child, session_db=db)
     return {**result, "branch": entry}
 
 
@@ -249,7 +249,7 @@ def operator_history_origin(params):
         if row is not None:
             require_session_owner(row, params.get("client_scope"))
             origin = chat_history_row(row, persona_id=params["persona_id"], instance_id=params["persona_instance_id"],
-                                  session_id=source, session_db=session.db, message_tail=1)
+                                  session_id=source, session_db=session.db)
         return {**inspection_identity(params, session.owner), "origin": origin}
 
 

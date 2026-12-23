@@ -318,6 +318,26 @@ def test_a_chat_used_today_is_on_the_first_page_however_old(placed_agent):
     assert [row["session_id"] for row in first["conversations"] + rest] == listed
 
 
+def test_a_stopped_answer_is_a_fact_of_the_row(placed_agent):
+    """Hermes' own account of where a stop landed is nobody's words; what the agent had written is, and so is what a
+    person wrote after it. A long run of tool steps does not hide the last words."""
+    stopped, partly, after, long, empty = (create(placed_agent, str(i)) for i in range(5))
+    mark, tool = {"finish_reason": "interrupted", "display_metadata": {"interrupted": True}}, NewMessage(
+        role="tool", content="{}", tool_call_id="t")
+    steps = [NewMessage(role="user", content="look"), NewMessage(role="assistant", content=""), tool]
+    account = "Operation interrupted: waiting for model response (2.2s elapsed)."
+    with closing(chat_store()) as db:
+        for chat, last in ((stopped, [NewMessage(role="assistant", content=account, **mark)]),
+                           (partly, [NewMessage(role="assistant", content="I found", **mark)]),
+                           (after, [NewMessage(role="assistant", content=account, **mark),
+                                    NewMessage(role="user", content="go on")]), (long, [tool] * 250)):
+            db.messages.append_batch(chat, [*steps, *last])
+    rows = {row["session_id"]: (row["last_message_preview"], row.get("last_stopped"), row["visible_message_count"] > 0)
+            for row in read_history()["result"]["conversations"]}
+    assert rows == {stopped: ("look", True, True), partly: ("I found", True, True), after: ("go on", None, True),
+                    long: ("look", None, True), empty: ("No messages yet.", None, False)}
+
+
 def test_a_chat_that_moves_while_the_list_is_read_stays_on_it(placed_agent, monkeypatch):
     """The move takes every old chat to its agent's own store. A list read meanwhile, page by page, archived or by a
     word, shows each chat once: one whose page is still to come, one on the page being read, one already shown."""

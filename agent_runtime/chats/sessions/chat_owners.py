@@ -25,6 +25,8 @@ def readable_chat_ids(session_ids: Iterable[str | None], *, client_scope: str | 
     wanted = frozenset(session_id for session_id in session_ids if session_id)
     if client_scope is None:
         return wanted
+    if not wanted:
+        return wanted
     with (open_chat_stores() if session_db is None else nullcontext([(None, session_db)])) as stores:
         return frozenset(session_id for session_id in wanted if any(
             _readable(db, session_id, client_scope) for _, db in stores if db is not None))
