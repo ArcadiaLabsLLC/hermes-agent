@@ -31,7 +31,8 @@ its place. Load that skill and follow it. In outline:
 - **Driven proof (navigate, click, sign in, verify state)** → `open_app_tab` to launch or attach and
   sign in, then the semantic controls (or batched `run_actions`), then capture. Leave `reap_stale` out.
 - Asking another agent for it: a fresh QA instance per task (`operations.md`), by `agent_chat_send`.
-- **Never kill the operator's live Launcher session to take a screenshot.**
+- **Never kill the operator's live Launcher session to take a screenshot.** Stop no QA process you did not
+  start, and never give a stale process as the reason for an unrelated test failure.
 - Deliver each capture as a `MEDIA:<absolute path>` line, verbatim, on a line of its own.
   Canonical delivery rule: `launcher-mcp-operations` SKILL.md, "Screenshot capture and delivery".
 - A picture counts only when it is at least desktop-sized, nonblank, redaction-clean, of the intended build, and its
