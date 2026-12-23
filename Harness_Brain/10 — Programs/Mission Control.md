@@ -2,102 +2,40 @@
 type: program
 program: mission-control
 status: active
-cursor: "2026-11-24 — Saved operator image turns use the live mirror’s media declarations. Windows Stage C verified a portrait and full caption after reopening Base. See docs/agent-runtime-harness/05-chat-turn-lane.md."
-tags: [program/mission-control, program]
+tags: [program/mission-control, program/agent-runtime-harness, program]
 ---
 
-# Mission Control (runtime side)
+# Mission Control (the runtime side)
 
-`agent_map_cursor::` 2026-12-18 — [RPC revision 17](../../docs/agent-runtime-harness/03-transport-and-wire.md#agent-map-at-revision-17) supplies item bindings, reviewed holds and document writes serialized with realm pull.
-
-`provider_connections_cursor::` 2026-12-16 — RPC revision 10 supplies connection facts,
-Check again and single-credential removal. See
-[Provider Connections](../../docs/agent-runtime-harness/runtime-provider-methods.md#provider-connections-rpc-revision-10).
-
-`message_skills_cursor::` 2026-10-31 — Composer skill selection travels in the
-existing message envelope and preload builder, preserving per-message identity
-through queued follow-ups/replays. Native inspection reports required preloads
-and preload load history; message identity does not expire session guidance.
-Evidence: `docs/downstream/message-bound-skills-2026-10-31.md`.
-
-`projects_connections_cursor::` 2026-10-28 — Existing WorkspaceStore now holds
-revision-checked Project references; workspace, slot, agent and permission
-ownership stays in Hermes. Contract §54 in
-`docs/agent-runtime-harness/02-runtime-data-and-shapes.md`; paired native
-connect/disconnect and many-to-many checks used runtime `60951d679c`, with
-unchanged workspace-slot hashes. Ten focused runtime cases and the generated
-manifest/stream fixtures passed. The fork landing gate's known Windows and
-qualification-census failures remain in fork hygiene; Launcher owns the avatar
-and Console navigation acceptance in its Projects §4A evidence.
-
-`lens_cursor::` 2026-10-26 — Lens implementation, live acceptance and remaining plan extensions reconciled; the domain queues own outstanding work. [Scope and queue pointers](../../docs/agent-runtime-harness/planned/eternia-lens-in-hermes.md#current-implementation-and-queue-coverage).
-
-`next_prompt_cursor::` 2026-11-03 — Off / Manual / Auto with legacy preference
-migration and an epoch-/connection-bound explicit request. Manual observation does
-not enqueue generation. Native RPC, mode persistence, duplicate and Off-in-flight
-regressions passed; request is additive to contract 1. Contract:
-`docs/agent-runtime-harness/03-transport-and-wire.md`.
-
-`history_review_cursor::` 2026-10-14 — Old Console history review reconciled
-against the landed owners; missing safety coverage and private-API seam record
-added. Dispatch cancellation preserves the owning lane's verdict through RPC.
-[Evidence](../../docs/agent-runtime-harness/archive/console-history-controls-review-2026-10-10.md#reconciliation--october-14).
-`execution_controls_cursor::` 2026-10-14 — Native conversation approval/speed
-settings validate route and owner, bind the existing approval queue, and apply
-speed to cold/reused actors. [Contract and verification](../../docs/downstream/session-controls-2026-10-14.md).
-
-`chat_model_reset_cursor::` 2026-10-12 — The existing operator model selector
-can clear only a chat pin and return to agent defaults; no default write or
-permission change. [Contract](../../docs/agent-runtime-harness/03-transport-and-wire.md#operator-model-selection).
-
-Reset qualification: 27 model-control cases and 19 permission-visibility cases
-pass on Python 3.14. The fork landing gate records 12,605 passed / one failed;
-the environment-registry failure reproduces on unchanged main `d72f08870c`
-with an in-checkout venv and is filed in fork hygiene. The shared external-venv
-baseline passes that registry. An applied mutation that ignored the inheritance
-flag failed the persisted reset/other-chat/default/permission regression and
-was restored. No gate or fence was weakened. The initial full run used the old
-3.13 primary venv and was stopped after interpreter-requirement errors; the
-qualified run uses isolated Python 3.14.7. Live Launcher control acceptance and
-the claimed picker/permission bindings remain with the Launcher lane.
-
-`reasoning_capability_cursor::` 2026-10-12 — First-class provider/model capability
-facts cross operator reads, snapshots and provider-only patches. The Launcher
-renders native choices automatically. [Contract and verification](../../docs/downstream/reasoning-capabilities-2026-10-12.md).
-
-`history_red_triage_cursor::` 2026-10-12 — [Remaining qualification reds](../../docs/downstream/history-red-triage-2026-10-12.md) classified with current-main controls; repair ownership stays in the domain queues and the completed history scope stays closed.
-
-Mission Control is the launcher's command deck for this runtime: the spatial office, per-agent chat, the board, the read model. **The program note and the canon live in the launcher's brain; the queue is split by repository — the hermes half is [[runtime-queue]] here.** This note exists so a hermes session knows where to go and what the runtime owes the surface.
-
-`history_controls_cursor::` 2026-10-12 — Native selected-turn Branch/Edit/Undo,
-turn-attributed files and reviewed recovery qualify through the paired Launcher.
-SessionDB and CheckpointManager remain the owners. [Evidence and repository
-limits](../../docs/agent-runtime-harness/archive/console-history-followup-verification-2026-10-11.md).
-Compressed-ancestry branching and held upstream candidates remain queued.
+The runtime behind the AI part of Eternia: agents and their chats, the agent map, workspaces and realms, the Work board,
+Lens, paired computers and phones. Eternia is the surface; this repository is what it asks.
 
 ## Where the truth lives
 
-- Program note: `EterniaLauncher/Launcher_Brain/10 — Programs/Mission Control.md`.
-- Canon: `EterniaLauncher/docs/mission_control/00-index.md` (surface) ↔ [`docs/agent-runtime-harness/00-index.md`](../../docs/agent-runtime-harness/00-index.md) (runtime). Cross-linked, never duplicated.
-- Queue: [[runtime-queue]] for rows whose fix lives in this repository (split fork-owned / seams / upstream-owned); `EterniaLauncher/Launcher_Brain/20 — Active Initiatives/mission-control-queue.md` for the launcher half. A finding is filed on the side that must move first, on arrival, and claimed with `TAKEN` before work starts ([[0012 — The hermes half of Mission Control is queued here, split by ownership]]).
-- Stage C QA (driving the launcher through the `launcher_qa` MCP surface): `EterniaLauncher/docs/stages/qa-reboot/`; the hermes-side skill is `launcher-mcp-operations`.
+- The runtime: [`docs/agent-runtime-harness/00-index.md`](../../docs/agent-runtime-harness/00-index.md). The surface:
+  `EterniaLauncher/docs/mission_control/00-index.md` and the note
+  `EterniaLauncher/Launcher_Brain/10 — Programs/Mission Control.md`.
+- What feature owns a call or a command, and which part of Eternia uses it:
+  [fork feature map](../../docs/agent-runtime-harness/reference/fork-feature-map.md).
+- Open work: [[runtime-queue]] when the fix is here,
+  `EterniaLauncher/Launcher_Brain/20 — Active Initiatives/mission-control-queue.md` when it is in Eternia
+  ([[0012 — The hermes half of Mission Control is queued here, split by ownership]]).
+- Before you change code: [[Touching a chat turn]], [[Touching serve and boot]], [[Touching the harness CLI]].
 
-## What the runtime owes the surface (the contracts)
+## What Eternia reads from here (the contracts)
 
-| contract | hermes side | launcher side | gate |
-|---|---|---|---|
-| CLI argv surface | `scripts/dump_cli_contract.py` → `tests/fixtures/hermes_cli_contract.json` | `tool/hermes_cli_contract/` (vendored copy) | the repo that MOVED goes red; re-vendor in the same wave |
-| character payload keys | `scripts/dump_payload_contract.py` → `tests/fixtures/charsheet_payload_contract.json` | `tool/charsheet_payload_contract/` | same; a REMOVED key is the dangerous half |
-| parity envelope (wire) | byte-pinned goldens (canon 03/07) | byte-pinned goldens | additive-only; observability = receipts |
-| stream/response fixtures | `scripts/generate_agent_runtime_*_fixtures.py` | the launcher's `ready.json` recapture (code_tree hashes `agent_runtime`, so any hermes source change moves that fixture) | |
-| RPC method manifest | `serve_rpc._METHODS` + `params` blocks (R-C8: the 18-key message) | the method-lane lowering; `args_not_carried:*` = an argv wall | [[0003 — RPC route first]] |
+Each is recorded in this repository and copied into Eternia. When the code moves, the recorded file is red here; regenerate
+it, read the diff, and renew Eternia's copy in the same wave. **A removed key, flag or command is the dangerous half**: an
+Eternia button then fails.
 
-## Cross-repo rulings that bind both sides
+| contract | recorded here | Eternia's copy |
+|---|---|---|
+| RPC methods, their tiers and parameters | `tests/agent_runtime/serve_rpc_manifest.expected.json` (`python -m tests.agent_runtime._serve_rpc_manifest`) | `test/fixtures/hermes_contracts/serve_rpc_manifest.expected.json` |
+| the gateway's calls (the session owner) | `apps/shared/src/gateway-contract.openrpc.json` (`scripts/gen_gateway_contracts.py`) | `test/fixtures/hermes_contracts/gateway-contract.openrpc.json` |
+| the command line | `tests/fixtures/hermes_cli_contract.json` (`scripts/dump_cli_contract.py`) | `test/features/mission_control/fixtures/hermes_cli_contract.json` |
+| a character's payload | `tests/fixtures/charsheet_payload_contract.json` (`scripts/dump_payload_contract.py`) | `test/fixtures/charsheet/payload_contract.json` |
+| recorded command answers | `tests/fixtures/response_envelopes/` (`scripts/generate_agent_runtime_response_fixtures.py`, which writes both copies) | `test/fixtures/hermes_responses/` |
+| which feature owns which call | `docs/agent-runtime-harness/reference/hermes-links.json` (`scripts/fork_feature_map.py --write`) | `docs/architecture/capability_map/hermes_links.json` |
 
-- [[0003 — RPC route first]] — every touched write lane moves to the method lane; argv marked for delete.
-- The multi-device canon: launcher doc 10 + hermes doc 09 (2026-09-06) retired stale claims in 01/03/05/06.
-- The launcher's refactor program (`EterniaLauncher/docs/archive/mission_control/refactor-program-2026-09/mission-control-refactor-program.md`) and its playbook are the method this repo's [[Downstream Refactor]] adopts.
-
-## Open questions the runtime is waiting on
-
-See [[Open Questions for Launcher]] — the Mac CP-9 read, the C5 re-run, and which verbs the launcher still lowers to argv (the refactor plan's §4.2 rows wait on that).
+Calls the plugin adds on the session owner (`plugin.eternia-harness.*`) are registered in
+`plugins/eternia-harness/__init__.py::register`.
