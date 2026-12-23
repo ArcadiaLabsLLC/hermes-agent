@@ -13,7 +13,6 @@ __layer__ = "stores"
 
 _LAZY_EXPORTS: dict[str, str] = {
     "list_missions": "agent_runtime.chat_views.mission_list",
-    "mission_changes": "agent_runtime.chat_views.mission_list",
     "MISSION_PARAMS": "agent_runtime.chat_views.mission_list",
     "operator_conversation": "agent_runtime.chat_views.operator_conversation",
     "validate_operator_conversation": "agent_runtime.chat_views.operator_conversation",

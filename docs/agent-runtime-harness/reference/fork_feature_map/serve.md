@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,484; not sorted yet 8 / 1,159.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,469; not sorted yet 8 / 1,187.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: no Eternia caller
@@ -26,10 +26,10 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 23 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agent-views, agents, build-identity, chat-binding, chat-views, chats, devices, discussions, install-roots, local-llm, mcp, providers, running-work, store, turn-run, upstream-doors, vocabulary.
+- Waits on: agent-views, agents, build-identity, chat-binding, chats, devices, discussions, install-roots, local-llm, mcp, providers, running-work, store, turn-run, upstream-doors, vocabulary.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.
-- Uses (links): vocabulary (39), devices (22), install-roots (11), chats (10), store (9), agents (5), providers (4), running-work (4), build-identity (3), chat-binding (3), agent-views (1), chat-views (1), discussions (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
-- Used by (links): serve-process (44), peer-calls (33), harness-cli (29), rpc-methods (24), public-access (2).
+- Uses (links): vocabulary (39), devices (22), install-roots (11), chats (10), store (9), agents (5), providers (4), running-work (4), build-identity (3), chat-binding (3), agent-views (1), discussions (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
+- Used by (links): serve-process (44), peer-calls (33), harness-cli (29), rpc-methods (23), public-access (2).
 
 ### Upward edges it owns
 
@@ -51,7 +51,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/lifecycle/gateway_listener/reconciler.py` | starts, re-binds and stops the desktop serve's LAN gateway listener to match the saved listen and access settings, retrying a failed bind. | lifecycle | 304 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
 | `agent_runtime/serve/lifecycle/owner_away.py` | no session owner in a data root that is emptied, removed or moved, and none may start there. | lifecycle | 114 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_change.py` | which session owner may serve this root: an outdated one leaves before a new one starts, and the clean stop before an install's files are replaced. | lifecycle | 388 | not sorted yet |  |  | phone |  |
-| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 113 | not sorted yet |  |  |  |  |
+| `agent_runtime/serve/lifecycle/owner_start.py` | takes out of that owner's start what it does twice or for nothing. | lifecycle | 141 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_tool_servers.py` | has a chat owner take chats before it has reached its agents' tool servers, and end that search before it closes them. | lifecycle | 66 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/owner_whole.py` | puts Eternia's part on the gateway once that is whole, and has an owner without it leave. | lifecycle | 99 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/lifecycle/serve_busy.py` | the ``busy`` frame, when the liveness pump announces it, and the quiet-request ``request_progress`` frame. | lifecycle | 125 | good | move whole | Whether the serve is busy or idle and the busy frame it sends, moved out of the command-line layer behind the serve door; the session keeps the thread and the drain ops. |  |  |
@@ -72,7 +72,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/registry/serve_starter.py` | who started this serve, read once at boot, never the process that merely adopted it. | registry | 47 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/__init__.py` |  | socket | 14 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/socket/instance_push.py` | ``runtime.persona.instance.changed``, the push that says an agent's working state moved. | socket | 37 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
-| `agent_runtime/serve/socket/list_changes.py` | ``runtime.lists.changed``, which list a subscribed Eternia should read again, and nothing else. | socket | 289 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
+| `agent_runtime/serve/socket/list_changes.py` | ``runtime.lists.changed``, which list a subscribed Eternia should read again, and nothing else. | socket | 274 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/socket/owner_activity.py` | what the session owner logged about its chats, told to the lists, the working light and the approvals watchers. | socket | 135 | not sorted yet |  |  |  |  |
 | `agent_runtime/serve/socket/serve_peer_directory_subscriptions.py` | the serve's push lane for the paired-install directory. | socket | 71 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/serve_socket/__init__.py` |  | socket | 152 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |

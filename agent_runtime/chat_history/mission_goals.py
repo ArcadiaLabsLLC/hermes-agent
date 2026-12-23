@@ -84,7 +84,7 @@ class _Roster:
             raise MissionRefused()
         return agent
 
-    def mission(self, db, row, owner, workspace, include_cleared):
+    def mission(self, db, row, owner, workspace):
         from agent_runtime.chat_settings import chat_goal
 
         sid = row["id"]
@@ -96,7 +96,7 @@ class _Roster:
         elif config.get("mission_chat_root_id", sid) != sid:
             return None
         goal = chat_goal.decode_goal(row["value"])
-        if goal.status == "cleared" and not include_cleared:
+        if goal.status == "cleared":
             return None
         holder = config.get("persona_instance_id")
         if not holder or chat_holder(row) != holder:
@@ -146,7 +146,7 @@ def _failed_turn(db, session_id, since):
     return bool(last) and last[0]["content"] == AUTOMATION_INTERRUPTED_NOTICE
 
 
-def roots(scope, *, workspace=None, session=None, include_cleared=False):
+def roots(scope, *, workspace=None, session=None):
     """Return only readable roots. A refused, ambiguous or damaged source cannot certify absence."""
     roster = _Roster()
     found = {}
@@ -154,18 +154,18 @@ def roots(scope, *, workspace=None, session=None, include_cleared=False):
         for _, db in stores:
             if db is None:
                 raise MissionRefused()
-            _collect_roots(found, db, roster, scope, workspace, session, include_cleared)
+            _collect_roots(found, db, roster, scope, workspace, session)
     return found
 
 
-def _collect_roots(found, db, roster, scope, workspace, session, include_cleared):
+def _collect_roots(found, db, roster, scope, workspace, session):
     """Add *db*'s admitted roots to *found*; a root seen in two stores is refused."""
 
     for row in _mission_rows(db, session):
         owner = session_client_scope(row)
         if not owner_admits(owner, scope):
             continue
-        root = roster.mission(db, row, owner, workspace, include_cleared)
+        root = roster.mission(db, row, owner, workspace)
         if root is None:
             continue
         if root.session in found:

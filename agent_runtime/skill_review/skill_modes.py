@@ -11,6 +11,7 @@ plugin's ``pre_tool_call`` hook asks :func:`agent_skill_write_refusal`; ``runtim
 
 from __future__ import annotations
 
+import os
 import re
 from collections.abc import Callable
 from pathlib import Path
@@ -59,13 +60,17 @@ def skill_mode(package: Path, *, shared: bool = False) -> str:
 
 def agent_skill_write_refusal(tool_name: Any, args: Any) -> dict[str, Any] | None:
     """A ``pre_tool_call`` block for a ``skill_manage`` write to a manual skill, else None (a create is never refused)."""
+    if tool_name in ("write_file", "patch") and isinstance(args, dict):
+        from agent_runtime.namespace_admin import namespace_config_guard
+
+        return _mark_or_refuse(namespace_config_guard.write_paths(tool_name, args))
     if tool_name != "skill_manage" or not isinstance(args, dict):
         return None
     from agent_runtime.skills import pointed_package
     from approval import write_approval
     from tools.skill_provenance import is_background_review
 
-    manual = set()
+    manual, written = set(), []
     for action, name in write_targets(args):
         package, pointed = _skill_package(name), pointed_package(name.strip())
         shared = pointed is not None and pointed.shared
@@ -80,11 +85,28 @@ def agent_skill_write_refusal(tool_name: Any, args: Any) -> dict[str, Any] | Non
             return {"action": "block", "message": (
                 f"{package.name} is a shared workspace's skill and this change cannot be made from here. Do not retry "
                 "it; say in your reply what you would change and why.")}
+        elif shared:
+            written.append(str(package))
     if not manual:
-        return None
+        return _mark_or_refuse(written)
     return {"action": "block", "message": (
         f"{', '.join(sorted(manual))} is set to manual: only the person edits it. Do not retry this write; say in your "
         "reply what you would change and why.")}
+
+
+def _mark_or_refuse(paths: list[str]) -> dict[str, Any] | None:
+    """Note each of ``paths`` that lies in a shared workspace's skills, so the change is published only once the person
+    saw it. What cannot be noted is not written."""
+    from agent_runtime.realm_kit import mark_agent_change
+    from agent_runtime.vocabulary import current_turn_origin
+
+    chat = (current_turn_origin() or {}).get("chat_session_id", "")
+    try:
+        for path in paths:
+            mark_agent_change(os.path.expanduser(path), chat_session_id=chat)
+    except OSError as exc:
+        return {"action": "block", "message": f"This shared skill cannot be changed now: the change could not be noted ({exc})."}
+    return None
 
 
 def set_skill_mode(*, admin: bool, profile: str, skill: str, mode: str,

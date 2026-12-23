@@ -17,7 +17,7 @@ REALM_FIELDS: dict[str, frozenset[str]] = {name: frozenset(fields) for name, fie
     "revoked": {"install_id", "realm_id", "reason", "server_name", "occurred_at"},
     "sync.status": _SCOPE | {"credential"},
     "sync.pull": _SCOPE | _SYNC | {"credential"},
-    "sync.publish": _SCOPE | _SYNC | {"credential", "yes"},
+    "sync.publish": _SCOPE | _SYNC | {"agent_skills", "credential", "yes"},
     "sync.history": _SCOPE | {"limit", "cursor"},
     "sync.revert": _SCOPE | _SYNC | {"items", "all", "to", "yes"},
     "sync.resolve": _SCOPE | {"family", "key", "take", "expected_hold_revision", "dry_run", "yes"},

@@ -8,6 +8,7 @@ from __future__ import annotations
 import functools
 from functools import partial
 from dataclasses import replace
+from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.messaging import channel_target_refusal

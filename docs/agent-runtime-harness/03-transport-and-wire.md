@@ -51,7 +51,7 @@ and chats does not apply to workspace inventories (owner 2026-12-15).
 | `runtime.workspace.list` (`realm_id?`, `limit?`) | `{workspaces: [{id, name, realm_id, archived, last_activity_at, agents, agent_names, isolation, repo_slots, actions}], active_workspace_id, scope, complete}`: the realm's workspaces (archived included), most recently used first; unscoped, every workspace (unknown realm: `not_found`) | `workspace_lists.py::read_workspace_list` |
 | `runtime.workspace.get` (`workspace_id`) | `{workspace}`: the workspace row plus `actions` | `workspace_lists.py::read_workspace` |
 | `runtime.realm.list` (`limit?`) | `{realms: [{id, name, archived, default_workspace_id, slug, server_id, workspaces, sync, actions}], active_realm_id, default_realm_id}` (archived included), most recently updated first | `workspace_lists.py::read_realm_list` |
-| `runtime.lists.subscribe` (`watch?`, `client_scope?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}` or, for a profile added, renamed or edited, `agents {persona_id}`, `chats {persona_instance_id, session_id, change}` (`created`, `deleted`, `archived`, `unarchived`, `renamed`, `titled`); `missions {install_id, workspace_id}` (revision 15). Every one of these is read off the event log, once per write, so a command-line process's change is heard too; `workspaces` also tells a folder slot declared, bound or released (`slots.*`) and a workspace last used in another minute (`workspace.used`). Re-read only that list. A `chats` or `missions` notice reaches only connections whose account (a paired device's bound one) may read that chat (`serve_workspace_subscriptions.watch_as_account`). `watch: false` stops it | `serve/socket/list_changes.py` |
+| `runtime.lists.subscribe` (`watch?`, `client_scope?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}` or, for a profile added, renamed or edited, `agents {persona_id}`, `chats {persona_instance_id, session_id, change}` (`created`, `deleted`, `archived`, `unarchived`, `renamed`, `titled`). Every one of these is read off the event log, once per write, so a command-line process's change is heard too; `workspaces` also tells a folder slot declared, bound or released (`slots.*`) and a workspace last used in another minute (`workspace.used`). Re-read only that list. A `chats` notice reaches only connections whose account (a paired device's bound one) may read that chat (`serve_workspace_subscriptions.watch_as_account`). `watch: false` stops it | `serve/socket/list_changes.py` |
 | `runtime.realm.get` (`realm_id`) | `{realm}` with `actions` and `rekeyed_from` null for server realms and remote callers | `workspace_lists.py::read_realm` |
 | `runtime.realm.agent_rekeys.resolve` (`realm_id`, `persona_instance_ids`, `client_scope?`) | Read 1-200 prior placements on this install using their original realm ID. `results` preserves request order and duplicates. Each row has `requested_id` and `status`. Only `rekeyed` adds `realm_id_was`, `realm_id`, `persona_instance_id_was`, `persona_instance_id` and the completion time `at`. The destination is a distinct agent with its own chats. Prefer a restored `original_live`. Never redirect on `unchanged`, `pending`, `ambiguous` or refusal. A remote read requires the live paired account and install bound on fresh adoption. Unattributed history stays local to the operator. A hidden or unknown resource refuses the entire batch with `not_found`. | `realm_rekey_journal.py::resolve_agent_rekeys` |
 | `runtime.persona.chat.get` (`session_id`, `client_scope?`) | `{chat: {session_id, persona_instance_id, title, state, updated_at, clarify_token, holder_retired, persona_id, workspace_id}}`: one chat by its id alone, its list row plus the agent and workspace that hold it (`workspace_id` null for a retired or unplaced holder); `session_not_found` (4001) when no chat has that id or the asking account may not open it, answered alike | `chat_history/instance_history.py::read_persona_chat` |
@@ -77,7 +77,9 @@ At revision 14, the realm skill methods use the verified scope below. Read-tier
 Console-tier `runtime.realm.skills.share` previews a local pointer and returns the affected agent
 and workspace counts with `share_revision`. Execute with `dry_run:false, expected_share_revision`.
 It answers `{old, new, agents_repointed, workspaces_repointed}` (`old` and `new` pointer rows). The move is an
-uncommitted change in the realm's clone; the realm's next `runtime.realm.sync.publish` commits it. Refusals
+uncommitted change in the realm's clone; the realm's next `runtime.realm.sync.publish` commits it. A skill an AGENT changed is listed by
+`runtime.realm.sync.status` (`agent_skills`: who, when, the diff) and stays out of every publish, named in
+`held_agent_skills`, until one is sent with `agent_skills: true` after the person saw it. Refusals
 (nothing moved) carry `error.data.reason`: `invalid_request` (not a local pointer), `realm_not_found` or
 `skill_not_found` (4001), `realm_not_cloned`, `skill_stays_local` (the share check's code in
 `error.data.detail`: `shipped_with_hermes` or `package_refused`) or `skill_name_taken` (the realm's folder
@@ -1265,9 +1267,7 @@ For `open_console`, the target repeats both scope IDs and gives the exact `perso
 `persona_instance_id` and root `session_id`. Never move a chat or pick another seat.
 An archived or retired destination yields `none` and null target.
 
-The existing subscribed list follower coalesces goal, member and phase changes between observations.
-`runtime.lists.changed` sends `kind=missions` and only the two scope IDs to readers of the affected
-root. Refresh the list on subscription and on a matching notice. The notice contains no chat content.
+No notice says that this list moved: re-read it when it is shown.
 
 #### Realms at revision 14
 

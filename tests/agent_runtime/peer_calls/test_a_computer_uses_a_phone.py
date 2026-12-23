@@ -20,7 +20,7 @@ from agent_runtime.peer_calls import grants
 from agent_runtime.serve import ServeSocketClient, hello_proof
 from agent_runtime.serve_methods.authorization import callers as _callers, method_tables as _tables
 from tests.agent_runtime.peer_calls._phone_and_computer import (
-    ROOT_TOKEN, WAIT, _called, _driven, _phone_root, _rpc, _scope_denied, computer, phone)
+    ROOT_TOKEN, WAIT, _called, _driven, _phone_root, _rpc, _scope_denied, _way, computer, phone)
 from tests.agent_runtime.serve_hellos import lane_hello
 
 __all__ = ["computer", "phone"]
@@ -154,6 +154,19 @@ def test_a_proof_answered_for_another_lane_is_refused_bad_proof(phone, computer)
         assert reply == {"event": "hello_rejected", "reason": "bad_proof"}
 
 
+def _ended(client):
+    """The computer's line on the phone closes."""
+
+    client.set_timeout(5.0)
+    try:
+        while client.read_frame() is not None:
+            pass
+    except socket.timeout:  # noqa: UP041 - still open
+        pytest.fail("the computer's line on the phone stayed open")
+    except OSError:
+        pass
+
+
 def test_turning_the_grant_off_closes_the_computers_line_at_once(phone, computer):
     """The computer's line runs on the call the PHONE opened: the line ends, the phone's own use of that call does not.
 
@@ -161,16 +174,18 @@ def test_turning_the_grant_off_closes_the_computers_line_at_once(phone, computer
 
     with _driven(phone, computer) as (client, _hello, _device, credential):
         assert grants.revoke_grant(_phone_root(), credential.computer_id)
-        client.set_timeout(5.0)
-        closed = False
-        while not closed:
-            try:
-                closed = client.read_frame() is None
-            except socket.timeout:  # noqa: UP041 - still open: the grant's lane outlived it
-                pytest.fail("the computer's lane stayed open after the phone turned the grant off")
-            except OSError:
-                closed = True
+        _ended(client)
         assert [call["outbound"] for call in phone.rpc("runtime.gateway.call.calls")["result"]["calls"]] == [True]
+
+
+def test_a_new_pairing_ends_the_grant_of_the_old_one(phone, computer):
+    with _driven(phone, computer) as (client, _hello, device, credential):
+        assert "result" in phone.rpc("runtime.gateway.call.dial", _way(computer, device))
+        assert grants.lookup_grant(_phone_root(), credential.computer_id)  # dialled again under the same pairing: it stands
+        again = computer.pair_phone()
+        assert "result" in phone.rpc("runtime.gateway.call.dial", _way(computer, again))
+        _ended(client)
+        assert grants.lookup_grant(_phone_root(), credential.computer_id) is None
 
 
 def _store_retired_level(computer_id: str, level: str) -> None:
