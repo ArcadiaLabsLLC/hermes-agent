@@ -72,7 +72,7 @@ def enumerated_addresses(monkeypatch):
 
     monkeypatch.setattr(
         "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses",
-        lambda: ["192.168.1.203", "10.97.7.100"],
+        lambda: ["192.0.2.203", "10.97.7.100"],
     )
 
 
@@ -123,10 +123,10 @@ def test_pair_prints_a_typed_code_and_a_qr_payload_that_agree(capsys):
         # payload verbatim, so a phone was handed an address it cannot dial (on
         # Windows ``WSAEADDRNOTAVAIL``; on macOS its own loopback). The host is
         # now the first candidate and the list is beside it.
-        "host": "192.168.1.203",
+        "host": "192.0.2.203",
         "port": 8765,
         "endpoints": [
-            {"host": "192.168.1.203", "port": 8765},
+            {"host": "192.0.2.203", "port": 8765},
             {"host": "10.97.7.100", "port": 8765},
         ],
         "install_id": payload["install_id"],
@@ -163,7 +163,7 @@ def test_no_payload_a_pair_writes_can_carry_a_bind_address(capsys, monkeypatch):
             )
         _code, payload = _run(capsys, "pair")
         scanned = json.loads(payload["qr_payload"])
-        assert scanned["host"] == "192.168.1.203", bind
+        assert scanned["host"] == "192.0.2.203", bind
         assert bind not in payload["qr_payload"], bind
 
 
