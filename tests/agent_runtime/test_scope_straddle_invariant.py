@@ -1,25 +1,7 @@
-"""The two scope pointers never durably straddle realms.
+"""The two scope pointers never straddle realms: the newest explicit gesture wins both (owner 2026-09-01).
 
-Operator ruling, 2026-09-01 — **newest explicit gesture wins**. There are two
-explicit gestures (``activate_workspace``, ``activate_realm``), they are ordered
-against each other by the ``issued_at`` basis the launcher stamps once, and
-after ANY interleaving both pointers land in the newer gesture's realm while the
-older verb answers ``superseded``. The reconcile's own write is not a gesture.
-
-The hole this closes, in the shape it was filed (Mission Control queue,
-"``activate_realm`` hands its reconcile a basis it never checked against the
-workspace pointer"): a realm switch's reconcile carries the REALM intent's
-basis, so a newer explicit workspace selection refuses it — and until
-2026-09-01 that refusal was DISCARDED. The realm pointer sat in the realm the
-older gesture asked for, the workspace pointer in the newer one's, both verbs
-answered ``applied: true``, and nothing on the tree ever ran again to notice.
-
-**Why the stamps in this file are in 2099.** ``_resolve_activation_write``
-stamps ``now()`` when a caller presents no basis, and a wall-clock ``now()``
-beats any stamp in the past — so a mutant that dropped the healing write's basis
-entirely would keep passing against 2026 stamps for the wrong reason. Stamps
-strictly in the future make "no basis" and "the wrong basis" both LOSE, which is
-what puts the heal's choice of basis under test rather than under assumption.
+The stamps are in 2099 because a write with no basis is stamped ``now()``: against past stamps a mutant that
+drops the basis would pass for the wrong reason.
 """
 
 from __future__ import annotations
@@ -27,8 +9,8 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.store import EventLog
-from agent_runtime.workspace_admin.scope_activation import RECONCILE_KEPT
-from agent_runtime.workspace_admin import activate_realm, activate_workspace, reconcile_active_workspace_to_realm
+from agent_runtime.serve_methods import serve_rpc
+from agent_runtime.workspace_admin import activate_realm, activate_workspace
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.event_rows import newest_events
 
@@ -145,27 +127,6 @@ def test_the_followed_realm_pointer_carries_the_selecting_gestures_basis(scope):
     assert _pointers() == (scope["ws_a1"].id, scope["realm_a"].id)
 
 
-def test_the_follow_arm_never_overrides_a_strictly_newer_realm_intent(scope):
-    """The follow is a CONSEQUENCE of the gesture, never an override of the
-    ordering: it writes through ``RealmStore.set_active`` and that
-    compare-and-set still holds.
-
-    Built by hand from two store writes, because no pair of GESTURES reaches
-    this state — a realm gesture always reconciles the workspace pointer under
-    its own basis, so a workspace gesture older than the realm pointer's basis
-    loses the workspace pointer first and never gets as far as the follow. The
-    claim is narrow and worth pinning anyway: the follow does not reach around
-    the CAS to force the pointer.
-    """
-
-    RealmStore().set_active(scope["realm_b"].id, issued_at=T3)
-    WorkspaceStore().set_active(scope["ws_b"].id, issued_at=T0)
-
-    assert activate_workspace(scope["ws_a1"].id, issued_at=T2)["applied"] is True
-
-    assert RealmStore().active_id() == scope["realm_b"].id
-
-
 # ── the arms that must NOT fire ──────────────────────────────────────────────
 
 
@@ -231,38 +192,10 @@ def test_a_realm_switch_that_loses_its_own_pointer_never_reaches_the_heal(scope)
 # ── the reconcile's own arms, unchanged by the ruling ────────────────────────
 
 
-def test_the_reconcile_keeps_a_workspace_that_already_belongs_and_says_so(scope):
-    """The early return, now with an answer. ``RECONCILE_KEPT`` is what stops a
-    kept pointer being read as a refusal — a heal on this arm would drag the
-    realm pointer back out of the realm just switched to."""
-
-    WorkspaceStore().set_active(scope["ws_a1"].id, issued_at=T0)
-
-    outcome = reconcile_active_workspace_to_realm(
-        RealmStore().get(scope["realm_a"].id), issued_at=T1
-    )
-
-    assert outcome == {
-        "workspace_id": scope["ws_a1"].id,
-        "applied": False,
-        "reason": RECONCILE_KEPT,
-    }
-    assert WorkspaceStore().active_id() == scope["ws_a1"].id
-
-
 def test_a_realm_switch_whose_workspace_already_belongs_still_answers_applied(scope):
     """The kept arm, read from the CALLER: the most ordinary realm switch there
     is — one whose active workspace already belongs to the realm being asked for
     — still answers ``applied: true`` and moves nothing.
-
-    Written expecting to prove more than it does. The mutation
-    ``RECONCILE_KEPT`` → ``"superseded"`` SURVIVES this, and correctly: a kept
-    workspace belongs to the target realm by definition, so the heal's own
-    ``winning_realm_id == requested_realm_id`` check turns the mislabelling into
-    a wasted read. The registered claim on this arm is the one that IS a
-    guarantee — the early return keeps the operator's chosen workspace instead of
-    letting the ladder re-derive one — and it lives on
-    :func:`test_the_reconcile_keeps_a_workspace_that_already_belongs_and_says_so`.
     """
 
     activate_workspace(scope["ws_a1"].id, issued_at=T0)
@@ -273,46 +206,6 @@ def test_a_realm_switch_whose_workspace_already_belongs_still_answers_applied(sc
     assert row["applied"] is True
     assert row["id"] == scope["realm_a"].id
     assert _pointers() == (scope["ws_a1"].id, scope["realm_a"].id)
-
-
-def test_the_reconcile_prefers_the_declared_default_then_configured_then_listing(scope):
-    """The fallback ladder, all three rungs, exercised by moving only the realm
-    row that names them."""
-
-    workspaces = WorkspaceStore()
-    realms = RealmStore()
-    clock = iter(_stamp(second) for second in range(40, 60))
-
-    def _reconcile_from(scope_out_of_realm_a, realm) -> str | None:
-        workspaces.set_active(scope_out_of_realm_a, issued_at=next(clock))
-        assert reconcile_active_workspace_to_realm(realm, issued_at=next(clock))["applied"] is True
-        return workspaces.active_id()
-
-    # Rung 3 — nothing declared: id order among realm A's unarchived workspaces.
-    by_listing = _reconcile_from(scope["ws_b"].id, realms.get(scope["realm_a"].id))
-    assert by_listing in {scope["ws_a1"].id, scope["ws_a2"].id}
-    other = scope["ws_a2"].id if by_listing == scope["ws_a1"].id else scope["ws_a1"].id
-
-    # Rung 2 — a configured order that disagrees with the listing order wins.
-    configured = realms.get(scope["realm_a"].id)
-    configured.workspace_ids = [other, by_listing]
-    assert _reconcile_from(scope["ws_b"].id, configured) == other
-
-    # Rung 1 — a declared default beats the configured order in turn.
-    declared = realms.get(scope["realm_a"].id)
-    declared.workspace_ids = [other, by_listing]
-    declared.default_workspace_id = by_listing
-    assert _reconcile_from(scope["ws_b"].id, declared) == by_listing
-
-
-def test_the_reconcile_clears_the_pointer_when_the_realm_has_no_workspace(scope):
-    empty = RealmStore().create(name="Realm Empty")
-    WorkspaceStore().set_active(scope["ws_a1"].id, issued_at=T0)
-
-    outcome = reconcile_active_workspace_to_realm(empty, issued_at=T1)
-
-    assert outcome == {"workspace_id": None, "applied": True}
-    assert WorkspaceStore().active_id() is None
 
 
 def test_a_realm_switch_into_an_empty_realm_clears_rather_than_heals(scope):
@@ -327,3 +220,70 @@ def test_a_realm_switch_into_an_empty_realm_clears_rather_than_heals(scope):
 
     assert row["applied"] is True
     assert _pointers() == (None, empty.id)
+
+
+def _use(kind: str, item_id: str, issued_at: str | None = None) -> dict:
+    """The registered ``runtime.<kind>.use``, as Eternia calls it."""
+
+    params = {f"{kind}_id": item_id, **({"issued_at": issued_at} if issued_at else {})}
+    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": f"runtime.{kind}.use", "params": params})
+
+
+def test_a_selection_older_than_the_realms_keeps_both_pointers(scope):
+    """Killing mutation: ``activate_together`` reads the first pointer's answer alone -> workspace B under realm A."""
+
+    _use("workspace", scope["ws_a1"].id, T1)
+    _use("realm", scope["realm_b"].id, T1_5)
+    _use("realm", scope["realm_a"].id, T3)
+    before = _pointers()
+
+    row = _use("workspace", scope["ws_b"].id, T2)["result"]
+
+    assert (row["applied"], row["reason"], row["requested_workspace_id"]) == (False, "superseded", scope["ws_b"].id)
+    assert _pointers() == before
+
+
+def test_every_event_of_a_selection_is_told_with_both_pointers_settled(scope, monkeypatch):
+    """Killing mutation: emit inside the write loop -> the first event is told with workspace B under realm A."""
+
+    from agent_runtime.store import base
+
+    _use("workspace", scope["ws_a1"].id)
+    seen, emit = [], base.emit_store_event
+    monkeypatch.setattr(base, "emit_store_event",
+                        lambda log, kind, *a, **k: (seen.append((kind, _pointers())), emit(log, kind, *a, **k)))
+
+    _use("workspace", scope["ws_b"].id)
+    _use("realm", scope["realm_a"].id)
+
+    b = (scope["ws_b"].id, scope["realm_b"].id)
+    assert seen[:2] == [("workspace.activated", b), ("realm.activated", b)]
+    assert [kind for kind, _ in seen[2:]] == ["realm.activated", "workspace.activated"]
+    assert seen[2][1] == seen[3][1] and seen[3][1][1] == scope["realm_a"].id
+
+
+def test_a_workspace_whose_realm_does_not_read_is_refused_and_moves_nothing(scope):
+    """Killing mutation: skip the realm that does not read -> the workspace pointer moves alone."""
+
+    from agent_runtime.store.locations import realm_path
+
+    _use("workspace", scope["ws_a1"].id)
+    before = _pointers()
+    realm_path(scope["realm_b"].id).unlink()
+
+    assert _use("workspace", scope["ws_b"].id)["error"]["data"]["reason"] == "workspace_not_found"
+    assert _pointers() == before
+
+
+def test_a_realm_opens_on_its_default_then_its_first_ordered_workspace(scope):
+    """Killing mutation: drop the default from ``_workspace_under``'s order -> the second switch opens A2."""
+
+    realm = RealmStore().get(scope["realm_a"].id)
+    for changes, opened in (({"workspace_ids": [scope["ws_a2"].id, scope["ws_a1"].id]}, scope["ws_a2"].id),
+                            ({"default_workspace_id": scope["ws_a1"].id}, scope["ws_a1"].id)):
+        for name, value in changes.items():
+            setattr(realm, name, value)
+        realm = RealmStore().save(realm)
+        _use("realm", scope["realm_b"].id)
+        _use("realm", realm.id)
+        assert _pointers() == (opened, realm.id)
