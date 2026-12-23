@@ -47,10 +47,21 @@ def test_an_empty_folder_gives_way_to_the_one_with_the_files(caplog):
     _left(now)
     with caplog.at_level("INFO"):
         assert _works_in("personainst_qa_agent_2", chat) == before
-    assert f"chat_folders/personainst_qa/{chat} (2 of its folders are there)" in caplog.text
+    assert f"works in personainst_qa/{chat}; its folders here: personainst_qa_agent_2/{chat}, personainst_qa/{chat}" in caplog.text
     (now / "newer.md").write_text("mine", encoding="utf-8")
     assert _works_in("personainst_qa_agent_2", chat) == now
     assert [path.name for path in (*before.iterdir(), *now.iterdir())] == ["notes.md", "newer.md"]
+
+
+def test_a_short_folder_counts_again_after_a_way_back(caplog):
+    """The older version gave the chat an empty folder of the old kind, or one it then worked in; that one is named."""
+    chat = "local-" + "0" * 64
+    short, older = _left(chat_folder(chat), "notes.md"), _left(former_chat_folder("personainst_qa", chat))
+    with caplog.at_level("INFO"):
+        assert _works_in("personainst_qa", chat) == short
+    (older / "later.md").write_text("mine", encoding="utf-8")
+    assert _works_in("personainst_qa", chat) == short
+    assert f"works in c/{short.name}; its folders here: c/{short.name}, personainst_qa/{chat}" in caplog.text
 
 
 def test_no_later_chat_joins_a_shared_folder():

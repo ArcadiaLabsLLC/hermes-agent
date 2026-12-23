@@ -53,12 +53,16 @@ def folder_of_chat(instance_id: str, session_id: str) -> Path:
         former = [present] if _is_older_than_the_short_names(session_id) else []
     there = [folder for folder in (short, *former) if folder.is_dir()]
     # MUTATION: take the first and test_an_empty_folder_gives_way_to_the_one_with_the_files works in the empty one.
-    chosen = next((folder for folder in there if _holds_anything(folder)), there[0] if there else short)
-    if chosen != short and _said.get(session_id) != chosen:
+    chosen = next((folder for folder in there if _has_an_entry(folder)), there[0] if there else short)
+    # Also when the short one is taken over another: an older version, gone back to, gave the chat a folder of the old kind.
+    if there not in ([], [short]) and _said.get(session_id) != chosen:
         _said[session_id] = chosen
-        _log.info("chat %s works in its folder from before, chat_folders/%s/%s (%d of its folders are there)",
-                  session_id, chosen.parent.name, chosen.name, len(there))
+        _log.info("chat %s works in %s; its folders here: %s", session_id, _named(chosen), ", ".join(map(_named, there)))
     return chosen
+
+
+def _named(folder: Path) -> str:
+    return f"{folder.parent.name}/{folder.name}"
 
 
 def _under_other_copies(present: Path) -> list[Path]:
@@ -74,7 +78,7 @@ def _under_other_copies(present: Path) -> list[Path]:
     return [folder for _changed, folder in sorted(found, reverse=True)]
 
 
-def _holds_anything(folder: Path) -> bool:
+def _has_an_entry(folder: Path) -> bool:
     try:
         with os.scandir(folder) as entries:
             return next(entries, None) is not None
