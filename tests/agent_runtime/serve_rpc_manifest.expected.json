@@ -327,6 +327,7 @@
     "runtime.realm.list",
     "runtime.realm.publishing.push",
     "runtime.realm.revoked",
+    "runtime.realm.rights.get",
     "runtime.realm.rights.set",
     "runtime.realm.set_default",
     "runtime.realm.skills.list",
@@ -1107,6 +1108,9 @@
       "realm_id",
       "reason",
       "server_name"
+    ],
+    "runtime.realm.rights.get": [
+      "realm_id"
     ],
     "runtime.realm.rights.set": [
       "client_scope",

@@ -64,6 +64,10 @@ _GIT_ERROR_STATUS = (
 #: longer sees).
 _REFUSAL_STATUSES = frozenset({401, 403, 404})
 
+#: The host answered that the repository is at another address: renamed, or moved to another owner. A signed-in call
+#: never follows it (``vocabulary/git_cmd.py``): the sign-in would go wherever the redirect leads.
+_MOVED_STATUSES = frozenset({301, 302, 307, 308})
+
 #: Backend refusal codes on the report -> the host-state mark they are.
 _REPORT_MARKS = ("realms.git_host_binding_lost", "realms.git_host_unbound")
 
@@ -100,6 +104,15 @@ def report_host_refusal(realm: Realm, credential: RealmSyncCredential | None, ex
     """The refusal the verb answers with after telling the backend; ``exc`` itself when there was
     nothing to report (not a host auth refusal, no brokered credential, already reported)."""
 
+    # MUTATION: drop this arm and test_a_renamed_repository_is_said_and_never_followed reads "unreachable, try again".
+    if credential is not None and host_refusal_status(exc) in _MOVED_STATUSES:
+        return RealmSyncError(
+            "sync_remote_moved",
+            "This realm's repository was renamed or moved on its git host. Someone who manages the realm must connect "
+            "the repository again under its new name. Local data is kept.",
+            retryable=False,
+            safe_details=_scrubbed(exc.safe_details),
+        )
     if credential is None or exc.safe_details.get("auth_rejected") or not host_refused_auth(exc):
         return exc
     from agent_runtime.realm_membership.realm_membership import report_git_auth_rejected

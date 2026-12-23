@@ -4,6 +4,7 @@ feature ``workspace-access``, lowest in workspaces' slot).
 Modules, lowest first:
 
 - ``access``: The one account access rule: who may read or change a workspace or a realm, asked by every surface.
+- ``only_read``: whether an account reads a shared realm and is known not to publish it.
 
 The surface is served lazily (PEP 562, ``lazy_door``), so reading one name loads only its module.
 """
@@ -22,7 +23,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OPERATOR": "agent_runtime.workspace_access.access",
     "Readable": "agent_runtime.workspace_access.access",
     "WorkspaceAccessUnknown": "agent_runtime.workspace_access.access",
+    "account_may_only_read": "agent_runtime.workspace_access.only_read",
     "account_workspaces": "agent_runtime.workspace_access.access",
+    "may_only_read": "agent_runtime.workspace_access.only_read",
     "workspace_permitted": "agent_runtime.workspace_access.access",
 }
 

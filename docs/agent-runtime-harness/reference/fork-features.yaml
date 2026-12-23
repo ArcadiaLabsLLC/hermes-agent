@@ -1298,6 +1298,7 @@ features:
     truth: backend
     extraction: RT-END-REALM-KIT-SPLITS-OUT-REALM-GIT-AND-REALM-MEMBERSHIP
     calls:
+      - runtime.realm.rights.get
       - runtime.realm.rights.set
     paths:
       - agent_runtime/realm_membership/
