@@ -149,9 +149,30 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(
     assert inspect("skills", {**targets[1], "operation": "history"})["result"]["loaded"] == []
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "row RT-PKG-READING-AN-AGENTS-MEMORY-WRITES-NOTHING-TO-ITS-PROFILE: the memory read loads config writably "
-    "(tools.memory_tool.load_on_disk_store -> load_config -> ensure_hermes_home) and lays out the profile skeleton"))
+def test_a_shared_workspaces_skill_is_listed_and_read_where_its_agent_points(placed_agent):
+    """Eternia reads a skill's auto or manual mode here, so without its row the person has no switch for it."""
+    from agent_runtime.realm_git import realm_skills_dir
+    from agent_runtime.store import RealmStore
+
+    realm, personas = RealmStore().create(name="Team"), AgentStore()
+    put_skill(get_hermes_home(), "review", "this computer's own")
+    manifest = realm_skills_dir(realm) / "review" / "SKILL.md"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text("---\nname: review\ndescription: The team's.\nedit: auto\n---\nthe team's text", encoding="utf-8")
+    params = target(placed_agent["persona_instance_id"])
+
+    def review():
+        (row,) = [row for row in inspect("skills", {**params, "operation": "list"})["result"]["skills"] if row["name"] == "review"]
+        return inspect("skills", {**params, "operation": "detail", "skill_id": row["id"]})["result"]["skill"]["content"]
+
+    assert "this computer's own" in review()
+    personas.save(replace(personas.get(PERSONA), skills=[f"realm/{realm.id}/review"]))
+    assert "the team's text" in review() and "edit: auto" in review()
+    (get_hermes_home() / "skills" / "review" / "SKILL.md").unlink()
+    # MUTATION: list without ``_with_shared`` and the team's skill has no row.
+    assert "the team's text" in review()
+
+
 def test_memory_reads_the_named_profile_store_and_pending_writes_without_mutation(placed_agent, tmp_path, monkeypatch):  # health: allow F811 -- pytest injects the imported placed_agent fixture by parameter name
     from approval import write_approval
     from tools.memory_tool import ENTRY_DELIMITER

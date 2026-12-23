@@ -217,6 +217,30 @@ def test_a_stranger_hears_no_notice_of_another_accounts_workspace(world):
     assert kinds(STRANGER) == [("workspaces", WORKSPACE), ("agents", None)]
 
 
+@pytest.mark.parametrize("backend_up, hears", [(True, [MEMBER]), (False, [])])
+def test_only_its_readers_hear_a_realm_archived(world, backend_up, hears):
+    """A member hears it, a stranger never, and nobody whose membership could not be checked; the read stays refused.
+    Mutation: ``return True`` for an archived realm -> the stranger hears it, red."""
+
+    from agent_runtime.serve.socket.list_changes import ListKind, publish_list_change
+    from agent_runtime.store import RealmStore
+
+    RealmStore().archive(world["realm"])
+    world["backend"]["up"] = backend_up
+    heard = {MEMBER: [], STRANGER: []}
+    for account, sink in heard.items():
+        assert "result" in call(account, "runtime.lists.subscribe", emit=sink.append)
+    try:
+        publish_list_change(ListKind.REALMS, {"realm_id": world["realm"], "change": "realm.archived"})
+        publish_list_change(ListKind.REALMS, {"realm_id": world["realm"], "change": "realm.updated"})
+    finally:
+        for account in heard:
+            call(account, "runtime.lists.subscribe", watch=False)
+    assert {account: [f["params"]["change"] for f in frames] for account, frames in heard.items()} == {
+        account: ["realm.archived"] if account in hears else [] for account in heard}
+    assert "error" in call(MEMBER, "runtime.realm.get", realm_id=world["realm"])
+
+
 def test_a_stranger_cannot_watch_another_accounts_agents(world):
     from agent_runtime.serve.socket.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
 

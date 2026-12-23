@@ -688,6 +688,7 @@ def _door(turn, agent, ctx):
     from agent_runtime.turn_run.profile_runner.mcp_lane import _steer_mcp_admission_notice
     from agent_runtime.turn_run.submission_lends import LendUnread
     from agent_runtime.chat_media import split_attached_block
+    from agent_runtime.skills import walk_pointed_folders
     from agent_runtime.vocabulary import positive_float
 
     original, request = agent.run_conversation, turn.request
@@ -742,6 +743,7 @@ def _door(turn, agent, ctx):
             agent._turn_added_text = ""
             drop_turn_note(agent, turn.note)
             gateway["inside"] = False
+            walk_pointed_folders()
 
     with _swapped(agent, "run_conversation", run_conversation):
         yield

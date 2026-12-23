@@ -52,17 +52,4 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         "tests/gateway/test_profile_create_through_gateway.py::test_cli_creates_through_a_live_gateway_local_and_by_url",
         "tests/gateway/test_profile_create_through_gateway.py::test_a_terminal_on_a_served_profile_creates_from_that_profile",
     )},
-    # Recorded 2026-12-19 (lane w1219at-hmreds), fixed after the split (owner 2026-12-19: "record them but
-    # save the fixes ... till after everything is split extracted and clean behind doors"):
-    # the fork's skill_view transform re-serialises the result, so upstream's dedup never sees its own
-    # result as the delivered row's prefix and drops the entry.
-    **{node: (pytest.mark.xfail(strict=True, reason=(
-        "the fork's transform_skill_view_result (agent_runtime/skills/view_result.py) re-serialises the "
-        "result, so skills_tool_dedup releases its entry; row RT-PKG-A-STAMPED-SKILL-VIEW-STILL-DEDUPS-ITS-REPEATS")),)
-       for node in (
-        "tests/agent/test_skill_view_dedup_after_spill.py::test_a_batch_of_skills_over_the_turn_budget_loads_every_skill_whole",
-        "tests/agent/test_skill_view_dedup_after_spill.py::test_a_skill_over_the_result_budget_loads_whole_and_repeat_views_dedup",
-        "tests/agent/test_skill_view_dedup_after_spill.py::test_dedup_stub_row_does_not_release_the_entry_it_points_at",
-        "tests/agent/test_skill_view_dedup_after_spill.py::test_view_delivered_whole_with_a_guardrail_warning_keeps_its_entry",
-    )},
 }

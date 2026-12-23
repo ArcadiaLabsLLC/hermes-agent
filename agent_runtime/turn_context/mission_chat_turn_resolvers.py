@@ -19,9 +19,7 @@ __all__ = ["PRELOAD_SURFACE", "MissionChatTurnResolvers"]
 PRELOAD_SURFACE = "mission_chat"
 
 
-def _default_required_preload_skills(
-    skills: Sequence[Any], *, root_registries: dict[str, Any] | None = None
-) -> list[str]:
+def _default_required_preload_skills(skills: Sequence[Any]) -> list[str]:
     from agent_runtime.skills import required_preload_skill_ids
 
     return list(
@@ -29,7 +27,6 @@ def _default_required_preload_skills(
             list(skills or []),
             surface=PRELOAD_SURFACE,
             root_node_mode=False,
-            _root_registries=root_registries,
         )
     )
 

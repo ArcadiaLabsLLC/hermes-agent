@@ -40,6 +40,7 @@ DOOR: dict[str, str] = {
     "offered_to_bound_link": "agent_runtime.app_functions",
     "settle_lost_automation": "agent_runtime.turn_run",
     "hold_connections_to_their_account": "agent_runtime.chat_binding",
+    "keep_what_a_removed_device_left_waiting": "agent_runtime.devices",
     "fall_back_as_the_install": "agent_runtime.agents",
     "keep_agents_on_the_installs_model": "agent_runtime.agents",
     "reach_every_listed_helper": "agent_runtime.subagents",

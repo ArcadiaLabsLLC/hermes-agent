@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 def calls_changed() -> None:
-    """Tell every subscribed connection that a call or dialer moved. Never raises into a call."""
+    """Tell every subscribed connection that a call, a dialer or a phone's offer moved. Never raises into a call."""
 
     from agent_runtime.serve import ListKind, publish_list_change
 

@@ -452,9 +452,14 @@ def paired_installs(monkeypatch):
     """Every made-up peer caller has its row: the serve refuses one without it every call
     (``peer_install_unknown``), so a test about something else pairs its install."""
 
+    from types import SimpleNamespace
+
+    from agent_runtime.devices import standing
     from agent_runtime.serve_methods.serve_rpc import caller_scope
 
     monkeypatch.setattr(caller_scope, "peer_is_paired", lambda peer_install_id: bool(peer_install_id))
+    # What the session owner asks of a waiting message's sender (``devices.left_waiting``).
+    monkeypatch.setattr(standing, "current_peer", lambda _root, _peer_install_id: SimpleNamespace(revoked=False))
 
 
 @pytest.fixture

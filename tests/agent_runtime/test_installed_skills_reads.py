@@ -17,6 +17,7 @@ from agent_runtime.rpc_methods import console_operations
 from agent_runtime.serve_methods import ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from agent_runtime.serve_methods import method_tier
 from agent_runtime.vocabulary import LOCAL_CONSOLE
+from agent_runtime.prompt_observability import skills_resolver
 from tests.agent_runtime.placed_agent import placed_agent, qa_persona  # noqa: F401  (fixtures)
 
 SKILLS = {"meadow-mowing": "How to mow a meadow.", "orchard-pruning": "When and where to prune.",
@@ -76,8 +77,41 @@ def test_an_installed_skill_row_is_lean(installed):
     meadow = next(row for row in skills if row["name"] == "meadow-mowing")
     assert meadow == {"name": "meadow-mowing", "category": meadow["category"], "description": SKILLS["meadow-mowing"],
                       "source_kind": meadow["source_kind"], "loadable": meadow["loadable"],
-                      "source": meadow["source_kind"], "pointer": None}
+                      "source": meadow["source_kind"], "pointer": None, "duplicates": []}
     assert all(set(row) == set(INSTALLED_SKILL_LIST_FIELDS) for row in skills)
+
+
+def test_a_categorized_skill_goes_by_the_name_a_turn_loads_and_a_double_says_so(placed_agent):
+    from agent_runtime.install_roots import get_shared_skills_dir
+    from agent_runtime.skills import build_shared_catalog, resolve_skill_pointer, skill_pointers
+
+    def lists():
+        """The app's list and this computer's own, by name."""
+        rows = [row for row in _result("runtime.skills.installed.list")["skills"] if row["name"] in ("tides", "winds")]
+        return rows, [row for row in build_shared_catalog()[2] if row["slug"] in ("tides", "winds")]
+
+    def loads(name):
+        return resolve_skill_pointer(skill_pointers([f"local/{name}"])[0]).candidate
+
+    folder = get_shared_skills_dir()
+    for place in ("sea/tides", "sea/winds"):
+        (folder / place).mkdir(parents=True)
+        (folder / place / "SKILL.md").write_text(f"---\nname: {place[4:]}\ndescription: Reads.\n---\n", encoding="utf-8")
+    (tides, winds), own = lists()
+    assert (tides["name"], tides["category"], tides["pointer"], tides["loadable"]) == ("tides", "sea", "local/tides", True)
+    assert [(row["slug"], row["category"], row["loads"]) for row in own] == [("tides", "sea", True), ("winds", "sea", True)]
+    assert loads("tides").skill_dir == folder / "sea/tides"
+
+    (folder / "tides").mkdir()
+    (folder / "tides/SKILL.md").write_text("---\nname: tides\ndescription: Another.\n---\n", encoding="utf-8")
+    skills_resolver._skill_catalog_memo.update(rows=None, at=0.0)
+    (tides, winds), own = lists()
+    places = ["shared skills/sea/tides", "shared skills/tides"]
+    # MUTATION: take the catalog's name whole and the app lists "tides" and "sea_tides", and neither says why.
+    assert (sorted(tides["duplicates"]), tides["loadable"], tides["pointer"]) == (places, False, None)
+    assert all(place in tides["description"] for place in places)
+    assert (sorted(own[0]["duplicates"]), own[0]["loads"], loads("tides")) == (places, False, None)
+    assert winds["duplicates"] == [] == own[1]["duplicates"] and winds["loadable"]
 
 
 def test_one_skills_detail_is_the_row_the_agents_context_carries(installed):

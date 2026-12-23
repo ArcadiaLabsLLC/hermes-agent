@@ -12,8 +12,8 @@ from typing import Any
 
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 from agent_runtime.skills.policy import skill_source_kind
-from agent_runtime.skills.root_registry import SkillRootRegistry, registries_for_call, skill_root_registry
-from agent_runtime.skills.scan import resolved_path
+from agent_runtime.skills.root_registry import SkillRootRegistry, skill_root_registry
+from agent_runtime.skills.scan import iter_skill_packages, resolved_path
 
 __layer__ = "stores"
 # Import skill_utils only inside functions: upstream's skill_utils reaches this feature's door.
@@ -165,7 +165,7 @@ def resolve_skill_unscoped(
     name = str(identifier or "").strip()
     categorized = str(categorized_identifier or "").strip()
     forms = (name, categorized) if categorized and categorized != name else (name,)
-    return _resolve_names({name: forms}, roots, registries_for_call(_root_registries))[name]
+    return _resolve_names({name: forms}, roots, _root_registries if _root_registries is not None else {})[name]
 
 
 def resolve_skills(
@@ -178,7 +178,7 @@ def resolve_skills(
     names = [name for name in dict.fromkeys(str(item or "").strip() for item in identifiers) if name]
     pointed = {name: hit for name in names if (hit := _pointed(name)) is not None}
     rest = [name for name in names if name not in pointed]
-    found = _resolve_names({name: (name,) for name in rest}, roots, registries_for_call(_root_registries)) if rest else {}
+    found = _resolve_names({name: (name,) for name in rest}, roots, _root_registries if _root_registries is not None else {}) if rest else {}
     return {name: pointed[name] if name in pointed else found[name] for name in names}
 
 
@@ -197,7 +197,45 @@ def _skill_resolution_status(
     return "resolved"
 
 
+#: How a person is told which skills folder a skill lies in, by its root's kind.
+_FOLDER_WORDS = {"shared_core": "shared skills", "profile_local": "the agent's own skills"}
+
+
+def skill_places(resolution: SkillResolution) -> list[str]:
+    """Where each skill of a name used more than once lies, for a person to read; empty for any other name."""
+    if len(resolution.candidates) < 2:
+        return []
+    return [f"{_FOLDER_WORDS.get(found.source_kind, found.root.name)}/"
+            f"{(found.skill_dir or found.skill_md).relative_to(found.root).as_posix()}" for found in resolution.candidates]
+
+
+@dataclass(frozen=True, slots=True)
+class NamedPackage:
+    """One skill of a folder under the bare name a turn loads it by. ``category`` is the folder it lies in, if any.
+    ``places`` are all skills of a name used more than once: a turn loads none of them (``loads`` is False), and
+    ``package_dir`` is the first."""
+
+    name: str
+    category: str | None
+    package_dir: Path
+    places: tuple[str, ...]
+    loads: bool
+
+
+def named_skill_packages(root: Path) -> list[NamedPackage]:
+    """Every skill package under ``root`` once, by bare name, as the resolver answers for that name."""
+    first: dict[str, tuple[str | None, Path]] = {}
+    packages = [(slug.rpartition("/"), package) for slug, package in iter_skill_packages(root)]
+    for (category, _, name), package in sorted(packages, key=lambda entry: entry[0][0] != ""):  # top level first
+        first.setdefault(name, (category or None, package))
+    if not first:
+        return []
+    resolved = _resolve_names({name: (name,) for name in first}, [root], {})
+    return [NamedPackage(name, category, package, tuple(skill_places(resolved[name])), resolved[name].candidate is not None)
+            for name, (category, package) in sorted(first.items())]
+
+
 __all__ = [
-    "SkillResolution", "SkillResolutionCandidate", "pointer_lookup_scope",
-    "resolve_skill", "resolve_skill_unscoped", "resolve_skills", "skill_search_roots",
+    "NamedPackage", "SkillResolution", "SkillResolutionCandidate", "named_skill_packages", "pointer_lookup_scope",
+    "resolve_skill", "resolve_skill_unscoped", "resolve_skills", "skill_places", "skill_search_roots",
 ]

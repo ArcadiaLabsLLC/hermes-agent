@@ -371,9 +371,22 @@ def _hears_workspace(check, facts: dict) -> bool:
 
 
 def _hears_realm(check, facts: dict) -> bool:
+    """An archived realm answers its members no more, so its archiving is heard by whoever could read it until then."""
+
+    from dataclasses import replace
+
+    from agent_runtime.store import RealmStore
+    from agent_runtime.vocabulary import NotFound
     from agent_runtime.workspace_access import Access
 
-    return check.realm(facts.get("realm_id") or "") is Access.ALLOWED
+    realm = facts.get("realm_id") or ""
+    if facts.get("change") == "realm.archived":
+        try:
+            # MUTATION: ask about the archived realm and test_only_its_readers_hear_a_realm_archived's member hears nothing.
+            realm = replace(RealmStore().get(realm), archived=False)
+        except NotFound:
+            return False
+    return check.realm(realm) is Access.ALLOWED
 
 
 def _hears_agent(check, facts: dict) -> bool:

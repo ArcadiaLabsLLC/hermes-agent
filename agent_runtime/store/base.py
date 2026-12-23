@@ -15,7 +15,8 @@ from utils import atomic_json_write
 
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store.events import EventLog
-from agent_runtime.store.locks import realm_write_lock
+from agent_runtime.store.locations import lock_dir
+from agent_runtime.store.locks import _file_lock, realm_write_lock
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id, to_jsonable
 from agent_runtime.store.store_events import emit_store_event
 
@@ -135,31 +136,33 @@ def _resolve_activation_write(pointer_path: Path, key: str, value: str | None, i
     return ACTIVATION_APPLY, current_value, basis
 
 
-def apply_activation(
-    pointer_path: Path,
-    key: str,
-    value: str | None,
-    issued_at: str | None,
-    *,
-    name: str | None,
-    event_type: str,
-    event_log: EventLog,
-) -> dict:
-    """The ONE active-pointer write (``WorkspaceStore.set_active`` and
-    ``RealmStore.set_active`` are this with their key, path and event).
+def activate_together(targets: list[tuple["ActiveArchiveStore", str | None]], *, issued_at: str | None = None) -> dict:
+    """The ONE active-pointer write: each ``(store, item id)`` parked under one intent, all of them or none.
 
-    Refused intents (:data:`ACTIVATION_SUPERSEDED` / :data:`ACTIVATION_DUPLICATE`)
-    write nothing and emit nothing, and answer the pointer as it stands. An
-    applied one writes the pointer with its basis, then the ``<kind>.activated``
-    event.
+    The first target is what the caller asked for; the others are what it implies. A strictly newer intent on any
+    pointer, or the first target already applied by this same intent, refuses the whole: nothing is written or
+    emitted, and the answer is the first pointer as it stands. Applied, every pointer is written before the first
+    ``<kind>.activated`` event, so whoever an event wakes reads the settled pointers. An item that does not read
+    raises before anything is written.
     """
 
-    decision, current_value, basis = _resolve_activation_write(pointer_path, key, value, issued_at)
-    if decision != ACTIVATION_APPLY:
-        return {key: current_value, "applied": False, "reason": decision, f"requested_{key}": value}
-    _write_model(pointer_path, {key: value, "updated_at": now(), "intent_issued_at": basis})
-    payload = {key: value, "name": name} if value else {"cleared": True}
-    emit_store_event(event_log, event_type, payload, domain="store")
+    basis = issued_at or now()
+    named = [(store, value := safe_id(item_id), store.get(value).name if value else None) for store, item_id in targets]
+    with _file_lock(lock_dir() / "active_scope.lock"):
+        answers = [_resolve_activation_write(store._active_path(), f"{store._kind}_id", value, basis)
+                   for store, value, _ in named]
+        first, value, _ = named[0]
+        key = f"{first._kind}_id"
+        # MUTATION: look at the first answer alone and test_a_selection_older_than_the_realm's keeps moves the workspace.
+        refused = (ACTIVATION_SUPERSEDED if any(answer[0] == ACTIVATION_SUPERSEDED for answer in answers)
+                   else answers[0][0] if answers[0][0] != ACTIVATION_APPLY else None)
+        if refused is not None:
+            return {key: answers[0][1], "applied": False, "reason": refused, f"requested_{key}": value}
+        for store, item_id, _ in named:
+            _write_model(store._active_path(), {f"{store._kind}_id": item_id, "updated_at": now(), "intent_issued_at": basis})
+    for store, item_id, name in named:
+        payload = {f"{store._kind}_id": item_id, "name": name} if item_id else {"cleared": True}
+        emit_store_event(store.event_log, f"{store._kind}.activated", payload, domain="store")
     return {key: value, "applied": True}
 
 
@@ -202,10 +205,7 @@ class ActiveArchiveStore:
         return sorted(items, key=lambda item: (item.name.lower(), item.id))
 
     def set_active(self, item_id: str | None, *, issued_at: str | None = None) -> dict:
-        value = safe_id(item_id)
-        name = self.get(value).name if value else None
-        return apply_activation(self._active_path(), f"{self._kind}_id", value, issued_at, name=name,
-                                event_type=f"{self._kind}.activated", event_log=self.event_log)
+        return activate_together([(self, item_id)], issued_at=issued_at)
 
     def active_id(self) -> str | None:
         return read_pointer(self._active_path(), f"{self._kind}_id")

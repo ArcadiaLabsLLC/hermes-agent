@@ -124,7 +124,13 @@ class GatewayRelay:
         if self._ended.is_set():
             return self._owner.close()
         self._thread("gateway-relay-tell", self._tell, gate)
-        self._until_end(self._pass_on, gate)
+        self._until_end(self._introduce_and_pass_on, gate)
+
+    def _introduce_and_pass_on(self, gate: DeviceGate) -> None:
+        if gate.label is not None:  # before the device's first frame, so each of its messages names it
+            self._owner.send(json.dumps({"jsonrpc": "2.0", "id": "device", "method": "client.capabilities",
+                                         "params": {"client": gate.label}}))
+        self._pass_on(gate)
 
     def _pass_on(self, gate: DeviceGate) -> None:
         while not self._ended.is_set():

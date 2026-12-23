@@ -28,7 +28,7 @@ from agent_runtime.discussions import (
     requesting_launcher,
 )
 from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
-from agent_runtime.vocabulary import TIER_CONSOLE
+from agent_runtime.vocabulary import ACCOUNT_WATCH, TIER_CONSOLE
 
 __layer__ = "lanes"
 
@@ -55,11 +55,12 @@ def _subscribe_discussion(rid, params, context, granted, ok, err):
     if context.connection_key is None or context.emit is None:
         return err(rid, -32000, "A push channel is required.", {"reason": "no_push_channel"})
     watch = discussion_subscription(_service(context), params, principal=context.principal, granted=granted)
-    DISCUSSION_SUBSCRIPTIONS.register(context.connection_key, context.emit, watch.workspace_id, watch.accepts)
+    watched = ACCOUNT_WATCH if watch.workspace_id is None else watch.workspace_id
+    DISCUSSION_SUBSCRIPTIONS.register(context.connection_key, context.emit, watched, watch.accepts)
     try:
         snapshot = watch.baseline()
     except Exception:
-        DISCUSSION_SUBSCRIPTIONS.unwatch(context.connection_key, watch.workspace_id, expected=watch.accepts)
+        DISCUSSION_SUBSCRIPTIONS.unwatch(context.connection_key, watched, expected=watch.accepts)
         raise
     return ok(rid, {"contract_version": DISCUSSION_CONTRACT_VERSION, "subscribed": True,
                     "workspace_id": watch.workspace_id, **snapshot})
