@@ -32,7 +32,7 @@ def runs(tmp_path, monkeypatch):
     spec = importlib.util.spec_from_file_location("_harness_answers", REPO / "plugins/eternia-harness/__init__.py")
     plugin = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(plugin)
-    plugin._put_eternias_rules_on_the_owner()
+    plugin._put_eternias_rules_on_the_agents()
     answers = []
 
     def asked(chat, data, **_how):

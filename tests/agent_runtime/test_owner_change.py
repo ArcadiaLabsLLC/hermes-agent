@@ -21,12 +21,13 @@ def machine(tmp_path, monkeypatch):
     (tmp_path / "gateway.lock").touch()
     store = tmp_path / "agent-runtime"
     box = SimpleNamespace(root=tmp_path, mine="new", owner="old", instance="i1", switch="1", store=str(store), folder=None,
-                          argv=["gateway", "run", "--idle-exit"], waiting=[], alive=True, asked=[], now=1000.0)
+                          argv=["gateway", "run", "--idle-exit"], waiting=[], whole=True, next_whole=True, alive=True, asked=[], now=1000.0)
 
     def ensure(home, **_how):
         if not box.alive:
             box.alive, box.owner, box.instance = True, box.mine, box.instance + "+"
             box.switch, box.store, box.argv = "1", str(store), ["gateway", "run", "--idle-exit"]
+            box.whole = box.next_whole
         return box.instance
 
     def ask(home):
@@ -35,7 +36,7 @@ def machine(tmp_path, monkeypatch):
         return {"waiting_on": box.waiting}
 
     monkeypatch.setattr("gateway.control_socket.query_gateway_control", lambda *a, **k: (
-        {"pid": 42, "instance_id": box.instance, "code_sha": box.owner} if box.alive else None))
+        {"pid": 42, "instance_id": box.instance, "code_sha": box.owner, "eternia_whole": box.whole} if box.alive else None))
     monkeypatch.setattr("gateway.control_socket.pause_gateway_for_update", ask)
     monkeypatch.setattr(gateway_runtime, "ensure_gateway_runtime", ensure)
     monkeypatch.setattr(version_info, "installed_commit_sha", lambda: box.mine)
@@ -106,6 +107,22 @@ def test_an_owner_from_before_every_chat_ran_there_is_refused_in_words_while_it_
     assert refused.value.reason == "owner_finishing"
     machine.waiting = []
     assert current_owner(machine.root) == "i1+"
+
+
+def test_an_owner_that_started_in_part_is_not_attached_to(machine):
+    machine.owner, machine.whole = "new", False
+    assert current_owner(machine.root) == "i1+" and machine.asked == ["i1"]
+
+
+def test_a_new_owner_that_starts_in_part_is_refused_with_the_reason_and_the_next_attach_starts_another(machine):
+    machine.alive, machine.next_whole = False, False
+    (machine.root / "logs").mkdir()
+    (machine.root / "logs" / "agent.log").write_text("Failed to load plugin 'eternia-harness': no such file\n")
+    with pytest.raises(OwnerRefused, match="without a part of Eternia.*no such file") as refused:
+        current_owner(machine.root)
+    assert refused.value.reason == "owner_in_part" and machine.asked == ["i1+"]
+    machine.next_whole = True
+    assert current_owner(machine.root) == "i1++"
 
 
 def test_an_owner_of_another_data_folder_is_replaced(machine):

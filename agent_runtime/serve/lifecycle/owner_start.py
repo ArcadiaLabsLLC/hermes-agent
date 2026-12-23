@@ -8,13 +8,13 @@ from __future__ import annotations
 
 import functools
 import socket
-import sys
 import time
 
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
+from agent_runtime.vocabulary import when_whole
 
 __layer__ = "lanes"
-__all__ = ["quicken_owner_start"]
+__all__ = ["quicken_owner_start", "shorten_the_gateways_start"]
 
 
 def quicken_owner_start() -> None:
@@ -25,16 +25,15 @@ def quicken_owner_start() -> None:
     # text, so a changed file is read anew.
     if not hasattr(plugins_manifest.declared_version, "cache_info"):
         plugins_manifest.declared_version = functools.lru_cache(maxsize=256)(plugins_manifest.declared_version)
-    # Only a gateway has the module; the first profile registers before it does, the agents' own after.
-    if platforms := sys.modules.get("gateway.run_platform_reconcile"):
-        _leave_messaging_platforms_unread(platforms.GatewayPlatformReconcileMixin)
-    if gateway := sys.modules.get("gateway.run"):
-        take_chats_before_tool_servers(gateway)
-    from agent_runtime.vocabulary import on_import
+    when_whole("agent.bedrock_adapter", "amazon-metadata", _ask_amazon_only_where_it_answers)
 
-    if adapter := sys.modules.get("agent.bedrock_adapter"):
-        _ask_amazon_only_where_it_answers(adapter)
-    on_import("agent.bedrock_adapter", "amazon-metadata", _ask_amazon_only_where_it_answers)
+
+def shorten_the_gateways_start() -> None:
+    """What of it lies in the gateway; put on with the rest of Eternia's part (``owner_whole``)."""
+    from gateway import run, run_platform_reconcile
+
+    _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
+    take_chats_before_tool_servers(run)
 
 
 def _leave_messaging_platforms_unread(gateway) -> None:

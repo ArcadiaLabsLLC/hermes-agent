@@ -10,6 +10,7 @@ reaches before its dependencies do: nothing here needs one.
 
 from __future__ import annotations
 
+import importlib
 import importlib.abc
 import sys
 import threading
@@ -18,7 +19,7 @@ from collections.abc import Callable, Hashable
 from typing import Any
 
 __layer__ = "models"
-__all__ = ["RebindStale", "forget_rebind", "function_in", "on_import", "owner_in"]
+__all__ = ["RebindStale", "forget_rebind", "function_in", "on_import", "owner_in", "when_whole"]
 
 Rebind = Callable[[types.ModuleType], None]
 
@@ -109,6 +110,24 @@ def on_import(module: str, key: Hashable, rebind: Rebind) -> None:
         if finder is None:
             sys.meta_path.insert(0, finder := _RebindOnImport())
         finder.rows[module] = {**finder.rows.get(module, {}), key: rebind}
+
+
+def when_whole(module: str, key: Hashable, change: Rebind) -> None:
+    """*change* the module once its import has ended: now, or then. It must bear being called twice.
+
+    Another thread may be importing it at this moment. Then it is loaded in part, and what is read from it may not be
+    there yet."""
+
+    on_import(module, key, change)
+    if (loaded := sys.modules.get(module)) is None:
+        return
+    # MUTATION: change it at once and test_a_module_another_thread_still_imports_is_changed_when_whole reddens.
+    if getattr(getattr(loaded, "__spec__", None), "_initializing", False):
+        # The import statement waits for the other thread's to end. Not here: that one may be waiting for this one.
+        threading.Thread(target=lambda: change(importlib.import_module(module)), name=f"when-whole-{key}",
+                         daemon=True).start()
+    else:
+        change(loaded)
 
 
 def forget_rebind(module: str, key: Hashable) -> None:

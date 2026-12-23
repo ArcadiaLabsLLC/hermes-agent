@@ -46,6 +46,8 @@ DOOR: dict[str, str] = {
     "mask_settled_inputs": "agent_runtime.chats",
     "tell_chat_moves": "agent_runtime.chat_binding",
     "quicken_owner_start": "agent_runtime.serve",
+    "shorten_the_gateways_start": "agent_runtime.serve",
+    "put_on_the_owner": "agent_runtime.serve",
     "learn_eternias_model_picks": "agent_runtime.chat_verbs",
     "keep_answers_where_they_were_given": "agent_runtime.chat_turn",
     "surface_answers_since": "agent_runtime.chat_tools",

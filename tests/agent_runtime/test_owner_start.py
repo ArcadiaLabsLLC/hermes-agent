@@ -1,9 +1,12 @@
 """The shorter start of the chat owner leaves out nothing another start needs."""
 
 import asyncio
+import importlib
 import json
 import socket
+import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
@@ -12,8 +15,9 @@ from hermes_cli import plugins_manifest
 from hermes_cli.plugins_manifest import parse_manifest_file
 
 from agent import bedrock_adapter
-from agent_runtime.serve import quicken_owner_start
+from agent_runtime.serve import quicken_owner_start, shorten_the_gateways_start
 from agent_runtime.serve.lifecycle import owner_start
+from agent_runtime.vocabulary import forget_rebind, when_whole
 
 
 def test_a_full_gateway_still_watches_its_messaging_platforms(monkeypatch):
@@ -23,12 +27,39 @@ def test_a_full_gateway_still_watches_its_messaging_platforms(monkeypatch):
         started.append(self)
 
     monkeypatch.setattr(GatewayPlatformReconcileMixin, "_start_primary_platform_watch", watch)
-    quicken_owner_start()
+    shorten_the_gateways_start()
     full, for_chats = GatewayPlatformReconcileMixin(), GatewayPlatformReconcileMixin()
     for_chats._sessions_only = True
     asyncio.run(full._start_primary_platform_watch())
     asyncio.run(for_chats._start_primary_platform_watch())
     assert started == [full]
+
+
+def test_a_module_another_thread_still_imports_is_changed_when_whole(monkeypatch, tmp_path):
+    """The gateway, while its owner's plugins load beside it."""
+    (tmp_path / "half_loaded_gateway.py").write_text(
+        "import threading\nbegun, go_on = threading.Event(), threading.Event()\n"
+        "begun.set()\ngo_on.wait(5)\ndef search(): pass\n")
+    monkeypatch.syspath_prepend(tmp_path)
+    changed = threading.Event()
+
+    def change(module):
+        assert module.search
+        changed.set()
+
+    importing = threading.Thread(target=importlib.import_module, args=("half_loaded_gateway",))
+    importing.start()
+    try:
+        while not hasattr(sys.modules.get("half_loaded_gateway"), "go_on"):
+            time.sleep(0.001)
+        when_whole("half_loaded_gateway", "test", change)
+        assert not changed.is_set()
+        sys.modules["half_loaded_gateway"].go_on.set()
+        assert changed.wait(5)
+    finally:
+        importing.join(5)
+        forget_rebind("half_loaded_gateway", "test")
+        sys.modules.pop("half_loaded_gateway", None)
 
 
 def test_an_updated_plugin_shows_its_new_version(tmp_path):

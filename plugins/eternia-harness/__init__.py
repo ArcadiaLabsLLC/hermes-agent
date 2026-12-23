@@ -667,35 +667,40 @@ def _register_chat_owner_rpcs(ctx) -> None:
         ("adopt", adopt_legacy_chats_rpc), ("waited", waited_messages_rpc), ("waited_shown", waited_shown_rpc),
     ):
         ctx.register_rpc(f"chat_owner.{verb}", handler)
-    from agent_runtime.plugin_doors.harness import let_go_of_chat, tell_chat_moves
-
-    tell_chat_moves(let_go_of_chat)  # a chat renamed, archived or deleted here is told to every window
-    import sys
-
-    if "gateway.run_turn_hygiene" in sys.modules:  # only the session owner has connections
-        from agent_runtime.plugin_doors.harness import (
-            hold_connections_to_their_account, keep_agents_on_the_installs_model, reach_every_listed_helper)
-
-        hold_connections_to_their_account()  # Eternia signed in as one account changes no chat of another's
-        keep_agents_on_the_installs_model()  # an agent on its install's model is not built again for every turn
-        reach_every_listed_helper()  # a helper that outlives its agent's turn can still be steered and stopped
 
 
-def _put_eternias_rules_on_the_owner() -> None:
-    """Each holds for every chat of the process and takes hold once."""
+def _put_eternias_part_on_the_gateway() -> None:
+    """Each holds for every chat of the process and takes hold once. Only a session owner has the gateway; it takes no
+    chat before all of this is on (``owner_whole``)."""
     from agent_runtime.plugin_doors.harness import (
-        fall_back_as_the_install, hold_other_shells, keep_answers_where_they_were_given, learn_eternias_model_picks,
-        leave_remote_writes_to_the_owners_answer, mask_settled_inputs, quicken_owner_start, settle_lost_automation,
-        surface_answers_since, surface_gateway_session)
+        compress_local_chats_on_a_lent_model, fall_back_as_the_install, hold_connections_to_their_account,
+        keep_agents_on_the_installs_model, learn_eternias_model_picks, lent_local_model, let_go_of_chat,
+        mask_settled_inputs, reach_every_listed_helper, settle_lost_automation, shorten_the_gateways_start,
+        tell_chat_moves)
 
-    hold_other_shells()  # an agent without the shell gets none through Codex or a language server
+    hold_connections_to_their_account()  # Eternia signed in as one account changes no chat of another's
+    mask_settled_inputs()  # a message whose turn ended keeps no secret its sender typed
     learn_eternias_model_picks()
-    leave_remote_writes_to_the_owners_answer()
-    keep_answers_where_they_were_given(ours=surface_gateway_session, mode_since=surface_answers_since)
-    quicken_owner_start()  # what one profile's start costs is paid again for each agent
     settle_lost_automation()  # a chat owner's start ends the automated messages the last one lost, so their chats go on
     fall_back_as_the_install()  # an agent whose profile names no fallback models has the person's
-    mask_settled_inputs()  # a message whose turn ended keeps no secret its sender typed
+    keep_agents_on_the_installs_model()  # an agent on its install's model is not built again for every turn
+    reach_every_listed_helper()  # a helper that outlives its agent's turn can still be steered and stopped
+    tell_chat_moves(let_go_of_chat)  # a chat renamed, archived or deleted here is told to every window
+    compress_local_chats_on_a_lent_model(lent_local_model)
+    shorten_the_gateways_start()  # what one profile's start costs is paid again for each agent
+
+
+def _put_eternias_rules_on_the_agents() -> None:
+    """The same in every process that runs an agent."""
+    from agent_runtime.plugin_doors.harness import (
+        hold_other_shells, keep_answers_where_they_were_given, leave_remote_writes_to_the_owners_answer,
+        put_on_the_owner, quicken_owner_start, surface_answers_since, surface_gateway_session)
+
+    hold_other_shells()  # an agent without the shell gets none through Codex or a language server
+    leave_remote_writes_to_the_owners_answer()
+    keep_answers_where_they_were_given(ours=surface_gateway_session, mode_since=surface_answers_since)
+    quicken_owner_start()
+    put_on_the_owner(_put_eternias_part_on_the_gateway)
 
 
 def register(ctx) -> None:
@@ -713,19 +718,14 @@ def register(ctx) -> None:
     # The door, harness_core, process presence and the guard's names. No start-time migration: a plugin
     # load happens wherever discovery first runs (a chat's close included); the process entry runs those.
     install_harness_globals()
-    _put_eternias_rules_on_the_owner()
+    _put_eternias_rules_on_the_agents()
     ctx.register_system_prompt_section("eternia-harness.tool-guidance", render_tool_guidance)
     ctx.register_system_prompt_section("eternia-harness.windows-tooling", render_windows_tooling)
     ctx.register_middleware("llm_request", brief_tool_descriptions)
     ctx.register_middleware("tool_request", default_background_notify)
     ctx.register_middleware("llm_execution", log_request_effort)
-    import sys
-
     from agent_runtime.plugin_doors.harness import (
-        AuthorityAnswerers, SubmissionLends, compress_local_chats_on_a_lent_model, lent_local_model, lent_turn_token)
-
-    if "gateway.run_turn_hygiene" in sys.modules:  # only the session owner compresses chats
-        compress_local_chats_on_a_lent_model(lent_local_model)
+        AuthorityAnswerers, SubmissionLends, lent_local_model, lent_turn_token)
 
     # Eternia's app functions on a session-authority turn: one answerer per chat, held by this registration.
     answerers = AuthorityAnswerers(ctx, lent_turn_token, lent_local_model)

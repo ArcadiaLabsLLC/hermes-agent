@@ -20,6 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from agent_runtime.serve.lifecycle.owner_whole import WHOLE, missing_in
 from agent_runtime.serve.registry.serve_liveness import pid_alive
 from agent_runtime.vocabulary import HarnessLockUnavailable, hold_file_lock, read_json_dict, write_json_atomic
 
@@ -42,6 +43,7 @@ _ENDS_WITHIN_S = 20.0
 
 _FINISHING = "Eternia is still finishing a reply it started before it was updated or restarted. Try again when it is done."
 _NEWER = "A newer Eternia is running these chats on this computer. Update this one, or close the other."
+_IN_PART = "The program that runs these chats started without a part of Eternia, so it was stopped. Try again."
 _NOT_OURS = "A Hermes gateway you started yourself runs these chats. Stop it with: hermes gateway stop"
 
 
@@ -69,6 +71,7 @@ class _Owner(NamedTuple):
     on_demand: bool  # a client started it and it ends by itself; one a person or a service runs is not ours to stop
     route: bool | None
     store: str | None
+    whole: bool = True
 
 
 def current_owner(home: Path) -> Any:
@@ -87,9 +90,22 @@ def current_owner(home: Path) -> Any:
                 _replace(root, owner, differs)
             found = ensure_gateway_runtime(home, idle_exit=True, sessions_only=True)
             _keep(root, owner)
+            _refuse_in_part(root)
     except HarnessLockUnavailable as exc:
         raise OwnerRefused("owner_changing", _FINISHING) from exc
     return found
+
+
+def _refuse_in_part(root: Path) -> None:
+    """A new owner that started in part is asked to leave at once, so the next attach starts another."""
+
+    if (owner := _answering_owner(root)) is None or _differs(root, owner) != "part":
+        return
+    why = missing_in(root)
+    logger.error("session owner %s started without all of Eternia's part and is asked to leave: %s", owner.pid, why)
+    if owner.on_demand and _ask_to_leave(root):
+        _gone(owner.pid, _LEAVES_WITHIN_S)
+    raise OwnerRefused("owner_in_part", f"{_IN_PART} ({why})")
 
 
 def _answering_owner(root: Path) -> _Owner | None:
@@ -109,7 +125,8 @@ def _answering_owner(root: Path) -> _Owner | None:
     commit = said.get("code_sha") or (record.get("commit") if record.get("instance") == instance else None)
     return _Owner(pid, instance, commit, "--idle-exit" in argv,
                   None if env is None else env.get(_ROUTE_ENV) == "1",
-                  None if env is None else env.get("HERMES_AGENT_RUNTIME_ROOT") or str(root / "agent-runtime"))
+                  None if env is None else env.get("HERMES_AGENT_RUNTIME_ROOT") or str(root / "agent-runtime"),
+                  said.get(WHOLE) is True)
 
 
 def _process(pid: int) -> tuple[list[str], dict[str, str] | None, str | None]:
@@ -124,8 +141,8 @@ def _process(pid: int) -> tuple[list[str], dict[str, str] | None, str | None]:
 
 
 def _differs(root: Path, owner: _Owner) -> str:
-    """``route`` (from before every chat ran on the owner, or another data folder), ``code`` (another version), or
-    nothing."""
+    """``route`` (from before every chat ran on the owner, or another data folder), ``code`` (another version),
+    ``part`` (this version, started without all of Eternia's part), or nothing."""
 
     from agent_runtime.install_roots import roots, same_path
 
@@ -136,7 +153,10 @@ def _differs(root: Path, owner: _Owner) -> str:
     # MUTATION: drop the folder and test_an_owner_of_another_data_folder_is_replaced reddens.
     if owner.store is not None and not same_path(owner.store, roots.store_root()):
         return "route"
-    return "code" if another else ""
+    if another:
+        return "code"
+    # MUTATION: leave it out and test_an_owner_that_started_in_part_is_not_attached_to reddens.
+    return "" if owner.whole else "part"
 
 
 def _commit_on_disk() -> str | None:
@@ -161,7 +181,7 @@ def _replace(root: Path, owner: _Owner, differs: str) -> None:
     """Have the outdated ``owner`` leave, or say why it stays: a return means attach to whatever is there now."""
 
     record = read_json_dict(root / RECORD) or {}
-    route = differs == "route"
+    route = differs != "code"
     if not _older(owner, record) and _another_version(owner.commit):
         # MUTATION: go on here and test_two_versions_do_not_stop_each_others_owner stops a third owner.
         return _stays(route, "owner_newer", _NEWER)

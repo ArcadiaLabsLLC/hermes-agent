@@ -230,6 +230,8 @@ class EmbeddedAuthority:
     async def _serve_gateway(self) -> None:
         from agent_runtime.serve_methods import publish_catalog_without_pydantic
         from agent_runtime.phone import install_authority_stand_ins, listen_in_memory
+        from agent_runtime.serve import missing_in_this_process
+        from hermes_constants import get_default_hermes_root
 
         publish_catalog_without_pydantic()
         install_authority_stand_ins()
@@ -242,6 +244,10 @@ class EmbeddedAuthority:
         if not ready.done():
             raise RuntimeError(f"the gateway did not start: {gateway.result()}")
         runner = ready.result()
+        if (missing := missing_in_this_process(get_default_hermes_root())) is not None:
+            await runner.stop()
+            await gateway
+            raise RuntimeError(f"it started without a part of Eternia ({missing})")
         pipe = asyncio.create_task(self._serve_pipe(runner))
         loop = asyncio.get_running_loop()
         with self._lock:

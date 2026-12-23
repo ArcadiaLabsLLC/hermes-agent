@@ -21,7 +21,7 @@ import os
 from contextlib import contextmanager
 
 __layer__ = "lanes"
-__all__ = ["LENT_ROUTE_KEYS", "authority_turn"]
+__all__ = ["LENT_ROUTE_KEYS", "authority_turn", "harness_guard_loaded"]
 
 logger = logging.getLogger(__name__)
 
@@ -525,17 +525,23 @@ def _older_words(store, session_id):
         (session_id, session_id)))
 
 
+def harness_guard_loaded() -> bool:
+    """Whether the profile this runs in holds the eternia-harness plugin's tool guard."""
+
+    from hermes_cli import plugins
+
+    plugins.has_hook("pre_tool_call")  # discovers this home's plugins first
+    return any(getattr(callback, "__name__", "") == "refuse_tool_call"
+               and "eternia_harness" in str(getattr(callback, "__module__", ""))
+               for callback in plugins.iter_hook_callbacks("pre_tool_call"))
+
+
 def _refuse_without_the_harness_guard(refusal) -> None:
     """The eternia-harness plugin's ``refuse_tool_call`` must be a registered ``pre_tool_call`` callback of the
     profile this turn runs in: without it the tool block, the config-write, Lens, skill-write, generated-tree,
     build and spawn-pause guards would all be open."""
 
-    from hermes_cli import plugins
-
-    plugins.has_hook("pre_tool_call")  # discovers this home's plugins first
-    if not any(getattr(callback, "__name__", "") == "refuse_tool_call"
-               and "eternia_harness" in str(getattr(callback, "__module__", ""))
-               for callback in plugins.iter_hook_callbacks("pre_tool_call")):
+    if not harness_guard_loaded():
         raise refusal("The eternia-harness plugin's tool guard is not loaded in this profile, so its agent's "
                       "turn is refused. Turn the eternia-harness plugin back on.")
 
