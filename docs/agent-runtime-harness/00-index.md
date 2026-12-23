@@ -6,8 +6,8 @@
 > office and board state. Consumers share runtime authority, not one session.
 > Independent conversations reuse the Desktop/TUI engine in runtime-owned
 > workers; discussion uses the existing executor without requiring furniture.
-> See [transport](03-transport-and-wire.md#native-conversation-methods),
-> [lifecycle](04-boot-and-lifecycle.md#native-conversation-workers) and
+> See [transport](03-transport-and-wire.md),
+> [lifecycle](04-boot-and-lifecycle.md) and
 > [the chat turn](05-chat-turn-lane.md).
 > The old goal/task mission lane remains removed.
 
@@ -37,12 +37,12 @@ Read in this order for a full picture; each stands alone for its own territory.
 | [01 — System architecture](01-system-architecture.md) | What the entities ARE: persona template → durable instance → chat root → scene actor; the agent graph; personas and profiles as data; the realm-sync lane (canonical home since 2026-09-03); what the mission-lane removal deleted. |
 | [02 — Runtime data and shapes](02-runtime-data-and-shapes.md) | Where state lives: the store layout, SessionDB, the snapshot core and its sections, the core cache and its fingerprint model, event-log offsets and rotation — and the honest status of the O(world) build. |
 | [Shared character assignment](character-assignment.md) | Persona inheritance, instance character records, revision-checked edits, migration receipts and legacy compatibility. |
-| [03 — Transport and wire](03-transport-and-wire.md) | How shapes leave the process: the serve, the stream and its fold negotiation, patch frames, the RPC lane, the PUSH-vs-RPC fork boundary, and the additive-only wire rule with its cross-repo byte pin. |
-| [04 — Boot and lifecycle](04-boot-and-lifecycle.md) | The bundled-desktop build (profile, engine packs, measured phases), then what happens between spawn and authoritative, stage by stage, each with its receipt: boot timeline, prewarm, the first core build, the cache consult, shutdown. |
+| [03 — Transport and wire](03-transport-and-wire.md) | How shapes leave the process: the serve, its listeners, the RPC lane, the fork boundary and the additive-only wire rule. |
+| [04 — Boot and lifecycle](04-boot-and-lifecycle.md) | The bundled-desktop build (profile, engine packs, measured phases), then what happens between spawn and `ready`, stage by stage, each with its receipt, and shutdown. |
 | [05 — Chat turn lane](05-chat-turn-lane.md) | One chat turn end to end: admission and its guards, the turn-phases contract, model selection cascade, tool-access posture, MCP admission, envelope grants, durability, budgets, the create path, provider dispatch. |
 | [06 — Office and board](06-office-and-board.md) | The scene surface: office write verbs on the RPC lane, folds, optimistic rendering vs snapshot truth, drops and their timings, the board's (unmigrated) lane. |
-| [07 — Observability](07-observability.md) | How the system is measured: the honesty contract (canonical home), the receipt census (emitter → format → consumer), the audit tools, the zero-scan lesson. |
-| [08 — Performance and debt ledger](08-performance-and-debt-ledger.md) | The numbers: live baselines with dates and sources, landed optimizations with shas, the value-ordered burn-down, the open debt register. |
+| [07 — Observability](07-observability.md) | How the system is measured: the honesty contract (canonical home), the receipt census (emitter → format → consumer) and the audit tools. |
+| [08 — Performance and debt ledger](08-performance-and-debt-ledger.md) | The open performance rows and the open debt register. |
 | [09 — Multi-device runtime](09-multi-device-runtime.md) | One account, many machines, one runtime per machine: the target picture, the three tiers, the entities a runtime holds (install, runtime, paired device, paired peer, peer directory), the credential doors and their membership sets, code-free pairing by account grant, dialable addresses, cross-install chat and reads, the runtime that outlives its launcher — and the ledger of what landed. Eternia's half is `EterniaLauncher/docs/mission_control/10-multi-device-architecture.md`. Added 2026-09-06: the material was spread over 01/03/04 and eleven plans, and none of them said what the whole was for. |
 
 ## planned/ — designed, not implemented

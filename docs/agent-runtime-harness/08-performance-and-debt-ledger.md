@@ -14,170 +14,7 @@ week re-deriving a decision that was already paid for.
 
 ---
 
-## Live baselines
-
-| what | number | when | source |
-| --- | --- | --- | --- |
-| serve boot, total | **1,630 ms** (27 boots 08-21→08-22: 1,042–4,335) | 2026-08-22 15:46:27 | agent.log `harness serve boot timeline … total_ms=1630` |
-| cold snapshot core build | **11,235 ms**, `sections_top=prompt_observability:4520,agents_readiness:4366,events:842` | 2026-08-22 15:46, fresh serve, generation=1 | agent.log `snapshot_build_core` |
-| steady-state core build | **1,948–3,733 ms** per generation (8 consecutive) | 2026-08-22 | agent.log `snapshot_build_core` |
-| `agents_readiness` halves, cold | walk **2,133 ms** / tool_visibility **2,232 ms** | 2026-08-22 15:46, pid 30588 | agent.log `snapshot_agents_readiness` |
-| `agents_readiness` halves, steady | walk **663–1,918 ms** / tool_visibility **25–2,081 ms** over all 22 receipts on the pid; excluding the cold first build, walk 663–1,151 and tool_visibility mostly ≤28 BUT spiking to 110/692/760/778 on four separate steady builds — tool_visibility is NOT a cold-only cost | 2026-08-22, pid 32164 | same receipt |
-| `agents_readiness`, bench (5 personas, operator profiles root) | first build in a process **4,001 ms** (tv 3,054 / walk 947); steady **183 ms** (tv 36 / walk 146) | 2026-08-22 | commit body `25cd488d33` |
-| boot: ready→authoritative, cache hit vs rebuild | **911 ms** vs **11,980 ms** (authoritative wall 9,740 vs 19,626) | 2026-08-21 evening | `tool/mission_boot_receipt_audit.dart`, quoted in the launcher Brain |
-| core-cache convergence | **10 × `never_converged`**, 08-20 18:21 → 08-22 13:42; 5 carry `diff_scope=every_pass`. **2026-08-23, post IC-1..3: five NEW firings name the chat-turn sidecar family** (`mission_chat_turns/*.json`, `mission_chat_steer/*/active.json`, `persona_chat_leases/*.owner.json`, `prompt_observability/*`) — a runtime-authored churn class recorded in `planned/core-cache-input-closure.md` | 2026-08-20→23 | agent.log WARNING `snapshot_core_cache never_converged` |
-| agent drop, cold → warm | rpc **2,466 → 178 ms** (`rpc_instance_ms` 2,406 → 110); second pair **2,086 → 121** (instance 2,030 → 78) | 2026-08-21/22 | `[MissionDropTiming]` |
-| agent drop, roster confirmed | cold **8,309 ms** (08-21, pre demote-reuse) → **4,645 ms** (08-22 17:43Z, first cold drop after the same-offset reuse landed); warm 506 | 2026-08-21/22 | `[MissionDropTiming] roster_confirmed_ms` |
-| create phases, cold | `instance_ms=1046` — create_patch 984 / wire_row 984 / chat_lane_scope 859 / tool_visibility 125 (phases overlap; they are spans, not a partition) | 2026-08-22 13:43:53 | agent.log `agent_create_phases` |
-| persona prewarm, per persona | 109–530 ms, 5 personas, one sequential worker | 2026-08-22 | agent.log `persona_prewarm done` |
-| chat TTFT, alice | **17,787 ms**; components admit 1,912 / agent_ready 2,360 / provider first_byte 13,532 / residual 226 (launcher and hermes clocks — components do NOT sum to the TTFT and must not be presented as an equation; the source doc's own rows carry the same gap) | 2026-08-22T02:00Z, turn `c59ab99e` | `tool/mission_chat_latency_audit.dart` |
-| — of that provider span, hermes | **1,762 ms** (~13%): conversation prologue + request assembly + client build | same turn | the `request_assembled` split, `785a35beae` |
-| chat TTFT, qa | **9,231 ms**; components admit 1,966 / agent_ready 4,078 / provider 3,140 / residual 153 (same two-clock caveat) | 2026-08-22, turn `1f31e082` | same tool |
-| hermes admission per warm turn | anchor→`agent_ready` **4,046 ms** (alice) / **5,891 ms** (qa) | 2026-08-22 | turn record `phases` |
-| provider: **big-pickle / opencode-zen** (base profile default) | total call **10.7–12.5 s** at in≈10k (4 turns); the probe's 9 requests (3-per-leg burst, then 45–90 s spaced retries) ALL returned `429 FreeUsageLimitError` in 172–531 ms — it is the FREE tier and the cap is a usage window, not burst protection | 2026-08-21/22 | turn records + live probe |
-| provider: **gpt-5.6-luna / openai-codex** (alice profile default) | TTFB **0.7–1.6 s**; total **1.8–5.8 s** at in=13,301–29,794 across 13 live calls. **CANONICAL EXPECTATION NOTE (2026-08-23): the raw floor is 0.74–0.92 s at ANY reasoning effort, but LIVE mission-chat TTFB runs 2.2–3.5 s — the surplus is the model REASONING at effort=medium over the ~17.5k-token rule/tool frame before its first visible token (a 96%-prompt-cache turn still showed 6.1 s ttfb, so it is not ingestion). Every other doc quoting luna TTFB points here.** | 2026-08-22/23 | live probe + A/B effort probe + turn records |
-| tool-schema payload cost | +39,772 B (probe leg: 30 tools) moved luna TTFB 0.7–1.1 s → 1.3–1.6 s; the live turn carried 31 tools / 39,016 B | 2026-08-22 | probe legs 2 vs 3 |
-| event log | rotated: archive base 81,417,412 B + live slice 8.6 MB; logical offset ≈ 90.0 M | 2026-08-22 | `events_archive/` + build `offset=` |
-
-Two readings that matter more than any single row. **The felt slowness of a mission chat
-is mostly the provider, and mostly the MODEL** — the same pipeline on luna answers in
-1.8–5.8 s. **The cold first build is the runtime's largest self-inflicted cost**, and it
-is paid on every boot that the core cache cannot serve, which on this install is every
-boot (see open row 2).
-
-Live model defaults, read 2026-08-22: `profiles/base/config.yaml` → `big-pickle` on
-`opencode-zen`; `profiles/alice/config.yaml` → `gpt-5.6-luna` on `openai-codex`.
-**Superseded for mission chats 2026-08-23:** both alice instances (and the roster
-personas already) carry tier-2 instance `set-model` overrides to
-`gpt-5.6-luna`/`openai-codex`, which beat the profile default — no mission chat speaks
-big-pickle any more. Only the `base` persona still cascades to the base default.
-
----
-
-## Landed optimizations
-
-Measured before→after, each with the commit that carries the proof in its body.
-
-| what shipped | sha | measured |
-| --- | --- | --- |
-| **`check_fn` grace backoff** — the transient grace re-ran the whole probe on every call inside its window | `5fd5502374` | 40 probes + 40 warning lines in 2 s for one `check_fn` (759 such lines in one agent.log) → one probe per 5 s backoff; the storm fired *during* the prewarm walk it existed to make cheap |
-| **`agents_readiness` split receipts** — the section's timer wrapped two unrelated halves | `25cd488d33` | no time saved by design; it convicted the right half. Cold 4,001 ms = tool_visibility 3,054 + walk 947; steady 183 = 36 + 146. Every earlier plan that read the section number convicted the walk, which is the smaller half |
-| **Boot core cache (R1 consult stamp)** — every boot demoted the persisted core for a config file whose bytes had not changed in two days | `2f98eef3ee`, `88151d436b`, `7204896978`, `be38494d5d`, `5feae8cadb` | ready→authoritative 11,980 → **911 ms**. `profiles/alice/config.yaml` was byte-identical (same 23,255 B, same SHA-256) across the "change"; it is atomically replaced, and a `(path, mtime_ns, size)` key cannot tell that from an edit |
-| **The `scope` patch entity** — `workspace.activated`/`realm.activated` were uncovered, so a two-scalar pointer flip demoted its whole batch to a full core rebuild | `ffd540bf73` (WS1/WS4, 2026-09-01) | the wait behind a workspace switch was the core republish cadence, measured on the launcher's receipt log at p50 **8.76 s** / p90 **13.54 s** (n=5,120 over 18 days; 90.6 % of republishes ≥ 8 s) against a 1 ms paint — a figure that until this row lived only launcher-side (`EterniaLauncher docs/mission_control/06-board-and-aux-surfaces.md:420-441`, derivation in `planned/dcw-l4-field-notes-2026-08-31.md`). Post-WS1 a switch travels as one few-hundred-byte `scope` patch; core `build_ms` median was 3,083 (max 37,266) per demoted rebuild, no longer billed per switch. Live-serve span re-measure is WS0, operator-composed |
-| **Demote same-offset core reuse** — three demote builds at one offset each wrote back the identical fingerprint | `fcccd1a992`, `f78a45d8c7` | generations 17/18/19 at offset 89961793, `build_ms` 3,017/3,210/2,388, all writing `fingerprint=9d655b54f622`. The coalescer merges by *time*; this reuses by *position*, which is checkable. `f78a45d8c7` collapsed the second spelling of "how far does this core reach" so the frame guard and reuse gate cannot disagree |
-| **Persona prewarm** — receipts, then the claim gated | `9d695aa762`, `a9445fd5c6`, `55f35937a9` | the first drop of a persona type paid 1.9–3.2 s of cold memo misses inside the create RPC. The prewarm had a start and no finish, so "the memos were filled" was untimeable; `a9445fd5c6` added `persona_prewarm done`. `55f35937a9` measured the "not optional" comment on the scope call FALSE under the unbounded default and TRUE under `default_mode: profile_default`, and gated the test to the config where it holds |
-| **Toolset NAMES stop asking for an availability VERDICT** — `personas.all_registered_toolsets` asked `get_available_toolsets()`, whose `available` boolean it discarded | 2026-09-02, this batch | one availability round per toolset, on `perform_agent_create`'s own wire-row projection: **25 rounds → 0** (`tools.registry.probe_rounds_this_thread`), and the first call in a fresh interpreter **3.08 s → 1.65 s** median (interleaved A/B, 5 samples each, min 2.72 → 1.51). The key sets are identical by construction — both fold `entry.toolset` over one registry snapshot. Consequence worth reading beside the prewarm row above: the `check_fn` half of what that stage warms is no longer on the create path at all, and the two tests that measured it were replaced by the invariant that it is gone (`archive/serve-small-batch-field-notes-2026-09-02.md` §2) |
-| **`harness_core` replaces the registry-wide unbounded set** — the harness lane finally reads the profile's `toolsets:` declaration | 2026-09-03, S0a A1-A3 (`feat/s0a-atlas-cleanup`) | per persona, all four mission personas identical before and after: callable tools **79 → 43**, withheld **17 → 0** (12 `kanban_*` + 5 `feishu_*`, hygiene-blocked on every turn because `unbounded` resolved every registered toolset), `requirement_failures` **1-3 → 0** (every one had been for a server `--explain-mcp` reported as ADMITTED — R-S0a-4 stops calling admitted-but-torn-down a failure), `model_tool_tokens` **2142 → 1149** (name-envelope heuristic, not a provider bill). Measured with `HERMES_HOME=X:\Eternia\.hermes` and no profile edited: the repo-side lane default is what makes the landing need zero HERMES_HOME writes. Side effect worth reading beside the toolset-NAMES row above: the declaration resolves from static `TOOLSETS` + the mtime-cached profile YAML, so the toolset-name half of an agent create no longer touches the registry at all (88 ms first call, 1.2 ms warm, against 1.7-2.6 s for a cold `import model_tools`) |
-| **One actor scan per office upsert** — the class-key fence or the unaimed placement scanned the actor directory before the write and the patch lane scanned it again after (`RT-OFFICE-PATCH-LANE-SCANS-EVERY-UPSERT`, `archive/office-patch-lane-single-scan-2026-10-21.md`) | `322c7055f7` (S2) | `scan_actors` per upsert **2 → 1** for a class-keyed write and an unaimed persona placement, furniture stays 1 (counted in `tests/agent_runtime/test_office_store_scan_count.py`). One `read_actor_dir` is 3.7 / 9.4 / 36.9 ms at 20 / 50 / 200 actors (plan, warm); this lane re-took it under other lanes' load at 4.6 / 11.3 / 38.9 ms. Upsert wall on a 50-actor floor, same load: class-keyed desk 64.9 → 47.1 ms, unaimed persona 58.2 → 50.7 ms median (load-noisy, never a gate) |
-| **`request_assembled` split** — the provider span opened before `run_conversation` began | `785a35beae` | 1,762 ms of the alice turn's 13,532 ms "provider first_byte" re-billed to hermes; ~11,770 ms is genuinely the provider |
-| **TTFB token for every lane** | `74702c193e` | mission-chat turns get provider TTFB from phase marks; before this, every other lane's first byte survived only as prose |
-| **Phase-timing marker through the progress sink + `profile_timing` on the record** | `60c7f46ec1` | `request_assembled`/`agent_init_cold` never reached a live record (the sink's Trace-noise filter ate the marker; the resident registry never existed so the flag had no source); recovers 0 ms, makes Stages 1–2 checkable |
-| **Chat-lane visibility bundle** — one resolve per turn, memoized on identity + registry epoch | `7f2c82f090` | `registry_probe_rounds` 23–27/turn → 0 on warm turns; the resident-actor reuse key stopped hashing row liveness (turn 2 reuse receipt: bootstrap 62 ms) |
-| **Resident-actor prewarm at boot + chat-open** | `bfde53b4ae` | first-turn construction (~3 s, `agent_construct_ms=3000` on the 17:33:01Z first-after-boot turn) moved off the operator's path; live 2026-08-24: 59 `persona_chat_actor_prewarm` lines, warm turns reuse. Receipt still owed on the one clause that names the remedy: first turn of a fresh chat with `agent_init_cold=false` |
-| **Resident-actor rebuild names its cause** — per-component signature digests + two identity fixes | `14271f261f`, `b0c1a668b9` | three consecutive turns of one prewarmed neko root (19:03:10/23/40Z) each rebuilt with only `resident_rebuild_runtime_signature_changed` to show for it, so the diagnosis cost a store archaeology session. `acquire` now diffs a per-component digest map and writes `resident_rebuild_component_<name>`; `permissions` stopped folding the operator-shaped `permission_state` (its `blocked_tools` is resolved over every tool registered in the process) and `current_chat_goal` left the instance allowlist; `b0c1a668b9` stopped the key reading the ambient config document, so a readiness walk's `HERMES_HOME` rebind could no longer rotate a chat's actor. Recovers 0 ms directly; it is what makes the Stage 1/2 reuse claim checkable in one read — and did, on the 2026-08-24 records, where the warm turns carry no `resident_rebuild_component_*` key and the cold ones name `workspace_agents` |
-| **Profile binding goes context-local** — the readiness walk, then prompt observability (and with it the chat turn's own `observability_built` call) | `e567a9ff00`, `846848cfc4` | `profile_context`'s save/mutate/restore of process-global `HERMES_HOME` is sound only under `profile_runner.WORKDIR_LOCK`, and both callers entered it WITHOUT the lock — the readiness walk on the snapshot builder thread every 2–4 s, and `_cmd_mission_chat_message` on every turn before `profile_runner` installs its locked binding. So a background walk moved live turns' `chat_lane_bundle` key, whose `(mtime_ns, size)` is read off the ACTIVE `config.yaml`. Measured: a bundle-free turn built context in **453 ms** against **1,796 / 2,343 ms** on turns overlapping a walk with `visibility_bundle_builds=3/6`. `persona_profile_context` binds ContextVars and writes no `os.environ` (the `export_env=True` mirror retired after run-serialization S5; `persona_profile_scope` folded into it). Mechanism and the reader-by-reader audit: `02-runtime-data-and-shapes.md` §The build receipt |
-| **Catalog TTL memos** (`_installed_skill_catalog`, `_profile_templates_cached`) | archived doc 14 §Slice 1 | `build_ms` 3,700 → 2,943 warm (~20%) |
-| **Coalesced concurrent builds** | archived doc 14 §Slice 2 | three concurrent builds were 8.8 s EACH; boot-storm first response 8.2 → 3.6 s |
-| **Build-scoped batch skill resolver** | archived doc 14 §first-message hardening | full core **36.622 s → 5.949 s** on the same live store (~84%); 502 exhaustive `resolve_skill` calls collapsed to one walk |
-| **Event-log rotation with sidecar `base_offset`** | `agent_runtime/store/event_rotation.py` | logical offsets stay monotonic across archive rotation; live slice is 8.6 MB against an 81 MB archive base |
-| **Delta patches on the wire** | `agent_runtime/state_patches/`, `schema_version: 2` | stops shipping a full core per event |
-| **`parse_cache`** — `(path, mtime_ns, size)` keyed leaf loads | `agent_runtime/store/parse_cache.py` | archived doc 14's item 1 as applied to YAML/frontmatter leaves (the JSON store models are still uncached — open row 4) |
-
----
-
 ## Open rows — in value order
-
-### 1. The cold build is O(world) — CONVICTED in magnitude, UNDIAGNOSED in cause
-
-**Evidence:** `build_ms=11235` on a fresh serve 2026-08-22 15:46, with
-`prompt_observability:4520` and `agents_readiness:4366` between them owning 79% of it;
-steady-state builds run 1,948–3,733 ms. Both dominant sections are named, neither is
-decomposed below section granularity, and the `agents_readiness` split (`25cd488d33`)
-already proved that reading a section number off a build log convicts the wrong half.
-
-**Gate to open work:** a section-level audit that decomposes `prompt_observability` the
-way `25cd488d33` decomposed `agents_readiness` — instrument first, then choose a target.
-No remedy may be proposed against the section-level number alone.
-→ [`archive/cold-first-core-build-cost.md`](archive/cold-first-core-build-cost.md),
-[`archive/incremental-projection.md`](archive/incremental-projection.md) (parked 2026-10-27) (boot and
-runtime-data lanes own those designs; do not fork them here).
-
-### 2. The core cache never converges — CONVICTED
-
-**Evidence:** 10 `never_converged` WARNINGs between 2026-08-20 18:21 and 2026-08-22
-13:42. Five carry `diff_scope=every_pass` — self-perturbation, the class worth acting
-on. The named diff paths are runtime-authored: `profiles/base/state.db` and
-`state.db-wal`, the live events slice `events_archive/events.81417412.jsonl`,
-`realm_sync/<id>/.git/{index,logs/HEAD,refs/heads/main,objects/pack/*.pack}`,
-`agent_create_reservations/*.json`, `office/<ws>/archive/*.json`,
-`profiles/alice/config.yaml`, and a `persona_instances/*.json` row. The warning's own
-text names the fix direction: *widen the fingerprint's input closure, never trust the
-cache harder* (`agent_runtime/core_cache/`).
-
-**Cost of not fixing it:** a write per build that buys nothing, and every boot pays
-11,980 ms instead of 911 ms.
-
-**Gate:** the census receipts must attribute each churning path to its writer before any
-path is excluded from the closure — an exclusion without a named writer is the same
-mistake the cache already made.
-→ [`planned/core-cache-input-closure.md`](planned/core-cache-input-closure.md)
-(the runtime-data lane owns that design; the boot lane's `planned/` core-cache rows
-carry the boot-side half).
-
-### 3. Per-domain store read caches in the serve — OPEN, re-verified 2026-08-22
-
-Archived doc 14's item 1, and still item 1. The serve caches no store reads (its
-`status --json` poll cache was deleted 2026-12-20 as legacy), so a build that misses the
-core cache re-reads and re-decodes the JSON store from disk. `parse_cache.py` landed the `(path, mtime_ns,
-size)` key doc 14 asked for, but applied it to YAML/frontmatter leaves only.
-
-**Gate:** open row 1's audit must first show what share of `prompt_observability` and
-`agents_readiness` is store decode rather than resolution. Doc 14's profile (7,302
-`raw_decode`, 13,748 `nt.stat`, 5,652 `io.open` per build) is from 2026-07-09 and
-predates the batch resolver, rotation and `parse_cache` — **do not cite it as current.**
-
-### 4. hermes admission, 4–6 s per warm turn — REMEDIATED 2026-08-23, warm re-take READ 2026-08-24, two clauses open
-
-**Evidence:** anchor→`agent_ready` 4,046 ms (alice) / 5,891 ms (qa) on a warm serve,
-2026-08-22 turn records. Registry `check_fn` availability re-probes run per turn
-(agent.log 22:00:17.8–18.8 — ~1 s of the window), and they land *after*
-`provider_request_started`, so before `785a35beae` they were billed to the provider.
-
-**Remediated in THIS repo** by `planned/chat-turn-prep-cost.md` Stages 0–2
-(`60c7f46ec1`/`7f2c82f090`/`bfde53b4ae`): the visibility bundle ended the per-turn
-probe storms, hot sessions + the identity-allowlist reuse key ended per-turn agent
-construction, and the actor prewarm moved first-turn construction off the operator's
-path. First live receipt: bootstrap 3,782 ms → **62 ms** on the 17:33:01Z/17:33:17Z
-pair. The numbers to beat were 4.0 s and 5.9 s.
-
-**Re-take READ 2026-08-24** (ten records, 00:42–00:48Z, `mission_chat_turns/`). The gate
-asked for three consecutive warm turns; **five** consecutive turns of one neko root
-(00:43:08 / :17 / :20 / :28 / :56) delivered `registry_probe_rounds=0` +
-`visibility_bundle_builds=0` + `resident_actor_reused=1` + `agent_init_cold=false` + no
-`resident_rebuild_component_*` key, and `request_assembled` is present on **all ten**
-records — the Stage-0 instrument's own gate, closed. Two clauses of this row stay OPEN:
-
-- **`context_built<500` held on two of five** — 343 and 468 ms against 562 / 796 / 968.
-  The bundle is no longer being rebuilt, so the residue is elsewhere in the context
-  builder; it is the tail, not the storm.
-- **The fresh-chat first turn is still cold.** All three first turns in the window read
-  `agent_init_cold=true`; the two neko ones name
-  `resident_rebuild_component_workspace_agents` — the documented `--agents-file` blind
-  spot (04's Stage 9a residue), not a prewarm failure. The third (qa, 00:48:49Z) names no
-  component at all, which is a genuine first construct for that root rather than a
-  rebuild. Wall cost of the residue is small: `agent_ready − write_ahead` = 125 / 94 /
-  750 ms, against the ~3 s construction this stage removed.
-
-### 5. The turn prologue — CONVICTED at n=2, diet GATED
-
-**Evidence:** 1,338 ms (alice) / ~269 ms (qa) between `provider_request_started` and
-`api_start_time`. The two turns disagree by 5×, so which prologue item dominates —
-system-prompt restore-or-build, preflight compression, memory prefetch, or the
-crash-resilience persist, all in `build_turn_context` — is **not** convicted.
-
-**Gate:** ~a week of `request_assembled` spans. If p50 assembly > ~1 s, one targeted
-diet against whichever receipt the persisted `prompt_observability` `trace_events`
-convict. Nothing lands before that.
 
 ### 6. Tool-schema diet — MEASURED at ~0.6 s, GATED on row 7
 
@@ -229,23 +66,6 @@ depth counter that does not.
   above the walk costs ~102 of the 146 steady-state ms to save the remaining ~44. *A key
   that costs what the body costs is the same mistake wearing a hat.* Argument written at
   `agent_runtime/agents/profiles/profile_readiness.py`.
-- **Bounded concurrency in the prewarm worker** (the worker went with the old chat engine). N threads would each find the `check_fn`
-  TTL cache cold and each run the full toolset sweep — N concurrent `docker version`
-  subprocesses, N playwright imports. A second worker cannot shorten the 2,172 ms item;
-  it can only run the already-free ones alongside, buying at best 16 ms.
-- **Retiring the `persona_prewarm` worker on the second-warm number, and any
-  per-persona warm beyond the first** (RULED 2026-09-04, operator). Two same-day
-  measurements read as a conflict and are not one: S0a A6b priced the SECOND warm of
-  a process at **1–2 ms** (which is what a per-persona warm is worth — nothing), and
-  w12/m5 priced the FIRST on a cold process at **1,418–1,543 ms**, the registry
-  import the first create would otherwise pay inline. The worker earns its keep on
-  warm #1 alone, so it STAYS, together with the `runtime.persona.prewarm` verb and
-  the launcher trigger; a retirement was built against A6b's number and deliberately
-  dropped at landing. Argument written at `agent_runtime/chat_turn/warmup/persona_prewarm.py`.
-
-### Closed on verification, 2026-08-22
-
-- **"One event-log scan per build" (archived doc 14 item 2) is CLOSED**: nothing scans the log per build any more.
 
 ---
 
@@ -429,27 +249,7 @@ plan at the canon fold; lane shipped as `45abf82803` + `32f41be19f` +
 
 **From [`REFACTOR_DEBT_AUDIT_2026-08-17.md`](archive/2026-08-22-pre-consolidation/REFACTOR_DEBT_AUDIT_2026-08-17.md):**
 
-- Two of its six defect classes were re-checked and are **LANDED, so they are dropped
-  rather than carried**: RD-H3's empty-patch-frame promotion now has a non-empty guard
-  (`agent_runtime/stream/build.py::_is_one_shot`, with the mechanism written out there), and RD-H1's
-  office push scope predicate is now a documented union over the patch-coverage
-  vocabulary rather than a private `office_actor`-only restatement
-  (`agent_runtime/serve/socket/office_frame_feed.py`, `OFFICE_FOLD_ENTITIES`).
-- The other four were re-checked 2026-10-28 and are **LANDED too**: RD-H2 — an
-  unreadable event log refuses the office subscribe typed `baseline_unavailable`
-  instead of minting baseline 0 (`agent_runtime/rpc_methods/office_read.py::_baseline_unavailable`,
-  `serve_office_subscriptions.BASELINE_UNAVAILABLE`); RD-H4 — the projection carries
-  `actors_unreadable` and a remove over an unreadable archive refuses
-  `archive_unreadable` (`office_read.py`, `agent_runtime/office/actor_writes.py`);
-  RD-H5 — `build_provider_visibility` records `block_errors`, the human renderer prints
-  "no signed-in providers" only when detection ran
-  (`hermes_cli/harness_parts/usage/commands.py`), and `_fetch_usage_lane`'s fall-through
-  into the upstream swallow is reaped for a typed `UnknownUsageLaneError`
-  (`agent_runtime/providers/usage_lanes/fetch.py`); RD-H6 — item 1 is moot (`read_model.enabled`
-  is readerless, `agent_runtime/runtime_config/runtime_config.py::ReadModelConfig`), item 2's CLI and
-  RPC lanes share one `persona_roster_unavailable` refusal
-  (`agent_runtime/agents/create/agent_create/roster.py`), and item 3's refusal is held by
-  `tests/hermes_cli/test_persona_instance_roster_fence.py`.
+- All six of its defect classes are landed, so none is carried.
 
 **From the seam Stage 1 proof (2026-09-23):**
 
@@ -465,11 +265,6 @@ plan at the canon fold; lane shipped as `45abf82803` + `32f41be19f` +
 
 ## Supersedes
 
-- [`archive/2026-08-22-pre-consolidation/14-snapshot-core-build-performance.md`](archive/2026-08-22-pre-consolidation/14-snapshot-core-build-performance.md)
-  — its Slices 1 and 2, the batch-resolver incident and the 2026-08-14 status correction
-  are carried into **Landed optimizations**; its remaining-plan item 1 is open row 3,
-  item 2 is closed above, items 3 and 4 shipped. Its 2026-07-09 profile is kept, dated,
-  only in open row 3's gate.
 - [`archive/2026-08-22-pre-consolidation/19-deferred-debt-ledger.md`](archive/2026-08-22-pre-consolidation/19-deferred-debt-ledger.md)
   — nine still-open rows carried into the debt register; its executed waves (S44–S70, the
   tombstone-registry consolidation, the S56–S58 contract waves) stay archived as history.
@@ -479,13 +274,9 @@ plan at the canon fold; lane shipped as `45abf82803` + `32f41be19f` +
 - [`archive/2026-08-22-pre-consolidation/DEAD_CODE_AUDIT_PASS_2_2026-08-18.md`](archive/2026-08-22-pre-consolidation/DEAD_CODE_AUDIT_PASS_2_2026-08-18.md)
   — its §4 rulings, §5 not-swept scope, §6 cross-stack rows and its refusals are carried;
   its landed stages (HA-*, HB-*, H-CLI-*, H-P*, R*) stay archived.
-- [`archive/2026-08-22-pre-consolidation/MISSION_BOOT_WINDOW_PLAN_2026-08-17.md`](archive/2026-08-22-pre-consolidation/MISSION_BOOT_WINDOW_PLAN_2026-08-17.md)
-  — numbers only; its stage list and boot mechanism belong to
-  [`04-boot-and-lifecycle.md`](04-boot-and-lifecycle.md).
-
 Live provider and drop evidence is sourced from the launcher Brain and is **read-only
 from this repo**: `chat-provider-timing-and-speed-2026-08-22.md` and
 `mission-control-agent-drop-latency-2026-08-21.md` under
 `EterniaLauncher/Launcher_Brain/20 — Active Initiatives/`. Their remedy stages own the
-admission, prologue and tool-schema designs; open rows 4–6 above link to them rather than
-restate them.
+tool-schema design; open row 6 above links to it rather than
+restates it.

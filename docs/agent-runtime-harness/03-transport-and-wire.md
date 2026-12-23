@@ -28,13 +28,13 @@ identities; spatial placement remains separate.
 
 The read-tier methods in `agent_runtime/serve_methods/serve_rpc/` (`agent_reads.py`, `chat_reads.py`, `prompt_reads.py`,
 `list_watch.py` and `workspace_reads.py`, over the shared `read_frames.py`) ask the owning feature for
-each screen's facts. They share the frame's row builders and never import `agent_runtime.snapshot`.
+each screen's facts.
 The manifest lists accepted parameters. A bad parameter returns `invalid_params`, an unknown
 detail id returns `not_found` (4001), and a failed read returns `handler_failed` with only `error_class`.
 The table gives each method's default scope. The five most recent rule for unscoped agent instances,
 boards and chats does not apply to workspace inventories (owner 2026-12-15).
 
-**Revision 12** adds these facts to method results only. The snapshot and parity envelope stay unchanged.
+**Revision 12** adds these facts to method results.
 
 - Both profile lists carry `gateway_running`, a boolean from `gateway.status.resolve_gateway_liveness`.
   Hermes checks each home once per call, including profiles served by a multiplexer. Unbound personas
@@ -485,24 +485,8 @@ proof of this lane needs the draftsman seam: `HERMES_CHARSHEET_DRAFTSMAN=fake`
 SPAWNED serve runs `characters turnaround|rows|auto` to real, committed
 revisions with no provider call, and every `characters` `--json` result it draws
 says `"draftsman": "fake"`. Cancel semantics are unchanged — a RUNNING generation still
-answers `cancel_denied`, and a running `harness stream` request is still the sole
-exception to "running requests cannot be cancelled", cooperatively cancelled and
-releasing its pool worker (`is_runtime_stream`, `:835`, used `:2952`).
+answers `cancel_denied`.
 
-**A standing subscription is not work, and the pump is silent about it**
-(RL-13, 2026-09-05). `busy` carries five counts: `chat_turns`, `long_runs`,
-`pending` (everything in flight — unchanged name, unchanged meaning), plus the
-additive `subscriptions` (the `is_runtime_stream` subset) and `work`
-(`pending − subscriptions`). The split exists because an attached launcher holds
-TWO infinite `harness stream` requests for the life of the attachment, so
-`pending` on an IDLE runtime is 2 and never 0 — measured on the live service,
-which announced `{"event":"busy","chat_turns":0,"long_runs":0,"pending":2}`
-every five seconds while doing nothing. `_liveness_pump` now emits (to stdout
-AND `_broadcast_lanes`) only when `work > 0`; `ping` always answers with all
-five, because a supervisor that ASKS needs to see the subscriptions it is
-holding. `_report_quiet_requests` still receives the whole pending list and
-does its own exclusion. Pinned in
-`tests/agent_runtime/test_serve_request_silence.py` (DEFECT D).
 
 **Two transports, one dispatcher.** `serve_loop` is transport-agnostic. One
 serve per root owns a localhost socket, decided by an OS-held exclusive lock
@@ -1174,28 +1158,6 @@ says so: ``took_over_from`` and ``owner_started_at`` on the block, and one
 ``serve_socket_owner_takeover`` line on the service log. A LIVE owner is refused
 exactly as before.
 
-#### Fingerprint exclusion (load-bearing)
-
-``serve_socket.lock`` and ``serve_socket.owner.json`` MUST NOT be added to any
-freshness fingerprint, and they MUST BE
-PRESENT in ``core_cache._EXCLUDED_STORE_ENTRIES``. They appear at
-the first socket boot and vanish on every clean exit, which inside a
-fingerprint would cold the read-model cache exactly when a fresh runtime is
-warming up and make the stream emit ``state.reconciled`` on every restart. Same
-standing precedent as ``paths.SERVE_AUTH_TOKEN_FILENAME``, and ``serve_instances/``.
-
-The sentence above names TWO obligations because there are two fingerprint
-designs in this runtime with OPPOSITE defaults, and one doctrine written for the
-first silently fails to bind the second. Serve's read-cache key and
-``stream._scope_fingerprint`` are ALLOWLISTS — a file nobody enumerates is
-already out, so "do not add these" is satisfied by inaction.
-``core_cache.build_input_fingerprint`` is a DENYLIST walk of the whole store
-root — everything not named in ``_EXCLUDED_STORE_ENTRIES`` is IN, so the same
-words there require an action, and until 2026-08-18 nobody had taken it: both
-files sat inside the read-model core's key and cost it a hit on every boot. A
-new store-root writer has to satisfy both halves; naming only the allowlists is
-how this one was missed.
-
 #### Root as INPUT
 
 Every entry point takes ``store_root``. This module never resolves a root and
@@ -1210,7 +1172,7 @@ thing I am attached to carry" must be answerable at any time. Two manifests ride
 `ready` (stdio), `hello_ok` (socket), and the re-askable `version` reply:
 `"rpc"` from `serve_rpc.manifest()` (`agent_runtime/serve_methods/serve_rpc/`) and `"ops"`
 from `ops_manifest(transport=…)` (`serve.py::ops_manifest`),
-`{"contract", "transport", "ops", "subscribe_lanes", "service"}`.
+`{"contract", "transport", "ops", "service"}`.
 
 `service` is read two ways and both are deliberate (L-h, 2026-09-05). Its
 PRESENCE says this runtime understands `--service` at all — a hermes predating
@@ -1808,14 +1770,6 @@ durable ownership, unchanged identity and proof of actor absence under lock.
 An uncertain outcome keeps recovery data. These stores can show intermediate
 state during crash recovery.
 
-**The push gate is `subscribe_lanes`, not `ops`.** `"subscribe" in ops` says the
-op is dispatched; `"stream" in subscribe_lanes` says THIS lane is carried
-(`SUBSCRIBE_LANES = ("stream",)`, `:295`). A runtime predating the advertisement
-carries no `ops` key — read that as "undiscoverable, keep the existing lane",
-not as a failure. The advertisement exists because a probe cannot distinguish
-"too old" from "refused THIS subscribe": `unsupported_lane`, `draining` and
-`already_subscribed` are all real answers a live lane gives (`:2595-2651`).
-
 **A third block rides the same three frames, and it is not a manifest.**
 `"install"` — `{install_id, display_name, state}`, resolved once per boot from
 `agent_runtime/devices/gateway_identity.py` and echoed on `ready`, `hello_ok` and every
@@ -2030,108 +1984,11 @@ edited offline. A git-host reason
 is unchanged: the realm stays bound under the mark described above. `runtime.realm.adopt` also converts
 any realm still bound under a member-access mark written before this rule (`make_marked_realms_local`).
 
-## 3. The mission-control stream
+## 3. Waiting approvals
 
-`agent_runtime/stream/session.py::stream_frames` (the whole function) was the single producer body.
-It yields exactly one `hydrate`, then tails the event log from that frame's
-`watermark.event_offset` (`_resume_offset`, `:305`) emitting `patch`, full-core
-`delta`, and `heartbeat` frames. **An unknown resume position is not byte 0**:
-`_resume_offset` returns `None` rather than folding a missing watermark key and
-an explicitly-unknown one into `0`, because tailing from `0` replayed the entire
-event log as fresh activity at the root of every Mission Control surface
-(`:883-889`).
-
-**Freshness backstop.** Every store mutation is supposed to append an event; a
-write that slips the rule would freeze watermark-gated consumers forever, since
-they drop same-offset re-hydrates. At heartbeat cadence the loop fingerprints
-the scope/catalog state no evented store guards, and a fingerprint change with
-no offset advance appends a synthetic `state.reconciled` that flows out as an
-ordinary full-core delta (`_scope_fingerprint`, `:1194`;
-`_append_state_reconciled`, `:1346`). SLO: staleness ≤ 2× heartbeat interval.
-Every `state.reconciled` names a producer bug to fix at source.
-
-| Frame | Builder | `schema_version` | Carries a core? |
-|---|---|---|---|
-| `hydrate` | `hydrate_frame` (`:223`) | 1 | yes — the full snapshot under `core` |
-| `delta` | `delta_frame` (`:376`) / `delta_batch_frame` (`:393`) | 1 | yes — ONE core per batch |
-| `patch` | `patch_batch_frame` (`:456`) | 2 | **no** |
-| `heartbeat` | `heartbeat_frame` (`:328`) | 1 | no |
-| `running_work` | `running_work_frame` / `running_work_section_frame` (`stream/frames.py`) | 1 | **no** — the `running_work` section alone (un-sequenced overlay, or sequenced for a `running_work_section` room) |
-
-`hydrate` carries `core`, `identity_map`, `watermark`, and the parity envelope's
-`completeness` / `drops` / `parity_warnings`. With the patch lane on it also
-carries `delta_patches: true` — the signal to RETAIN this frame's raw core as
-the patch base — and the ACCEPTED `fold_entities`, sorted (`:291-293`). Both are
-absent when the flag is off, so a flag-off hydrate stays byte-identical.
-
-`delta_batch_frame` carries the SAME core exactly once per drained batch — the
-old loop shipped one `build_snapshot()` per event, a ~9MB rebuild per append.
-Its shape is strictly ADDITIVE over the single-delta shape: `watermark`/`seq` at
-the FINAL offset so a `>`-only sequence gate applies the batch once,
-`entity`/`op` still the LAST event for pre-batch consumers, `events` +
-`coalesced_count` the additions (`:396-412`). Cap `_DELTA_BATCH_CAP = 256`.
-
-`patch_batch_frame` carries op-based wire patches and **no core**. `base_offset`
-is the watermark the batch applies FROM — the client folds only when its held
-watermark equals it, and a mismatch is a sequence gap → checkpoint resync;
-`watermark.event_offset` is the post-batch offset the fold advances to
-(`:456-510`). **A frame that advances a watermark must carry the state that
-justifies it**, which `batch_carries_patch_rows` (`:424`) guards: coverability is
-decided per event, so a covered domain event whose paired `state.patched` never
-arrived is coverable ON ITS OWN, and the frame that used to ship was
-`{"type":"patch","patches":[],…}` — the client advanced its watermark having
-folded nothing, with no downstream gate able to see it. Five producer paths
-reach that case, so the guard sits at the drain, and `patch_batch_frame` refuses
-to BUILD it too (`:493`).
-
-`heartbeat` is liveness only. `offset=None` is the honest heartbeat of a stream
-that could not read the log's tail and must not be stamped `0`, which every
-watermark-gated reader would take as a real cursor at the head of the log
-(`:337-341`). A heartbeat whose offset is AHEAD of the consumer's last applied
-state-bearing frame proves a frame was missed: keep the applied watermark and
-rehydrate.
-
-`running_work` (2026-10-01) is shipped by `StreamSession.flush` BEFORE the
-batch's own frames whenever the batch carries a `persona_chat.turn_ended` —
-one per batch, never per event, and not counted toward `max_frames`. Its
-fields: `as_of_offset` (the drained offset the section was read after; `null`
-is "unknown", never 0) and `running_work` (the same shape as the core's
-`running_work` section). It carries NO `watermark` on purpose: it is an
-overlay of one section on the held core, applied only when `as_of_offset` is
-past the held core's offset and replaced by the next core, and it must never
-move a consumer's sequence. Why: a turn-end batch can never promote (the event
-is uncovered), so the finished turn left `running_work` only with the next
-full core — 16.6 s after `turn_ended` measured live, a 10.2 s build queued
-behind another. The office sink skips it (`_NON_OFFICE_STATE_FRAME_TYPES`).
-
-Since 2026-10-19 (row `RT-EMIT-RUNNING-WORK-CHAT`, plan `archive/p10-turn-2026-10-19.md` §2) the
-overlay also ships for a batch carrying a terminal process's `running_work.process_started` /
-`running_work.process_ended` (`stream/frames.py::batch_changes_running_work_presence`; the old
-`batch_changes_chat_turn_presence` name is an alias for one release). The pair is appended by
-`agent_runtime/running_work/running/process_presence.py` from the additive upstream seam
-`tools/process_registry.py::ProcessRegistry.add_lifecycle_listener` (spawn and FIRST finish, after the
-checkpoint write; a held PR row in `planned/upstream-footprint-ledger.md`), installed by the plugin's
-`register(ctx)` in every hermes process. A batch made ONLY of those events (and watchdog reconciles
-whose `families == ["running_work"]`, `stream/frames.py::batch_is_running_work_only`) is expressed
-whole by the section, so a room where EVERY subscriber declared the sixth token
-`running_work_section` (`patch_coverage.RUNNING_WORK_SECTION_CAPABILITY`) is handed ONE
-`running_work` frame carrying `base_offset` / `watermark` exactly as `patch` does (and
-`coalesced_count`, no `as_of_offset`) instead of the demote core
-(`stream/build.py::_turn_batch_frames`); the client folds the section whole and advances its sequence
-on it. Some or none declared, or the read failed → today's demote core; there is no split. The
-un-sequenced overlay still ships first from `StreamSession.flush` either way. Announced builds stay on
-the full-core lane (RULED 2026-10-16: their writer is not hermes).
-
-The section carries `pending_approvals`: each approval a chat turn of this process is waiting on, as
-`runtime.operator.conversation.approvals` answers it (`id`, `command`, `description`, `choices`,
-redacted) plus its `session_id` (`running_work/approval_presence.py`, row
-`RT-FU-A-PENDING-APPROVAL-ARRIVES-AS-AN-UPDATE`). Raising one (the root's gateway notify,
-`session_controls._notify_root`) appends `running_work.approval_raised`; its settle by any path (the
-additive `tools.approval.observe_gateway_settle`) appends `running_work.approval_settled`. Both are
-running-work events: alone they ride the section frame above; inside a turn batch they name no root
-(`_turn_event_roots` answers `()`), so the turn's overlay, which ships the whole section, carries them.
-Process-local like `live_turns`: a section read outside the serve lists none. The one-shot
-`conversation.approvals` read stays.
+Each approval a chat's turn is waiting on is answered by `runtime.operator.conversation.approvals` (`id`, `command`,
+`description`, `choices`, redacted). Raising one appends `running_work.approval_raised`; its settle by any path appends
+`running_work.approval_settled` (`agent_runtime/running_work/running/approval_presence.py`).
 
 The console method `runtime.operator.conversation.approvals` also accepts the
 disjoint request `{scope: "install", install_id, client_scope}`. A paired caller's
@@ -2151,90 +2008,12 @@ notice or account change. Respond only on the exact chat via
 `runtime.operator.conversation.approval.respond` with its `approval_id` and
 choice. An expired request gives no evidence of who answered it.
 
-## 4. Patch frames and the fold negotiation
+## 4. Workspace and realm methods
 
-The producer half is the `agent_runtime/state_patches/` package. With
-`read_model.delta_patches` on, a store chokepoint mutating a keyed entity
-appends a `state.patched` event carrying a **wire-level op** — `upsert` (with
-`changed`), `remove`, or `refresh` (`:96-98`). The projection is hermes': at
-emit time the changed entity goes through the exact per-entity projection
-`snapshot.py` uses, so the launcher folds projected fields verbatim and never
-re-derives. One authority, no per-field allowlist (`:1-32`).
-
-The lane ships ON — `SHIPPED_DELTA_PATCHES = True`
-(`agent_runtime/runtime_config/runtime_config.py::SHIPPED_DELTA_PATCHES`). A config FAULT lands on
-`FALLBACK_DELTA_PATCHES = False` (same module), off AND loud, because "emit a new
-class of event from every store chokepoint" is not what a runtime should infer
-from silence it could not read. Sizing is capped by
-`EVENT_PAYLOAD_LIMIT_BYTES = 4096`: an oversized `changed` value becomes an
-accounted `{"oversize": true, "bytes": N}` marker, and if the payload still
-overflows the patch degrades to `op: "refresh"` — accounted, never a partial
-merge the client cannot vouch for (`PATCH_VALUE_BUDGET_BYTES`, `:115-116`).
-
-**Capability negotiation.** A consumer's fold is only as wide as its own entity →
-core-section table, and a `patch` for an entity it cannot fold is strictly WORSE
-than the `delta` it replaced — the consumer pays the patch and then a whole core
-anyway. So it declares: `hermes harness stream --fold-entities a,b`
-(`hermes_cli/harness_parts/parser/machine.py::add_stream`, parsed by
-`agent_runtime/patch_coverage.py::parse_fold_entities_option`)
-or `{"op":"subscribe","lane":"stream","fold_entities":[…]}`.
-Rules, all in `agent_runtime/patch_coverage.py`:
-
-- **Omitting the declaration means `HISTORICAL_FOLD_ENTITIES = {persona_instance,
-  incident}`, not the empty set** (`:355`) — absence is what every fielded client
-  sends and that set is exactly today's wire, so defaulting to empty would have
-  demoted every connected client to full cores forever. An EXPLICIT empty
-  declaration is honoured as empty (`normalize_fold_entities`, `:363`).
-- **The shared producer accepts the INTERSECTION**, never the union
-  (`accepted_fold_entities`, `:380`): one producer fans every frame to every
-  subscriber, so a promotion must be safe for everyone in the room.
-- **The accepted set is echoed, not assumed** — on the `subscribed` ack
-  (`serve.py`) and again on the hydrate (`agent_runtime/stream/build_policy.py::log_stream_attach`). A client can be
-  honoured for strictly less than it asked for.
-- **A malformed declaration is REFUSED**, not read as absent (`subscribe_denied`
-  / `invalid_fold_entities`, `serve.py`) — a client that meant to
-  narrow and was silently widened back would get patches it cannot fold.
-- A batch naming any undeclared entity is demoted IN FULL to a core-bearing
-  frame; there is no partial patch frame (`_batch_frames_with_liveness`,
-  `agent_runtime/stream/session.py::stream_frames`). The demotion bills `snapshot_build reason=demote`
-  (`BATCH_REASON_DEMOTE`, `:64`), which makes a foldable update that paid for a
-  whole snapshot greppable.
-
-Negotiation makes a new entity POSSIBLE; it does not enable one. The producer
-still emits `state.patched` only for entities its chokepoints cover.
-
-**Frame-gating tokens** ride the same declaration channel and are intersected the same way, but gate
-a FRAME rather than a patch row: `persona_chat_turn` (the fourth), `persona_chat_open` (the fifth,
-a widening of the fourth) and `running_work_section` (the sixth, 2026-10-19, §3 above: a
-running-work-only batch rides a sequenced `running_work` section frame). Every mixed pair degrades to
-today's wire: an old client never declares a token and keeps its core; an old runtime ignores the
-string.
-
-**The `scope` entity, and the demote a pointer flip no longer buys
-(2026-09-01, instant-workspace-switching WS1/WS4 — hermes `ffd540bf73`).**
-`workspace.activated` / `realm.activated` are now covered:
-`WorkspaceStore.set_active` / `RealmStore.set_active` append a paired
-`state.patched` for entity `scope`, op `upsert`, whose payload is BOTH
-pointers (`{active_workspace_id, active_realm_id}` — always both, because a
-realm activate can move the workspace and two half-patches are two chances to
-disagree). Before this, the cheapest possible state change demoted every batch
-it rode in to a full O(world) core — measured launcher-side at p50 **8.76 s**
-before the `active` flags flipped (doc 08 carries the figure). The coverage is
-honest by a pinned audit: `snapshot.py` reads `active_id()` in exactly seven
-places, all derivable from the two pointers, and
-`test_scope_patch_coverage.py` (deleted with the frame's patch rows in `0c0eb2b031`) enumerates them by normalized source text so an
-eighth reader fails with instructions rather than making the patch a lie. Skew
-needs no flag: an undeclaring subscriber takes `span_not_foldable` → the
-demoted core, per-subscriber. There is no `replace` op —
-`FOLDABLE_PATCH_OPS = {upsert, remove}`, and a complete-row `upsert` IS the
-replace. The same lane's WS4 gave the switch its accept verbs:
-`runtime.workspace.use` / `runtime.realm.use` on the method lane, gated by
-`call_authorization.LOCAL_CONSOLE_METHODS` — evaluated before every other
-arm, so a paired device of ANY tier (including `console`) is refused; that
-membership set, not the tier equality, is what enforces "a remote viewer
-never parks the harness pointer" (the launcher plan's R-B). Both verbs share
-one implementation with the argv CLI (`agent_runtime/workspace_admin/scope_activation.py`);
-neither joins `PEER_METHOD_ALLOWLIST`.
+`runtime.workspace.use` and `runtime.realm.use` move the active pointers. They are gated by
+`call_authorization.LOCAL_CONSOLE_METHODS`, evaluated before every other arm, so a paired device of any tier is refused.
+Both share one implementation with the CLI (`agent_runtime/workspace_admin/scope_activation.py`), and neither joins
+`PEER_METHOD_ALLOWLIST`.
 
 `runtime.workspace.assign_realm` (`console` tier; RT-WORKSPACE-REALM-ASSIGN-VERB) homes a realm-less
 workspace: params exactly `workspace_id`, `realm_id`; the answer is the workspace row (`realm_id` now set)
@@ -2252,7 +2031,7 @@ chooses the account's default realm — where a workspace created with no realm 
 the answer is the realm row plus `default_realm_id` (the resolved default after the write) and `changed` (false
 when the pointer already named it). The pointer is one file beside the active one (`default_realm.json`) and the
 write moves no active pointer. Refusals ride `error.data.reason`: `invalid_request` (-32602), `realm_not_found`
-(4001), `realm_archived` (4090). The snapshot's top-level `default_realm_id` and both create doors read ONE
+(4001), `realm_archived` (4090). Both create doors read ONE
 resolver (`agent_runtime/workspace_admin/default_realm.py::default_realm_id`): the stored pointer while it names a live
 (present, unarchived) realm, else `realm_default`, else the active realm, else `null`. `runtime.workspace.create`
 and `harness workspace create` with no realm land in it (the row's `realm_id` says where); the conversations
@@ -2353,62 +2132,7 @@ another realm), `role_insufficient`, `membership_denied`, `realm_revoked`, `sync
 live in `agent_runtime/workspace_admin/workspace_manage.py::move_workspace_realm`; a client draws the refusal, it never pre-judges
 one.
 
-## 5. Attachment receipts
-
-`log_stream_attach` (`agent_runtime/stream/build_policy.py::log_stream_denied`) writes ONE line per attachment to the
-shared producer, at subscribe time, into the serve child's own `agent.log`.
-Three call sites attach a reader to the same producer, and until this line
-existed the log named none of them:
-
-| Caller | `op` / `purpose` | Site |
-|---|---|---|
-| socket/stdio op lane | `subscribe` / `stream_lane` | `serve.py` |
-| RPC office lane | `runtime.office.subscribe` / `office_patch` | `agent_runtime/serve/socket/office_subscription_registry.py` (`OfficeSubscriptions.subscribe`) |
-| argv CLI | `harness_stream` / `cli_stream` | `runtime_commands.py:607-608` |
-
-`op` is the call as the client made it, `purpose` is what the attachment is FOR
-— neither implies the other. `pid` rides LAST here and on both build families
-(`snapshot_build`, `snapshot_build_core`), so an attachment and the builds it
-paid for join on one key instead of on wall clocks (`agent_runtime/stream/build.py::_is_one_shot`). It
-never raises — an instrument must not be why a subscribe fails.
-
-**Who paints the boot's one stale core is a property of the ROOM**, so
-`stream_frames(wants_stale_first=…)` is stated by the caller —
-`serve.py::_room_wants_stale_first`  reads the hub's two subscriber
-tables at producer-build time, `_cmd_stream` (`runtime_commands.py:690`) states
-`True`, default `False`. It cannot be re-derived inside the producer: the
-subscriber attaching FIRST at boot is the RPC office lane, whose sink discards
-every non-`office_actor` row, and measured 2026-08-18 two boots in three handed
-the stale paint to that sink (`agent_runtime/stream/build.py::_build_with_liveness`).
-
-## 6. The office push lane is a re-envelope, not a second derivation
-
-`agent_runtime/serve/socket/serve_office_subscriptions.py` registers with the SAME
-`StreamHub` every stream client uses, under a sink re-wrapping the frames it
-cares about as JSON-RPC notifications. It adds no derivation, and three
-consequences followed: one producer, so a patch cannot exist on one lane and not
-the other; an RPC subscriber COUNTS as a subscriber, so the hub does not stop
-producing under it; backpressure and drop accounting inherited whole (`:1-24`).
-What crosses is decided by `state_patches.office_patch_scope`, the ONE authority
-for "is this row in this workspace" — single-homed because it was not, and the
-fork cost a silent drop when `office_surface` became promotable with a BARE
-workspace id that failed the private "id under `<workspace_id>/`" restatement
-(`:26-45`). A `hydrate` or `delta` means the batch was not patch-coverable, so it
-becomes a resync notification; an UNKNOWN frame type takes the same branch
-deliberately. Drops are typed, never silent: a subscriber outrunning its bounded
-buffer gets `subscription_dropped` naming which of the two bounds tripped —
-frame count or bytes — then is unsubscribed (`serve.py`).
-
-## 7. The PUSH-vs-RPC boundary, and the fork boundary
-
-**The 2026-08-13 ruling stands: this fork owns the better PUSH lane; upstream
-owns the better CALL lane.** The push half is live-on-by-default —
-`SHIPPED_DELTA_PATCHES = True`, the hub lane advertised on every greeting, the
-launcher gating on `subscribe_lanes`. The call half deliberately mirrors
-`tui_gateway`'s JSON-RPC 2.0 shape and error codes rather than minting a third
-convention, and sits BESIDE the argv lane: a frame is claimed by the method lane
-only when it names `jsonrpc` or `method`, neither of which an argv request has
-ever carried (`serve.py`).
+## 7. The CLI's way to a live serve, and the fork boundary
 
 **A CLI verb reaches the live serve through ONE route** (cli-serve-route plan,
 2026-10-16): `agent_runtime/serve/socket/serve_socket/cli_route.py::relay_argv` dials the
@@ -2431,52 +2155,7 @@ judgement call — `git diff --name-only <baseline>..HEAD` minus
 needs a ledger row. Archived doc 17 carries the rows; doc 18 carries the merge
 rehearsal that priced them — 59 conflicted files in its first table, 63 on the
 same-day re-rehearsal (`:151-153`), and only one named by doc 17 either way, so
-the next sync is not a two-file merge. One transport-relevant row:
-`scripts/generate_agent_runtime_stream_fixtures.py` is fork-created and
-fork-only by construction, and sat in upstream-owned `scripts/` with no row
-until it was filed.
-
-## 8. The launcher-side consumer contract
-
-`tests/fixtures/stream_frames/` holds fourteen manifest-pinned files. The
-EterniaLauncher repo commits **byte-identical copies** under
-`test/fixtures/harness_stream/` and parses them through its real decode +
-read-model pipeline (`mission_stream_contract_fixture_test.dart`). Verified
-2026-08-22: the two `MANIFEST.sha256` files are identical. Seven are generated
-by `scripts/generate_agent_runtime_stream_fixtures.py` from a **seeded isolated
-runtime root** through the current production builders, never from a live store;
-the rest are hand-maintained and validated by shape + live-classifier agreement
-(`tests/agent_runtime/test_stream_patch.py`) because they demonstrate fold
-semantics over entities the seeded root does not contain. `patch_remove.json` is
-un-emittable today — the `incident.closed` remove fold, de-registered with its
-last writer, kept classifying by
-`patch_coverage.HISTORICAL_COVERED_DOMAIN_EVENT_TYPES`.
-
-**Update rule: these fixtures change only in a cross-stack change that lands
-hermes AND the launcher together** — regenerate, copy bytes, update both
-manifests in the same change. Membership AND ORDER are compared before bytes by
-the launcher's `tool/test_quality/check_producer_contracts.py` (that checker
-lives in the LAUNCHER repo, invoked with `--hermes-root`), so a new row goes in
-at the same position on both sides.
-
-**The additive-only wire rule — why `sections_ms`-style keys must never ride the
-parity envelope.** `sections_ms` rides the parity envelope, which rides the
-hydrate frame, which is byte-pinned by these goldens AND by the launcher's
-mirror. Two keys there for an observability nicety would be a cross-stack
-fixture landing, and a hermes-only half of one is exactly the failure this repo
-already paid for: hermes green, the launcher's byte-compare red on every push.
-So the readiness-split attribution went to a LOG RECEIPT (`sections_top` on
-`snapshot_build_core`) and `agents_readiness` kept its exact span, meaning and
-key (`agent_runtime/snapshot/sections.py`). The same discipline keeps
-`correlation_id` an UNREGISTERED optional payload key — the contract hash
-derives from the registry rows alone, so registering it would shift
-`decision_contract_hash` inside every generated core.
-
-## 9. Delivery directives — a name that no longer describes a transport
-
-`delivery_directive.py` is gone: the directive lane went with the mission lane,
-and its last live half, the orphan-worktree reaper (`hermes harness worktree reap`),
-was deleted whole. There is no wire surface here.
+the next sync is not a two-file merge.
 
 ## 10. MCP transport
 
@@ -2518,8 +2197,7 @@ reader may refuse anything else and must not round or truncate a number into one
 hermes does not know is ABSENT (or `null`), never a sentinel it invents; a value a tool
 reported is passed through as reported, so a tool's `exit_code` of `-1` (upstream's
 terminal and code-kernel spelling of "no process exit") is `-1` on every lane, not absent
-on one and `-1` on another. Gate: every integer-named key in a built hydrate frame and in
-every committed stream golden is a JSON integer.
+on one and `-1` on another.
 
 **11.2 An empty realm-adopt reply is a failure (RT-TWO-RESOLVERS-ANSWER-HARNESS).**
 `harness realm adopt` succeeds with exit 0 and a non-empty `kind: list` envelope, even
@@ -2555,37 +2233,20 @@ loading and supplies `capabilities.supported_values`. The RPC checks live in
 
 ## Invariants
 
-1. **Parse per line, branch on `type`, ignore unknown fields.** Hub-vs-argv
-   parity is a property of the DECODED frame, not the line — `harness stream`
-   writes compact separators, `_FrameWriter` json's defaults
-   (`test_serve_stream_lane_parity.py`).
-2. **Every wire addition is additive**; byte-pinned frames move cross-stack.
-3. **Observability never adds a key to a BYTE-PINNED surface** — an operator's
-   number belongs on an `agent.log` line, not on the parity envelope the stream
-   goldens and the launcher's mirror compare byte-for-byte. Additive keys on
-   surfaces that are NOT byte-pinned are the deliberate exception: `phases` on
-   the create RPC's result and on the turn record are both client-visible and
-   both allowed (`agent_create_phases.py:14-21`).
-4. **Absence and emptiness are different statements** — for `fold_entities`, for
-   `watermark.event_offset`, for a heartbeat with no position. Collapsing either
-   pair has cost a live incident each time.
-5. **A frame that advances a watermark carries the state that justifies it.** No
-   empty `patches` list, ever.
-6. **A shared producer promotes on the INTERSECTION of its room's declarations**
-   and echoes what it accepted; widening it may only name entities every
-   fielded client already folds.
-7. **The harness lane never registers MCP globally.** Admission is per-run and
+1. **Parse per line, branch on `type`, ignore unknown fields.**
+2. **Every wire addition is additive.**
+3. **The harness lane never registers MCP globally.** Admission is per-run and
    single-flight; the admitted scope stays resident between runs, scoped out of
    every run that did not admit it.
-8. **`agent_runtime/` is fork-only.** Any edit outside
+4. **`agent_runtime/` is fork-only.** Any edit outside
    `agent/ | agent_runtime/ | hermes_cli/harness*` needs a boundary-ledger row.
-9. **A listener beyond loopback is opt-in per install, forever**; it is TLS-only
+5. **A listener beyond loopback is opt-in per install, forever**; it is TLS-only
    (a certificate that cannot be minted means the lane does not open — never
    that it opens in the clear); and it accepts only per-device credentials. The
    loopback lane's host is not a knob and does not become one: widening exposure
    is a different listener with a different credential story, not a different
    value in `SOCKET_HOST`.
-10. **A credential appears in exactly one frame, once** — the `hello_ok` that
+6. **A credential appears in exactly one frame, once** — the `hello_ok` that
     redeemed the pairing code that minted it. It is absent from
     `SocketConnection.payload()`, from every log line, and from `DeviceRecord`,
     which has no field for it by construction.
@@ -2647,9 +2308,6 @@ counters of the session lineage, not quota and not per turn.
 
 ## Open rows
 
-- **Single-transport collapse is half-done** — the hub lane is primary and
-  gated; the argv backstop's deletion waits on an observation window
-  ([archive/single-transport-collapse.md](archive/single-transport-collapse.md)).
 - **Correlation-id coverage is partial** — the office lane and
   `runtime.agent.create` carry the token, the remaining argv capability lanes do
   not, and the one-grep acceptance was never scripted
@@ -2671,41 +2329,6 @@ counters of the session lineage, not quota and not per turn.
   `EterniaLauncher/docs/archive/mission_control/universal-remote-gateway.md` and
   [archive/remote-gateway.md](archive/remote-gateway.md), the hermes-half
   pointer.
-- **`serve.py` says the RPC registry holds "currently eight" methods; ten
-  are registered.** That same docstring warns "a docstring that copies a
-  register starts lying the first time the register moves" — it has.
-- **Two module docstrings cite doc paths that moved into `archive/`** —
-  `delivery_directive.py` (deleted since) → `delivery-directive.md`, `serve.py` →
-  `harness-serve-design.md`. Both pointers are dangling.
-- **`tests/fixtures/stream_frames/README.md` describes thirteen of its fourteen
-  pinned files** — `patch_office_actor.json` has no row in the origin table.
-
-## Two persona-chat event properties and the patch-lane saving (verified 2026-10-28)
-
-- **The auto-title runs after the chat-root lease releases.** The settle step
-  publishes `persona_chat.projected` and emits the terminal frame inside the
-  lease, then only PACKAGES the auto-title
-  (`agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py::_defer_auto_title`);
-  the caller runs that thunk once the `persona_chat_root_lease` block has
-  exited, and it publishes `persona_chat.metadata_updated` only when the title
-  actually moved. So for one turn the two events are separated by a whole
-  auxiliary-LLM round trip, and the root accepts the next send in between (the
-  2026-08-09 incident: 46 s of `chat_busy` while the answer sat on screen).
-- **`persona_chat.send_refused` never carries the message text.** Operator text
-  has a sanitising chokepoint — chat persistence —
-  and it sits inside the lease a refused send never took; the event carries
-  `client_message_id`, `error_kind` and the identity keys, and `lease_owner`
-  reduced to pid / kind / acquired_at
-  (`agent_runtime/chat_turn/engine/persona_chat_events.py::publish_persona_chat_send_refused_event`).
-- **The patch lane's saving is a mechanism with one historical figure.** A fully
-  coverable batch ships as a v2 `patch` frame of op-based wire patches and no
-  core (`agent_runtime/stream/frames.py::patch_batch_frame`), under the 4 KB cap
-  `patch_coverage` sizes against. The figure quoted for it — 486 bytes where the
-  full core was 822,671, ~99.96% — is a 2026-07/08 measurement repeated in the
-  code comments (`agent_runtime/patch_coverage.py`, `agent_runtime/runtime_config/schema.py`,
-  `agent_runtime/doctor/probes.py`); it was not re-taken and is that
-  vintage's number, not a benchmark of today's core.
-
 ## Supersedes
 
 `planned/agent-placement-verb.md` — **deleted 2026-08-27 by the S10 fold-in
@@ -2724,11 +2347,8 @@ All others under `archive/2026-08-22-pre-consolidation/`:
 
 | Archived doc | Where it went |
 |---|---|
-| [`mission-control-stream.md`](archive/2026-08-22-pre-consolidation/mission-control-stream.md) | primary source for §3–§5 |
 | [`harness-serve-design.md`](archive/2026-08-22-pre-consolidation/harness-serve-design.md) | the 2026-07-08 settled design behind §1 |
-| [`delivery-directive.md`](archive/2026-08-22-pre-consolidation/delivery-directive.md) | removed contract; §9 is the live half |
 | [`17-upstream-boundary-ledger.md`](archive/2026-08-22-pre-consolidation/17-upstream-boundary-ledger.md) · [`18-upstream-merge-rehearsal-20260730.md`](archive/2026-08-22-pre-consolidation/18-upstream-merge-rehearsal-20260730.md) | summarised in §7; still the authority for their own detail |
-| [`SINGLE_TRANSPORT_COLLAPSE_PLAN_2026-08-16.md`](archive/2026-08-22-pre-consolidation/SINGLE_TRANSPORT_COLLAPSE_PLAN_2026-08-16.md) | landed stages → §2/§5; open half → `archive/single-transport-collapse.md` |
 | [`CORRELATION_ID_PLAN_2026-08-16.md`](archive/2026-08-22-pre-consolidation/CORRELATION_ID_PLAN_2026-08-16.md) | landed stages → §8; open half → `planned/correlation-id-coverage.md` |
 
 ## Console history: reviewed Redo

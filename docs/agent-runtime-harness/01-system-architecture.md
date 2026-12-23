@@ -200,14 +200,6 @@ on this level*. So:
 - **orphan actor** — a live instance-keyed actor whose instance is retired or
   missing. A **defect**: it renders as an agent nothing can message.
 
-The join gets a **read**, never a merge: `harness doctor`'s `placement_census`
-(`harness_doctor.py::_placement_census_report`) reports the three per workspace
-— beside the two ITEM-level sweeps that ride the same section, desk litter and
-duplicate placements — and repairs nothing, because both repairs are operator
-gestures and a doctor
-reconciling them would be picking which store was wrong from one snapshot. See
-[07 — Observability](07-observability.md#the-doctors-report-roster).
-
 The chain ends there. There is no Goal and no Task — `Chat → Goal/Task` is
 gone; see [the removal section](#what-the-mission-lane-removal-deleted-and-why).
 

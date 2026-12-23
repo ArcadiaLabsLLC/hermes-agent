@@ -55,6 +55,15 @@ def test_native_read_twins_use_public_owners_and_honest_misses(monkeypatch):
     assert method_tier("runtime.skills.catalog") == "read"
 
 
+def test_an_answer_too_large_to_show_is_refused(monkeypatch):
+    from agent_runtime import prompt_observability
+    # MUTATION: drop the size check in console_operations._operation and the whole catalog is answered.
+    monkeypatch.setattr(prompt_observability, "skills_catalog_by_hash",
+                        lambda key, materialize: [{"name": "x" * (900 * 1024)}])
+    reply = rpc.skills_catalog("s", {"content_hash": "catalog"}, context=RpcContext())
+    assert "result" not in reply and reply["error"]["code"] == 4130
+
+
 def test_persona_model_and_permission_preview_share_cli_owners(qa_persona, capsys, monkeypatch):
     from dataclasses import replace
     from agent_runtime.agents import AgentStore, persona_profile_model

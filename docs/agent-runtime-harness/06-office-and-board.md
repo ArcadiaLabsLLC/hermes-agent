@@ -917,7 +917,7 @@ built and nothing here describes it as if it were.
 
 **The one hazard, and it is not this verb's to fix.**
 `patch_coverage.accepted_fold_entities` is the INTERSECTION across every
-subscriber in the room (03 §4). A deliberately narrow mobile fold profile — the
+subscriber in the room. A deliberately narrow mobile fold profile — the
 office canvas is out of scope on a phone — therefore drops
 `office_actor`/`office_actor_lifecycle` from the room's accepted set the moment
 one such client subscribes, and every placement demotes to a full core for the

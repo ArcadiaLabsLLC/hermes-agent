@@ -3,10 +3,7 @@
 What happens between `Process.start` and a runtime that can answer authoritatively, in the
 order the code runs it. Every stage is named by the receipt it emits, because a cold boot is
 the boot nobody is watching a console for — the instrument is the only witness. The serve
-process is not the slow part: typically ~1.5-3 s, with a tail to 4.3 s (Stage 6). The expensive
-half is the FIRST READ-MODEL CORE, which has its own cache, its own receipts and its own live
-defects. Read
-`## Open rows` before trusting any boot number you measure today.
+process is not the slow part: typically ~1.5-3 s, with a tail to 4.3 s (Stage 6).
 
 **Stage 0 is Launcher's:** app composition supplies the selected installation,
 profile home and runtime root to the shared core service. Never assume a fixed
@@ -14,27 +11,6 @@ profile home and runtime root to the shared core service. Never assume a fixed
 measuring another home measures another runtime. Launcher composition lives in
 `EterniaLauncher/lib/app/hermes/`, transport ownership in
 `EterniaLauncher/lib/core/services/hermes/`.
-
-## The in-process engine
-
-Every chat with an agent runs IN the serve process, on upstream's Desktop/TUI engine
-(`tui_gateway`) dispatched in-process behind the peer seam
-(`conversations/in_process_peer.py::start_in_process_worker`, the phone's path on every profile
-since `RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT`, owner ruling 2026-11-21 "One
-engine"); `operator_gateway_turn.py` holds one peer per store home. Each request names its profile,
-so the gateway binds that profile's home, secrets and SessionDB. No `worker_entry` child is started;
-`conversations.subprocess_worker` is retired. The snapshot build stays a separate process
-(`snapshot.subprocess_worker`, default on, owner 2026-11-21).
-
-The profile-scoped conversation owner the serve used to bind beside the discussion service
-(`ConversationService` and its binding) is retired with its turn path (owner 2026-11-21
-"yea retire the old path"); the serve binds only the discussion service
-(`boot_sockets._bind_discussion_owner`), and neither the drain, the idle claim nor the `busy` frame
-counts a conversation owner any more. The discussions feature keeps no code for saved profile-group
-rooms (no-legacy rule, 2026-12-10/12-12): such a room just stops working, and a discussion store
-older than run schema 4 refuses to open (`unsupported_run_schema`) rather than upgrade.
-
----
 
 ## Before Stage 1 — the profile namespace (`HERMES_NAMESPACE`)
 
@@ -262,9 +238,8 @@ harness verb's entry (`hermes_cli/harness_parts/entry.py::_harness_entry`, befor
 start-time migration (`RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS`, 2026-12-04): a plugin load happens
 wherever discovery first runs, and a conversation process's first chat close ran every migration inside
 `_close_session_by_id` (the fork's share of that close 0.15 s → 0.08 s, 3 cold runs each). The processes that
-load the plugin with no harness verb (the gateway, the chat command line and the snapshot worker among them)
-get the globals and need no migration: the serve, a harness verb, owns the stores' start-time rewrites, so
-the snapshot worker's reader mark that skipped them is gone. The migrations run once per process for one set
+load the plugin with no harness verb (the gateway and the chat command line among them)
+get the globals and need no migration: the serve, a harness verb, owns the stores' start-time rewrites. The migrations run once per process for one set
 of stores (profile home, head home, pinned store root). `harness --help` and a mistyped verb run none of it. Counted on a sandbox `harness serve` boot: the
 harness plugin's `register(ctx)` runs once (post-ready discovery) instead of twice, and the modules imported
 by `ready` go 1,636 → 1,612. Measured on the Linux dev box 2026-11-12, warm bytecode, interleaved, load
@@ -277,30 +252,15 @@ past `ready` (the plan's S3) — everything the load did that the serve does not
 modules, about 0.1–0.15 s, and the start-time setup is most of it. Pinned by
 `tests/hermes_cli/test_harness_start_time_setup.py` and `tests/hermes_cli/test_plugin_declared_cli_commands.py`.
 
-## Stages 2-3 — `booting`, then registry, head pointer, root anchor
+## Stages 2-3 — `booting`, then head pointer, root anchor
 
 The `booting` frame is emitted before ANY heavy boot work, carrying `boot: timeline.stamps()`
 (`serve.py`). A supervising launcher can tell a live cold boot from a wedged child by
 this frame alone — which is what keeps a short watchdog from killing a cold boot mid-flight and
 respawning into another cold boot forever (2026-07-26 kill-loop incident).
 
-**The first statement after that frame is the fingerprint-home capture (HC-1, 2026-08-22)** —
-`core_cache.declare_fingerprint_home_boot_site(FINGERPRINT_HOME_BOOT_SITE)` then
-`capture_fingerprint_home()`. `HERMES_HOME` is already final (resolved at `hermes_cli.main`
-module import by `_apply_profile_override`) and `HERMES_HEAD_HOME` is the launcher's spawn env,
-so there is no earlier point where both authorities are valid — and everything AFTER it is
-either something that could take a fingerprint or something that could install a persona's
-context-local home override. Captured lazily, as it was until HC-1, the instant was whichever
-build or consult won the race, which on a persona turn is a thread with the override live: the
-operator's SINGLE-PROFILE install demoted `reason=home_mismatch` on three callers in one boot,
-twice. The lazy path remains as the fallback for processes with no boot sequence, but in a
-process that declared an instant it now emits `snapshot_core_cache fingerprint_home_lazy_capture`
-(WARNING) rather than pinning a scope's home in silence. Unmarked on the timeline on purpose:
-the capture is two env reads, and its `core_cache` import is ~90% dependencies the boot below
-pays for before `ready` anyway. Then three cheap marked phases:
+Then two cheap marked phases:
 
-- `chat_registry_ms` — the persona-chat hot-session registry, sized from
-  `load_root_runtime_config().persona_chat` (`serve.py`).
 - `head_publish_ms` — `publish_chat_head_home()`, the ONE writer of the shared chat-head pointer
   (`serve.py`). Without it a later plain CLI turn degrades to its own profile database
   and mints transcripts where the cockpit never looks.
@@ -445,7 +405,7 @@ ready frame only on the boot that wrote it.
 No boot sweep repairs a dead turn or a lost dispatch: each profile's session owner settles what its last process left when
 it starts ([05](05-chat-turn-lane.md)).
 
-## Stage 6 — `ready`, and the one prewarm thread
+## Stage 6 — `ready`
 
 The ready frame carries `boot_id`, `build`, `auth`, `install`, `instance`, `socket`, `gateway`,
 the RPC manifest, the ops manifest, and `boot_timeline` (`serve.py`). The blocks are
@@ -458,23 +418,7 @@ all produced `disabled`, the word for "the operator never asked for a listener",
 reader that mattered had just asked. A block states its own outcome AND distinguishes its own
 causes, or absence has merely moved inside the block.
 
-The prewarm thread starts **just before** `frames.emit(ready_frame)` (`serve.py`), not
-after. The launcher's first request lands within milliseconds of that frame and only the build
-that STARTED FIRST can be shared; if the request wins the race it leads its own build and the
-warmup queues a redundant second one behind it. Starting a daemon thread costs microseconds, so
-`ready` is not delayed.
-
-**ONE thread, and the ordering is the whole stage** (code spells it `EG-3.2`; the same fix is
-`HY-H2`, and `serve.py` records two independent investigations reaching it). The
-read-model build runs first, the provider warmup (`_load_openai_cls`, `shared_ssl_context`,
-`verify_ca_bundle`, `get_tool_definitions`) second — both on the same thread (`serve.py`).
-The first two used to be two threads; under the GIL the provider's ~5-8 s of CPU was
-subtracted from the build the launcher's canvas is waiting on, and nothing it warms is
-consumable before that canvas is authoritative. Both are injected (a loop unit test
-must not import the OpenAI SDK to observe a ready
-frame) and each step is failure-isolated. Named cost, carried rather than hidden:
-a chat turn sent inside the boot window pays the cold SDK import inline. The boot line then
-lands on `agent.log` (`serve.py`):
+The boot line then lands on `agent.log`:
 
 ```
 harness serve boot timeline: interpreter_ms=1426 interpreter_boot_ms=114 main_import_ms=328
@@ -486,140 +430,7 @@ orphaned_turn_sweep_ms=31 elapsed_ms=204 total_ms=1630
 (Live serve, 2026-08-22 15:46:27.) `elapsed_ms` excludes the interpreter; `total_ms` counts
 from process creation. **The 2026-08-21/22 population through this boot is 27 boots, `total_ms`
 1,042 to 4,335** — typical ~1.5-3 s, with five boots over 3,000 and a tail at 4,335
-(08-21 21:59:47). (Corrected 2026-08-24: this line read 28 against doc 08's 27 for the same
-window and the same range; a re-census of `harness serve boot timeline` lines in
-`profiles/base/logs/agent.log` through 2026-08-22 15:46:27 counts 27, and the two docs now
-agree. The same census run to the end of 08-22 counts 33 boots, 1,042 to 4,713 — the log is
-append-only, so a later re-take is a superset, not a contradiction.)
-Even the tail is an order of magnitude under the cold core build below, which is the
-comparison that matters; a six-boot sample reading 1,488-2,990 was the narrower window.
-
-## Stage 7 — the first read-model core, and why it is cold
-
-`_prewarm_read_model_snapshot` calls `build_snapshot(build_info={"caller": "prewarm"})`
-(`serve.py`). Naming the caller is what makes this build appear in the log at all:
-until the builder emitted its own receipt, every `snapshot_build` line in the boot window
-belonged to a caller that RODE this build — which is how one build came to look like three.
-The receipt (`agent_runtime.snapshot`), live 2026-08-22 15:46:38:
-
-```
-snapshot_build_core role=led caller=prewarm generation=1 build_ms=11235 offset=90007293
-sections_top=prompt_observability:4520,agents_readiness:4366,events:842 pid=30588
-```
-
-`generation=1` is what makes it cold, and the same process proves it: generations 21 and 22 in an
-earlier serve cost `build_ms=1948` and `3439`. The delta is per-process cache fill, and the caches
-are named: `agent_runtime/store/parse_cache.py` (YAML/frontmatter/sha, `(path, mtime_ns, size)`-keyed,
-bounded 4096 — profiled as the dominant snapshot cost);
-`agent_runtime/chat_tools/tool_names.py::cached_tool_names_for_toolsets` (`lru_cache(128)`, process
-lifetime); `chat_tools.profile_readiness_memo.PROFILE_READINESS` (15 s TTL);
-`tools/registry.py::_check_fn_cached` (30 s TTL per `check_fn`, `_CHECK_FN_TTL_SECONDS`).
-
-The readiness section publishes its own split. Same cold boot:
-`snapshot_agents_readiness walk_ms=2133 tool_visibility_ms=2232`; warm, same day,
-`walk_ms=769 tool_visibility_ms=26`.
-
-The walk's per-persona profile binding is `persona_profile_context` —
-context-local, no `os.environ` writes, and therefore no `WORKDIR_LOCK`. On this
-lane that is not a nicety: the walk runs on the builder thread every 2–4 s in the
-process that also serves chat turns, so the env-exporting binding rebound
-`HERMES_HOME` for every other thread every few seconds. See
-02-runtime-data-and-shapes' readiness note for the reachability audit, the
-1.3–1.9 s of turn cost it was billing, and the one named residue (`HOME`). The
-`prompt_observability` section binds the same way and for the same reason — it is
-the more expensive of the two, and its binding also sits on the CHAT-TURN path
-(`observability_built`, ahead of the runner's own locked binding), so the switch
-stops turns rebinding the process for each other as well.
-
-## Stage 8 — the boot core cache: consult → fingerprint → serve or demote
-
-`agent_runtime/core_cache/`. The claim it rests on: the first build is not bandwidth
-(serializing the core is ~5 ms) — **it IS validation, done by reconstruction.** The module wrote
-that claim against a ~20 s first build; that is the design-era figure, and the live cold build is
-11,235 ms (Stage 7's receipt). So validation is
-made to cost what validation costs. Every successful default-store build persists the core plus
-a sidecar carrying the fingerprint of every input the build read; the next process stats those
-inputs again. The read path, in order:
-
-1. `build_snapshot` calls `core_cache.consult(caller=...)` **before the coalescer**
-   (`snapshot/build.py`) — a ~50 ms stat check with no shared state, which behind the build
-   lock would serialize the cheap answer behind an expensive build.
-2. `consult` returns immediately unless `lane_armed()` (`core_cache/decision.py`). The riders
-   of one boot share ONE judgement and each still emits its own receipt.
-3. Match → `label_core(source="cache")` and
-   `snapshot_core_cache core_source=cache caller=… inputs=… fingerprint=… offset=…`. It
-   deliberately does NOT emit `snapshot_build_core role=led`: there was no build.
-4. Miss → `_log_demote` with a reason from the `DEMOTE_*` vocabulary (`core_cache/decision.py`).
-   `absent` is the one reason NOT logged — the ordinary cold start would print a line on every
-   build in every process — so **a census must not read "no demote line" as "no demote."**
-5. A cache hit ALSO starts `maybe_start_shadow_validation` (`agent_runtime/snapshot/build.py::_serve_cached`): the full build
-   runs in the background and compares field-for-field, at most once per process, marked as a
-   shadow so completing it does not close the lane.
-6. On a full build: `pre_build_fingerprint()` (the consult's own key, reused — an OLDER key can
-   only cost the next process a rebuild), `write_back`, then `note_full_build_completed()`
-   (`core_cache/lane.py::note_full_build_completed`, called from `snapshot/build.py::_lead_build_now`),
-   which disarms the lane.
-
-**Validity is the stat fingerprint, full stop.** `event_offset` is recorded in the sidecar as a
-diagnostic and never read as an input to the match. The offset-keyed design stays refused — but
-on one leg, not two. The module's first argument, "the events section is 3 ms of a 5,485 ms
-build" (`planned/core-cache-input-closure.md` (the relocated module docstring)), is a design-era measurement: Stage 7's live receipt reads
-`events:842`, the third most expensive section of that boot, so "an offset key buys almost
-nothing" no longer holds on its own. The refusal rests on the second argument, which the numbers
-cannot touch: two shipped incidents came from writers that mutate durable state with no EventLog
-event at all, and an offset key cannot see them at any price.
-
-A mismatch does not mean a blank canvas: `take_stale_first_core` serves the last persisted core
-**labeled stale** while the build runs (`core_cache/lane.py`, `agent_runtime/stream/session.py::stream_frames`). The one-shot
-belongs to the SUBSCRIBER, not the process — derived at producer-build time by
-`serve.py::_room_wants_stale_first`  — because a boot starts two `stream_frames`
-generators and the module-global version handed the allowance to whichever raced first. A
-forced-refresh one-shot is refused the stale core outright.
-
-**A cache-hit boot, measured.** Live 2026-08-21 23:02:29 — boot timeline `total_ms=1488`, then
-210 ms later `snapshot_core_cache core_source=cache caller=prewarm inputs=2381
-fingerprint=cb84a99801e0`, with three riders at `snapshot_build reason=hydrate … role=cache
-waited_ms=62 / 30 / 31`. Against an 11,235 ms cold build — that is what the lane buys **when
-it hits**; see `## Open rows` for why it currently hits by luck.
-
-**The shadow lane is live and it is finding things.** Five `snapshot_core_shadow_divergence`
-lines against four clean `snapshot_core_shadow ok=true divergence=none`, every divergence on
-`caller=prewarm`, over three distinct sections: `parity.event_log_bytes` (2026-08-20, ×3),
-`prompt_observability` (2026-08-21 17:20), `runtime_config` (2026-08-21 23:02). The rebuilt
-core is adopted each time, so no stale canvas shipped — the receipt is doing its job, and each
-line is an un-widened closure gap.
-
-**A write-back is one unit** (MCF-21). The cache is three files — core, sidecar, entries — and
-every write-back mints `gen-<stamp>/` under `serve_read_model/`, writes all three while nothing
-points at it, and lands by replacing ONE small pointer file (`live.json`). Atomicity rides that
-single replace; a crash at any earlier point leaves a directory the pointer never named,
-invisible to every reader and reaped by the next write-back.
-
-Receipts are indexed, not merely emitted: the channel table at `core_cache/__init__.py` lists every
-token, its second channel and its census rule; `test_core_cache_channel_table.py` drives BOTH
-directions (a token no row names, a row naming a token no writer emits); and
-`core_cache_census.py` executes those rules as code (`scripts/core_cache_demote_census.py`).
-
-## Stage 10 — demote builds and same-offset core reuse
-
-`agent_runtime/demote_core_reuse.py`, consumed only by `agent_runtime/stream/session.py::stream_frames`. The waste: three `snapshot_build reason=demote role=led` lines at the SAME
-offset 89961793 on 2026-08-22 10:50, `build_ms` 3017 / 3210 / 2388, identical fingerprint.
-`build_snapshot`'s coalescer cannot merge them — it is deliberately strict, and a caller
-arriving mid-build waits for the NEXT build rather than riding the in-flight one. That rule is
-right; the waste is SEQUENTIAL, between builds.
-
-What makes reuse safe where riding an in-flight build is not: the strict rule protects against
-content that may predate the caller's arrival — a claim about TIME. This module claims
-POSITION instead, and position is checkable. A core stamps `parity.watermark.event_offset`,
-captured BEFORE the build starts reading, so it is a lower bound on what the core contains;
-when the log's end offset right now equals that number, nothing was appended in between. An
-UNKNOWN position on either side refuses rather than comparing two `None`s as "nothing moved."
-
-It is a reuse of the CORE, never a dedupe of emissions: every consumer still gets its own
-complete frame from its own batch, and its own deep copy of the shared dict. Provenance is
-labeled `core_source=reused_same_offset`, and `build_ms` stays the ORIGINAL build's cost read off
-the reused envelope — `build_ms=0` would be a lie about a build that cost three seconds.
-`waited_ms` is the reusing caller's own wait: the number the remedy moves.
+(08-21 21:59:47).
 
 ## Stage 11 — agent-create phases
 
@@ -631,9 +442,6 @@ the reused envelope — `build_ms=0` would be a lie about a build that cost thre
 (the create's wire-row projection spans went with the frame's patch rows). A key absent from the
 tuple is a bug at the call site and `record` refuses it loudly rather than printing a span
 nothing documents; only what was recorded is rendered, never a default.
-
-This is where Stage 9's warm is falsifiable. Live 2026-08-22 13:43-13:44, same persona, same
-pid: `instance_ms=1046` (`chat_lane_scope_ms:859`) cold, then `78` and `186` warm.
 
 ## Shutdown
 
@@ -686,9 +494,7 @@ TIMEOUT the pool is joined with `wait=False` and the process leaves via `os._exi
 `concurrent.futures` registers an atexit hook that JOINS every worker thread, so an interpreter
 carrying a stuck worker hangs on the way out. Deadline `DEFAULT_DRAIN_DEADLINE_SECONDS = 30.0`.
 
-`shutdown` is stdio-only (`OPS_STDIO_ONLY`, `serve.py`). There is no shutdown hook for the
-snapshot prewarm, the persona-prewarm worker, or the delivery drain: all three are daemons,
-deliberately, because a process on its way down must not wait on a cache fill.
+`shutdown` is stdio-only (`OPS_STDIO_ONLY`, `serve.py`).
 
 **Every ending names itself** (RL-16, 2026-09-05). Whichever of the paths above the runtime
 takes, it writes `serve_instances/<pid>.ended.json` on the way out — see
@@ -743,15 +549,7 @@ everywhere (`messaging_enabled` false). Pinned by `tests/agent_runtime/messaging
 4. **`booting` precedes all heavy work**, and every block on `ready` is present unconditionally,
    saying `error:…` rather than being absent.
 5. **`_boot_clock` imports stdlib only** — anything else is measured by what it delays.
-6. **The store decides; the projection serves.** A cached or stale-labeled core never deletes,
-   never refuses a write, never wins a conflict; a stale core is `parity.freshness.state =
-   "stale"` and therefore never `live` (`planned/core-cache-input-closure.md` (the relocated module docstring)).
-7. **If a shadow receipt shows divergence, the fix is WIDENING the stat set — never trusting the
-   cache harder** (`planned/core-cache-input-closure.md` (the relocated module docstring)).
-8. **The fingerprint decides cache validity, full stop.** No event-tail replay, ever.
-9. **Adding a receipt to the core-cache lane means adding a ROW to the channel table**, and the
-   test drives both directions (`core_cache/__init__.py`).
-10. **Turns serialize per chat ROOT, not per process** (run-serialization S5, 2026-10-16).
+6. **Turns serialize per chat ROOT, not per process** (run-serialization S5, 2026-10-16).
     `operator_turn_policy.OperatorTurn.scopes` holds `profile_runner.workdir.root_run_lock` for the whole
     run; another root runs alongside, including while one waits on an operator approval.
     That is sound because a turn writes no process state: the profile home, auth home and
@@ -766,32 +564,9 @@ everywhere (`messaging_enabled` false). Pinned by `tests/agent_runtime/messaging
     for its whole body, so one agent's slow model call froze every other agent's next turn);
     `WORKDIR_LOCK` is now only the operator workspace writers' lock that a run passes
     through at entry.
-11. **A frozen `snapshot.json` / `read_model.db` mtime says nothing about liveness** — a live
-    serve answers from in-memory lanes. Check frames, not mtimes.
-    Stronger since Stage 6 (2026-08-22): both files now have NO writer at all —
-    the lane that produced them is retired — so a copy left on disk is a legacy
-    artifact and its mtime is not merely uninformative, it is meaningless.
-12. **A Windows `python.exe` under a base `Python311\` in the process tree is HEALTHY** — the venv
+7. **A Windows `python.exe` under a base `Python311\` in the process tree is HEALTHY** — the venv
     trampoline's target, not a re-exec; `gateway.py::_filter_venv_launcher_stubs` (`:588`) already
     collapses the duplicate PID.
-
-## Open rows
-
-Nothing below is implemented. Each links to a plan carrying its own evidence and gate.
-
-- **The boot core cache never converges here** — `never_converged` 10× 2026-08-20→22, and
-  post-IC-1..3 five MORE on 2026-08-23 naming the chat-turn sidecar family
-  (`mission_chat_turns/`, `mission_chat_steer/`, `persona_chat_leases/`,
-  `prompt_observability/`); the closure admits runtime-authored churn, so cache-hit
-  boots are luck. → [`planned/core-cache-input-closure.md`](planned/core-cache-input-closure.md)
-- **`home_mismatch` demotes on a single-profile install** — fired 2026-08-21 16:04:32 and again
-  2026-08-22 13:36, both the same one-boot/three-caller shape; the census executes the rule
-  calling this a producer defect, not an ordinary
-  miss. → [`planned/core-cache-home-capture-timing.md`](planned/core-cache-home-capture-timing.md)
-- **The cold first build is still ~11 s**, dominant sections known by name, no shipped stage
-  aimed at it. → [`archive/cold-first-core-build-cost.md`](archive/cold-first-core-build-cost.md)
-- **The boot resubscribe still buys a fourth full core** — HY-L2, the one stage of its plan that
-  did not ship. → [`planned/boot-resubscribe-fourth-core.md`](planned/boot-resubscribe-fourth-core.md)
 
 ## Supersedes
 
@@ -799,20 +574,14 @@ Nothing below is implemented. Each links to a plan carrying its own evidence and
   — the 47.5 s decomposition. Its naming is `BW = boot window, H = hermes, L = launcher` in
   one sequence: **BW-0, BW-H1, BW-H2, BW-H3, BW-L4, BW-L5, BW-L6, BW-L7** — eight stages, not
   `BW-1..N`/`L0..L6`. **All eight shipped**, verified against code 2026-08-22. The four
-  hermes-side ones are carried above: BW-0 is Stage 1, BW-H1 is Stage 8, BW-H2 and BW-H3 are
+  hermes-side ones are carried above: BW-0 is Stage 1, BW-H1 is gone, BW-H2 and BW-H3 are
   the two segment fixes in Stage 1. BW-L4..L7 are launcher-side.
-- [`archive/2026-08-22-pre-consolidation/BOOT_HYDRATE_SECOND_READ_2026-08-17.md`](archive/2026-08-22-pre-consolidation/BOOT_HYDRATE_SECOND_READ_2026-08-17.md)
-  — stages **HY-0, HY-H1, HY-H2, HY-L2**. HY-0 is the `snapshot_build_core` receipt and the
-  `waited_ms` rename (Stage 7); HY-H1 is the persisted core, spelled `EG-3.1` in code (Stage 8);
-  HY-H2 is the single prewarm thread, spelled `EG-3.2` (Stage 6). **HY-L2 did not ship** — see
-  `planned/`. The doc contains no `EG-*` stages of its own; that identifier is another family.
 - [`.../harness-serve-design.md`](archive/2026-08-22-pre-consolidation/harness-serve-design.md)
-  — the serve's original design record. Constants carried forward: `DEFAULT_POOL_SIZE = 4`
-  (`serve.py`) and the 20 s read cache (Invariant 11).
+  — the serve's original design record. Constants carried forward: `DEFAULT_POOL_SIZE = 4`.
 - [`.../serve-runtime-truth.md`](archive/2026-08-22-pre-consolidation/serve-runtime-truth.md)
-  — both false diagnostic tells carried forward as Invariants 11 and 12.
+  — its live diagnostic tell is Invariant 7.
 - [`.../env-determinism-audit.md`](archive/2026-08-22-pre-consolidation/env-determinism-audit.md)
-  — §4's serve-cwd concurrency invariant carried forward as Invariant 10.
+  — §4's serve-cwd concurrency invariant carried forward as Invariant 6.
 
 There is no `## Unverified carry-forward` section: every claim above cites a `path:line`, a named
 function, or a quoted live receipt. Archived claims that could not be re-verified in today's code
@@ -821,10 +590,7 @@ were dropped rather than carried.
 ## Console suggestion lifecycle
 
 `ConsoleSuggestions` is lazy and serve-owned. One metadata-only settings read on the
-existing liveness cadence notices external config edits. Enabled, visible conversations
-share one existing StreamHub observer; the last detach/disable releases it. A dropped
-observer clears entries and reconnects through that cadence, without a separate event tail.
-Foreground turn start invalidates entries; post-settlement/root-release schedules work.
+existing liveness cadence notices external config edits. Foreground turn start invalidates entries; post-settlement/root-release schedules work.
 
 One scheduler holds at most 32 pending subjects and two actual synchronous facade calls,
 one per exact root. Disable/navigation discards publication but never frees a provider slot

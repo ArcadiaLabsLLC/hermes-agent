@@ -106,7 +106,7 @@ A discussion runs in rooms of its own (`agent_runtime/discussions/`), apart from
 agent's operator chat (the shared Agent Console); there is no second, profile-scoped
 conversation engine — `ConversationService` and `runtime.conversation.*` are retired
 (`RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT`, owner 2026-11-21 "yea retire the old
-path"); saved profile groups are not kept working (doc 04 § The in-process engine).
+path"); saved profile groups are not kept working.
 
 ## Existing operator conversations
 

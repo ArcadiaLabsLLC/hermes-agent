@@ -55,41 +55,22 @@ down; the create receipt (`agent_create_phases.py`) inherits it verbatim.
    not `null`, not present-and-empty. Upstream's `post_api_request` hook
    passes `first_chunk_at=None` rather than a zero when no first chunk was seen
    (the fork's `ttfb=` log token that said the same was retired 2026-09-24 as a
-   duplicate of it); `_log_agents_readiness_split`
-   (`snapshot/build_log.py`) prints nothing when the section never ran, and two
-   honest zeros when it ran and cost nothing. **Absent-as-zero is the canonical
-   lie of this codebase** — it is how a census once MEASURED A FALSE ZERO
-   (`core_cache/__init__.py`).
+   duplicate of it). **Absent-as-zero is the canonical lie of this codebase.**
 2. **Monotonic only.** `time.monotonic` / `time.perf_counter` by construction,
    never a wall-clock delta: `BootTimeline` (`boot_timeline.py`). A clamped `0` beats a nonsense `-3` where a
    span must still be emitted (`boot_timeline.py:181-184`) — clamping a measured
    span is not the same act as inventing an unmeasured one.
 3. **First mark wins.** A span end that fires more than once (a first byte is marked from a callback that fires per
    token) must not move, and the guard lives in the object that holds the mark, not at the call site.
-4. **Release-visible.** Durable records and ordinary INFO log lines, not debug
-   aids behind a flag: the snapshot receipts ride the ordinary `Logger` family so
-   `hermes serve` lands them in `agent.log` with no extra flag
-   (`snapshot/build_log.py`, `agent_runtime/stream/vocabulary.py`), and the launcher's lines reach
-   the diag tee in release too.
+4. **Release-visible.** Ordinary INFO log lines and durable records, not debug aids behind a flag.
 5. **Never subtract wall stamps across processes.** A wall stamp is there to be read beside `agent.log`, nothing more.
 6. **Join by id, never by time.** The launcher diag log stamped dateless local
    time before BO-3 and UTC after; turn records were always UTC, and two lanes
-   misread across that boundary in one day. The keys are the message's submission id, `pid` for the boot families (the BO-3
-   join key, argued in `stream.py`'s boot-receipt docstring), and
-   `correlation_id` for the gesture chain (`OfficeStore._emit`, which normalizes
-   the token and threads it onto the event and the `state.patched` row). (Symbols, not lines:
-   the `office_store.py` LINE RANGE this row once carried had drifted onto the
-   position-policy alias and the `ActorScan` docstring — a range about actor
-   completeness, with no `correlation_id` in it. It is spelled without its
-   numbers here on purpose: a cite naming the drift would drift with it.)
+   misread across that boundary in one day. The keys are the message's submission id and
+   `correlation_id` for the gesture chain.
 7. **A span boundary is a fact about bytes, not intent.** A "provider first byte" span opened before the request was
    assembled wears the provider's name over hermes work.
-8. **One authority per span.** A second measurement is a second authority, and
-   the two will drift. `build_receipt_facts` (`snapshot/receipts.py`) READS
-   `build_ms` off the envelope the build stamped rather than re-timing it;
-   `snapshot_build`'s deprecated `elapsed_ms=` carries the identical value as
-   `waited_ms=` (`agent_runtime/stream/vocabulary.py`); `agent_create_phases` repeats
-   `instance_ms` from the RPC result (`agent_create_phases.py:72-76`).
+8. **One authority per span.** A second measurement is a second authority, and the two will drift.
 
 **Rule 1 has a LIST form**: a list that was shortened is as much a silent zero
 as a phase that defaulted, so a row carrying a list must also carry every way
@@ -147,69 +128,17 @@ than a new key (01 § realms and workspaces). Same shape rule 1 keeps asking for
 — name the half you could not answer, out loud, instead of collapsing the whole
 answer down to the missing part.
 
-## Wire safety: receipts ride the LOG, never the envelope
-
-**Observability never adds a key to the parity envelope.** Parity rides the
-hydrate frame, and the hydrate frame is byte-pinned by the committed stream
-goldens AND by the launcher's mirror of them — so two extra keys there is a
-cross-stack fixture landing. Not theory: the `agents_readiness` split was first
-written as two `sections_ms` keys and had to be pulled back out (`0e4567f5fd`,
-2026-08-21), leaving hermes green and the launcher's producer-contract
-byte-compare red on every push in between. Argument at `snapshot/sections.py`;
-`agent_create_phases.py:14-21` cites it as why the create's spans are a log line
-instead. The exception that proves the rule: `phases` on the create's RPC result
-is client-visible, but it is an additive key on
-a surface that is NOT byte-pinned. Anything on the hydrate frame is — which is
-what the fixture mirror below enforces.
-
 ## The receipt census
 
 | receipt (grep this) | emitter | consumer |
 |---|---|---|
-| `snapshot_build_core role=… caller=… generation=… build_ms=… offset=… sections_top=… sections=… reason=… executor=… worker_pid=… pid=…` | `agent_runtime/snapshot/build_log.py::_log_snapshot_build_core`, called from `snapshot/build.py::_lead_build_now` | operator grep (`role=led` is the build count); `hermes harness observe snapshot-builds`; `tests/agent_runtime/test_snapshot_build_logging.py` (deleted with the snapshot frame in `441d1294c5`) pins the prefix and `pid` last |
-| `snapshot_build_shadow caller=… reason=shadow build_ms=… offset=… sections_top=… sections=… executor=… worker_pid=… pid=…` | const `SNAPSHOT_BUILD_SHADOW_RECEIPT` (`snapshot/build_log.py`), emitted by `snapshot/build.py::_shadow_build` | the cache-hit boot's shadow validation build, which had no line; NOT `role=led` (it holds no coalescer slot and is not in `builds_overlapped`); `observe snapshot-builds`; `tests/agent_runtime/test_snapshot_worker.py` |
-| `snapshot_worker op=spawn/lost/retired/off/close …` (`lost` carries `reason=` one of `exited`, `silent` (no `snapshot.ready` within 20 s of the spawn, or no beat for 5 s), `idle` (the request's thread burned no CPU for 15 s), `timeout`, `build_error`, `bad_reply`, `spawn_failed`, then `fallback=in_process`) | consts in `agent_runtime/snapshot_worker/executor.py` (`WORKER_*_RECEIPT`) | the resident snapshot worker's life; `op=lost` lines are `observe snapshot-builds`' `worker_fallbacks`; `tests/agent_runtime/test_snapshot_worker.py` |
-| `snapshot_build reason=… waited_ms=… elapsed_ms=… build_ms=… role=… caller=… generation=… offset=… events=…` (+`sections_top=`, +`core_source=`, then `pid=` last) | `agent_runtime/stream/build_policy.py::_log_snapshot_build` | operator grep; a launcher in the field still parses `elapsed_ms` (`agent_runtime/stream/frames.py`); `tests/agent_runtime/test_stream_build_timing_log.py` |
-| `snapshot_agents_readiness walk_ms=… tool_visibility_ms=… walked=… pid=…` | const `snapshot/build_log.py`, emitted in `_log_agents_readiness_split` | joins `snapshot_build_core` on `pid`; pinned by regex at `tests/agent_runtime/test_agents_readiness_attribution.py` (deleted with the snapshot frame in `441d1294c5`) |
-| `stream_attach op=… purpose=… … pid=…` | `agent_runtime/stream/build_policy.py::log_stream_denied` | boot-investigation join (third `pid=`-bearing family) |
-| `stream_denied lane=… reason=… connection=… client=… transport=… tier=… pid=…` | `agent_runtime/stream/build_policy.py::log_stream_denied`, emitted from `serve.py::_deny_subscribe`  | the other half of `stream_attach`: WHICH of the six subscribe refusals closed a lane, and on which connection. Added because a cockpit's stream to a second machine died 7 ms after its subscribe on 2026-09-04 and neither machine held the reason (R-D26); `tests/agent_runtime/test_serve_socket_lane.py` |
-| `snapshot_core_cache …` / `snapshot_core_cache_write …` / `snapshot_core_shadow …` / `snapshot_core_cache_lane_closed …` | `agent_runtime/core_cache/` — see the channel table below | `agent_runtime/core_cache_census.py` via `scripts/core_cache_demote_census.py` |
 | `agent_create_phases persona=… instance_ms=… phases=… pid=…` | const `agent_create_phases.py:77-79`, emitted `:202-208` | drop-latency attribution |
 | `harness serve boot timeline: <k=v …>` | `agent_runtime/serve_process/session.py::ServeSession._announce_ready`, line built by `BootTimeline.log_line` (`agent_runtime/serve/registry/boot_timeline.py`) | operator grep; the same method also puts the timeline on the `ready` frame |
 | `API call #N: model=… provider=… in=… out=… total=… latency=…s[ cache=…][ ttfb=…s]` | `agent/conversation_loop.py:3473-3479` | provider-vs-hermes attribution; `tests/run_agent/test_api_call_ttfb.py` |
 | `stream_gap_receipt request=… model=… end=… gap_ms=… events=… kinds=… chunks=… bytes=… first_chunk_ms=… last_chunk_ms=… text_chunk_ms=… parse_first_ms=… parse_last_ms=… first_lag_ms=… max_lag_ms=… text_lag_ms=… stall_samples=… stall_max_ms=… stall_over50_ms=… output_tokens=… reasoning_tokens=… reasoning_summary_chars=… gap_ms_per_reasoning_token=…` | `agent_runtime/observability/stream_gap_receipt.py` (`STREAM_GAP_RECEIPT`), one line per streamed Codex request on its terminal event (just ahead of `API call #N`); byte stamps ride `install_transport_phase_trace` (the wrap goes on the first response after the receipt opens, any content type, and every hook reads the receipt off the httpx client -- h-send-window: all live receipts before it read `chunks=0`), parse stamps the fork seam in `run_codex_stream`'s `_on_event` | splits the first-event → first-text gap: no bytes in the window (`chunks=0`, late `text_chunk_ms`) is provider silence; counted `kinds` with ~0 lag is provider frames that are not reply text; large `max_lag_ms` or `stall_max_ms`/`stall_over50_ms` is this process (a GIL-starved reader or a slow parse). Window times are ms from the first parsed event; lag is a lower bound. `first_lag_ms` is the first event's own (a cold process pays the SDK's event-model build there). |
 | `send_window_receipt request=… model=… end=… conn=new/reused http=… body_bytes=… content_type=… pool_ms=… connect_ms=… tls_ms=… upload_ms=… request_sent_ms=… server_wait_ms=… response_headers_ms=… first_byte_ms=… first_event_ms=… first_event_lag_ms=… stall_samples=… stall_max_ms=… stall_over50_ms=… wait_on=local/network/server` | `agent_runtime/observability/send_window_receipt.py` (`SEND_WINDOW_RECEIPT`), one line per streamed Codex request on its first parsed event (ahead of its `stream_gap_receipt`); the httpx request hook opens it, httpcore's trace events, the byte wrap and the `_on_event` seam stamp it | splits request start → first event. Times are ms from the httpx request hook. `conn=reused` with `connect_ms=na tls_ms=na` is a pooled connection; `server_wait_ms` (body sent → response headers) is the network round trip plus the provider; `stall_*` is a sampler thread's wake-up lateness over the whole window -- a GIL-starved or stalled serve shows there, and also inflates the httpcore stamps taken on the sending thread, so read `connect_ms`/`upload_ms` against it. `first_event_lag_ms` is the SDK parse of the first event (a cold process pays its event-model build). `wait_on` names the largest share. |
-| `[MissionChatTiming]` / `[MissionChatOutcome]` / `[MissionDropTiming]` | launcher — see the launcher section below | read by eye |
-| `[MissionAgentCreate] lane=… gesture=… correlation=… …` and `[MissionOfficeWrite] <ws> retire lane: …` | launcher — see the launcher section below | the placement verb's two lanes, read by eye; the ADOPT line is also read by `mission_office_placement_instance_key_test.dart` |
+| `[MissionChatTiming]` / `[MissionDropTiming]` | launcher — see the launcher section below | read by eye |
 
-### The snapshot build family
-
-`snapshot_build_core` is ONE line per ACTUAL build, emitted by the caller that
-ran it, on the thread that paid for it, before its waiters are notified
-(`snapshot/build.py`). Every other line about a build is a WAIT
-(`stream.py`'s `snapshot_build`). Until the two were separated, the 2026-08-17
-boot's "three concurrent builds" were one build plus two riders logging their
-waits, and the most expensive build of that boot — the serve prewarm — logged
-nothing at all (`snapshot/build_log.py`). A build that raised logs nothing: "the
-exception is the receipt" (`:685-686`). An injected-store (fixture) build emits
-no receipt (`:570-573`). `sections_top` (the top three) and, since 2026-10-18, `sections` (EVERY section, same order and format; RT-SECTIONS-TOP-PRINTS-THREE) ride every `snapshot_build_core`, and a
-WAIT line only when the build under it crossed `BUILD_SECTIONS_WAIT_THRESHOLD_MS`
-(`agent_runtime/stream/build.py::_is_one_shot`). `pid=` goes LAST on
-all three join families so no adjacency moves — an additive field, never a
-formatter change, because `%(process)d` would re-shape every line the runtime
-emits and break every grep anchored on a neighbour (`agent_runtime/stream/build.py::_is_one_shot`).
-
-**Build accounting (h-snap-worker, 2026-10-06; plan `archive/snapshot-offproc-2026-10-06.md`
-S2).** Every build is a receipt: led builds on `snapshot_build_core`, the shadow
-validation on `snapshot_build_shadow`. Three fields ride before `pid=` on both:
-`reason=` (with `caller=`, the trigger — `demote` / `hydrate` / `boot` /
-`core_behind_frame`, `-` when the caller seeded none), `executor=worker|in_process`
-(which interpreter's GIL paid: the resident snapshot worker, or the serve's own)
-and `worker_pid=` (`-` in process). No key was added to the parity
-envelope or the turn record (ruling R6): `builds_overlapped` still counts led spans
-on the serve's clock, worker or not. The worker's own build-time receipts
-(`snapshot_agents_readiness …`) come back in its reply and are written by the
-serve under the serve's `pid` (ruling R5), so the `pid` joins above are unchanged.
 
 On a QA serve the observe verb takes `--qa-namespace-root <QA folder>/hermes-namespaces/stagec-…`
 (RT-OBSERVE-QA-LANE-NAMESPACE-REFUSED): `--namespace stagec-*` is refused from outside the launcher
@@ -223,47 +152,7 @@ log lines: `running_work.process_started` / `running_work.process_ended` (`{proc
 work_id, pid, command, owner_task_id, started_at}` plus `{exit_code, completion_reason}` on the end;
 `command` carries the checkpoint's redaction and the row's 400 bound), appended by
 `agent_runtime/running_work/running/process_presence.py` on a background process's spawn and FIRST finish,
-fail-safe (a failed append never touches the process). A batch of only these that rode the sequenced
-`running_work` section frame logs one DEBUG receipt, `running_work_section batch=<end offset>
-events=<n> ms=<section read>` (`agent_runtime/stream/frames.py::running_work_section_frame`); the
-`snapshot_build` line gains nothing. The section read measured 9.0 ms median (n = 10, four live
-processes, scratch home, box at 100 % CPU from parallel lanes) on 2026-10-19.
-
-### The core-cache family and its census
-
-`agent_runtime/core_cache/__init__.py` is **the authority** — a per-receipt
-channel table naming, for every line, its family token, whether a second channel
-(the `parity` envelope) carries the same fact, and the census rules a counter
-must honour. Not duplicated here; amend it there.
-
-The emitters: `snapshot_core_cache core_source=cache …` (`:3155`), the demote
-`core_source=rebuilt caller=… reason=… inputs=…` (`_log_demote`, `:3088`), the
-stale variant (`:3211`), `snapshot_core_cache_write ok=true` (`:1872`) and its
-four `ok=false` reasons (`:1786`, `:1790`, `:1794`, `:1864`),
-`fingerprint_refused` (`:1114`), `generation_residue` (`:2000`),
-`never_converged` (`:2303`), `..._lane_closed` (`:2996`), and — HC-1, 2026-08-22
-— `fingerprint_home_lazy_capture` (`_receipt_fingerprint_home_lazy_capture`,
-located by symbol because the line numbers in this paragraph predate the IC/HC
-edits). That last one is the ONE receipt here with no census reading it: it fires
-when a process that DECLARED a boot instant for its fingerprint-home capture
-(`serve_loop:booting_frame_emitted`, or the CLI's harness dispatch) reached its
-first fingerprint without having taken it, which is `reason=home_mismatch` seen
-from the producing side, one boot earlier.
-
-Three facts a reader must carry. **A cache hit deliberately does NOT emit
-`snapshot_build_core`** (`:3112-3119`) — there was no build, and a receipt
-claiming one would put the log back where a wait and a build are
-indistinguishable. **`reason=absent` is deliberately never logged** (the
-ordinary cold start would print a line on every build in every process), so its
-only trace is the ABSENCE of a line and "no demote line" must never be read as
-"no demote". **Two reason spellings collide across two events** —
-`fingerprint_unavailable` and `build_stamp_unknown` are emitted by the write
-lane and the read lane alike, so grep the family token with the reason, never
-the reason alone. The census that executes those rules is code, not prose:
-`agent_runtime/core_cache_census.py`, driven by
-`scripts/core_cache_demote_census.py` — exit `0` reported, `1` **nothing parsed
-or log unreadable (a failure, not a pass)**, `2` a demote named a path the
-runtime itself writes, the self-perturbation finding it exists for.
+fail-safe (a failed append never touches the process).
 
 ### Serve request lanes: who asked, and every request counted
 
@@ -293,9 +182,7 @@ The create's third phase (05 §9) bills itself into `result["phases"]["skills_ms
 and then RE-STAMPS `total_ms`, because `total_ms` was measured before the phase
 existed and would otherwise under-report every create that installs a cold skill
 by exactly the cost the phase was built to make visible. Both keys are always
-present on both doors. Nothing new joined the parity envelope for it — the wire
-rule below holds: a new observability number rides the RPC result a launcher
-parser already reads, or it rides a log receipt, never a new key on the envelope.
+present on both doors.
 The `agent_create_phases` LOG line still bills only `instance_ms` and its ten
 sub-spans, so a reader wanting the skills cost reads the ack, not the log.
 
@@ -305,13 +192,13 @@ ABSENT when the platform will not report a creation time), the segments that
 decompose it — `interpreter_boot_ms`, `main_import_ms`, `dispatch_ms`,
 `bytecode_sweep_ms`, `harness_parser_ms` (`hermes_cli/fork_install/boot_clock.py:112-152`)
 — then the phases in completion order
-(`chat_registry_ms`, `head_publish_ms`, `root_anchor_ms`, `store_root_ms`,
-`service_foundations_ms`, `orphaned_turn_sweep_ms`), then
+(`head_publish_ms`, `root_anchor_ms`, `store_root_ms`,
+`service_foundations_ms`), then
 `elapsed_ms` and `total_ms`. A phase recorded twice ACCUMULATES
 (`boot_timeline.py:140-151`) and is stamped as it COMPLETES, so a boot that
 wedges before `ready` still carries everything it finished.
 
-### The launcher's five lines
+### The launcher's lines
 
 All of them ride `Logger` into `<temp>/eternia_launcher_diag.log` — the EMITTERS
 run unconditionally, but since MCF-83 §2 (launcher `1a012e13d`, 2026-08-20) the
@@ -326,44 +213,12 @@ relative to `lib/features/mission_control/`.
   `data/mission_chat_turn_timeline.dart`, with its marker const. One line
   per turn, at settle. Absent fields omitted entirely; no `unresolved=` clause,
   because the field set is CLOSED unlike the open-ended boot receipt (`:255-265`).
-* `[MissionChatOutcome] turn_id=… status=… [error_kind=…] message="…"` —
-  `agent_chat/mission_agent_chat_runtime_controller.dart`. Landed
-  because the 2026-08-22 02:00:47Z new-chat rejection settled leaving NO
-  envelope anywhere on disk: the timing line printed bare (correct — no phases
-  happened) and the refusal lived only in widget state. Harness error prose only,
-  truncated at 220 chars, never operator text.
 * `[MissionDropTiming] correlation=… persona=… slug=… layout_mutate_ms=…
   rpc_ms=… rpc_instance_ms=… roster_confirmed_ms=… sprite_ms=…
   sprite_source=cold|warm|absent sprite_lane=serve|cli first_paint_ms=…` —
   `data/mission_drop_timeline.dart`, with its marker const. Closed and
   ordered; `roster_confirmed_ms` went in additively, disturbing no `key=value`
   reader.
-* `[MissionAgentCreate] …` — the placement verb's launcher lane, all arms
-  through `office/mission_office_drop_log.dart::missionOfficeDropReceipt`,
-  emitted from `mission_control_page.dart::_createPlacedAgentOverRpc` and
-  `::_adoptServerPlacement`. Five arms, and the set is the point: `lane=twoCall`
-  (with `reason=`, so a rollout degrade is SAID rather than silently taken),
-  `lane=rpc` on success (carrying `aim=aimed|unaimed`, `pos=sent|server` — the
-  D12 decision as it was actually taken for THIS call — `replay=` and the
-  server's `phases=`), `lane=rpc … REFUSED` (with `reason`, `phase`,
-  `rolled_back`, and `placed=`/`orphan=` split apart, because a skills-phase
-  instance is standing and an uncompensated one is not), `ADOPT` (which prints
-  the adopted CONTENT KEY IN FULL — the defect it retires was a client hashing
-  its own payload and comparing it with itself, which is indistinguishable from
-  the store agreeing unless the key is on the line), and `REFETCH` (the replay
-  arm that adopts nothing). `correlation=` is the GESTURE's token and is NOT
-  `[MissionDropTiming]`'s `drop-N`, which is a per-process instrument key two
-  launcher processes would mint identically — the two id spaces share a clause
-  name and nothing joins them, which is a filed row, not a fact this doc hides.
-* `[MissionOfficeWrite] <workspace> retire lane: rpc|cli instance=… archived=N
-  verdict=clean|failed|unknown` —
-  `office/mission_office_layout_controller.dart::_adoptRetireAck`, label const
-  `kMissionAgentRetireReceiptLabel`. Its own line rather than a column on the
-  flush's `write lane: N rpc, N cli`, because a retire is a per-GESTURE call
-  outside any flush and folding it in would corrupt that receipt's arithmetic —
-  with the consequence, recorded rather than implied, that a session whose every
-  delete spawned the CLI still reports `0 cli` on the write-lane pill. The
-  refusal and fallback arms print `retire REFUSED … lane=… reason=… code=…`.
 
 ### Stored prompt rows
 
@@ -403,193 +258,10 @@ honest and release-visible for days while nothing read them, which is how the
   phase key matched nothing anywhere in the file. One constant serves all four
   positions that token can occupy, so a misspelling produces exit 3, not a quiet
   green (`:64-70`).
-* **`tool/test_quality/check_producer_contracts.py`** (launcher repo, invoked
-  with `--hermes-root`). Compares manifest membership AND ORDER before bytes —
-  the logic is `compare_family` (`:54-75`), over the two fixture families the
-  `FAMILIES` tuple declares (`:23-35`). Default mode RUNS this repo's
-  generators first; `--no-generate` compares committed bytes read-only
-  (`:101-105`). Launcher CI runs it in default mode in job `hermes-cli-contract`
-  (`.github/workflows/ci.yml`), at the step
-  `Regenerate and compare producer-owned stream and response fixtures`.
-* **`scripts/core_cache_demote_census.py`** — see the core-cache section.
 
-## The doctor's report roster
+## A short list is never a complete one
 
-`harness doctor` (`agent_runtime/harness_doctor.py::run_harness_doctor`) is the
-triage surface, and the honesty contract binds it harder than anything else
-here: a false all-clear does not merely misreport, it TERMINATES the
-investigation that would have found the real defect. Both headline flags are
-therefore derived from `summary.section_health`, never asserted —
-`summary.needs_fix` is "some section observed a defect", `ok` is "every section
-was examined AND none observed one".
-
-Four health values, and the fourth is the load-bearing one. `ok` / `notice`
-(examined, informational — a stale model pin never turns the doctor into a fix
-job) / `defect` (examined, actionable) / **`unknown`** (NOT examined — the
-probe raised). `unknown` clears `ok` without claiming a defect nobody saw, and
-its counterpart in `summary.finding_counts` is `None`, never `0`: a zero there
-is what sends an investigator hunting a class the doctor never looked at.
-
-**The sections are DECLARED, once.** `DOCTOR_SECTIONS` (bottom of
-`harness_doctor.py`) is one row per section — its name, its probe, where its
-report lands in the payload, and which `summary.finding_counts` entries it
-contributes — and `summary.section_health`, `summary.finding_counts`, the
-payload placement and the CLI printer's per-section detail line are all derived
-from it. Until 2026-08-30 those were four hand-maintained lists of one set with
-only `section_health`'s key set pinned, so a section added to three of the four
-was counted and verdicted while rendering no operator line at all. Adding a
-section is now one table row; a missing roster entry is unspellable.
-
-The sections, each contributing one health value (`schema_version: 10` — take it
-from the numbered list in `harness_doctor.py`, which is the history; this line
-carried a stale `8` through version 9 and is corrected here rather than
-re-copied a third time):
-
-| Section | What it observes | Verdict weight |
-|---|---|---|
-| `orphan_worktrees` | the git sweep across registered worktrees | defect on a reap |
-| `snapshot_null_id_rows` | id-less rows in the built frame; the BUILD outcome rides its own `snapshot_build` key so a crash is never counted as rows | defect / unknown |
-| `event_log` | live slice + rotation manifest | defect off `index_health` |
-| `model_authority` | shadowing/redundant pins (`describe_runtime_default_authority`) | notice only |
-| `persona_binding` | config-vs-store divergence (`binding_index`) | defect, with the remediation command |
-| `root_config_misplacement` | root-only keys set in a PROFILE, where nothing reads them | defect when inert, notice when duplicated |
-| `placement_census` | the roster/office join + the duplicate-placement sweep — see below | defect on an orphan actor or a `same_instance` duplicate, notice on an unplaced row or any other duplicate |
-
-**`placement_census`** (placement plan D8) is the join nothing watched:
-`persona instance reconcile` prunes orphan ROWS without ever opening the office,
-and no doctor section read the two stores together, so a half-state — a retired
-instance whose actor survived, a placement whose compensation archived the row
-and not the desk — was representable, durable and invisible. It reports, per
-workspace, `placed` / `unplaced_rows` / `orphan_actors` with ids; the three
-terms are defined once in
-[01 — System architecture](01-system-architecture.md#the-entity-chain).
-Two properties are the section's contract:
-
-- **Read-only.** No repair, because both repairs are deliberate operator
-  gestures and the doctor sees one snapshot.
-- **`unknown`, never `ok`, on a short world.** Either store raising, and also
-  either scan returning rows beside a nonzero `unreadable` count
-  (`PersonaInstanceScan` / `ActorScan` carry that count precisely so a reader
-  cannot mistake a short list for a complete one), forces `unknown`. A census
-  computed over a short world reports an actor as orphaned because its roster
-  row is the file that would not decode — inventing the finding out of the
-  outage.
-
-Both sides of the join are compared through `canonical_persona_instance_id`, the
-single derivation authority, so id drift the reconcile verb exists to fold does
-not surface here as a fabricated orphan. **The actor side only joined that rule
-on 2026-08-30** (H-H11): it was read raw off the file, and `upsert_actor` is not
-the only writer — the realm pull's `adopt_remote_actor` writes a peer's row
-verbatim, legacy spelling and all — so a pulled actor reported as an
-`orphan_actor` against the roster row it names correctly.
-
-Each `orphan_actors` row also carries a **`reason`** (H-H4, 2026-08-30) — one of
-`retire_incomplete` / `instance_retired` / `instance_unknown`, decided by
-`_orphan_actor_reason` from two facts the store recorded about itself: a
-retirement tombstone, and a retire receipt (06 § the retire's receipt) whose
-recorded `office_archive_failures` names THIS actor key. It is a discrimination,
-not a new count and not a health change: the bucket, the `finding_counts` entry
-and the `defect` verdict are unchanged. It exists because the three have
-different repairs and the remediation string could previously only describe the
-split in prose — and because `retire_incomplete` is the standing detector for
-the "row archived, desk still live" half-state that the retire ack alone used to
-witness. The reason never reads an id's spelling; an absent or unreadable
-receipt degrades to `instance_retired`, which is the safe direction.
-
-**`desk_litter` is GONE — schema 10, 2026-09-18.** From DL-H1 until that date
-this section carried a fourth finding: an ITEM-level sweep over live
-`kind: "desk"` items, filing each into one of four `DESK_LITTER_*` reasons
-(`agent_missing`, `agent_scope_stale`, `persona_retired`,
-`desk_kind_agent_binding`), plus a `finding_counts.desk_litter` entry and a
-per-workspace key. All of it is deleted, along with the `_desk_litter_reason`
-classifier, the `_census_desk_litter` sweep and the `_census_agent_item_bindings`
-pass that fed it.
-
-Every one of those four reasons was a statement about a desk's AGENT HALF. The
-operator ruled on 2026-08-30 that nothing pairs an agent and a desk, and on
-2026-09-18 that a desk is one generic furniture object addressed by its own
-synthetic id (`desk_<8 base36>`) — so a generic desk shares its `persona_id`
-with no `kind: "agent"` item anywhere, ever, and `agent_missing` would have
-fired on every correctly-placed desk in every workspace, permanently. **A
-finding class an operator cannot clear is a finding class they stop reading**,
-which is the exact false-signal failure this doctor is written against, so the
-class was deleted rather than re-keyed. 06 § The desk fence, RETIRED 2026-09-18
-has the ruling and the store half.
-
-This is the first REMOVAL the doctor's schema has made — every earlier version
-bump was additive — which is why it moved `schema_version` rather than riding
-as a compatible change. Nothing in the launcher read the key (checked
-repo-wide), and `orphan_actors`, `unplaced_rows` and `duplicate_placements` are
-untouched: all three ask about ACTORS and item IDs, never about kinds.
-
-`OfficeItem.minted_kind` (H-H12) was stamped for that classifier and outlived it
-with no reader. It was DELETED on 2026-10-18 (RT-OFFICEITEM-MINTED-KIND, the standing
-old-schema rule): the field, its stamp and its `office_content_hash` exclusion are gone,
-and a stored key left in an actor file is read by nothing (its start-time strip was deleted
-2026-12-04, `RT-FU-HERMES-STARTS-WITHOUT-REWRITING-SETTINGS-AND-STORES-FROM-RETIRED-FORMATS`). Hashes do
-not move: the key was already excluded.
-
-**`duplicate_placements`** (H-H8) is the section's second sweep, and it
-OUTLIVED the residual it was written for: an instance-keyed write claiming an
-item id another live actor held used to pass both write fences, and the census
-could not see it either — the join is actor-level, so both holders counted as
-`placed` and the section reported `ok`. One of those two fences is gone, and
-this sweep is unchanged by that, because it was never a desk reader: it opens
-`actor.items` and reports one row per item ID held by more than one live actor,
-naming every holder, on any kind. The three reasons split on the ruling that the
-INSTANCE, not the persona, is the unit: `same_instance` (every holder bound to
-one instance) is a defect; `cross_instance` is a notice, because two instances
-legitimately author their own items; `unbound_holder` (a class-keyed holder) is
-a notice, because a class-keyed placement is a supported shape. It is a READ and never a fence.
-
-The text renderer prints every non-`ok` section with its own error text, then
-names each orphan actor individually — that id is the remediation argument —
-and each duplicate placement with all of its holders, while counting unplaced
-rows, since a healthy runtime can legitimately carry several. (A `desk litter:`
-block stood between those two until 2026-09-18.)
-
-## The BO-1 fixture mirror
-
-Two families, each a producer directory in hermes mirrored byte-for-byte into a
-consumer directory in the launcher: stream frames
-(`tests/fixtures/stream_frames` ↔ `test/fixtures/harness_stream`) and response
-envelopes (`tests/fixtures/response_envelopes` ↔
-`test/fixtures/hermes_responses`). The launcher parses its copies through the
-real decode + read-model pipeline (`mission_stream_contract_fixture_test.dart`).
-`MANIFEST.sha256` pins fourteen stream files while the generator writes seven —
-a structural split named in the script as `GENERATED_FRAME_FILES` /
-`PINNED_ONLY_FILES` (`tests/fixtures/stream_frames/README.md:8-13`). BO-1
-settled 2026-08-22: `hydrate_stale_first.json` and
-`hydrate_authoritative_same_offset.json` mirrored into the launcher
-(`37762bc0e`) at this manifest's exact row position, plus the pair's convergence
-case in the launcher test (`README.md:15-24`); both manifests match. Adding a
-key to `parity` means regenerating these files and landing them in both repos in
-one wave — the wire-safety invariant in its concrete form.
-
-## The zero-scan lesson (MCF-53 class)
-
-A scanner that silently matches nothing reports a clean bill of health for a log
-it never read. Every consumer above encodes the lesson: the boot audit guards the marker AND
-the audited key separately, both watched failing before the tool is trusted
-(`mission_boot_receipt_audit.dart`); the demote census exits `1` on an
-empty scan, because `absent` is deliberately unlogged and a `0` there would be
-indistinguishable from a healthy runtime — "exactly how a self-invalidating
-cache went unnoticed for months" (`scripts/core_cache_demote_census.py`).
-
-## The swallow audit, and what it changed
-
-The 2026-08-17 lane-ambiguity scout (archived, full text preserved) ranked four
-findings. **All four are fixed today — verified by reading the current code,
-not by trusting the audit's own status.**
-
-| finding | then | now |
-|---|---|---|
-| `serve_rpc.py` baseline `or 0` — an unreadable event log became watermark 0, killing the sink's baseline gate and re-opening the resync↔restart loop | `baseline_offset = int(...) or 0` | The current office baseline reports an unreadable or missing offset as `null`, via `_event_offset_of` in `agent_runtime/rpc_methods/office_read.py`. |
-| empty `patches` shipped as a `patch` frame — the client advanced its watermark having folded nothing | coverable ⇒ promoted | promotion now also requires `batch_carries_patch_rows(batch)`; the honest answer for a pair-less batch is the full core — `agent_runtime/stream/build_policy.py::log_stream_denied` |
-| `office_surface` could never satisfy the office scope gate, so every folder-only patch frame was dropped with no patch and no resync | `entity == OFFICE_ACTOR_ENTITY` and a slash-prefixed id | one predicate: `office_patch_scope(patch) == workspace_id` — `agent_runtime/serve/socket/office_frame_feed.py` (`office_patch_sink`) |
-| `_usage_lane_detected` — a credential fault DELETED the lane from the Limits panel, and an empty envelope rendered as a positive claim that no provider is signed in | `except Exception: return False` | three outcomes, not two: true / false / **raise**, with the raise caught per provider and the lane emitted `unavailable` naming the exception class — `agent_runtime/providers/usage_lanes/detect.py::_usage_lane_detected`, `hermes_cli/harness_parts/usage/commands.py::build_account_usage` |
-
-The highest-value read-side swallow also closed: the actor-directory read
+The actor-directory read once
 skipped undecodable files and returned a shorter list that described itself as
 complete, so `actors_truncated` computed 0 over it. It now returns a typed
 `ActorScan(actors, unreadable)` so the two facts travel together
@@ -605,60 +277,36 @@ drift.
 
 ## Invariants
 
-1. **A receipt's format string is a contract.** Most are pinned by a test that
-   greps the prefix or regex (`test_snapshot_build_logging.py` (deleted with the snapshot frame in `441d1294c5`),
-   `test_agents_readiness_attribution.py` (deleted with the snapshot frame in `441d1294c5`),
-   `test_core_cache_channel_table.py` (deleted with the snapshot frame in `441d1294c5`)).
-2. **`pid=` is last; variable-length tails are last.** `generations=`, `diff=`
-   and `_lane_closed`'s free-form detail span go last because nothing can be
-   field-parsed after them (paths may contain spaces).
+1. **A receipt's format string is a contract.**
+2. **`pid=` is last; variable-length tails are last.**
 3. **Every receipt leads with a family token**, then `key=value`. A census greps
-   tokens, never the prose after them (`core_cache/__init__.py`).
+   tokens, never the prose after them.
 4. **Observability must never be the reason something fails.** Instruments are
-   defensive by construction (`snapshot/receipts.py`), the boot-timeline
-   annotation is wrapped in a bare `except` (`serve.py`), and
+   defensive by construction: the boot-timeline
+   annotation is wrapped in a bare `except`, and
    `log_create_subphases` never raises and never measures
    (`agent_create_phases.py:230`).
 5. **Receipts carry timings and ids only.** Never a display name, never a
-   resolved toolset, never operator message text (`agent_create_phases.py:64-66`,
-   `mission_agent_chat_runtime_controller.dart`).
-6. **Observability rides log receipts, never new keys on the parity envelope.**
-   See the wire-safety section.
-7. **A scanner that matches nothing must exit nonzero.**
+   resolved toolset, never operator message text (`agent_create_phases.py:64-66`).
+6. **A scanner that matches nothing must exit nonzero.**
 
 ## Open rows
 
-* **Nothing schedules the three live-log consumers** — the two `dart run` audits
-  and the demote census run only when a human remembers.
-  → `archive/observability-consumer-runner.md` (parked 2026-10-27)
-* **Residual split, named rather than fixed:** the cache line says `stale=true`
-  while the payload says `parity.core_stale` / `parity.freshness.state` — a
-  consumer contract predating the lane (`core_cache/__init__.py`). A census reads both.
-* **`reason=absent` has no receipt by design**, so demote counts are lower
-  bounds; nothing lifts that without a line per build, per process.
-* **The new-chat first-send rejection is still open.** `[MissionChatOutcome]`
-  landed to name the next occurrence; it has not yet caught one.
+* **Nothing schedules the boot audit**: `mission_boot_receipt_audit.dart` runs only when a human remembers.
 
 ## Supersedes
 
 `planned/agent-placement-verb.md` — **deleted 2026-08-27 by the S10 fold-in
 commit** (sha `1295212f2e`, in the history folded before the 2026-09-15 `main`, so not
 reachable from `main` or any remote ref). Its observability half is above: `phases.skills_ms` on the ack,
-the two launcher receipt families, and `placement_census` in the doctor roster.
+and the launcher receipt families.
 
 All others under `archive/2026-08-22-pre-consolidation/`:
 
-* `SCOUT_HERMES_SWALLOW_AUDIT_2026-08-17.md` — its four top findings and the
-  `_read_actor_dir` swallow are fixed; retained as the pre-fix record.
 * `CORRELATION_ID_PLAN_2026-08-16.md` — the gesture-token threading landed
   (EG-2.3 / §V2); `correlation_id` is a join key here, not a plan.
 * `MISSION_BOOT_WINDOW_PLAN_2026-08-17.md`, `EG0_2_RECEIPTS_2026-08-17.md` — the
   receipts they specified are censused above at their live formats.
-* `14-snapshot-core-build-performance.md` — build/cache receipts moved here;
-  `core_cache/__init__.py` holds the channel table.
-* `MC_DROPS_SNAPSHOT_CACHE_INVESTIGATION_2026-08-18.md` — origin of MCF-53 and
-  MCF-54(ii); both are now encoded rules (`generation_residue` exists, the
-  zero-scan exits exist).
 
 ## Recorded field numbers
 
@@ -669,13 +317,3 @@ is kept for the mechanism it motivated, never quoted as a current cost.
 * **~13% of one turn's "provider first_byte" span was hermes work** — turn
   `c59ab99e`, 2026-08-22 02:00Z: 1,762 ms of 13,532 ms
   (`Launcher_Brain/20 — Active Initiatives/chat-provider-timing-and-speed-2026-08-22.md`).
-* **The felt gateway-vs-Mission-Control gap was mostly the MODEL** — closed
-  2026-08-23 (mission chats ride luna via instance overrides). Doc 08's luna row
-  is the one home of those provider figures and the live TTFB expectation; it is
-  not repeated here.
-* **First-build cost, 5 runtime personas, 2026-08-22**: 4,001 ms (3,054 tool
-  visibility / 947 readiness walk); later builds in the same process 183 ms
-  (36 / 146). Recorded in the comment on
-  `agent_runtime/snapshot/build_log.py::AGENTS_READINESS_SPLIT_RECEIPT` (and in
-  `agent_runtime/snapshot/sections.py`); it is why `sections_ms["agents_readiness"]`
-  carries a split receipt, since one number over both halves attributes neither.
