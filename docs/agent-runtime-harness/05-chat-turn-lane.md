@@ -454,6 +454,10 @@ already holds a chat of it; then it stays with the process (`chat_binding/chat_h
 
 Never fall back from a missing per-profile home to another store: that writes a chat where nobody reads it.
 
+However a chat is deleted or pruned, in the app or from the command line, no agent names it as its current chat any
+more, and its turn facts go with it (`plugins/eternia-harness/__init__.py::forget_deleted_chats`, on upstream's
+`on_session_delete`). An archive fires the same hook and changes nothing: the chat can come back.
+
 A chat from before the session owner may have a file in `mission_chat_turns/`; it is read for when its agent was last
 used, and nothing writes one.
 
