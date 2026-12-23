@@ -36,10 +36,12 @@ import socket
 import threading
 from collections.abc import Set
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.devices import answer_address_refusal, hello_address_refusal, install_address, own_namespace
+from agent_runtime.devices import (
+    answer_address_refusal, credential_stands, hello_address_refusal, install_address, own_namespace)
 from agent_runtime.serve import HelloAuthOutcome
 from agent_runtime.serve import (REJECT_BAD_PROOF, REJECT_DEVICE_ACCOUNT_UNBOUND,
                                                    REJECT_REVERSE_LANE_ABSENT, REJECT_REVERSE_LANE_REFUSED)
@@ -371,6 +373,8 @@ class PairCalls:
                         log=self._log)
         call.far_device_id = connection.device_id if far_computer_id is None else None
         call.far_computer_id = far_computer_id
+        if call.far_device_id is not None:
+            call.stands = partial(credential_stands, self._store_root, device_id=call.far_device_id)
         call.start()
         self.registry.add(call)
         return None
