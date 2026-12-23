@@ -104,13 +104,28 @@ def borrowed_checkout() -> Path | None:
     return checkout
 
 
+def _parsed(checkout: Path, name: str, data: bytes) -> str:
+    """What a TOML file says, without its comments and layout. One that does not parse is like no other."""
+    try:
+        import tomllib
+
+        # JSON keeps 1, 1.0 and true apart, which ``==`` on the parsed values does not.
+        return json.dumps(tomllib.loads(data.decode("utf-8-sig")), sort_keys=True, default=repr)
+    except (ImportError, ValueError):
+        return f"unreadable: {checkout / name}"
+
+
 def _input_digests(checkout: Path, names: tuple[str, ...]) -> dict[str, str | None]:
     digests: dict[str, str | None] = {}
     for name in names:
         try:
-            digests[name] = hashlib.sha256((checkout / name).read_bytes()).hexdigest()
+            data = (checkout / name).read_bytes()
         except FileNotFoundError:
             digests[name] = None
+            continue
+        if name == "pyproject.toml":  # what was resolved from it is in uv.lock, compared byte for byte
+            data = _parsed(checkout, name, data).encode()
+        digests[name] = hashlib.sha256(data).hexdigest()
     return digests
 
 
@@ -131,7 +146,8 @@ def _stat_signature(checkout: Path, names: tuple[str, ...]) -> tuple:
 
 
 def differing_dependency_inputs(running: Path, lender: Path, names: tuple[str, ...]) -> tuple[str, ...]:
-    """The dependency inputs whose CONTENT differs between two checkouts (mtimes never agree)."""
+    """The dependency inputs whose CONTENT differs between two checkouts (mtimes never agree): ``pyproject.toml`` by
+    all it says, the locks byte for byte."""
     key = (str(running), str(lender), names, _stat_signature(running, names), _stat_signature(lender, names))
     cached = _INPUTS_MEMO.get(key)
     if cached is None:

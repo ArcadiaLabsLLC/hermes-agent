@@ -216,6 +216,30 @@ def test_a_one_byte_uv_lock_difference_refuses_dependency_inputs_differ(pinned):
     assert refused.value.reason == "dependency_inputs_differ"
 
 
+@pytest.mark.parametrize(("mine", "same"), [
+    ("# a note\r\n[project]\r\n\r\nname = 'x'\r\n", True),
+    ("[project]\nname = 'y'\n", False),
+    ("[project]\nname = 'x'\n[tool.other]\nkept = 1\n", False),
+    ("[project\nname = 'x'\n", False),
+    (None, False),
+])
+def test_pyproject_is_compared_by_all_it_says(tmp_path, mine, same):
+    """MUTATION: digest its bytes too and the first case reddens; answer one word for an unreadable file and the last assert does."""
+    from hermes_cli.fork_install.dependency_borrow import differing_dependency_inputs
+
+    running, lender = tmp_path / "running", tmp_path / "lender"
+    _write_inputs(running), _write_inputs(lender)
+    if mine is None:
+        (running / "pyproject.toml").unlink()
+    else:
+        (running / "pyproject.toml").write_bytes(mine.encode())
+    assert (differing_dependency_inputs(running, lender, tuple(_INPUTS)) == ()) is same
+    # Two broken files are never "the same", even when their bytes are.
+    (running / "pyproject.toml").write_bytes(b"[broken")
+    (lender / "pyproject.toml").write_bytes(b"[broken")
+    assert differing_dependency_inputs(running, lender, tuple(_INPUTS)) == ("pyproject.toml",)
+
+
 def test_a_child_booted_on_the_borrower_runs_the_borrowers_code_on_the_lenders_packages(pinned):
     """D3: the lender environment's editable pointer names the LENDER checkout; the borrower's code must win."""
     import os

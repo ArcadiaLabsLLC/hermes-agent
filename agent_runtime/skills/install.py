@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import os
 import shutil
 import uuid
@@ -10,6 +11,8 @@ from pathlib import Path
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
 
 __layer__ = "stores"
+
+logger = logging.getLogger(__name__)
 
 HARNESS_SKILLS = CANONICAL_SHARED_SKILL_IDS
 
@@ -118,23 +121,26 @@ def install_harness_skill(skill: str) -> SkillInstallResult:
         shared_root = destination_dir.parent
         shared_root.mkdir(parents=True, exist_ok=True)
         staging = shared_root / f".install-{skill}-{uuid.uuid4().hex}"
-        backup = shared_root / f".backup-{skill}-{uuid.uuid4().hex}"
-        shutil.copytree(source_dir, staging)
-        displaced = False
+        kept: Path | None = None
         try:
+            shutil.copytree(source_dir, staging)
             if destination_dir.exists():
-                os.replace(destination_dir, backup)
-                displaced = True
-            os.replace(staging, destination_dir)
-        except Exception:
-            if not destination_dir.exists() and backup.exists():
-                os.replace(backup, destination_dir)
-                displaced = False
-            raise
+                try:
+                    kept = _archive_replaced_package(skill, destination_dir, shared_root)
+                except OSError as exc:
+                    # It may hold the person's own changes, so it stays in use, whole; the next start asks again.
+                    logger.warning("skill %s is not updated: its installed copy cannot be moved to %s (%s)",
+                                   skill, shared_root / REPLACED_ARCHIVE_DIR_NAME, exc)
+                    return SkillInstallResult(skill, str(source), str(destination), source_hash, installed_hash,
+                                              installed=destination.exists(), changed=False, ok=False)
+            try:
+                os.replace(staging, destination_dir)
+            except OSError:
+                if kept is not None:
+                    os.replace(kept, destination_dir)
+                raise
         finally:
             shutil.rmtree(staging, ignore_errors=True)
-            if displaced and backup.exists():
-                _archive_replaced_package(skill, backup, shared_root)
         installed_hash = skill_package_content_hash(destination_dir, destination)
     return SkillInstallResult(
         skill=skill,
@@ -148,41 +154,20 @@ def install_harness_skill(skill: str) -> SkillInstallResult:
     )
 
 
-def _archive_replaced_package(skill: str, package: Path, shared_root: Path) -> Path | None:
-    """Keep the package this install DISPLACED instead of deleting it.
+def _archive_replaced_package(skill: str, package: Path, shared_root: Path) -> Path:
+    """Move the installed package this install replaces into the archive, and answer where it is.
 
-    This used to be ``shutil.rmtree(backup, ignore_errors=True)``, which makes a
-    repair that targeted the wrong root unrecoverable — and the caller that
-    repairs is a git hook, whose environment named no root at all until
-    ``scripts/verify_harness_skill_install.py`` was made to refuse to guess one.
-    Explicit resolution is the fix; this is the seatbelt for the next way a
-    wrong root gets in, and it costs one small directory per actual content
-    change (nothing is written when the hashes already match).
-
-    Never raises: a failed archive must not fail an install that has already
-    succeeded. And when the move cannot be made the displaced copy is REMOVED
-    rather than left where it is — ``.backup-*`` is not resolver-invisible (only
-    the exact names in ``agent.skill_utils.EXCLUDED_SKILL_DIRS`` are), so
-    leaving one beside the packages would turn a lost archive into a live
-    resolution collision on the very id just installed.
-    """
+    One move within the shared folder, so it is there whole or here whole. Raises ``OSError`` when it cannot be made
+    (on Windows, a program holding one of its files open): the caller then leaves the package as it is."""
 
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     archive_root = shared_root / REPLACED_ARCHIVE_DIR_NAME
+    archive_root.mkdir(parents=True, exist_ok=True)
     destination = archive_root / f"{skill}-{stamp}"
-    try:
-        archive_root.mkdir(parents=True, exist_ok=True)
-        if destination.exists():
-            destination = archive_root / f"{skill}-{stamp}-{uuid.uuid4().hex[:8]}"
-        os.replace(package, destination)
-        return destination
-    except OSError:
-        try:
-            shutil.move(str(package), str(destination))
-            return destination
-        except Exception:
-            shutil.rmtree(package, ignore_errors=True)
-            return None
+    if destination.exists():
+        destination = archive_root / f"{skill}-{stamp}-{uuid.uuid4().hex[:8]}"
+    os.replace(package, destination)
+    return destination
 
 
 def archive_package(package_dir: Path, slug: str) -> Path:
