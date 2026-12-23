@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -429,7 +430,7 @@ def test_the_gate_reads_the_machine_declaration_before_it_would_ever_guess(
 
 
 def test_a_repair_archives_the_package_it_displaces_rather_than_destroying_it(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, caplog
 ):
     """Repair-then-verify is the right design; unrecoverable repair is not.
 
@@ -471,6 +472,26 @@ def test_a_repair_archives_the_package_it_displaces_rather_than_destroying_it(
     before = list((shared_root / REPLACED_ARCHIVE_DIR_NAME).iterdir())
     assert not install_harness_skill(skill).changed
     assert list((shared_root / REPLACED_ARCHIVE_DIR_NAME).iterdir()) == before
+
+    # A package the archive cannot take stays in use, whole; the next start asks again.
+    # MUTATION: drop the ``return`` after the warning in ``install_harness_skill`` and this reddens.
+    _write_skill_package(shared_root, skill, "# the person's own\n")
+    real = os.replace
+
+    def held(src, dst):
+        if Path(src) == shared_root / skill:
+            raise PermissionError(32, "held open by another program")
+        real(src, dst)
+
+    with monkeypatch.context() as held_open:
+        held_open.setattr("agent_runtime.skills.install.os.replace", held)
+        refused = install_harness_skill(skill)
+    assert not refused.ok and not refused.changed and "is not updated" in caplog.text
+    assert (shared_root / skill / "SKILL.md").read_text(encoding="utf-8") == "# the person's own\n"
+    assert not [p for p in shared_root.iterdir() if p.name.startswith((".install-", ".backup-"))]
+    assert install_harness_skill(skill).ok
+    assert "# the person's own\n" in [
+        p.read_text(encoding="utf-8") for p in shared_root.glob(f".archive/{skill}-*/SKILL.md")]
 
 
 def test_harness_skill_install_allows_readiness_from_temp_home(tmp_path, monkeypatch):
