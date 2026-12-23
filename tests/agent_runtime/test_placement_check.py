@@ -12,7 +12,7 @@ import pytest
 
 from agent_runtime.agents.identity import actions
 from agent_runtime.agents.identity.edits import placement_check
-from agent_runtime.agents.identity.edits.contracts import AgentEditRefused, Edit, fingerprint
+from agent_runtime.agents.identity.edit_contracts import AgentEditRefused, Edit, fingerprint
 
 SUBJECT = SimpleNamespace(target={"persona_id": "qa"}, instance=None, shipped=None)
 PARAMS = {"persona_id": "qa", "display_name": "Captain"}

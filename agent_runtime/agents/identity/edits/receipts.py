@@ -6,22 +6,19 @@ Already settled operation IDs remain replayable without authorizing another writ
 from __future__ import annotations
 
 import base64
-from contextlib import contextmanager
-from contextvars import ContextVar
 from datetime import datetime, timezone
 import hmac
 import json
 import secrets
 import time
 
-from agent_runtime.agents.identity.edits.contracts import AgentEditRefused, fingerprint, nonblank, require_shape
+from agent_runtime.agents.identity.edit_contracts import AgentEditRefused, fingerprint, nonblank, require_shape
 from agent_runtime.agents.locations import identity_data_path
 from agent_runtime.chats import current_chat_principal
 from utils import atomic_json_write
 
 __layer__ = "stores"
 _SECRET = secrets.token_bytes(32)
-_PREIMAGE = ContextVar("agent_edit_preimage", default=None)
 
 
 def principal(authority, scope):
@@ -64,29 +61,6 @@ def verified(review):
     if review["choice"] not in body["choices"]:
         raise AgentEditRefused("choice_not_allowed")
     return body
-
-
-@contextmanager
-def guard_preimage(images, *, before_write=None):
-    token = _PREIMAGE.set((images, before_write))
-    try:
-        yield
-    finally:
-        _PREIMAGE.reset(token)
-
-
-def check_preimage(kind, key, stored):
-    """Inside the existing leaf write lock. Never acquire a second lock here."""
-    guard = _PREIMAGE.get()
-    if guard is None:
-        return
-    images, before_write = guard
-    if (kind, key) not in images:
-        return
-    if images[kind, key] != fingerprint(stored):
-        raise AgentEditRefused("review_stale")
-    if before_write is not None:
-        before_write()
 
 
 class EditReceipt:

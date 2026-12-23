@@ -14,14 +14,15 @@ from agent_runtime.agents.create.agent_duplicate import AGENT_NAME_LOCK, duplica
 from agent_runtime.agents.catalog import SHIPPED_AGENTS
 from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.agents.identity.edits.admission import check_review
-from agent_runtime.agents.identity.edits.contracts import (
+from agent_runtime.agents.identity.edit_contracts import (
     BODIES, PROFILE_WRITES, SETTINGS, AgentEditRefused, Edit, nonblank, require_shape,
 )
 from agent_runtime.agents.identity.edits.copy import copy_target, retarget
 from agent_runtime.agents.identity.edits.instructions import save_instructions
 from agent_runtime.agents.identity.edits.placement_check import require_access
 from agent_runtime.agents.identity.edits.profile import Subject, exact_instance
-from agent_runtime.agents.identity.edits.receipts import EditReceipt, guard_preimage, principal, verified
+from agent_runtime.agents.identity.edit_preimage import guard_preimage
+from agent_runtime.agents.identity.edits.receipts import EditReceipt, principal, verified
 from agent_runtime.agents.identity.request_actor import request_actor
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.profiles.profile_avatar import replace_profile_avatar

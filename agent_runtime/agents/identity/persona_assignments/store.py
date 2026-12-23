@@ -213,7 +213,7 @@ class PersonaInstanceStore:
                 if not repair_unreadable:
                     raise
                 stored = {}
-            from agent_runtime.agents.identity.edits.receipts import check_preimage
+            from agent_runtime.agents.identity.edit_preimage import check_preimage
             check_preimage("instance", instance.id, stored)
             if isinstance(character_change, CharacterAssignmentChange):
                 # A character-only edit never writes a stale chat/profile row.

@@ -15,7 +15,7 @@ import time
 from typing import Any
 
 from agent_runtime.agents.create.agent_create import recovery
-from agent_runtime.agents.identity.edits.contracts import AgentEditRefused
+from agent_runtime.agents.identity.edit_contracts import AgentEditRefused
 from agent_runtime.agents.create.agent_create.outcome import refused
 from agent_runtime.agents.create.agent_create.attempt import CreateAttempt, MintedAgent, SeatedMint
 from agent_runtime.agents.create.agent_create.outcome import AgentCreateOutcome, AgentCreateSkillsRefused, _skills_refusal

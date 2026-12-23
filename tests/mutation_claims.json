@@ -4969,7 +4969,7 @@
     },
     {
       "id": "identity20-skip-locked-preimage",
-      "path": "agent_runtime/agents/identity/edits/receipts.py",
+      "path": "agent_runtime/agents/identity/edit_preimage.py",
       "symbol": "check_preimage",
       "operator": "skip-locked-preimage",
       "find": "if images[kind, key] != fingerprint(stored):",

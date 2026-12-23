@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from agent_runtime.agents.character_choice import CharacterAssignmentChange
 from agent_runtime.agents.create.agent_duplicate import name_is_taken
-from agent_runtime.agents.identity.edits.contracts import (
+from agent_runtime.agents.identity.edit_contracts import (
     ART, BODIES, EDIT_METHOD_PARAMS, SETTINGS, AgentEditRefused, Edit, fingerprint, nonblank, require_shape,
 )
 from agent_runtime.agents.identity.edits.instructions import validate_instructions

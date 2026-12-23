@@ -2535,7 +2535,8 @@ sorts:
       - agent_runtime/agents/identity/edits/admission.py
       - agent_runtime/agents/identity/edits/placement_check.py
       - agent_runtime/agents/identity/edits/apply.py
-      - agent_runtime/agents/identity/edits/contracts.py
+      - agent_runtime/agents/identity/edit_contracts.py
+      - agent_runtime/agents/identity/edit_preimage.py
       - agent_runtime/agents/identity/edits/copy.py
       - agent_runtime/agents/identity/edits/instructions.py
       - agent_runtime/agents/identity/edits/profile.py
