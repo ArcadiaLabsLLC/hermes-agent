@@ -63,7 +63,7 @@ def _way_to_commands(path: str, cwd: str | None) -> tuple[frozenset[str], frozen
     return entries, _way_to(entries)
 
 
-def _resolved(absolute: str) -> str:
+def _where_it_leads(absolute: str) -> str:
     """``os.path.realpath(absolute)``. The originals of ``posix``: a test may have replaced those of ``os``."""
     import posix
 
@@ -124,7 +124,7 @@ def check(self, value, *, dir_fd=None, metadata=False, destructive=False):
         if absolute in roots or absolute.startswith(root_starts):
             self.refuse(value)
         if resolved is None:
-            resolved = _resolved(absolute)
+            resolved = _where_it_leads(absolute)
         if metadata and resolved in roots:
             return
         if resolved in _PREFIXES or resolved.startswith(_PREFIX_STARTS):
