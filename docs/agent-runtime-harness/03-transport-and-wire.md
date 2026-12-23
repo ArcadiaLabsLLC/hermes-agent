@@ -1229,7 +1229,7 @@ missing row and a chat the caller may not read are the same answer: `{found: fal
 #### Root chat missions at revision 15
 
 Contract 1 adds one console method, `runtime.mission.list`. The saved chat feature owns the
-projection in `agent_runtime/chat_views/mission_list.py`. A mission exists while its saved root
+projection in `agent_runtime/chat_history/mission_list.py`. A mission exists while its saved root
 holds a goal, including a done goal. Clearing it removes the mission. Its ID is the root session ID,
 its title is the goal text and its members are the exact instances linked by `goal_id`. Zero members
 is valid. The existing Identity instance edit checks the goal and its audience at preview and apply.

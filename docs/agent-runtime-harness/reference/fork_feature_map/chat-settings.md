@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 9 / 1,3
 Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-readiness, agents, chat-binding, chat-tools, chats, install-roots, providers, skills, store, upstream-doors, vocabulary.
-- Waited on by: agent-edits, agent-views, chat-history, chat-undo, chat-verbs, chat-views, discussions, harness-cli, messaging, old-chats, rpc-methods, running-work, turn-run, work.
+- Waited on by: agent-edits, agent-views, chat-history, chat-undo, chat-verbs, discussions, harness-cli, messaging, old-chats, rpc-methods, running-work, turn-run, work.
 - Uses (links): chat-tools (8), vocabulary (8), chats (7), install-roots (6), agents (4), providers (4), upstream-doors (4), agent-readiness (2), skills (2), store (2), chat-binding (1).
-- Used by (links): chat-verbs (18), work (6), turn-run (5), chat-history (4), old-chats (4), rpc-methods (3), agent-edits (2), discussions (2), agent-views (1), chat-undo (1), chat-views (1), harness-cli (1), messaging (1), running-work (1).
+- Used by (links): chat-verbs (18), work (6), chat-history (5), turn-run (5), old-chats (4), rpc-methods (3), agent-edits (2), discussions (2), agent-views (1), chat-undo (1), harness-cli (1), messaging (1), running-work (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_settings/__init__.py` |  |  | 77 | good | move whole | New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of a chat's own settings, a lazy table and no behaviour. | agent-edits, agent-views, chat-history, chat-undo, chat-verbs, chat-views, discussions, harness-cli, old-chats, plugin-doors, rpc-methods, running-work, turn-run, work |  |
+| `agent_runtime/chat_settings/__init__.py` |  |  | 77 | good | move whole | New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of a chat's own settings, a lazy table and no behaviour. | agent-edits, agent-views, chat-history, chat-undo, chat-verbs, discussions, harness-cli, old-chats, plugin-doors, rpc-methods, running-work, turn-run, work |  |
 | `agent_runtime/chat_settings/chat_goal.py` | the goal door: upstream's ``GoalManager`` on a persona chat root. |  | 205 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | chat-history, work |  |
 | `agent_runtime/chat_settings/chat_model_override.py` | validates a requested chat model and builds its session override. |  | 52 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chat_settings/persona_chat_session.py` | chooses a persona chat's model from its row: its override, the effective model, the native history tip. |  | 208 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
