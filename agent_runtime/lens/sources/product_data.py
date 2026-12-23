@@ -221,7 +221,7 @@ def _stated_prices(offer: dict[str, Any]) -> Iterator[tuple[Any, str]]:
     yield from prices
 
 
-def _agreed(values: set[float | None]) -> Answer:
+def _one_value(values: set[float | None]) -> Answer:
     if len(values) > 1:
         return None, ReadReason.AMBIGUOUS_PRODUCT
     [value] = values
@@ -237,7 +237,7 @@ def _price(offers: list[dict[str, Any]], expected: str | None) -> Answer:
         return None, ReadReason.CURRENCY_MISMATCH
     if ours == {0.0}:  # what shops write when there is no price
         return None, ReadReason.IMPLAUSIBLE
-    return _agreed(ours)
+    return _one_value(ours)
 
 
 def _price_number(value: Any) -> float | None:
@@ -256,4 +256,4 @@ def _stock(offers: list[dict[str, Any]]) -> Answer:
     if not any(stated):
         return None, ReadReason.SELECTOR_MISSING
     # An offer that does not say counts as unknown, so it never hides behind one that does.
-    return _agreed({_IN_STOCK.get(_word(word)) for words in stated for word in words or [None]})
+    return _one_value({_IN_STOCK.get(_word(word)) for words in stated for word in words or [None]})

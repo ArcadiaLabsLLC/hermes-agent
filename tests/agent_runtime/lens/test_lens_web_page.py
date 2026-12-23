@@ -152,7 +152,7 @@ SIZES = {"@type": "ProductGroup", "hasVariant": [
     ("<h1>Lamp</h1><p>19.99 EUR, in stock</p>", "price", None, (None, "no_product_data")),
 ])
 def test_a_page_answers_the_number_it_states_or_the_reason_it_does_not(shop, page, field, item, answer):
-    """Red under: ``_agreed`` answering ``min(values)``; the currency filter dropped in ``_price``;
+    """Red under: ``_one_value`` answering ``min(values)``; the currency filter dropped in ``_price``;
     ``item`` ignored; ``or [None]`` dropped in ``_stock``; three decimals admitted by ``_PLAIN_PRICE``."""
 
     shop.pages["/lamp"] = (200, {}, page)

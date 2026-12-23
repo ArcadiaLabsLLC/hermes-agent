@@ -253,6 +253,55 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
     return document, None
 
 
+def _sendable(url: str, *, allow_private: bool) -> tuple[Any, ReadReason | None]:
+    """The address as it will be sent to, or why nothing may be sent there."""
+
+    import httpx
+
+    # A credential and DNS classification are bound to the manifest origin.
+    # Refuse disagreement with the HTTP transport before sending any headers.
+    try:
+        target = httpx.URL(url)
+        scheme, host, port = address_parts(url)
+    except (ValueError, httpx.InvalidURL):
+        return None, ReadReason.NETWORK
+    if (target.scheme != scheme or host not in (target.host, target.raw_host.decode("ascii"))
+            or target.userinfo or (target.port is not None and target.port != port)):
+        return None, ReadReason.NETWORK
+    if not allow_private and not is_safe_url(url):
+        return None, ReadReason.PRIVATE_ADDRESS_REFUSED
+    return target, None
+
+
+def _unread(response: Any, *, conditional: bool) -> ReadResult | None:
+    """The failed read an answer's status or compression makes, or None when its body may be read."""
+
+    status = response.status_code
+    if conditional and status == 304:
+        return unavailable(ReadReason.NOT_MODIFIED, 304)
+    if 300 <= status < 400:
+        return unavailable(ReadReason.REDIRECT_REFUSED, status)
+    if not 200 <= status < 300:
+        failed = unavailable(ReadReason.HTTP_STATUS, status)
+        seconds = parse_retry_after_seconds(response.headers)
+        if status in RETRY_AFTER_STATUSES and seconds is not None:
+            failed = replace(failed, retry_after_ms=min(int(seconds * 1000), MAXIMUM_RETRY_AFTER_MS))
+        return failed
+    if response.headers.get("content-encoding", "identity").strip().lower() not in ("", "identity", *ENCODINGS):
+        return unavailable(ReadReason.SOURCE_FAILED, status)
+    return None
+
+
+def _body(response: Any) -> Fetched:
+    body = bytearray()
+    for chunk in response.iter_bytes():
+        body += chunk
+        if len(body) > MAXIMUM_BODY_BYTES:
+            break
+    return Fetched(body=bytes(body[:MAXIMUM_BODY_BYTES]), cut=len(body) > MAXIMUM_BODY_BYTES,
+                   http_status=response.status_code, headers=response.headers)
+
+
 def fetch(url: str, *, headers: dict[str, str], params: dict[str, str] | None = None, allow_private: bool,
           client: Any = None, validators: Validators | None = None,
           keep_start: bool = False) -> tuple[Fetched | None, ReadResult | None]:
@@ -263,18 +312,9 @@ def fetch(url: str, *, headers: dict[str, str], params: dict[str, str] | None = 
 
     import httpx
 
-    # A credential and DNS classification are bound to the manifest origin.
-    # Refuse disagreement with the HTTP transport before sending any headers.
-    try:
-        target = httpx.URL(url)
-        scheme, host, port = address_parts(url)
-    except (ValueError, httpx.InvalidURL):
-        return None, unavailable(ReadReason.NETWORK)
-    if (target.scheme != scheme or host not in (target.host, target.raw_host.decode("ascii"))
-            or target.userinfo or (target.port is not None and target.port != port)):
-        return None, unavailable(ReadReason.NETWORK)
-    if not allow_private and not is_safe_url(url):
-        return None, unavailable(ReadReason.PRIVATE_ADDRESS_REFUSED)
+    target, refused = _sendable(url, allow_private=allow_private)
+    if refused is not None:
+        return None, unavailable(refused)
     owned = client is None
     if owned:
         client = (httpx.Client if allow_private else create_ssrf_safe_client)(
@@ -285,27 +325,8 @@ def fetch(url: str, *, headers: dict[str, str], params: dict[str, str] | None = 
     try:
         with deadline, client.stream("GET", target, headers=sent, params=params, follow_redirects=False,
                                      extensions={"trace": deadline.trace}) as response:
-            if conditional and response.status_code == 304:
-                return None, unavailable(ReadReason.NOT_MODIFIED, 304)
-            if 300 <= response.status_code < 400:
-                return None, unavailable(ReadReason.REDIRECT_REFUSED, response.status_code)
-            if not 200 <= response.status_code < 300:
-                failed = unavailable(ReadReason.HTTP_STATUS, response.status_code)
-                seconds = parse_retry_after_seconds(response.headers)
-                if response.status_code in RETRY_AFTER_STATUSES and seconds is not None:
-                    failed = replace(failed, retry_after_ms=min(int(seconds * 1000), MAXIMUM_RETRY_AFTER_MS))
-                return None, failed
-            if response.headers.get("content-encoding", "identity").strip().lower() not in ("", "identity", *ENCODINGS):
-                return None, unavailable(ReadReason.SOURCE_FAILED, response.status_code)
-            body = bytearray()
-            for chunk in response.iter_bytes():
-                body += chunk
-                if len(body) > MAXIMUM_BODY_BYTES:
-                    if not keep_start:
-                        return None, unavailable(ReadReason.TOO_LARGE, response.status_code)
-                    break
-            answer = Fetched(body=bytes(body[:MAXIMUM_BODY_BYTES]), cut=len(body) > MAXIMUM_BODY_BYTES,
-                             http_status=response.status_code, headers=response.headers)
+            failed = _unread(response, conditional=bool(conditional))
+            answer = _body(response) if failed is None else None
     except SSRFConnectionBlocked:
         return None, unavailable(ReadReason.PRIVATE_ADDRESS_REFUSED)
     except httpx.TimeoutException:
@@ -317,4 +338,6 @@ def fetch(url: str, *, headers: dict[str, str], params: dict[str, str] | None = 
             client.close()
     if deadline.expired:  # a body with no stated length ends quietly when the connection does
         return None, unavailable(ReadReason.TIMEOUT)
-    return answer, None
+    if answer is not None and answer.cut and not keep_start:
+        return None, unavailable(ReadReason.TOO_LARGE, answer.http_status)
+    return answer, failed
