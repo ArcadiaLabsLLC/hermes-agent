@@ -16,84 +16,60 @@ ask one question per decision, and hand back an installed sheet.
 
 ## Turn zero — this is the whole standard path
 
-- **This skill is in your context.** Never re-read `SKILL.md` or
-  `FIELD-NOTES.md` from disk, and never run `--help` on a `characters` verb —
-  the verb table below is complete, flags included, and each verb's payload
-  carries a `"next"` object naming the follow-on command; read it instead of
-  reasoning about what comes next.
+- **This skill is in your context.** Never re-read `SKILL.md` from disk, and
+  never run `--help` on a `characters` verb: the table below is complete.
+  `start`, an approval that advanced the stage and a failed `rows` also carry
+  `"next"`, the follow-on command, ready to run. **One exception:** after a
+  `start` with no picture it names `base --image <image>`; do not go asking for
+  a picture, see `base` in the table.
 - **This is not a repo task.** No `CLAUDE.md`, no `git status`, no file
-  searches, no `pwd`/`ls` orientation. Nothing in an authoring ask names a file
-  in a checkout.
-- **The entrypoint is `hermes`.** Bare, on every command.
-- **The runtime already rebound `HERMES_HOME` to your persona's own profile
-  home.** Never `export` it and never prefix a command with it. The character
-  library is install-wide — one `<hermes_root>/shared/characters` for every
-  persona and every profile (§13.27) — so the profile does not scope it and
-  every draft on this install is in your list.
-- **Preflight is ONE command pair, run ONCE:**
-
-  ```
-  hermes harness status --json      # → .runtime_health.hermes_home
-  hermes harness characters list --json
-  ```
-
-  **Echo that home in your reply, in prose** — nothing else carries it, so your
-  transcript is the only place the home your turn resolved will ever exist. Do
-  not re-run the pair to reassure yourself. If a draft the operator names is not
-  in the list, the draft does not exist on this install or your ROOT is wrong,
-  and those are the only two possibilities left
-  (`references/homes-and-migration.md`).
-- **Probe the image provider before committing to a 16-generation run.** A
-  plan-gated account fails politely: HTTP 200, the tool silently stripped, a
-  model that says it has no such tool. Never discover it on generation twelve.
-  When this lane offers the `image_generate` tool, one cheap call is the probe.
-  **When it does not, that says nothing about the pipeline** — a chat lane often
-  carries no image toolset, and `characters` draws through its own image
-  provider. Do not stop or ask for a picture: start the draft and let its FIRST
-  generation be the probe (for a words-only character that is the base `auto`
-  draws from the concept; a refusal there names the provider and costs one
-  generation, not twelve).
-- **Pass `--authored-by` verbatim** from your own identity clause — the Mission
-  Control persona id inside the parenthesis, never a slug of your display name.
-  A draft with no resolvable `authored_by` refuses to resume at all.
+  searches, no `pwd`/`ls` orientation.
+- **The entrypoint is `hermes`.** Bare, on every command. The runtime has already
+  set `HERMES_HOME` to your persona's home: never `export` it, never prefix a
+  command with it.
+- **Preflight is ONE command, run ONCE:** `hermes harness characters list --json`.
+  Its `home` block names the home your turn resolved (`home.hermes_home`) and the
+  library (`home.characters_dir`). **Echo that home in your reply, in prose**: the
+  `CHARSHEET-QA:` line carries none. The library is install-wide, one
+  `<hermes_root>/shared/characters` for every persona and profile (§13.27), so if
+  a draft the operator names is not in the list, it does not exist on this
+  install or your ROOT is wrong (`references/homes-and-migration.md`).
+- **Choose a slug nothing in `characters[]` uses.** `start` accepts a taken slug;
+  `compose` refuses it after every generation is paid for, and no verb renames a
+  draft.
+- **The first generation is the probe of the image provider.** `characters` draws
+  through its own provider, so a missing or a working `image_generate` tool in
+  your lane says nothing about it. Do not stop and do not ask for a picture:
+  start the draft and generate ONE thing before you promise a run.
+- **Pass `--authored-by` verbatim** from your own identity clause: the Mission
+  Control persona id inside the parenthesis, never your display name or your
+  instance handle. The console cannot resume a draft without it.
 - **Wait cadence.** One generation is 1–2 minutes; a full `rows` batch is 10–20.
-  Fire the batch with `terminal(background=true)` — completion notice is ON by
-  default — and **end your turn**: a new turn arrives when the process exits,
-  opening with `[IMPORTANT: Background process … exited …]` (if you are still
-  mid-turn it is steered into that turn instead). If you would rather block, pass `timeout: 600` to
-  `process_manage` `wait` and never less — every expiry is a full API
-  round-trip that re-sends the whole prompt.
-  Between waits do QA that is already available — thumb the rows that already
-  landed — rather than polling empty-handed. When the operator asked for the
-  WHOLE thing in one go, `characters auto` is that same shape as one process:
-  fire it in the background, end your turn, and report every receipt
-  line it printed.
-- **Batch: many verbs, one tool call.** Ten thumbs in one command —
+  Fire it with `terminal(background=true)` — completion notice is ON by default —
+  and **end your turn**: a new turn arrives when the process exits, opening with
+  `[IMPORTANT: Background process …`. If you would rather block, pass
+  `timeout: 600` to `process_manage` `wait` and never less: every expiry re-sends
+  the whole prompt. Between waits, thumb the rows that already landed.
+- **While a generation runs on a draft, change nothing else on that draft.**
+  Reading (`status`, `thumb`, `cells`) is fine.
+- **Batch: many verbs, one tool call.** `--frame` is 0-based, so a `walk:8` row is
 
   ```
-  for f in 1 2 3 4 5 6 7 8; do hermes harness characters thumb --draft <id> --row walk-n --frame $f --json; done
+  for f in 0 1 2 3 4 5 6 7; do hermes harness characters thumb --draft <id> --row walk-n --frame $f --json; done
   ```
 
-  — and chain a stage boundary you have already decided:
-  `... approve-direction --draft <id> --all --json && ... rows --draft <id> --json`.
-- **Never pipe a bare `sprite --json` into a turn** — it inlines the whole sheet
-  as base64 (468.8 KiB live), past the tool output cap, and truncation makes it
-  unparseable. Add **`--no-sheet`** when you want the shape: it drops
-  `spritesheetBase64`, carries `sheet` (the absolute path) in its place, keeps
-  `spritesheetRevision` and every geometry/taxonomy key, and is small enough to
-  read in a turn. `character.json` and `status --json` still answer the same
-  question offline.
+- **Never pipe a bare `sprite --json` into a turn**: it inlines the whole sheet as
+  base64, past the tool output cap, and the cut makes it unparseable. Use
+  **`--no-sheet`**.
 
 **Where the rulings live.** Citations of the form **§13.n** are owner decisions
 recorded once, in the launcher companion
 `EterniaLauncher/docs/mission_control/subsystems/console-character-authoring-architecture.md` §13.
-This file carries the operative half only and never restates the reasoning — if
-the two ever disagree, the register is right.
+If this file and the register disagree, the register is right.
 
-Always `--json`. Never touch
-`draft.json`, the revision store or the sheet with file tools — every state
-change has a verb, hand-editing the draft is what `reopen` was landed to
-retire, and the next `compose` overwrites any hand edit to the sheet anyway.
+Always `--json`. Never touch `draft.json`, the revision store or the sheet with
+file tools: every state change has a verb, and the next `compose` overwrites any
+hand edit to the sheet.
 
 ## The verbs
 
@@ -106,104 +82,98 @@ not the slug** (`20260824-140756-cd645a` vs `anime-girl`).
 | `start --concept … [--slug] [--display-name] [--style] [--states] [--directions] [--base-image] [--authored-by]` | Creates the draft. Generates nothing. | — |
 | `list` | Drafts + installed characters, with their directories. | — |
 | `status --draft <id>` | Stage, spec, per-item QA history with every attempt's `path`. | any |
-| `base --draft <id> --image <path>` | Sets/replaces the identity anchor with a picture. **A picture is never required** (owner 2026-11-15, RT-CHARACTER-FROM-WORDS-ALONE-HAS-NO-BASE-IMAGE): use one when the operator gives it; with none, `start` without `--base-image` and let `auto` draw the base from the concept. Do not ask the operator for a picture. | any |
-| `turnaround --draft <id>` | One generation per **authored** direction (`s se e ne n` for the 8-way scheme). | `turnaround` |
-| `reroll-direction --draft <id> --direction <d> [--note …]` | Re-draws one direction reference. | `turnaround` |
-| `approve-direction --draft <id> (--direction <d> [--attempt n] \| --all)` | Approving every authored direction advances to `rows`. **The last moment a reference can be changed.** | `turnaround` |
-| `rows --draft <id> [--only a,b]` | One generation per **row strip** — never per frame. | `rows` |
+| `base --draft <id> --image <path>` | Sets/replaces the identity anchor with a picture. **A picture is never required** (owner 2026-11-15, RT-CHARACTER-FROM-WORDS-ALONE-HAS-NO-BASE-IMAGE): use one when the operator gives it; with none, `start` without `--base-image` and let `auto` draw the base from the concept (`turnaround` alone refuses). To stop there for approval: `auto --through turnaround`, which approves nothing. Do not ask the operator for a picture. | any |
+| `turnaround --draft <id>` | **ONE generation**, cut into one reference per **authored** direction (`s se e ne n` for the 8-way scheme). Running it again redraws all of them and clears the approvals. | `turnaround` |
+| `reroll-direction --draft <id> --direction <d> [--note …]` | Re-draws one direction reference and clears its approval. | `turnaround` |
+| `approve-direction --draft <id> (--direction <d> [--attempt n] \| --all)` | Approving every authored direction advances to `rows`. **The last moment a reference can be changed.** `--all` takes the LATEST attempt of each, also where you had approved an older one: to keep an older one, approve the directions one by one. Answers `faceOffset`(`s`): the head's shift in px, + is right of frame. | `turnaround` |
+| `rows --draft <id> [--only a,b]` | One generation per **row strip** — never per frame. **Without `--only` it redraws every row, approved ones too.** | `rows` |
 | `reroll-row --draft <id> --row <key> [--note …]` | Re-draws one strip. **Auto-approved, and there is no undo.** | `rows` |
-| `thumb --draft <id> (--row <key> [--frame n] \| --direction <d>) [--attempt n] [--scale n]` | Writes a card-size QA crop of ONE frame of a row, or of ONE turnaround direction REFERENCE. Both arms carry the same two budget booleans; a reference is one pose, so `--frame` does not apply to it and is refused rather than ignored. | **any** |
-| `cells --draft <id> --row <key>` | Writes an APPROVED row's registered cells — what compose packs for that row (same extraction, shared scale, palette lock once every direction is approved) — as `frames × frameW` by `frameH`, and names the path. Read-only on the draft; refuses a row with no approved strip. | any |
+| `thumb --draft <id> (--row <key> [--frame n] \| --direction <d>) [--attempt n] [--scale n] [--square]` | Writes a card-size QA crop of ONE frame of a row, or of ONE turnaround direction REFERENCE. `--square` pads the crop to a square on a transparent ground. A reference is one pose, so `--frame` is refused with `--direction`. | **any** |
+| `cells --draft <id> --row <key>` | Writes an APPROVED row as compose will pack it (`frames × frameW` by `frameH`) and names the path. The shared scale is exact once every row is approved. | any |
 | `compose --draft <id> [--accept-handedness <row>:<basis>,…]` | Composes, validates, installs; advances to `composed`. | `rows` |
-| `auto --draft <id> [--through turnaround\|approve-direction\|rows\|compose]` | **The whole pipeline in ONE process**: (a draft with no base image first gets one drawn from the concept — ONE text-only generation, receipted as step `base`; a given picture wins and adds 0) → turnaround → approve every direction → generate the rows that are missing → compose and install, printing a receipt as each stage lands (`--json` = one compact object per LINE; the last line is always the summary). **Only for an operator's explicit "drive it all the way" ask** — it auto-approves the turnaround, which is the last moment a reference can change. It stops on a handedness refusal and has no way to override one; it resumes rather than restarts (a stage whose work already exists is skipped, with the reason on the summary), so it is also the one-command repair after `reopen`; and it writes the same per-attempt history, so crops and `reopen` behave exactly as after a hand-driven run. **One command is still many stage changes: emit a `CHARSHEET-QA:` line for every receipt line it printed**, plus the `MEDIA:` lines. | `turnaround` or `rows` |
+| `auto --draft <id> [--through turnaround\|approve-direction\|rows\|compose]` | **The whole pipeline in ONE process**: (no base image? one text-only generation draws it, step `base`) → turnaround → approve every direction → the rows that are missing → compose and install, one JSON object per LINE as each stage lands; the last line is the summary (`ran`, `skipped`, `stopped_at`). **Only for an operator's explicit "drive it all the way" ask** — it auto-approves the turnaround, which is the last moment a reference can change. It stops on a handedness refusal and has no way to override one. It resumes rather than restarts, so it is also the one-command repair after `reopen`. **One command is still many stage changes: emit a `CHARSHEET-QA:` line for every receipt line it printed**, plus the `MEDIA:` lines. | `turnaround` or `rows` |
 | `reopen --draft <id>` | Back to `rows` for fixes. Installed sheet untouched. | `composed` |
-| `recolour --draft <id> --from <#rrggbb> --to <#rrggbb>` | Recolours ONE palette swatch: exact RGB match, alpha kept, transparent pixels never painted. Recorded in the draft's op log, so a recompose replays it. | `composed` |
-| `add-state --draft <id> --state <name>:<frames>[:fixed]` | Adds ONE state; seeds its rows un-generated, touches no approved attempt. | `rows` |
-| `sprite <slug> [--no-sheet]` | The installed payload the launcher reads. **Never pipe the bare form into a turn** — see above. `--no-sheet` is the metadata-only shape: no `spritesheetBase64`, plus `sheet` (the absolute path) so you can read the bytes yourself. | — |
+| `recolour --draft <id> --from <#rrggbb> --to <#rrggbb>` | Recolours ONE swatch of the draft's palette on the installed sheet: exact RGB match, alpha kept. Every later compose replays it. | `composed` |
+| `add-state --draft <id> --state <name>:<frames>[:fixed]` | Adds ONE state; seeds its rows un-generated, touches no approved attempt. A jump is named `jumping`. | `rows` |
+| `sprite <slug> [--no-sheet]` | The installed character: geometry, states, rows. `--no-sheet` carries `sheet`, the absolute path, in place of the base64. | — |
 
 ## The reply is the operator's only window
 
-The console shows the operator your tool rows while you work — commands, waits,
-pass/fail chips — and nothing else. Every generated image, every stage change,
-every QA verdict is invisible until your reply lands, and your reply is the ONLY
-thing that carries them. Measured live 2026-08-28: an ~18-minute one-message
-full run that ended in a prose-only reply read as *frozen* to the operator
-mid-turn and as *finished with nothing to show* at the end — the pipeline had
-succeeded and the report still failed. **The report shape is the deliverable,
-not polish.** A turn that advanced a draft ends with the visual story of every
-stage it completed:
+The console shows the operator your tool rows while you work and nothing else.
+Every generated image, stage change and QA verdict is invisible until your reply
+lands. **The report shape is the deliverable, not polish**: a full run that ends
+in prose reads as finished with nothing to show. A turn that advanced a draft
+ends with the visual story of every stage it completed:
 
 - **`CHARSHEET-QA:{json}`** — one unfenced line of its own, upper case, emitted
   after `start` and after **every** stage change (`reopen` IS a stage change).
-  The console keys the character's Studio project off it, so prose cannot
-  substitute and a stage change with no line is invisible downstream.
+  The console keys the character's card and Studio project off it, so prose
+  cannot substitute.
 
   `{"draft":"<id>","slug":"<slug>","displayName":"<name>","stage":"<stage>","generator":"<image provider>"}`
 
   plus `"item":"<row or direction key>","path":"<absolute path>"` when one image
-  changed. **`path` uses FORWARD slashes** (`X:/Eternia/...`) — measured live
-  2026-08-29: hand-escaped backslash paths in this JSON double-escape under
-  pressure and the console's text formatter mangles `\t` sequences, so the line
-  fails to parse and dumps as a raw text wall. Forward slashes have no escape
-  hazard in JSON and Windows accepts them. Take `draft`/`slug`/`displayName`/
-  `stage` from the verb's own payload — never retype them. `generator` names the
-  IMAGE PROVIDER, which no payload sources: pick one spelling and keep it for
-  the whole draft. Re-emitting for the same draft is safe — project creation is
-  idempotent on the draft id. **The line carries no home and is not to grow
-  one** (§13.22) — the home goes in your prose.
+  changed. `item` is a row or a direction, never `base` or `sheet`. **`path` uses
+  FORWARD slashes** (`X:/art/...`): hand-written backslashes break the JSON. Take
+  `draft` and `stage` from the verb's own payload, `slug` and `displayName` from
+  `start`, `status` or `list`; never retype them. No payload names the image provider: pick one spelling for
+  `generator` and keep it for the whole draft. Re-emitting is safe. **The line
+  carries no home and is not to grow one** (§13.22).
 - **An action turn replies SCOPED.** When the operator's message is a single
   card action — reroll one row, reopen, compose, one direction's verb — the
   reply carries ONLY the affected item's `CHARSHEET-QA:` line and its `MEDIA:`
   line(s) (plus the installed sheet if the action composed). Never re-dump the
-  full media wall the completion report already delivered: measured live
-  2026-08-29, two reroll clicks re-sent the entire 14-image wall twice and the
-  operator read it as the console malfunctioning. The full wall belongs to the
-  run-completion reply, once.
-- **`MEDIA:<absolute path>`** — on its own line, absolute, one path and nothing
-  else on the line. A fenced block never reaches the parser and a path retyped
-  into a paragraph previews untitled, so write it bare. One line for each thing
-  a stage produced: the base image; each approved turnaround direction; each
-  row's first-frame thumb (the `thumbs/` path read off `status --json`, **never
-  a rebuilt path**); and, when you composed, the installed `sheet.webp` as the
-  LAST media line, so the finished character is the card the operator sees
-  first. Ten row thumbs is not too many cards; **zero is a bug.** For hero-card
-  thumbs pass `--square` — the console card is a 1:1 centre-cover square, and a
-  bare tall crop shows only its middle band; keep bare crops for compare pairs,
-  which assume today's shapes.
-- **Declare a crop only when BOTH `thumb` booleans are true.** They answer
-  different questions and disagree in both directions: `withinConsoleBudget`
-  (will this file sink the console — the only one that refuses anything) and
-  `withinOwnSheet` (did cropping buy anything). Never infer one from the other,
-  never carry a copy of either threshold, and say WHICH bound was missed —
-  over the console ceiling is an unsafe decode, over your own sheet is a safe
-  picture that mitigated nothing.
+  full media wall; it belongs to the run-completion reply, once.
+- **`MEDIA:<absolute path>`** — bare, on its own line, one path and nothing else;
+  never in a fence, never inside a sentence. One line for each thing a stage
+  produced: the installed `sheet.webp` when you composed, the base image, each
+  approved turnaround direction, each row's first-frame thumb (take every path
+  from a payload, **never rebuild one**). **Put the most important picture
+  FIRST** — the sheet, when there is one: from four images on, the console draws
+  the first as the large card and the rest as small square tiles. Ten row thumbs
+  is not too many; **zero is a bug.** Use `--square` for these thumbs, so a tile
+  shows the whole frame; keep bare crops for compare pairs.
+- **Declare a crop only when BOTH `thumb` booleans are true** (§13.17):
+  `withinConsoleBudget` (will this file sink the console) and `withinOwnSheet`
+  (did cropping buy anything). Never infer one from the other, never carry a copy
+  of either threshold, and say WHICH bound was missed.
 - **A QA finding travels with its picture.** A handedness warning — blocking or
-  not — names the row, attaches the flagged item's thumb or crop as `MEDIA:`,
-  and states the operator's next verbs. "One non-blocking warning on walk-e,
-  recorded for review" with no image gives the operator nothing to review.
+  not — names the row, attaches the flagged item's thumb as `MEDIA:`, and states
+  the operator's next verbs.
 - **Clarify chips at every point you stop**, including the turn where you report
-  a blocker. Use the `clarify` tool with `choices` (up to 4), kept as verbs, not
-  sentences: `Approve all` · `Reroll ne` · `Reroll with a note` · `Show another
-  frame`. A chip is not a formatting preference — it is the operator's only
-  one-interaction answer, and nothing refuses a prose question; the console
-  simply renders text where one click was the point. On this channel `clarify`
-  does not block: it ends your turn and the answer arrives as the next message.
-- **Put the draft id, the slug and the spec you chose in the REPLY.** The
-  operator trace truncates a command at 500 characters — it is not a record of
-  what you ran.
+  a blocker. Use the `clarify` tool with `choices` (up to 4), kept as verbs:
+  `Approve all` · `Reroll ne` · `Reroll with a note` · `Show another frame`. It is
+  the operator's only one-click answer, and nothing refuses a prose question. On
+  this channel `clarify` does not block: it ends your turn and the answer arrives
+  as the next message.
+- **Put the draft id, the slug and the spec you chose in the REPLY.** The operator
+  trace cuts a command at 1,000 characters; it is not a record of what you ran.
 
-**Prefer a stage per turn when the operator is present.** Each stage boundary
-then renders its cards immediately and the operator can redirect before the next
-stage builds on it. Drive stages back-to-back in one turn only when asked for a
-one-shot run — and then the closing reply must reconstruct ALL of it.
+**Prefer a stage per turn when the operator is present.** Drive stages
+back-to-back only when asked for a one-shot run — and then the closing reply must
+reconstruct ALL of it.
 
 ## Reading a refusal, and the handedness gate
 
 Stages run `turnaround → rows → composed`. An out-of-order verb refuses with a
 flat `{"ok": false, "error": …, "stage": …}` and exit 2, and the error names the
-stage order — read it instead of guessing. Refusals are actionable text you hand
-the operator verbatim; if one names a flag the verb does not accept, report it as
-written rather than translating it into the flag you think was meant.
+stage order. Refusals are actionable text you hand the operator verbatim. Three
+have their own repair:
+
+- **`"code": "draft_busy"`** — another generation holds this draft (often the
+  operator's card; `busy` says which verb and since when). Wait and read `status`;
+  do not start a second draft. `characters_busy`: the runtime already draws two
+  at once; wait too.
+- **`"code": "provider_timeout"`** — one picture took too long (300 s unless the
+  install set another limit). Run the same command again.
+- **Exit 1 with a nested `{"error": {"code": "internal_error", …}}`** from
+  `turnaround`, `reroll-direction` or `auto` is usually the image provider itself
+  (no sign-in, no plan, an API error); its `message` says which. `auto` then ends
+  WITHOUT a summary line. Tell the operator the image provider refused, with that
+  message; what already landed is kept.
+
+**A failed row stops the batch**, after three tries of its own. Take the `next`
+hint: `reroll-row` that row with a note, then `rows --only <the rest>`.
 
 `compose` runs `detect_mirrored_art` on every compose and emits a **block**: a
 headline that stands alone, then one `label: value` line per fact. Do not reflow
@@ -231,9 +201,8 @@ console's QA card lays those fields out one per row.
   the approved pointer only ever moves forward.
 - **Read the handedness sentence out, including what it could not see.**
   `compose` prints `handedness: N row(s) judged, M unjudged (…)` on the success
-  path AND inside the refusal. Six of fifteen unjudged is the normal state of an
-  8-way sheet, not a fault — but it is the difference between "the check passed"
-  and "the check passed on the nine rows it can see". **A clean pass is not a
+  path AND inside the refusal. The front and back views are never judged, so
+  some rows are always unjudged on an 8-way sheet. **A clean pass is not a
   certificate**; say the sentence, not the word "clean".
 - **On the DEFAULT two-state character neither refusal is reachable — say so.**
   The cross-state pass needs three states, so the rotation is the only reading
@@ -258,57 +227,48 @@ console's QA card lays those fields out one per row.
   row-side.
 - **Approving the turnaround is the last moment a reference can change.**
   `reopen` goes `composed → rows` and nothing goes back to `turnaround`, so QA
-  that strip hard before `approve-direction --all`.
+  that strip hard before `approve-direction --all`. A minus `faceOffset` on
+  `se`, `e` or `ne` hints at a view turned the wrong way: look at it.
 - **If a verb cannot run, the session is restricted — not broken.** Confirm with
   one cheap verb, then say **"this session is restricted"** and name the way
-  back: `agent_runtime.personas.<id>.chat_lane_restore_toolsets: [terminal]`. Do
-  not diagnose the pipeline, and never tell the operator the feature is broken.
+  back: `agent_runtime.personas.<id>.chat_lane_restore_toolsets: [terminal]`
+  (a `read_only` session needs its mode changed instead). Do not diagnose the pipeline, and never tell the operator the feature is broken.
 
 ## Between your turns, the console acts without you
 
-The QA card's buttons call hermes directly — **approve-direction,
-reroll-direction, reroll-row, reopen, compose** — with no agent turn involved.
-So **re-read `status --json` at the start of a turn** rather than trusting your
-memory of the stage: a row may have been re-rolled, a direction approved, or the
-draft reopened or composed since you last spoke, and because a reroll
-auto-approves, the approved pointer may have moved without you. The card's
-Compose carries no `--accept-handedness`; overriding a refusal is yours alone.
+The chat card's buttons call hermes directly — **approve-direction,
+reroll-direction, reroll-row, reopen, compose** — and the character's board in
+Studio can also set the base, generate, run `auto` and recolour. No agent turn is
+involved, so **re-read `status --json` at the start of a turn** rather than
+trusting your memory of the stage or the approved attempt. Neither can pass
+`--accept-handedness`; overriding a refusal is yours alone.
 
 ## The references — open the one that matches, and only that one
 
-These files sit beside this one and are NOT in your context. Read the matching
-one from disk when its trigger fires; never read `SKILL.md` or `FIELD-NOTES.md`.
+These files sit beside this one and are NOT in your context.
 
-- **`references/payloads-and-growth.md`** — attempt numbering, the maps
-  `status --json` keeps under `.status`, the duplicate-draft-id hazard in `list`,
-  and the whole `reopen → add-state → rows --only` growth loop with the
-  whole-sheet rescale an added state causes. **Open before reading a value out of
-  a payload you are not certain of, and before any `add-state`.**
-- **`references/looking-procedure.md`** — crop one frame, compare don't zoom, the
-  `--scale` arithmetic that makes a default crop BIGGER than its strip, the two
-  weight flags in full, the hero card's 1:1 geometry, and why a pass/fail art
-  scanner is ruled against. **Open before you judge the first image of a draft.**
-- **`references/handedness.md`** — the measurements behind the rules above: what
-  each basis can and cannot see, and why the rotation refuses to rank. **Open
-  when a refusal or warning names handedness, or when you are choosing between a
-  re-roll and an acceptance, or when an operator reports two opposite
+- **`references/payloads-and-growth.md`** — attempt numbering, the maps under
+  `.status`, duplicate draft ids in `list`, and the `reopen → add-state → rows
+  --only` growth loop. **Open before reading a value out of a payload you are not
+  certain of, and before any `add-state`.**
+- **`references/looking-procedure.md`** — how to crop and compare, scale and
+  weight, `--square`. **Open before you judge the first image of a draft.**
+- **`references/handedness.md`** — what the check can and cannot see, the refusal
+  shapes. **Open when a refusal or warning names handedness, when choosing
+  between a re-roll and an acceptance, or when an operator reports two opposite
   directions wrong.**
-- **`references/note-craft.md`** — the three reroll notes proven live, including
-  the "MIRROR THE REFERENCE'S TURN" phrasing that landed a facing fix after two
-  failures, and how to write facing in FRAME terms. **Open before writing any
-  `--note`.**
-- **`references/homes-and-migration.md`** — ROOT and home resolution in full, the
-  relative-`HERMES_HOME` second-library trap, the `401 token_expired` stale-token
-  trap on the provider probe. **Open
-  when a named draft is missing from your list or when a probe fails.**
-- **`references/console-and-costs.md`** — the rendering contract in full with its
-  parser edge cases, what a resume seeds you with, generation counts and 4-way
-  arithmetic, batch-failure recovery, and compose timings. **Open when the
-  contract above did not answer a line-shape question, or before quoting a cost.**
+- **`references/note-craft.md`** — reroll notes proven live. **Open before writing
+  any `--note`.**
+- **`references/homes-and-migration.md`** — how the root and home resolve, whose
+  credentials you use, `--authored-by`. **Open when a named draft is missing from
+  your list or the image provider refuses.**
+- **`references/console-and-costs.md`** — line-shape edge cases, resuming,
+  generation counts, batch recovery. **Open when the contract above did not answer
+  a line-shape question, or before quoting a cost.**
 
 ## One good turn, in one line
 
-Echo the home and pass the persona id → probe the provider → `start` → generate →
+Echo the home → `start` with the persona id and a free slug → generate one thing first →
 **declare a crop, not a sheet, and only when both flags are true** → ask with
 clarify chips → reroll with an art-phrased note → look before you spend the next
 one → `compose`, and read the handedness sentence out including what it could not
