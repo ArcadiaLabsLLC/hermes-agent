@@ -51,6 +51,7 @@ OPERATIONS = {
     "claude_own_tool_name": Operation("model_transports", "agent.transports.anthropic", "_unprefix_oauth_tool_name"),
     "openai_tool_aliases": Operation("model_transports", "agent.transports.codex", "_LEGACY_ALIAS_FALLBACK"),
     "platform_default_hermes_home": Operation("cli_home", "hermes_constants", "_get_platform_default_hermes_home"),
+    "rebind_config_reference": Operation("moved_home", "persistence.sqlite.housekeeping.profile_identity", "_rebind_config_reference"),
 }
 PATHS = {op.path for op in OPERATIONS.values()}
 

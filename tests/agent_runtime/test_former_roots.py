@@ -8,9 +8,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.install_roots import namespace_layout as ns, path_here, place_in
+from agent_runtime.install_roots import NamespaceRefused, namespace_layout as ns, path_here, place_in
 from agent_runtime.install_roots import stamped_manifest, write_manifest
 from agent_runtime.namespace_admin import namespace_admin as admin
+from hermes_cli.namespace_cmd import move_steps
 
 ACCOUNT = "acct-0123456789abcdef"
 WS = "ws_garden"
@@ -129,3 +130,13 @@ def test_what_hermes_stored_by_path_is_read_where_it_is_now(account):
     assert media_declarations(said) == [str(picture), str(given)]
     assert [artifact_for(name).path for name in media_declarations(said)] == [
         account.root / path.relative_to(first) for path in (picture, given)]
+
+
+def test_a_step_that_fails_undoes_the_move(account):
+    """A chat store that is none can not be put right: no copy stays, and the account is where it was."""
+    (account.root / "profiles" / "neko" / "state.db").write_text("not a store, and longer than its header" * 9, encoding="utf-8")
+    before = {path: path.read_bytes() for path in account.root.rglob("*") if path.is_file()}
+    with pytest.raises(NamespaceRefused) as refused:
+        account.move("one", move_steps(), keep=False)
+    assert refused.value.reason.value == "namespace_move_failed" and not (account.outside.parent / "one" / ACCOUNT).exists()
+    assert {path: path.read_bytes() for path in account.root.rglob("*") if path.is_file()} == before

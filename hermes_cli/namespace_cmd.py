@@ -130,6 +130,13 @@ def serve_evidence():
                          owners_busy, owners_away)
 
 
+def move_steps():
+    """What the features put right in a moved namespace's copy, each its own records (``namespace_admin.move``)."""
+    from agent_runtime.upstream_doors import MOVED_HOME_STEPS
+
+    return MOVED_HOME_STEPS
+
+
 #: verb -> its runner (argparse's ``set_defaults(run=…)``: a table, not a ladder).
 _RUNNERS = {
     "probe": lambda args: probe_namespace(os.environ, args.id),
@@ -137,7 +144,8 @@ _RUNNERS = {
     "seed": lambda args: _seed(args),
     "reset": lambda args: _admin().reset(args.id, os.environ, serve=serve_evidence()),
     "delete": lambda args: _admin().delete(args.id, os.environ, serve=serve_evidence()),
-    "move": lambda args: _admin().move(args.id, args.to, os.environ, serve=serve_evidence(), keep=args.keep),
+    "move": lambda args: _admin().move(args.id, args.to, os.environ, serve=serve_evidence(), keep=args.keep,
+                                       steps=move_steps()),
 }
 
 

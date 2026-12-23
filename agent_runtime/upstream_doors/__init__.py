@@ -11,6 +11,7 @@ Each door imports its upstream name at CALL time, so a stub on the upstream modu
 
 Its modules, by upstream area:
 - ``sessions``: the session store's handle and holder, and the SQL pieces of upstream's conversation store.
+- ``moved_home``: what upstream's own code reads of a namespace's former folder, put right in the copy of a move.
 - ``checkpoints``: the checkpoint store's git runner and timeout, store paths, a project's ref and index, the path
   check, the file hash and the agent-write ledger.
 - ``mcp_client``: the MCP client's server cache, keys, session wait and tool re-registration.
@@ -156,6 +157,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "fallback_baseline_model": "agent_runtime.upstream_doors.gateway_state",
     "fallback_models_read": "agent_runtime.upstream_doors.gateway_state",
     "hygiene_agent_build": "agent_runtime.upstream_doors.gateway_state",
+    "MOVED_HOME_STEPS": "agent_runtime.upstream_doors.moved_home",
     "name_running_gateway": "agent_runtime.upstream_doors.gateway_state",
     "pid_exists": "agent_runtime.upstream_doors.gateway_state",
     "platform_default_hermes_home": "agent_runtime.upstream_doors.cli_home",
@@ -169,6 +171,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "publish_module": "agent_runtime.upstream_doors.module_publish",
     "read_codex_tokens": "agent_runtime.upstream_doors.credentials",
     "openai_tool_aliases": "agent_runtime.upstream_doors.model_transports",
+    "rebind_config_reference": "agent_runtime.upstream_doors.moved_home",
     "reasoning_caps_disk_load": "agent_runtime.upstream_doors.model_transports",
     "reasoning_caps_disk_save": "agent_runtime.upstream_doors.model_transports",
     "reasoning_caps_disk_ttl": "agent_runtime.upstream_doors.model_transports",

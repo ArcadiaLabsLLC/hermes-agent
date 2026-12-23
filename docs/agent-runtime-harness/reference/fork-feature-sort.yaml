@@ -2519,6 +2519,7 @@ sorts:
     by: lane w1221p-hmlandingC
   - paths:
       - agent_runtime/install_roots/former_roots.py
+      - agent_runtime/upstream_doors/moved_home.py
     kind: good
     why: "New 2026-12-23 (CORE-FU-A-CHAT-GOES-ON-AFTER-ITS-AGENT-DATA-FOLDER-MOVED): a moved namespace's manifest keeps its former folders and path_here is the one reader of a stored path; moved_home and moved_worktrees put right in the copy what upstream's code and git read by themselves."
     by: lane w1225-hmsearch

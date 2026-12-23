@@ -80,6 +80,7 @@ _CALLS = {
     "frame_is_blank": (object(),),
     "platform_default_hermes_home": (),
     "claude_own_tool_name": ("mcp__tool_search", ("tool_search",)),
+    "rebind_config_reference": ({}, ("/a", "/b")),
 }
 
 
