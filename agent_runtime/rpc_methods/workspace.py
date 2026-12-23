@@ -43,19 +43,6 @@ def runtime_workspace_create(rid, params, context=None):
     return ok(rid, {**row, "warnings": warnings})
 
 
-@method("runtime.workspace.assign_realm", tier=TIER_CONSOLE, takes_client_scope=False)
-@changes("workspace_id", "realm_id")
-def runtime_workspace_assign_realm(rid, params, context=None):
-    """Home a realm-less workspace in a realm (RT-WORKSPACE-REALM-ASSIGN-VERB): ``{workspace_id, realm_id}``
-    -> the workspace row plus ``assigned`` (false when that realm already owned it whole)."""
-    from agent_runtime.workspace_admin import assign_workspace_realm
-
-    if set(params) != {"workspace_id", "realm_id"}:
-        return err(rid, ERR_INVALID_PARAMS, "workspace_id and realm_id are required.", {"reason": "invalid_request"})
-    row, assigned = assign_workspace_realm(params["workspace_id"], params["realm_id"])
-    return ok(rid, {**row, "assigned": assigned})
-
-
 def _manage(rid, keys, params, call, optional=frozenset()):
     """One ``agent_runtime.workspace_admin.workspace_manage`` verb: exact params (``keys``, plus any of ``optional``), the row
     plus its outcome flags, or the typed refusal on ``error.data`` (``reason`` and the refusal's details). A

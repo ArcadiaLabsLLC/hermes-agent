@@ -35,7 +35,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 
 from agent_runtime.work.boards.work_store.grammar import (
-    BLOCKED_REASONS, SEPARATOR, STATUS, OutcomeKind, Status, parse_note, split_segments,
+    BLOCKED_REASONS, SEPARATOR, STATUS, OutcomeKind, Status, parse_note, split_segments, waits_in,
 )
 
 __layer__ = "policy"
@@ -171,11 +171,9 @@ def wake_dependents(text: str, closed_id: str, close_date: str, how: str, *, liv
         # it: never a wake on a guess (FH-QUEUE-CLOSE-WAKES-A-ROW-ITS-REASON-STILL-NAMES). A closed one holds nothing.
         # MUTATION: drop this arm and test_a_live_row_named_only_in_the_prose_still_holds_it reddens.
         if not still_open and own_live_ids is not None:
-            from agent_runtime.work.boards.work_store.waits import waits_of
-
             named = {blocker: OWN_BRAIN for blocker in prose_row_ids(row.status_body)}
             # MUTATION: drop the field and test_a_live_row_only_the_waits_field_names_still_holds_it reddens.
-            for target in waits_of(row, OWN_BRAIN) or ():
+            for target in waits_in(row.segments[1:], OWN_BRAIN) or ():
                 if target.row_id:
                     named.setdefault(target.row_id, target.brain)
             still_open = [blocker for blocker, brain in named.items() if blocker not in (closed_id, row.ref.id)

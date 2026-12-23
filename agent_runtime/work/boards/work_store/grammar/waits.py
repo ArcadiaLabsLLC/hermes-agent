@@ -14,6 +14,7 @@ __all__ = [
     "WAIT_EVENTS",
     "WaitTarget",
     "parse_waits",
+    "waits_in",
     "waits_segment_defects",
 ]
 
@@ -55,6 +56,17 @@ def parse_waits(body: str, own: str) -> tuple[list[WaitTarget], str | None]:
                         f"an event ({', '.join(sorted(WAIT_EVENTS))})")
         targets.append(WaitTarget(row_id=match.group(2), brain=match.group(1) or own))
     return targets, None
+
+
+def waits_in(segments: Iterable[str], own: str) -> list[WaitTarget] | None:
+    """The targets of the ``waits:`` field among a row's *segments* (the lead excluded) read for brain ``own``; None
+    when they carry none (or an unreadable one, which the grammar names)."""
+
+    for segment in segments:
+        if segment.startswith(WAITS_PREFIX):
+            targets, problem = parse_waits(segment[len(WAITS_PREFIX):], own)
+            return None if problem else targets
+    return None
 
 
 def waits_segment_defects(segments: Iterable[str]) -> list[str]:
