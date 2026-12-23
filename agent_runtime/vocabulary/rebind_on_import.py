@@ -78,8 +78,10 @@ class _RebindOnImport(importlib.abc.MetaPathFinder):
         rows = self.rows.get(name)
         if rows is None:
             return None
-        for finder in sys.meta_path:
-            if finder is self or not hasattr(finder, "find_spec"):
+        # Only the finders behind this one: two of these hooks (this module loaded twice) would ask each other for ever.
+        path_now = list(sys.meta_path)
+        for finder in path_now[path_now.index(self) + 1:] if self in path_now else path_now:
+            if not hasattr(finder, "find_spec"):
                 continue
             spec = finder.find_spec(name, path, target)
             if spec is not None:
