@@ -14,6 +14,7 @@ a program an agent started and wants to hear the end of. Ending those would be s
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import functools
 import logging
 
@@ -53,15 +54,20 @@ class _Rest:
             await self._close(runner)
 
     async def _close(self, runner) -> None:
-        """The gate of every chat that is not behind one already: a compression's, which opens it itself."""
+        """The gate of every chat that is free this very moment. Any other is a compression's, which opens it itself, or
+        somebody's who waits at it: the next look, a moment later, tries it again."""
 
         from gateway.session_authorities import all_authorities
 
         for authority in all_authorities(runner):
             for live in list(authority.sessions.values()):
-                if not live.claim_gate.locked():
-                    await live.claim_gate.acquire()  # free, so at once
-                    self.gates.append(live.claim_gate)
+                if live.claim_gate in self.gates:
+                    continue
+                with contextlib.suppress(TimeoutError):
+                    # MUTATION: no limit and test_a_gate_that_is_not_free_at_once_holds_up_nothing stands at the first one.
+                    async with asyncio.timeout(0):
+                        await live.claim_gate.acquire()
+                        self.gates.append(live.claim_gate)
 
     def open(self) -> None:
         while self.gates:

@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -69,3 +70,26 @@ def test_steady_work_gives_an_outdated_owner_its_rest(persona_turns, monkeypatch
     _until(lambda: three_ended == ["completed"])  # here it did not leave: the message was kept and is answered
     for thread in (one, two, three):
         thread.join(5)
+
+
+def test_a_gate_that_is_not_free_at_once_holds_up_nothing(monkeypatch):
+    """One just opened for somebody who waits at it, and keeps it: the other chats' gates close without it."""
+    from gateway import session_authorities
+
+    async def closes():
+        chats = {name: SimpleNamespace(claim_gate=asyncio.Lock()) for name in ("compressed", "other")}
+        monkeypatch.setattr(session_authorities, "all_authorities", lambda _runner: [SimpleNamespace(sessions=chats)])
+        gate, other = chats["compressed"].claim_gate, chats["other"].claim_gate
+        await gate.acquire()
+        compression = asyncio.create_task(gate.acquire())
+        await asyncio.sleep(0)
+        gate.release()
+        assert not gate.locked()
+        rest = owner_rest._Rest(-owner_rest.FIRST_AFTER_S)
+        async with asyncio.timeout(1):
+            await rest.goes_on(None, 0.0)
+        assert compression.done() and rest.gates == [other]
+        rest.open()
+        assert gate.locked() and not other.locked(), "it opens its own alone"
+
+    asyncio.run(closes())
