@@ -45,6 +45,7 @@ def authority_turn(turn_runner):
 
     ctx, seen, record = turn_runner._ctx, {}, None
     try:
+        _fill_an_unstored_chats_model(ctx)
         _withhold_toolsets(ctx)
         submission_id = (ctx.persist_user_display_metadata or {}).get("submission_id")
         run, record = _run_record(submission_id, ProfileRunnerError)
@@ -110,12 +111,13 @@ def _attendance(owner, submission_id, run):
     from agent_runtime.vocabulary import CALLER_UNKNOWN
     from gateway.session_persistence import authority_persistence
 
-    author = None
+    author = watched = None
     if owner:
         authority, session_id, _generation = owner
         rows = authority_persistence(authority).admissions.list(session_id=session_id, pending_only=False)
         running = (authority.sessions[session_id].event_stream.execution or {}).get("admission_id")
-        now = next((row.seq for row in rows if row.admission_id == running), -1)
+        own = next((row for row in rows if row.admission_id == running), None)
+        now, watched = (own.seq, not own.principal_id.startswith("automation:")) if own is not None else (-1, False)
         # MUTATION: keep the round's own row and test_a_work_tasks_next_round_is_the_work_tasks reddens.
         sent = max((row for row in rows if row.seq <= now and not row.principal_id.startswith("automation:")),
                    key=lambda row: row.seq, default=None)
@@ -125,7 +127,19 @@ def _attendance(owner, submission_id, run):
     by_a_person = turn_requester().kind != CALLER_UNKNOWN and not (author or {}).get("is_bot")
     if str(submission_id or "").startswith("discussion:"):  # a member's message is a bot's: its proven sender counts
         by_a_person = turn_requester().kind != CALLER_UNKNOWN
-    return started_by_itself(submission_id, by_a_person=by_a_person, no_person=run.get("no_person"), lead=run.get("lead"))
+    return started_by_itself(submission_id, by_a_person=by_a_person, no_person=run.get("no_person"), lead=run.get("lead"),
+                             watched=watched)
+
+
+def _fill_an_unstored_chats_model(ctx):
+    """A messaging app's own chat has no stored policy, whose read fills an agent's profile from the install's model and
+    providers (``agents.agent_profile_config``): its config is filled here."""
+    from agent_runtime.agents import agent_profile_config
+    from gateway.session_policy import active_policy
+    from hermes_constants import get_hermes_home
+
+    if active_policy() is None:
+        ctx.user_config = agent_profile_config(get_hermes_home(), ctx.user_config or {})
 
 
 def _withhold_toolsets(ctx):
@@ -208,6 +222,14 @@ def _policy(turn_runner, run, record, lent, seen, held):
     store = authority_persistence(active_authority(turn_runner._runner))
     chat = chats.chat_in(store, ctx.session_id)
     _refuse_a_chat_that_says_too_little(seen, store, chat)
+    # The agent's current chat follows the person, from this computer, their phone or their other one. The old engine
+    # moved it on every turn but a separate chat's, so another agent's request took the person's schedules along.
+    # Before the model is asked: an owner that dies mid-reply has it already. Before the turn is composed: a chat on its
+    # agent's bare name is put on a copy here, whose folder this message works in.
+    # MUTATION: drop either test and test_only_the_persons_turn's schedule, agent, room or goal round moves the chat.
+    if own_message(ctx) is not None and sent_by_a_person() and chat_binding.make_current(
+            chat, place=chat_start.reuse_or_place):
+        chat = chats.chat_in(store, ctx.session_id)
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
     given, folder_is_chosen = TurnGiven(), bool(run.get("workdir")) or _folder_is_chosen(store, chat)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
@@ -220,12 +242,6 @@ def _policy(turn_runner, run, record, lent, seen, held):
     held.enter_context(invocation)
     held.enter_context(own_character())
     _validate_workdir(request.workdir)
-    # The agent's current chat follows the person, from this computer, their phone or their other one. The old engine
-    # moved it on every turn but a separate chat's, so another agent's request took the person's schedules along.
-    # Before the model is asked: an owner that dies mid-reply has it already.
-    # MUTATION: drop either test and test_only_the_persons_turn's schedule, agent, room or goal round moves the chat.
-    if own_message(ctx) is not None and sent_by_a_person():
-        chat_binding.make_current(chat, place=chat_start.reuse_or_place)
     binding = _binding_for_profile(request.profile)
     if binding.readiness != "ready":
         raise ProfileRunnerError(binding.summary)

@@ -204,7 +204,17 @@ def _cmd_persona_instance_create(args) -> int:
         # MUTATION: skip this and test_the_cli_operator_chat_opens_on_a_placed_instance reddens.
         from agent_runtime.chat_start import reuse_or_place
 
-        target_instance_id, place_refusal = reuse_or_place(persona_id)
+        target_instance_id, place_refusal = reuse_or_place(persona_id, place=bool(getattr(args, "session_id", None)))
+        if target_instance_id is None and place_refusal is None:
+            # Placing it makes its first chat, which is the one asked for: a second beside it stayed empty.
+            # MUTATION: place it here and test_the_cli_operator_chat_opens_on_a_placed_instance finds two chats.
+            from agent_runtime.workspaces import DEFAULT_WORKSPACE_ID
+
+            args.workspace_id = DEFAULT_WORKSPACE_ID
+            return _place_or_make_through_agent_create(
+                args, persona_id=persona_id, persona=persona, independent=False, display_name=display_name,
+                owner=owner, coordinator_id=coordinator_id, coordinator_scope=coordinator_scope,
+            )
         if place_refusal is not None:
             emit_persona_verb_payload(args, {"ok": False, "error_kind": AGENT_CREATE_REFUSED_REASON,
                                               "error": place_refusal["message"]})

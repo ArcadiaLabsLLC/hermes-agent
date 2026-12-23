@@ -164,17 +164,11 @@ def next_turn_model_selection(
     persona,
     config,
     instance,
-    dispatched_from: dict[str, str] | None = None,
 ) -> dict[str, object]:
     """THE answer to "which model and effort would this chat's next turn run on, and why" — read-only.
 
-    RT-THE-MODEL-A-CHAT-SHOWS-IS-THE-MODEL-ITS-NEXT-REPLY-RUNS-ON: the turn resolves its model through
-    :func:`resolve_turn_model_selection`, which adds the dispatch-lineage tiers the plain cascade lacks;
-    every reader (what Eternia shows for a chat, the prewarm's key, a lead reading its helper) asks this
-    function, which folds the same tiers over the chat's STORED override and writes nothing. ``session_id``
-    ``None`` is a chat not yet made (a draft); ``dispatched_from`` (``predecessor_chat_session_id``,
-    ``requested_by_session``) is the lineage a thread not yet minted will carry, so a lead reads the model a
-    dispatch to its helper would run on before it sends it. ``model_source`` says which tier chose it.
+    Every reader (what Eternia shows for a chat, a lead reading its helper) asks this function, which writes nothing.
+    ``session_id`` ``None`` is a chat not yet made. ``model_source`` says which tier chose the model.
 
     A chat the session authority has opened runs what its stored policy says; the fork's own override does not count.
     """
@@ -182,8 +176,9 @@ def next_turn_model_selection(
     if session_id and session_db is not None and (held := session_next_run(session_db, session_id)) is not None:
         return _authority_model(held, persona=persona, config=config, instance=instance)
     override = chat_model_override_from_config(chat_session_model_config(session_db, session_id)) if session_id else None
-    return _fold_turn_model(session_db=session_db, session_id=session_id, override=override, persona=persona,
-                            config=config, instance=instance, dispatched_from=dispatched_from)
+    selection = effective_model_payload(persona=persona, config=config, override=override, instance=instance)
+    source = (override or {}).get("source")
+    return {**selection, "model_source": source if source == "turn" else chat_model_source(selection)}
 
 
 def _authority_model(held, **cascade) -> dict[str, object]:
@@ -199,97 +194,6 @@ def _authority_model(held, **cascade) -> dict[str, object]:
     if effort != selection["effective_reasoning_effort"]:
         selection = effective_model_payload(override={**override, "reasoning_effort": effort}, **cascade)
     return {**selection, "model_source": chat_model_source(selection)}
-
-
-def _fold_turn_model(
-    *,
-    session_db,
-    session_id: str | None,
-    override: dict[str, object] | None,
-    persona,
-    config,
-    instance,
-    dispatched_from: dict[str, str] | None = None,
-) -> dict[str, object]:
-    """The cascade with the dispatch-lineage tiers folded in: the ONE fold the turn and every reader share."""
-
-    lineage: dict[str, str] = {}
-    if not (override or {}).get("model"):
-        lineage = dict(dispatched_from) if dispatched_from is not None else _dispatch_lineage(session_db, session_id)
-    own_effort = (override or {}).get("reasoning_effort")
-    inherited = _predecessor_override(session_db, lineage.get("predecessor_chat_session_id"))
-    if inherited is not None:
-        override = {**inherited, "reasoning_effort": own_effort or inherited.get("reasoning_effort")}
-    selection = effective_model_payload(
-        persona=persona, config=config, override=override, instance=instance,
-    )
-    if not selection.get("effective_model"):
-        # The last tier, below the profile's: the dispatcher's own chat model, so a relay from an agent
-        # that has one never fails ``model_unset`` on a target whose every tier is empty.
-        dispatcher = _lineage_override(session_db, lineage.get("requested_by_session"), "dispatcher")
-        if dispatcher is not None:
-            override = {**dispatcher, "reasoning_effort": own_effort}
-            selection = effective_model_payload(
-                persona=persona, config=config, override=override, instance=instance,
-            )
-    source = (override or {}).get("source")
-    selection["model_source"] = (source if source in (*_LINEAGE_SOURCES, "turn")
-                                 else chat_model_source(selection))
-    return selection
-
-
-#: The cascade tiers a dispatched thread inherits (``_lineage_override``), named in the turn's model receipt.
-_LINEAGE_SOURCES = ("dispatch_predecessor", "dispatcher")
-
-
-def _dispatch_lineage(session_db, session_id: str | None) -> dict[str, str]:
-    """A dispatched thread's ``_dispatched_from`` (``predecessor_chat_session_id``, ``requested_by_session``)."""
-
-    stored = chat_session_model_config(session_db, session_id).get("_dispatched_from")
-    if not isinstance(stored, dict):
-        return {}
-    return {key: text for key in ("predecessor_chat_session_id", "requested_by_session")
-            if (text := safe_assignment_text(stored.get(key), limit=240))}
-
-
-def _lineage_override(session_db, session_id: str | None, source: str) -> dict[str, object] | None:
-    """The chat-model override stored on ``session_id`` (a dispatch lineage session), sourced ``source``.
-
-    RT-RELAY-DISPATCH-THREAD-NO-MODEL (found live 2026-11-06): a dispatch mints a FRESH thread for its
-    target (``dispatch_session_policy``), so the model the operator chose on the target's console thread
-    stayed behind and the thread refused ``model_unset``. The thread it supersedes is the one the sticky
-    policy would have continued: its chat model ranks where the thread's own would (above the instance's).
-    Read every turn, never copied, so a later pick on that thread reaches the next dispatch.
-    """
-
-    if not session_id:
-        return None
-    found = chat_model_override_from_config(chat_session_model_config(session_db, session_id))
-    if not found or not found.get("model"):
-        return None
-    return {**found, "source": source}
-
-
-#: How far back a dispatched thread follows its predecessors for a chat model (a cycle stops sooner).
-_LINEAGE_HOPS = 32
-
-
-def _predecessor_override(session_db, session_id: str | None) -> dict[str, object] | None:
-    """The first chat model found walking ``_dispatched_from`` predecessors from ``session_id``.
-
-    Every fresh dispatch repoints the target's default thread at itself, so the next dispatch's
-    predecessor is the LAST dispatched thread, which holds no model of its own; the walk reaches the
-    console thread the operator chose the model on.
-    """
-
-    seen: set[str] = set()
-    while session_id and session_id not in seen and len(seen) < _LINEAGE_HOPS:
-        seen.add(session_id)
-        found = _lineage_override(session_db, session_id, "dispatch_predecessor")
-        if found is not None:
-            return found
-        session_id = _dispatch_lineage(session_db, session_id).get("predecessor_chat_session_id")
-    return None
 
 
 def log_model_selection(*, verb: str, target: str | None, scope: str, chosen: str | None,

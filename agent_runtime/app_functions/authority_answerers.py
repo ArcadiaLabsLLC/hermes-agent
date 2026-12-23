@@ -37,6 +37,8 @@ class _Answerer:
 
     def __init__(self, ctx, session_id: str) -> None:
         self.ctx, self.session_id, self.token = ctx, session_id, secrets.token_urlsafe(32)
+        #: The answerer declared after this one, and how many running turns began with this one.
+        self.successor, self.turns = None, 0
 
     def emit(self, frame: dict) -> None:
         if not self.ctx.emit_to_session(self.session_id, REQUEST_EVENT, frame):
@@ -45,11 +47,18 @@ class _Answerer:
 
 
 class _AuthorityLink(LauncherLink):
-    """A turn's link to a declared answerer that may be gone without a word."""
+    """A turn's link to a declared answerer that may be gone without a word, or replaced while the turn runs: Eternia
+    connected again, or was opened on another device. The turn's later calls then go to the newest."""
 
     __slots__ = ()
 
     def request(self, method, args):
+        newest = self.sink
+        while newest.successor is not None:
+            newest = newest.successor
+        if newest is not self.sink:
+            # MUTATION: ask the replaced one and test_a_turn_goes_on_with_the_eternia_that_took_over is refused.
+            return _AuthorityLink(newest, self.origin).request(method, args)
         if method != LIST_METHOD:
             try:
                 super().request(LIST_METHOD, {})
@@ -76,7 +85,13 @@ class AuthorityAnswerers:
         answerer = _Answerer(self._ctx, session_id)
         with self._lock:
             earlier, self._answerers[session_id] = self._answerers.get(session_id), answerer
-        if earlier is not None:
+            if earlier is not None:
+                earlier.successor = answerer
+            in_use = earlier is not None and earlier.turns > 0
+        if in_use:  # its list stays while a turn that was offered it runs
+            # MUTATION: forget it here and that turn's next call is an "Unknown tool".
+            CLIENT_REQUESTS.abandon(earlier)
+        elif earlier is not None:
             forget_launcher_connection(earlier)  # its open requests fail now and its catalog goes
         return {"token": answerer.token}
 
@@ -99,6 +114,8 @@ class AuthorityAnswerers:
         once; no link (no app function offered) when nobody declared."""
         with self._lock:
             answerer = self._answerers.get(session_id)
+            if answerer is not None:
+                answerer.turns += 1
         link = None if answerer is None else _AuthorityLink(answerer, origin)
         token = bind_launcher_link(link)
         try:
@@ -107,3 +124,9 @@ class AuthorityAnswerers:
             yield link
         finally:
             reset_launcher_link(token)
+            if answerer is not None:
+                with self._lock:
+                    answerer.turns -= 1
+                    left = answerer.successor is not None and not answerer.turns
+                if left:
+                    forget_launcher_connection(answerer)
