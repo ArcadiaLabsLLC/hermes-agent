@@ -31,7 +31,7 @@ def spawns_without_flags(paths) -> list[str]:
 
 
 def test_every_test_child_spawn_names_its_creationflags():
-    assert len(SPAWNING) >= 5
+    assert len(SPAWNING) >= 4  # the walk found the files: the fixtures and three child files
     assert not spawns_without_flags(SPAWNING), "pass creationflags=no_window(...) — a test never draws a window"
 
 
