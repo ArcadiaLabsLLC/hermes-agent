@@ -48,7 +48,8 @@ build          (none)                                          the checkout's ``
                                                                ``runtime.build.status``
 engines        (none)                                          a process of this computer left an engine
                                                                out at its first use, for another reason,
-                                                               or uses it after all;
+                                                               or uses it after all; or another process
+                                                               of the chats has its own and can be asked;
                                                                ``runtime.engines.in_use``
 =============  ==============================================  =======================================
 
@@ -215,7 +216,7 @@ def follow_list_moves() -> None:
     global _follower
     from agent_runtime.store import event_rotation
 
-    tell_engine_changes()  # the serve's own; the chats' process tells its own from its start
+    tell_engine_changes()  # the serve's own; the chats' process tells its own, its start too
     with _FOLLOW_LOCK:
         if _follower is not None:
             return

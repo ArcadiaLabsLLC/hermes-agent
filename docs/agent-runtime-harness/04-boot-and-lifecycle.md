@@ -140,7 +140,8 @@ handed two takes the first and passes only that one on. The way to a repaired co
 session owner then follows by itself once idle (below). `runtime.engines.in_use` (this machine's console alone) answers, for
 the serve and for the chats' process, the folder each really uses a pack from, and in `problems` each pack it was handed
 and leaves out (`agent_runtime/serve/lifecycle/engine_report.py`). When that answer changes, a subscriber of
-`runtime.lists.subscribe` hears `engines` once.
+`runtime.lists.subscribe` hears `engines` once; also when another process of the chats has taken over with engines of its
+own, as soon as that one is whole and can be asked.
 
 **An owner that should leave gets its moment.** One that was asked to restart leaves when nothing runs in it. Under steady
 work that moment may never come, so after two minutes a new reply first waits 15 s, then 30, 60 and at most 120, two

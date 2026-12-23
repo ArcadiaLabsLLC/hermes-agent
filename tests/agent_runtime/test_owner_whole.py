@@ -62,3 +62,41 @@ def test_an_owner_says_the_engine_folder_it_uses_and_not_the_one_it_was_handed(o
     assert said() == ({"speech": str(used), "provider-vertex": str(damaged)}, {})
     engine_door.check("provider-vertex")
     assert said() == ({"speech": str(used)}, {"provider-vertex": "damaged"})
+
+
+def test_a_new_chat_process_tells_once_that_it_can_be_asked(owner, engines, monkeypatch):  # noqa: F811
+    """Its engines are fit; an Eternia that saw the old process leave has no other way to hear that this one is there."""
+    from agent_runtime.install_roots import engine_door
+    from agent_runtime.providers import ENGINES_CHANGED
+    from agent_runtime.store import EventLog, event_rotation
+
+    loaded, said = owner
+    start = 0
+
+    def told():
+        return [event.type for _, event in EventLog().iter_from_offset(start) if event].count(ENGINES_CHANGED)
+
+    def starts(*sites):
+        nonlocal start
+        start = event_rotation.log_end_offset()
+        loaded.clear()
+        monkeypatch.setattr(engine_door, "listeners", [])
+        monkeypatch.setattr(control_socket, "build_identify_payload", lambda: {"hermes_home": str(get_hermes_home())})
+        monkeypatch.setenv("HERMES_ENGINE_PACKS", os.pathsep.join(sites))
+        engine_door.open_door()
+        owner_whole.put_on_the_owner(lambda: None)
+        assert [said() for _ in range(3)] == [None] * 3 and told() == 0, "still being put together"
+        loaded.append("main")
+
+    starts()
+    # MUTATION: tell it whatever was handed in and this one, which has no engine, is heard.
+    assert [said() for _ in range(3)] == [True] * 3 and told() == 0
+    fit, unlocked = (engines.install(pack, {"w_engine.py": ""}) for pack in ("speech", "provider-vertex"))
+    os.unlink(engine_door.lock_path(str(unlocked.parent)))
+    for handed in (fit, unlocked):  # MUTATION: leave out start_is_told and the second is heard before it is whole.
+        starts(str(handed))
+        # MUTATION: tell it at the first and it is heard before the gateway's socket is open.
+        assert said() is True and told() == 0, "the gateway asks itself"
+        assert said() is True and told() == 1
+        owner_whole.put_on_the_owner(lambda: None)  # another profile's registration
+        assert [said() for _ in range(3)] == [True] * 3 and told() == 1

@@ -5,20 +5,22 @@ starts without a plugin that failed. So what the eternia-harness plugin changes 
 once the gateway is whole, and an owner answers :data:`WHOLE` only when nothing of it is missing. An attach asks for
 that word: one that cannot say it is asked to leave, and the next attach starts another (``owner_change``).
 
-Beside it stands :data:`ENGINES`, which engine folders the process really imports from (``runtime.engines.in_use``).
+Beside it stands :data:`ENGINES`, which engine folders the process really imports from (``runtime.engines.in_use``). That
+another process answers for them now is told once, by the new one, as soon as it is whole and can be asked.
 The control socket answers programs of this computer's user alone, never a ticket, a paired device or a messaging user.
 """
 
 from __future__ import annotations
 
 import functools
+import itertools
 import logging
 import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.providers import tell_engine_changes
+from agent_runtime.providers import tell_engine_changes, tell_engines_at_the_start
 from agent_runtime.vocabulary import when_whole
 
 __layer__ = "lanes"
@@ -47,7 +49,7 @@ def put_on_the_owner(changes: Callable[[], None]) -> None:
         try:
             changes()
             _tell_it_is_whole()
-            tell_engine_changes()
+            tell_engine_changes(start_is_told=True)
             _lacks[0] = None
         except Exception as exc:  # said by the attach; raised here it would end whatever imports the gateway
             _lacks[0] = f"{type(exc).__name__}: {exc}"
@@ -80,6 +82,7 @@ def _tell_it_is_whole() -> None:
     identify = control_socket.build_identify_payload
     if hasattr(identify, "__wrapped__"):
         return
+    whole_answers = itertools.count()
 
     @functools.wraps(identify)
     def with_the_word() -> dict[str, Any]:
@@ -88,6 +91,10 @@ def _tell_it_is_whole() -> None:
         said = {**identify(), ENGINES: engines, PROBLEMS: problems}
         # MUTATION: say it always and test_an_owner_whose_plugin_failed_does_not_say_it_is_whole reddens.
         whole = missing_in_this_process(Path(said.get("hermes_home") or ".")) is None
+        # Not at the first: that one the gateway asks of itself, before its socket is open. An attach asks several times.
+        # MUTATION: tell it at each and test_a_new_chat_process_tells_once_that_it_can_be_asked hears it again.
+        if whole and next(whole_answers) == 1:
+            tell_engines_at_the_start()
         return {**said, WHOLE: True} if whole else said
 
     control_socket.build_identify_payload = with_the_word
