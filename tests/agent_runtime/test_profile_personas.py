@@ -13,7 +13,7 @@ pytestmark = pytest.mark.timeout(15)
 def agents(tmp_path, monkeypatch):
     """``agents(name=profile, ...)`` keeps agents; answers ``owners(profile)``, the ids of those who own it."""
     from agent_runtime.agents import AgentStore
-    from agent_runtime.agents.identity.agent_store import profile_personas
+    from agent_runtime.agents.identity.agent_records import profile_personas
     from agent_runtime.vocabulary import AgentPersona
     from hermes_cli.profiles import create_profile, get_profile_dir
 

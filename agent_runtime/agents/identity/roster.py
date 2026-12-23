@@ -1,6 +1,6 @@
 """The persona roster READ: the persisted persona store merged over the config records.
 
-Map: ``agent_runtime/agents/identity/``. This is the one module of the persona roster that reads the agent store,
+Map: ``agent_runtime/agents/identity/``. This is the one module of the persona roster that reads the stored agents,
 which is why it sits at ``stores`` and the pure merge it calls (``persona_records``) stays at ``policy``. A ``policy`` module
 that needs the roster takes it as an argument from its ``stores``-layer caller
 (``agent_views.summary``'s ``roster=``) rather than importing this.
@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Iterable
 
 from agent_runtime.agents.catalog import SHIPPED_AGENTS
+from agent_runtime.agents.identity.agent_records import read_agents
 from agent_runtime.runtime_config import AgentRuntimeConfig, load_agent_runtime_config, merge_persisted_personas
 
 if TYPE_CHECKING:
@@ -21,17 +22,11 @@ __layer__ = "stores"
 __all__ = ["ensure_persisted_personas", "name_is_taken", "persisted_agent_models", "persona_profiles"]
 
 
-def _stored_personas():
-    from agent_runtime.agents.identity.agent_store import AgentStore
-
-    return AgentStore().list_all()
-
-
 def ensure_persisted_personas(cfg: AgentRuntimeConfig | None = None):
     """Return the persisted persona store plus data-declared config records."""
 
     cfg = cfg or load_agent_runtime_config()
-    return merge_persisted_personas(_stored_personas(), cfg)
+    return merge_persisted_personas(read_agents(), cfg)
 
 
 def persona_profiles(personas: Iterable[Any] | None = None) -> dict[str, str | None]:

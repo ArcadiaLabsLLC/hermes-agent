@@ -6,10 +6,7 @@
  "domain_upward": {},
  "door_only": {},
  "harness_imports": [],
- "inner_cycles": {
-  "agent_runtime/agents|create/|identity/": 6,
-  "agent_runtime/agents|identity/|create/": 1
- },
+ "inner_cycles": {},
  "layers": [
   "models",
   "policy",

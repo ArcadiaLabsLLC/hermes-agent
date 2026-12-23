@@ -11,12 +11,14 @@ from dataclasses import replace
 from typing import Any
 
 from agent_runtime.agents.catalog import ShippedAgent
-from agent_runtime.agents.shipped_records import _current, _profile_soul_path, _seat_changes, _soul_edited, shipped_reference
+from agent_runtime.agents.character_choice import CharacterAssignmentChange, CharacterAssignmentMode
+from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+from agent_runtime.agents.shipped_records import _profile_soul_path, _seat_changes, _soul_edited, shipped_reference
 from agent_runtime.vocabulary import AgentPersona
 
 __layer__ = "stores"
 
-__all__ = ["prepare_save", "sync_shipped_agents"]
+__all__ = ["prepare_save"]
 
 _LOG = logging.getLogger(__name__)
 
@@ -31,9 +33,6 @@ def _reset_stale_soul(shipped: ShippedAgent) -> None:
 
 def _reset_stale_seats(shipped: ShippedAgent) -> None:
     """Clear a changed seat's skills, character and name; its model lane stays (owner answer 2)."""
-
-    from agent_runtime.agents.character_choice import CharacterAssignmentChange, CharacterAssignmentMode
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     store = PersonaInstanceStore()
     for seat in store.scan_all().instances:
@@ -71,21 +70,3 @@ def prepare_save(persona: AgentPersona, stored_version: str | None) -> AgentPers
         _reset_stale_soul(shipped)
         _reset_stale_seats(shipped)
     return replace(persona, bundled_version=shipped.version)
-
-
-def sync_shipped_agents() -> list[str]:
-    """Persist the update's reset on every reference written under an older build."""
-
-    from agent_runtime.agents.identity.agent_store import AgentStore
-
-    store = AgentStore()
-    synced: list[str] = []
-    for persona in store.list_all():
-        shipped = shipped_reference(persona)
-        if shipped is None or _current(persona, shipped):
-            continue
-        store.save(persona)
-        synced.append(persona.id)
-    if synced:
-        _LOG.info("shipped agents updated to this build: %s", ", ".join(synced))
-    return synced

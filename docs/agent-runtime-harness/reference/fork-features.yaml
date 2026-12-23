@@ -488,7 +488,9 @@ features:
           - agent_runtime/agents/workspace_scope.py
           - agent_runtime/agents/readiness_demand.py
           - agent_runtime/agents/identity/__init__.py
+          - agent_runtime/agents/identity/agent_records.py
           - agent_runtime/agents/identity/agent_store.py
+          - agent_runtime/agents/identity/shipped_update.py
           - agent_runtime/agents/identity/install_fallback.py
           - agent_runtime/agents/identity/targets.py
           - agent_runtime/agents/identity/edit_contracts.py
