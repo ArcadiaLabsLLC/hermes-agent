@@ -240,11 +240,13 @@ def _chat_model_fields(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def _channel_origin(raw: dict[str, Any]) -> dict[str, str]:
-    """``channel_source`` / ``channel_key`` from the session meta ``runtime.channel.message`` stamps
+    """``channel_source``, ``channel_key`` and ``channel_sender`` (the name of who wrote first, when the messaging app
+    said one) from the session meta ``runtime.channel.message`` stamps
     (RT-CONVERSATION-ROW-CHANNEL-SOURCE); absent on every conversation no channel opened."""
 
     config = _model_config(raw.get("model_config"))
-    origin = {key: safe_assignment_text(config.get(key), limit=200) for key in ("channel_source", "channel_key")}
+    origin = {key: safe_assignment_text(config.get(key), limit=200)
+              for key in ("channel_source", "channel_key", "channel_sender")}
     return {key: value for key, value in origin.items() if value}
 
 
