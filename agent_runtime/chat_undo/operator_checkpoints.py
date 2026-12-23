@@ -31,8 +31,7 @@ __layer__ = "lanes"
 def _checkpoint_session(params, *, receipt_only=False):
     from agent.runtime_cwd import set_session_cwd, reset_session_cwd
     from agent.checkpoints.manager import CheckpointManager
-    from agent_runtime.chat_tools import apply_chat_lane_tool_scope
-    from agent_runtime.chat_tools import permission_options_for_chat
+    from agent_runtime.chat_turn import mission_chat_workdir_for_persona
     from agent_runtime.chats import chat_root_session_key_scope
 
     with operator_session_read(params) as (instance, session):
@@ -44,10 +43,8 @@ def _checkpoint_session(params, *, receipt_only=False):
         current = session_record_row(session.db, tip) or session.row
         identity = inspection_identity(params, session.owner)
         with persona_profile_context(binding, runtime_root=roots.store_root()), chat_root_session_key_scope(params["session_id"]):
-            options = apply_chat_lane_tool_scope(persona, permission_options_for_chat(
-                persona, session_id=params["session_id"]), session_id=params["session_id"])
             workdir = (params.get("workspace_path") if receipt_only else
-                       current.get("cwd") or (options.mission_chat_workdir.path if options.mission_chat_workdir else None))
+                       current.get("cwd") or mission_chat_workdir_for_persona(persona).path)
             if not isinstance(workdir, str) or not Path(workdir).is_absolute() or (not receipt_only and not Path(workdir).is_dir()):
                 raise OperatorConversationRefused("workspace_unavailable")
             config = checkpoint_configuration()

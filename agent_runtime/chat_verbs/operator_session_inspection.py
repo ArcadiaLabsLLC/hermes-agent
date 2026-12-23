@@ -84,6 +84,7 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
     from agent_runtime.skills import skill_inspection_reader
     from agent_runtime.chat_tools import permission_options_for_chat
     from agent_runtime.chat_tools import resolve_tool_visibility
+    from agent_runtime.chat_turn import mission_chat_workdir_for_persona
 
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":
@@ -93,8 +94,7 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
         options = apply_chat_lane_tool_scope(persona, options, session_id=params["session_id"])
         visibility = resolve_tool_visibility(persona, options)
         can_load = "skill_view" in visibility["final_model_tools"]
-        workdir = options.mission_chat_workdir
-        token = set_session_cwd(cwd or (workdir.path if workdir else None))
+        token = set_session_cwd(cwd or mission_chat_workdir_for_persona(persona).path)
         try:
             reader = skill_inspection_reader()
             if params["operation"] == "list":

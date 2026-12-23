@@ -2,9 +2,6 @@
  "against_order": {
   "agents|chat-turn": 1,
   "agents|chats": 20,
-  "chat-tools|agents": 7,
-  "chat-tools|chat-turn": 4,
-  "chat-tools|chats": 2,
   "chats|chat-turn": 1
  },
  "domain_upward": {},
