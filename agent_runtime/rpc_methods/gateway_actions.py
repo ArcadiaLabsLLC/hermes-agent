@@ -168,24 +168,26 @@ def _runtime_gateway_devices_list(rid: Any, params: dict, context: RpcContext | 
 @method("runtime.gateway.devices.remove", tier=TIER_CONSOLE, takes_client_scope=False)
 def _runtime_gateway_devices_remove(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Removed devices leave this install, their rows and their open lines together. Params: ``devices``, a list of
-    ``{account_device_id, install_id?}``, and/or ``bot_device_ids``, gateway ids of bots; one of the two, at most 64
-    each, any other key refused. ``result``: ``removed`` (``devices``, ``peers``, ``closed`` per id, zeros for an id
+    ``{account_device_id, install_id?}``, ``bot_device_ids``, gateway ids of bots, and ``code_device_ids``, gateway ids
+    of people's devices paired with a code, which name no account device; at least one of them, at most 64 each, any
+    other key refused. ``result``: ``removed`` (``devices``, ``peers``, ``closed`` per id, zeros for an id
     nothing is paired under) and ``failed`` (``reason`` per id, ask again)."""
 
     params = params if isinstance(params, dict) else {}
-    if set(params) - {"devices", "bot_device_ids"}:
-        raise _refuse("params", "only devices and bot_device_ids are taken")
-    asked = {key: _removal_rows(params, key) for key in ("devices", "bot_device_ids")}
+    keys = ("devices", "bot_device_ids", "code_device_ids")
+    if set(params) - set(keys):
+        raise _refuse("params", f"only {', '.join(keys)} are taken")
+    asked = {key: _removal_rows(params, key) for key in keys}
     if not any(asked.values()):
         raise _refuse("devices", "name at least one device or bot")
     devices = [_removed_device(row) for row in asked["devices"]]
-    bots = [read_text({"bot_device_ids": bot}, "bot_device_ids", refuse=_refuse, required=True, limit=_TEXT_LIMIT)
-            for bot in asked["bot_device_ids"]]
+    bots, codes = ([read_text({key: each}, key, refuse=_refuse, required=True, limit=_TEXT_LIMIT)
+                    for each in asked[key]] for key in keys[1:])
 
     def verb():
         from agent_runtime.devices import gateway_devices_remove
 
-        return gateway_devices_remove(devices=devices, bot_device_ids=bots)
+        return gateway_devices_remove(devices=devices, bot_device_ids=bots, code_device_ids=codes)
 
     return _run(rid, "runtime.gateway.devices.remove", context, verb)
 

@@ -14,6 +14,7 @@ from pathlib import Path
 
 from agent_runtime.vocabulary import (
     DEVICE_KIND_CHANNEL,
+    DEVICE_KIND_DEVICE,
     HarnessLockUnavailable,
     os_error_reason,
     register_process_state,
@@ -36,6 +37,7 @@ __all__ = ["GoneLines", "Removal", "add_line_closer", "close_lines", "remove_acc
 #: A store file that is there and does not read: what it holds is unknown, so nothing is called removed.
 STORE_UNREADABLE = "store_unreadable"
 NOT_A_BOT = "not_a_bot"
+NOT_PAIRED_BY_CODE = "not_paired_by_code"
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,25 +163,36 @@ def _drop_codes(store_root: Path | str, theirs: Callable[[dict], bool]) -> None:
         write_pairing(store_root, state)
 
 
-def remove_device(store_root: Path | str, device_id: str, *, bots_only: bool = False) -> Removal | StoreRefusal:
+def _not_of_this_kind(row, only: str | None) -> StoreRefusal | None:
+    # MUTATION: skip this and test_a_bots_remove_takes_no_screen takes the phone's row.
+    if only == "bot" and row.kind != DEVICE_KIND_CHANNEL:
+        return StoreRefusal(NOT_A_BOT, "this id is a paired device, not a bot")
+    # MUTATION: skip this and test_only_a_pairing_made_with_a_code_is_ended_by_its_id takes the account's phone.
+    if only == "code" and (row.kind != DEVICE_KIND_DEVICE or row.account_device_id):
+        return StoreRefusal(NOT_PAIRED_BY_CODE, "this id is a bot or one of the account's devices")
+    return None
+
+
+def remove_device(store_root: Path | str, device_id: str, *, only: str | None = None) -> Removal | StoreRefusal:
     """Remove one paired device by its own id, and close its lines. An id not paired here is ``unknown_device``. It is
-    let in again only by hand (``removed_here``); a bot has no other way in, so nothing is remembered of one."""
+    let in again only by hand (``removed_here``); a bot has no other way in, so nothing is remembered of one. *only*
+    refuses every other kind of row: ``bot``, or ``code``, a person's device whose pairing names no account device.
+    With ``code`` the pairing ends, not the device: nothing is remembered, and it may pair through the account."""
 
     try:
         with store_lock(store_root):
             refusal = _stores_refusal(store_root)
-            row = None if refusal or bots_only else serve_gateway_auth.lookup_device(store_root, device_id)
-            if row is not None and row.kind != DEVICE_KIND_CHANNEL:
-                remember_removed(store_root, account_device_id=row.account_device_id, machine_id=row.machine_id)
+            row = None if refusal else serve_gateway_auth.lookup_device(store_root, device_id)
+            if row is not None:
+                refusal = _not_of_this_kind(row, only)
+                # MUTATION: remember with ``only`` too and test_only_a_pairing_made_with_a_code_is_ended_by_its_id finds
+                # the phone, and the machine whose old pairing ended, shut out of the account's own pairing.
+                if only is None and row.kind != DEVICE_KIND_CHANNEL:
+                    remember_removed(store_root, account_device_id=row.account_device_id, machine_id=row.machine_id)
     except (OSError, HarnessLockUnavailable) as exc:
         return StoreRefusal(os_error_reason(exc), str(exc))
     if refusal is not None:
         return refusal
-    if bots_only:
-        row = serve_gateway_auth.lookup_device(store_root, device_id)
-        # MUTATION: skip this and test_a_bots_remove_takes_no_screen takes the phone's row.
-        if row is not None and row.kind != DEVICE_KIND_CHANNEL:
-            return StoreRefusal(NOT_A_BOT, "this id is a paired device, not a bot")
     outcome = serve_gateway_auth.revoke_device(store_root, device_id)
     if isinstance(outcome, StoreRefusal):
         return outcome

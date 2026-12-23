@@ -12,7 +12,8 @@ __layer__ = "lanes"
 
 
 def gateway_devices_remove(*, devices: Iterable[Mapping[str, Any]] = (),
-                           bot_device_ids: Iterable[str] = ()) -> dict[str, Any]:
+                           bot_device_ids: Iterable[str] = (),
+                           code_device_ids: Iterable[str] = ()) -> dict[str, Any]:
     """Remove each named device: ``{"removed": [...], "failed": [...]}``, one row per id asked.
 
     A ``removed`` row counts the device rows, peer rows and open lines that went; an id nothing is paired under
@@ -40,5 +41,7 @@ def gateway_devices_remove(*, devices: Iterable[Mapping[str, Any]] = (),
         take({"account_device_id": account_device_id},
              lambda: remove_account_device(root, account_device_id, install_id=install_id))
     for bot_device_id in bot_device_ids:
-        take({"bot_device_id": bot_device_id}, lambda: remove_device(root, bot_device_id, bots_only=True))
+        take({"bot_device_id": bot_device_id}, lambda: remove_device(root, bot_device_id, only="bot"))
+    for code_device_id in code_device_ids:
+        take({"code_device_id": code_device_id}, lambda: remove_device(root, code_device_id, only="code"))
     return answer

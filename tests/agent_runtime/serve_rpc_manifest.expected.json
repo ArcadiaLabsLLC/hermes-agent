@@ -780,6 +780,7 @@
     "runtime.gateway.devices.list": [],
     "runtime.gateway.devices.remove": [
       "bot_device_ids",
+      "code_device_ids",
       "devices"
     ],
     "runtime.gateway.id": [],

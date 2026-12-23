@@ -46,7 +46,7 @@ GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.gateway.turn_chat": ("token",),
     "runtime.gateway.turn_token": ("origin", "session_id"),
     "runtime.gateway.devices.list": (),
-    "runtime.gateway.devices.remove": ("bot_device_ids", "devices"),
+    "runtime.gateway.devices.remove": ("bot_device_ids", "code_device_ids", "devices"),
     "runtime.gateway.id": (),
     "runtime.gateway.introduce": ("client_scope", "correlation", "for_device", "for_install", "for_machine", "note"),
     "runtime.gateway.peers.join": (

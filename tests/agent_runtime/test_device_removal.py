@@ -27,6 +27,7 @@ from agent_runtime.devices.serve_gateway_auth import (
     mint_pairing_code,
     read_pairing,
     redeem_pairing_code,
+    removed_here_refusal,
     revoke_device,
 )
 from tests.agent_runtime.peer_calls.test_pair_call import _one_shared_call, pair  # noqa: F401
@@ -158,6 +159,24 @@ def test_a_bots_remove_takes_no_screen(gateway_on, monkeypatch):  # noqa: F811
     assert lookup_device(_store_root(), screen.device_id)
 
 
+def test_only_a_pairing_made_with_a_code_is_ended_by_its_id(gateway_on):  # noqa: F811
+    by_code = _pair(None, scope=OTHER)
+    kept = [_pair(), _pair(None, kind="channel", bound_instances=["personainst_x"])]
+    with running_serve() as handle, client(handle, name="console") as (console, _):
+        with device_client(handle, by_code) as (line, hello):
+            assert hello["event"] == "hello_ok", hello
+            ids = [by_code.device_id, *(row.device_id for row in kept)]
+            assert _remove(console, code_device_ids=ids) == {
+                "removed": [{"code_device_id": ids[0], "devices": 1, "peers": 0, "closed": 1}],
+                "failed": [{"code_device_id": other, "reason": "not_paired_by_code"} for other in ids[1:]]}
+            assert _closed_by_the_serve(line)
+        assert _remove(console, code_device_ids=ids[:1])["removed"][0]["devices"] == 0  # safe to ask again
+    assert all(lookup_device(_store_root(), row.device_id) for row in kept)
+    # Neither the phone refused above nor the machine whose old pairing ended is shut out of the account's own pairing.
+    for asker in ({"account_device_id": "acct_phone"}, {"machine_id": install_address()["machine_id"]}):
+        assert removed_here_refusal(_store_root(), **asker) is None
+
+
 def test_only_this_computers_own_console_may_remove(gateway_on):  # noqa: F811
     phone_row = _pair()
     with running_serve() as handle, device_client(handle, phone_row) as (line, _hello):
@@ -170,6 +189,7 @@ def test_only_this_computers_own_console_may_remove(gateway_on):  # noqa: F811
     {}, {"devices": []}, {"devices": ["acct_phone"]}, {"devices": [{"account_device_id": ""}]},
     {"devices": [{"account_device_id": "a", "all": True}]}, {"devices": [{"account_device_id": "a"}], "force": True},
     {"devices": [{"account_device_id": "a"}] * 65}, {"bot_device_ids": [""]},
+    {"code_device_ids": [""]},
 ])
 def test_a_removal_that_names_nobody_plainly_is_refused(params):
     from agent_runtime.serve_methods import serve_rpc
