@@ -1,4 +1,4 @@
-"""Reads saved chats back: what was said, the agent's answers about its own chats, and who may address one.
+"""Reads saved chats back: what was said, the agent's answers about its own chats, and who may address one; and the list of missions.
 
 The door of the fork feature ``chat-history``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Which store holds a chat
@@ -20,6 +20,7 @@ and whose it is are ``chats``', below; undoing a chat is ``chat-undo``, above. I
 - ``messages``: opens one saved chat for a caller, after checking the caller owns it.
 - ``mission_goals``: reads the root goals from the same chat heads as saved chats and checks a requested goal is
   visible.
+- ``mission_list``: one live projection of those goals for the mission deck, attention list and exact navigation.
 - ``operator_envelopes``: strips the composed runtime and skill envelopes from operator text for display, keeping
   its media markers.
 - ``operator_session_access``: resolves which operator chat a console call addresses and opens the checked read
@@ -81,9 +82,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "saved_chat_rows": "agent_runtime.chat_history.agent_chat_list",
     "share_owned_chat": "agent_runtime.chat_history.messages",
     "token_usage_fields": "agent_runtime.chat_history.history_rows",
+    "validate_operator_conversation": "agent_runtime.chat_history.operator_session_access",
     "verified_turn_account": "agent_runtime.chat_history.messages",
     "installation": "agent_runtime.chat_history.mission_goals",
     "mission_as_read_by": "agent_runtime.chat_history.mission_goals",
+    "list_missions": "agent_runtime.chat_history.mission_list",
+    "MISSION_PARAMS": "agent_runtime.chat_history.mission_list",
     "MissionRefused": "agent_runtime.chat_history.mission_goals",
     "require_mission_goal": "agent_runtime.chat_history.mission_goals",
     "Root": "agent_runtime.chat_history.mission_goals",
