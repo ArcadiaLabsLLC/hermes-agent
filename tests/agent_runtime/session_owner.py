@@ -6,13 +6,18 @@ per test; ``one_owner`` has the one a file shares, for a file with more than one
 from __future__ import annotations
 
 import asyncio
+import atexit
 import contextlib
 import json
+import os
+import shutil
+import tempfile
 import threading
 import time
 import types
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -213,6 +218,21 @@ class _Authority:
         return asyncio.run_coroutine_threadsafe(self._turn(text, submission_id, session_id, before, submit), self.loop).result(90)
 
 
+def in_memory():
+    """A new folder in memory, where there is room, for an owner's install and stores; it goes with this process (an
+    owner's threads write to the end). An owner makes its databases statement by statement: two thirds of its start was
+    waiting for a disk others write to."""
+    memory = Path("/dev/shm")
+    roomy = memory.is_dir() and os.access(memory, os.W_OK) and shutil.disk_usage(memory).free > 4 << 30
+    if roomy:
+        for left in memory.glob("hermes-owner-*"):  # by a run that was killed
+            if not Path("/proc", left.name.split("-")[2]).exists():
+                shutil.rmtree(left, ignore_errors=True)
+    folder = tempfile.mkdtemp(prefix=f"hermes-owner-{os.getpid()}-", dir=memory if roomy else None)
+    atexit.register(shutil.rmtree, folder, ignore_errors=True)
+    return Path(folder)
+
+
 def _install(tmp_path, monkeypatch):
     """An empty install root this process serves."""
     root = tmp_path / "install"
@@ -227,6 +247,17 @@ def _environment(monkeypatch, root, store):
                        "HERMES_KANBAN_DISPATCH_IN_GATEWAY": "0"}.items():
         monkeypatch.setenv(key, str(value))
     monkeypatch.delenv("HERMES_LAUNCHER_SPAWNED", raising=False)
+    _asks_again_at_once(monkeypatch)
+
+
+def _asks_again_at_once(monkeypatch):
+    """A turn whose reply was empty or refused asks the model again without upstream's 5 to 60 s in between; a Stop is
+    still heard there."""
+    from agent import turn_api_error, turn_empty_response, turn_interrupt_exit
+
+    waits = turn_interrupt_exit.interruptible_backoff_sleep
+    for module in (turn_api_error, turn_empty_response, turn_interrupt_exit):
+        monkeypatch.setattr(module, "interruptible_backoff_sleep", lambda agent, _seconds, *a, **k: waits(agent, 0, *a, **k))
 
 
 def _signed_in(model) -> str:
@@ -267,10 +298,10 @@ def _neko(model, more="", profile="neko"):
 
 
 @pytest.fixture
-def persona_turns(tmp_path, monkeypatch, request):
+def persona_turns(monkeypatch, request):
     """``(authority, model, persona)``: persona ``neko`` owns profile ``neko``, served by a real authority of this test's
     own; an indirect parameter is more of the profile's config. ``one_owner`` has the one a file shares."""
-    _install(tmp_path, monkeypatch)
+    _install(in_memory(), monkeypatch)
     model = _Model()
     home, persona = _neko(model, getattr(request, "param", ""))
     authority = _Authority(home)

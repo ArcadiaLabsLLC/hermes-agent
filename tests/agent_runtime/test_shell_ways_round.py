@@ -60,7 +60,7 @@ def _program(person, name, ran):
 
 
 def test_nothing_that_runs_by_itself_can_be_written_and_no_agent_grants_itself(agent, tmp_path):
-    home, person, store = agent.authority.home, agent.person, tmp_path / "store"
+    home, person, store = agent.authority.home, agent.person, Path(os.environ["HERMES_AGENT_RUNTIME_ROOT"])
     root, repo = home.parent.parent, tmp_path / "repo"
     (repo / ".git" / "hooks").mkdir(parents=True)
     (root / "plugins").mkdir(exist_ok=True)
