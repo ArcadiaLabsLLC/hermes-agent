@@ -45,11 +45,11 @@ def session_record_row(store, session_id: str) -> dict | None:
 
 def session_last_message_sql(session_id: str) -> str:
     """The SQL of when *session_id* (an SQL expression) was last talked in: its newest message, a time no clock can have
-    been at left out as upstream's lists do (``sql_common._SQL_IN_WINDOW``); NULL when it has none."""
-    from persistence.sqlite.conversation._store.sql_common import _SQL_IN_WINDOW
+    been at left out as upstream's lists do (``rules.EPOCH_MIN``); NULL when it has none."""
+    from persistence.sqlite.conversation._store.rules import EPOCH_MAX, EPOCH_MIN
 
     return ("(SELECT MAX(said.timestamp) FROM messages said INDEXED BY idx_messages_session "
-            f"WHERE said.session_id={session_id} AND said.timestamp {_SQL_IN_WINDOW})")
+            f"WHERE said.session_id={session_id} AND said.timestamp BETWEEN {EPOCH_MIN!r} AND {EPOCH_MAX!r})")
 
 
 def transcript_rows(store, session_id: str, request=None) -> list[dict]:
