@@ -8,11 +8,11 @@ from types import SimpleNamespace
 import pytest
 
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
-from tests.agent_runtime.test_agent_messages_between_two_computers import two_computers  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import _send, _serve, two  # noqa: F401 (a fixture)
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401 (the fixtures)
 from tests.agent_runtime.test_messaging_on_the_session_owner import _say, _texts, _until, chat  # noqa: F401 (a fixture)
+from tests.agent_runtime.two_computers import two_computers  # noqa: F401 (the fixture)
 from tests.waiting import wait_until
 
 pytestmark = pytest.mark.timeout(300)  # a real gateway start and a turn per sender
@@ -182,13 +182,9 @@ def test_an_agents_request_and_its_reply_open_nothing(start_owner, two):  # noqa
 @pytest.mark.live_system_guard_bypass  # two serves and their chat owners, every root and HOME under tmp_path
 @pytest.mark.timeout(420)
 def test_an_agent_on_another_computer_opens_nothing_here_nor_does_the_reply_there(two_computers):  # noqa: F811
-    from tests.agent_runtime.test_agent_messages_between_two_computers import _TELL
-    from tests.agent_runtime.test_gateway_peer_two_roots_e2e import _bound_machine
+    from tests.agent_runtime.two_computers import _TELL
 
-    a, b, script = two_computers
-    _code, output = a.python("from agent_runtime.install_roots import here\nfrom agent_runtime.vocabulary import Kind\n"
-                             "print(here().get(Kind.NAMESPACE))")
-    there = f"machine:{_bound_machine(a, b)}/namespace:{output.split()[-1]}/persona-instance:personainst_mika_1"
+    a, b, script, there = two_computers
     homes = [computer.base / "home" / "profiles" / name for computer, name in ((a, "neko"), (b, "mika"))]
     script.on("ask Mika", tool="agent_chat_send",
               args={"target": there, "message": f"How many? {_marks(homes[1])}"})

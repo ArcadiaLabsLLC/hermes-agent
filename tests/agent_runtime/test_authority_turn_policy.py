@@ -45,6 +45,8 @@ class _Model:
                         model.requests.append(body)
                         step = model.script.pop(0) if model.script else {"text": "done"}
                     time.sleep(step.get("sleep", 0))
+                    if "until" in step:  # an event of the test's
+                        step["until"].wait(60)
                     if "status" in step:  # the provider refuses the request
                         return self._send("application/json", json.dumps({"error": {"message": step["text"]}}).encode(),
                                           step["status"])
