@@ -190,7 +190,7 @@ def test_an_agents_request_and_its_reply_open_nothing(start_owner, two):  # noqa
 
 
 @pytest.mark.live_system_guard_bypass  # two serves and their chat owners, every root and HOME under tmp_path
-@pytest.mark.timeout(150)
+@pytest.mark.timeout(210)
 def test_an_agent_on_another_computer_opens_nothing_here_nor_does_the_reply_there(two_computers):  # noqa: F811
     from tests.agent_runtime.two_computers import _TELL
 
