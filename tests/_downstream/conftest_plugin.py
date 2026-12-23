@@ -850,14 +850,6 @@ def _home_io_guard_covers_recorded_root() -> None:
 _home_io_guard_covers_recorded_root()
 
 
-@pytest.fixture(scope="session", autouse=True)
-def _quick_home_guard():
-    """The home-I/O guard's verdicts at a tenth of the price (``tests/_downstream/quick_home_guard.py``)."""
-    from tests._downstream.quick_home_guard import stand_in
-
-    stand_in()
-
-
 def _deny_recorded_root_on_state_db_guard(hs, recorded_root: str, monkeypatch) -> bool:
     """Add ``recorded_root`` to ``hs``'s state.db deny roots; True when it now denies it.
 
