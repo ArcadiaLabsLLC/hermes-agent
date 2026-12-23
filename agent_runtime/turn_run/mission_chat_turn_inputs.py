@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from agent_runtime.install_roots import PersonaProfileBinding
-    from agent_runtime.chat_tools import ChatLaneBundle, TerminalEnvelopeScope
+    from agent_runtime.chat_tools import ChatLaneBundle
+    from agent_runtime.tool_guards import TerminalEnvelopeScope
     from agent_runtime.turn_run.mission_chat_clarify import MissionChatClarifyCapture
     from agent_runtime.chat_turn import MissionChatWorkdir
     from agent_runtime.vocabulary import AgentPersona

@@ -17,9 +17,8 @@ from approval.detection.patterns import (
     _bash_exec_payload, _deobfuscate_shell_word_for_detection, _iter_shell_command_starts,
     _is_shell_comment_start, _read_shell_word)
 from approval.detection.parser_budget import _scan_shell
-from agent_runtime.chat_tools import shell_path_operand  # fork: RT-SELF-REPO-GUARD-WINDOWS-PATHS
-from agent_runtime.chat_tools import (  # fork: RT-SELF-REPO-GUARD-VAR-AND-GITDIR-TARGETS
-    ShellVars, expand_target, is_unresolved, unresolved_message, unresolved_operation)
+from agent_runtime.tool_guards import shell_path_operand  # fork: RT-SELF-REPO-GUARD-WINDOWS-PATHS
+from agent_runtime.tool_guards import ShellVars, expand_target, is_unresolved, unresolved_message, unresolved_operation  # fork: RT-SELF-REPO-GUARD-VAR-AND-GITDIR-TARGETS
 
 # Mirrors current git_options.GIT_GLOBAL_OPTIONS_WITH_VALUE (9 options; pinned in tests) for v0.23.6 caches.
 _DEFAULT_GIT_GLOBAL_OPTIONS_WITH_VALUE = (

@@ -41,25 +41,11 @@ from agent_runtime.chat_tools import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
 from agent_runtime.chat_tools import resolve_capability_block
 from agent_runtime.turn_context import render_capability_block
-from agent_runtime.chat_tools.terminal_envelope import (
-    DESTRUCTIVE_GIT,
-    ENVELOPE_COMMAND_REQUIRES_GRANT,
-    ENVELOPE_DECISION_LOG,
-    GIT_PUSH,
-    GRANT_SOURCE_CONFIG,
-    GRANT_SOURCE_PERMISSION_MODE,
-    GRANTABLE_COMMAND_CLASSES,
-    LANE_MISSION_CHAT,
-    NETWORK_EGRESS,
-    OUTCOME_GRANTED,
-    OUTCOME_REFUSE,
-    RECURSIVE_DELETE,
-    TerminalEnvelopeScope,
-    envelope_decision,
-    explain_terminal_envelope,
-    record_envelope_decision,
-    terminal_envelope_scope,
-)
+from agent_runtime.tool_guards.terminal_envelope import (
+    DESTRUCTIVE_GIT, ENVELOPE_COMMAND_REQUIRES_GRANT, ENVELOPE_DECISION_LOG, GIT_PUSH, GRANT_SOURCE_CONFIG,
+    GRANT_SOURCE_PERMISSION_MODE, GRANTABLE_COMMAND_CLASSES, LANE_MISSION_CHAT, NETWORK_EGRESS, OUTCOME_GRANTED,
+    OUTCOME_REFUSE, RECURSIVE_DELETE, TerminalEnvelopeScope, envelope_decision, explain_terminal_envelope,
+    record_envelope_decision, terminal_envelope_scope)
 from agent_runtime.chat_tools.permission_default import default_permission_mode
 from agent_runtime.chat_tools.tool_names import READ_ONLY_BLOCKS
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore, permission_options_for_chat
@@ -429,7 +415,7 @@ def test_terminal_tool_seam_executes_and_receipts_a_mode_granted_command(tmp_pat
     command is no longer blocked, AND a receipt exists for it.
     """
 
-    from agent_runtime.chat_tools import terminal_policy as terminal_tool_module
+    from agent_runtime.tool_guards import terminal_policy as terminal_tool_module
 
     root = tmp_path / "seam"
     scope = _scope(PERMISSION_MODE_UNBOUNDED, runtime_root=root)
@@ -446,7 +432,7 @@ def test_permission_mode_never_lifts_a_hard_floor(monkeypatch):
     """R-2 left the floor empty, but the BRANCH is the guarantee. A future
     re-instated floor must not be liftable by a mode."""
 
-    import agent_runtime.chat_tools.terminal_envelope as te
+    from agent_runtime.tool_guards import terminal_envelope as te
 
     monkeypatch.setattr(te.decision, "GRANTABLE_COMMAND_CLASSES", frozenset())
     decision = te.envelope_decision(

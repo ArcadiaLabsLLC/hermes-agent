@@ -7,6 +7,7 @@ Roots and homes
 - ``roots``: the runtime root, its isolation gates and the safe path-name helpers.
 - ``runtime_resolution``: which runtime root this process resolved (env, config or default), with the
   probe-isolation check.
+- ``run_root``: the runtime root one run works under, bound for its context.
 - ``machine_roots``: the machine-local root registry, which absolute path each logical root names here
   (``docs/machine_roots_path_portability.md``).
 - ``root_tokens``: the one chokepoint expanding config path tokens (``${roots.<name>}``, ``${exe_suffix}``) and the
@@ -237,6 +238,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SOURCE_ENV": "agent_runtime.install_roots.namespace_layout",
     "STORE_DIRNAME": "agent_runtime.install_roots.namespace_layout",
     "base_root": "agent_runtime.install_roots.namespace_layout",
+    "bound_runtime_root": "agent_runtime.install_roots.run_root",
     "is_inside": "agent_runtime.install_roots.namespace_layout",
     "launcher_spawned": "agent_runtime.install_roots.namespace_layout",
     "layout": "agent_runtime.install_roots.namespace_layout",
@@ -256,6 +258,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "install_is_bundled": "agent_runtime.install_roots.installed_profile",
     "manifest_guard": "agent_runtime.install_roots.namespace_manifest:guard",
     "path_runs_by_itself": "agent_runtime.install_roots.runs_by_itself:runs_by_itself",
+    "run_runtime_root_scope": "agent_runtime.install_roots.run_root",
+    "RUNTIME_ROOT_ENV": "agent_runtime.install_roots.run_root",
+    "runtime_root_signal": "agent_runtime.install_roots.run_root",
     "stamped_manifest": "agent_runtime.install_roots.namespace_manifest:stamped",
     "write_manifest": "agent_runtime.install_roots.namespace_manifest",
 }

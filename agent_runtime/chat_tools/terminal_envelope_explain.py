@@ -1,6 +1,6 @@
 """Operator-facing explanation of the terminal safety envelope for one persona.
 
-``agent_runtime.chat_tools.terminal_envelope`` is the authority: it owns the command-class
+``agent_runtime.tool_guards.terminal_envelope`` is the authority: it owns the command-class
 taxonomy, the ROOT-config grant table and the per-command
 decision. ``runtime_hud.render_capability_block`` already renders the
 AGENT-facing half of that posture onto the chat turn's volatile tail.
@@ -25,13 +25,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.chat_tools.terminal_envelope import (
-    GOVERNED_LANES,
-    LANE_MISSION_CHAT,
-    explain_terminal_envelope,
-    hard_floor_command_classes,
-    scope_for_persona,
-)
+from agent_runtime.tool_guards import (
+    GOVERNED_LANES, LANE_MISSION_CHAT, explain_terminal_envelope, hard_floor_command_classes, scope_for_persona)
 
 __layer__ = "lanes"
 

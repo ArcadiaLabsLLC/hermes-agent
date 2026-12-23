@@ -22,12 +22,9 @@ import time
 
 import pytest
 
-from agent_runtime.chat_tools.terminal_envelope import (
-    LANE_MISSION_CHAT,
-    TerminalEnvelopeScope,
-    terminal_envelope_scope,
-)
-from agent_runtime.chat_tools import MISSION_CHAT_WAIT_MAX_SECONDS, wait_ceiling_seconds
+from agent_runtime.tool_guards.terminal_envelope import (
+    LANE_MISSION_CHAT, TerminalEnvelopeScope, terminal_envelope_scope)
+from agent_runtime.tool_guards import MISSION_CHAT_WAIT_MAX_SECONDS, wait_ceiling_seconds
 from terminal_backends.process_registry import ProcessRegistry, ProcessSession
 
 

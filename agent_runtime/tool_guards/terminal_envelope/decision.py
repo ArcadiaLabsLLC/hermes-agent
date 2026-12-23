@@ -12,31 +12,14 @@ from typing import Any
 
 from agent_runtime.vocabulary import permission_mode_is_unbounded
 
-from agent_runtime.chat_tools.terminal_envelope.classes import (
-    CLASS_SUMMARY,
-    GOVERNED_LANES,
-    COMMAND_CLASSES,
-    GRANTABLE_COMMAND_CLASSES,
-    LANE_MISSION_CHAT,
-    classify_command,
-    legacy_reason_for_class,
-)
-from agent_runtime.chat_tools.terminal_envelope.grants import resolve_terminal_envelope_grants
-from agent_runtime.chat_tools.terminal_envelope.records import (
-    ENVELOPE_COMMAND_NOT_GRANTABLE,
-    ENVELOPE_COMMAND_REQUIRES_GRANT,
-    ENVELOPE_DECISION_LOG,
-    GRANT_SOURCE_CONFIG,
-    GRANT_SOURCE_PERMISSION_MODE,
-    OUTCOME_ALLOW,
-    OUTCOME_GRANTED,
-    OUTCOME_REFUSE,
-    TerminalEnvelopeDecision,
-    TerminalEnvelopeGrants,
-    TerminalEnvelopeScope,
-    current_terminal_envelope_scope,
-    grant_config_key,
-)
+from agent_runtime.tool_guards.terminal_envelope.classes import (
+    CLASS_SUMMARY, GOVERNED_LANES, COMMAND_CLASSES, GRANTABLE_COMMAND_CLASSES, LANE_MISSION_CHAT, classify_command,
+    legacy_reason_for_class)
+from agent_runtime.tool_guards.terminal_envelope.grants import resolve_terminal_envelope_grants
+from agent_runtime.tool_guards.terminal_envelope.records import (
+    ENVELOPE_COMMAND_NOT_GRANTABLE, ENVELOPE_COMMAND_REQUIRES_GRANT, ENVELOPE_DECISION_LOG, GRANT_SOURCE_CONFIG,
+    GRANT_SOURCE_PERMISSION_MODE, OUTCOME_ALLOW, OUTCOME_GRANTED, OUTCOME_REFUSE, TerminalEnvelopeDecision,
+    TerminalEnvelopeGrants, TerminalEnvelopeScope, current_terminal_envelope_scope, grant_config_key)
 
 __layer__ = "policy"
 

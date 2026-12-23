@@ -6,7 +6,7 @@ from hermes_constants import get_hermes_home
 
 from agent_runtime.install_roots import roots as paths_module
 from agent_runtime.install_roots import get_hermes_auth_home
-from agent_runtime.chat_turn import bound_runtime_root
+from agent_runtime.install_roots import bound_runtime_root
 from agent_runtime.agents import RUNTIME_ROOT_ENV, persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding
 

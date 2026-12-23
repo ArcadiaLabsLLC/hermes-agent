@@ -15,7 +15,7 @@ from agent_runtime.upstream_doors import (
     looks_like_help_or_version_command as _looks_like_help_or_version_command,
     strip_quotes as _strip_quotes,
 )
-from agent_runtime.chat_tools.terminal_envelope.classes import ungoverned_block_reason
+from agent_runtime.tool_guards.terminal_envelope.classes import ungoverned_block_reason
 
 __layer__ = "wiring"
 
@@ -34,7 +34,7 @@ _HERMES_INTERACTIVE_SUBCOMMAND_RE = re.compile(
 def _harness_safety_block(command: str) -> str | None:
     """The ungoverned lanes' refusal reason for ``command``, or ``None``; inert outside a harness run."""
 
-    from agent_runtime.chat_turn import runtime_root_signal
+    from agent_runtime.install_roots import runtime_root_signal
 
     if not runtime_root_signal():  # the run's bound root, else the process env (run-serialization S3)
         return None
@@ -56,11 +56,11 @@ def _harness_envelope_gate(
     the agent — the receipt's own subject — had no way to know it existed, so an
     agent asked to confirm the mechanism could only report it missing. Every
     other command (ungoverned lane, ungated class) gets ``None`` and pays
-    nothing; see ``agent_runtime.chat_tools.terminal_envelope.envelope_provenance``.
+    nothing; see ``agent_runtime.tool_guards.terminal_envelope.envelope_provenance``.
 
     Two layers, in order:
 
-    1. **The governed-lane policy** (``agent_runtime.chat_tools.terminal_envelope``). When
+    1. **The governed-lane policy** (``agent_runtime.tool_guards.terminal_envelope``). When
        a run has bound a :class:`TerminalEnvelopeScope` for a governed lane
        (today: mission-chat only), that module is the ONE decision point: an
        ungranted gated command is a typed refusal that names the ROOT-config
@@ -71,7 +71,7 @@ def _harness_envelope_gate(
        the envelope was inert and ``tools/approval.py``'s non-interactive
        fail-open default let ``git push`` through, unrecorded (both branches
        observed live 2026-07-26; see the module docstring of
-       ``agent_runtime/chat_tools/terminal_envelope.py``).
+       ``agent_runtime/tool_guards/terminal_envelope.py``).
     2. **The legacy envelope** — unchanged, and reached on every ungoverned
        lane (worker ticks, free-chat, ``hermes chat``, cron, gateway, acp) plus
        whenever the policy module cannot be imported. Import failure falls back
@@ -86,12 +86,8 @@ def _harness_envelope_gate(
         return None, None
 
     try:
-        from agent_runtime.chat_tools.terminal_envelope import (
-            blocked_result,
-            envelope_decision,
-            envelope_provenance,
-            record_envelope_decision,
-        )
+        from agent_runtime.tool_guards.terminal_envelope import (
+            blocked_result, envelope_decision, envelope_provenance, record_envelope_decision)
 
         decision = envelope_decision(command)
     except Exception:
@@ -154,7 +150,7 @@ def _with_envelope_provenance(
 
 def _log_harness_blocked_attempt(command: str, reason: str) -> None:
     try:
-        from agent_runtime.chat_tools.terminal_envelope import record_legacy_block
+        from agent_runtime.tool_guards.terminal_envelope import record_legacy_block
 
         record_legacy_block(command, reason)
     except Exception:
@@ -188,7 +184,7 @@ def chat_container_scope() -> str | None:
     ``tools.terminal_tool._resolve_container_task_id`` returns it first, so a chat's
     commands share one container. Lane FOOTPRINT-DROP (2026-09-27) moved it here."""
     try:
-        from agent_runtime.chats import current_tool_execution_scope
+        from agent_runtime.tool_guards.execution_scope import current_tool_execution_scope
 
         return current_tool_execution_scope()
     except Exception:

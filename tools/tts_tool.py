@@ -26,7 +26,7 @@ import copy
 
 from agent.file_safety import get_write_denied_error, is_write_approval_required
 from hermes_constants import get_hermes_dir
-from agent_runtime.chat_tools import denotes_same_file
+from agent_runtime.tool_guards import denotes_same_file
 
 logger = logging.getLogger(__name__)
 

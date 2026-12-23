@@ -40,17 +40,9 @@ from agent_runtime.turn_context import (
     SITUATIONAL_HUD_CAPABILITY_CAP, render_capability_block, render_situational_hud_block, resolve_situational_hud,
     situational_hud_revision)
 from agent_runtime.vocabulary import render_runtime_context_envelope
-from agent_runtime.chat_tools.terminal_envelope import (
-    COMMAND_CLASSES,
-    DESTRUCTIVE_GIT,
-    GIT_PUSH,
-    GRANTABLE_COMMAND_CLASSES,
-    LANE_MISSION_CHAT,
-    NETWORK_EGRESS,
-    RECURSIVE_DELETE,
-    explain_terminal_envelope,
-    grant_config_key,
-)
+from agent_runtime.tool_guards.terminal_envelope import (
+    COMMAND_CLASSES, DESTRUCTIVE_GIT, GIT_PUSH, GRANTABLE_COMMAND_CLASSES, LANE_MISSION_CHAT, NETWORK_EGRESS,
+    RECURSIVE_DELETE, explain_terminal_envelope, grant_config_key)
 from agent_runtime.runtime_config import TerminalEnvelopeConfig
 
 
@@ -338,7 +330,7 @@ def test_capability_block_for_persona_degrades_each_half_independently(monkeypat
     blocks one — but "best effort" must not mean "all or nothing"."""
 
     from agent_runtime.chat_tools import chat_lane_scope
-    from agent_runtime.chat_tools import terminal_envelope
+    from agent_runtime.tool_guards import terminal_envelope
 
     persona = types.SimpleNamespace(id="dev", role="dev")
 

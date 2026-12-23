@@ -1,10 +1,10 @@
 {
  "against_order": {
-  "agents|chat-turn": 2,
+  "agents|chat-turn": 1,
   "agents|chats": 24,
   "chat-tools|agents": 8,
-  "chat-tools|chat-turn": 7,
-  "chat-tools|chats": 3,
+  "chat-tools|chat-turn": 4,
+  "chat-tools|chats": 2,
   "chats|chat-turn": 5
  },
  "domain_upward": {},
@@ -148,11 +148,11 @@
   "agent_runtime/upstream_doors/transcription.py|speech.transcription.local|_join_confident_segments"
  ],
  "sideways_cycles": {
-  "agents|chat-turn": 2,
+  "agents|chat-turn": 1,
   "agents|chats": 24,
   "chat-tools|agents": 8,
-  "chat-tools|chat-turn": 7,
-  "chat-tools|chats": 3,
+  "chat-tools|chat-turn": 4,
+  "chat-tools|chats": 2,
   "chat-turn|agents": 1,
   "chat-turn|chats": 3,
   "chats|agents": 45,

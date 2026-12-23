@@ -23,12 +23,8 @@ from unittest.mock import patch as mock_patch
 
 import pytest
 
-from agent_runtime.chat_tools import path_identity
-from agent_runtime.chat_tools.path_identity import (
-    denotes_same_file,
-    posix_match_forms,
-    windows_spelling_of_msys_path,
-)
+from agent_runtime.tool_guards import path_identity
+from agent_runtime.tool_guards.path_identity import denotes_same_file, posix_match_forms, windows_spelling_of_msys_path
 
 
 _WINDOWS_ONLY = pytest.mark.skipif(

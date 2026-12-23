@@ -14,15 +14,10 @@ import time
 from pathlib import Path
 from typing import Any, Mapping
 
-from agent_runtime.chat_tools.terminal_envelope.decision import refusal_text
-from agent_runtime.chat_tools.terminal_envelope.records import (
-    BLOCKED_ATTEMPT_LOG,
-    ENVELOPE_DECISION_LOG,
-    OUTCOME_ALLOW,
-    TerminalEnvelopeDecision,
-    TerminalEnvelopeScope,
-    current_terminal_envelope_scope,
-)
+from agent_runtime.tool_guards.terminal_envelope.decision import refusal_text
+from agent_runtime.tool_guards.terminal_envelope.records import (
+    BLOCKED_ATTEMPT_LOG, ENVELOPE_DECISION_LOG, OUTCOME_ALLOW, TerminalEnvelopeDecision, TerminalEnvelopeScope,
+    current_terminal_envelope_scope)
 
 __layer__ = "stores"
 
@@ -73,7 +68,7 @@ def _audit_root(scope: TerminalEnvelopeScope | None) -> Path | None:
         root = str(scope.runtime_root or "").strip()
     if not root:
         # The run's bound root first, the process env second (run-serialization S3).
-        from agent_runtime.chat_turn import runtime_root_signal
+        from agent_runtime.install_roots import runtime_root_signal
 
         root = runtime_root_signal()
     if not root:
@@ -100,7 +95,7 @@ def audit_root_source(scope: TerminalEnvelopeScope | None) -> str:
 
     if scope is not None and str(scope.runtime_root or "").strip():
         return AUDIT_ROOT_SOURCE_SCOPE
-    from agent_runtime.chat_turn import runtime_root_signal
+    from agent_runtime.install_roots import runtime_root_signal
 
     if runtime_root_signal():
         return AUDIT_ROOT_SOURCE_ENV
@@ -231,7 +226,7 @@ def record_legacy_block(
         -        path = Path(root).expanduser() / "blocked_tool_attempts.jsonl"
         -        ...
         +def _log_harness_blocked_attempt(command: str, reason: str) -> None:
-        +    from agent_runtime.chat_tools.terminal_envelope import record_legacy_block
+        +    from agent_runtime.tool_guards.terminal_envelope import record_legacy_block
         +
         +    record_legacy_block(command, reason)
 

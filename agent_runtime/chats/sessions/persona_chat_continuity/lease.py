@@ -8,7 +8,6 @@ import logging
 import os
 import time
 from contextlib import contextmanager
-from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -20,24 +19,6 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 __layer__ = "stores"
 
 logger = logging.getLogger(__name__)
-
-
-_TOOL_EXECUTION_SCOPE: ContextVar[str | None] = ContextVar(
-    "persona_chat_tool_execution_scope", default=None
-)
-
-
-@contextmanager
-def tool_execution_scope(scope_id: str | None) -> Iterator[None]:
-    token = _TOOL_EXECUTION_SCOPE.set(safe_assignment_text(scope_id, limit=240))
-    try:
-        yield
-    finally:
-        _TOOL_EXECUTION_SCOPE.reset(token)
-
-
-def current_tool_execution_scope() -> str | None:
-    return _TOOL_EXECUTION_SCOPE.get()
 
 
 @contextmanager
@@ -71,7 +52,7 @@ def chat_root_session_key_scope(scope_id: str | None) -> Iterator[None]:
     same mechanism the terminal envelope scope already rides on this lane.
 
     Permission posture is unchanged by design: gated terminal commands on the
-    governed mission-chat lane are decided by ``agent_runtime.chat_tools.terminal_envelope``,
+    governed mission-chat lane are decided by ``agent_runtime.tool_guards.terminal_envelope``,
     which does not consult the approval session key.
     """
 
