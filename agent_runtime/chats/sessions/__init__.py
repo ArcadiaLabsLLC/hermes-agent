@@ -31,8 +31,6 @@ One chat's session and settings:
 - ``persona_chat_durability.py``: makes sure a chat root's SessionDB row and ownership exist before its pointer
   is bound, and heals a minted stub prompt.
 - ``chat_model_override.py``: validates a requested chat model and builds its session override.
-- ``chat_standing_rule.py``: stores a chat's standing rule (owner-written guidance), reads it and binds it onto
-  each turn's model requests.
 
 Opening, moving and listing chats:
 
@@ -41,9 +39,6 @@ Opening, moving and listing chats:
   instance with its chat and persists the chat root they bind.
 - ``staff.py``: staffs a workspace with N instances of an agent, reusing idle seated instances before placing new
   ones.
-- ``session_controls.py``: decides a conversation's approval and speed policy (pending approvals, expiry, speed
-  options) and routes approvals to off-desktop notifiers.
-- ``session_control_store.py``: stores a conversation's settings apart from the native session metadata.
 - ``chat_list_moves.py``: announces a listed chat's move (created, archived, renamed, deleted) once on the event
   log, from whichever process made it.
 - ``chat_activity.py``: tells in-process listeners when a chat's turn starts or ends or a question is asked or

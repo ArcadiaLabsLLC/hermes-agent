@@ -4,7 +4,7 @@ from threading import Event
 
 import pytest
 
-from agent_runtime.chats import session_approval_scope
+from agent_runtime.chat_settings import session_approval_scope
 from agent_runtime.running_work import approval_raised, collect_pending_approvals
 from agent_runtime.running_work.running import approval_presence
 from agent_runtime.serve import release_all

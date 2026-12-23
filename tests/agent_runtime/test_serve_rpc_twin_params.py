@@ -54,9 +54,9 @@ def test_every_twin_is_published_sorted():
 
 
 def test_the_standing_rule_publishes_exactly_the_keys_it_reads(monkeypatch):
-    import agent_runtime.chats as chats_door
+    import agent_runtime.chat_settings as settings_door
 
-    monkeypatch.setattr(chats_door, "set_chat_standing_rule", _row)
+    monkeypatch.setattr(settings_door, "set_chat_standing_rule", _row)
     recorder = _RecordingParams({"client_scope": "a" * 64, "expected_revision": 0, "session_id": "s1",
                                  "text": "Answer in French."})
     reply = serve_rpc.registry._METHODS[RULE_SET]("r", recorder)

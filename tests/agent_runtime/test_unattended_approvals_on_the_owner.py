@@ -197,7 +197,7 @@ def test_a_request_follows_its_senders_chat_down_the_chain(owner, victim, monkey
     comes back to the second is still the first one's work. The second's own turn is its own."""
     from agent_runtime.agent_requests import settle_requests
     from agent_runtime.running_work import build_running_work
-    from agent_runtime.chats import SessionControlStore
+    from agent_runtime.chat_settings import SessionControlStore
     from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
 
     authority, model = owner

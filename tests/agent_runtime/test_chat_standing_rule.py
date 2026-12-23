@@ -2,7 +2,7 @@
 ``runtime.operator.conversation.controls``, kept by a move and a rewind, dropped by a branch, sent to the model with every turn and heard only by the chat's owner.
 
 Row RT-PKG-EVERY-TURN-USES-THE-CHATS-CURRENT-STANDING-RULE. Killing mutations (each seen red) are named on the lines
-they guard in ``chats/sessions/chat_standing_rule.py`` and ``chats/history/operator_history.py``.
+they guard in ``chat_settings/standing_rule.py`` and ``chats/history/operator_history.py``.
 """
 
 from __future__ import annotations

@@ -116,7 +116,7 @@ def set_chat_standing_rule(*, session_id: str, text: str | None, expected_revisi
     ``not_found``, ``not_a_chat_root``, ``chat_session_db_unavailable``, ``standing_rule_unreadable``)."""
 
     from agent_runtime.store import chat_root_config_lock
-    from agent_runtime.chats.sessions.chat_record import ChatNotFound, chat_in, open_chat_writer
+    from agent_runtime.chats import ChatNotFound, chat_in, open_chat_writer
 
     cleaned = _checked_text(text)
     try:
@@ -151,7 +151,7 @@ def set_chat_standing_rule(*, session_id: str, text: str | None, expected_revisi
 
 
 def _announce(session_id: str, instance_id: str, persona_id: Any, owner: str | None) -> None:
-    from agent_runtime.chats.sessions.chat_list_moves import announce_chat_list_move
+    from agent_runtime.chats import announce_chat_list_move
 
     # MUTATION: pass client_scope=None and the other-account-hears-it row reddens.
     announce_chat_list_move(session_id=session_id, persona_instance_id=instance_id,

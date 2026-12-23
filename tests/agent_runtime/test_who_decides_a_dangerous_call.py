@@ -11,7 +11,7 @@ import pytest
 
 from agent_runtime.chat_turn import no_person_sends, turn_starter
 from agent_runtime.chat_turn.engine import run_context, turn_attendance
-from agent_runtime.chats import SessionControlStore, session_approval_scope
+from agent_runtime.chat_settings import SessionControlStore, session_approval_scope
 from agent_runtime.turn_run.authority_policy import _attendance
 from agent_runtime.vocabulary import CALLER_UNKNOWN, LOCAL_CONSOLE, RpcCaller
 from approval import gate
@@ -32,7 +32,7 @@ def asks(tmp_path, monkeypatch, judge):
     """``asks(sent_as, by=, requester=, then=, **run)``: the gate's answer to a call that wipes a folder, in a turn of a
     chat on Smart sent as *sent_as*; ``then``: what else to look at in that turn. ``asks.answer``: what the person says
     to a question (None: nothing); ``asks.questions`` counts them; ``asks.set(line)`` changes ``approvals``."""
-    from agent_runtime.chats.sessions import session_controls
+    from agent_runtime.chat_settings import session_controls
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "store"))

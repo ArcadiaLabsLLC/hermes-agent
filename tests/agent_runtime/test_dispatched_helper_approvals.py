@@ -21,13 +21,9 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.install_roots import process_home_scope
-from agent_runtime.chats import SessionControlStore
-from agent_runtime.chats import (
-    APPROVAL_CHOICES,
-    pending_session_approvals,
-    session_approval_scope,
-    turn_approval_policy,
-)
+from agent_runtime.chat_settings import SessionControlStore
+from agent_runtime.chat_settings import (
+    APPROVAL_CHOICES, pending_session_approvals, session_approval_scope, turn_approval_policy)
 from tests.agent_runtime.test_operator_session_inspection import target
 from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.waiting import wait_until

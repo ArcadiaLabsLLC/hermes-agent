@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.turn_run.authority_policy import _attendance
-from agent_runtime.chats import SessionControlStore, session_approval_scope
+from agent_runtime.chat_settings import SessionControlStore, session_approval_scope
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from approval import gate
 from approval.prompt import request_elicitation_consent
@@ -23,7 +23,7 @@ def runs(tmp_path, monkeypatch):
     """``runs(answer, sent_as=, chat=, lead=, call=)``: whether the flagged call runs in a turn sent so; asked, the person
     gives *answer* (None: nobody should be asked). ``runs.offered``: what the last question offered beyond the call."""
     from agent_runtime.chat_turn.engine import run_context
-    from agent_runtime.chats.sessions import session_controls
+    from agent_runtime.chat_settings import session_controls
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "store"))

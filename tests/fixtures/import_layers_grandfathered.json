@@ -155,8 +155,8 @@
   "chat-tools|chats": 2,
   "chat-turn|agents": 1,
   "chat-turn|chats": 3,
-  "chats|agents": 33,
-  "chats|chat-tools": 10,
+  "chats|agents": 31,
+  "chats|chat-tools": 2,
   "chats|chat-turn": 4
  },
  "undeclared": []

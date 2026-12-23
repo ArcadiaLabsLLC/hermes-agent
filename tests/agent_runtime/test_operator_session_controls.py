@@ -11,8 +11,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chats import default_persona_session_db
-from agent_runtime.chats import SessionControlStore
-from agent_runtime.chats import apply_session_speed, resolved_session_controls, speed_options
+from agent_runtime.chat_settings import SessionControlStore
+from agent_runtime.chat_settings import apply_session_speed, resolved_session_controls, speed_options
 from agent_runtime.agents import AgentStore
 from agent_runtime.chats import persona_chat_root_lease
 from tests.agent_runtime.test_operator_session_inspection import inspect, target
@@ -112,7 +112,7 @@ def test_speed_is_route_and_transport_specific_and_normal_clears_paid_overrides(
 
 def test_off_keeps_native_hardline_and_deny_rule_floors():
     from approval.gate import check_all_command_guards
-    from agent_runtime.chats import session_approval_scope
+    from agent_runtime.chat_settings import session_approval_scope
 
     SessionControlStore().update("off-chat", "approval_mode", "off")
     with session_approval_scope("off-chat"):
@@ -123,7 +123,7 @@ def test_off_keeps_native_hardline_and_deny_rule_floors():
 def test_timeout_and_withdrawal_never_authorize_an_action(monkeypatch):
     from hermes_constants import get_hermes_home
     from approval.gate import check_all_command_guards, list_gateway_approvals, withdraw_gateway_approval, unregister_gateway_notify
-    from agent_runtime.chats import session_approval_scope
+    from agent_runtime.chat_settings import session_approval_scope
 
     home = get_hermes_home()
     home.mkdir(parents=True, exist_ok=True)
