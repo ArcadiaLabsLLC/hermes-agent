@@ -999,7 +999,7 @@ sorts:
   - paths:
       - agent_runtime/chat_settings/session_controls.py
     kind: good
-    why: 'A chat''s session controls; approval notifiers live in one ApprovalNotifiers owner keyed by chat root.'
+    why: 'A chat''s session controls: its approval and speed policy, and the deadlines of its pending approvals.'
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
       - agent_runtime/workspace_checkpoints/checkpoint_reviewed_restore.py

@@ -1,11 +1,8 @@
 """Native approval and speed policy for the Mission Chat conversation owner.
 
-Approvals off-desktop (p10-messaging §2.5, M4): :data:`approval_notifiers` (:class:`ApprovalNotifiers`)
-maps a chat root to the callable a surface renders a pending approval with (the messaging bridge's approval cards). The
-launcher reads the queue off the agent list's ``running_work`` section (``running_work.approval_presence``);
-a notifier only adds a second place the same approval shows, and
-both answer through ``operator_session_controls.respond_operator_approval``. Pinned by
-``tests/agent_runtime/messaging/test_approval_cards.py``.
+A pending approval is upstream's own queue entry. The agent list's ``running_work`` section shows it
+(``running_work.approval_presence``, an approval-raised listener), the messaging bridge's approval cards read it, and
+every surface answers through ``operator_session_controls.respond_operator_approval``.
 """
 from __future__ import annotations
 
@@ -26,47 +23,13 @@ logger = logging.getLogger(__name__)
 #: offers and ``respond_operator_approval`` accepts.
 APPROVAL_CHOICES = ("once", "deny")
 
-class ApprovalNotifiers:
-    """Chat root -> ``cb(approval_data)``; read when an approval is raised, so a notifier registered
-    mid-turn is heard."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._by_root: dict[str, Callable[[dict], None]] = {}
-
-    def roots(self) -> frozenset[str]:
-        with self._lock:
-            return frozenset(self._by_root)
-
-    def get(self, session_id: object) -> Callable[[dict], None] | None:
-        with self._lock:
-            return self._by_root.get(session_id)
-
-    def register(self, session_id: str, cb: Callable[[dict], None]) -> None:
-        with self._lock:
-            self._by_root[session_id] = cb
-
-    def unregister(self, session_id: str, cb: Callable[[dict], None] | None = None) -> None:
-        """Remove the root's notifier (only ``cb``'s, when given — a newer registration is kept)."""
-        with self._lock:
-            if cb is None or self._by_root.get(session_id) is cb:
-                self._by_root.pop(session_id, None)
-
-    def reset(self) -> None:
-        with self._lock:
-            self._by_root.clear()
-
-
-approval_notifiers = ApprovalNotifiers()
-
-
 #: ``(chat root, approval id)`` -> the ISO-8601 UTC deadline its wait enforces, or None for a person-wait
 #: with no expiry (a dispatched turn). Written by :func:`_notify_root` when upstream raises the approval,
 #: dropped by the queue entry's settle observer, so a deadline lives exactly as long as its pending row.
 _approval_deadlines: dict[tuple[str, str], str | None] = {}
 _deadlines_lock = threading.Lock()
 
-#: Who hears every raised approval, on any root, before its root's notifier: running work's
+#: Who hears every raised approval, on any root: running work's
 #: ``approval_presence.approval_raised`` (the agent list's ``running_work`` section), subscribed at the process
 #: start (``install_harness_globals``) so this chat feature names no feature above it.
 _approval_raised_listeners: list[Callable[[str, dict], None]] = []
@@ -79,14 +42,13 @@ def add_approval_raised_listener(listener: Callable[[str, dict], None]) -> None:
 
 
 def _reset_approval_state() -> None:
-    approval_notifiers.reset()
     with _deadlines_lock:
         _approval_deadlines.clear()
     _approval_raised_listeners.clear()
 
 
 register_process_state(__name__, _reset_approval_state,
-                       holds=("approval_notifiers", "_approval_deadlines", "_approval_raised_listeners"))
+                       holds=("_approval_deadlines", "_approval_raised_listeners"))
 
 
 def _record_approval_deadline(session_id: str, data: dict, *, expires: bool) -> None:
@@ -127,15 +89,15 @@ def approval_expires_at(session_id: str, request_id: str) -> str | None:
 
 
 def _notify_root(session_id: str, data: dict, *, expires: bool = True) -> None:
-    """The gateway notify callback of a root's turn: the root's notifier, if any. Never raises: a
-    raising notify would make upstream deny the approval for every surface (``notify_failed``).
+    """The gateway notify callback of a root's turn: it notes the deadline and tells the listeners.
+    A raising notify would make upstream deny the approval for every surface (``notify_failed``), so no listener raises.
 
     Every turn of a chat root runs in the serve — an agent request's target's too, since 2026-11-21 (row
     ``RT-AGENT-DISPATCH-RUNS-AS-A-NATIVE-TURN-IN-THE-SAME-HERMES``) — so the serve's own queue holds
     every request; the file relay that carried a dispatch child's requests (``approval_relay``)
     retired with the child.
 
-    First, the stream is told (``running_work.approval_presence``, an approval-raised listener): the approval
+    The stream is told (``running_work.approval_presence``, an approval-raised listener): the approval
     rides the agent list's ``running_work`` section, so Eternia shows it without polling
     (RT-FU-A-PENDING-APPROVAL-ARRIVES-AS-AN-UPDATE)."""
     # Before the raise is published: a client reading on its change notice sees the deadline.
@@ -143,13 +105,7 @@ def _notify_root(session_id: str, data: dict, *, expires: bool = True) -> None:
     # MUTATION: drop this loop and test_a_turns_approval_reaches_the_running_work_section reddens.
     for listener in tuple(_approval_raised_listeners):
         listener(session_id, data)
-    cb = approval_notifiers.get(session_id)
-    if cb is None:
-        return
-    try:
-        cb(dict(data))
-    except Exception:
-        logger.warning("the approval notifier of %s failed", session_id, exc_info=True)
+
 
 APPROVAL_OPTIONS = (
     {"id": "manual", "label": "Ask", "description": "Ask before actions Hermes flags for approval."},
@@ -389,8 +345,7 @@ def session_approval_scope(session_id: str | None, *, requested_by_session: str 
     policy = turn_approval_policy(session_id, requested_by_session=requested_by_session)
     picks = SessionControlStore().read(session_id).get("approval_mode_picks", 0)
     token = set_current_session_key(session_id)
-    # The existing queue is the replay authority, read by the attached console; a registered
-    # notifier (approval cards, M4) is told as well.
+    # The existing queue is the replay authority, read by the attached console and the approval cards.
     register_gateway_notify(session_id, lambda data: _notify_root(session_id, data, expires=not policy.dispatched))
     key = str(turn_key or "") if policy.dispatched else ""
     try:
