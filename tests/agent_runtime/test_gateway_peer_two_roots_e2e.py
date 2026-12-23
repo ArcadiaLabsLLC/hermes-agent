@@ -298,7 +298,7 @@ def test_two_isolated_installs_pair_through_both_verbs_and_ping_across_the_edge(
 _PEER_TURN_SOURCE = """
 import json, sys
 from contextlib import closing
-from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
+from agent_runtime.turn_requests import PEER_CHAT_EXECUTE_METHOD
 from agent_runtime.devices import peer_store_root
 from agent_runtime.peer_calls import dial_peer
 from agent_runtime.agent_requests.agent_chat_dispatch import remote
