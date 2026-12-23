@@ -15,7 +15,7 @@ Extraction: done (`RT-END-REALM-KIT-SPLITS-OUT-REALM-GIT-AND-REALM-MEMBERSHIP`);
 - Waits on: install-roots, observability, realm-kit, vocabulary.
 - Waited on by: course, project-files, realm-membership, realm-publishing, realm-rekey, realm-revert, realm-sync, realms, skills, work, workspaces.
 - Uses (links): realm-kit (10), vocabulary (7), install-roots (2), observability (1).
-- Used by (links): realm-sync (63), realms (24), work (9), realm-revert (8), realm-publishing (7), course (4), workspaces (4), realm-rekey (3), project-files (1), realm-membership (1), skills (1).
+- Used by (links): realm-sync (64), realms (24), work (9), realm-revert (8), realm-publishing (7), course (4), workspaces (4), realm-rekey (3), project-files (1), realm-membership (1), skills (1).
 
 ### Upward edges it owns
 

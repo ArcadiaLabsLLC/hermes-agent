@@ -36,7 +36,9 @@ from agent_runtime.realm_sync.artifacts import (
     _ResolvedPublish,
     _resolve_artifacts_with_projection,
 )
+from agent_runtime.realm_sync.drift_items import StoreDriftItem
 from agent_runtime.realm_sync.drift_counts import any_store_drift, store_drift_family_counts
+from agent_runtime.realm_sync.agent_skills import agent_skill_rows
 from agent_runtime.realm_sync.drift import store_drift_items
 from agent_runtime.realm_sync.sidecar import (
     _held_profile_artifacts,
@@ -121,7 +123,8 @@ def realm_sync_status(
     workspace_statuses = _workspace_sync_statuses(realm, repo, changes=workspace_changes, adopted=adopted)
     if not adopted:
         state, workspace_statuses = _behind_until_adopted(state, workspace_statuses)
-    store_drift = _status_store_drift(realm.id, workspaces)
+    drift_items = store_drift_items(realm.id, workspaces)
+    store_drift = _status_store_drift(drift_items)
     profile_artifacts_held = _held_profile_artifacts(realm, repo)
     level_row = _level_status_row(realm.id, workspaces)
     map_row = _map_status_row(realm.id)
@@ -186,9 +189,8 @@ def realm_sync_status(
         # ``state``/``ahead``/``behind`` are UNCHANGED — other consumers key off
         # them — this only ADDS store-vs-baseline drift accounting on top.
         "store_drift": store_drift,
-        "unpublished_changes": adopted and _has_unpublished(store_drift, (level_row, map_row, prefab_row),
-                                                            lens_recipe_unpublished, workspace_changes,
-                                                            publish_changes),
+        **_unpublished_facts(realm, repo, adopted, drift_items, (level_row, map_row, prefab_row),
+                             lens_recipe_unpublished, workspace_changes, publish_changes),
         # The paths the next publish would add, rewrite or remove, by the publish's
         # OWN compare (``publish.publish_set_changes``): every family the publish
         # writes counts toward the flag above, so a family no row below names — the
@@ -284,6 +286,22 @@ def _behind_until_adopted(state: str, workspace_statuses: list[dict]) -> tuple[s
     return (state if state == "conflict" else "behind"), workspace_statuses
 
 
+def _unpublished_facts(realm: Realm, repo: Path, adopted: bool, drift_items: list[StoreDriftItem],
+                       rows: tuple[dict, ...], *changes: Any) -> dict[str, Any]:
+    """``unpublished_changes``, the shared skills an agent changed (``agent_skills``), and whether a publish that does
+    not name them has something to carry (``unpublished_without_agent_skills``)."""
+
+    agent_skills = agent_skill_rows(realm.id, repo, drift_items)
+    asked = {row["skill"] for row in agent_skills}
+    others = [item for item in drift_items if item.family != SyncFamily.SKILL or item.item_key not in asked]
+    return {
+        "unpublished_changes": adopted and _has_unpublished(store_drift_family_counts(drift_items), rows, *changes),
+        "agent_skills": agent_skills,
+        "unpublished_without_agent_skills": adopted and _has_unpublished(
+            store_drift_family_counts(others), rows, *changes),
+    }
+
+
 def _has_unpublished(store_drift: Any, rows: tuple[dict, ...], *changes: Any) -> bool:
     """Whether the next publish has anything to carry.
 
@@ -357,7 +375,7 @@ def _status_repo(
     return repo, remote_check
 
 
-def _status_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str, Any]:
+def _status_store_drift(drift_items: list[StoreDriftItem]) -> dict[str, Any]:
     """Local store drift vs the never-synced baseline sidecars.
 
     The git state only knows the checked-out realm repo, so an archived office actor — which does not touch the repo until
@@ -370,7 +388,6 @@ def _status_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str,
     exit but Publish.
     """
 
-    drift_items = store_drift_items(realm_id, workspaces)
     return {**store_drift_family_counts(drift_items), "items": [item.as_dict() for item in drift_items]}
 
 

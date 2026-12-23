@@ -149,10 +149,14 @@ def _write(change):
 
 def test_a_shared_workspaces_skill_is_written_only_when_its_own_mode_is_auto(team_skill):
     from agent_runtime.agents import AgentStore
+    from agent_runtime.realm_kit import agent_changed
     from agent_runtime.skills import skill_pointer_scope, skill_pointers
     from agent_runtime.vocabulary import AgentPersona
 
     folder, pointer, own = team_skill
+    realm_id = pointer.split("/")[1]
+    (folder.parents[3] / ".git").mkdir()
+    assert agent_changed(realm_id, ["review"]) == {}
     manifest, before = folder / "SKILL.md", (own / "SKILL.md").read_text(encoding="utf-8")
     AgentStore().save(AgentPersona(id="qa", display_name="QA", role="qa", hermes_profile="default", skills=[pointer]))
     with skill_pointer_scope(skill_pointers([pointer])):
@@ -163,6 +167,9 @@ def test_a_shared_workspaces_skill_is_written_only_when_its_own_mode_is_auto(tea
         assert "edit: auto" in manifest.read_text(encoding="utf-8")
         assert _write(_patch("review"))["success"] is True
         assert "about 200 s" in manifest.read_text(encoding="utf-8")
+        assert list(agent_changed(realm_id, ["review", "other"])) == ["review"]  # it waits for the person's yes
+        _plugin_hook()(tool_name="write_file", args={"path": str(folder.parent / "other" / "SKILL.md"), "content": "x"})
+        assert list(agent_changed(realm_id, ["review", "other"])) == ["review", "other"]
         assert _set_mode(pointer, "manual")["result"] == {"profile": "default", "skill": "review", "mode": "manual"}
         assert "manual" in _write(_patch("review"))
     assert (own / "SKILL.md").read_text(encoding="utf-8") == before
