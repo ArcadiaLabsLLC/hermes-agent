@@ -10,6 +10,7 @@ from __future__ import annotations
 import contextlib
 import json
 import sqlite3
+import types
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -42,6 +43,19 @@ def rebind_config_reference(payload: dict, homes: tuple[str, str]) -> bool:
     """Upstream's own rebind for a renamed profile: the reference of ``homes[0]`` names ``homes[1]``; False for another's."""
     from persistence.sqlite.housekeeping.profile_identity import _rebind_config_reference
     return _rebind_config_reference(payload, homes)
+
+
+def prompts_are_made_anew(root: Path, _now: Callable[[str], str]) -> None:
+    """A chat keeps the system prompt it began with, which tells the agent where its home is: ask upstream to make each
+    one again at the chat's next message, as after a changed setting."""
+
+    from persistence.sqlite.conversation._store.prompt_refresh import request_prompt_refresh
+
+    for home in _homes(root):
+        with _session_store(home, root) as conn:
+            if conn:
+                # MUTATION: skip it and test_a_moved_account_goes_on's second chat is told the old folder.
+                request_prompt_refresh(types.SimpleNamespace(_execute_write=lambda write, conn=conn: write(conn)))
 
 
 def _homes(root: Path) -> list[Path]:
@@ -94,4 +108,5 @@ def _with_text(raw: str, before: str, after: str) -> str:
 
 
 #: In the order they run; ``hermes namespace move`` hands them to the move.
-MOVED_HOME_STEPS: tuple[Callable[[Path, Callable[[str], str]], None], ...] = (config_references_follow,)
+MOVED_HOME_STEPS: tuple[Callable[[Path, Callable[[str], str]], None], ...] = (
+    config_references_follow, prompts_are_made_anew)
