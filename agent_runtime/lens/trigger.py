@@ -102,6 +102,8 @@ __layer__ = "lanes"
 logger = logging.getLogger(__name__)
 
 TICK_SECONDS = 1.0
+#: How often a turn an earlier serve left behind is asked about while it still runs.
+_LEFT_EVERY = timedelta(minutes=1)
 TOOL_ADMISSION_READ_ONLY = "read_only"
 #: An ``act`` turn's chat: mutating tools reachable, each call judged by the act gate (``act.py``).
 TOOL_ADMISSION_BOUNDED = "bounded"
@@ -113,6 +115,8 @@ _EVIDENCE_SHRINKS = 12
 Clock = Callable[[], datetime]
 #: ``(manifest, episode, message) -> (ok, payload)`` — the turn, injectable for tests.
 Forge = Callable[..., "tuple[bool, dict | None]"]
+#: ``(persona_id=, turn_id=) -> (ok, payload, spent) | None`` — what became of a turn an earlier serve sent; None: it runs.
+Left = Callable[..., "tuple[bool, dict, dict | None] | None"]
 #: ``(guidance=, monitor_name=, fired=, turns_left_today=) -> RulesCheck`` — the rules check, injectable for tests.
 Check = Callable[..., RulesCheck]
 
@@ -213,6 +217,8 @@ class LensForge:
     store_factory: Callable[[], LensStore] = LensStore
     clock: Clock = _utc_now
     check: Check = check_investigate
+    left: Left | None = None
+    _left_asked: datetime | None = None
 
     def tick(self) -> list[str]:
         """Admit every owed Episode once. Returns the outcomes written this pass."""
@@ -220,7 +226,7 @@ class LensForge:
         store, now = self.store_factory(), self.clock()
         if not store.exists():
             return []
-        outcomes = self._proposals(store, now)
+        outcomes = self._settle_left(store, now) + self._proposals(store, now)
         for row in store.episodes(states=tuple(state.value for state in sorted(ADMITTED_STATES))):
             episode = Episode.from_json(row)
             if needs_admission(episode, now):
@@ -228,6 +234,48 @@ class LensForge:
                 if outcome is not None:
                     outcomes.append(outcome)
         return outcomes
+
+    def _settle_left(self, store: LensStore, now: datetime) -> list[str]:
+        """Write the end of turns an earlier serve sent and did not live to see. A pass waits for its own turn, so a
+        receipt still ``forging`` when one starts is such a turn."""
+
+        from .budget import record_spend
+
+        if self.left is None or (self._left_asked is not None and now - self._left_asked < _LEFT_EVERY):
+            return []
+        self._left_asked, outcomes = now, []
+        for receipt in store.forging_receipts():
+            episode_id, monitor_id = receipt["episode_id"], receipt["monitor_id"]
+            try:
+                persona_id = store.get(monitor_id)["sealed"]["manifest"]["persona_id"]
+                # MUTATION: settle it without asking and test_a_turn_left_by_a_stopped_serve's running one reads failed.
+                found = self.left(persona_id=persona_id, turn_id=receipt["turn_id"])
+            except Exception:
+                logger.warning("lens turn of episode %s could not be read yet", episode_id, exc_info=True)
+                continue
+            if found is None:
+                continue
+            ok, payload, spent = found
+            if spent is not None:
+                record_spend(store, episode_id=episode_id, monitor_id=monitor_id, started_ms=receipt["started_ms"], summary=spent)
+            outcomes.append(self._finish(store, episode_id, ok, payload, (spent or {}).get("stopped_by")))
+        return outcomes
+
+    def _finish(self, store: LensStore, episode_id: str, ok: bool, payload: dict[str, Any], stopped_by: str | None) -> str:
+        """The turn's end on its receipt: its outcome, its chat, and its reply as the report."""
+
+        if not ok:
+            outcome = FORGE_FAILED_PREFIX + (str(payload.get("error_kind") or "") or "refused")
+        else:  # a turn that landed on its budget says so; its reply so far is still the report
+            outcome = ReceiptOutcome.BUDGET_SPENT.value if stopped_by else ReceiptOutcome.FORGED.value
+        # The turn is read-only: its reply IS the report, written by the door before the folder is listed.
+        write_reply_report(episode_id, payload.get("reply"))
+        handles, files = collect(episode_id, payload.get("reply"))
+        session_id = payload.get("session_id") or payload.get("chat_session_id")
+        store.finish_receipt(episode_id, outcome=outcome, finished_ms=to_ms(self.clock()),
+                             session_id=None if session_id is None else str(session_id),
+                             artifact_handles=handles, files=files)
+        return outcome
 
     def _proposals(self, store: LensStore, now: datetime) -> list[str]:
         """Expire proposals unanswered for a day; run each approved one's follow-up turn, once."""
@@ -455,24 +503,12 @@ class LensForge:
             with armed_turn_budget(turn_id, budget), self._armed_act(store, manifest, windows, notes, turn_id,
                                                                      budget, acts):
                 ok, payload = self.forge(manifest=manifest, episode=leader, message=message, **turn)
-            payload = payload or {}
-            if not ok:
-                outcome = FORGE_FAILED_PREFIX + (str(payload.get("error_kind") or "") or "refused")
-            else:  # a turn that landed on its budget says so; its reply so far is still the report
-                outcome = ReceiptOutcome.BUDGET_SPENT.value if budget.stopped_by else ReceiptOutcome.FORGED.value
         except Exception as exc:
             logger.warning("lens forge failed for episode %s", leader.id, exc_info=True)
-            outcome = f"{FORGE_FAILED_PREFIX}{type(exc).__name__}"
+            ok, payload = False, {"error_kind": type(exc).__name__}
         record_spend(store, episode_id=leader.id, monitor_id=leader.monitor_id, started_ms=to_ms(now),
                      summary=budget.summary())
-        # The turn is read-only: its reply IS the report, written by the door before the folder is listed.
-        write_reply_report(leader.id, payload.get("reply"))
-        handles, files = collect(leader.id, payload.get("reply"))
-        session_id = payload.get("session_id") or payload.get("chat_session_id")
-        store.finish_receipt(leader.id, outcome=outcome, finished_ms=to_ms(self.clock()),
-                             session_id=None if session_id is None else str(session_id),
-                             artifact_handles=handles, files=files)
-        return outcome
+        return self._finish(store, leader.id, ok, payload or {}, budget.stopped_by)
 
     def _armed_act(self, store: LensStore, manifest: dict[str, Any], windows: list, notes: dict[str, Any],
                    turn_id: str, budget: Any, acts: bool):
@@ -550,14 +586,14 @@ class LensForge:
             stop_event.wait(TICK_SECONDS)
 
 
-def start_lens_forge(*, stop_event: threading.Event, forge: Forge) -> threading.Thread | None:
+def start_lens_forge(*, stop_event: threading.Event, forge: Forge, left: Left | None = None) -> threading.Thread | None:
     """Start the exit door on a daemon thread beside the poller. None when Lens is not shipped."""
 
     from .poller import lens_shipped
 
     if not lens_shipped():
         return None
-    thread = threading.Thread(target=LensForge(forge=forge).run, args=(stop_event,), name="harness-serve-lens-forge",
+    thread = threading.Thread(target=LensForge(forge=forge, left=left).run, args=(stop_event,), name="harness-serve-lens-forge",
                               daemon=True)
     thread.start()
     return thread

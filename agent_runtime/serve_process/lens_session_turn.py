@@ -17,7 +17,7 @@ if TYPE_CHECKING:
     from agent_runtime.turn_requests import AuthorityClient
 
 __layer__ = "lanes"
-__all__ = ["session_episode_forge"]
+__all__ = ["left_episode_turn", "session_episode_forge"]
 
 _POLL_SECONDS = 2.0
 #: How long an owner that is stopping or starting is asked again before the turn is given up.
@@ -52,6 +52,43 @@ def _forge(client: AuthorityClient, *, manifest: dict[str, Any], episode: Any, m
     receipt, spent = _run(client, home, session_id, message, f"lens:{turn_id}", episode, lent)
     if spent is not None:
         budget.settle(spent)
+    return _outcome(receipt, session_id)
+
+
+def left_episode_turn(client: AuthorityClient) -> Callable[..., tuple[bool, dict[str, Any], dict[str, Any] | None] | None]:
+    return partial(_left, client)
+
+
+def _left(client: AuthorityClient, *, persona_id: str, turn_id: str
+          ) -> tuple[bool, dict[str, Any], dict[str, Any] | None] | None:
+    """What became of a turn whose serve stopped before it was told: ``(ok, payload, what it spent)``, or None while
+    it runs. Read where the turn is recorded, never sent again; one that never reached its chat was interrupted."""
+
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.install_roots import resolve_persona_profile
+    from agent_runtime.turn_requests import take_spent
+    from agent_runtime.vocabulary import NotFound
+    from persistence_assembly import open_persistence_reader
+
+    submission_id, sent = f"lens:{turn_id}", []
+    try:
+        home = resolve_persona_profile(AgentStore().get(persona_id)).profile_home
+        with open_persistence_reader(home) as db:
+            sent = db.admissions.match(request_id=submission_id)
+    except (NotFound, FileNotFoundError):  # its agent, or the agent's chats, are gone
+        pass
+    if not sent:
+        return False, {"error_kind": "interrupted"}, take_spent(submission_id)
+    session_id, admission_id = str(sent[0].target_session_id), str(sent[0].admission_id)
+    receipt = client.receipt(home, session_id, admission_id, include_result=True)
+    if receipt["status"] == "unknown":
+        client.resolve_unknown(home, session_id, admission_id, receipt["execution_generation"])
+    elif receipt["status"] != "terminal":
+        return None
+    return *_outcome(receipt, session_id), take_spent(submission_id)
+
+
+def _outcome(receipt: dict[str, Any], session_id: str) -> tuple[bool, dict[str, Any]]:
     result = receipt.get("result") or {}
     ok = receipt.get("outcome") == "completed" and not result.get("failed")
     return ok, {"session_id": session_id, "reply": result.get("final_response"),
