@@ -5,7 +5,7 @@ Hermes row ``RT-ACCOUNT-ONLY-A-CONNECTION-FROM-ANOTHER-MACHINE-THAN-THE-ONE-YOUR
 (owner 2026-11-23: "there are namespaces so it should use the namespaces to confirm the connection is going
 to the right device" / "right it should be both" / "starting with machine id"). Real sockets, real TLS, a
 real pin and real HMAC proofs: the gateway lane is the real ``serve_loop`` (``test_serve_gateway_lane``'s
-harness), the reverse lane the real phone serve and computer listeners (``test_reverse_lane``'s), and the
+harness), the reverse lane the real phone serve and computer listeners (``_phone_and_computer``'s), and the
 route owner is read off a real ``ServeSocketServer``. Each test names its killing mutation; the reds are
 recorded in the landing commit.
 """
@@ -31,8 +31,9 @@ from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import HelloAuthOutcome
 from agent_runtime.serve import ServeSocketServer
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.peer_calls.test_reverse_lane import (
+from tests.agent_runtime.peer_calls._phone_and_computer import (
     _phone_root,
+    _way,
     computer,
     phone,
 )
@@ -240,40 +241,41 @@ def test_the_local_console_routes_under_this_machines_own_id(tmp_path):
 # ── the dialers: the far answer must name the machine the caller handed them ─
 
 
-def test_the_dialer_stops_when_the_computer_answers_from_another_machine(phone, computer):
-    """MUTATION: drop the ``answer_address_refusal`` check in ``ReverseDialer._round`` -> the phone
-    waits parked on a computer whose machine is not its grant's, red."""
+def test_the_phone_stops_calling_a_computer_that_answers_from_another_machine(phone, computer):
+    """MUTATION: drop the ``answer_address_refusal`` check in ``PairCalls.dial_once`` -> the phone
+    keeps a call to a computer whose machine is not the one it was told, red."""
 
     device = computer.pair_phone()
-    grants.grant_computer(_phone_root(), phone_account_scope=lambda: "d" * 64, computer_install_id="computer-install", pairing_device_id=device.device_id,
-                          computer_machine_id=OTHER_MACHINE)
-    answer = phone.rpc("runtime.gateway.reverse.dial", {
-        "computer_install_id": "computer-install", "host": "127.0.0.1", "port": computer.gateway_port,
-        "cert_fingerprint": computer.fingerprint, "device_id": device.device_id, "token": device.token})
+    answer = phone.rpc("runtime.gateway.call.dial", _way(computer, device, machine_id=OTHER_MACHINE))
     assert "result" in answer, answer
-    wait_for(lambda: phone.rpc("runtime.gateway.reverse.lanes")["result"]["dialing"] == [], WAIT, interval=0.05,
-             what="the phone to stop dialing")
-    assert [d["device_id"] for d in computer.lanes.status()["parked"]] == []
+
+    def stopped():
+        (dialer,) = phone.rpc("runtime.gateway.call.calls")["result"]["dialing"]
+        return dialer["stopped_reason"]
+
+    assert wait_for(stopped, WAIT, interval=0.05, what="the phone to stop calling") == HELLO_MACHINE_MISMATCH
+    assert phone.rpc("runtime.gateway.call.calls")["result"]["calls"] == []
 
 
-def test_a_lane_hello_from_another_machine_than_the_grants_is_refused(phone, computer):
+def test_a_lane_hello_from_another_machine_than_the_grants_is_refused(tmp_path):
     """The phone's lane admitter checks the grant's machine before the lane proof.
 
-    MUTATION: drop the address check in ``reverse_lane.lanes.lane_authenticator`` -> admitted, red."""
+    MUTATION: drop the address check in ``call_lane_authenticator`` -> admitted, red."""
 
-    from agent_runtime.peer_calls.reverse_lane.lanes import lane_authenticator
     from agent_runtime.devices.serve_gateway_auth.proof import reverse_lane_proof
+    from agent_runtime.peer_calls.pair_call.calls import LaneBinding, call_lane_authenticator
+    from agent_runtime.peer_calls.pair_call.envelope import Endpoint
 
-    device = computer.pair_phone()
-    credential = grants.grant_computer(_phone_root(), phone_account_scope=lambda: "d" * 64, computer_install_id="computer-install",
-                                       pairing_device_id=device.device_id, computer_machine_id=OTHER_MACHINE)
+    credential = grants.grant_computer(tmp_path, phone_account_scope=lambda: "d" * 64, computer_install_id="computer-install",
+                                       pairing_device_id="dev-phone", computer_machine_id=OTHER_MACHINE)
     lane_id, nonce = "a" * 32, "b" * 64
+    binding = LaneBinding("c" * 32, lane_id, Endpoint(OTHER_MACHINE, "", "computer-install"))
     hello = {"op": "hello", "device_id": credential.computer_id, **hello_fields(),
              "proof": reverse_lane_proof(credential.token, nonce, lane_id=lane_id, device_id=credential.computer_id)}
-    outcome = lane_authenticator(_phone_root(), phone_account_scope=lambda: "d" * 64)(hello, nonce, lane_id)
+    authenticate = call_lane_authenticator(tmp_path, phone_account_scope=lambda: "d" * 64)
+    outcome = authenticate(hello, nonce, binding)
     assert (outcome.ok, outcome.refusal_detail) == (False, HELLO_MACHINE_MISMATCH)
-    right = {**hello, "machine_id": OTHER_MACHINE}
-    admitted = lane_authenticator(_phone_root(), phone_account_scope=lambda: "d" * 64)(right, nonce, lane_id)
+    admitted = authenticate({**hello, "machine_id": OTHER_MACHINE}, nonce, binding)
     assert (admitted.ok, admitted.machine_id) == (True, OTHER_MACHINE)
 
 

@@ -454,7 +454,7 @@ class RpcContext:
     #: This serve's discussion service (``agent_runtime.discussions`` ``bind_discussions``), read when called:
     #: ``runtime.discussion.*``'s door. ``None`` (or a call answering ``None``) with no bound service behind it.
     discussions: Callable[[], Any] | None = None
-    #: The serve's reverse lanes (``agent_runtime.serve_process.reverse_lanes``), read
+    #: The serve's calls with your other devices (``agent_runtime.serve_process.reverse_lanes``), read
     #: when called: ``runtime.gateway.reverse.*``'s door. ``None`` with no serve behind it.
     reverse_lanes: Callable[[], Any] | None = None
     disconnect: Callable[[str], None] | None = None

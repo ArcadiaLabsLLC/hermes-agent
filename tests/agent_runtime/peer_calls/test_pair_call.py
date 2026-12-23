@@ -64,7 +64,7 @@ from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
 
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.peer_calls.test_reverse_lane import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
+from tests.agent_runtime.peer_calls._phone_and_computer import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
 from tests.agent_runtime.serve_hellos import lane_hello
 
 WAIT = 20.0
@@ -441,6 +441,23 @@ def test_a_call_that_stays_up_lets_no_device_use_a_computer_whose_access_is_off(
             answer = lane.request(method, {}, timeout=WAIT)
             assert answer["error"]["data"]["reason"] == "access_off", (method, answer)
     assert computer.call_to(device).is_open
+
+
+def test_a_device_on_a_call_hears_that_the_computer_is_ending_and_opens_no_new_lane(pair):
+    """Mutation: skip ``admitter.broadcast`` in ``PairCalls.broadcast`` -> the device waits on a runtime that has gone,
+    red; skip ``begin_drain`` there -> its next lane is admitted, red."""
+
+    low, high = pair
+    low.calls.dial(low.way_to(high))
+    _one_shared_call(low, high)
+    call, client = low.lane_client(high)
+    high.calls.begin_drain()
+    assert high.calls.broadcast({"event": "draining"}) == 1
+    assert client.next_frame(WAIT) == {"event": "draining"}
+    late = call.client(call.open_lane())
+    refused = lane_device_hello(late, call=call, device_id=low.credentials[high.name].device_id,
+                                token=low.credentials[high.name].token)
+    assert refused is None or refused.get("event") != "hello_ok", refused
 
 
 def test_an_access_change_before_any_lane_builds_no_admitter(pair):

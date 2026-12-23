@@ -1,24 +1,12 @@
-"""``runtime.gateway.reverse.*`` — the phone's grant and outbound lane, the computer's offers and accepts.
+"""``runtime.gateway.reverse.*``: a phone's grant of its agents and a computer's accept of it; ``.call.*``: the calls.
 
-Row ``MC-PHONE-DRIVEN-THE-PHONE-DIALS-OUT-SO-A-COMPUTER-CAN-REACH-ITS-ENGINE``
-(``agent_runtime.peer_calls.reverse_lane``). While Eternia is in front on the phone it asks its engine
-to dial each paired computer the phone granted; the engine refuses ``no_grant`` for a
-computer with no grant, or one granted under an older pairing (the grant is bound to the
-pairing, so a re-pair starts with none).
-
-* ``dial`` — params ``computer_install_id``, ``host``, ``port``, ``cert_fingerprint`` (the
-  computer's pin), ``device_id`` and ``token`` (this phone's credential on that computer;
-  held in memory for the redials, never written or logged — the dispatcher logs no params).
-* ``hangup`` — param ``computer_install_id`` (optional: every computer when absent). The
-  app calls it when it leaves the foreground, and on the phone's Disconnect.
-* ``lanes`` — what is parked and attached here (as a computer) and what this engine is
-  dialling (as a phone); the offers held and phones accepted (computer) and the grants made
-  (phone). No token in any of it.
+* ``lanes``: the offers held and phones accepted (as a computer) and the grants made (as a phone). No token in it.
 
 The grant (row ``MC-PHONE-DRIVEN-A-PHONE-LETS-A-PAIRED-COMPUTER-USE-ITS-AGENTS``, plan §15):
 
-* ``grant`` (phone) — params as ``dial`` plus ``machine_id`` (the computer's, from the account record:
-  the grant is bound to it) and ``level`` (``account``, the one level: hermes row
+* ``grant`` (phone) — params ``computer_install_id``, ``host``, ``port``, ``cert_fingerprint`` (the computer's
+  pin), ``device_id`` and ``token`` (this phone's credential on that computer; held in memory, never written or
+  logged), ``machine_id`` (the computer's, from the account record: the grant is bound to it) and ``level`` (``account``, the one level: hermes row
   ``RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN``): mint the
   computer's credential and offer it over the phone's own pinned connection
   (``agent_runtime.peer_calls.reverse_lane.offer``). The minted token is never in the answer.
@@ -51,7 +39,7 @@ Every verb reaches the calls between your devices only through the reverse lanes
 ``reverse_lanes_unbound`` (row ``RT-PKG-THE-SERVE-REACHES-THE-CALLS-BETWEEN-YOUR-DEVICES-ONLY-THROUGH-WHAT-ITS-ENTRY-HANDS-IT``).
 
 **Security.** Every verb but ``offer``, ``held`` and ``withdraw`` is in ``LOCAL_CONSOLE_METHODS``: only
-this install's owner grants, dials, accepts or reads, and no device, peer or computer reaches
+this install's owner grants, accepts or reads, and no device, peer or computer reaches
 them. ``offer``, ``held`` and ``withdraw`` are read-tier verbs that answer only a paired device caller, as
 itself: its device id is the transport's, never a param, and a channel, a peer or a computer is
 refused by its allowlist arm before the tier is read.
@@ -78,9 +66,7 @@ __all__ = [
     "_runtime_gateway_call_unlisten",
     "_runtime_gateway_reverse_accept",
     "_runtime_gateway_reverse_decline",
-    "_runtime_gateway_reverse_dial",
     "_runtime_gateway_reverse_grant",
-    "_runtime_gateway_reverse_hangup",
     "_runtime_gateway_reverse_held",
     "_runtime_gateway_reverse_lanes",
     "_runtime_gateway_reverse_offer",
@@ -123,35 +109,11 @@ def _computer_params(params: Any) -> dict:
     return texts
 
 
-@method("runtime.gateway.reverse.dial", tier=TIER_CONSOLE)
-def _runtime_gateway_reverse_dial(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    texts = _computer_params(params)
-    port = texts.pop("port")
-    lanes = _lanes(context)
-    if lanes is None:
-        return _unbound(rid)
-    answer = lanes.dial(port=port, **texts)
-    if not answer.get("ok"):
-        reason = str(answer.get("reason") or "refused")
-        return err(rid, ERR_CONFLICT, "This phone has not let that computer use its agents.", {"reason": reason})
-    return ok(rid, {"computer_id": answer["computer_id"], "state": answer["state"]})
-
-
-@method("runtime.gateway.reverse.hangup", tier=TIER_CONSOLE)
-def _runtime_gateway_reverse_hangup(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    params = params if isinstance(params, dict) else {}
-    install = read_text(params, "computer_install_id", refuse=_refuse, limit=_TEXT_LIMIT)
-    lanes = _lanes(context)
-    if lanes is None:
-        return ok(rid, {"stopped": 0})
-    return ok(rid, {"stopped": lanes.hangup(install or None)})
-
-
 @method("runtime.gateway.reverse.lanes", tier=TIER_READ)
 def _runtime_gateway_reverse_lanes(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     lanes = _lanes(context)
     if lanes is None:
-        return ok(rid, {"parked": [], "attached": [], "dialing": []})
+        return ok(rid, {"offers": [], "accepted": [], "grants": []})
     return ok(rid, lanes.status())
 
 
@@ -258,7 +220,7 @@ def _runtime_gateway_reverse_revoke(rid: Any, params: dict, context: RpcContext 
         return _unbound(rid)
     revoked, way = lanes.revoke(install)
     if way is None:
-        # No grant or dial named this computer in this serve's life: nothing to tell it with (the
+        # No grant or reoffer named this computer in this serve's life: nothing to tell it with (the
         # offline edge the row's review triaged out; its owner's Decline or an unpair drops the line).
         return ok(rid, {"revoked": len(revoked), "withdrawn": False})
 

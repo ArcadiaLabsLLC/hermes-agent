@@ -203,7 +203,7 @@ class DrainOps:
         up to be told how it ends), and every attached client hears it at the
         same moment the stdio supervisor does."""
 
-        for _lane in (self.socket_server, self.gateway_server, getattr(self, "reverse_lanes", None)):
+        for _lane in (self.socket_server, self.gateway_server, getattr(getattr(self, "reverse_lanes", None), "calls", None)):
             if _lane is None:
                 continue
             try:

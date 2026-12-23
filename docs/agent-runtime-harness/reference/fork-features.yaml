@@ -1862,7 +1862,7 @@ features:
   - id: peer-calls
     name: Calls between your devices
     does: >-
-      Keeps the call between two devices' engines and the reverse lanes a computer drives a phone over, dials
+      Keeps the call between two devices' engines and a phone's grant of its agents to a computer, dials
       a paired install, and checks the credential each gateway hello carries.
     layer: L4
     home: agent_runtime/peer_calls/

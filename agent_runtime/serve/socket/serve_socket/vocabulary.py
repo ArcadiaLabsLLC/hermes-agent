@@ -198,15 +198,13 @@ class RejectReason(StrEnum):
     #: account. Every call it could send is refused the same reason (the serve dispatcher).
     DEVICE_ACCOUNT_UNBOUND = "device_account_unbound"
 
-    #: A hello that asked for a reverse lane (``reverse_lane`` / ``reverse_attach``,
-    #: ``agent_runtime.peer_calls.reverse_lane``) from a caller or door that may not have one: a
-    #: park asked off the gateway or by anything but a paired device, an attach asked
-    #: by anything but this machine's owner on the loopback lane, or both at once.
+    #: A hello that asked for a call (``pair_call`` / ``call_attach``, ``agent_runtime.peer_calls``) from a caller
+    #: or door that may not have one: a call asked off the gateway or by anything but a paired device, an attach
+    #: asked by anything but this machine's owner on the loopback lane, or both at once.
     #: Said only after the credential verified, and NOT an auth failure.
     REVERSE_LANE_REFUSED = "reverse_lane_refused"
 
-    #: The machine owner asked to attach to a device's reverse lane and none is
-    #: parked, or the device that parked it is no longer paired: the phone is away.
+    #: The machine owner asked to attach to the call with a device and there is none: the device is away.
     REVERSE_LANE_ABSENT = "reverse_lane_absent"
 
 
