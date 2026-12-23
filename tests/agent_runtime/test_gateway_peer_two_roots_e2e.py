@@ -24,7 +24,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.agent_runtime._serve_fixtures import _Install, boot_together, stop_together
+from tests.agent_runtime._serve_fixtures import _Install, boot_together, stop_together, together
 from tests.agent_runtime.serve_hellos import pair_hello
 
 #: Suite-speed Stage 4A's class mark: this file boots real serve/gateway CHILD
@@ -110,20 +110,6 @@ def _bound_machine(a, b) -> str:
     return peers[b.ready["install"]["install_id"]]["machine_id"]
 
 
-_START_OWNER = """
-from hermes_cli.gateway_runtime import ensure_gateway_runtime
-from hermes_constants import get_hermes_home
-ensure_gateway_runtime(get_hermes_home(), idle_exit=True, sessions_only=True)
-"""
-
-
-def _together(*calls) -> list:
-    """What each call answers, all at once: processes that ask nothing of each other."""
-
-    with ThreadPoolExecutor(len(calls)) as pool:
-        return [future.result() for future in [pool.submit(call) for call in calls]]
-
-
 def _join(host: _Install, guest: _Install) -> tuple[dict, dict]:
     """``host`` mints a code and ``guest`` spends it: both acks."""
 
@@ -161,9 +147,9 @@ def _booted():
     yield kept
     if kept.installs:
         kept.owner.result()
-        from tests.agent_runtime.test_agent_messages_between_two_computers import _END_OWNER
+        from tests.agent_runtime.two_computers import _END_OWNER
 
-        stop_together(kept.installs)
+        stoptogether(kept.installs)
         kept.installs[1].python(_END_OWNER)
         kept.model.server.shutdown()
 
@@ -173,7 +159,7 @@ def three_installs(_booted, tmp_path_factory):
     """A, B and C, no two of them paired. Chats run on the session owner; only B has an agent, ``dev``. They boot inside
     the first test that asks, whose environment holds no credential of this machine's."""
 
-    from tests.agent_runtime.test_agent_messages_between_two_computers import _SEAT
+    from tests.agent_runtime.two_computers import _SEAT, _START_OWNER
     from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
     from tests.agent_runtime.test_authority_turn_policy import _Model, _signed_in
 
@@ -188,7 +174,7 @@ def three_installs(_booted, tmp_path_factory):
         code, output = installs[1].python(_SEAT.replace('workspace_id="ws1"', "workspace_id=None"), "dev",
                                           _signed_in(model))
         assert code == 0, output
-        boot_together(installs)
+        boottogether(installs)
         _booted.installs, _booted.model = installs, model
         # B's chat owner takes 10 s to start: it does so while the tests without a chat run.
         _booted.owner = ThreadPoolExecutor(1).submit(installs[1].python, _START_OWNER)
@@ -259,7 +245,7 @@ def test_two_isolated_installs_pair_through_both_verbs_and_ping_across_the_edge(
     assert "refused the join" in output
 
     # ── 4. BOTH stores recorded the one edge, and no restart was needed to see it ─
-    a_rows, b_rows, (code, output) = _together(lambda: _rows(a), lambda: _rows(b), lambda: b.python(_INSTALLS_SOURCE))
+    a_rows, b_rows, (code, output) = together(lambda: _rows(a), lambda: _rows(b), lambda: b.python(_INSTALLS_SOURCE))
     assert [row["peer_install_id"] for row in a_rows] == [b_id]
     assert [row["peer_install_id"] for row in b_rows] == [a_id]
     assert code == 0 and [row["install_id"] for row in _last_json(output)["installs"]] == [a_id], output
@@ -278,7 +264,7 @@ def test_two_isolated_installs_pair_through_both_verbs_and_ping_across_the_edge(
     # ── 5. peer.ping, A → B, over B's gateway listener; and the edge is one verb wide ─
     # The address comes from A's `peers.json` and from nowhere else: a registry lookup is not stale here, it is
     # impossible.
-    (code, output), (retired, refusal) = _together(lambda: a.python(_PING_SOURCE), lambda: a.python(_RETIRE_SOURCE))
+    (code, output), (retired, refusal) = together(lambda: a.python(_PING_SOURCE), lambda: a.python(_RETIRE_SOURCE))
     assert code == 0, output
     answer = _last_json(output)
     assert answer["hello"]["event"] == "hello_ok"
@@ -297,7 +283,7 @@ def test_two_isolated_installs_pair_through_both_verbs_and_ping_across_the_edge(
     assert code == 0, output
     assert revoked["revoked"] is True
     assert revoked["scope"] == "this_install_only"
-    (code, output), a_rows = _together(lambda: a.python(_PING_SOURCE), lambda: _rows(a))
+    (code, output), a_rows = together(lambda: a.python(_PING_SOURCE), lambda: _rows(a))
     assert code != 0, output
     assert "no endpoint on" in output or "hello" not in output
     # A's own row is untouched: a revocation is one-sided, and B could not have written into A's store.
@@ -435,7 +421,7 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(three_installs):
     # A read it off the ``hello_ok.peered`` frame; B computed it at redemption.
     # Two ends that each derived their own would lapse minutes — or, with a
     # skewed clock, days — apart.
-    [a_row], [b_row] = _together(lambda: _rows(a), lambda: _rows(b))
+    [a_row], [b_row] = together(lambda: _rows(a), lambda: _rows(b))
     assert b_row["peer_install_id"] == a_install
     assert a_row["expires_at"] == b_row["expires_at"]
     assert a_row["expires_at"] and a_row["expired"] is False
@@ -463,7 +449,7 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(three_installs):
     assert reply["event"] == "hello_ok", reply
     assert reply["paired"]["tier"] == "console"
 
-    (_c, devices, _o), (code, output) = _together(
+    (_c, devices, _o), (code, output) = together(
         lambda: b.cli("gateway", "devices", "list"), lambda: a.python(_PING_SOURCE)
     )
     device = devices["items"][0]
@@ -490,7 +476,7 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(three_installs):
 def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(three_installs):
     """A creates a thread on B, whose chats run on its session owner, and reads it back. C is paired too, but cannot
     read A's thread, and nobody reads the one a person of B wrote."""
-    from tests.agent_runtime.test_agent_messages_between_two_computers import _TELL
+    from tests.agent_runtime.two_computers import _TELL
 
     a, b, c = three_installs
     for _minted, joined in (_join(b, a), _join(b, c)):
@@ -523,7 +509,7 @@ def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(three_insta
     assert roster["result"]["peer"] == a.ready["install"]["install_id"]
 
     # A's turn, and a person of B's in a chat of their own.
-    (code, output), (told, local) = _together(
+    (code, output), (told, local) = together(
         lambda: a.python(_PEER_TURN_SOURCE, b.ready["install"]["install_id"], row["handle"]),
         lambda: b.python(_TELL, "dev", "private local message"),
     )
@@ -556,7 +542,7 @@ def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(three_insta
         (a, _last_json(local)["chat"]),
         (a, "persona_chat_somebody_else_0123456789ab"),
     )
-    for (caller, session_id), refused in zip(foreign, _together(*(partial(read_thread, *asked) for asked in foreign))):
+    for (caller, session_id), refused in zip(foreign, together(*(partial(read_thread, *asked) for asked in foreign))):
         assert "refusal" in refused, (caller.name, session_id, refused)
         assert refused["refusal"]["reason"] == "foreign_session", (caller.name, session_id, refused)
         assert "result" not in refused
@@ -637,7 +623,7 @@ def test_a_revoke_on_b_reaches_a_as_revoked_you_before_the_next_send(three_insta
     assert heard["revoked_you_at"]
 
     # …and the next send refuses on that word, deterministically.
-    [a_row], (code, output) = _together(lambda: _rows(a), lambda: a.python(
+    [a_row], (code, output) = together(lambda: _rows(a), lambda: a.python(
         """
 import json
 from agent_runtime.install_roots import roots as paths

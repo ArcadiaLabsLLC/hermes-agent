@@ -14,6 +14,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from tests.agent_runtime._no_window import no_window
@@ -253,3 +254,10 @@ def boot_together(installs: list[_Install]) -> None:
     except BaseException:
         stop_together(installs)
         raise
+
+
+def together(*calls) -> list:
+    """What each call answers, all at once: processes that ask nothing of each other."""
+
+    with ThreadPoolExecutor(len(calls)) as pool:
+        return [future.result() for future in [pool.submit(call) for call in calls]]

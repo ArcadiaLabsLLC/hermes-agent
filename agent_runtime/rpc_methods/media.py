@@ -343,7 +343,7 @@ def _get_answer(rid, params, reader, readable, context):
     chat_admits = _chat_admits(params)
     resolved = resolve_media_handle(raw, reader=reader, context_frames=_context_frames(reader, readable),
                                     resource_id=params.get("resource_id"), chat_admits=chat_admits,
-                                    # MUTATION: leave it out and test_pictures_between_two_computers opens none.
+                                    # MUTATION: leave it out and test_a_picture_an_agent_on_another_computer_sends opens none.
                                     remote_completions=far_pictures())
     if isinstance(resolved, MediaRefusal):
         return media_refused(rid, "runtime.media.get", resolved)
