@@ -53,7 +53,7 @@ def chat_history_row(
         lineage = native_lineage_summary(session_db, session_id)
     except Exception:
         lineage = {"active_session_id": session_id, "continuation_depth": 0}
-    said, said_status, stopped = _last_line(
+    said, said_status, stopped = _words_shown_last(
         session_db, session_id, lineage["active_session_id"]) if last_words else ("", "safe", False)
     preview, preview_status = _safe_display_text(said, fallback="No messages yet.", limit=180)
     lineage_aggregate = chat_lineage_aggregate(
@@ -109,7 +109,7 @@ def chat_history_row(
     }
 
 
-def _last_line(db: Any | None, session_id: str, tip: str) -> tuple[str, str, bool]:
+def _words_shown_last(db: Any | None, session_id: str, tip: str) -> tuple[str, str, bool]:
     """:func:`thread_reader.last_line`, or that this chat was not read: its row stays in the list and says so."""
 
     try:
