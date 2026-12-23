@@ -24,14 +24,11 @@ tool with its toolset, and every other piece of manager state a load grew):
 A plugin is held back only when its record PROVES nothing readied needs it:
 everything it registers is a tool in a toolset no readied agent uses, a provider
 for such a toolset (an image or video backend, a web search or browser backend,
-TTS, delegation), or a messaging platform in a process that runs none (the
-snapshot worker). Anything else — a hook, middleware, provider access, a secret
-source, skills, any state not named here, or a plugin that registered nothing
-where it was recorded — is admitted.
+TTS, delegation). Anything else — a hook, middleware, provider access, a secret
+source, skills, a messaging platform, any state not named here, or a plugin that
+registered nothing where it was recorded — is admitted.
 
-Two processes select: the snapshot worker (:func:`enable_selective_load`, from
-``snapshot_worker.child``) and the serve (``serve=True``, from its production
-wiring; it keeps every platform plugin, since it runs the messaging lanes). The
+The serve selects (:func:`enable_selective_load`, from its production wiring). The
 toolsets widen on demand — a build's readied agents, a persona prewarm, and every
 tool-definition list (``agent_runtime.chat_tools.tool_defs_observability``) — and a widening loads
 only the plugins it newly admits (``load_admitted``), never re-loading the rest.
@@ -72,8 +69,6 @@ PROVIDER_TOOLSETS: dict[str, frozenset[str]] = {
 }
 #: Toolset names that resolve to every toolset (``toolsets.resolve_toolset``).
 EVERY_TOOLSET = frozenset({"all", "*"})
-#: Messaging platforms: read only by a process that runs a messaging lane (the serve).
-PLATFORM_REGISTRATIONS = frozenset({"register_platform"})
 #: Manager state a load grows as bookkeeping for a registration recorded by name above.
 BOOKKEEPING_STATE = frozenset(
     {"_ownership_ledger", "_registration_order", "_plugin_tool_names", "_plugin_platform_names"}
@@ -87,7 +82,6 @@ _state: dict[str, Any] = {
     "enabled": False,
     "toolsets": None,  # frozenset once installed
     "all": False,  # a caller asked for every toolset
-    "platforms": False,  # this process runs messaging lanes
     "generation": 0,  # bumped on every widening
     "untrace": None,  # restores the live recording's patches
 }
@@ -106,7 +100,7 @@ def _reset() -> None:
 
     with _lock:
         untrace = _state["untrace"]
-        _state.update(enabled=False, toolsets=None, all=False, platforms=False, generation=0, untrace=None)
+        _state.update(enabled=False, toolsets=None, all=False, generation=0, untrace=None)
         _synced.clear()
         _local.clear()
         _held.clear()
@@ -309,7 +303,7 @@ def record_row(key: str, version: Any, home: Path | str | None = None) -> dict |
     return local
 
 
-def _row_needed(row: dict | None, toolsets: frozenset[str], platforms: bool) -> bool:
+def _row_needed(row: dict | None, toolsets: frozenset[str]) -> bool:
     if row is None:
         return True  # unknown to both records: loaded, and recorded as it loads
     registers = set(row["registers"])
@@ -318,12 +312,6 @@ def _row_needed(row: dict | None, toolsets: frozenset[str], platforms: bool) -> 
     if set(row["toolsets"]) & toolsets:
         return True
     for name in registers:
-        if name in PLATFORM_REGISTRATIONS:
-            # MUTATION: hold platforms in the serve too and test_plugin_uses'
-            # "the serve keeps every platform plugin" reddens.
-            if platforms:
-                return True
-            continue
         reaches = PROVIDER_TOOLSETS.get(name)
         # MUTATION: treat an unnamed registration as droppable and
         # test_plugin_uses' "a plugin that registers anything else is admitted" reddens.
@@ -332,10 +320,10 @@ def _row_needed(row: dict | None, toolsets: frozenset[str], platforms: bool) -> 
     return False
 
 
-def needed(key: str, toolsets: frozenset[str], record: dict | None = None, *, platforms: bool = False) -> bool:
+def needed(key: str, toolsets: frozenset[str], record: dict | None = None) -> bool:
     """Whether a process readying agents with ``toolsets`` needs the plugin ``key``."""
 
-    return _row_needed((committed_plugin_uses() if record is None else record).get(key), toolsets, platforms)
+    return _row_needed((committed_plugin_uses() if record is None else record).get(key), toolsets)
 
 
 # ── the live recording ───────────────────────────────────────────────────────
@@ -398,10 +386,10 @@ def _admits(manifest: Any) -> bool:
     with _lock:
         if _state["all"]:
             return True
-        toolsets, platforms = _state["toolsets"] or frozenset(), _state["platforms"]
+        toolsets = _state["toolsets"] or frozenset()
     home = get_hermes_home()  # the manager's own home: discovery runs inside its home scope
     row = record_row(manifest_key(manifest), getattr(manifest, "version", ""), home)
-    if _row_needed(row, toolsets, platforms):
+    if _row_needed(row, toolsets):
         return True
     with _lock:
         _held.setdefault(_home_key(home), {})[manifest_key(manifest)] = row
@@ -412,27 +400,21 @@ def _log_receipt(op: str) -> None:
     from hermes_constants import get_hermes_home
 
     with _lock:
-        toolsets, platforms, every = _state["toolsets"] or frozenset(), _state["platforms"], _state["all"]
+        toolsets, every = _state["toolsets"] or frozenset(), _state["all"]
     rows = {**local_plugin_uses(get_hermes_home()), **committed_plugin_uses()}
-    held = 0 if every else sum(1 for row in rows.values() if not _row_needed(row, toolsets, platforms))
+    held = 0 if every else sum(1 for row in rows.values() if not _row_needed(row, toolsets))
     logger.info(RECEIPT, op, len(rows) - held, held, len(toolsets), os.getpid())
 
 
-def enable_selective_load(*, serve: bool = False) -> None:
-    """Hold back plugins nothing readied uses, in THIS process.
-
-    The snapshot worker installs the filter at its first build's
-    :func:`admit_for_toolsets`. The serve (``serve=True``) installs it now, before
-    anything discovers, with no toolsets admitted, and keeps every platform plugin.
-    """
+def enable_selective_load() -> None:
+    """Hold back plugins nothing readied uses, in THIS process: called before anything
+    discovers, with no toolsets admitted."""
 
     from hermes_cli import plugins as plugin_mod
 
     with _lock:
         _state["enabled"] = True
-        if serve:
-            _state["platforms"] = True
-        install = serve and _state["toolsets"] is None
+        install = _state["toolsets"] is None
         if install:
             _state["toolsets"] = frozenset()
             _state["generation"] += 1
@@ -452,14 +434,14 @@ def _sync_active_manager() -> None:
     home = _home_key(getattr(manager, "home_path", None) or get_hermes_home())
     with _lock:
         generation, every = _state["generation"], _state["all"]
-        toolsets, platforms = _state["toolsets"] or frozenset(), _state["platforms"]
+        toolsets = _state["toolsets"] or frozenset()
         if _synced.get(manager) == generation:
             return
         _synced[manager] = generation
         held = _held.get(home, {})
         # Only a plugin this home's discovery held can be newly admitted: no
         # rescan when the widening reaches none of them.
-        if not any(every or _row_needed(row, toolsets, platforms) for row in held.values()):
+        if not any(every or _row_needed(row, toolsets) for row in held.values()):
             return
         _held.pop(home, None)  # the load below gates every held plugin again
     if getattr(manager, "_discovered", False):

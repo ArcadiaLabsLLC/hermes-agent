@@ -160,7 +160,7 @@ sorts:
     by: lane w1219ai-hmdomain
   - paths:
       - agent_runtime/chat_history/mission_goals.py
-      - agent_runtime/chat_views/mission_list.py
+      - agent_runtime/chat_history/mission_list.py
     kind: good
     why: The saved chat owns its goal and audience. Mission reads join current holders and running work
       without a second goal store or a stored phase.
@@ -1061,7 +1061,6 @@ sorts:
   - paths:
       - agent_runtime/chat_binding/chat_heads.py
       - agent_runtime/chats/sessions/chat_session_writer.py
-      - agent_runtime/chat_views/operator_conversation.py
       - agent_runtime/chat_verbs/operator_session_controls.py
       - agent_runtime/chat_verbs/operator_session_inspection.py
       - agent_runtime/chat_settings/session_control_store.py

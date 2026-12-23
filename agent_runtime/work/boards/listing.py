@@ -21,17 +21,14 @@ __layer__ = "stores"
 __all__ = ["list_work", "inspect", "archived_ending", "parent_task"]
 
 
-def _row_filter(params: Mapping[str, Any], context, assignees: frozenset[str] | None = None):
+def _row_filter(params: Mapping[str, Any], assignees: frozenset[str] | None = None):
     status = params.get("status")
     group = None if params.get("group") is None else _group_slug(params["group"])
     if assignees is None and params.get("assignee") is not None:
         assignees = frozenset({_assignee_token(params["assignee"])})
-    in_view = params.get("view", "all") == "conversation"
     return lambda row: ((status is None or status_word(row) == status)
                         and (group is None or row.group == group)
-                        and (assignees is None or (row.assignee is not None and row.assignee.token in assignees))
-                        and (not in_view or bool(context and context.assignee and row.taken
-                                                 and row.taken.claimant == context.assignee)))
+                        and (assignees is None or (row.assignee is not None and row.assignee.token in assignees)))
 
 
 def _group_slug(value: Any) -> str:
@@ -45,12 +42,11 @@ def list_work(scope, params, *, context=None, assignees: frozenset[str] | None =
     """One owner's boards, grouped board -> queue -> rows; ``assignees`` overrides ``params.assignee``
     with a SET of tokens (the agent view's instance id and its persona id, ``work.service``)."""
 
-    if params.get("view", "all") not in ("all", "conversation") or (
-            params.get("view") == "conversation" and context is None):
+    if params.get("view", "all") != "all":
         raise WorkRefused(Reason.INVALID)
     view = (observed(scope.workspace_id) if params.get("observe") is True
             else synced(scope.workspace_id, stale_ok=params.get("stale_ok") is True))
-    keep = _row_filter(params, context, assignees)
+    keep = _row_filter(params, assignees)
     slot = params.get("slot")
     listed = [b for b in view.boards if slot is None or b.slot == slot]
     index = RowIndex(scope, view, params)

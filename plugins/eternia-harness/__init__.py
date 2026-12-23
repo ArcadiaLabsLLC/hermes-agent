@@ -517,6 +517,13 @@ def request_suggestion_rpc(params, *, session_id=None, **_context):
         return {"reason": suggestion_failure_reason(exc)}
 
 
+def chat_page_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.chat_page {session_id, limit?, cursor?}``: the chat's last rows, or the ones before."""
+    from agent_runtime.plugin_doors.harness import read_chat_page
+
+    return read_chat_page(params, session_id=session_id)
+
+
 def stamp_chat_owner_rpc(params, *, session_id=None, **_context):
     """``plugin.eternia-harness.chat_owner.stamp {session_id, persona_instance_id, client_scope}``: the agent and
     account of a chat just made here, stamped once."""
@@ -752,6 +759,7 @@ def register(ctx) -> None:
     ctx.register_hook("on_session_delete", forget_deleted_chats)
     ctx.register_hook("post_compaction", mark_compaction)
     ctx.register_rpc("turn_facts", turn_facts_rpc)
+    ctx.register_rpc("chat_page", chat_page_rpc)
     ctx.register_rpc("running.turns", running_turns_rpc)
     ctx.register_rpc("running.stop_call", stop_call_rpc)
     ctx.register_rpc("running.background_call", background_call_rpc)

@@ -129,7 +129,6 @@ order:
   - turn-run
   - agent-requests
   - running-work
-  - chat-views
   - chat-verbs
   - chat-undo
   - discussions
@@ -657,13 +656,17 @@ features:
   - id: chat-history
     name: Reading saved chats back
     does: >-
-      Reads a saved chat back: what was said in it, which media it names, who may address it, and an agent's own
-      questions about its chats.
+      Reads a saved chat back: what was said in it, which media it names, who may address it, an agent's own
+      questions about its chats, and the list of missions.
     layer: L2
     home: agent_runtime/chat_history/
     door: agent_runtime/chat_history/__init__.py
     truth: upstream
     extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
+    calls:
+      - runtime.operator.*
+      - runtime.channel.*
+      - runtime.mission.list
     paths:
       - agent_runtime/chat_history/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
@@ -1575,24 +1578,6 @@ features:
     # Files the design sends to another current feature; the map keeps them here until the landing
     # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
     #   agent_runtime/lens/provenance.py -> chat-turn
-
-  - id: chat-views
-    name: What the operator sees of a chat
-    does: >-
-      Builds what the operator sees of a chat: channel rows, one conversation, the mission
-      list, a history page, the turn audit.
-    layer: L2
-    home: agent_runtime/chat_views/
-    door: agent_runtime/chat_views/__init__.py
-    truth: hermes
-    extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
-    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
-    calls:
-      - runtime.operator.*
-      - runtime.channel.*
-      - runtime.mission.list
-    paths:
-      - agent_runtime/chat_views/
 
   - id: chat-verbs
     name: The operator's change to a chat
