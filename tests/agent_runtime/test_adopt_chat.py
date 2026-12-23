@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import rpc_methods  # noqa: F401 - registers the methods
-from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
+from tests.agent_runtime.one_owner import own_owner, persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, _call, _reason
 
 
@@ -44,6 +44,7 @@ def older(persona_turns, monkeypatch):  # noqa: F811
     return head, chats
 
 
+@own_owner  # its older chats lie in the install's own store
 @pytest.mark.timeout(180)  # a real gateway start and three turns
 def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(persona_turns, older):  # noqa: F811
     from agent_runtime.chats import PersonaChatBusyError, adopt_chat, persona_chat_root_lease
@@ -262,6 +263,7 @@ def owner_here(persona_turns):  # noqa: F811
     return authority, model
 
 
+@own_owner  # its older chats lie in the install's own store
 @pytest.mark.timeout(180)  # a real gateway start and four turns
 def test_a_chat_opened_before_anyone_listed_it_is_settled_by_its_owner(owner_here, older):  # noqa: F811
     """No way in gets ahead of the move: by its id, by its title, in either store."""
@@ -296,6 +298,7 @@ def test_a_chat_opened_before_anyone_listed_it_is_settled_by_its_owner(owner_her
         assert db.sessions.get(chat).model_config["follow_profile_config"] is True
 
 
+@own_owner  # its older chats lie in the install's own store
 @pytest.mark.timeout(180)  # a real gateway start and a turn
 def test_turns_an_older_engine_wrote_after_the_move_come_over(owner_here, older):  # noqa: F811
     """A person went back to the older engine, which goes on writing where the agent's record says: the head."""
@@ -558,6 +561,7 @@ def test_the_newest_or_the_named_chats_are_settled_first(two_stores):
     assert adopt_legacy_chats(home)["adopted"] == [chats[0]]
 
 
+@own_owner  # its older chats lie in the install's own store
 @pytest.mark.timeout(180)  # a real gateway start
 def test_what_waited_is_shown_until_it_was(persona_turns, older):  # noqa: F811
     """Messages the old engine queued and never sent, in a chat the switch moved: its account alone is answered them,

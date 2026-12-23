@@ -10,7 +10,6 @@ from pathlib import Path
 
 import pytest
 
-from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.serve_authority import minted
 
 from agent_runtime.agents import AgentStore
@@ -18,6 +17,7 @@ from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.realm_git import realm_skills_dir
 from agent_runtime.skills import resolve_skill, skill_pointer_scope, skill_pointers, skill_search_roots
 from agent_runtime.store import RealmStore
+from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
 
