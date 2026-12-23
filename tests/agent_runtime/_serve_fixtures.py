@@ -1,18 +1,9 @@
-"""Real-serve install fixtures shared by the gateway-peer e2e files.
+"""Real-serve installs shared by the files that run two or three of them.
 
-``_Install`` (one ``harness serve`` child in its own sandbox) and the
-``two_installs`` pair used to live in ``test_gateway_peer_two_roots_e2e.py``,
-with a byte-identical copy of the fixture in the cross-install chat file; the
-two e2e files and the media one now take both from here.
-
-Measured 2026-09-24 (``docs/agent-runtime-harness/planned/
-suite-cost-centres-2026-09-24.md`` §2): these files pay 5-6 s of setup per
-TEST, which is the two serve boots run one after the other. They now boot side
-by side (:func:`boot_together`) and end side by side (:func:`stop_together`). The boots are NOT shared across tests; the
-fixture's docstring records why for the pair, and the lifecycle files
-(``test_serve_socket_child_e2e.py``, ``test_serve_ended_sidecar_child_e2e.py``)
-say so at their own boot helper — in those, the boot and its ending are the
-subject of the test.
+``_Install`` is one ``harness serve`` child in its own sandbox. Installs boot side by side (:func:`boot_together`) and
+end side by side (:func:`stop_together`). A file whose tests need several boots them once and gives each test its own
+edges (``test_gateway_peer_two_roots_e2e.py``, ``three_installs``); where the boot and its ending are the subject of the
+test (``test_serve_socket_child_e2e.py``, ``test_serve_ended_sidecar_child_e2e.py``), the test boots its own.
 """
 
 from __future__ import annotations
@@ -25,8 +16,6 @@ import threading
 import time
 from pathlib import Path
 
-import pytest
-
 from tests.agent_runtime._no_window import no_window
 
 #: What every harness process runs before anything else (a harness entry or a plugin load): the process globals,
@@ -34,8 +23,8 @@ from tests.agent_runtime._no_window import no_window
 _PROCESS_ENTRY = "from agent_runtime.plugin_doors.harness import install_harness_globals\ninstall_harness_globals()\n"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-BOOT_TIMEOUT_SECONDS = 180.0
-CLI_TIMEOUT_SECONDS = 180.0
+BOOT_TIMEOUT_SECONDS = 60.0
+CLI_TIMEOUT_SECONDS = 90.0
 
 
 def _sandbox_env(base: Path) -> dict[str, str]:
@@ -264,28 +253,3 @@ def boot_together(installs: list[_Install]) -> None:
     except BaseException:
         stop_together(installs)
         raise
-
-
-@pytest.fixture
-def two_installs(tmp_path):
-    """Two real serves, fresh per TEST — deliberately not per module.
-
-    Every test that takes this fixture runs a pairing ceremony against the
-    pair and asserts on what it leaves behind, and part of what it leaves is
-    outside ``gateway/`` where no reset can reach it under a running serve:
-    the event log (``test_a_completed_join_leaves_both_caches_saying_reachable``
-    asserts a ``gateway.peer.reachability`` row is in the tail — a shared
-    serve would satisfy it with the PREVIOUS test's row), seeded personas and
-    far threads, and revocation pushes that land asynchronously on the other
-    serve. Sharing the boot would turn those assertions into assertions about
-    another test. The saving is taken instead by booting the two side by side.
-    """
-
-    installs = [_Install("A", tmp_path / "a"), _Install("B", tmp_path / "b")]
-    boot_together(installs)
-    try:
-        yield installs
-    finally:
-        stop_together(installs)
-
-

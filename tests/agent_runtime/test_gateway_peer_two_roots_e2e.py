@@ -1,67 +1,30 @@
-"""Stage 6's acceptance: two isolated roots on one machine, the whole ceremony.
+"""Real installs on one machine: the whole pairing, and what crosses the edge between them.
 
-The plan names this test by name — *"Test: two isolated roots on one machine
-(probe-isolation machinery exists)"* — and everything else in this slice runs
-against ONE serve, so this is the only place the stage's actual subject appears:
-two installs, each with its own identity, its own certificate, its own
-credential store, neither able to see the other's disk.
+What is REAL here: three ``harness serve`` CHILD PROCESSES, each with its own runtime root and its own gateway listener on
+its own port; the operator verbs run as separate CLI invocations against those roots, the way an operator would type them;
+a TLS handshake with a pinned fingerprint; a pairing code that crosses between two installs only because the test carries
+it, as a human would. Processes and not threads: a runtime root is resolved from the environment, which is process-global,
+so two serve loops in one interpreter would answer for whichever booted last.
 
-What is REAL here and what is not
-----------------------------------
+Not real: **one machine.** Every listener binds loopback, a config VALUE and not different code, but "install A reached
+install B across a LAN" stays unproven until somebody runs it on two machines.
 
-Real: two ``harness serve`` CHILD PROCESSES, each with its own runtime root and
-its own gateway listener on its own port; the two operator verbs run as separate
-CLI invocations against those roots, the way an operator would type them; a TLS
-handshake with a pinned fingerprint; a pairing code that crosses between the two
-installs only because this test carries it, exactly as a human would; and a
-``peer.ping`` dialled A→B over the gateway listener with the credential the
-ceremony minted.
-
-Not real, and named rather than implied: **one machine.** Every listener binds
-loopback. That is a config VALUE and not different code — the same ``bind()`` on
-the same class with a host string the operator chose — but "install A reached
-install B across a LAN" is unproven here and stays unproven until somebody runs
-it on two machines. It is Stage 1's honest gap, unchanged, and this test does
-not close it.
-
-Why child processes rather than two ``serve_loop`` threads
------------------------------------------------------------
-
-A runtime root is resolved from the ENVIRONMENT, and an environment is
-process-global. Two serve loops in one interpreter would race over
-``HERMES_AGENT_RUNTIME_ROOT``: whichever booted last would own the ambient
-value, and every later re-resolution inside the FIRST serve would answer for the
-SECOND root. That is not a hypothetical — it is the same class of defect Stage
-0's install-id inventory turned up, where two things that look like one root are
-provably different scopes on this machine. Two processes make the isolation a
-property of the operating system rather than of nobody having called
-``store_root()`` at the wrong moment, which is exactly the guarantee this stage's
-acceptance is supposed to be about.
-
-The sandboxing is ``test_serve_socket_child_e2e.py``'s, for its reasons: a real
-serve boot publishes the machine-global root anchor, so each child gets its own
-``LOCALAPPDATA`` / ``HOME`` / ``USERPROFILE`` / ``HERMES_HOME`` beside its
-temporary runtime root, and ``PYTHONPATH`` pins THIS checkout ahead of the
-editable install.
+The serves boot once, for the file's first test, and every test starts with no edge and no code in any of the three
+(``three_installs``): a serve answers from those files and keeps nothing of them, which the pairing test reads too. The
+event log and the roster stay, so a test reads the log from where it found it.
 """
 
 from __future__ import annotations
+
 import json
-import os
-import subprocess
-import sys
-import time
-from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
+from functools import partial
+from types import SimpleNamespace
 
 import pytest
 
-from tests.agent_runtime._serve_fixtures import (  # two_installs is a fixture
-    _Install,
-    boot_together,
-    stop_together,
-    two_installs,
-)
-from datetime import UTC
+from tests.agent_runtime._serve_fixtures import _Install, boot_together, stop_together
 from tests.agent_runtime.serve_hellos import pair_hello
 
 #: Suite-speed Stage 4A's class mark: this file boots real serve/gateway CHILD
@@ -69,19 +32,12 @@ from tests.agent_runtime.serve_hellos import pair_hello
 #: report name the class and a scheduler start these files first.
 pytestmark = pytest.mark.e2e_child
 
+#: A test takes 5 to 15 s at a load of 25, the first one the three boots more.
+E2E_TEST_TIMEOUT_SECONDS = 120
 
-#: Two real serve boots plus five CLI invocations, each a cold interpreter start
-#: on Windows. The suite's global cap is 30s, which is right for a Python-level
-#: hang and wrong for this; the sibling child-e2e file declares 300 for two
-#: spawns and this one does more.
-E2E_TEST_TIMEOUT_SECONDS = 600
-
-#: Both halves SPAWN a real backend, so they are refused by the root conftest's
-#: backend-spawn arm unless they say so. The spawn IS the claim here: the whole
-#: file exists to prove two isolated installs pair and talk, which is not
-#: answerable in one process (see the module docstring).
+#: The tests SPAWN a real backend, so they are refused by the root conftest's
+#: backend-spawn arm unless they say so. The spawn IS the claim here.
 _REAL_CHILD_SPAWN = pytest.mark.live_system_guard_bypass
-
 
 #: Dialled from install A's environment, reading A's own `peers.json` for the
 #: address and the credential. Prints one JSON object so the test can assert on
@@ -119,328 +75,236 @@ def _payload_of(stdout_payload: dict) -> str:
     return stdout_payload["join_payload"]
 
 
-@_REAL_CHILD_SPAWN
-@pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_two_isolated_installs_pair_through_both_verbs_and_ping_across_the_edge(
-    two_installs, tmp_path
-):
-    """The stage's acceptance, in the order an operator performs it."""
+def _last_json(output: str) -> dict:
+    """The last JSON object in a child's combined output.
 
-    a, b = two_installs
-
-    # ── 0. Two installs, and they are genuinely two ──────────────────────────
-    assert a.ready["runtime_root"] != b.ready["runtime_root"]
-    assert a.ready["install"]["install_id"] != b.ready["install"]["install_id"]
-    assert a.ready["gateway"]["outcome"] == "listening", a.ready["gateway"]
-    assert b.ready["gateway"]["outcome"] == "listening", b.ready["gateway"]
-    assert a.gateway_port != b.gateway_port
-    # Two serves' one-owner locks are PER-ROOT, so there is no contention — the
-    # plan's Stage 6 risk line, and the thing two boots on one machine would
-    # otherwise have collided on.
-    assert a.ready["socket"]["outcome"] == "listening"
-    assert b.ready["socket"]["outcome"] == "listening"
-    # Each certificate is its own, so a fingerprint pinned for one install
-    # cannot authenticate the other.
-    assert (
-        a.ready["gateway"]["cert_fingerprint"] != b.ready["gateway"]["cert_fingerprint"]
-    )
-
-    # ── 1. The FIRST operator approval: A mints an invitation ────────────────
-    code, minted, output = a.cli("gateway", "peers", "pair", "--note", "install B")
-    assert code == 0, output
-    assert minted["install_id"] == a.ready["install"]["install_id"]
-    assert len(minted["peer_code"]) == 8
-    # The endpoint is the LIVE one — A's running listener, on the ephemeral port
-    # that exists nowhere else. This is the source that makes the ceremony work
-    # without the operator pinning a port first.
-    assert minted["endpoint"]["source"] == "live"
-    assert minted["endpoint"]["port"] == a.gateway_port
-    # Nothing is paired yet. A code is an invitation, and an invitation nobody
-    # accepts leaves no row.
-    _c, listed, _o = a.cli("gateway", "peers", "list")
-    assert listed["items"] == []
-
-    # ── 2. The SECOND operator approval: B accepts it, on the other install ──
-    code, joined, output = b.cli(
-        "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
-    )
-    assert code == 0, output
-    assert joined["peer_install_id"] == a.ready["install"]["install_id"]
-    assert joined["cert_fingerprint"] == a.ready["gateway"]["cert_fingerprint"]
-    assert joined["endpoints"] == [{"host": "127.0.0.1", "port": a.gateway_port}]
-    assert joined["revoked"] is False
-    # …and the ack names what the OTHER side now holds about B, so one command
-    # answers "is this edge symmetric".
-    assert joined["this_install"]["install_id"] == b.ready["install"]["install_id"]
-    assert joined["this_install"]["endpoints"] == [
-        {"host": "127.0.0.1", "port": b.gateway_port}
-    ]
-    # D12 — the one MEASURED address on this ack. ``endpoints`` above is what B
-    # DIALLED (its own candidate list, an inference); ``reached_at`` is what A's
-    # kernel says the accepted connection actually landed on. They agree here
-    # because both roots are on loopback, and the case the field exists for is
-    # the one where they do not: a wildcard-bound install behind three
-    # interfaces learns which of them carried a packet, and learns it from an
-    # arrival rather than from a routing table it can only infer with.
-    assert joined["reached_at"] == {"host": "127.0.0.1", "port": a.gateway_port}
-
-    # ── 3. BOTH stores recorded the edge ─────────────────────────────────────
-    _c, a_rows, _o = a.cli("gateway", "peers", "list")
-    _c, b_rows, _o = b.cli("gateway", "peers", "list")
-    assert [row["peer_install_id"] for row in a_rows["items"]] == [
-        b.ready["install"]["install_id"]
-    ]
-    assert [row["peer_install_id"] for row in b_rows["items"]] == [
-        a.ready["install"]["install_id"]
-    ]
-    # A recorded where to dial B from what B asserted at join time — which is
-    # the ONLY way A could have learned it, since B's registry is on a root A
-    # cannot read.
-    assert a_rows["items"][0]["endpoints"] == [
-        {"host": "127.0.0.1", "port": b.gateway_port}
-    ]
-    assert a_rows["items"][0]["cert_fingerprint"] == b.ready["gateway"][
-        "cert_fingerprint"
-    ]
-
-    # ── 4. The secret was never printed by either verb ───────────────────────
-    # The one frame that carries it is the join's `hello_ok`, and neither ack
-    # renders it. Asserted against the STORED verifier, which is what an
-    # attacker reading either operator's terminal scrollback would want.
-    a_store = json.loads(
-        (a.root / "gateway" / "peers.json").read_bytes().decode("utf-8")
-    )["peers"][b.ready["install"]["install_id"]]
-    b_store = json.loads(
-        (b.root / "gateway" / "peers.json").read_bytes().decode("utf-8")
-    )["peers"][a.ready["install"]["install_id"]]
-    # One edge, one credential, both ends holding the same digest.
-    assert a_store["secret_verifier"] == b_store["secret_verifier"]
-    verifier = a_store["secret_verifier"]
-    assert verifier not in json.dumps(minted)
-    assert verifier not in json.dumps(joined)
-    assert verifier not in json.dumps(a_rows)
-    assert verifier not in json.dumps(b_rows)
-    assert "secret_verifier" not in json.dumps(a_rows)
-
-    # ── 5. peer.ping, A → B, over B's gateway listener ───────────────────────
-    # Dialled from A's environment with A's row: the address comes from
-    # `peers.json` and from nowhere else, which is the plan's Stage 6 risk line
-    # — B's serve registry is on a root A cannot read, so a registry lookup is
-    # not stale here, it is impossible.
-    code, output = a.python(_PING_SOURCE)
-    assert code == 0, output
-    answer = json.loads(output.strip().splitlines()[-1])
-    assert answer["hello"]["event"] == "hello_ok"
-    # A reached B and not itself.
-    assert answer["hello"]["install"]["install_id"] == b.ready["install"]["install_id"]
-    assert answer["hello"]["transport"] == "gateway"
-    assert answer["reply"]["result"]["pong"] is True
-    assert answer["reply"]["result"]["echo"] == "two-roots"
-    # B recognised A as the install A means to be — the question no client-side
-    # check can answer.
-    assert answer["reply"]["result"]["peer"] == a.ready["install"]["install_id"]
-
-    # ── 6. …and the edge is exactly one verb wide ────────────────────────────
-    code, output = a.python(_RETIRE_SOURCE)
-    assert code == 0, output
-    refused = json.loads(output.strip().splitlines()[-1])["reply"]
-    assert refused["error"]["data"]["reason"] == "scope_denied"
-    assert refused["error"]["data"]["caller"] == "peer"
-
-    # ── 7. B's operator cuts the edge, and A is refused at the door ──────────
-    code, revoked, output = b.cli(
-        "gateway", "peers", "revoke", a.ready["install"]["install_id"]
-    )
-    assert code == 0, output
-    assert revoked["revoked"] is True
-    assert revoked["scope"] == "this_install_only"
-
-    code, output = a.python(_PING_SOURCE)
-    assert code != 0, output
-    assert "no endpoint on" in output or "hello" not in output
-    # A's own row is untouched — a revocation is one-sided, and B could not have
-    # written into A's store even if it wanted to.
-    _c, a_rows_after, _o = a.cli("gateway", "peers", "list")
-    assert a_rows_after["items"][0]["revoked"] is False
-
-
-@_REAL_CHILD_SPAWN
-@pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_a_second_install_cannot_spend_the_code_a_first_one_redeemed(two_installs):
-    """One-shot, across real installs: the join that arrives second is refused
-    and writes nothing, so a code intercepted after the fact buys an attacker an
-    edge with nobody."""
-
-    a, b = two_installs
-
-    _c, minted, _o = a.cli("gateway", "peers", "pair")
-    code, _joined, output = b.cli(
-        "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
-    )
-    assert code == 0, output
-
-    # The same payload, replayed from the same install: the code is gone.
-    code, _payload, output = b.cli(
-        "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
-    )
-
-    assert code != 0
-    assert "refused the join" in output
-    # Exactly one edge on A's side, not two and not a replaced one.
-    _c, a_rows, _o = a.cli("gateway", "peers", "list")
-    assert len(a_rows["items"]) == 1
-
-
-@_REAL_CHILD_SPAWN
-@pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_a_join_walks_past_an_unroutable_first_candidate_and_lands_on_the_second(
-    two_installs,
-):
-    """R-D3 against two real serves: the edge lands even though the address the
-    payload offers FIRST cannot be reached.
-
-    A machine with several adapters cannot know which of its addresses the far
-    side can reach — that is the whole reason it advertises a list rather than a
-    choice — so the joining side has to walk it. Before this, ``peers join``
-    dialled exactly one address and reported ``runtime_unavailable``, which is
-    what S4's hardware attempt got at 12:00:13 with a perfectly healthy listener
-    at the other end.
-
-    ``192.0.2.1`` is TEST-NET-1 (RFC 5737): reserved for documentation, routed
-    nowhere, and therefore a dial that fails the way a wrong LAN address fails
-    rather than the way a closed port does. A's real payload is doctored rather
-    than synthesised so everything else about it — the code, the fingerprint,
-    the install id — is the one A actually minted.
-    """
-
-    a, b = two_installs
-
-    _c, minted, _o = a.cli("gateway", "peers", "pair")
-    payload = json.loads(_payload_of(minted))
-    assert payload["endpoints"] == [{"host": "127.0.0.1", "port": a.gateway_port}]
-
-    payload["endpoints"] = [
-        {"host": "192.0.2.1", "port": a.gateway_port}
-    ] + payload["endpoints"]
-    # ``host``/``port`` stay equal to ``endpoints[0]`` — the contract the far
-    # side reads — so the legacy keys point at the unroutable row too. A join
-    # that only consulted them is exactly the join that fails here.
-    payload["host"] = "192.0.2.1"
-
-    code, joined, output = b.cli(
-        "gateway", "peers", "join", json.dumps(payload), "--timeout", "5"
-    )
-
-    assert code == 0, output
-    assert joined["peer_install_id"] == a.ready["install"]["install_id"]
-    # The row holds the candidate that ANSWERED. Storing the payload's first row
-    # would make every later dial from B start with a failure this run proved.
-    assert joined["endpoints"] == [{"host": "127.0.0.1", "port": a.gateway_port}]
-
-
-def _cache_row(install: _Install, peer_install_id: str) -> dict:
-    """One row of an install's ``peers_cache.json``, read off its own disk."""
-
-    path = install.root / "gateway" / "peers_cache.json"
-    assert path.exists(), f"{install.name} wrote no peer cache at all"
-    payload = json.loads(path.read_bytes().decode("utf-8"))
-    row = payload["peers"].get(peer_install_id)
-    assert row is not None, (
-        f"{install.name}'s cache holds {sorted(payload['peers'])} and not "
-        f"{peer_install_id}"
-    )
-    return row
-
-
-@_REAL_CHILD_SPAWN
-@pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_a_completed_join_leaves_both_caches_saying_reachable(two_installs):
-    """R-D16 across two real roots: a handshake is a reachability fact on BOTH
-    sides of it.
-
-    D3 run #2 measured the hole from the joining side. At 20:19:19 the join
-    dialled the far listener, redeemed, stored the secret and emitted
-    ``gateway.peer.recorded source=join`` — and the cache row for that peer
-    still read ``unreachable``, from a failure at 18:03. ``note_dial_result``
-    had exactly one caller, the chat lane's ``dial_peer``, so no ceremony had
-    ever written the word. The launcher read the cache, called the edge
-    unusable, and re-requested a pairing code every minute for an edge that was
-    already up.
-
-    The MINTING side had the same hole for the mirror reason: its row is
-    written by ``redeem_peer_code`` inside the serve's hello authenticator,
-    which is not a dial and did not record one either — even though an install
-    that just completed TLS against this listener and spent a code minted here
-    seconds ago is exactly as reached as one this side dialled.
-
-    Two roots is the only place both halves are visible at once: A never runs a
-    CLI join and B never runs a listener redemption, so a single-root test can
-    only ever see one of them.
-    """
-
-    a, b = two_installs
-
-    _c, minted, _o = a.cli("gateway", "peers", "pair")
-    code, _joined, output = b.cli(
-        "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
-    )
-    assert code == 0, output
-
-    joiner = _cache_row(b, a.ready["install"]["install_id"])
-    listener = _cache_row(a, b.ready["install"]["install_id"])
-
-    assert joiner["reachability"] == "reachable", joiner
-    assert listener["reachability"] == "reachable", listener
-    # Cleared and not merely stamped beside the new word: "down since <t>"
-    # under a row that reads reachable is the same wrong answer in a smaller
-    # font, and the launcher's sheet renders that field.
-    assert joiner["unreachable_since"] is None
-    assert listener["unreachable_since"] is None
-
-    # The word is in the SIDECAR. ``peers.json`` is the trust half and no cache
-    # writer may open it — the property ``test_gateway_peers_store.py`` pins
-    # from the inside, asserted here against what the two ceremonies actually
-    # wrote to disk.
-    for install in (a, b):
-        trust = (install.root / "gateway" / "peers.json").read_bytes().decode("utf-8")
-        assert "reachability" not in trust
-
-    # …and the flip is on the log a stream consumer is watermark-gated on, from
-    # each of the two processes that wrote it: B's CLI join, A's serve.
-    for install in (a, b):
-        code, output = install.python(
-            """
-import json
-from agent_runtime.store.events import EventLog
-print(json.dumps({"types": [e.type for e in EventLog().tail(50)]}))
-"""
-        )
-        assert code == 0, output
-        assert "gateway.peer.reachability" in _json_line(output)["types"], install.name
-
-
-def _json_line(output: str) -> dict:
-    """The last JSON object in a snippet's combined stdout+stderr.
-
-    ``_Install.python`` concatenates both streams, and the runtime legitimately
-    writes warnings to stderr (the SQLite WAL advisory fires once per process
-    per database, and a seed that opens a SessionDB trips it AFTER printing).
-    Taking the last line blindly reads that warning as the answer; scanning for
-    the last decodable object reads the answer.
+    Scanned from the end rather than taken as the last LINE, for the reason
+    ``parse_reply_payload`` exists: a cold interpreter in this repo legitimately
+    prints other things around the payload — the SQLite WAL advisory lands on
+    stderr after it — and a test that assumed the payload was last would fail on
+    an unrelated warning.
     """
 
     for line in reversed(output.strip().splitlines()):
         line = line.strip()
-        if line.startswith("{"):
-            try:
-                return json.loads(line)
-            except json.JSONDecodeError:
-                continue
-    raise AssertionError(f"no JSON object in snippet output: {output[-400:]}")
+        if not line.startswith("{"):
+            continue
+        try:
+            return json.loads(line)
+        except json.JSONDecodeError:
+            continue
+    raise AssertionError(f"no JSON object in child output:\n{output[-4000:]}")
 
 
+def _bound_machine(a, b) -> str:
+    """B's machine id as the pairing bound it in A's store: the ``machine:`` segment of B's agents' addresses."""
 
-# ══ S2 / S2b / S2c acceptance, across the same two real installs ═════════════
+    peers = json.loads((a.root / "gateway" / "peers.json").read_bytes().decode("utf-8"))["peers"]
+    return peers[b.ready["install"]["install_id"]]["machine_id"]
+
+
+def _bound_machine(a, b) -> str:
+    """B's machine id as the pairing bound it in A's store: the ``machine:`` segment of B's agents' addresses."""
+
+    peers = json.loads((a.root / "gateway" / "peers.json").read_bytes().decode("utf-8"))["peers"]
+    return peers[b.ready["install"]["install_id"]]["machine_id"]
+
+
+_START_OWNER = """
+from hermes_cli.gateway_runtime import ensure_gateway_runtime
+from hermes_constants import get_hermes_home
+ensure_gateway_runtime(get_hermes_home(), idle_exit=True, sessions_only=True)
+"""
+
+
+def _together(*calls) -> list:
+    """What each call answers, all at once: processes that ask nothing of each other."""
+
+    with ThreadPoolExecutor(len(calls)) as pool:
+        return [future.result() for future in [pool.submit(call) for call in calls]]
+
+
+def _join(host: _Install, guest: _Install) -> tuple[dict, dict]:
+    """``host`` mints a code and ``guest`` spends it: both acks."""
+
+    code, minted, output = host.cli("gateway", "peers", "pair", "--note", f"install {guest.name}")
+    assert code == 0, output
+    code, joined, output = guest.cli("gateway", "peers", "join", _payload_of(minted), "--timeout", "60")
+    assert code == 0, output
+    return minted, joined
+
+
+def _rows(install: _Install) -> list[dict]:
+    return install.cli("gateway", "peers", "list")[1]["items"]
+
+
+def _events(install: _Install) -> set[str]:
+    """The types on this install's event log since the test began."""
+
+    with (install.root / "events.jsonl").open("rb") as log:
+        log.seek(install.log_start)
+        return {json.loads(line)["type"] for line in log.read().splitlines()}
+
+
+def _cache_row(install: _Install, peer: _Install) -> dict:
+    """One row of an install's ``peers_cache.json``, read off its own disk."""
+
+    peers = json.loads((install.root / "gateway" / "peers_cache.json").read_text(encoding="utf-8"))["peers"]
+    return peers[peer.ready["install"]["install_id"]]
+
+
+@pytest.fixture(scope="module")
+def _booted():
+    """What this file's first test booted; ended after its last."""
+
+    kept = SimpleNamespace(installs=[], model=None, owner=None)
+    yield kept
+    if kept.installs:
+        kept.owner.result()
+        from tests.agent_runtime.test_agent_messages_between_two_computers import _END_OWNER
+
+        stop_together(kept.installs)
+        kept.installs[1].python(_END_OWNER)
+        kept.model.server.shutdown()
+
+
+@pytest.fixture
+def three_installs(_booted, tmp_path_factory):
+    """A, B and C, no two of them paired. Chats run on the session owner; only B has an agent, ``dev``. They boot inside
+    the first test that asks, whose environment holds no credential of this machine's."""
+
+    from tests.agent_runtime.test_agent_messages_between_two_computers import _SEAT
+    from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
+    from tests.agent_runtime.test_authority_turn_policy import _Model, _signed_in
+
+    if not _booted.installs:
+        folder, model = tmp_path_factory.mktemp("installs"), _Model()
+        _Script(model).on("how did the build go?", text="green on both lanes")
+        installs = [_Install(name, folder / name.lower()) for name in "ABC"]
+        for install in installs:
+            install.env.update(HERMES_SESSION_OWNER_CHATS="1", NO_PROXY="127.0.0.1,localhost",
+                               HERMES_DISABLE_LAZY_INSTALLS="1", HERMES_KANBAN_DISPATCH_IN_GATEWAY="0")
+        # In no workspace: in reach from every scope, so B's roster lists it.
+        code, output = installs[1].python(_SEAT.replace('workspace_id="ws1"', "workspace_id=None"), "dev",
+                                          _signed_in(model))
+        assert code == 0, output
+        boot_together(installs)
+        _booted.installs, _booted.model = installs, model
+        # B's chat owner takes 10 s to start: it does so while the tests without a chat run.
+        _booted.owner = ThreadPoolExecutor(1).submit(installs[1].python, _START_OWNER)
+    for install in _booted.installs:
+        for name in ("peers", "peers_cache", "pairing", "devices"):
+            (install.root / "gateway" / f"{name}.json").unlink(missing_ok=True)
+        install.log_start = (install.root / "events.jsonl").stat().st_size
+    return _booted.installs
+
+
+@_REAL_CHILD_SPAWN
+@pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
+def test_two_isolated_installs_pair_through_both_verbs_and_ping_across_the_edge(three_installs):
+    """The ceremony, in the order an operator performs it."""
+
+    a, b, _c = three_installs
+    a_id, b_id = (install.ready["install"]["install_id"] for install in (a, b))
+
+    # ── 0. Two installs, and they are genuinely two ──────────────────────────
+    assert a.ready["runtime_root"] != b.ready["runtime_root"]
+    assert a_id != b_id
+    assert a.ready["gateway"]["outcome"] == b.ready["gateway"]["outcome"] == "listening"
+    assert a.gateway_port != b.gateway_port
+    # Two serves' one-owner locks are PER-ROOT, so there is no contention.
+    assert a.ready["socket"]["outcome"] == b.ready["socket"]["outcome"] == "listening"
+    # Each certificate is its own, so a fingerprint pinned for one install cannot authenticate the other.
+    assert a.ready["gateway"]["cert_fingerprint"] != b.ready["gateway"]["cert_fingerprint"]
+
+    # ── 1. The FIRST operator approval: A mints an invitation ────────────────
+    code, minted, output = a.cli("gateway", "peers", "pair", "--note", "install B")
+    assert code == 0, output
+    assert minted["install_id"] == a_id
+    assert len(minted["peer_code"]) == 8
+    # The endpoint is the LIVE one: A's running listener, on the ephemeral port that exists nowhere else.
+    assert minted["endpoint"]["source"] == "live"
+    assert minted["endpoint"]["port"] == a.gateway_port
+    # Nothing is paired yet: an invitation nobody accepts leaves no row.
+    assert _rows(a) == []
+
+    # ── 2. The SECOND operator approval: B accepts it, on the other install ──
+    code, joined, output = b.cli("gateway", "peers", "join", _payload_of(minted), "--timeout", "60")
+    assert code == 0, output
+    assert joined["peer_install_id"] == a_id
+    assert joined["cert_fingerprint"] == a.ready["gateway"]["cert_fingerprint"]
+    assert joined["endpoints"] == [{"host": "127.0.0.1", "port": a.gateway_port}]
+    assert joined["revoked"] is False
+    # …and the ack names what the OTHER side now holds about B, so one command answers "is this edge symmetric".
+    assert joined["this_install"]["install_id"] == b_id
+    assert joined["this_install"]["endpoints"] == [{"host": "127.0.0.1", "port": b.gateway_port}]
+    # D12: the one MEASURED address on this ack, what A's kernel says the accepted connection landed on; ``endpoints``
+    # is what B dialled. They differ for a wildcard-bound install behind three interfaces.
+    assert joined["reached_at"] == {"host": "127.0.0.1", "port": a.gateway_port}
+
+    # R-D16: a handshake is a reachability fact on BOTH sides of it. A never runs a join and B never runs a listener
+    # redemption, so only two roots show both halves. ``unreachable_since`` is cleared, not left beside the new word,
+    # and the word is in the sidecar alone: no cache writer may open ``peers.json``, the trust half.
+    for install, peer in ((a, b), (b, a)):
+        row = _cache_row(install, peer)
+        assert (row["reachability"], row["unreachable_since"]) == ("reachable", None), install.name
+        assert "reachability" not in (install.root / "gateway" / "peers.json").read_text(encoding="utf-8")
+        # …and on the log a stream consumer is watermark-gated on, from the process that wrote it: A's serve, B's CLI.
+        assert "gateway.peer.reachability" in _events(install), install.name
+    assert "gateway.peer.recorded" in _events(b)
+
+    # ── 3. The code is spent: the same payload again writes nothing ──────────
+    code, _payload, output = b.cli("gateway", "peers", "join", _payload_of(minted), "--timeout", "60")
+    assert code != 0
+    assert "refused the join" in output
+
+    # ── 4. BOTH stores recorded the one edge, and no restart was needed to see it ─
+    a_rows, b_rows, (code, output) = _together(lambda: _rows(a), lambda: _rows(b), lambda: b.python(_INSTALLS_SOURCE))
+    assert [row["peer_install_id"] for row in a_rows] == [b_id]
+    assert [row["peer_install_id"] for row in b_rows] == [a_id]
+    assert code == 0 and [row["install_id"] for row in _last_json(output)["installs"]] == [a_id], output
+    # A recorded where to dial B from what B asserted at join time, the ONLY way A could have learned it: B's registry
+    # is on a root A cannot read.
+    assert a_rows[0]["endpoints"] == [{"host": "127.0.0.1", "port": b.gateway_port}]
+    assert a_rows[0]["cert_fingerprint"] == b.ready["gateway"]["cert_fingerprint"]
+
+    # The secret was never printed by either verb. One edge, one credential, both ends holding the same digest.
+    a_store, b_store = (json.loads((here.root / "gateway" / "peers.json").read_text(encoding="utf-8"))["peers"][there]
+                        for here, there in ((a, b_id), (b, a_id)))
+    assert a_store["secret_verifier"] == b_store["secret_verifier"]
+    assert a_store["secret_verifier"] not in json.dumps([minted, joined, a_rows, b_rows])
+    assert "secret_verifier" not in json.dumps(a_rows)
+
+    # ── 5. peer.ping, A → B, over B's gateway listener; and the edge is one verb wide ─
+    # The address comes from A's `peers.json` and from nowhere else: a registry lookup is not stale here, it is
+    # impossible.
+    (code, output), (retired, refusal) = _together(lambda: a.python(_PING_SOURCE), lambda: a.python(_RETIRE_SOURCE))
+    assert code == 0, output
+    answer = _last_json(output)
+    assert answer["hello"]["event"] == "hello_ok"
+    assert answer["hello"]["install"]["install_id"] == b_id  # A reached B and not itself
+    assert answer["hello"]["transport"] == "gateway"
+    assert answer["reply"]["result"]["pong"] is True
+    assert answer["reply"]["result"]["echo"] == "two-roots"
+    # B recognised A as the install A means to be, the question no client-side check can answer.
+    assert answer["reply"]["result"]["peer"] == a_id
+    assert retired == 0, refusal
+    data = _last_json(refusal)["reply"]["error"]["data"]
+    assert (data["reason"], data["caller"]) == ("scope_denied", "peer")
+
+    # ── 6. B's operator cuts the edge, and A is refused at the door ──────────
+    code, revoked, output = b.cli("gateway", "peers", "revoke", a_id)
+    assert code == 0, output
+    assert revoked["revoked"] is True
+    assert revoked["scope"] == "this_install_only"
+    (code, output), a_rows = _together(lambda: a.python(_PING_SOURCE), lambda: _rows(a))
+    assert code != 0, output
+    assert "no endpoint on" in output or "hello" not in output
+    # A's own row is untouched: a revocation is one-sided, and B could not have written into A's store.
+    assert a_rows[0]["revoked"] is False
+
+
+# ══ S2 / S2b / S2c acceptance, across the same real installs ═════════════════
 
 
 #: Only the real peer connection can establish the owner. Wait for the worker's
@@ -493,17 +357,9 @@ from tools.agent_chat_tool import agent_chat_installs
 print(agent_chat_installs())
 """
 
-_CACHE_SOURCE = """
-import json
-from agent_runtime.install_roots import roots as paths
-from agent_runtime.devices.gateway_peers import read_peer_cache
-print(json.dumps({k: v.payload() for k, v in read_peer_cache(paths.store_root()).items()}))
-"""
-
-
 @_REAL_CHILD_SPAWN
 @pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_introduce_on_b_join_on_a_and_the_device_half_redeems(two_installs):
+def test_introduce_on_b_join_on_a_and_the_device_half_redeems(three_installs):
     """S2's acceptance, in the order the backend drives it.
 
     B runs ONE verb and prints one envelope; A joins from it with the account's
@@ -512,9 +368,12 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(two_installs):
     capabilities on the greeting — is asserted against two real serves rather
     than against a fake, because the whole point of ``introduce`` is that a
     machine on the other side of a grant can act on its output unattended.
+
+    R-S2-4: the code is A's alone. A THIRD install spends it first and is refused with the words a code that never
+    existed gets, so it cannot use the difference to learn a pairing is in flight; the code survives it for A.
     """
 
-    a, b = two_installs
+    a, b, c = three_installs
     a_install = a.ready["install"]["install_id"]
 
     # ── B introduces itself to A, for one account device, under one grant ────
@@ -546,6 +405,14 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(two_installs):
         "correlation",
     }
 
+    # ── C, whom B did not mean, spends the code first ────────────────────────
+    code, _joined, output = c.cli(
+        "gateway", "peers", "join", envelope["grant_payload"]["peer_join_payload"], "--timeout", "60"
+    )
+    assert code != 0
+    assert "refused the join" in output
+    assert _rows(b) == []
+
     # ── A joins with the fingerprint the ACCOUNT attests ─────────────────────
     code, joined, output = a.cli(
         "gateway",
@@ -568,18 +435,12 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(two_installs):
     # A read it off the ``hello_ok.peered`` frame; B computed it at redemption.
     # Two ends that each derived their own would lapse minutes — or, with a
     # skewed clock, days — apart.
-    _c, a_rows, _o = a.cli("gateway", "peers", "list")
-    _c, b_rows, _o = b.cli("gateway", "peers", "list")
-    a_row = a_rows["items"][0]
-    b_row = next(
-        row for row in b_rows["items"] if row["peer_install_id"] == a_install
-    )
+    [a_row], [b_row] = _together(lambda: _rows(a), lambda: _rows(b))
+    assert b_row["peer_install_id"] == a_install
     assert a_row["expires_at"] == b_row["expires_at"]
     assert a_row["expires_at"] and a_row["expired"] is False
     assert a_row["usable"] is True
     # ~30 days out, as a window rather than an equality.
-    from datetime import datetime, timezone
-
     lifetime = datetime.fromisoformat(a_row["expires_at"]) - datetime.now(UTC)
     assert 29 * 86400 < lifetime.total_seconds() <= 30 * 86400
 
@@ -602,7 +463,9 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(two_installs):
     assert reply["event"] == "hello_ok", reply
     assert reply["paired"]["tier"] == "console"
 
-    _c, devices, _o = b.cli("gateway", "devices", "list")
+    (_c, devices, _o), (code, output) = _together(
+        lambda: b.cli("gateway", "devices", "list"), lambda: a.python(_PING_SOURCE)
+    )
     device = devices["items"][0]
     # The ACCOUNT's device id, carried onto the row as a label. It is the join
     # key an operator's sheet relates this row by, and nothing authenticates
@@ -612,9 +475,8 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(two_installs):
     assert device["expires_at"] and device["expired"] is False
 
     # ── the edge works, and the greeting feature-detects ────────────────────
-    code, output = a.python(_PING_SOURCE)
     assert code == 0, output
-    answer = _json_line(output)
+    answer = _last_json(output)
     assert answer["reply"]["result"]["pong"] is True
     from agent_runtime.devices import GATEWAY_CAPABILITIES
 
@@ -625,165 +487,106 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(two_installs):
 
 @_REAL_CHILD_SPAWN
 @pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_a_peer_code_scoped_to_one_install_is_refused_to_any_other_on_the_wire(tmp_path):
-    """R-S2-4's scoping, proved where it matters: over a real handshake.
-
-    B mints for A. A THIRD install spends the code — and is refused with the
-    same words a code that never existed gets, so the wrong install cannot use
-    the difference to learn a pairing is in flight. The code SURVIVES: A can
-    still redeem it, because A's operator did nothing wrong.
-    """
-
-    # Three installs, booted side by side (the third used to boot after the pair).
-    a, b, c = (_Install(name, tmp_path / name.lower()) for name in "ABC")
-    boot_together([a, b, c])
-    try:
-        code, envelope, output = b.cli(
-            "gateway", "introduce", "--for-install", a.ready["install"]["install_id"]
-        )
-        assert code == 0, output
-        payload = envelope["grant_payload"]["peer_join_payload"]
-
-        code, _joined, output = c.cli(
-            "gateway", "peers", "join", payload, "--timeout", "60"
-        )
-        assert code != 0
-        assert "refused the join" in output
-        _c, rows, _o = b.cli("gateway", "peers", "list")
-        assert [row["peer_install_id"] for row in rows["items"]] == []
-
-        # …and the install it WAS for still gets its edge.
-        code, joined, output = a.cli(
-            "gateway", "peers", "join", payload, "--timeout", "60"
-        )
-        assert code == 0, output
-        assert joined["peer_install_id"] == b.ready["install"]["install_id"]
-    finally:
-        stop_together([a, b, c])
-
-
-@_REAL_CHILD_SPAWN
-@pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(tmp_path):
+def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(three_installs):
     """A creates a thread on B, whose chats run on its session owner, and reads it back. C is paired too, but cannot
     read A's thread, and nobody reads the one a person of B wrote."""
-    from tests.agent_runtime.test_agent_messages_between_two_computers import _END_OWNER, _SEAT, _TELL
-    from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
-    from tests.agent_runtime.test_authority_turn_policy import _Model, _signed_in
+    from tests.agent_runtime.test_agent_messages_between_two_computers import _TELL
 
-    a, b, c = (_Install(name, tmp_path / name.lower()) for name in "ABC")
-    model = _Model()
-    _Script(model).on("how did the build go?", text="green on both lanes")
-    for install in (a, b, c):
-        install.env.update(HERMES_SESSION_OWNER_CHATS="1", NO_PROXY="127.0.0.1,localhost",
-                           HERMES_DISABLE_LAZY_INSTALLS="1", HERMES_KANBAN_DISPATCH_IN_GATEWAY="0")
-    # In no workspace: in reach from every scope, so B's roster lists it.
-    code, output = b.python(_SEAT.replace('workspace_id="ws1"', "workspace_id=None"), "dev", _signed_in(model))
+    a, b, c = three_installs
+    for _minted, joined in (_join(b, a), _join(b, c)):
+        assert joined["peer_install_id"] == b.ready["install"]["install_id"]
+
+    # ── who is on B ─────────────────────────────────────────────────────
+    code, output = a.python(_PEER_CALL_SOURCE, "peer.roster.list", "{}")
     assert code == 0, output
-    boot_together([a, b, c])
-    try:
-        for caller in (a, c):
-            code, minted, output = b.cli("gateway", "peers", "pair")
-            assert code == 0, output
-            code, joined, output = caller.cli(
-                "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
-            )
-            assert code == 0, output
-            assert joined["peer_install_id"] == b.ready["install"]["install_id"]
+    roster = _last_json(output)
+    assert "refusal" not in roster, roster
+    rows = roster["result"]["rows"]
+    assert [row["persona_id"] for row in rows] == ["dev"], roster
+    row = rows[0]
+    # Exactly the projection fields — no session id, no transcript, no path.
+    assert set(row) == {
+        "handle",
+        "persona_id",
+        "label",
+        "is_canonical_primary",
+        "last_turn_at",
+        "workspace_id",
+        "address",
+    }
+    # B stamps its OWN address on its row: B's machine, the shared namespace, B's instance.
+    from agent_runtime.vocabulary import address
 
-        # ── who is on B ─────────────────────────────────────────────────────
-        code, output = a.python(_PEER_CALL_SOURCE, "peer.roster.list", "{}")
-        assert code == 0, output
-        roster = _json_line(output)
-        assert "refusal" not in roster, roster
-        rows = roster["result"]["rows"]
-        assert [row["persona_id"] for row in rows] == ["dev"], roster
-        row = rows[0]
-        # Exactly the projection fields — no session id, no transcript, no path.
-        assert set(row) == {
-            "handle",
-            "persona_id",
-            "label",
-            "is_canonical_primary",
-            "last_turn_at",
-            "workspace_id",
-            "address",
-        }
-        # B stamps its OWN address on its row: B's machine, the shared namespace, B's instance.
-        from agent_runtime.vocabulary import address
+    far = address.parse(row["address"])
+    assert far.get(address.Kind.PERSONA_INSTANCE) == row["handle"]
+    assert far.get(address.Kind.MACHINE).startswith("mach_")
+    assert roster["result"]["peer"] == a.ready["install"]["install_id"]
 
-        far = address.parse(row["address"])
-        assert far.get(address.Kind.PERSONA_INSTANCE) == row["handle"]
-        assert far.get(address.Kind.MACHINE).startswith("mach_")
-        assert roster["result"]["peer"] == a.ready["install"]["install_id"]
+    # A's turn, and a person of B's in a chat of their own.
+    (code, output), (told, local) = _together(
+        lambda: a.python(_PEER_TURN_SOURCE, b.ready["install"]["install_id"], row["handle"]),
+        lambda: b.python(_TELL, "dev", "private local message"),
+    )
+    assert code == 0, output
+    assert told == 0, local
+    created = _last_json(output)
+    assert created["peer"] == a.ready["install"]["install_id"]
 
-        code, output = a.python(_PEER_TURN_SOURCE, b.ready["install"]["install_id"], row["handle"])
-        assert code == 0, output
-        created = _json_line(output)
-        assert created["peer"] == a.ready["install"]["install_id"]
-
-        def read_thread(caller, session_id):
-            code, output = caller.python(
-                _PEER_CALL_SOURCE, "peer.thread.read", json.dumps({"target": "dev", "session_id": session_id})
-            )
-            assert code == 0, output
-            return _json_line(output)
-
-        thread = read_thread(a, created["session_id"])
-        assert "refusal" not in thread, thread
-        result = thread["result"]
-        assert result["ok"] is True
-        assert result["has_thread"] is True
-        assert result["session_id"] == created["session_id"]
-        assert [message["text"] for message in result["messages"]] == [
-            "how did the build go?",
-            "green on both lanes",
-        ]
-        assert result["peer"] == a.ready["install"]["install_id"]
-
-        code, output = b.python(_TELL, "dev", "private local message")
-        assert code == 0, output
-        local_id = _json_line(output)["chat"]
-        for caller, session_id in (
-            (c, created["session_id"]),
-            (a, local_id),
-            (a, "persona_chat_somebody_else_0123456789ab"),
-        ):
-            refused = read_thread(caller, session_id)
-            assert "refusal" in refused, (caller.name, session_id, refused)
-            assert refused["refusal"]["reason"] == "foreign_session", (caller.name, session_id, refused)
-            assert "result" not in refused
-            assert "private local message" not in str(refused)
-            assert "how did the build go?" not in str(refused)
-            assert "green on both lanes" not in str(refused)
-
-        # ── A's directory tool sees B, and caches its roster ────────────────
-        code, output = a.python(_INSTALLS_SOURCE)
-        assert code == 0, output
-        installs = _json_line(output)
-        assert installs["count"] == 1
-        assert installs["installs"][0]["install_id"] == (
-            b.ready["install"]["install_id"]
+    def read_thread(caller, session_id):
+        code, output = caller.python(
+            _PEER_CALL_SOURCE, "peer.thread.read", json.dumps({"target": "dev", "session_id": session_id})
         )
-        # No ``usable`` key, and its absence is the contract: this list IS
-        # ``usable_peers``, so every row in it is usable by construction and a
-        # flag would be a column that is always true. ``peers list`` is the
-        # surface that shows the unusable ones with their reason.
-        assert installs["installs"][0]["ref"]
-        assert installs["installs"][0]["reachability"] in {
-            "unknown",
-            "reachable",
-            "unreachable",
-        }
-    finally:
-        stop_together([a, b, c])
-        b.python(_END_OWNER)
-        model.server.shutdown()
+        assert code == 0, output
+        return _last_json(output)
+
+    thread = read_thread(a, created["session_id"])
+    assert "refusal" not in thread, thread
+    result = thread["result"]
+    assert result["ok"] is True
+    assert result["has_thread"] is True
+    assert result["session_id"] == created["session_id"]
+    assert [message["text"] for message in result["messages"]] == [
+        "how did the build go?",
+        "green on both lanes",
+    ]
+    assert result["peer"] == a.ready["install"]["install_id"]
+
+    foreign = (
+        (c, created["session_id"]),
+        (a, _last_json(local)["chat"]),
+        (a, "persona_chat_somebody_else_0123456789ab"),
+    )
+    for (caller, session_id), refused in zip(foreign, _together(*(partial(read_thread, *asked) for asked in foreign))):
+        assert "refusal" in refused, (caller.name, session_id, refused)
+        assert refused["refusal"]["reason"] == "foreign_session", (caller.name, session_id, refused)
+        assert "result" not in refused
+        assert "private local message" not in str(refused)
+        assert "how did the build go?" not in str(refused)
+        assert "green on both lanes" not in str(refused)
+
+    # ── A's directory tool sees B, and caches its roster ────────────────
+    code, output = a.python(_INSTALLS_SOURCE)
+    assert code == 0, output
+    installs = _last_json(output)
+    assert installs["count"] == 1
+    assert installs["installs"][0]["install_id"] == (
+        b.ready["install"]["install_id"]
+    )
+    # No ``usable`` key, and its absence is the contract: this list IS
+    # ``usable_peers``, so every row in it is usable by construction and a
+    # flag would be a column that is always true. ``peers list`` is the
+    # surface that shows the unusable ones with their reason.
+    assert installs["installs"][0]["ref"]
+    assert installs["installs"][0]["reachability"] in {
+        "unknown",
+        "reachable",
+        "unreachable",
+    }
 
 
 @_REAL_CHILD_SPAWN
 @pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_a_revoke_on_b_reaches_a_as_revoked_you_before_the_next_send(two_installs):
+def test_a_revoke_on_b_reaches_a_as_revoked_you_before_the_next_send(three_installs):
     """S2c's acceptance (R-IP12 E3 + R-S2-15), end to end.
 
     Before the announce edge, a revoke on the far side was indistinguishable
@@ -792,15 +595,27 @@ def test_a_revoke_on_b_reaches_a_as_revoked_you_before_the_next_send(two_install
     the still-working edge, because the announce goes out BEFORE the local write
     — and A's very next resolution refuses deterministically, with a reason that
     names whose decision it was.
+
+    R-D3 on the way: the edge lands even though the address A is offered FIRST cannot be reached. A machine with several
+    adapters cannot know which of its addresses the far side reaches, so it advertises a list and the joining side walks
+    it. ``192.0.2.1`` is TEST-NET-1 (RFC 5737), routed nowhere, so the dial fails as a wrong LAN address does and not as
+    a closed port. The rest of the payload is the one B minted.
     """
 
-    a, b = two_installs
+    a, b, _c = three_installs
 
-    _c, minted, _o = b.cli("gateway", "peers", "pair")
-    code, _joined, output = a.cli(
-        "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
-    )
+    _code, minted, _o = b.cli("gateway", "peers", "pair")
+    payload = json.loads(_payload_of(minted))
+    b_address = {"host": "127.0.0.1", "port": b.gateway_port}
+    assert payload["endpoints"] == [b_address]
+    # ``host``/``port`` stay equal to ``endpoints[0]``, the contract the far side reads, so a join that only consulted
+    # the legacy keys fails here.
+    payload.update(host="192.0.2.1", endpoints=[{**b_address, "host": "192.0.2.1"}, b_address])
+    code, joined, output = a.cli("gateway", "peers", "join", json.dumps(payload), "--timeout", "5")
     assert code == 0, output
+    assert joined["peer_install_id"] == b.ready["install"]["install_id"]
+    # The row holds the candidate that ANSWERED, or every later dial would start with a failure this run proved.
+    assert joined["endpoints"] == [b_address]
 
     # A dials once so B knows where to reach it back (the hello refreshes B's
     # cache with A's own endpoints — the S2c edge that makes the announce
@@ -817,19 +632,12 @@ def test_a_revoke_on_b_reaches_a_as_revoked_you_before_the_next_send(two_install
 
     # A heard it — in its CACHE, and only there. B has no authority over A's
     # credential and did not touch it.
-    code, output = a.python(_CACHE_SOURCE)
-    assert code == 0, output
-    cache = _json_line(output)
-    b_id = b.ready["install"]["install_id"]
-    assert cache[b_id]["revoked_you"] is True
-    assert cache[b_id]["revoked_you_at"]
-    _c, a_rows, _o = a.cli("gateway", "peers", "list")
-    assert a_rows["items"][0]["revoked"] is False
-    assert a_rows["items"][0]["usable"] is False
-    assert a_rows["items"][0]["unusable_reason"] == "peer_revoked_you"
+    heard = _cache_row(a, b)
+    assert heard["revoked_you"] is True
+    assert heard["revoked_you_at"]
 
     # …and the next send refuses on that word, deterministically.
-    code, output = a.python(
+    [a_row], (code, output) = _together(lambda: _rows(a), lambda: a.python(
         """
 import json
 from agent_runtime.install_roots import roots as paths
@@ -841,47 +649,138 @@ machine = [p.machine_id for p in list_peers(paths.store_root())][0]
 outcome = route(f"machine:{machine}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev")
 print(json.dumps({"reason": getattr(outcome, "reason", None)}))
 """
-    )
+    ))
+    assert a_row["revoked"] is False
+    assert a_row["usable"] is False
+    assert a_row["unusable_reason"] == "peer_revoked_you"
     assert code == 0, output
-    assert _json_line(output)["reason"] == "peer_revoked_you"
+    assert _last_json(output)["reason"] == "peer_revoked_you"
 
+
+# ══ A request to an agent there, and nothing else ════════════════════════════
+
+
+#: Dialled from install A's environment. Routes B's agent address (argv: B's
+#: machine id) through the SAME route the tool uses, dials with the SAME `dial_peer` the
+#: ping above uses, and reads the turn's frames with the same rule the
+#: supervisor's remote leg reads them by.
+_EXECUTE_SOURCE = r"""
+import json, sys
+from agent_runtime.install_roots import here
+from agent_runtime.vocabulary import Kind
+from agent_runtime.running_work.dispatch.agent_request_route import route
+from agent_runtime.peer_calls import dial_peer
+from agent_runtime.devices.gateway_targets import peer_store_root
+from agent_runtime.running_work.dispatch.agent_chat_dispatch import SERVE_STDOUT_EVENT, parse_reply_payload
+
+machine, turn_request_id, method = sys.argv[1], sys.argv[2], sys.argv[3]
+root = peer_store_root()
+address = f"machine:{machine}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev"
+resolved = route(address)
+if not hasattr(resolved, "install_id"):
+    print(json.dumps({"refused": {"reason": resolved.reason, "message": resolved.message}}))
+    raise SystemExit(0)
+
+params = {
+    "turn_request_id": turn_request_id,
+    "target": resolved.target,
+    "message": "Stage 7 acceptance: take a turn on your own install.",
+    "max_seconds": 60.0,
+}
+if method != "peer.agent_chat.execute":
+    params = {"turn_request_id": turn_request_id, "persona_id": resolved.target,
+              "message": params["message"]}
+
+connection, hello = dial_peer(root, resolved.install_id, timeout_seconds=30.0)
+ack = None
+lines = []
+turn_frames = []
+exit_code = None
+try:
+    connection.send({"jsonrpc": "2.0", "id": "x1", "method": method, "params": params})
+    while ack is None:
+        frame = connection.read_frame()
+        if frame is None:
+            raise SystemExit("the edge closed before an ack")
+        if frame.get("id") == "x1" and ("result" in frame or "error" in frame):
+            ack = frame
+    result = ack.get("result") or {}
+    request_id = result.get("request_id")
+    # A replay emits no frames: they went to the connection that asked.
+    if request_id and not result.get("idempotent_replay"):
+        connection.set_timeout(120.0)
+        while True:
+            frame = connection.read_frame()
+            if frame is None:
+                break
+            if frame.get("id") != request_id:
+                continue
+            turn_frames.append(frame)
+            if frame.get("event") == SERVE_STDOUT_EVENT:
+                lines.append(frame.get("line") or "")
+            elif frame.get("event") == "exit":
+                exit_code = frame.get("code")
+                break
+finally:
+    connection.close()
+
+print(json.dumps({
+    "resolved": {
+        "install_id": resolved.install_id,
+        "display_name": resolved.display_name,
+        "target": resolved.target,
+    },
+    "hello_install": (hello.get("install") or {}).get("install_id"),
+    "ack": ack,
+    "exit_code": exit_code,
+    "payload": parse_reply_payload("\n".join(lines)),
+    "stdout_lines": lines[-40:],
+    # Every frame the turn produced, event names included. Carried so a failure
+    # here can say WHY the payload is missing rather than only that it is —
+    # which is the difference between "the reader collected nothing" and "the
+    # turn printed nothing", and is how the `line`-vs-`stdout` defect was found.
+    "turn_frames": turn_frames[-40:],
+}))
+"""
 
 @_REAL_CHILD_SPAWN
 @pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_a_cli_join_beside_a_running_serve_is_visible_with_no_restart(two_installs):
-    """R-IP12 E1, proved rather than assumed.
+def test_a_request_crosses_the_edge_and_nothing_else_does_until_it_is_revoked(three_installs):
+    """C answers out of its own roster (it has no ``dev``, so no model turn is run here; an agent's reply across the edge
+    is ``test_agent_messages_between_two_computers``'s), the edge carries no
+    console verb, and nothing printed holds its secret. A revocation is one-sided, so this is A's own row being cut:
+    the send is refused at resolution, which is what makes it cost no attempt."""
 
-    The join runs in its own CLI process while A's serve is up. Every peer write
-    emits its event from the WRITING process (the ``realm.sync`` precedent), so
-    the serve's own next read sees the row with no restart and no watcher — and
-    the event is on the log a stream consumer is watermark-gated on.
-    """
+    a, _b, b = three_installs  # C, the one without an agent
+    a_id, b_id = (install.ready["install"]["install_id"] for install in (a, b))
 
-    a, b = two_installs
+    _join(a, b)
+    b_machine = _bound_machine(a, b)
 
-    _c, minted, _o = b.cli("gateway", "peers", "pair")
-    code, _joined, output = a.cli(
-        "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
-    )
+    def asked(request_id, method):
+        code, output = a.python(_EXECUTE_SOURCE, b_machine, request_id, method)
+        assert code == 0, output
+        return _last_json(output), output
+
+    answer, told = asked("agent-dispatch-dispatch-accept00", "peer.agent_chat.execute")
+    assert answer["resolved"]["install_id"] == answer["hello_install"] == b_id != a_id
+    ack, payload = answer["ack"]["result"], answer["payload"]
+    assert (ack["accepted"], ack["peer"], ack["idempotent_replay"]) == (True, a_id, False)
+    assert (answer["exit_code"], payload["ok"], payload["error_kind"]) == (2, False, "unsupported_persona"), answer
+    assert payload["error"] == "unknown persona dev"
+
+    refused, told_too = asked("agent-dispatch-dispatch-accept02", "runtime.persona.chat.rule.set")
+    data = refused["ack"]["error"]["data"]
+    assert (data["reason"], data["caller"]) == ("scope_denied", "peer")
+    verifier = json.loads((a.root / "gateway" / "peers.json").read_bytes().decode("utf-8"))["peers"][b_id]["secret_verifier"]
+    assert verifier and verifier not in told + told_too
+
+    code, revoked, output = a.cli("gateway", "peers", "revoke", b_id)
     assert code == 0, output
+    assert revoked["revoked"] is True
 
-    # The SERVE — still the process that booted before the row existed —
-    # answers about it, because nothing here is cached in memory.
-    code, output = a.python(_INSTALLS_SOURCE)
-    assert code == 0, output
-    installs = _json_line(output)
-    assert [row["install_id"] for row in installs["installs"]] == [
-        b.ready["install"]["install_id"]
-    ]
-
-    # …and the event landed on A's own log, from the CLI process that wrote it.
-    code, output = a.python(
-        """
-import json
-from agent_runtime.store.events import EventLog
-tail = [e.type for e in EventLog().tail(50)]
-print(json.dumps({"recorded": "gateway.peer.recorded" in tail}))
-"""
-    )
-    assert code == 0, output
-    assert _json_line(output)["recorded"] is True
+    answer, _output = asked("agent-dispatch-dispatch-accept03", "peer.ping")
+    assert answer["refused"]["reason"] == "peer_revoked"
+    # …and B is still up, so this is a verdict about the ROW rather than about
+    # reachability — which is the distinction R8 rests on.
+    assert b.ready["gateway"]["outcome"] == "listening"

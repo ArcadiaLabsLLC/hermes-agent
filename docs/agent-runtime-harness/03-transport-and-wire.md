@@ -993,7 +993,7 @@ terminal `error` completion carrying `peer_unreachable` — delivered, not
 `dropped`, because "the other machine is not answering" is the fact the sender
 most needs. Retrying is safe because `turn_request_id` is derived from the
 dispatch id: B's reservation replays rather than running the agent twice.
-Acceptance: `tests/agent_runtime/test_gateway_peer_cross_install_chat_e2e.py`.
+Acceptance: `tests/agent_runtime/test_gateway_peer_two_roots_e2e.py`.
 
 **Known gap:** the relay chain does not cross an install boundary (it would be
 an assertion the far side cannot check), so a cross-install dispatch is a fresh

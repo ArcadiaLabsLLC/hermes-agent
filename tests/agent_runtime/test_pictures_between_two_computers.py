@@ -32,7 +32,7 @@ print(json.dumps(seen))
 @pytest.mark.live_system_guard_bypass  # two serves and their chat owners, every root and HOME under tmp_path
 @pytest.mark.timeout(420)
 def test_a_picture_an_agent_on_another_computer_sends_opens_here_for_that_chats_account_alone(two_computers):  # noqa: F811
-    from tests.agent_runtime.test_gateway_peer_cross_install_chat_e2e import _bound_machine, _last_json
+    from tests.agent_runtime.test_gateway_peer_two_roots_e2e import _bound_machine, _last_json
 
     a, b, script = two_computers
     picture = b.base / "lamp.png"
