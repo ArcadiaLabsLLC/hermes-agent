@@ -68,6 +68,34 @@ def test_positive_control_unset_the_sync_reaches_upstream(checkout):
         pm.install.sync_venv(["anthropic"], repair=True)
 
 
+def test_each_home_on_one_install_gets_its_own_maintenance_once(checkout, tmp_path, monkeypatch):
+    """MUTATION: drop ``keep_maintenance_record_at_home()`` from ``carry_install_identity`` and this reddens."""
+    from agent_runtime.build_identity import carry_install_identity
+    from hermes_cli import boot_bootstrap
+
+    lender = _lender(tmp_path, checkout)
+    monkeypatch.setattr(boot_bootstrap, "install_state_dir", boot_bootstrap.install_state_dir)
+    monkeypatch.setattr(boot_bootstrap, "current_install_identity", lambda root: "a" * 40)
+    monkeypatch.setattr("hermes_cli.post_update.BOOT_HOME_STEPS", [("step", lambda: {"ok": True})])
+
+    def start(home: Path) -> object:
+        (home / "profiles" / "base").mkdir(parents=True, exist_ok=True)
+        monkeypatch.setenv("HERMES_HOME", str(home / "profiles" / "base"))
+        carry_install_identity(checkout)
+        return boot_bootstrap.run_boot_bootstrap(checkout)["home"]
+
+    monkeypatch.setenv("HERMES_DEPENDENCY_ROOT", str(lender))
+    done = {"step": {"ok": True}}
+    for account in ("acct-one", "acct-two"):
+        assert start(tmp_path / "namespaces" / account) == done, account
+        assert start(tmp_path / "namespaces" / account) == "skipped", account
+    assert not list(lender.rglob("bootstrap"))
+    # The lender's own start, which borrows nothing, still owes its maintenance.
+    monkeypatch.delenv("HERMES_DEPENDENCY_ROOT")
+    assert start(lender) == done
+    assert [p.name for p in lender.rglob("bootstrap/*.json")] == ["base.json"]
+
+
 def test_a_relative_dependency_root_is_refused(checkout, monkeypatch):
     from pm import environments
     from hermes_cli.fork_install.dependency_borrow import BorrowedEnvironmentReadOnly

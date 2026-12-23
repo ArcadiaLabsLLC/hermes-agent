@@ -73,13 +73,16 @@ def carry_identity_if_code_unchanged(project_root: Path, record: Path, identity:
 def carry_install_identity(project_root: Path) -> bool:
     """The boot seam: carry the record forward before upstream decides to run steps. Never raises.
 
+    First the record is put where it belongs: a root that borrows its environment keeps its own.
     After a carry ``boot_bootstrap.needs_bootstrap`` reads a matching identity
     and the upstream call that follows does nothing.
     """
 
     try:
         from hermes_cli.boot_bootstrap import needs_bootstrap, record_path
+        from hermes_cli.fork_install import keep_maintenance_record_at_home
 
+        keep_maintenance_record_at_home()
         identity = needs_bootstrap(Path(project_root))
         if not identity:
             return False

@@ -14,7 +14,9 @@ Unset, every function here is upstream's own (the per-home rule of #123238 is un
 * ``pm.environments.owning_home_root`` answers the named root too, so the launch stays a
   borrower's (no launcher republish, no completion tail, no owner markers);
 * ``pm.install.sync_venv`` refuses: a borrower never writes the lender's environment. A stale
-  lender is fixed from the owner's side (``hermes update`` / ``hermes pm install`` there).
+  lender is fixed from the owner's side (``hermes update`` / ``hermes pm install`` there);
+* the record of finished home maintenance stays under the borrower's own root
+  (:func:`keep_maintenance_record_at_home`): it is about a home, not about the environment.
 
 A QA launch pinned to ANOTHER checkout (a worktree) also names the lender's checkout, because
 dependency state is keyed by checkout too (``installs/<install_key(checkout)>``) and the lender
@@ -48,6 +50,7 @@ __all__ = [
     "borrowed_checkout",
     "borrowed_dependency_root",
     "differing_dependency_inputs",
+    "keep_maintenance_record_at_home",
     "lender_install_state_dir",
     "refuse_sync_while_borrowing",
 ]
@@ -167,6 +170,27 @@ def lender_install_state_dir(project_root: Path, root: Path, checkout: Path,
                 f"checkout {lender}; this checkout cannot run on the lender's environment",
                 reason="dependency_inputs_differ")
     return state
+
+
+def _maintenance_state_dir(project_root: Path) -> Path:
+    from pm import environments
+
+    if borrowed_dependency_root() is None or environments.named_install_state_dir() is not None:
+        return environments.install_state_dir(project_root)
+    own_root = environments.dependency_home_root.__wrapped__()  # type: ignore[attr-defined]
+    return own_root / "installs" / environments.install_key(project_root)
+
+
+def keep_maintenance_record_at_home() -> None:
+    """Have ``boot_bootstrap`` keep its record under the root whose homes it maintains.
+
+    Upstream keeps it beside the dependency environment, one file per profile name. For a borrower
+    that is the lender's folder: the first root to start a new revision marked its ``base`` done for
+    the lender and for every other borrower, whose own maintenance was then skipped.
+    """
+    from hermes_cli import boot_bootstrap
+
+    boot_bootstrap.install_state_dir = _maintenance_state_dir
 
 
 def refuse_sync_while_borrowing(original: Callable[..., Any]) -> Callable[..., Any]:
