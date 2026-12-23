@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from persistence.conversation.messages import TranscriptCursor, TranscriptRead, TranscriptView
-from session_rules.turns import sanitize_context
+from session_rules.turns import MAX_ITERATIONS_SUMMARY_REQUEST, sanitize_context
 
 __layer__ = "lanes"
 __all__ = ["read_chat_page"]
@@ -59,7 +59,11 @@ def read_chat_page(params: dict[str, Any], *, session_id: str | None) -> dict[st
 
 def _opens_a_turn(row: Any) -> bool:
     marks = row.display_metadata or {}
-    return row.role == "user" and row.display_kind != "steer" and not marks.get("steering") and not marks.get("model_only")
+    if row.role != "user" or row.display_kind == "steer" or marks.get("steering") or marks.get("model_only"):
+        return False
+    # Hermes asked its model for the closing words, inside the turn.
+    # MUTATION: count it and test_a_page_begins_with_the_message_its_first_turn_answers begins at that request.
+    return bool(marks.get("submission_id")) or not str(row.content).startswith(MAX_ITERATIONS_SUMMARY_REQUEST)
 
 
 def _row(row: Any, *, live: bool) -> dict[str, Any]:
