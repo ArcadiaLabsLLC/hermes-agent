@@ -498,7 +498,8 @@
       "folder",
       "correlation_id",
       "client_scope",
-      "review"
+      "review",
+      "without_chat"
     ],
     "runtime.batch.status": [
       "batch_id",

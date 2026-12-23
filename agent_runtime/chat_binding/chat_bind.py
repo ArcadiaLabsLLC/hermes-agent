@@ -272,7 +272,9 @@ def add_instance(
     realm_id: str | None = None,
     client_scope: str | None = None,
     correlation_id: str | None = None,
+    without_chat: bool = False,
 ) -> PersonaInstance:
+    # ``without_chat``: the seat alone; the caller moves a saved chat onto it.
     # ``correlation_id``: the placing gesture's token, handed to
     # ``bind_chat`` (correlation-id plan P2) — the argv
     # ``persona instance open-chat --add-instance`` door's half of the join.
@@ -303,6 +305,11 @@ def add_instance(
         existing = None
     if existing is not None and existing.persona_id != normalized_persona:
         raise ValueError(f"placement already belongs to {existing.persona_id}: {normalized_placement}")
+    if without_chat:
+        store.assert_bindable(persona_id=normalized_persona, persona_instance_id=instance_id)
+        return existing or _seat_without_a_chat(
+            store, instance_id, normalized_persona, name=safe_assignment_text(display_name, limit=120),
+            workspace_id=workspace_id, realm_id=realm_id)
     normalized_session = safe_assignment_text(session_id, limit=200) if session_id is not None else None
     if normalized_session and _session_owned_by_other_instance(store, normalized_session, instance_id):
         normalized_session = None
@@ -336,6 +343,19 @@ def add_instance(
         realm_id=realm_id,
         correlation_id=correlation_id,
     )
+
+
+def _seat_without_a_chat(store: PersonaInstanceStore, instance_id: str, persona_id: str, *, name: str,
+                         workspace_id: str | None, realm_id: str | None) -> PersonaInstance:
+    """A placed row that holds no chat yet: the first one bound to it stamps its chat head, as any first bind."""
+
+    seat = _new_seat(instance_id, persona_id, name=name)
+    seat.mode = InstanceMode.CHAT.value
+    seat.workspace_id = safe_assignment_token(workspace_id) or None
+    seat.realm_id = safe_assignment_token(realm_id) or None
+    placed = store.update(seat)
+    store.event("persona_instance.created", placed, {})
+    return placed
 
 
 def _session_owned_by_other_instance(store: PersonaInstanceStore, session_id: str, instance_id: str) -> bool:
