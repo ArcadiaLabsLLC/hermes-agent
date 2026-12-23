@@ -107,7 +107,7 @@ def _scheduled(board, *rows):
     from agent_runtime.work.boards.work_store.executor import Assignment
     from agent_runtime.work.boards.work_store.models import Brief
     from agent_runtime.work import RowRef
-    from agent_runtime.work import RunAssignment, Trigger
+    from agent_runtime.work_schedules.scheduler import RunAssignment, Trigger
     from agent_runtime.work_schedules import ServeTickScheduler
 
     writer, b = board(*rows)
@@ -173,7 +173,7 @@ def test_an_assignment_cannot_pick_the_first_workspace_or_ignore_its_note(board,
 def _task_schedule(board, *rows, minutes=5, goal_mode="none"):
     from datetime import UTC, datetime, timedelta
 
-    from agent_runtime.work import RunTask, Trigger
+    from agent_runtime.work_schedules.scheduler import RunTask, Trigger
     from agent_runtime.work_schedules import ServeTickScheduler
 
     writer, b = board(*rows)
@@ -218,7 +218,7 @@ def test_a_repeating_scheduled_task_marks_its_run_and_each_fire_reads_the_row_as
 
 
 def test_a_scheduled_task_whose_row_is_gone_removes_its_schedule(board):
-    from agent_runtime.work import schedule_store
+    from agent_runtime.work_schedules import schedule_store
 
     writer, _boards, executor, scheduler, (t1, _t2, _t3) = _task_schedule(board, _row("RT-OTHER"))
     [receipt] = scheduler.tick(t1)
@@ -230,7 +230,7 @@ def test_a_scheduled_task_whose_board_cannot_be_read_keeps_its_schedule(board):
     """A sync refusal holds the fire, never "the row is gone".
     Killing mutation: ``_find_row`` ignores ``view.refused`` → the fire reads ``row_gone`` and abandons, red."""
 
-    from agent_runtime.work import schedule_store
+    from agent_runtime.work_schedules import schedule_store
 
     _writer, boards, executor, scheduler, (t1, _t2, _t3) = _task_schedule(board, _row("RT-S"))
     boards["sync"] = lambda ws: Synced([], {}, False, {"repo": WorkRefused(Reason.UNAVAILABLE, "fetch failed")})
@@ -254,7 +254,7 @@ def test_a_repeating_schedule_waits_for_the_owners_answer_before_it_runs_the_tas
     """RT-SCHEDULE-REPEAT-RUNS-A-TASK-THAT-WAITS-ON-THE-OWNER: a row that asks the owner is not re-run every fire;
     the fire is skipped (no count) until the row is answered. A NEEDS PLAN row is retried."""
 
-    from agent_runtime.work import schedule_store
+    from agent_runtime.work_schedules import schedule_store
 
     writer, _boards, executor, scheduler, (t1, t2, t3) = _task_schedule(board, _row("RT-S"))
     scheduler.tick(t1)

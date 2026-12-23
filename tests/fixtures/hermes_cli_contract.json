@@ -10440,7 +10440,7 @@
           "canonical": "--mode",
           "choices": [
             "ci",
-            "live-tony",
+            "live",
             "temp-root"
           ],
           "nargs": 1,

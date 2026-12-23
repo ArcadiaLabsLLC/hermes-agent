@@ -1488,7 +1488,7 @@ features:
   - id: work
     name: Todo boards
     does: >-
-      Keeps the Work board: rows, claims, store, git writer, worktrees, tasks, schedule records, the default brain.
+      Keeps the Work board: rows, claims, store, git writer, worktrees, tasks, the default brain.
     layer: L2
     home: agent_runtime/work/
     door: agent_runtime/work/__init__.py
@@ -1501,7 +1501,7 @@ features:
       - id: work.boards
         name: Todo boards and batches
         does: >-
-          Work on the workspace todo boards: rows, claims, schedule records, board links, the board template.
+          Work on the workspace todo boards: rows, claims, board links, the board template.
         calls:
           - runtime.work.*
           - runtime.batch.*
@@ -1546,7 +1546,7 @@ features:
 
   - id: work-schedules
     name: Scheduled work
-    does: Fires scheduled board work on the serve's tick.
+    does: Keeps the armed schedules and fires them on the serve's tick.
     layer: L2
     home: agent_runtime/work_schedules/
     door: agent_runtime/work_schedules/__init__.py

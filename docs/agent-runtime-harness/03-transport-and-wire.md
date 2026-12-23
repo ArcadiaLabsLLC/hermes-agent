@@ -2241,7 +2241,7 @@ The checkout probe behind `slots.report` and every bind reads `origin` through t
 `runtime.schedule.arm | disarm | list | pause | resume` (`agent_runtime/rpc_methods/schedule.py` over
 `agent_runtime/work_schedules/schedule_ops.py::OPS`) drive
 `agent_runtime/work_schedules/serve_scheduler.py::ServeTickScheduler`, the desktop
-runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run or loaded: `work_store/schedule_clock.py`
+runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run or loaded: `work_schedules/schedule_clock.py`
 reads `every` minutes and a five-field `cron` spec in its `tz`, the same on every platform). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
 at, minutes, expr, tz, root, settle_ticks}`) and `action` (`{type: persona_prompt,
 persona_instance_id, prompt}` | `{type: run_assignment, assignment}` | `{type: run_task, workspace_id, slot,
