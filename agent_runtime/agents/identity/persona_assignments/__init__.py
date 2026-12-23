@@ -49,8 +49,6 @@ Stores:
   chat, and persona comparison.
 - ``identity_lookup``: resolves agent instance ids to their canonical ids through the alias map, as the frame's
   ``identity_map`` says, and reads the durable alias registry the map and the store's id read start from.
-- ``independent``: provisions the private persona and profile of an explicitly authored agent, and archives that
-  identity when its placement fails.
 - ``slot_assignment``: which repository slots an instance is assigned and its primary, written on its row
   (``runtime.persona.instance.slots.set`` / ``.show``), and the drop when a workspace removes a slot.
 

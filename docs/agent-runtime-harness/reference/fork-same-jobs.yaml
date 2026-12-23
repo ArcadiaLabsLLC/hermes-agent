@@ -348,7 +348,7 @@ groups:
     keeps: hermes_cli/config_store.py (ConfigStore.for_path(p).read(ConfigLayer.RAW, on_error=OnReadError.EMPTY))
     goes:
       - "agent_runtime/agents/create/persona_seed_defaults.py: _read_config (raises on a parse error today)"
-      - "agent_runtime/agents/identity/persona_assignments/independent.py: _carried_model_config's yaml_io.load of config.yaml"
+      - "agent_runtime/agent_lifecycle/independent.py: _carried_model_config's yaml_io.load of config.yaml"
     rec: >-
       Realms half done (lane w1219aw-hmjobmap): persona_config_local.load_raw_config reads ConfigStore RAW/EMPTY, so
       it honours the selected config backend. The two agents readers remain.

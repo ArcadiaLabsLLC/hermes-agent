@@ -6,7 +6,7 @@ independent copy staged their profiles by hand, so ``hermes_cli.profiles.create_
 steps around the layout were skipped — a duplicate given a name ``hermes profile delete``
 had tombstoned was born deleted, and neither the memory provider nor a running
 multiplexer heard of the new profile. Both doors now go through
-``agent_runtime.agents.create.agent_profile_create.create_agent_profile``.
+``agent_runtime.agent_lifecycle.agent_profile_create.create_agent_profile``.
 
 Driven through the two doors the app uses: ``runtime.agent.create`` with
 no workspace (Create independent copy) and ``runtime.agent.duplicate``.
@@ -21,7 +21,7 @@ import pytest
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
-from agent_runtime.agents import agent_duplicate
+from agent_runtime.agent_lifecycle import agent_duplicate
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import AgentStore

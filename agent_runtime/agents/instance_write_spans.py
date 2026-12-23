@@ -4,7 +4,7 @@ The writer's costly blocks (the bindable check, the chat root, the row write, th
 each announce how long they took through :func:`timed_span`. Nothing listens by default, and then a
 span returns before it reads the clock, so a snapshot build that writes rows pays nothing. A caller
 above the writer that wants the split (the agent create's sub-phase receipt,
-``agents.agent_create_phases``) listens for one block with :func:`listening`; the writer never
+``agent_lifecycle.agent_create_phases``) listens for one block with :func:`listening`; the writer never
 imports it.
 
 The listener is a context variable, so it is per thread and per task: a create on one serve lane

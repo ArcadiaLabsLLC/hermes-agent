@@ -27,20 +27,19 @@ from pathlib import Path
 from hermes_cli.profiles import get_profile_dir
 from hermes_constants import get_hermes_home
 
-from agent_runtime.agents.create.agent_profile_create import create_agent_profile, free_profile_name
-from agent_runtime.agents.catalog import SHIPPED_AGENTS
-from agent_runtime.agents.shipped_records import shipped_soul_for_turn
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
+from agent_runtime.agent_lifecycle.agent_profile_create import create_agent_profile, free_profile_name
+from agent_runtime.agents import (
+    SHIPPED_AGENTS, AgentStore, ensure_persisted_personas, name_is_taken, PersonaInstanceStore,
+    shipped_soul_for_turn,
+)
 from agent_runtime.store import agent_create_lock
 from agent_runtime.vocabulary import ERR_INVALID_PARAMS, AgentPersona, Refusal
-from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_assignments.independent import _carried_model_config
-from agent_runtime.agents.identity.seat_follow import follow_seat
-from agent_runtime.agents.identity.agent_store import AgentStore
+from agent_runtime.agent_lifecycle.independent import _carried_model_config
+from agent_runtime.agent_lifecycle.seat_follow import follow_seat
 
 __layer__ = "stores"
 
-__all__ = ["AGENT_NAME_LOCK", "AgentDuplicateRefused", "DuplicateResult", "duplicate_agent", "name_is_taken"]
+__all__ = ["AGENT_NAME_LOCK", "AgentDuplicateRefused", "DuplicateResult", "duplicate_agent"]
 
 #: The one lock a new agent's name is checked and taken under — by a duplicate
 #: here and by ``runtime.agent.create``'s mint — so two makers cannot both take
@@ -80,20 +79,6 @@ class DuplicateResult:
             "profile": self.persona.hermes_profile,
             "instance_id": self.instance_id,
         }
-
-
-def _name_key(name: str) -> str:
-    return " ".join(name.split()).casefold()
-
-
-def name_is_taken(name: str, roster: list[AgentPersona] | None = None, *, excluding: str | None = None) -> bool:
-    """``name`` equals, ignoring case and spacing, a shipped agent's or any agent's name."""
-
-    key = _name_key(name)
-    names = [agent.name for agent in SHIPPED_AGENTS if agent.id != excluding]
-    personas = roster if roster is not None else ensure_persisted_personas()
-    names += [persona.display_name for persona in personas if persona.id != excluding]
-    return any(_name_key(existing) == key for existing in names)
 
 
 def _slug(name: str) -> str:

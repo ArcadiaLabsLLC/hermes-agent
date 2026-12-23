@@ -9,9 +9,9 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import StaleRevision, SyncConflict
-from agent_runtime.agents.create.agent_create.outcome import ERR_CONFLICT, ERR_HANDLER_FAILED, PHASE_PLACEMENT, AgentCreateOutcome, refused
-from agent_runtime.agents.create.agent_create.phases import _reply
-from agent_runtime.agents.create.agent_create.seat import write_seat
+from agent_runtime.agents import ERR_CONFLICT, ERR_HANDLER_FAILED, PHASE_PLACEMENT, AgentCreateOutcome, refused
+from agent_runtime.agent_lifecycle.phases import _reply
+from agent_runtime.agent_lifecycle.seat import write_seat
 
 __layer__ = "lanes"
 

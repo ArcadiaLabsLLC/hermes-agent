@@ -39,9 +39,8 @@ from typing import Any
 from hermes_cli.profiles import create_profile, get_profile_dir, validate_profile_name
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
-from agent_runtime.agents.locations import AGENT_OWNER_FILE
+from agent_runtime.agents import AGENT_OWNER_FILE, seed_persona_profile
 from agent_runtime.vocabulary import yaml_io
-from agent_runtime.agents.create.persona_seed_defaults import seed_persona_profile
 
 __layer__ = "stores"
 

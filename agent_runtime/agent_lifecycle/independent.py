@@ -12,25 +12,22 @@ from typing import TYPE_CHECKING, Any
 from hermes_cli.profiles import get_profile_dir
 from hermes_constants import get_hermes_home
 
-from agent_runtime.vocabulary import yaml_io
-from agent_runtime.agents.locations import agent_path
-from agent_runtime.agents.create.agent_profile_create import OWNER_FILE, create_agent_profile
-from agent_runtime.agents.create.bundled_agents import shipped_soul_for_turn
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
-from agent_runtime.vocabulary import NotFound
-from agent_runtime.store import agent_create_lock, agent_record_write_lock
-from agent_runtime.vocabulary import AgentPersona, PersonaInstance, PROFILE_PERSONA_PREFIX, apply_instance_model_overrides, is_profile_persona
+from agent_runtime.vocabulary import (
+    MODEL_SELECTION_KEYS, PROFILE_PERSONA_PREFIX, AgentPersona, apply_instance_model_overrides, is_profile_persona,
+    is_secret_field_name, NotFound, persona_chat_session_id_for, persona_instance_id_for_placement, PersonaInstance,
+    yaml_io,
+)
+from agent_runtime.agents import (
+    agent_path, AgentStore, assert_bindable, ensure_persisted_personas, RetiredPersonaInstanceError,
+    shipped_soul_for_turn,
+)
+from agent_runtime.agent_lifecycle.agent_profile_create import OWNER_FILE, create_agent_profile
+from agent_runtime.store import agent_create_lock, agent_record_write_lock, WorkspaceStore
 from agent_runtime.chats import PersonaChatPersistenceError, add_instance
-from agent_runtime.vocabulary import MODEL_SELECTION_KEYS, is_secret_field_name
-from agent_runtime.store import WorkspaceStore
-from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.realm_kit import content_refusal, payload_refusal
-from agent_runtime.agents.identity.persona_assignments.chat_binding import assert_bindable
-from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
-from agent_runtime.vocabulary import persona_chat_session_id_for, persona_instance_id_for_placement
 
 if TYPE_CHECKING:
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
 __layer__ = "stores"
 
@@ -309,8 +306,8 @@ def create_agent_template(
         # test_a_retry_after_a_crash_before_the_receipt_answers_its_own_agent reddens
         # (the retry meets its own agent's name).
         if made is None and refuse_taken_name:
-            from agent_runtime.agents.create.agent_create.outcome import AgentCreateNameTaken
-            from agent_runtime.agents.create.agent_duplicate import name_is_taken
+            from agent_runtime.agents import AgentCreateNameTaken
+            from agent_runtime.agents import name_is_taken
 
             if name_is_taken(display_name):
                 raise AgentCreateNameTaken(display_name)
@@ -371,8 +368,8 @@ def create_independent_agent(
             _provision(source_persona_id, persona_id, profile, display_name, source_instance)
             return existing
         if refuse_taken_name and not agent_path(persona_id).exists():
-            from agent_runtime.agents.create.agent_create.outcome import AgentCreateNameTaken
-            from agent_runtime.agents.create.agent_duplicate import name_is_taken
+            from agent_runtime.agents import AgentCreateNameTaken
+            from agent_runtime.agents import name_is_taken
 
             if name_is_taken(display_name):
                 raise AgentCreateNameTaken(display_name)

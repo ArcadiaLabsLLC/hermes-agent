@@ -141,7 +141,7 @@ def test_an_independent_agent_instance_is_never_made_in_no_workspace(qa_persona)
     ``create_independent_agent`` -> red (an instance with no workspace is written)."""
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.agents import create_independent_agent
+    from agent_runtime.agent_lifecycle import create_independent_agent
 
     before = set(_instances())
     with pytest.raises(ValueError, match="needs a workspace"):
@@ -173,7 +173,7 @@ def test_a_retry_after_a_crash_before_the_receipt_answers_its_own_agent(qa_perso
     KILLING MUTATION (run 2026-11-22): ask ``name_is_taken`` before the ``made`` lookup in
     ``create_agent_template`` -> red (``agent_name_taken`` on the retry)."""
 
-    from agent_runtime.agents import agent_create_reservations
+    from agent_runtime.agent_lifecycle import agent_create_reservations
 
     before = _personas()
 

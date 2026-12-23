@@ -12,8 +12,7 @@ from pathlib import Path
 from hermes_cli.profiles_initialization import finish_profile_layout
 
 from agent_runtime.vocabulary import yaml_io
-from agent_runtime.agents.catalog import ShippedAgent, shipped_agent
-from agent_runtime.agents.shipped_records import reference_record
+from agent_runtime.agents import reference_record, shipped_agent, ShippedAgent
 
 __layer__ = "stores"
 
@@ -62,8 +61,8 @@ def place_if_missing(persona_id: str, *, dry_run: bool) -> bool:
     would be) added.
     """
 
-    from agent_runtime.agents.identity.roster import ensure_persisted_personas
-    from agent_runtime.agents.identity.agent_store import AgentStore
+    from agent_runtime.agents import ensure_persisted_personas
+    from agent_runtime.agents import AgentStore
 
     shipped = shipped_agent(persona_id)
     if shipped is None or any(persona.id == persona_id for persona in ensure_persisted_personas()):

@@ -9,7 +9,6 @@
 - ``request_actor.py``: who asked for an agent-lifecycle write: the one actor every retire, removal and placement records.
 - ``actor_words.py``: how a record names the actor of a write, and the sentence a removal's record carries.
 - ``account_name.py``: the signed-in Eternia account's name, for the ``{user}`` placeholder in an agent's prompt text.
-- ``seat_follow.py``: a seat's office placement and chats name the agent its instance record names.
 - ``roster_reach.py``: the roster offers only agents a message can reach.
 - ``edit_contracts.py``: the edit vocabulary: the allowlist of reviewable edit kinds, their shapes and the fingerprint
   that binds a review to one intent.

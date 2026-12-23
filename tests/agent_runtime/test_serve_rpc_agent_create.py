@@ -565,7 +565,7 @@ def test_the_emitted_events_equal_the_two_call_flow(qa_persona):
     # Flow A — what the launcher does today: the argv lane's store calls, then
     # the office lane's, with the client-side gap in between.
     marker = _event_count()
-    from agent_runtime.agents import create_independent_agent
+    from agent_runtime.agent_lifecycle import create_independent_agent
 
     instance = create_independent_agent(
         PersonaInstanceStore(),
@@ -1078,7 +1078,7 @@ def test_a_key_another_process_is_holding_refuses_to_claim_it_is_clean(qa_person
     which is what makes it distinguishable from an arm nobody thought about.
     """
 
-    from agent_runtime.agents import agent_create_reservations
+    from agent_runtime.agent_lifecycle import agent_create_reservations
     from agent_runtime.vocabulary import HarnessLockUnavailable
 
     _seed_workspace()
@@ -1191,7 +1191,7 @@ def test_each_refusal_names_the_half_it_failed_in(
     would be a new false claim in the same payload.
     """
 
-    from agent_runtime.agents import agent_create_reservations
+    from agent_runtime.agent_lifecycle import agent_create_reservations
     from agent_runtime.vocabulary import HarnessLockUnavailable
     from agent_runtime.office import OfficeStore
     from agent_runtime.agents import PersonaInstanceStore

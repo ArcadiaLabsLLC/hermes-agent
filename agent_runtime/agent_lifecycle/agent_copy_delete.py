@@ -43,7 +43,8 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
-from agent_runtime.agents import AGENT_NAME_LOCK, agent_path, PersonaInstanceStore, request_actor
+from agent_runtime.agents import agent_path, PersonaInstanceStore, request_actor
+from agent_runtime.agent_lifecycle.agent_duplicate import AGENT_NAME_LOCK
 from agent_runtime.agent_actions import _delete_plan, AgentDeleteRefused, DeletePlan
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 

@@ -1,14 +1,14 @@
 {
  "against_order": {
-  "agents|chats": 12,
+  "agents|chats": 4,
   "chats|chat-turn": 1
  },
  "domain_upward": {},
  "door_only": {},
  "harness_imports": [],
  "inner_cycles": {
-  "agent_runtime/agents|create/|identity/": 13,
-  "agent_runtime/agents|identity/|create/": 8
+  "agent_runtime/agents|create/|identity/": 6,
+  "agent_runtime/agents|identity/|create/": 1
  },
  "layers": [
   "models",
@@ -142,7 +142,7 @@
   "agent_runtime/upstream_doors/transcription.py|speech.transcription.local|_join_confident_segments"
  ],
  "sideways_cycles": {
-  "agents|chats": 12,
+  "agents|chats": 4,
   "chat-turn|chats": 1,
   "chats|agents": 15,
   "chats|chat-turn": 1

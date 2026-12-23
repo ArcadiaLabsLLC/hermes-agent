@@ -86,7 +86,7 @@ def _history(persona_id: str) -> set[str]:
 
 
 def test_copying_an_agent_onto_one_seat_moves_that_seats_desk_and_chats(owner_shaped_root):
-    from agent_runtime.agents.create.agent_duplicate import duplicate_agent
+    from agent_runtime.agent_lifecycle.agent_duplicate import duplicate_agent
 
     seat = owner_shaped_root["seats"]["ws_testv4"]
     copy = duplicate_agent(NEKO, "Neko Two", instance_id=seat.id).persona
@@ -99,8 +99,8 @@ def test_copying_an_agent_onto_one_seat_moves_that_seats_desk_and_chats(owner_sh
 
 
 def test_a_refused_desk_is_named_and_the_seats_chats_still_move(owner_shaped_root):
-    from agent_runtime.agents import seat_follow
-    from agent_runtime.agents.create.agent_duplicate import duplicate_agent
+    from agent_runtime.agent_lifecycle import seat_follow
+    from agent_runtime.agent_lifecycle.agent_duplicate import duplicate_agent
     from agent_runtime.vocabulary import WorkspaceUnresolved
 
     def refused(office, actor, instance):
@@ -109,7 +109,7 @@ def test_a_refused_desk_is_named_and_the_seats_chats_still_move(owner_shaped_roo
     seat = owner_shaped_root["seats"]["ws_testv4"]
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(seat_follow, "_follow_actor", refused)
-        from agent_runtime.agents import AgentDuplicateRefused
+        from agent_runtime.agent_lifecycle import AgentDuplicateRefused
         with pytest.raises(AgentDuplicateRefused) as error:
             duplicate_agent(NEKO, "Neko Two", instance_id=seat.id)
         assert error.value.reason == "recovery_required" and not error.value.data["rolled_back"]
@@ -122,7 +122,7 @@ def test_a_refused_desk_is_named_and_the_seats_chats_still_move(owner_shaped_roo
 
 def test_a_seat_moved_to_an_agent_with_no_based_on_still_takes_its_chats(owner_shaped_root):
     # The fold into a shipped reference re-points seats at an agent that records no based_on.
-    from agent_runtime.agents import _repoint
+    from agent_runtime.agent_lifecycle import _repoint
 
     other = AgentStore().save(AgentPersona("other", "Other Agent", "agent"))
     seat = owner_shaped_root["seats"]["ws_default"]

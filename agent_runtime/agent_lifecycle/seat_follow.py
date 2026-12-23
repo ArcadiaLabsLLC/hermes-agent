@@ -96,7 +96,7 @@ def _moved_from(instance: Any) -> str | None:
     """The agent a seat was moved away from, when its record still says so: the
     ``based_on`` of the copy it now sits under (``persona sort-shipped``'s Beta copy)."""
 
-    from agent_runtime.agents.identity.agent_store import AgentStore
+    from agent_runtime.agents import AgentStore
 
     try:
         based_on = AgentStore().get(instance.persona_id).based_on
@@ -179,7 +179,7 @@ def follow_seat(instance_id: str, *, moved_from: str | None = None) -> SeatDrift
     """
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
+    from agent_runtime.agents import PersonaInstanceStore
 
     instance = PersonaInstanceStore().get(instance_id)
     office = OfficeStore()

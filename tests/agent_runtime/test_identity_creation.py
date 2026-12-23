@@ -5,7 +5,7 @@ import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_path
 from agent_runtime.agent_lifecycle import perform
-from agent_runtime.agents.identity.persona_assignments import independent
+from agent_runtime.agent_lifecycle import independent
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.office import OfficeStore
@@ -150,7 +150,8 @@ def test_a_second_press_while_the_first_still_runs_makes_no_second_agent(create,
 
     import threading
 
-    from agent_runtime.agents import AgentStore, agent_create_reservations
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.agent_lifecycle import agent_create_reservations
 
     agents = len(AgentStore().list_all())
     writing, pressed = threading.Event(), threading.Event()

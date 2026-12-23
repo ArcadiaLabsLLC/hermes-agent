@@ -41,9 +41,9 @@ def mint_new_agent(store: Any, **identity: Any) -> Any:
     so no door keeps its own lock-and-create (review w1118a.69).
     """
 
-    from agent_runtime.agents import AGENT_NAME_LOCK
+    from agent_runtime.agent_lifecycle.agent_duplicate import AGENT_NAME_LOCK
     from agent_runtime.store import agent_create_lock
-    from agent_runtime.agents import create_agent_template, create_independent_agent
+    from agent_runtime.agent_lifecycle.independent import create_agent_template, create_independent_agent
 
     with agent_create_lock(AGENT_NAME_LOCK):
         if not identity.get("workspace_id"):
@@ -72,7 +72,7 @@ def mint_seated(request: Any, new_instance: NewInstance, *, requested_by: str) -
     ``phases`` block. Who asked is deliberately NOT ``updated_by``, the author of the office write.
     """
 
-    from agent_runtime.agents import (
+    from agent_runtime.agent_lifecycle.agent_create_phases import (
         CreateSubphases, log_create_subphases, timed_create_subphase, using_create_subphases)
     from agent_runtime.agents import PersonaInstanceStore
 

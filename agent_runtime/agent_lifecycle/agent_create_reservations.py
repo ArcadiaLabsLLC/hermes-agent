@@ -19,7 +19,7 @@ from typing import Any, Iterator
 
 from utils import atomic_json_write
 
-from agent_runtime.agents.locations import agent_create_reservation_path, identity_data_path
+from agent_runtime.agents import agent_create_reservation_path, identity_data_path
 from agent_runtime.vocabulary import HarnessLockUnavailable, now_iso_micro, read_json
 from agent_runtime.store import agent_create_lock
 

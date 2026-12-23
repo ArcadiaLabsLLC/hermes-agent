@@ -14,11 +14,13 @@ from dataclasses import replace
 from typing import Any
 
 from agent_runtime.agents import (
-    ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_NOT_FOUND, PHASE_INSTANCE, _reply, AgentCreateOutcome,
-    AgentCreateReservationError, AgentEditRefused, digest_of, install_id, place, placed_seat_display_name,
-    placement_lock, planned_identity, refused, reserve_agent_create, seated_result, standing_actor, try_desk,
-    unseated_result,
-)
+    ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_NOT_FOUND, PHASE_INSTANCE, AgentCreateOutcome, AgentEditRefused,
+    install_id, placed_seat_display_name, refused)
+from agent_runtime.agent_lifecycle.agent_create_reservations import (
+    AgentCreateReservationError, digest_of, placement_lock, reserve_agent_create)
+from agent_runtime.agent_lifecycle.finish import place, seated_result, standing_actor, try_desk, unseated_result
+from agent_runtime.agent_lifecycle.independent import planned_identity
+from agent_runtime.agent_lifecycle.phases import _reply
 from agent_runtime.agent_lifecycle.gates import parse_request, refuse_reservation, refuse_standing, refuse_unauthorized, refuse_unknown_workspace
 from agent_runtime.agent_lifecycle.mint import MINT_FAULTS, mint_new_agent, mint_seated, mint_template, refuse_mint, standing_instance
 from agent_runtime.chats import add_instance

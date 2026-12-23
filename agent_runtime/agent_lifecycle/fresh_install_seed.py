@@ -13,7 +13,7 @@ Personas otherwise stay data; this seed is narrow on purpose:
   read from the build on every load (``agent_runtime.agents.create.bundled_agents``), so a later
   build updates them with no store write;
 * it never overwrites: a ``neko`` profile this seed did not stage keeps Neko out; placing goes through
-  ``bundled_agents.sort_existing.place_shipped`` only once that guard passed;
+  ``sort_existing.place_shipped`` only once that guard passed;
 * it ships no model and no provider — the user's own sign-in decides those;
 * The persona seed uses the ``base`` profile provisioned by ``harness init``.
 
@@ -28,9 +28,8 @@ from pathlib import Path
 
 from hermes_cli.profiles import get_profile_dir
 
-from agent_runtime.agents import (
-    SEED_MARKER, AgentStore, ensure_persisted_personas, shipped_agent, stage_shipped_profile,
-)
+from agent_runtime.agents import AgentStore, ensure_persisted_personas, shipped_agent
+from agent_runtime.agent_lifecycle.sort_existing import SEED_MARKER, stage_shipped_profile
 from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.store import agent_create_lock
 from agent_runtime.vocabulary import AgentPersona
@@ -90,7 +89,7 @@ def _neko_profile_is_ours() -> bool:
 def _place(persona_id: str, store: AgentStore) -> AgentPersona:
     """The shipped reference, through the one door that places it (an unedited discovery over its profile folds in)."""
 
-    from agent_runtime.agents import place_shipped
+    from agent_runtime.agent_lifecycle.sort_existing import place_shipped
 
     place_shipped(shipped_agent(persona_id), store)
     return store.get(persona_id)
