@@ -156,7 +156,7 @@ def _agent_refused(p, context):
 @method("runtime.persona.instance.detail", tier=TIER_READ)
 def instance_detail(rid, params, context=None):
     def read(p):
-        from agent_runtime.agents import persona_instance_detail_for_id
+        from agent_runtime.agent_views import persona_instance_detail_for_id
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
         _console_text(p, "instance_id", required=True)

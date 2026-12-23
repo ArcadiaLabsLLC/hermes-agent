@@ -42,7 +42,7 @@ def save_context_file(handle: str, text: str, *, resource_id: Any, reader,
                       context_frames: Callable[[], Sequence[Any]], authorize: Callable, params: dict,
                       authority=None) -> ContextFileSaved | ContextFileRefusal:
     """Resolve under the resource lock. A digest is a revision, never a write address."""
-    from agent_runtime.agents import agent_file_handles as files
+    from agent_runtime.agent_views import agent_file_handles as files
     from agent_runtime.store import agent_record_write_lock
     from utils import atomic_write_bytes
     from .scope import MAX_SCOPE_ARTIFACTS

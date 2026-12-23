@@ -490,7 +490,7 @@ groups:
     job: List an install's agents for Eternia.
     keeps: agent_runtime/agents/identity/persona_assignments/roster.py (read_persona_instance_list)
     goes:
-      - "agent_runtime/agents/identity/instance_catalog.py: prepare_instance_catalog's raw row loop (no canonical ids, no readable-chat check, a legacy canonical False key)"
+      - "agent_runtime/agent_views/instance_catalog.py: prepare_instance_catalog's raw row loop (no canonical ids, no readable-chat check, a legacy canonical False key)"
     rec: The directory adds its use facts over the one list read; check Eternia's two callers first.
   - id: chat-model-override-builder
     side: fork

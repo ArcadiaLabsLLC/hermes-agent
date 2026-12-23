@@ -33,7 +33,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any, Sequence
 
-from agent_runtime.chat_turn import live_patch_diffs
+from agent_runtime.chat_media import live_patch_diffs
 
 __layer__ = "stores"
 
@@ -129,7 +129,7 @@ def _context_file(frame: dict, row: dict, reader, project_roots) -> AgentFile | 
             return None
         writable = any(path.is_relative_to(root) for root in project_roots(instance, True))
     elif not reader.unbounded:
-        from agent_runtime.agents.profiles.profile_context import profile_home_for_token
+        from agent_runtime.agents import profile_home_for_token
 
         profile = frame.get("profile")
         home = profile_home_for_token(profile) if isinstance(profile, str) else None
@@ -142,7 +142,7 @@ def _context_file(frame: dict, row: dict, reader, project_roots) -> AgentFile | 
 
 def agent_written_files(*, limit: int, reader, context_frames: Sequence[Any] = ()) -> list[AgentFile]:
     """Enumerate admitted references, never deduplicating on their bytes."""
-    from agent_runtime.agents.files import agent_tree
+    import agent_runtime.agent_views.agent_tree as agent_tree
 
     # One membership check per instance and action in this enumeration only.
     @cache

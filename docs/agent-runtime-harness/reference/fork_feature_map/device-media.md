@@ -17,9 +17,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-END-SIX-PARTS-THAT-SHARE-NO-IMPORTS-WITH-THEIR-FEATURE-MOVE-OUT`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-media, chats, devices, store, vocabulary.
+- Waits on: agent-views, chat-media, chats, devices, store, vocabulary.
 - Waited on by: rpc-methods.
-- Uses (links): chat-media (33), agents (2), devices (2), vocabulary (2), chats (1), store (1).
+- Uses (links): chat-media (33), agent-views (2), devices (2), vocabulary (2), chats (1), store (1).
 - Used by (links): rpc-methods (7).
 
 ### Upward edges it owns

@@ -6,7 +6,7 @@ import pytest
 
 import json
 
-from agent_runtime.chat_turn import patch_diffs_dir
+from agent_runtime.chat_media import patch_diffs_dir
 from agent_runtime.agents import safe_progress_payload
 from agent_runtime.vocabulary import REDACTED_SECRET_LINE
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_target_label

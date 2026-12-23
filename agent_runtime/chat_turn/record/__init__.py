@@ -1,7 +1,6 @@
 """What a turn left behind: what it cost, produced, changed and showed, and where its context came from. Its modules:
 
 - ``turn_token_budget``: A token and provider-call ceiling for ONE turn, checked between provider calls.
-- ``patch_diff_artifacts``: Local diff artifacts for patch tool calls.
 - ``plan_fields``: The tool element's bounded scalars: the todo checklist, the plan count, the exit code and the
   file labels.
 - ``summary_call_usage``: The iteration-summary call's usage, read at the HTTP client the fork already hooks.

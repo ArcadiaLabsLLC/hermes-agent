@@ -13,10 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
-from agent_runtime.agents.identity.persona_assignments.roster import offered_persona_instances
-from agent_runtime.agents.identity.persona_assignments.summary import instance_activity
-from agent_runtime.agents.identity.persona_assignments.in_turn import agents_in_turn
+from agent_runtime.agents import agents_in_turn, instance_activity, instance_for_id, offered_persona_instances
 
 __layer__ = "lanes"
 

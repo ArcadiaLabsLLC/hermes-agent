@@ -1,7 +1,7 @@
 {
  "against_order": {
-  "agents|chat-turn": 13,
-  "agents|chats": 37,
+  "agents|chat-turn": 12,
+  "agents|chats": 32,
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,
@@ -12,21 +12,10 @@
  "door_only": {},
  "harness_imports": [],
  "inner_cycles": {
-  "agent_runtime/agents/identity|actions.py|persona_assignments/": 1,
-  "agent_runtime/agents/identity|actions.py|targets.py": 4,
-  "agent_runtime/agents/identity|edits/|actions.py": 3,
-  "agent_runtime/agents/identity|edits/|targets.py": 3,
-  "agent_runtime/agents/identity|persona_assignments/|actions.py": 2,
-  "agent_runtime/agents/identity|persona_assignments/|edits/": 1,
-  "agent_runtime/agents/identity|persona_assignments/|persona_templates/": 2,
-  "agent_runtime/agents/identity|persona_assignments/|targets.py": 1,
-  "agent_runtime/agents/identity|persona_templates/|actions.py": 2,
-  "agent_runtime/agents/identity|persona_templates/|persona_assignments/": 5,
-  "agent_runtime/agents/identity|targets.py|persona_assignments/": 2,
   "agent_runtime/agents|create/|identity/": 45,
-  "agent_runtime/agents|identity/|create/": 18,
+  "agent_runtime/agents|identity/|create/": 17,
   "agent_runtime/agents|identity/|look/": 1,
-  "agent_runtime/agents|identity/|profiles/": 11,
+  "agent_runtime/agents|identity/|profiles/": 9,
   "agent_runtime/agents|look/|identity/": 4,
   "agent_runtime/agents|look/|profiles/": 5,
   "agent_runtime/agents|profiles/|identity/": 4
@@ -169,9 +158,9 @@
   "agent_runtime/upstream_doors/transcription.py|speech.transcription.local|_join_confident_segments"
  ],
  "sideways_cycles": {
-  "agents|chat-tools": 23,
-  "agents|chat-turn": 13,
-  "agents|chats": 37,
+  "agents|chat-tools": 20,
+  "agents|chat-turn": 12,
+  "agents|chats": 32,
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,

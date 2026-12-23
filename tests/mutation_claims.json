@@ -4894,7 +4894,7 @@
     },
     {
       "id": "identity20-drop-push-status",
-      "path": "agent_runtime/agents/identity/instance_working.py",
+      "path": "agent_runtime/agent_views/instance_working.py",
       "symbol": "instance_change",
       "operator": "drop-push-status",
       "find": "**instance_activity(instance, agents_in_turn((instance,)), instance_id=instance_id)",
@@ -4909,7 +4909,7 @@
     },
     {
       "id": "identity20-drop-profile-card",
-      "path": "agent_runtime/agents/identity/persona_assignments/detail.py",
+      "path": "agent_runtime/agent_views/detail.py",
       "symbol": "persona_instance_detail_for_id",
       "operator": "drop-profile-card",
       "find": "result.update(profile_card_fields(persona, readiness[persona.id]))",
@@ -5089,7 +5089,7 @@
     },
     {
       "id": "acctreads-exact-target-unfenced",
-      "path": "agent_runtime/agents/identity/target_replies.py",
+      "path": "agent_runtime/agent_views/target_replies.py",
       "symbol": "_Batch.resolve",
       "operator": "resolve-unreadable",
       "find": "            if answer is not Access.ALLOWED:\n                raise TargetRefused(TargetStatus.MISSING, \"instance_not_found\")\n",

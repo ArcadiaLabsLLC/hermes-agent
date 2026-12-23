@@ -212,7 +212,7 @@ def test_a_search_past_its_deadline_is_refused_never_answered_in_part(two_roots,
 
     MUTATION (``patterns.Deadline.check``): never raise, and the grep is answered."""
 
-    from agent_runtime.agents import agent_tree
+    from agent_runtime.agent_views import agent_tree
     from agent_runtime.project_files import patterns
 
     asks: list[str] = []

@@ -8,12 +8,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.agents.identity.persona_assignments.identity_lookup import MAX_RESOLVE_IDS
-from agent_runtime.agents.identity.persona_assignments.roster import read_persona_instance_steering
-from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_list_row
-from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
-from agent_runtime.agents.identity.targets import ExactInstances, TargetRefused, TargetStatus, install_id, target_for
+from agent_runtime.agents import (
+    ExactInstances, MAX_RESOLVE_IDS, PersonaInstanceStore, TargetRefused, TargetStatus, ensure_persisted_personas,
+    install_id, persona_instance_list_row, persona_profiles, read_persona_instance_steering, target_for,
+)
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.vocabulary import PersonaInstance, TIER_READ, persona_instance_id_for_placement, safe_assignment_token

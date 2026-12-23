@@ -274,7 +274,7 @@ def _declaring_messages(limit: int) -> tuple[list[tuple[str, str]], bool]:
 
 def _fold_agent_files(room: int, context_frames: Sequence[Any], reader) -> tuple[dict[str, MediaArtifact], bool]:
     """References are addressed independently of their SHA-256 byte revision."""
-    from agent_runtime.agents import agent_written_files
+    from agent_runtime.agent_views import agent_written_files
 
     rows = agent_written_files(limit=room + 1, reader=reader, context_frames=context_frames)
     resources = {}

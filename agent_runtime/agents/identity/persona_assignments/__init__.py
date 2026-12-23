@@ -55,7 +55,6 @@ Stores:
   identity when its placement fails.
 - ``roster``: the agent roster as Eternia reads it: every offered instance as its wire row, and an instance's
   steering.
-- ``detail``: answers ``runtime.persona.instance.detail``: one agent's detail, read when it is opened.
 - ``slot_assignment``: which repository slots an instance is assigned and its primary, written on its row
   (``runtime.persona.instance.slots.set`` / ``.show``), and the drop when a workspace removes a slot.
 

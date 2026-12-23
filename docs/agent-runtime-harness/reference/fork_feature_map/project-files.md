@@ -16,9 +16,9 @@ Fixed homes (outside the home for good, read as home for the done state):
 Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: namespace-admin, realm-git, vocabulary.
-- Waited on by: agents, phone, rpc-methods.
+- Waited on by: agent-views, phone, rpc-methods.
 - Uses (links): vocabulary (3), namespace-admin (2), realm-git (1).
-- Used by (links): phone (21), agents (14), rpc-methods (5).
+- Used by (links): phone (21), agent-views (14), rpc-methods (5).
 
 ### Upward edges it owns
 
@@ -30,7 +30,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/project_files/__init__.py` |  |  | 84 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | agents, phone, rpc-methods |  |
+| `agent_runtime/project_files/__init__.py` |  |  | 84 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | agent-views, phone, rpc-methods |  |
 | `agent_runtime/project_files/changes.py` | Answers git ``status`` and one file's ``diff`` on a project folder that is a git root. |  | 98 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
 | `agent_runtime/project_files/fallback_match.py` | Runs a phone's regex search with the ``regex`` package under a timeout where ripgrep's matcher is not loaded. |  | 77 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | phone |  |
 | `agent_runtime/project_files/ignore.py` | Decides what a walk skips: ``.git``, the skip list and the root ``.gitignore`` subset. |  | 87 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |

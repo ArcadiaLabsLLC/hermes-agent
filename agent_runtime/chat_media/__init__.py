@@ -14,6 +14,8 @@ modules here import one another, never this door. Its modules, lowest first:
 - ``typed_remotely``: what a device or install typed, naming no file of this computer.
 - ``stored_marks``: what upstream writes into a stored message for its attachments, taken back out.
 - ``mint``: one declared path to an artifact, and the handles one reply mints.
+- ``patch_diff_artifacts``: the diff files a chat's patch calls wrote: where they are kept, how many stay live, and
+  which chat each one belongs to.
 
 Why a handle and never a path, and the image and size bounds, are argued once in
 ``agent_runtime/device_media/media_handles/__init__.py``.
@@ -23,6 +25,17 @@ from agent_runtime.vocabulary import lazy_door
 
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
+    "patch_diffs_archive_dir": "agent_runtime.chat_media.patch_diff_artifacts",
+    "patch_diffs_dir": "agent_runtime.chat_media.patch_diff_artifacts",
+    "diff_counts": "agent_runtime.chat_media.patch_diff_artifacts",
+    "live_patch_diffs": "agent_runtime.chat_media.patch_diff_artifacts",
+    "patch_diff_artifacts": "agent_runtime.chat_media.patch_diff_artifacts",
+    "PATCH_DIFF_MAX_BYTES": "agent_runtime.chat_media.patch_diff_artifacts",
+    "patch_diff_of": "agent_runtime.chat_media.patch_diff_artifacts",
+    "PATCH_DIFF_RETAIN": "agent_runtime.chat_media.patch_diff_artifacts",
+    "PATCH_DIFF_TRUNCATION_MARKER": "agent_runtime.chat_media.patch_diff_artifacts",
+    "record_patch_diff": "agent_runtime.chat_media.patch_diff_artifacts",
+    "result_diff": "agent_runtime.chat_media.patch_diff_artifacts",
     "ABSOLUTE_PATH_RE": "agent_runtime.chat_media.grammar",
     "artifact_for": "agent_runtime.chat_media.mint",
     "DECLARATION_ADMITS": "agent_runtime.chat_media.declarations",

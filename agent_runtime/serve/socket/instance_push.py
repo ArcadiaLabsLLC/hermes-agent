@@ -11,7 +11,8 @@ from __future__ import annotations
 
 import threading
 
-from agent_runtime.agents import add_instance_change_listener, instance_change
+from agent_runtime.agent_views import instance_change
+from agent_runtime.agents import add_instance_change_listener
 from agent_runtime.serve.socket.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
 
 __layer__ = "lanes"

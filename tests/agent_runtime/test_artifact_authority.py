@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime import chat_turn, prompt_observability
+from agent_runtime import chat_media, prompt_observability
 from agent_runtime.agents import AgentStore, PersonaInstanceStore
 from agent_runtime.chat_turn.engine.operator_turn_agent import build_turn_state
 from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
@@ -99,7 +99,7 @@ def agents_chat(tmp_path, instance, persona, account, profile="default"):
 
 
 def patch(session, body=BODY):
-    answer = chat_turn.record_patch_diff({"diff": body}, root_session_id=session)
+    answer = chat_media.record_patch_diff({"diff": body}, root_session_id=session)
     return Path(answer["patch_artifact"])
 
 
@@ -131,7 +131,7 @@ assert len(rows(A)) == 1 and not rows(B)
 
 
 def test_identical_diff_references_and_owners_survive(shared, monkeypatch):
-    monkeypatch.setattr(chat_turn.patch_diff_artifacts, "_utc_now", lambda: datetime(2026, 1, 1, tzinfo=UTC))
+    monkeypatch.setattr(chat_media.patch_diff_artifacts, "_utc_now", lambda: datetime(2026, 1, 1, tzinfo=UTC))
     a, b, _ = shared
     first, second = patch(a), patch(b)
     assert first != second
