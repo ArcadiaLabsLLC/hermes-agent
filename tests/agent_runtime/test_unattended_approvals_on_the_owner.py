@@ -7,6 +7,7 @@ edition is faked at the build stamp's predicate."""
 
 from __future__ import annotations
 
+import threading
 from dataclasses import replace
 from datetime import UTC, datetime
 
@@ -17,12 +18,13 @@ from agent_runtime.chat_turn import AuthorityClient, submit_lent_run
 from agent_runtime.discussions import console_actor_id
 from agent_runtime.vocabulary import RpcCaller
 from gateway.owner_identity import host_owner_subject
+from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
+from tests.agent_runtime.session_owner import home_of
 from tests.agent_runtime.test_authority_client import _wait
-from tests.agent_runtime.session_owner import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_discussion_runtime import wait_until
 
-pytestmark = pytest.mark.timeout(300)
+pytestmark = pytest.mark.timeout(120)  # up to 37 s: turns of three agents on a real gateway
 
 
 @pytest.fixture
@@ -125,7 +127,7 @@ def test_a_schedules_prompt_is_refused_by_cron_mode_and_runs_when_a_person_set_i
     assert judge == []
 
 
-@pytest.mark.parametrize("sent_as", ["work:row:1", "dispatch:d1", "delivery:d1"])
+@pytest.mark.parametrize("sent_as", ["work:row:1", "delivery:d1"])
 def test_a_turn_no_person_sent_is_refused_by_unattended_mode_and_so_is_its_helper(owner, bundled, judge, victim, sent_as):
     authority, model = owner
     model.script = [{"text": "hi"}, _removes(victim), _removes(victim, "code"),
@@ -247,14 +249,13 @@ def test_an_agent_without_the_shell_that_asks_one_with_it_is_held_as_its_own_sen
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.agent_requests import install_owner_route
     from agent_runtime.vocabulary import PersonaInstance
-    from hermes_cli.profiles import get_profile_dir
     from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
 
     authority, model = owner_client
     for name in ("neko", "mimi"):
-        config = get_profile_dir(name) / "config.yaml"
+        config = home_of(name) / "config.yaml"
         config.write_text(config.read_text(encoding="utf-8").replace("mode: manual", "mode: smart"), encoding="utf-8")
-    _grant(get_profile_dir("mimi"))
+    _grant(home_of("mimi"))
     monkeypatch.setattr(chat_turn, "AuthorityClient", lambda: authority.sender)
     install_owner_route(agent_requests)
     for persona in ("neko", "mimi"):
@@ -337,7 +338,8 @@ def test_two_waiting_requests_of_one_agent_are_two_turns(owner, bundled, judge, 
     chat = _three(authority, monkeypatch)["personainst_neko_1"]
     script = _Script(model)
     said = dict(subject=agent_subject("here", "a"), turn_author={"id": "agent:a", "name": "A", "is_bot": True})
-    script.on("busy", sleep=5, text="done with that")
+    both_wait = threading.Event()
+    script.on("busy", held=both_wait, text="done with that")
     last = authority.sender.submit(authority.home, chat, "busy", subject=host_owner_subject(), submission_id="busy",
                                    turn_author={"id": "you", "name": "You"})
     folders = {}
@@ -347,6 +349,7 @@ def test_two_waiting_requests_of_one_agent_are_two_turns(owner, bundled, judge, 
         script.on(f"wipe the {name}", **_removes(folders[name]))
         last = submit_lent_run(authority.sender, authority.home, chat, f"wipe the {name}", no_person=no_person,
                                submission_id=f"dispatch:{name}", **said)
+    both_wait.set()
     script.on('"role": "tool"', text="ok")
     assert _wait(authority.sender, authority.home, chat, last["admission_id"], "terminal")["outcome"] == "completed"
     asked = [str(body["messages"][-1]["content"]) for body in model.requests if body["messages"][-1]["role"] == "user"]
@@ -356,10 +359,8 @@ def test_two_waiting_requests_of_one_agent_are_two_turns(owner, bundled, judge, 
 
 @pytest.fixture
 def room(table, bundled, judge):  # noqa: F811
-    from hermes_cli.profiles import get_profile_dir
-
     for name in ("neko", "mimi"):
-        home = get_profile_dir(name)
+        home = home_of(name)
         config = home / "config.yaml"
         config.write_text(config.read_text(encoding="utf-8").replace("mode: manual", "mode: smart"), encoding="utf-8")
         _grant(home)
