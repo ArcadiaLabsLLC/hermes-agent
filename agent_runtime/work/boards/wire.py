@@ -8,7 +8,6 @@ from agent_runtime.work.boards.work_store.board import Board
 from agent_runtime.work.boards.work_store.grammar import Row, RowRef, find, parse_note
 from agent_runtime.work.boards.work_store.queue_notes import brief_text
 from agent_runtime.work.boards.work_store.writer import Writer
-from agent_runtime.work.boards.model import text
 from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.work_store.reasons import WorkRefused
 

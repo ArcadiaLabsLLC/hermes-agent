@@ -5,7 +5,7 @@ and ``_as_utc``. Pure; the write side is ``profile_writes``.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 
 from agent_runtime.vocabulary import SkillPointer, SkillPointerError, parse_skill_pointer, safe_assignment_token
 

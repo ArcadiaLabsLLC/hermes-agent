@@ -7,7 +7,7 @@ import json
 import logging
 import uuid
 from collections.abc import Iterator, Sequence
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 from pathlib import Path
 
 from agent_runtime.characters.charsheet._support import safe_segment, slugify, utc_now, write_json_atomic

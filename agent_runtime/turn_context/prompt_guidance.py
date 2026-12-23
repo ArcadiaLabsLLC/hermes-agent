@@ -8,7 +8,7 @@ tooling hint as system-prompt sections, and the execution-guidance Safety senten
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+from typing import Any, Optional
 
 from agent_runtime.vocabulary import register_process_state
 
