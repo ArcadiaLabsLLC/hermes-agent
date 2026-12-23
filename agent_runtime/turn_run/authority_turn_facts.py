@@ -31,6 +31,9 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
   turn that called ``todo_list``, and None when it left no plan. The chat's newest line with the key is its plan now.
 - ``unread_steers``: what a person added to the turn, one text each time, that nobody read: they stopped it, or
   it ended before its first step. Secrets masked; absent when there is none.
+- ``clarify_request``: the question a turn nobody watched ended with. ``question_waits``, beside it as the line is told
+  and read (never kept): true while it is the chat's newest line, false once a person skipped it. A skip is a line of
+  its own, ``question_skipped``: the question's submission id (:func:`skip_question`).
 - ``notices``: the harness notices steered into the turn (``code``, ``title``, ``text``).
 
 It is a fact log, not state: nothing reads it to decide what runs. The ``turn_facts`` RPC reads it back for a
@@ -42,12 +45,13 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
 from pathlib import Path
 from typing import Any
 
 __layer__ = "lanes"
 __all__ = ["answered_with", "far_pictures", "forget_turn_facts", "keep_far_pictures", "note_plan_call", "own_message", "own_words",
-           "read_turn_facts", "record_turn_facts"]
+           "read_turn_facts", "record_turn_facts", "skip_question", "skipped_question_note"]
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +74,10 @@ _PLAN_ATTR = "_turn_called_todo_list"
 _SPENT_ATTR = "_turn_spent_and_left"
 #: What a row of each ``turn_outcome`` list says in words.
 _LEFT_WORDS = {"tests": "command", "commits": "command", "files": "path"}
+
+
+#: A chat's newest line decides whether its question waits: a skip looks and writes in one step.
+_WRITING = threading.Lock()
 
 
 def record_turn_facts(ctx: Any, turn: Any, notice: dict[str, str] | None = None,
@@ -121,10 +129,50 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None,
         "notices": [*_take_notices(agent), *([notice] if notice else [])],
     }
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as out:
-        out.write(json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n")
+    with _WRITING:
+        _write(path, line)
+    if "clarify_request" in line:
+        line["question_waits"] = True
     emit_plugin_session_event(PLUGIN_ID, session_id, _FACTS_EVENT, line)
     return line
+
+
+def _write(path: Path, line: dict[str, Any]) -> None:
+    with path.open("a", encoding="utf-8") as out:
+        out.write(json.dumps(line, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+def skip_question(session_id: str, submission_id: str) -> dict[str, str]:
+    """A person will not answer the question the unwatched turn ``submission_id`` ended with: ``{status}``, ``skipped``, or
+    ``already_resolved`` when it does not wait any more. Told as the skip of a live question is; nothing is sent."""
+
+    from hermes_cli.plugin_events import emit_plugin_session_event
+
+    from agent_runtime.chats import owner_prompt_settled
+    from agent_runtime.runtime_config import PLUGIN_ID
+
+    with _WRITING:
+        line = next(iter(read_turn_facts(session_id, [submission_id])), {})
+        if not line.get("question_waits"):
+            return {"status": "already_resolved"}
+        root = line["session_id"]
+        _write(_facts_path(root), {"v": 1, "session_id": root, "question_skipped": submission_id})
+    emit_plugin_session_event(PLUGIN_ID, root, _FACTS_EVENT, {**line, "question_waits": False})
+    owner_prompt_settled(session_id=root, kind="clarify", prompt_id=submission_id)
+    return {"status": "skipped"}
+
+
+def skipped_question_note(session_id: str) -> str:
+    """What the chat's next answered turn is told of a skipped question; ``""`` without one."""
+
+    path = _facts_path(_chat_root(session_id))
+    for line in reversed(_kept_lines(path) if path is not None else []):
+        if line.get("question_skipped"):
+            return ("[The person skipped the question you last asked in this chat. No answer to it will come: do not wait "
+                    "for one.]")
+        if line.get("model"):  # a turn that reached no model was told nothing
+            break
+    return ""
 
 
 def note_plan_call(tool_name: Any = None, session_id: Any = None, **_context: Any) -> None:
@@ -396,19 +444,31 @@ def read_turn_facts(session_id: str, submission_ids: Any = None) -> list[dict[st
     if path is None:
         return []
     wanted = {str(i) for i in submission_ids} if isinstance(submission_ids, (list, tuple)) else None
-    lines, told = [], set()
+    kept, told = [], set()
+    for line in _kept_lines(path):
+        if skipped := line.get("question_skipped"):
+            if kept and kept[-1].get("submission_id") == skipped:
+                kept[-1]["question_waits"] = False
+            continue
+        told.update(line.get("submission_ids") or ())
+        kept.append(line)
+    coming = [line for line in _unfinished(session_id) if line["submission_id"] not in told]
+    # A message on its way may be the person's answer.
+    if kept and not coming and kept[-1].get("clarify_request"):
+        kept[-1].setdefault("question_waits", True)
+    return [line for line in kept + coming if wanted is None or wanted & set(line.get("submission_ids") or ())]
+
+
+def _kept_lines(path: Path) -> list[dict[str, Any]]:
+    lines = []
     for raw in path.read_text(encoding="utf-8").splitlines() if path.is_file() else ():
         try:
             line = json.loads(raw)
         except ValueError:
             continue  # a line cut by a crash mid-write
-        if not isinstance(line, dict):
-            continue
-        told.update(line.get("submission_ids") or ())
-        if wanted is None or wanted & set(line.get("submission_ids") or ()):
+        if isinstance(line, dict):
             lines.append(line)
-    return lines + [line for line in _unfinished(session_id) if line["submission_id"] not in told
-                    and (wanted is None or line["submission_id"] in wanted)]
+    return lines
 
 
 def forget_turn_facts(session_id: str = "", deleted_ids: Any = None, reason: str = "", **_hook: Any) -> None:

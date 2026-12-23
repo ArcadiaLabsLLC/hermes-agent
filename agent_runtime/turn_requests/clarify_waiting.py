@@ -55,7 +55,7 @@ def _owner_tickets(session_id: str | None = None, *, work: Any = None) -> list[d
 def _left_open(session_id: str | None, working: Any) -> list[dict[str, Any]]:
     """The question of each chat (of ``session_id`` alone when named) whose last turn on the session owner, one nobody
     watched, ended with one (``authority_turn_facts`` writes a line a turn). None is open once a turn runs in its chat,
-    the person wrote since in the chat its agent has now, or the agent is gone."""
+    a person skipped it (the newest line then names no question), the person wrote since in the chat its agent has now, or the agent is gone."""
 
     from agent_runtime.store import owner_homes
 
