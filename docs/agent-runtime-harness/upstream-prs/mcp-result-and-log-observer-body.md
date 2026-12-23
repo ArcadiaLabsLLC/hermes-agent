@@ -1,15 +1,14 @@
 # feat(mcp): observer hooks for MCP tool-call results and server log notifications
 
-Draft PR body, drafted by lane w1127m-hmfoot1 for row FH-UP-A-PLUGIN-OBSERVES-MCP-RESULTS-AND-LOGS.
-Posted only by the owner; the code and its tests are cut on an `up/` branch once the files below
-are outside the upstream-sync fence.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
 An MCP server can report things outside the model-visible tool text: structured content in a
 `CallToolResult`, a `notifications/message` log record, a progress notification. Hermes handles
-these inside `tools/mcp` (`_make_tool_handler`, the `_on_log` logging callback in the health mixin,
-the message handler in the transport mixin) and the only existing plugin surface is
+these inside `tools/mcp` (`_make_tool_handler`, the `_on_log` logging callback and the
+message handler in `tools/mcp/connection.py`) and the only existing plugin surface is
 `pre_tool_call`/`post_tool_call` and `transform_tool_result`, which see the sanitized,
 stringified result and not the server name, raw result or log. A plugin that must react to a
 long-running job finishing, or relay server progress, cannot, short of editing `tools/mcp`.
@@ -38,12 +37,9 @@ long-running job finishing, or relay server progress, cannot, short of editing `
 
 ## Downstream use
 
-The fork's wake route (`agent_runtime.long_tool_calls.mcp_job_wake`) would
-register as plugin callbacks instead of being imported by core. Two files return to upstream bytes:
-`tools/mcp/handlers.py` and `tools/mcp/health.py` (their fork hunks are exactly the result and log
-calls). In `tools/mcp/transport.py` the stdio launch signature and
-the capability advertisement on session start (`advertise_job_wake`) are session-lifecycle seams, not covered, so that file stays partly forked.
+The fork's wake route (`agent_runtime.long_tool_calls.mcp_job_wake`) would register as plugin callbacks instead of
+being imported by core. `tools/mcp/handlers.py` returns to upstream bytes (its fork lines are the result observation).
+`tools/mcp/connection.py` keeps one line: advertising the wake capability when a session starts is not an observation.
 
-Not retired and not general hooks: `tools/mcp/common.py` (the `mcp.client` / `mcp.stdio_servers`
-config switches in `mcp_server_enabled`) and `tools/mcp/config.py` (`runtime_env`, per-server env
-overrides, machine-root token resolution in `_build_safe_env`/`_load_mcp_config`).
+Not retired by this: `tools/mcp/models.py` (the `mcp.client` / `mcp.stdio_servers` switches) and
+`tools/mcp/transport.py` (`runtime_env`, per-server env overrides and machine-root tokens).

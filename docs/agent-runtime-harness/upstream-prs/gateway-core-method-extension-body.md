@@ -1,8 +1,7 @@
 # feat(gateway): let a plugin extend a core `tui_gateway` method's params, result and handling
 
-Draft PR body, drafted by lane w1127m-hmfoot1 for row FH-UP-A-PLUGIN-EXTENDS-CORE-GATEWAY-METHODS.
-Posted only by the owner; the code and its tests are cut on an `up/` branch once the gateway files
-below are outside the upstream-sync fence.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
@@ -39,12 +38,13 @@ one catalog, so any such field is invisible to the generated TypeScript and Open
 
 ## Downstream use
 
-Fork files that would return to upstream bytes if the extension API covers them:
-`tui_gateway/contracts/__init__.py`, `contracts/prompt_voice.py`, `contracts/sessions.py` (extra
-optional fields and the recovery contracts), `tui_gateway/methods_prompt.py`,
-`methods_session.py` (admit/submit/reject bookkeeping around the handler and `observe_only`,
-`require_new`), `tui_gateway/server_requests.py` (answer receipts), `scripts/gen_gateway_contracts.py`
-and the two generated `apps/shared` files (rendered from the merged catalog).
+The fork adds four optional fields: `reject_if_busy` on `prompt.submit` and an exact-owner `session_id` on the answer
+call (`tui_gateway/contracts/prompt_voice.py`), `require_new` and `observe_only` on session resume
+(`tui_gateway/contracts/sessions.py`). Files that would return to upstream bytes if the extension API covers them:
+those two, `tui_gateway/contracts/__init__.py`, `scripts/gen_gateway_contracts.py` and the two generated
+`apps/shared/src/gateway-contract.*` files (rendered from the merged catalog). Partly: `tui_gateway/methods_prompt.py`
+(the busy refusal and the answer acknowledgement), `tui_gateway/methods_session.py` (the `require_new` and
+`observe_only` reads) and `tui_gateway/server_requests.py` (answer receipts).
 
 Not retired by this hook (not extension points): `tui_gateway/methods_voice.py` (a `voice.mode_enabled`
 config switch plus the contract-seam import), `tui_gateway/rpc_dispatch.py` (a queueing refactor and

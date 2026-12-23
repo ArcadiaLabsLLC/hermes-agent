@@ -1,7 +1,7 @@
 # feat(plugins): public `locked_plugin_state(path)` — the plugin-state writer lock for callers beside `save_plugin_setting`
 
-Draft PR body, drafted by lane w1127m-hmupdoors1 for row FH-UP-PLUGIN-STATE-SHARES-ITS-WRITE-LOCK.
-Posted only by the owner; the code and its tests are cut on an `up/` branch when the owner says.
+Draft pull request body, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The code and its tests are cut on an `up/` branch then.
 
 ## The problem
 
@@ -23,4 +23,5 @@ reach it by its private name.
 ## What the fork drops when it merges
 
 `agent_runtime/upstream_doors/cli_home.py::plugin_config_write_lock` calls the public name (with
-`config_lock()` from FH-UP-CONFIG-SHARES-ITS-LOCK-AND-LAST-GOOD-READ); one W0-G6 row leaves the fixture.
+`config_lock()` from `config-lock-and-last-good-read-body.md`); its row leaves
+`tests/fixtures/import_layers_grandfathered.json`.
