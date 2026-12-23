@@ -53,7 +53,7 @@ from tests._downstream.store_pnpm_on_path import (  # id-marked fixture + hook r
     pytest_configure_store_pnpm_on_path,
 )
 from tests._downstream.state_db_scope import _state_db_resolves_through_scope, _test_store_lifetime
-import tests._downstream.no_disk_flush.sitecustomize  # noqa: F401  os.fsync waits for no disk (suite speed)
+import tests._downstream.no_disk_flush  # noqa: F401  os.fsync waits for no disk (suite speed)
 from tests._downstream.state_db_no_fsync import _state_db_no_fsync  # autouse (suite speed, r-state)
 from tests._downstream.session_db_template import session_db_from_template  # autouse (D3.11, h1-setup)
 from tests._downstream.home_config import _home_carries_a_config  # autouse (h1-setup)

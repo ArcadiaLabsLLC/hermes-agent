@@ -5,7 +5,7 @@ so every Python process a test spawns imports this module at start-up. It does n
 ``HERMES_TEST_CHILD_STARTUP`` names the snapshot directory, and nothing in a process that is
 itself a pytest run (an inner pytest keeps every production path live for its own tests).
 
-In a test child it installs post-import hooks on three modules:
+In a test child it installs post-import hooks on these modules:
 
 * ``hermes_cli.version_info``: ``_git_version_info`` of THIS checkout is answered from the
   snapshot when HEAD's commit (read from the git files, no process) matches the recorded one;
@@ -16,6 +16,11 @@ In a test child it installs post-import hooks on three modules:
   answered from the snapshot while the file's ``(mtime_ns, size)`` is unchanged.
 * ``hermes_cli.banner``: the background update check and banner prefetch stay off, as they are
   under pytest (``_skip_background_prefetch``); in a child they spawned eight git processes.
+
+* ``persistence.sqlite._holder`` and ``sqlite_support``: a store's connections run
+  ``PRAGMA synchronous=OFF``, as they do in the test's own process (``tests/_downstream/state_db_no_fsync.py``).
+
+And ``os.fsync`` waits for no disk (``tests/_downstream/no_disk_flush.py`` says why that is no loss).
 
 Every hook and every snapshot read or write swallows its own failure: a broken shortcut leaves
 the child on the production path, never broken. Stdlib only.
@@ -161,6 +166,44 @@ def _hook_banner(module) -> None:
     module._skip_background_prefetch = _skip_background_prefetch
 
 
+# ── nothing waits for the disk ───────────────────────────────────────────────
+
+def _without_waiting(module, name: str) -> None:
+    real = getattr(module, name)
+
+    def opened(*args, **kwargs):
+        door = name == "apply_wal_with_fallback"
+        conn = args[0] if door else real(*args, **kwargs)
+        if _active() and not (kwargs.get("uri") and "mode=ro" in str(args[0])):
+            try:
+                conn.execute("PRAGMA synchronous=0")
+            except Exception:  # not a connection that speaks SQL yet: as it is, then
+                pass
+        return real(*args, **kwargs) if door else conn
+
+    opened.__wrapped__ = real
+    setattr(module, name, opened)
+
+
+def _hook_holder(module) -> None:
+    _without_waiting(module, "_connect_tracked_db")
+
+
+def _hook_sqlite_support(module) -> None:
+    _without_waiting(module, "apply_wal_with_fallback")
+
+
+def _files_do_not_wait() -> None:
+    real = os.fsync
+
+    def fsync(fd):
+        if not _active():
+            return real(fd)
+        os.fstat(fd if isinstance(fd, int) else fd.fileno())  # a closed descriptor is still refused
+
+    os.fsync = os.fdatasync = fsync
+
+
 # ── post-import hook machinery ───────────────────────────────────────────────
 
 class _HookedLoader(importlib.abc.Loader):
@@ -227,6 +270,10 @@ HOOKS = {
     "hermes_cli.config": _flush_manifests,
     "hermes_cli.banner": _hook_banner,
 }
+if sys.platform.startswith("linux"):  # macOS keeps its own floor
+    HOOKS |= {"persistence.sqlite._holder": _hook_holder, "sqlite_support": _hook_sqlite_support}
 
 if os.environ.get(ENV):
     sys.meta_path.insert(0, _AfterImport(HOOKS))
+    if sys.platform.startswith("linux"):
+        _files_do_not_wait()
