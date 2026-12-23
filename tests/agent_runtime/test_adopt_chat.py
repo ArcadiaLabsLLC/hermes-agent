@@ -649,6 +649,7 @@ def test_a_new_agents_chat_is_no_old_one(two_stores, monkeypatch):
     """The chat a placed agent starts with has nothing to bring over, so no page says it was held up; opening it by name
     settles it, and one with words in it is still brought over by the page."""
     from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import persona_chat_root_lease
     from agent_runtime.old_chats.legacy_adoption import adopt_legacy_chats_rpc
     from persistence_assembly import open_persistence, profile_scope
 
@@ -656,7 +657,8 @@ def test_a_new_agents_chat_is_no_old_one(two_stores, monkeypatch):
     monkeypatch.setenv("HERMES_HOME", str(home))
     assert len(adopt_legacy_chats_rpc({})["adopted"]) == 2
     new = _old_chat(home, PersonaInstanceStore().list_all()[0].id, 9, persona="base", turns=0)
-    assert adopt_legacy_chats_rpc({}) == {"adopted": [], "waiting": {}, "left": 0}
+    with persona_chat_root_lease(new):  # whoever holds it
+        assert adopt_legacy_chats_rpc({}) == {"adopted": [], "waiting": {}, "left": 0}
     assert adopt_legacy_chats_rpc({"session_ids": [new]})["waiting"] == {}
     with open_persistence(profile_scope(home=home)) as db:
         assert db.sessions.get(new).model_config["old_engine_settled"] is True
