@@ -115,7 +115,8 @@ def launcher_environ(pid: int) -> dict[str, str] | None:
 def signin() -> str | None:
     """The sign-in this process runs in, the same for every process of it; ``None`` when it cannot be read.
 
-    Windows: the logon session's id, new at every sign-in, fast startup included. Linux: the boot id and the
+    Windows: the logon session's id, new at every sign-in, fast startup included; both ids where an
+    administrator's sign-in is split in two, so an elevated process says the same as an ordinary one. Linux: the boot id and the
     user's graphical session. macOS: when the console was signed in to. A start time of the machine would not
     do: fast startup keeps Windows' uptime running, and a sign-out never touches it."""
     try:
@@ -123,8 +124,12 @@ def signin() -> str | None:
             import win32api
             import win32security
 
-            token = win32security.OpenProcessToken(win32api.GetCurrentProcess(), win32security.TOKEN_QUERY)
-            return str(win32security.GetTokenInformation(token, win32security.TokenStatistics)["AuthenticationId"])
+            read = win32security.GetTokenInformation
+            tokens = [win32security.OpenProcessToken(win32api.GetCurrentProcess(), win32security.TOKEN_QUERY)]
+            if read(tokens[0], win32security.TokenElevationType) != win32security.TokenElevationTypeDefault:
+                tokens.append(read(tokens[0], win32security.TokenLinkedToken))
+            ids = sorted(read(token, win32security.TokenStatistics)["AuthenticationId"] for token in tokens)
+            return ":".join(map(str, ids))
         if sys.platform == "darwin":
             import getpass
 

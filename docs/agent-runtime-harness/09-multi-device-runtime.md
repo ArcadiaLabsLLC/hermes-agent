@@ -331,9 +331,10 @@ How it ends and what it writes is [04](04-boot-and-lifecycle.md)'s.
   whose game is refused changes nothing, and a crash while suspended over a game already over is an ordinary
   one, on the budget. It survives a Hermes restart: the next Hermes watches the process
   again, or, when all is over, gives a starting Eternia 15 seconds to beat and then brings it back. It
-  belongs to the sign-in it was made in (`relaunch.py::signin`): a sign-out, a shutdown or a power cut drops it,
-  and so does a sign-in that cannot be read. It stays owed until Eternia was started; only a failed start is
-  retried, on the crash budget. A returned Eternia is not waited for, since a person may quit it at once.
+  belongs to the sign-in it was made in (`relaunch.py::signin`), whether Hermes runs as administrator or not:
+  a sign-out, a shutdown or a power cut drops it, and so does a sign-in that cannot be read. It stays owed
+  until Eternia was started; only a failed start is retried, on the crash budget. A returned Eternia is not
+  waited for, since a person may quit it at once.
 - **Quit is final** for that process, named by its pid and start time and kept in the same file: no later or
   late beat of it counts, whatever its `seq`, which starts again inside one process.
 - **What is not promised.** Hermes acts on what it heard. Quit while Hermes cannot be reached is not heard:

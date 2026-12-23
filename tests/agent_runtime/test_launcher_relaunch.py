@@ -333,6 +333,33 @@ def test_a_hidden_beat_starts_hidden_except_after_a_game(reason, hidden_flag):
     assert relaunch.START_HIDDEN_FLAG not in relaunch.relaunch_argv("/opt/launcher", reason, start_hidden=False)
 
 
+def test_an_administrators_hermes_and_an_ordinary_one_name_the_same_sign_in(monkeypatch):
+    from types import SimpleNamespace
+
+    split = {"ordinary": (30, "admin", 3), "admin": (20, "ordinary", 2), "unsplit": (30, None, 1)}
+    readable = True
+
+    def information(token, what):
+        own, linked, kind = split[token]
+        if what == "linked" and not readable:
+            raise OSError("denied")
+        return {"statistics": {"AuthenticationId": own}, "linked": linked, "kind": kind}[what]
+
+    def signin(token):
+        monkeypatch.setitem(sys.modules, "win32security", SimpleNamespace(
+            TOKEN_QUERY=8, TokenStatistics="statistics", TokenLinkedToken="linked", TokenElevationType="kind",
+            TokenElevationTypeDefault=1, OpenProcessToken=lambda process, access: token,
+            GetTokenInformation=information))
+        return relaunch.signin()
+
+    monkeypatch.setitem(sys.modules, "win32api", SimpleNamespace(GetCurrentProcess=lambda: -1))
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert signin("ordinary") == signin("admin") == "20:30"
+    assert signin("unsplit") == "30"
+    readable = False
+    assert (signin("ordinary"), signin("unsplit")) == (None, "30")
+
+
 def test_the_sign_in_is_the_same_for_every_hermes_of_it():
     if sys.platform != "win32":
         pytest.skip("asks loginctl or the console's login record, which a build machine may not have")
