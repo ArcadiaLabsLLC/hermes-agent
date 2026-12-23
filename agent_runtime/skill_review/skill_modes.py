@@ -13,7 +13,8 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +22,7 @@ from agent_runtime.skill_review.review_words import SkillModeError, SkillModeRef
 from agent_runtime.vocabulary import SkillPointer
 
 __layer__ = "lanes"
-__all__ = ["AUTO", "MANUAL", "agent_skill_write_refusal", "set_skill_mode", "skill_mode"]
+__all__ = ["AUTO", "MANUAL", "agent_skill_write_refusal", "note_agent_skill_write", "on_post_tool_call", "set_skill_mode", "skill_mode"]
 
 AUTO, MANUAL = "auto", "manual"
 _KEY = "edit"
@@ -60,10 +61,8 @@ def skill_mode(package: Path, *, shared: bool = False) -> str:
 
 def agent_skill_write_refusal(tool_name: Any, args: Any) -> dict[str, Any] | None:
     """A ``pre_tool_call`` block for a ``skill_manage`` write to a manual skill, else None (a create is never refused)."""
-    if tool_name in ("write_file", "patch") and isinstance(args, dict):
-        from agent_runtime.namespace_admin import namespace_config_guard
-
-        return _mark_or_refuse(namespace_config_guard.write_paths(tool_name, args))
+    if tool_name in ("write_file", "patch"):
+        return _mark_or_refuse(_written_paths(tool_name, args))
     if tool_name != "skill_manage" or not isinstance(args, dict):
         return None
     from agent_runtime.skills import pointed_package
@@ -95,8 +94,8 @@ def agent_skill_write_refusal(tool_name: Any, args: Any) -> dict[str, Any] | Non
 
 
 def _mark_or_refuse(paths: list[str]) -> dict[str, Any] | None:
-    """Note each of ``paths`` that lies in a shared workspace's skills, so the change is published only once the person
-    saw it. What cannot be noted is not written."""
+    """Note each of ``paths`` that lies in a shared workspace's skills, so the question before it is published can say
+    which agent it was."""
     from agent_runtime.realm_kit import mark_agent_change
     from agent_runtime.vocabulary import current_turn_origin
 
@@ -107,6 +106,59 @@ def _mark_or_refuse(paths: list[str]) -> dict[str, Any] | None:
     except OSError as exc:
         return {"action": "block", "message": f"This shared skill cannot be changed now: the change could not be noted ({exc})."}
     return None
+
+
+def _written_paths(tool_name: Any, args: Any) -> list[str]:
+    """What a ``write_file``, ``patch`` or ``skill_manage`` call writes: files, or the packages the agent means."""
+    if not isinstance(args, dict):
+        return []
+    if tool_name in ("write_file", "patch"):
+        from agent_runtime.namespace_admin import namespace_config_guard
+
+        return namespace_config_guard.write_paths(tool_name, args)
+    if tool_name != "skill_manage":
+        return []
+    return [str(package) for _action, name in write_targets(args) if (package := _skill_package(name)) is not None]
+
+
+def on_post_tool_call(tool_name: Any = None, args: Any = None, **context: Any) -> None:
+    """``post_tool_call``: what the call wrote to a shared skill is noted, and its time joins the turn's timings."""
+    from agent_runtime.skill_review import review_prompts
+
+    note_agent_skill_write(tool_name, args)
+    review_prompts.on_post_tool_call(tool_name, args, **context)
+
+
+def note_agent_skill_write(tool_name: Any, args: Any) -> None:
+    """A shared workspace's skill holds what this agent wrote, until somebody changes it again."""
+    from agent_runtime.realm_git import skill_folder_content
+    from agent_runtime.realm_kit import note_agent_wrote, skill_place
+
+    for written in _written_paths(tool_name, args):
+        path = Path(os.path.expanduser(written))
+        package = next((folder for folder in (path, *path.parents) if (folder / "SKILL.md").is_file()), None)
+        if package is not None and (place := skill_place(package)) is not None:
+            note_agent_wrote(path, place[1], skill_folder_content(package))
+
+
+@contextmanager
+def _the_persons_line(package: Path) -> Iterator[None]:
+    """The person changes one line of a shared workspace's skill in here (``realm_kit.note_person_adjusted``)."""
+    from agent_runtime.realm_git import skill_folder_content, sync_git
+    from agent_runtime.realm_kit import RealmSyncError, note_person_adjusted, skill_place
+
+    if (place := skill_place(package)) is None:
+        yield
+        return
+    package = package.resolve()
+    repo = next(folder for folder in package.parents if (folder / ".git").exists())
+    try:
+        unchanged = not sync_git(repo).changed([package.relative_to(repo).as_posix()], untracked_all=True)
+    except RealmSyncError:  # git does not say, so nothing says it is the person's
+        unchanged = False
+    before = skill_folder_content(package)
+    yield
+    note_person_adjusted(*place, before, skill_folder_content(package), unchanged=unchanged)
 
 
 def set_skill_mode(*, admin: bool, profile: str, skill: str, mode: str,
@@ -139,5 +191,6 @@ def set_skill_mode(*, admin: bool, profile: str, skill: str, mode: str,
             head = text[4:end]
             head = _KEY_LINE.sub(line, head) if _KEY_LINE.search(head) else f"{head}\n{line}".lstrip("\n")
             text = f"---\n{head}{text[end:]}"
-        manifest.write_text(text, encoding="utf-8")
+        with _the_persons_line(package):
+            manifest.write_text(text, encoding="utf-8")
     return {"profile": name, "skill": package.name, "mode": mode}

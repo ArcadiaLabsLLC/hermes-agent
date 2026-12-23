@@ -77,9 +77,11 @@ At revision 14, the realm skill methods use the verified scope below. Read-tier
 Console-tier `runtime.realm.skills.share` previews a local pointer and returns the affected agent
 and workspace counts with `share_revision`. Execute with `dry_run:false, expected_share_revision`.
 It answers `{old, new, agents_repointed, workspaces_repointed}` (`old` and `new` pointer rows). The move is an
-uncommitted change in the realm's clone; the realm's next `runtime.realm.sync.publish` commits it. A skill an AGENT changed is listed by
-`runtime.realm.sync.status` (`agent_skills`: who, when, the diff) and stays out of every publish, named in
-`held_agent_skills`, until one is sent with `agent_skills: true` after the person saw it. Refusals
+uncommitted change in the realm's clone; the realm's next `runtime.realm.sync.publish` commits it. A changed skill that is not known to be the person's
+(saved through Eternia: its mode switch, a share, a restored version) is listed by `runtime.realm.sync.status`
+(`agent_skills`: `skill`, `content`, the diff, and `by_agent` with the agent where one is known) and stays out of every
+publish, named in `held_agent_skills`, until one is sent with `agent_skills: {skill: content}`, the content the person
+was shown. One that changed since stays. Refusals
 (nothing moved) carry `error.data.reason`: `invalid_request` (not a local pointer), `realm_not_found` or
 `skill_not_found` (4001), `realm_not_cloned`, `skill_stays_local` (the share check's code in
 `error.data.detail`: `shipped_with_hermes` or `package_refused`) or `skill_name_taken` (the realm's folder
