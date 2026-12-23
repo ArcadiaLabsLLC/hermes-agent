@@ -117,6 +117,8 @@ class StoreRefusal(str, Enum):
     ACTION_CANNOT_BE_UNDONE = "action_cannot_be_undone"
     #: ``runtime.lens.undo`` on an action already undone.
     ACTION_ALREADY_UNDONE = "action_already_undone"
+    #: ``runtime.lens.undo`` on a file that is not as the action left it (edited, deleted or written again since).
+    ACTION_FILE_CHANGED = "action_file_changed"
     #: ``credential.set``: no monitor names the ref / monitors name it at several addresses.
     CREDENTIAL_STORE_UNREADABLE = "credential_store_unreadable"
     CREDENTIAL_HOST_UNKNOWN = "credential_host_unknown"

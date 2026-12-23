@@ -33,7 +33,7 @@ Episodes:
 
 Reading (the poll and push doors):
 
-- ``sources/``: feed kind -> its reader (command, http_json, prometheus, sql_readonly) over one bounded HTTP
+- ``sources/``: feed kind -> its reader (command, http_html, http_json, prometheus, sql_readonly) over one bounded HTTP
   transport.
 - ``poller``: the poll door under the serve: reads every due feed of every enabled monitor, records values or gaps,
   and opens Episodes.
