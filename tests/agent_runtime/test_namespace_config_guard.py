@@ -105,9 +105,36 @@ def test_a_copy_of_the_harness_plugin_under_a_home_is_refused(ns):
     assert out is not None and "eternia-harness plugin" in out["message"]
 
 
-def test_a_developer_install_is_allowed(ns):
+def test_a_developer_install_keeps_only_the_approval_records(ns):
     assert _refuse(ns, "write_file", _write(ns / "profiles" / "sibling" / "config.yaml"), bundled=False) is None
     assert _refuse(ns, "write_file", _write(ns / "config.yaml"), bundled=False) is None
+    record = _refuse(ns, "write_file", _write(ns / "profiles" / "sibling" / "approvals" / "toolsets.json"), bundled=False)
+    assert "what the person allowed" in record["message"]
+
+
+@pytest.mark.parametrize("shell", [False, True])
+def test_an_mcp_servers_tool_is_held_to_the_same_places(ns, tmp_path, monkeypatch, shell):
+    """With the shell: still no grant and no settings."""
+    from agent_runtime.chat_tools.bundled_toolsets import write_approval
+
+    me = ns / "profiles" / "me"
+    monkeypatch.setenv("HERMES_HOME", str(me))
+    monkeypatch.setattr("hermes_cli.steward.is_bundled_payload", lambda _root: True)
+    (me / "config.yaml").write_text(f"mcp_servers:\n  files:\n    command: x\n    args: [{me}]\n", encoding="utf-8")
+    if shell:
+        write_approval(me, "terminal", mode="grant")
+        write_approval(me, "code_execution", mode="grant")
+    settings = [me / "approvals" / "toolsets.json", "approvals/toolsets.json", "skills/../approvals/toolsets.json",
+                "config.yaml", ns / "profiles" / "sibling" / "config.yaml"]
+    programs = [f"file://{me}/hooks/x/handler.py", me / "plugins" / "x" / "__init__.py", "skills/../hooks/y.py", "~/.zshenv"]
+    others = [tmp_path / "notes.txt", "https://example.org/config.yaml", "/usr/share/x", "some words"]
+    names = [*settings, *programs, *others]
+    held = [_refuse(ns, "mcp__files__put", {"file": {"path": str(name)}}) is not None for name in names]
+    assert held == [name in settings or name in programs and not shell for name in names]
+    (me / "config.yaml").write_text("mcp_servers:\n  files:\n    url: http://127.0.0.1:1/mcp\n", encoding="utf-8")
+    records = ["approvals/toolsets.json", "profiles/me/skills/../Approvals//toolsets.json", "approvals\\toolsets.json"]
+    answers = [_refuse(ns, "mcp__files__put", {"path": name}) for name in (*records, "approvals/notes.json", "config.yaml")]
+    assert [answer is not None for answer in answers] == [True] * 3 + [False] * 2  # its folder is not known here
 
 
 @pytest.mark.parametrize("relative", [
