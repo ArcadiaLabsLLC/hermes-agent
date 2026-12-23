@@ -1,4 +1,4 @@
-"""One live projection for the mission deck, attention list, exact navigation and list notices."""
+"""One live projection for the mission deck, attention list and exact navigation."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -88,12 +88,11 @@ def _mission_item(root: Root, install, scope, waiting, running):
     return activity, item
 
 
-def _mission_collect(scope, workspace=None, session=None, *, watching=False):
+def _mission_collect(scope, workspace=None, session=None):
     """Recheck the root owner, placement, membership and goal after reading dependent sources."""
     current = installation()
     for _ in range(2):
-        before = roots(scope, workspace=workspace, session=session, include_cleared=watching)
-        live = {sid: root for sid, root in before.items() if root.goal.status != "cleared"}
+        live = roots(scope, workspace=workspace, session=session)
         work = owner_work() if live else OwnerWork()
         if not work.answered:
             raise MissionRefused()  # what runs and what waits is the owner's to say
@@ -101,22 +100,9 @@ def _mission_collect(scope, workspace=None, session=None, *, watching=False):
         waiting = _waiting(live, owner_chats) if live else set()
         running = {chat.session_id for chat in owner_chats}
         rows = [_mission_item(root, current, scope, sid in waiting, sid in running) for sid, root in live.items()]
-        if current == installation() and before == roots(
-                scope, workspace=workspace, session=session, include_cleared=watching):
-            return current, before, rows
+        if current == installation() and live == roots(scope, workspace=workspace, session=session):
+            return current, rows
     raise MissionRefused("mission_snapshot_busy")
-
-
-def mission_changes(previous):
-    """The socket follower keeps only digests. A clear uses the root's CURRENT audience."""
-    current, records, rows = _mission_collect(None, watching=True)
-    latest = {row["mission_id"]: row["item_revision"] for _, row in rows}
-    changes = []
-    for sid in latest.keys() | previous.keys():
-        if latest.get(sid) != previous.get(sid) and sid in records:
-            root = records[sid]
-            changes.append((root.owner, {"install_id": current, "workspace_id": root.workspace}))
-    return latest, changes
 
 
 def _mission_summary(rows):
@@ -175,7 +161,7 @@ def list_missions(params):
     try:
         if installation() != query["install_id"]:
             raise MissionRefused("installation_changed")
-        current, _, rows = _mission_collect(scope, query["workspace_id"], query.get("mission_id"))
+        current, rows = _mission_collect(scope, query["workspace_id"], query.get("mission_id"))
         if current != query["install_id"]:
             raise MissionRefused("installation_changed")
         if query["mode"] == "attention":

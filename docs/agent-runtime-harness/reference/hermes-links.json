@@ -251,8 +251,7 @@
    "calls": [],
    "commands": [],
    "pushes": [
-    "runtime.persona.chat.archive",
-    "runtime.persona.chat.history"
+    "runtime.persona.chat.archive"
    ]
   },
   "chat-binding": {

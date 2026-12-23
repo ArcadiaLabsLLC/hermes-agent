@@ -15,7 +15,7 @@ Extraction: done (`RT-END-TOOL-FILES-AGENT-READINESS-AND-THE-METHOD-LANE-GO-HOME
 - Waits on: install-roots, local-llm, mcp, providers, runtime-config, skills, store, vocabulary.
 - Waited on by: agent-actions, agent-edits, agent-views, agents, chat-settings, chat-undo, chat-verbs, harness-cli, prompt-observability, realm-families, rpc-methods, turn-run.
 - Uses (links): install-roots (19), vocabulary (10), providers (8), skills (8), mcp (4), local-llm (2), runtime-config (2), store (2).
-- Used by (links): agent-views (10), chat-verbs (5), agent-edits (4), harness-cli (4), agents (2), chat-settings (2), rpc-methods (2), agent-actions (1), chat-undo (1), prompt-observability (1), realm-families (1), turn-run (1).
+- Used by (links): agent-views (11), chat-verbs (5), agent-edits (4), harness-cli (4), agents (2), chat-settings (2), rpc-methods (2), agent-actions (1), chat-undo (1), prompt-observability (1), realm-families (1), turn-run (1).
 
 ### Upward edges it owns
 

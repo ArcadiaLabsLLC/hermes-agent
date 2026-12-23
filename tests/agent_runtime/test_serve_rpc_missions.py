@@ -12,7 +12,7 @@ from agent_runtime.chat_settings import chat_goal
 from agent_runtime.chat_views import mission_list
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
-from agent_runtime.serve_methods import RpcContext, serve_rpc
+from agent_runtime.serve_methods import serve_rpc
 from tests.agent_runtime.chat_seed import agent_with_profile, chat_store, stored_chat
 from tests.agent_runtime.test_identity_edits import INSTANCE, PREVIEW, reason, result, target
 from tests.agent_runtime.test_instance_history import OWNER, OTHER, _write_sql, create
@@ -222,62 +222,6 @@ def test_older_answer_finishing_last_has_lower_revision(placed_agent, monkeypatc
     assert all(r["items"][0]["phase"] == "ready" for r in newer)
     revisions = {r["revision"] for r in newer}
     assert len(revisions) == 6 and min(revisions) > older["revision"]
-
-
-def test_only_current_readers_hear_goal_membership_and_phase_changes(placed_agent):
-    from tests.agent_runtime.peer_calls._bound_computer import caller_context
-    from tests.agent_runtime.test_instance_history import _computer
-
-    subscribe = "runtime.lists.subscribe"
-    own, foreign, computer = [], [], []
-    heard = threading.Event()
-
-    def watcher(key, inbox):
-        def emit(frame):
-            if frame["params"].get("kind") == "missions":
-                inbox.append(frame["params"])
-                if inbox is own:
-                    heard.set()
-        return RpcContext(connection_key=key, emit=emit)
-
-    mine, theirs = watcher("mine", own), watcher("foreign", foreign)
-    paired = caller_context(_computer("account"), emit=watcher("phone", computer).emit, connection_key="phone")
-    live = [True]
-    proof = paired.computer_binding
-
-    class Binding:
-        scope_for = proof.scope_for
-
-        def current(self):
-            return live[0] and proof.current()
-
-    paired = replace(paired, computer_binding=Binding())
-    install = ensure_install_identity(roots.store_root()).install_id
-    try:
-        for context, scope in ((theirs, OTHER), (paired, OWNER), (mine, OWNER)):
-            result(rpc(subscribe, context, client_scope=scope))
-        sid = arm(placed_agent)
-        assert heard.wait(10) and computer
-        live[0] = False
-        for change in (lambda: result(edit(placed_agent, sid)),
-                       lambda: chat_goal.manager(sid).mark_done("ok"),
-                       lambda: chat_goal.manager(sid).clear()):
-            heard.clear()
-            change()
-            assert heard.wait(10)
-        assert len(own) == 4 and len(computer) == 1 and not foreign
-        assert own == [{"kind": "missions", "install_id": install, "workspace_id": WORKSPACE}] * 4
-    finally:
-        live[0] = True
-        for context in (mine, theirs, paired):
-            rpc(subscribe, context, watch=False)
-        from agent_runtime.serve.socket import list_changes
-
-        if (follower := list_changes._follower) is not None:
-            follower.join(3)
-
-
-
 
 
 def test_preview_rechecks_goal_at_apply_and_never_discloses_foreign_link(placed_agent):
