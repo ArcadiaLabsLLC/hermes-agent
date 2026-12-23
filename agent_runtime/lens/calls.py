@@ -52,7 +52,8 @@ def _feed_kinds() -> dict[str, str]:
 def monitor_list(store: LensStore, workspace_id: str | None) -> dict[str, Any]:
     """``runtime.lens.list``: every monitor (of ``workspace_id``, else all) as a row, and the feed kinds."""
 
-    monitors = [{key: row[key] for key in ("monitor_id", "state", "updated_at_ms", "workspace_id")}
+    monitors = [{key: row[key] for key in ("monitor_id", "state", "updated_at_ms", "workspace_id",
+                                         "clock_not_running")}
                 | {"revision": None if row["sealed"] is None else row["sealed"]["revision"],
                    "has_draft": row["draft"] is not None}
                 for row in store.monitors()

@@ -16,6 +16,7 @@ from typing import Any
 
 from .manifest import read_manifest
 from .seal import SealedManifest, seal_manifest
+from .store_clock import clock_not_running, keep_clock, kept_clocks, settle_clock
 from .store_values import (LensStoreError, MAXIMUM_MONITORS, MAXIMUM_PROPOSALS, MAXIMUM_PROPOSALS_PER_PERSONA,
                            MonitorState, PROPOSAL_TTL_MS, PROPOSALS_EXPIRED_RECEIPT, StoreRefusal, now_ms)
 from .wire_value import canonical_bytes
@@ -66,6 +67,7 @@ class MonitorRows:
             _expire_proposals(conn, now_ms(), self.principal)
             if row is not None:
                 row = self._row(conn, doc["monitor_id"])
+                keep_clock(conn, row)
             if row is None:
                 if owner is not None and _has_detached_data(conn, doc["monitor_id"]):
                     raise LensStoreError(StoreRefusal.NOT_FOUND)
@@ -110,6 +112,7 @@ class MonitorRows:
             if row["draft"] is None:
                 raise LensStoreError(StoreRefusal.NO_DRAFT)
             sealed = seal_manifest(json.loads(row["draft"]), revision=int(row["revision"]) + 1)
+            keep_clock(conn, row)
             conn.execute("UPDATE monitors SET revision = ?, digest = ?, body = ?, draft = NULL, updated_ms = ?, "
                          "recipe_hash = COALESCE(draft_recipe_hash, recipe_hash), "
                          "draft_recipe_hash = NULL WHERE monitor_id = ?",
@@ -201,10 +204,20 @@ class MonitorRows:
 
     def get(self, monitor_id: str) -> dict[str, Any]:
         with self._db() as conn:
-            row = self._required(conn, monitor_id)
-        return self._summary(row)
+            row, clocks = self._required(conn, monitor_id), kept_clocks(conn, monitor_id)
+        return self._summary(row, clocks)
 
-    def _summary(self, row: sqlite3.Row) -> dict[str, Any]:
+    def dismiss_clock(self, monitor_id: str) -> dict[str, Any]:
+        """The person set the clock this monitor once held as a schedule, or wants it no more
+        (``runtime.lens.clock.dismiss``): it is not told again."""
+
+        with self._db() as conn:
+            row = self._required(conn, monitor_id)
+            settle_clock(conn, monitor_id)
+        self._changed("lens.monitor.changed", owner=row["client_scope"], monitor_id=monitor_id, change="clock_dismissed")
+        return self.get(monitor_id)
+
+    def _summary(self, row: sqlite3.Row, clocks: dict[str, dict[str, Any] | None]) -> dict[str, Any]:
         sealed = None
         if row["body"] is not None:
             sealed = SealedManifest(monitor_id=row["monitor_id"], revision=int(row["revision"]),
@@ -218,6 +231,7 @@ class MonitorRows:
             "workspace_id": row["workspace_id"],
             "recipe_hash": row["draft_recipe_hash"] or row["recipe_hash"],
             "recipe_draft": row["draft_recipe_hash"] is not None,
+            "clock_not_running": clock_not_running(row, clocks),
         }
 
     def monitors(self, *, states: tuple[MonitorState, ...] | None = None) -> list[dict[str, Any]]:
@@ -232,8 +246,9 @@ class MonitorRows:
             conn.row_factory = sqlite3.Row
             visible, args = self.principal.predicate("monitor_id")
             rows = conn.execute(f"SELECT * FROM monitors WHERE {visible} ORDER BY monitor_id", args).fetchall()
+            clocks = kept_clocks(conn)
         wanted = None if states is None else {s.value for s in states}
-        return [(row["client_scope"], self._summary(row)) for row in rows
+        return [(row["client_scope"], self._summary(row, clocks)) for row in rows
                 if (wanted is None or row["state"] in wanted)
                 and (self.principal.scope is not None or self.principal.admits(row["client_scope"]))]
 
@@ -246,7 +261,7 @@ def _has_detached_data(conn: sqlite3.Connection, monitor_id: str) -> bool:
     """An orphan cannot be claimed by reusing its id, even after retention."""
     tables = ("episodes", "receipts", "receipt_rollups", "lens_actions", "ingress_routes", "observations",
               "feed_sequences", "rollups", "episode_spend", "lens_publications", "feed_shapes", "proposal_evidence",
-              "digest_windows")
+              "digest_windows", "clocks_not_running")
     present = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     if "budget_limits" in present and conn.execute(
             "SELECT 1 FROM budget_limits WHERE scope = ?", ("monitor:" + monitor_id,)).fetchone():
