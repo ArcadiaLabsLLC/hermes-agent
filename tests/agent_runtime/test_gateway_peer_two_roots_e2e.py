@@ -149,7 +149,7 @@ def _booted():
         kept.owner.result()
         from tests.agent_runtime.two_computers import _END_OWNER
 
-        stoptogether(kept.installs)
+        stop_together(kept.installs)
         kept.installs[1].python(_END_OWNER)
         kept.model.server.shutdown()
 
