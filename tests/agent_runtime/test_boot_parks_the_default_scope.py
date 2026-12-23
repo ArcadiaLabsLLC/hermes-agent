@@ -12,9 +12,17 @@ owner test.
 
 from __future__ import annotations
 
+import pytest
+
+from agent_runtime.agents import AgentStore
+from agent_runtime.serve_process.boot_sweeps import run_boot_sweeps
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.workspaces import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
 from agent_runtime.store import RealmStore, WorkspaceStore
+from hermes_cli.profiles import get_profile_dir
 from tests.agent_runtime.test_serve_gateway_lane import _rpc, loopback_client, running_serve
+
+pytestmark = pytest.mark.timeout(30)
 
 
 def _open_scope(realm_ids: list[str] | None = None) -> tuple[str | None, str | None]:
@@ -45,3 +53,34 @@ def test_an_older_realm_named_default_stays_beside_the_default(isolate_agent_run
 
     assert _open_scope(realm_ids) == (DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID)
     assert realm_ids == sorted([DEFAULT_REALM_ID, older.id])
+
+
+def _agents_after_a_start() -> list[str]:
+    run_boot_sweeps(lambda _step: None)
+    return sorted(persona.id for persona in AgentStore().list_all())
+
+
+def test_a_folder_without_agents_gets_the_shipped_ones_at_its_first_start():
+    """A second account's folder, never given ``init``. MUTATION: drop ``_place_shipped_agents`` and it lists none."""
+    assert _agents_after_a_start() == ["base", "neko_supervisor"] == WorkspaceStore().get(DEFAULT_WORKSPACE_ID).agent_ids
+    WorkspaceStore().remove_agent(DEFAULT_WORKSPACE_ID, "neko_supervisor")
+    held = [AgentStore().get(agent) for agent in ("base", "neko_supervisor")]
+
+    assert _agents_after_a_start() == ["base", "neko_supervisor"]
+    assert held == [AgentStore().get(agent) for agent in ("base", "neko_supervisor")]
+    assert WorkspaceStore().get(DEFAULT_WORKSPACE_ID).agent_ids == ["base"]  # what a person took off stays off
+
+
+def test_a_persons_own_neko_profile_keeps_neko_out_at_a_start_too():
+    home = get_profile_dir("neko")
+    home.mkdir(parents=True)
+    (home / "SOUL.md").write_text("the person's own", encoding="utf-8")
+
+    assert _agents_after_a_start() == _agents_after_a_start() == ["base"]
+    assert [path.name for path in home.iterdir()] == ["SOUL.md"]
+
+
+def test_a_folder_that_holds_an_agent_is_left_as_it_is():
+    AgentStore().save(AgentPersona("someone", "Someone", "agent"))
+
+    assert _agents_after_a_start() == ["someone"]

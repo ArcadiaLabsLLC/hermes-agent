@@ -1,4 +1,4 @@
-"""The shipped agents every harness root gets at init: Neko Mission Lead and Base Agent.
+"""The shipped agents every harness root gets, at init or at the first start of a folder without agents: Neko Mission Lead and Base Agent.
 
 Owner rulings: "new installs default agent should be neko mission lead"
 (2026-11-18, ``RT-FRESH-INSTALL-SEEDS-NEKO``); only Base Agent and Neko Mission
@@ -17,9 +17,9 @@ Personas otherwise stay data; this seed is narrow on purpose:
 * it ships no model and no provider — the user's own sign-in decides those;
 * The persona seed uses the ``base`` profile provisioned by ``harness init``.
 
-Eternia's console selects ``neko_supervisor`` first whenever it exists. Caller:
-``hermes harness init`` (``hermes_cli/harness_parts/init_commands.py::_cmd_init``),
-before the default scope is reconciled so both join it.
+Eternia's console selects ``neko_supervisor`` first whenever it exists. Callers, each before the default scope is
+reconciled so both join it: ``hermes harness init`` (``hermes_cli/harness_parts/init_commands.py::init_harness_store``)
+and a serve's boot on a namespace that holds no agent (``serve_process/boot_sweeps.py``).
 """
 
 from __future__ import annotations
