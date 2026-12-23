@@ -10,8 +10,6 @@ __layer__ = "models"
 __all__ = [
     "claude_own_tool_name",
     "codex_bounded_prompt_cache_key",
-    "codex_cache_scope_from_session_id",
-    "codex_content_cache_key",
     "codex_profile_declared_efforts",
     "codex_ranked_models",
     "openai_tool_aliases",
@@ -40,20 +38,6 @@ def codex_bounded_prompt_cache_key(key):
     from agent.transports.codex import _bounded_prompt_cache_key
 
     return _bounded_prompt_cache_key(key)
-
-
-def codex_cache_scope_from_session_id(session_id):
-    """``agent.transports.codex._cache_scope_from_session_id`` — read by ``cache_routing``."""
-    from agent.transports.codex import _cache_scope_from_session_id
-
-    return _cache_scope_from_session_id(session_id)
-
-
-def codex_content_cache_key(instructions, tools, scope):
-    """``agent.transports.codex._content_cache_key`` — read by ``cache_routing``."""
-    from agent.transports.codex import _content_cache_key
-
-    return _content_cache_key(instructions, tools, scope)
 
 
 def codex_profile_declared_efforts(provider, model, base_url=None, *, allow_warm: bool = True):

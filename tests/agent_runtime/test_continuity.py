@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 from agent_runtime.chat_verbs import return_summary_to_parent_session
 from agent_runtime.subagents.child_events import REF_LIMIT, REF_TEXT_LIMIT, SUMMARY_LIMIT
-from agent_runtime.store import EventLog
+from tests.agent_runtime.event_rows import newest_events
 from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.persona_samples import sample_personas
 from hermes_cli.harness_parts.persona import instance_commands
@@ -51,7 +51,7 @@ def test_return_summary_posts_bounded_parent_message_and_records_lineage():
 
     messages = transcript_rows(open_test_store(), "parent_session_r3")
     returned = store.get(child.id)
-    events = EventLog().for_session("parent_session_r3")
+    events = [event for event in newest_events(50) if event.session_id == "parent_session_r3"]
 
     assert result["ok"] is True
     assert result["capability_id"] == "persona.instance.return_summary"

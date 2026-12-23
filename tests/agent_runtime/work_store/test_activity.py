@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.store import EventLog
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import Synced
 from agent_runtime.work import activity
@@ -18,6 +17,7 @@ from agent_runtime.work import Board, board_rows
 from agent_runtime.work.boards.sync import record_activity
 from agent_runtime.work import parse_note
 from agent_runtime.work import Reason, WorkRefused
+from tests.agent_runtime.event_rows import newest_events
 
 WS = "ws_activity_test"
 BRAIN = "Repo_Brain/20 — Active Initiatives"
@@ -54,7 +54,7 @@ def _board(root: Path, slot: str, rows: tuple[str, ...]) -> Board:
 
 
 def _events() -> list[dict]:
-    return [event.payload for event in EventLog().tail(50) if event.type == "workspace.updated"
+    return [event.payload for event in newest_events(50) if event.type == "workspace.updated"
             and event.payload.get("change") == "task_activity"]
 
 

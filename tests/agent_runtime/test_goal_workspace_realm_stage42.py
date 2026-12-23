@@ -12,6 +12,7 @@ Task = SimpleNamespace
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.store import WorkspaceStore, RealmStore
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from tests.agent_runtime.event_rows import newest_events
 
 
 def _task(task_id: str, *, goal_id: str | None = None, workspace_id: str | None = None, stage_id: str = "scope") -> Task:
@@ -62,7 +63,6 @@ def test_realm_use_reconciles_active_workspace(isolate_agent_runtime_root):
     """Switching realms must not leave the active workspace pointing into
     another realm: fall to the new realm's first workspace or clear it,
     and emit activation events so stream consumers see the switch."""
-    from agent_runtime.store import EventLog
 
     realm_a = RealmStore().create(name="Realm A")
     realm_b = RealmStore().create(name="Realm B")
@@ -80,7 +80,7 @@ def test_realm_use_reconciles_active_workspace(isolate_agent_runtime_root):
     assert result.returncode == 0, result.stderr
     assert WorkspaceStore().active_id() == workspace_a.id
 
-    types = [event.type for event in EventLog().tail(6)]
+    types = [event.type for event in newest_events(6)]
     assert "realm.activated" in types
     assert "workspace.activated" in types
 
@@ -108,7 +108,6 @@ def test_workspace_create_in_active_realm_auto_activates(isolate_agent_runtime_r
     """Creating a workspace inside the active realm lands the operator in
     it — the view follows the creation (workspace.created +
     workspace.activated events keep stream consumers current)."""
-    from agent_runtime.store import EventLog
 
     realm = RealmStore().create(name="Fresh Realm")
     RealmStore().set_active(realm.id)
@@ -122,7 +121,7 @@ def test_workspace_create_in_active_realm_auto_activates(isolate_agent_runtime_r
     assert WorkspaceStore().active_id() == created["id"]
     assert WorkspaceStore().get(created["id"]).realm_id == realm.id
 
-    types = [event.type for event in EventLog().tail(4)]
+    types = [event.type for event in newest_events(4)]
     assert "workspace.created" in types
     assert "workspace.activated" in types
 

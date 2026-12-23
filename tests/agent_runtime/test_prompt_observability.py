@@ -1,6 +1,5 @@
 from types import SimpleNamespace
 
-import pytest
 
 from agent_runtime.prompt_observability import (
     load_workspace_agents_context,
@@ -9,7 +8,6 @@ from agent_runtime.prompt_observability import (
 from agent_runtime.prompt_observability.context_files import (
     _attach_context_file_prompt_contributions,
     _context_file_summary,
-    _layer_text_size,
     _mission_chat_identity_prompt_chars,
     _mission_chat_operative_rules_chars,
     _set_row_prompt_contribution,
@@ -78,44 +76,6 @@ def test_prompt_observability_reports_typed_persona_envelope_and_memory_flag():
     assert with_memory["prompt_flags"]["skip_memory"] is False
 
 
-def test_safe_final_model_input_preserves_prompt_lines_and_section_receipts():
-    from agent_runtime.prompt_observability.safe_views import _safe_final_model_input
-
-    safe = _safe_final_model_input(
-        {
-            "messages": [
-                {
-                    "role": "system",
-                    "content": "stable line\ncontext line\npassword: should-not-leak",
-                }
-            ],
-            "system_prompt_sections": [
-                {
-                    "kind": "stable",
-                    "name": "Stable Hermes foundation",
-                    "start_char": 0,
-                    "end_char": 11,
-                    "chars": 11,
-                    "truncated": False,
-                }
-            ],
-        }
-    )
-
-    assert safe is not None
-    assert "stable line\ncontext line" in safe["messages"][0]["content"]
-    assert "should-not-leak" not in safe["messages"][0]["content"]
-    assert safe["system_prompt_sections"] == [
-        {
-            "kind": "stable",
-            "name": "Stable Hermes foundation",
-            "start_char": 0,
-            "end_char": 11,
-            "chars": 11,
-            "truncated": False,
-        }
-    ]
-
 def test_prompt_layers_situational_hud_reports_operator_turn_placement():
     # T5 observability coherence: after the HUD moved out of the system prompt,
     # the frame carries a `situational_hud` prompt layer whose status/summary
@@ -153,27 +113,6 @@ def test_prompt_layers_situational_hud_reports_operator_turn_placement():
     assert empty_layer["included"] is False
 
 
-def test_prompt_observability_invents_no_mission_title_for_a_task_id():
-    """RT-TASK-BOUND-MISSION-LANES: no ``"Mission run"`` / ``source="task_bound"``
-    fallback. Kill-mutation: restore the fallback in ``_chat_metadata`` → red."""
-    context = mission_chat_prompt_observability(
-        persona=SimpleNamespace(
-            id="dev",
-            hermes_profile="dev",
-            display_name="Launcher Dev",
-            role="dev",
-        ),
-        persona_instance_id="personainst_dev",
-        session_id="persona_chat_personainst_dev_live",
-        task_id="task_live",
-        session_db=None,
-    )
-
-    assert context["chat_id"] == "persona_chat_personainst_dev_live"
-    assert context["chat_title"] is None
-    assert "source" not in context["chat"]
-
-
 def test_context_file_summary_carries_bytes_over_four_token_estimate(tmp_path):
     soul = tmp_path / "SOUL.md"
     soul.write_bytes(b"x" * 2867)  # today's live SOUL.md size
@@ -195,47 +134,6 @@ def test_context_file_summary_absent_file_has_no_token_estimate(tmp_path):
     assert summary["included"] is False
     assert "bytes" not in summary
     assert "token_estimate" not in summary
-
-
-def test_layer_text_size_helper_relationship():
-    # A present layer text → chars + chars // 4; an empty (blank) layer is a real
-    # 0, distinct from an absent layer (no text seam) which degrades to {}.
-    assert _layer_text_size("abcdefgh") == {"chars": 8, "token_estimate": 2}
-    assert _layer_text_size("") == {"chars": 0, "token_estimate": 0}
-    assert _layer_text_size(None) == {}
-
-
-def test_prompt_layers_surface_carries_chars_and_token_estimate():
-    surface_text = "Keep answers terse and cite the runbook."
-    context = mission_chat_prompt_observability(
-        persona=SimpleNamespace(
-            id="dev",
-            hermes_profile="dev",
-            display_name="Launcher Dev",
-            role="dev",
-        ),
-        surface_prompt=surface_text,
-    )
-    layers = {layer["kind"]: layer for layer in context["prompt_layers"]}
-    surface = layers["surface"]
-    assert surface["chars"] == len(surface_text)
-    assert surface["token_estimate"] == len(surface_text) // 4
-
-
-def test_prompt_layers_blank_surface_is_zero_not_absent():
-    context = mission_chat_prompt_observability(
-        persona=SimpleNamespace(
-            id="dev",
-            hermes_profile="dev",
-            display_name="Launcher Dev",
-            role="dev",
-        ),
-        surface_prompt="",
-    )
-    surface = {layer["kind"]: layer for layer in context["prompt_layers"]}["surface"]
-    # Blank surface is present-but-empty: an explicit 0, never a missing key.
-    assert surface["chars"] == 0
-    assert surface["token_estimate"] == 0
 
 
 def test_prompt_layers_without_available_text_degrade_to_no_estimate():
@@ -279,7 +177,6 @@ def test_prompt_layer_order_reflects_actual_assembly_order():
         "runtime_identity",
         "profile_soul",
         "operator_channel_rules",
-        "surface",
         "profile_context",
         "conversation",
         "situational_hud",
@@ -300,21 +197,10 @@ def test_workspace_agents_context_refuses_oversized_file_without_blocking_receip
     assert workspace_agents.receipt["status"] == "too_large"
 
 
-def test_mission_chat_prompt_observability_omits_retired_mission_hud_key():
-    context = mission_chat_prompt_observability(
-        persona=SimpleNamespace(id="dev", hermes_profile="dev", display_name="Dev", role="dev"),
-        persona_instance_id="personainst_dev",
-        task_id="task_live",
-    )
-    assert "mission_hud" not in context
-
-
 def test_mission_chat_prompt_observability_has_no_empty_mission_hud_placeholder():
     context = mission_chat_prompt_observability(
         persona=SimpleNamespace(id="dev", hermes_profile="dev", display_name="Dev", role="dev"),
     )
-    # Fresh rows no longer manufacture an always-empty compatibility field.
-    # Historical persisted rows remain readable by context id in the Launcher.
     assert "mission_hud" not in context
     assert "prompt_contract_hash" not in context
     assert context["skill_manifest_hash"]
@@ -342,50 +228,13 @@ def test_accessible_skill_receipt_preserves_instance_policy_and_load_state(
     rows = po.skills_resolver._accessible_skills_context(
         SimpleNamespace(id="dev", hermes_profile="dev", skills=["local/instance-skill"]),
         "dev",
-        loaded_skill_names={"instance-skill"},
         instance_override_names={"instance-skill"},
     )
 
     assert rows[0]["assignment_policy"] == "instance_override"
     assert rows[0]["assignment_source"] == "persona_instance"
-    assert rows[0]["load_state"] == "loaded_this_turn"
+    assert rows[0]["load_state"] == "assigned_not_loaded"
     assert rows[0]["hash_tracked"] is True
-
-
-def test_unresolved_used_skill_never_claims_hash_tracking():
-    from agent_runtime.prompt_observability.skills_context import _resolved_skill_receipt
-
-    receipt = _resolved_skill_receipt("definitely-not-installed-skill")
-    assert receipt["hash_tracked"] is False
-    assert receipt["content_hash"] is None
-    # Absent is not zero. A size of 0 would read as "this skill cost nothing",
-    # which is a different claim from "there was no skill to cost anything".
-    assert receipt["skill_md_bytes"] is None
-
-
-def test_a_used_skill_receipt_reports_what_its_preload_cost(monkeypatch, tmp_path):
-    """The hash says WHICH bytes rode along; this says HOW MANY.
-
-    A ``required_preload`` row on the used-skills list means the whole of that
-    ``SKILL.md`` was pasted into the turn -- and the turn record used to name the
-    version without ever naming the cost, which is how a package grew 70% in one
-    rewrite with every gate green. One ``stat`` on a path the hash already read.
-    """
-    from agent import skill_utils
-    from agent_runtime.prompt_observability.skills_context import _resolved_skill_receipt
-
-    shared = tmp_path / "shared"
-    manifest = shared / "sized-skill" / "SKILL.md"
-    manifest.parent.mkdir(parents=True)
-    body = "---\nname: sized-skill\n---\n" + ("body line\n" * 40)
-    manifest.write_text(body, encoding="utf-8")
-    monkeypatch.setattr(skill_utils, "get_shared_skills_dir", lambda: shared)
-    monkeypatch.setattr(skill_utils, "get_all_skills_dirs", lambda: [shared])
-
-    receipt = _resolved_skill_receipt("sized-skill")
-
-    assert receipt["hash_tracked"] is True
-    assert receipt["skill_md_bytes"] == manifest.stat().st_size
 
 
 def test_chat_time_row_carries_situational_hud_verbatim():
@@ -552,16 +401,3 @@ def test_every_context_file_name_reports_its_own_kind_and_preview(tmp_path):
         assert summary["kind"] == kind, name
         expected = f"text of {name}" if preview == "body" else preview
         assert summary.get("preview") == expected, name
-
-
-def test_a_skill_view_trace_event_counts_as_used_only_when_it_finished_cleanly():
-    from agent_runtime.prompt_observability.skills_context import _skill_trace_event_counts_as_used
-
-    counted = {
-        (status, step): _skill_trace_event_counts_as_used({"status": status, "step": step})
-        for status in ("passed", "failed", "error", "errored", "blocked", "")
-        for step in ("tool_finished", "completed", "finished", "tool_started", "")
-    }
-    clean = {("passed", s) for s in ("tool_finished", "completed", "finished", "")}
-    clean |= {("", s) for s in ("tool_finished", "completed", "finished", "")}
-    assert {key for key, used in counted.items() if used} == clean

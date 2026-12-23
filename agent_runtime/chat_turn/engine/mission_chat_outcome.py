@@ -1,7 +1,6 @@
 """Mission-chat turn OUTCOME vocabulary — ``execution_state`` / ``error_kind``.
 
-Sibling of ``mission_chat_turns``, which owns the turn LIFECYCLE states
-(``pending`` -> ``executing`` -> ...). This module owns the two fields the CLI
+This module owns the two fields the CLI
 puts on the *wire* to describe how a turn ENDED:
 
 * ``execution_state`` — the coarse outcome class a caller switches on.
@@ -23,9 +22,7 @@ read-only Launcher consumers depend on the exact spellings. A typo was a silent
 wire break: the Launcher would simply not match, and no test in either repo
 would notice.
 
-This is the same finding ``mission_chat_turns`` recorded for the turn states —
-"a consumer was free to invent a spelling" — one field over. The house remedy
-is the same: ONE table, structural import-time guards that raise (never
+A consumer was free to invent a spelling. The remedy is ONE table, structural import-time guards that raise (never
 ``assert``, so ``python -O`` cannot strip the contract), and every consumer
 asks the table instead of re-spelling it.
 
@@ -52,7 +49,6 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.providers import ProviderRefusal
 
 __layer__ = "models"
 
@@ -301,11 +297,6 @@ class TurnOutcome:
     execution_state: ExecutionState
     error_kind: ChatErrorKind
     exit_code: int = MISSION_CHAT_EXIT_FAILURE
-    #: The provider's verdict, when the outcome IS one. Carried on the decision
-    #: so the CLI lane asks ``classify_turn_failure`` once and gets both the
-    #: name of the failure and the facts that justify it — rather than
-    #: re-deriving the second half beside every use of the first.
-    provider_refusal: ProviderRefusal | None = None
 
 
 #: The whole post-provider failure decision, as a table rather than a nested
@@ -450,8 +441,7 @@ def retry_fields(reason: Any) -> dict[str, Any]:
 # import-time contract guards
 # ---------------------------------------------------------------------------
 #
-# Raised, not asserted, so ``python -O`` cannot strip the contract — the same
-# convention as ``mission_chat_turns._guard_turn_state_vocabulary``. Each guard
+# Raised, not asserted, so ``python -O`` cannot strip the contract. Each guard
 # encodes a way this vocabulary could go wrong silently: a state nobody
 # classified as success-or-failure, an error kind belonging to no family (so
 # nobody decided what it IS), or a classifier row producing a value outside the

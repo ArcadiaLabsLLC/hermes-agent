@@ -32,7 +32,6 @@ from typing import Any
 
 __layer__ = "policy"
 
-TURN_OUTCOME_KEY = "turn_outcome"
 TURN_OUTCOME_SCHEMA = 1
 
 TURN_OUTCOME_TEXT_LIMIT = 400
@@ -43,12 +42,8 @@ TURN_OUTCOME_MAX_FILES = 64
 VERDICT_PASSED = "passed"
 VERDICT_FAILED = "failed"
 VERDICT_UNKNOWN = "unknown"
-TEST_VERDICTS = frozenset({VERDICT_PASSED, VERDICT_FAILED, VERDICT_UNKNOWN})
-
 #: The file-writing tools and the ``op`` each records; ``read_file`` is not "left behind".
 FILE_TOOL_OPS: Mapping[str, str] = MappingProxyType({"write_file": "write", "patch": "patch"})
-FILE_OPS = frozenset(FILE_TOOL_OPS.values())
-
 TERMINAL_TOOL = "terminal"
 
 # A git commit's own ``[<branch> <sha>]`` line (``[main (root-commit) abc1234]`` too).

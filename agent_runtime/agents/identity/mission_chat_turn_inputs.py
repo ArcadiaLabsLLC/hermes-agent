@@ -12,7 +12,6 @@ from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from agent_runtime.install_roots import PersonaProfileBinding
-    from agent_runtime.agents.identity.progress import ChatProgressSink
     from agent_runtime.chat_tools import ChatLaneBundle, TerminalEnvelopeScope
     from agent_runtime.chat_turn import MissionChatClarifyCapture
     from agent_runtime.chat_turn import MissionChatWorkdir
@@ -49,7 +48,7 @@ class MissionChatTurn:
     client_message_id: str | None = None
     @property
     def perm_session_id(self) -> str | None:
-        """The chat ROOT the permission record, the trace and the cache scope are keyed on."""
+        """The chat ROOT the permission record and the cache scope are keyed on."""
         return self.permission_session_id or self.session_id
 
     @property
@@ -60,7 +59,7 @@ class MissionChatTurn:
 
 @dataclass(frozen=True)
 class MissionChatLane:
-    """What setting up the lane resolved for one turn: profile, model, tool scope, workdir and sinks."""
+    """What setting up the lane resolved for one turn: profile, model, tool scope, workdir and clarify capture."""
 
     binding: PersonaProfileBinding
     provider: str
@@ -70,7 +69,6 @@ class MissionChatLane:
     bundle: ChatLaneBundle
     workdir: MissionChatWorkdir
     envelope_scope: TerminalEnvelopeScope
-    trace_sink: ChatProgressSink | None
     clarify_capture: MissionChatClarifyCapture
 
 

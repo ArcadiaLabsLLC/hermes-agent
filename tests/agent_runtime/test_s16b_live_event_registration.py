@@ -45,6 +45,7 @@ from agent_runtime.store import ALLOWED_EVENT_TYPES, EventLog
 from agent_runtime.vocabulary import Realm
 from agent_runtime.store import RealmStore
 from hermes_time import now
+from tests.agent_runtime.event_rows import newest_events
 
 
 NEWLY_REGISTERED = ("realm.archived", "persona_chat.deleted")
@@ -93,7 +94,7 @@ def test_each_real_emit_payload_satisfies_its_contract_and_appends():
         assert validate_event_payload(event_type, payload) == (), event_type
         log.append(Event(ts=now(), type=event_type, task_id=None, run_id=None, persona_id=None, payload=payload))
 
-    appended = [event.type for event in log.tail(len(NEWLY_REGISTERED))]
+    appended = [event.type for event in newest_events(len(NEWLY_REGISTERED))]
     assert appended == list(NEWLY_REGISTERED)
 
 
@@ -105,7 +106,7 @@ def test_realm_archive_now_lands_its_event_through_the_live_store_path():
 
     store.archive(realm.id)
 
-    event = EventLog().tail(1)[0]
+    event = newest_events(1)[0]
     assert event.type == "realm.archived"
     assert event.payload["realm_id"] == realm.id
     assert event.payload["name"] == "Alpha"

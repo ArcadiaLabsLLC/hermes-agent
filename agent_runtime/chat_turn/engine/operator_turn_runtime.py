@@ -228,17 +228,13 @@ def _resolved_fields(runtime: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _run_conversation_with_usage_ledger(agent: Any, conversation_kwargs: dict[str, Any]) -> Any:
+def _run_conversation_with_usage_ledger(agent: Any) -> Any:
     """Run the turn with a per-call usage ledger, the persona agent bound for plugin
     middleware (cache routing) and the plugin's stream observer armed;
-    a dict result carries the ledger as ``usage_ledger``, the turn's reasoning
-    (``stream_gap_receipt.TurnReasoning``) as ``reasoning_window`` and what the turn
-    left behind (``turn_outcome.TurnOutcomeFold.block``, None when nothing) as
-    ``turn_outcome``."""
+    a dict result carries the ledger as ``usage_ledger``."""
     from agent_runtime.chat_tools import turn_defer_tools
     from agent_runtime.observability import stream_observer_armed
     from agent_runtime.vocabulary import bind_persona_turn_agent
-    from agent_runtime.observability import bind_turn_reasoning
     from agent_runtime.chat_turn.record.turn_outcome import bind_turn_outcome
     from agent_runtime.chat_turn.record.usage_ledger import bind_usage_ledger
     from agent_runtime.chat_tools import scoped_turn_defer
@@ -248,19 +244,14 @@ def _run_conversation_with_usage_ledger(agent: Any, conversation_kwargs: dict[st
     # test_a_rotation_between_turns_bills_each_turn_to_its_own_lane reddens (every call ``not_recorded``).
     # The persona's defer reaches the bridge's reads (search catalog, tool_call resolve) here.
     with bind_usage_ledger(lambda: call_billed_lane(agent)) as usage_ledger, bind_persona_turn_agent(agent), stream_observer_armed(), \
-            scoped_turn_defer(turn_defer_tools(agent)), bind_turn_reasoning(agent) as reasoning, bind_turn_outcome() as outcome:
+            scoped_turn_defer(turn_defer_tools(agent)), bind_turn_outcome() as outcome:
         # A turn cut off by its wall gives no result, and it is the dearest one: what it spent waits on the agent.
         agent._turn_spent_and_left = usage_ledger, outcome
-        raw_result = agent.run_conversation(**conversation_kwargs)
+        raw_result = agent.run_conversation()  # the policy's own call (``authority_policy._door``) has the gateway's arguments
     if isinstance(raw_result, dict):
         raw_result["usage_ledger"] = list(usage_ledger)
-        raw_result["turn_outcome"] = outcome.block()
-        window = reasoning.fields()
         reported = sum(row.get("reasoning_tokens", 0) for row in usage_ledger)
         if reported > 0:
             raw_result["reasoning_tokens"] = reported
-            if not window:
-                window = {"reasoning_tokens": reported}
-        raw_result["reasoning_window"] = window
     return raw_result
 

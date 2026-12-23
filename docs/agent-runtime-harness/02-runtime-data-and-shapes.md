@@ -32,7 +32,7 @@ Directories present in the live root, with the module that owns each:
 | `persona_assignments/` + `_archive/` | `paths.py:37,41` | persona↔channel bindings |
 | `persona_chat_mint_receipts/` | `paths.py:45` | durable idempotency receipts for server-minted chat roots |
 | `persona_chat_leases/`, `persona_chat_clarify_tickets/` | `agent_runtime/chats/sessions/persona_chat_continuity/lease.py::persona_chat_root_lease`, `agent_runtime/chats/sessions/persona_chat_continuity/clarify_tickets.py::PersonaChatClarifyTicketStore` | per-chat leases and clarify tickets |
-| `mission_chat_turns/` + `_archive/` | `mission_chat_turns/storage.py::_session_file_path` | the turn records of chats from before the session owner, one file per chat; read only |
+| `mission_chat_turns/` | `agent_runtime/store/chat_facts.py::TURN_JOURNAL_DIRNAME` | the turn records of chats from before the session owner, one file per chat; read only |
 | `mission_chat_steer/` | `agent_runtime/store/chat_facts.py::MISSION_CHAT_STEER_DIRNAME` | steer drops from before the session owner; read only |
 | `tool_turn_context/`, `queued_skills/` | `tool_turn_history.py:132`, `agent_runtime/skills/queued.py` | per-turn tool context; skill inbox |
 | `prompt_observability/` | `paths.py:450` | one `ctx_<id>.json` per captured prompt context |
@@ -223,21 +223,10 @@ log is `tests/agent_runtime/test_serve_socket_child_e2e.py::test_a_service_boots
 
 ### mission_chat_turns
 
-One file per chat session, `mission_chat_turns/<safe_session_key>.json`, holding
-that session's `{client_message_id: record}` map (`mission_chat_turns/storage.py::_session_file_path`). The session
-owner runs every turn now, so these files are only read. The filename is a sanitized 80-char prefix plus a 12-char sha256
-suffix, keeping the total under the Windows `MAX_PATH` budget
-(`mission_chat_turns/storage.py::_session_filename_stem`). The pre-2026-07-17 single-file monolith is
-not read (no migration). At most 100 turns per session were kept, comfortably above the
-projection's displayable tail — `MAX_PERSONA_CHAT_MESSAGE_TAIL = 40` in
-`agent_runtime/chats/sessions/persona_chat_history/vocabulary.py` — or a displayable agent row loses its
-`turn_elements` (`agent_runtime/chats/sessions/persona_chat_history/curation_state.py`, which joins them through
-`mission_chat_turn_elements` once per logical turn and attaches the list only to that turn's LAST
-visible agent row — its earlier `:assistant:<n>` step rows carry text only); plus an opportunistic session-file GC under
-`mission_chat_turns.gc.lock`. `_MAX_ELEMENTS = 80` (`mission_chat_turns/records.py:40`) is a DIFFERENT bound:
-it caps the `elements` list inside ONE turn record (`_safe_elements`, `:601`),
-not the turns a session keeps. Live counts (2026-08-22): 50
-session files, 234 locks, beside 18 persona instances and 19 prompt contexts.
+One file per chat of before the session owner, `mission_chat_turns/<name>_<hash>.json`, holding that chat's
+`{client_message_id: record}` map; the hash is the first 12 digits of the chat id's sha256. Nothing writes
+them. Two things are read: when an agent was last used (`agent_runtime/store/chat_facts.py::last_turn_started_by_instance`)
+and a question left open at the end of such a chat (`agent_runtime/chats/sessions/waited_messages.py`).
 
 ---
 
@@ -282,15 +271,7 @@ manifest, verbatim:
  "live":{"file":"events_archive/events.81417412.jsonl","base_offset":81417412}}
 ```
 
-`CachedEventLog` (`cached_event_log.py:52`) reads the log once per build and serves every
-`for_task`/`for_session`/`tail` from the cached lines, concatenating slices
-oldest-first so the flat cumulative byte position *is* the logical offset. It is
-a point-in-time view by design: appends made during a build are not reflected,
-and the next builder observes the changed size/mtime and loads a fresh view.
-The uncached `EventLog.for_task`/`for_session` read each slice from its end in
-1 MiB chunks (`events._reversed_slice_lines`), newest slice first, and stop at
-`limit`; the lines are exactly `reversed(read_text().splitlines())`, so a
-newest-N trace read costs the tail it needs, not the 11–81 MB slice.
+`EventLog.iter_from_offset` is the one read of the log's rows; nothing filters it by task or chat.
 
 ---
 
@@ -1123,7 +1104,7 @@ One additive key on a row the launcher parses as a map: rule (a) does not bump. 
 
 54 KEPT (steer_of, 2026-11-12, RT-STEER-NEXT-TURN-NAMES-THE-STEER-IT-DELIVERS) — the turn record of a late
 steer's own turn (``steer-next-…``) gained ``steer_of`` (a list of client message ids, at most 16,
-``mission_chat_turns/journal_metadata.py::safe_steer_of``), and so did that turn's operator row in the persona chat
+since gone), and so did that turn's operator row in the persona chat
 history and its operator-conversation message. Absent on every other turn. Additive: rule (a) does not bump.
 
 54 KEPT (plan, 2026-11-14, RT-RUNNING-CHAT-TURN-CARRIES-PLAN-PROGRESS) — a live ``running_work`` ``chat_turn``

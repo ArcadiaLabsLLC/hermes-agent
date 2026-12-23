@@ -56,5 +56,5 @@ def test_an_agents_turn_runs_with_the_observer_armed(hooks):
     seen = []
     agent = SimpleNamespace(session_id="s1", provider="", model="", base_url="",
                             run_conversation=lambda **_k: seen.append(len(hooks[NAME])) or {})
-    _run_conversation_with_usage_ledger(agent, {})
+    _run_conversation_with_usage_ledger(agent)
     assert seen == [1] and hooks[NAME] == []

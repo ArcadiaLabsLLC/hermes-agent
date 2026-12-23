@@ -35,7 +35,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "code_tree_unchanged": "agent_runtime.build_identity.build_identity",
     "execution_identity": "agent_runtime.build_identity.execution_id",
     "prefetch_build_stamp": "agent_runtime.build_identity.process_stamp",
-    "ran_by": "agent_runtime.build_identity.run_provenance",
     "running_build_status": "agent_runtime.build_identity.build_status",
 }
 

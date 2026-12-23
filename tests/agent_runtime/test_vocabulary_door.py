@@ -49,11 +49,8 @@ def test_the_store_door_serves_the_event_log_without_importing_it_at_load():
     probe = (
         "import sys\n"
         "import agent_runtime.store as store\n"
-        "for name in ('events', 'event_summary', 'cached_event_log'):\n"
-        "    assert f'agent_runtime.store.{name}' not in sys.modules, f'{name} loaded at door import'\n"
+        "assert 'agent_runtime.store.events' not in sys.modules, 'loaded at door import'\n"
         "assert store.EventLog.__module__ == 'agent_runtime.store.events'\n"
-        "assert store.CachedEventLog.__module__ == 'agent_runtime.store.cached_event_log'\n"
-        "assert store.operator_event_summary.__module__ == 'agent_runtime.store.event_summary'\n"
     )
     done = subprocess.run([sys.executable, "-c", probe], cwd=REPO_ROOT, capture_output=True, text=True,
                           timeout=120)

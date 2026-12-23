@@ -20,17 +20,6 @@ _lock = threading.Lock()
 _cached: dict[str, Any] | None = None
 
 
-def ran_by() -> dict[str, Any]:
-    """``{edition, commit, code_tree}`` of this process."""
-
-    global _cached
-    with _lock:
-        if _cached is None:
-            _cached = _measure()
-        return dict(_cached)
-
-
-
 def _measure() -> dict[str, Any]:
     edition: str | None = None
     commit: str | None = None

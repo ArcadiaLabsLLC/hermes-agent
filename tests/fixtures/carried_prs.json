@@ -264,37 +264,20 @@
       "base_ref": "upstream/main",
       "files": {
         "agent/conversation_loop.py": {
-          "mode": "lines",
-          "fragments": [
-            "    reuse_current_user_message: bool = False,",
-            "            reuse_current_user_message=reuse_current_user_message,",
-            "    reuse_current_user_message: bool = False,",
-            "            reuse_current_user_message=reuse_current_user_message,"
-          ],
-          "reason": "All current PR added blocks; independent fork additions preserved. Context and removed lines require manual review."
+          "mode": "deferred",
+          "reason": "The reuse of an already stored user row is not carried: nothing here asks for it since the session owner stores the row itself."
         },
         "agent/session_persistence.py": {
           "mode": "deferred",
           "reason": "Generic transform hook not adopted; direct native projector retained."
         },
         "agent/turn_context.py": {
-          "mode": "lines",
-          "fragments": [
-            "    *, reuse_current_user_message: bool = False,",
-            "        reuse_current_user_message=reuse_current_user_message,",
-            "    if reuse_current_user_message:\n        current_turn_user_idx = next(",
-            "        if current_turn_user_idx < 0:",
-            "        agent._persist_user_message_idx = len(messages)\n    else:\n        append_message(messages, user_msg)\n        current_turn_user_idx = len(messages) - 1\n        agent._persist_user_message_idx = current_turn_user_idx"
-          ],
-          "reason": "Reviewed reuse threading/durable persist anchor; fork nested display guards and native-specific error retained."
+          "mode": "deferred",
+          "reason": "The reuse of an already stored user row is not carried: nothing here asks for it since the session owner stores the row itself."
         },
         "agent/turn_facade.py": {
-          "mode": "lines",
-          "fragments": [
-            "        reuse_current_user_message: bool = False,",
-            "                        reuse_current_user_message=reuse_current_user_message,"
-          ],
-          "reason": "All current PR added blocks; independent fork additions preserved. Context and removed lines require manual review."
+          "mode": "deferred",
+          "reason": "The reuse of an already stored user row is not carried: nothing here asks for it since the session owner stores the row itself."
         },
         "tools/mcp_tool_config.py": {
           "mode": "deferred",

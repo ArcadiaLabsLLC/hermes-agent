@@ -71,11 +71,6 @@
    "unit": "agent_runtime/chat_turn/engine/mission_chat_prompts.py|mission_chat_operative_rules"
   },
   {
-   "depth": 1,
-   "lines": 102,
-   "unit": "agent_runtime/chat_turn/engine/profile_runner/progress.py|_progress_adapter"
-  },
-  {
    "depth": 3,
    "lines": 111,
    "unit": "agent_runtime/chats/sessions/chat_session_scope.py|_resolve_chat_scope"
@@ -122,12 +117,7 @@
   },
   {
    "depth": 2,
-   "lines": 104,
-   "unit": "agent_runtime/prompt_observability/context_budget.py|_context_budget"
-  },
-  {
-   "depth": 2,
-   "lines": 116,
+   "lines": 105,
    "unit": "agent_runtime/prompt_observability/skills_resolver.py|_accessible_skills_context"
   },
   {

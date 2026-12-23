@@ -73,15 +73,13 @@ def _section(*, roster, only_instance_ids=None, session_id=None, catalog_sink=No
         )
 
 
-def _offered_roster(event_log=None) -> list:
+def _offered_roster() -> list:
     from agent_runtime.agents import PersonaInstanceStore, offered, persona_profiles
-    from agent_runtime.store import CachedEventLog
 
-    return offered(PersonaInstanceStore(event_log=event_log or CachedEventLog()).list_all(), persona_profiles())
+    return offered(PersonaInstanceStore().list_all(), persona_profiles())
 
 
-def prompt_observability_for_instance(instance_id: str, *, reader, session_id: str | None = None,
-                                      event_log=None) -> dict | None:
+def prompt_observability_for_instance(instance_id: str, *, reader, session_id: str | None = None) -> dict | None:
     """The section, built for ONE live instance in one of its chats: *session_id*, else the newest one *reader* may
     read. ``None`` when no offered instance has that id, and for a chat that is not this agent's or not *reader*'s
     (an honest ``not_found``, never an empty section). Whoever is not the operator gets that chat's row alone: the
@@ -90,7 +88,7 @@ def prompt_observability_for_instance(instance_id: str, *, reader, session_id: s
     token = str(instance_id or "").strip()
     if not token:
         return None
-    roster = _offered_roster(event_log)
+    roster = _offered_roster()
     # MUTATION: drop this miss and test_the_read_verb_builds_a_placed_agent_and_misses_honestly
     # reddens (an unknown id answers ``found: true`` with an empty section).
     if not any(str(getattr(instance, "id", "") or "") == token for instance in roster):
@@ -276,10 +274,7 @@ class SectionBuild:
                     persona=effective_persona,
                     persona_instance_id=_persona_instance_id(instance),
                     session_id=getattr(instance, "default_chat_session_id", None),
-                    task_id=None,
                     goal_id=getattr(instance, "goal_id", None),
-                    surface_prompt="",
-                    limiting_wrapper_active=False,
                     session_db=self.session_db,
                     situational_hud=self.situational_for(instance),
                     workspace=workspace_files(instance),

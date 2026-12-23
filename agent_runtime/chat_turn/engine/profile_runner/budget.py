@@ -4,7 +4,6 @@ enforcement and the budget-pressure warning.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from threading import RLock
 import time
 from typing import Any, Callable
@@ -16,13 +15,12 @@ from agent_runtime.chat_turn.record.turn_token_budget import drain_iteration_bud
 
 from agent_runtime.vocabulary import positive_int
 from agent_runtime.chat_turn.engine.profile_runner.errors import RunBudgetExceeded
-from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest, AgentRunResult
+from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
 
 __layer__ = "policy"
 
 __all__ = [
     "WallBudgetCheckpoint",
-    "_ToolBudgetGuard",
     "_enforce_result_budgets",
 ]
 
@@ -152,24 +150,8 @@ class WallBudgetCheckpoint:
             return block
 
 
-@dataclass(slots=True)
-class _ToolBudgetGuard:
-    repeated_counts: dict[tuple[str, str], int] = field(default_factory=dict)
-    warned: set[tuple[str, str]] = field(default_factory=set)
-    # Wall-clock checkpoint consulted before each tool execution. Distinct from
-    # the tool-count budgets above: those TRIP the run, this one lands it.
-    wall_checkpoint: WallBudgetCheckpoint | None = None
-    # The run's budget ledger. Accounting only: every enforcement decision below
-    # is made exactly where it was before, then declared here.
-    ledger: RunBudgetLedger = field(default_factory=RunBudgetLedger)
-
-    @property
-    def skill_warning_threshold(self) -> int:
-        return 3
-
-
 def _enforce_result_budgets(
-    result: AgentRunResult,
+    result: dict[str, Any],
     request: AgentRunRequest,
     *,
     ledger: RunBudgetLedger | None = None,
@@ -184,7 +166,7 @@ def _enforce_result_budgets(
     ledger = ledger if ledger is not None else RunBudgetLedger()
     max_api_calls = positive_int(request.max_api_calls)
     if max_api_calls is not None:
-        api_calls = positive_int(result.api_calls)
+        api_calls = positive_int(result.get("api_calls"))
         ledger.declare(
             RunBudgetKind.API_CALLS,
             enforcement=RunBudgetEnforcement.TRIPS_RUN,
@@ -200,12 +182,10 @@ def _enforce_result_budgets(
                 consumed=api_calls,
                 detail=message,
             )
-            raise RunBudgetExceeded(
-                message, session_id=result.session_id, run_budget=ledger.accounting()
-            )
+            raise RunBudgetExceeded(message)
     max_total_tokens = positive_int(request.max_total_tokens)
     if max_total_tokens is not None:
-        total_tokens = positive_int(result.total_tokens)
+        total_tokens = positive_int(result.get("total_tokens"))
         ledger.declare(
             RunBudgetKind.TOTAL_TOKENS,
             enforcement=RunBudgetEnforcement.TRIPS_RUN,
@@ -221,6 +201,4 @@ def _enforce_result_budgets(
                 consumed=total_tokens,
                 detail=message,
             )
-            raise RunBudgetExceeded(
-                message, session_id=result.session_id, run_budget=ledger.accounting()
-            )
+            raise RunBudgetExceeded(message)

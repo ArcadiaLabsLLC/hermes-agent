@@ -31,7 +31,6 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "bind_turn_reasoning": "agent_runtime.observability.stream_gap_receipt",
     "install_stream_observer": "agent_runtime.observability.stream_observer",
     "install_request_client_trace": "agent_runtime.observability.transport_phase_trace",
     "install_transport_phase_trace": "agent_runtime.observability.transport_phase_trace",
@@ -49,7 +48,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "StreamGapReceipt": "agent_runtime.observability.stream_gap_receipt",
     "stream_observer_armed": "agent_runtime.observability.stream_observer",
     "trace_turn_context": "agent_runtime.observability.turn_context_timing",
-    "TurnReasoning": "agent_runtime.observability.stream_gap_receipt",
     "VERDICT_JOINED": "agent_runtime.observability.correlation_acceptance",
     "VERDICT_MISSING": "agent_runtime.observability.correlation_acceptance",
     "VERDICT_OUT_OF_ORDER": "agent_runtime.observability.correlation_acceptance",

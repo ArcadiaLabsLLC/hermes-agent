@@ -1,11 +1,8 @@
 """What the operator's tool view may show: the ONE text rule for a tool event's command, output, input and
 result blocks, dispatch order and changed paths, its shapes, and the caps each side bounds them by.
 
-Row RT-PKG-ONE-REDACTION-PATH-MASKS-EVERY-TOOL-VIEW-AND-CHAT-TEXT. The producer
-(``profile_runner.operator_redaction``), the progress event boundary (``agents.progress_payload``), and the saved
-turn (``mission_chat_turns.records``) each had their own rule: the producer and the boundary scrubbed secret VALUES and kept the line, the read side hid a whole
-line on a secret assignment and kept absolute paths. They now all run :func:`operator_text`, the stricter of
-both: every line value-scrubbed (upstream's shapes, bearer and header credentials, signed URLs, prose
+Row RT-PKG-ONE-REDACTION-PATH-MASKS-EVERY-TOOL-VIEW-AND-CHAT-TEXT. The readers
+(``profile_runner.operator_redaction``, ``serve_process.gateway_view``) all run :func:`operator_text`: every line value-scrubbed (upstream's shapes, bearer and header credentials, signed URLs, prose
 assignments), then a line still carrying a secret assignment goes whole and bare key shapes are hidden
 (``redaction.mask_secret_lines``). Absolute paths are never listed. Scrubbing is idempotent, so a later side
 re-running the rule over an earlier side's text changes nothing but the bound.
@@ -18,7 +15,6 @@ from typing import Any, Iterable
 
 from agent_runtime.vocabulary.redaction import (
     REDACTED_SECRET_LINE,
-    has_secret_value,
     mask_secret_lines,
     scrub_secret_values,
 )
@@ -26,26 +22,17 @@ from agent_runtime.vocabulary.redaction import (
 __layer__ = "models"
 
 __all__ = [
-    "OPERATOR_COMMAND_FULL_MAX",
     "OPERATOR_COMMAND_MAX",
-    "OPERATOR_DISPATCH_ORDER_BOUNDARY_MAX",
-    "OPERATOR_DISPATCH_ORDER_MAX",
     "OPERATOR_DISPATCH_TARGET_MAX",
     "OPERATOR_OUTPUT_MAX_CHARS",
     "OPERATOR_OUTPUT_MAX_LINES",
-    "OPERATOR_OUTPUT_TAIL_MAX",
     "OPERATOR_PATCH_ARTIFACT_MAX",
     "OPERATOR_PATHS_MAX",
     "OPERATOR_TARGET_MAX",
-    "OPERATOR_TOOL_INPUT_BOUNDARY_MAX",
     "OPERATOR_TOOL_INPUT_MAX",
-    "OPERATOR_TOOL_INPUT_READ_MAX",
-    "OPERATOR_TOOL_RESULT_BOUNDARY_MAX",
     "OPERATOR_TOOL_RESULT_MAX",
-    "OPERATOR_TOOL_RESULT_READ_MAX",
     "operator_block_head",
     "operator_line",
-    "operator_observed_text",
     "operator_output_tail",
     "operator_relative_paths",
     "operator_text",
@@ -60,25 +47,10 @@ OPERATOR_OUTPUT_MAX_LINES = 200
 OPERATOR_OUTPUT_MAX_CHARS = 8000
 OPERATOR_TARGET_MAX = 300
 OPERATOR_DISPATCH_TARGET_MAX = 120
-OPERATOR_DISPATCH_ORDER_MAX = 1500
 OPERATOR_PATHS_MAX = 12
 
-#: A marker-bounded field (block head, output tail) grows by its one-line truncation marker; each later side
-#: bounds it this much higher, so it never re-cuts the marker it was handed.
-_MARKER_MARGIN = 100
-
-# The progress event boundary's bounds (the event payload cap is 4096 bytes).
-OPERATOR_COMMAND_FULL_MAX = 500
-OPERATOR_OUTPUT_TAIL_MAX = 1200
 #: The patch diff artifact's path: the same bound as ``command_full``, the other path-bearing field.
 OPERATOR_PATCH_ARTIFACT_MAX = 500
-OPERATOR_TOOL_INPUT_BOUNDARY_MAX = OPERATOR_TOOL_INPUT_MAX + _MARKER_MARGIN
-OPERATOR_TOOL_RESULT_BOUNDARY_MAX = OPERATOR_TOOL_RESULT_MAX + _MARKER_MARGIN
-OPERATOR_DISPATCH_ORDER_BOUNDARY_MAX = OPERATOR_DISPATCH_ORDER_MAX + _MARKER_MARGIN
-
-# The read side's bounds (the saved turn and the trace rows): one margin above the boundary.
-OPERATOR_TOOL_INPUT_READ_MAX = OPERATOR_TOOL_INPUT_BOUNDARY_MAX + _MARKER_MARGIN
-OPERATOR_TOOL_RESULT_READ_MAX = OPERATOR_TOOL_RESULT_BOUNDARY_MAX + _MARKER_MARGIN
 _HEAD_TRUNCATED = "\n…(rest truncated)…"
 _TAIL_TRUNCATED = "…(earlier output truncated)…\n"
 
@@ -134,18 +106,6 @@ def operator_output_tail(text: Any, *, limit: int, max_lines: int | None = None)
     if len(output) > limit:
         output, truncated = output[-limit:], True
     return f"{_TAIL_TRUNCATED}{output}" if truncated else output
-
-
-def operator_observed_text(text: Any, *, limit: int) -> str:
-    """Observe mode's copy of a value the boundary refused: :func:`operator_text`, and a line that carried any
-    secret value replaced whole; cut to ``limit`` with ``…``."""
-
-    lines = [
-        REDACTED_SECRET_LINE if has_secret_value(line) else operator_text(line)
-        for line in _lines(text).split("\n")
-    ]
-    observed = "\n".join(lines).strip()
-    return f"{observed[: max(0, limit - 1)]}…" if len(observed) > limit else observed
 
 
 def _carries_secret(text: str) -> bool:

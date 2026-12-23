@@ -1,8 +1,7 @@
 """Live chat turns in THIS process: who is executing, what tool call is in flight,
 and the turn's interrupt seam.
 
-The turn journal is the durable "an agent is thinking" fact and is readable from
-anywhere, but it cannot say what the turn is DOING: which tool it is inside, how
+The session owner says that a turn runs, but not what the turn is DOING: which tool it is inside, how
 long that tool has run, whether the foreground command under it has printed
 anything, or how many model calls the turn has made. Only the process executing
 the turn knows, so this registry is process-local by construction — the serve
@@ -12,8 +11,8 @@ other process finds nothing here and must keep saying "no live progress", which
 is the honest durable answer (hermes ``runtime-queue.md`` RW1-RW3).
 
 Writers: ``operator_turn_policy`` registers a turn around its conversation and
-feeds the runner's ``run.tool.started`` / ``run.tool.finished`` callbacks in.
-Those callbacks fire on the tool's worker thread, so the thread id recorded at
+``operator_turn_agent`` tells it each tool call's start and end.
+Those calls come on the tool's worker thread, so the thread id recorded at
 start is the one ``BaseEnvironment.execute`` waits on — the exact join to
 :mod:`agent_runtime.chat_tools.foreground_watch`, never a match on command text.
 

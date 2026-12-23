@@ -41,8 +41,11 @@ def chat():
     db.close()
 
 
-def test_a_thread_is_read_as_its_words(chat):
+@pytest.mark.parametrize("mode", ["strict", "observe"])  # an install is set up in observe
+def test_a_thread_is_read_as_its_words(chat, mode, monkeypatch):
     from agent_runtime.chats import read_thread
+
+    monkeypatch.setenv("HERMES_REDACTION_MODE", mode)
 
     root, db = chat
     whole = read_thread(root, session_db=db)

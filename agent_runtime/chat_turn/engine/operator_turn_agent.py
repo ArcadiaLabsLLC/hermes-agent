@@ -1,60 +1,60 @@
-"""The operator turn's agent: the turn's callbacks (status, tool progress feeding the live-turn registry), the
+"""The operator turn's agent: what it hears of its tool calls (the live-turn registry, the time check, a patch's diff), the
 session's one construction, the chat's speed, and the chat-root binding with its compaction threshold.
 """
 
 from __future__ import annotations
 
 from functools import partial
+import logging
 from typing import TYPE_CHECKING
 
 from typing import Any
 
 import agent_runtime.chat_turn.engine.live_turns as live_turns
+from agent_runtime.chat_media import record_patch_diff
 from agent_runtime.chat_turn.engine.operator_turn_runtime import _run_transport
 from agent_runtime.chat_turn.engine.profile_runner.chat_compaction_cap import cap_chat_compaction
-from agent_runtime.chat_turn.engine.profile_runner.progress import ToolFinishJoin, _progress_adapter
+from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import PATCH_TOOLS, safe_label, started_call
 
 if TYPE_CHECKING:
     from agent_runtime.chat_turn.engine.operator_turn_policy import OperatorTurn
 
 __layer__ = "lanes"
 
-__all__ = ["build_turn_state", "observe_tool_started", "observe_tool_finished", "apply_chat_speed", "bind_turn_rules", "bind_chat_root", "apply_compaction"]
+logger = logging.getLogger(__name__)
+
+__all__ = ["build_turn_state", "tool_started", "tool_finished", "apply_chat_speed", "bind_turn_rules", "bind_chat_root", "apply_compaction"]
 
 
 def build_turn_state(turn: OperatorTurn) -> None:
-    request, budget_guard = turn.request, turn.budget_guard
-    # One finished tool call, one published event: upstream's
-    # ``tool.completed`` progress half is held here and folded into the
-    # ``run.tool.finished`` event that claims it (``ToolFinishJoin``).
-    tool_finish_join = ToolFinishJoin()
-    echo = turn.reply_echo
-    turn.turn_state = {
-        "tool_progress_callback": _progress_adapter(request.progress_callback, "run.progress", guard=budget_guard, join=tool_finish_join, echo=echo),
-        "tool_start_callback": _progress_adapter(request.progress_callback, "run.tool.started", guard=budget_guard, observe=partial(observe_tool_started, turn), echo=echo),
-        "tool_complete_callback": _progress_adapter(
-            request.progress_callback, "run.tool.finished", guard=budget_guard,
-            observe=partial(observe_tool_finished, turn), join=tool_finish_join,
-            root_session_id=request.root_chat_session_id,
-        ),
-    }
+    turn.turn_state = {"tool_start_callback": partial(tool_started, turn),
+                       "tool_complete_callback": partial(tool_finished, turn)}
 
 
-def observe_tool_started(turn: OperatorTurn, args: tuple[Any, ...], payload: dict[str, Any]) -> None:
-    """Feed a ``run.tool.started`` call into the live-turn registry (worker thread)."""
+def tool_started(turn: OperatorTurn, call_id: Any = None, tool_name: Any = None, args: Any = None, **_more: Any) -> None:
+    """A call begins, on its own thread: the live-turn registry names it, and the wall's checkpoint opens before more
+    work starts when the turn has no time left for it. Neither may cost the call."""
 
-    live_turns.tool_started(
-        turn.request.turn_id,
-        payload.get("tool_call_id"),
-        payload.get("tool_name"),
-        preview=str(payload.get("command_full") or payload.get("summary") or ""),
-        command=str(payload.get("command_full") or ""),
-        timeout_seconds=payload.get("timeout_seconds"),
-    )
+    try:
+        live_turns.tool_started(turn.request.turn_id, safe_label(call_id), safe_label(tool_name),
+                                **started_call(safe_label(tool_name), args))
+    except Exception:
+        logger.warning("a running tool call is not shown", exc_info=True)
+    try:
+        # MUTATION: leave the gate out and test_the_tool_start_seam_actually_consults_the_checkpoint reddens.
+        turn.wall_checkpoint.gate()
+    except Exception:
+        logger.warning("the turn's time was not checked before a tool call", exc_info=True)
 
 
-def observe_tool_finished(turn: OperatorTurn, args: tuple[Any, ...], payload: dict[str, Any]) -> None:
-    live_turns.tool_finished(turn.request.turn_id, payload.get("tool_call_id"))
+def tool_finished(turn: OperatorTurn, call_id: Any = None, tool_name: Any = None, args: Any = None, result: Any = None,
+                  **_more: Any) -> None:
+    """A call ended: it leaves the registry, and a patch leaves its diff where the chat's reader opens it."""
+
+    live_turns.tool_finished(turn.request.turn_id, safe_label(call_id))
+    # MUTATION: skip the write and test_artifact_authority's patch has no diff to open.
+    if str(tool_name or "").lower() in PATCH_TOOLS:
+        record_patch_diff(result, root_session_id=turn.request.root_chat_session_id)
 
 
 def apply_chat_speed(turn: OperatorTurn, agent) -> None:

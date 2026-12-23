@@ -12,7 +12,6 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.install_roots import roots
-from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agent_edits import REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, rebind_persona_profile
@@ -21,6 +20,7 @@ from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
 from hermes_time import now
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from tests.agent_runtime.event_rows import newest_events
 
 
 # --------------------------------------------------------------------------- #
@@ -135,14 +135,14 @@ def test_rebind_refuses_while_a_turn_is_in_flight_and_writes_nothing(profiles, m
 def test_dry_run_leaves_the_store_byte_identical_and_emits_nothing(profiles):
     _seed(_persona())
     before = _store_bytes()
-    events_before = len(EventLog().tail(10_000))
+    events_before = len(newest_events(10_000))
 
     result = rebind_persona_profile("widget", profile="beta", dry_run=True, realm_artifacts=resolve_realm_sync_artifacts)
 
     assert result["dry_run"] is True
     assert result["changed"] is True
     assert _store_bytes() == before
-    assert len(EventLog().tail(10_000)) == events_before
+    assert len(newest_events(10_000)) == events_before
     assert AgentStore().get("widget").hermes_profile == "alpha"
 
 
@@ -166,7 +166,7 @@ def test_rebind_emits_one_registered_event(profiles):
 
     rebind_persona_profile("widget", profile="beta", actor="tester", realm_artifacts=resolve_realm_sync_artifacts)
 
-    events = [event for event in EventLog().tail(50) if event.type == REBIND_EVENT_TYPE]
+    events = [event for event in newest_events(50) if event.type == REBIND_EVENT_TYPE]
     assert len(events) == 1
     payload = events[0].payload
     assert validate_event_payload(REBIND_EVENT_TYPE, payload) == ()
@@ -175,7 +175,7 @@ def test_rebind_emits_one_registered_event(profiles):
     assert payload["to_profile"] == "beta"
     assert payload["actor"] == "tester"
     # The persona write still rides the sanctioned store path.
-    assert any(event.type == "persona.updated" for event in EventLog().tail(50))
+    assert any(event.type == "persona.updated" for event in newest_events(50))
 
 
 # --------------------------------------------------------------------------- #
@@ -309,7 +309,7 @@ def test_a_no_op_rebind_writes_nothing_and_emits_nothing(profiles):
 
     _seed(_persona(hermes_profile="beta"))
     before = _store_bytes()
-    events_before = len(EventLog().tail(10_000))
+    events_before = len(newest_events(10_000))
 
     result = rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)
 
@@ -317,4 +317,4 @@ def test_a_no_op_rebind_writes_nothing_and_emits_nothing(profiles):
     assert result["changed"] is False
     assert result["persona_changed"] is False
     assert _store_bytes() == before
-    assert len(EventLog().tail(10_000)) == events_before
+    assert len(newest_events(10_000)) == events_before

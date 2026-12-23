@@ -86,9 +86,6 @@ def contract_hash() -> str:
 
 
 _EVENT_CONTRACTS: dict[str, EventContract] = {
-    "run.progress": EventContract("run.progress", "Run progress", ("phase", "step", "status", "summary"), ("next_expected", "proof_id")),
-    "run.tool.started": EventContract("run.tool.started", "Tool started", ("tool_name",), ("run_id",)),
-    "run.tool.finished": EventContract("run.tool.finished", "Tool finished", ("tool_name", "status"), ("duration_ms",)),
     # S32 de-registered decision_contract.parity behind its emitter: S27
     # (5c16417f6) cut the simplified-contract projection half out of
     # simplified_contract.py, and _record_parity — which only that half called —

@@ -1,9 +1,7 @@
 """What one persona turn cost in provider tokens: the ``provider_usage`` block of a turn record.
 
 RT-TURN-RECORD-USAGE. ``run_budget`` counts wall seconds and MCP calls only, so a turn's input /
-output / cache tokens could not be read once it ended: they reached the live result frame
-(``AgentRunResult``) and evaporated. The settle writes this block beside ``phases`` on the
-terminal record; ``mission_chat_turns.journal_metadata`` re-admits it through :func:`safe_turn_usage`.
+output / cache tokens could not be read once it ended. ``authority_turn_facts`` keeps this block with the turn.
 
 The per-call rows are ``agent_runtime.chat_turn.record.usage_ledger``'s (one per provider call, in call order); the
 totals are the runner's turn-cumulative counters. Cost is NOT stored: a price is a lookup against a
@@ -25,9 +23,8 @@ from agent_runtime.chat_turn.record.usage_ledger import CALL_FIELDS, USAGE_LEDGE
 
 __layer__ = "policy"
 
-__all__ = ["TURN_USAGE_KEY", "TURN_USAGE_SCHEMA", "price_turn_usage", "safe_turn_usage", "usage_of_calls"]
+__all__ = ["TURN_USAGE_SCHEMA", "price_turn_usage", "safe_turn_usage", "usage_of_calls"]
 
-TURN_USAGE_KEY = "provider_usage"
 TURN_USAGE_SCHEMA = 1
 
 TOTAL_FIELDS = (

@@ -163,12 +163,6 @@ class TurnVisibility:
 
         return self.state is VisibilityState.SILENT
 
-    @property
-    def is_visible(self) -> bool:
-        """PROVEN visible. Unknown is not visible either."""
-
-        return self.state is VisibilityState.VISIBLE
-
     def as_dict(self) -> dict[str, Any]:
         """The wire shape. Plain JSON values only."""
 

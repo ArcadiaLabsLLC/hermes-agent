@@ -13,45 +13,37 @@ from agent_runtime.vocabulary import (
     OPERATOR_OUTPUT_MAX_CHARS,
     OPERATOR_OUTPUT_MAX_LINES,
     OPERATOR_TARGET_MAX,
-    OPERATOR_TOOL_INPUT_MAX,
     OPERATOR_TOOL_RESULT_MAX,
     generated_tree_path,
     operator_block_head,
     operator_line,
     operator_output_tail,
-    safe_file_labels,
     scrub_secret_value_tree,
     scrub_secret_values,
 )
-from agent_runtime.vocabulary import strict_int
+
 __layer__ = "policy"
 
 __all__ = [
-    "TOOL_INPUT_NO_ARGUMENTS",
     "_ABSOLUTE_PATHISH_RE",
     "_OPERATOR_TARGET_PATH_KEYS",
     "_OPERATOR_TARGET_QUERY_KEYS",
     "_OPERATOR_TERMINAL_TOOLS",
     "_PATCH_HEADER_RE",
     "_TOOL_RESULT_ECHO_KEYS",
-    "_attach_tool_io",
-    "_is_error_result",
     "_patch_paths_from_invocation",
     "_render_kv_line_token",
     "_render_operator_kv_block",
     "_safe_operator_command",
     "safe_operator_output",
     "_safe_operator_target",
-    "_safe_operator_tool_input",
     "safe_operator_result",
-    "_safe_tool_result_detail",
 ]
 
 
 # Operator-console field extractors. These feed the trusted Mission Control
 # operator chat (the v2 stream + persisted turn elements) and are deliberately
-# LESS strict than `_safe_command_label` (which is path-stripped for Telegram and
-# other surfaces): the operator wants to see the real command and its output,
+# LESS strict than what another surface may show: the operator wants to see the real command and its output,
 # including relative paths. Every text goes through the one operator-view rule
 # (``vocabulary.operator_view``: values scrubbed, a line still carrying a secret
 # assignment hidden whole, bare key shapes hidden) under its caps. Do NOT route
@@ -143,9 +135,8 @@ def _render_operator_kv_block(value: Any) -> str | None:
             text = json.dumps(value, ensure_ascii=False, sort_keys=True, default=str)
     except Exception:
         # Last-resort repr, itself guarded: str() can re-raise on pathological
-        # values (RecursionError on deep nesting). Losing the IO record is
-        # acceptable; losing the WHOLE tool event (via the sink's best-effort
-        # boundary swallowing the raise) is not.
+        # values (RecursionError on deep nesting). Losing the record is
+        # acceptable; losing the whole tool event is not.
         try:
             text = _render_kv_line_token(value)
         except Exception:
@@ -171,41 +162,6 @@ def _unwrapped_error_envelope(value: Any) -> Any:
     return value
 
 
-#: ``tool_input`` for a call made with NO arguments. Every call whose input is
-#: known carries an input record (2026-10-01: an argument-less MCP start such as
-#: ``get_runtime_state`` carried none, so the console could not tell "no
-#: arguments" from "input not reported").
-TOOL_INPUT_NO_ARGUMENTS = "(no arguments)"
-
-
-def _safe_operator_tool_input(invocation: Any) -> str | None:
-    """The bounded, value-scrubbed input record; ``None`` only when the input
-    is not known at all (no invocation, or one that cannot be rendered)."""
-
-    if isinstance(invocation, str):
-        invocation = _decoded_object(invocation)
-    if not isinstance(invocation, dict):
-        return None
-    if not invocation:
-        return TOOL_INPUT_NO_ARGUMENTS
-    rendered = _render_operator_kv_block(scrub_secret_value_tree(invocation))
-    if rendered is None:
-        return None
-    return operator_block_head(rendered, limit=OPERATOR_TOOL_INPUT_MAX)
-
-
-def _decoded_object(text: str) -> Any:
-    """A JSON-object argument string as its dict (some runtimes hand the raw
-    arguments string); anything else unchanged, and so not previewed."""
-
-    if text.lstrip().startswith("{"):
-        try:
-            return json.loads(text)
-        except (TypeError, ValueError):
-            return text
-    return text
-
-
 def safe_operator_result(result: Any) -> str | None:
     if result is None:
         return None
@@ -220,25 +176,6 @@ def safe_operator_result(result: Any) -> str | None:
     if rendered is None:
         return None
     return operator_block_head(rendered, limit=OPERATOR_TOOL_RESULT_MAX)
-
-
-def _attach_tool_io(payload: dict[str, Any], *, invocation: Any, result: Any = None) -> None:
-    """Attach the generic ``tool_input`` / ``tool_result`` record to a tool payload.
-
-    Dedicated fields stay authoritative and are never duplicated against the
-    4KB event cap: a call whose input already surfaced as a command keeps
-    command_full as its input record, and a terminal-class call's result IS its
-    ``output`` tail. Everything else gets the generic record.
-    """
-
-    if "command_full" not in payload and "command_label" not in payload:
-        tool_input = _safe_operator_tool_input(invocation)
-        if tool_input:
-            payload["tool_input"] = tool_input
-    if result is not None and "output" not in payload:
-        tool_result = safe_operator_result(result)
-        if tool_result:
-            payload["tool_result"] = tool_result
 
 
 _OPERATOR_TARGET_PATH_KEYS = ("path", "file_path", "target_path", "file", "filename", "directory", "dir")
@@ -268,8 +205,7 @@ def _safe_operator_target(invocation: Any) -> str | None:
 
     Operator-grade but path-disciplined: repo-relative paths surface verbatim;
     absolute paths are trimmed to their trailing segments; a secret VALUE in
-    one is scrubbed (a secret WORD in a file name is not a secret). Do NOT route into untrusted surfaces; the
-    Telegram-safe lane stays ``command_label``.
+    one is scrubbed (a secret WORD in a file name is not a secret). Do NOT route into untrusted surfaces.
     """
 
     if not isinstance(invocation, dict):
@@ -351,46 +287,3 @@ def _patch_paths_from_invocation(invocation: Any) -> list[str]:
             break
     return paths
 
-
-def _safe_tool_result_detail(tool_name: str | None, result: Any) -> str | None:
-    if not isinstance(result, dict):
-        return None
-    normalized_tool = (tool_name or "").lower()
-    if normalized_tool == "patch":
-        files = result.get("files_modified") or result.get("modified_files") or result.get("files")
-        labels = safe_file_labels(files)
-        if labels:
-            return f"Patch modified {len(labels)} files: {', '.join(labels[:4])}{'…' if len(labels) > 4 else ''}"
-        if result.get("success") is True:
-            return "Patch completed successfully; no file list returned."
-    return None
-
-
-def _is_error_result(result: Any) -> bool:
-    if isinstance(result, dict):
-        if result.get("error") or result.get("success") is False:
-            return True
-        # Harness tool envelope: a top-level ok:false IS the failure verdict
-        # (agent_chat_send, harness verbs). Missing this projected failed
-        # dispatches as status="passed" → green OK chips on the operator
-        # console for sends that never reached their target (2026-07-23).
-        if result.get("ok") is False:
-            return True
-        exit_code = strict_int(result.get("exit_code"))
-        if exit_code is not None:
-            return exit_code != 0
-    if isinstance(result, str):
-        lowered = result.strip().lower()
-        if lowered.startswith(("error", "traceback", "exception")) or '"success": false' in lowered:
-            return True
-        # Serialized harness envelope. Parse-confirm before trusting the
-        # substring so a tool result that merely CONTAINS such text (e.g. a
-        # read_file of a JSON fixture) can never be misread as a failure —
-        # only a top-level {"ok": false, ...} object counts.
-        if lowered.startswith("{") and ('"ok": false' in lowered or '"ok":false' in lowered):
-            try:
-                parsed = json.loads(result)
-            except (ValueError, TypeError):
-                return False
-            return isinstance(parsed, dict) and parsed.get("ok") is False
-    return False

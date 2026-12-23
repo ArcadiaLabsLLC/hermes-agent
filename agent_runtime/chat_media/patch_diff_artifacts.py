@@ -1,18 +1,15 @@
 """Local diff artifacts for patch tool calls.
 
 A patch call already knows exactly what it changed — ``PatchResult.diff`` is a
-real unified diff and it rides the tool result all the way to the trace
-producer. What it could never do was reach an operator: the diff body is
-precisely the kind of content the observability lanes withhold (machine
-paths, file contents, whatever a secret-bearing file happened to contain), and
-the 4KB event cap could not hold one anyway.
+real unified diff. Its body is the kind of content the observability lanes withhold
+(machine paths, file contents, whatever a secret-bearing file happened to contain).
 
-So the body stays HERE, on the machine that produced it, and the trace carries
-its PATH plus two integers. The console renders ``+N``/``−N`` inline and opens
-the file locally when the operator asks for it; another device resolves the trace reference
+So the body stays HERE, on the machine that produced it, and what is shown of the call
+carries its PATH plus two integers. The console renders ``+N``/``−N`` inline and opens
+the file locally when the operator asks for it; another device resolves the reference
 through the owning chat's media scope.
 
-Written at the agent_runtime trace boundary only (never in ``tools/``, which is
+Written by the turn's own tool callback (``operator_turn_agent.tool_finished``) only (never in ``tools/``, which is
 upstream-shared surface and runs in contexts that have no store root at all), so
 an artifact is a runtime-observability behavior rather than a global side effect
 of the tool.
@@ -32,7 +29,7 @@ import hashlib
 import json
 import os
 import re
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 from pathlib import Path
 from typing import Any
 
@@ -220,8 +217,7 @@ def record_patch_diff(result: Any, *, root_session_id: str | None = None) -> dic
     in the result (a failed or no-op patch), a result shape we cannot read, a
     store that will not take a write — and the tile simply renders without the
     affordance. The whole function is bounded: observability must never be able
-    to break a turn, which is the same doctrine
-    :class:`agent_runtime.agents.identity.progress.ChatProgressSink` runs on.
+    to break a turn.
     """
 
     try:

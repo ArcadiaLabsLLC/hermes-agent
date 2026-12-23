@@ -25,10 +25,11 @@ from agent_runtime.running_work import (
 )
 from agent_runtime.running_work import KIND_TERMINAL
 from terminal_backends.process_registry import ProcessRegistry
+from tests.agent_runtime.event_rows import newest_events
 
 
 def _rows(event_type: str) -> list[Event]:
-    return [event for event in EventLog().tail(200) if event.type == event_type]
+    return [event for event in newest_events(200) if event.type == event_type]
 
 
 def _quick_command() -> str:
@@ -71,7 +72,7 @@ def test_a_real_spawn_appends_started_then_exactly_one_ended():
     assert started[0].payload["started_at"]
     assert started[0].persona_id is None
     # Ordered: the start row precedes the end row in the log.
-    log = [e for e in EventLog().tail(200) if e.payload.get("process_session_id") == session.id]
+    log = [e for e in newest_events(200) if e.payload.get("process_session_id") == session.id]
     assert [e.type for e in log] == [EVENT_PROCESS_STARTED, EVENT_PROCESS_ENDED]
 
 

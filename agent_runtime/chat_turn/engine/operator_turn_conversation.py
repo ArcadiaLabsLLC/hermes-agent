@@ -20,16 +20,11 @@ if TYPE_CHECKING:
 
 __layer__ = "lanes"
 
-__all__ = ["conversation_kwargs", "converse_unbounded", "converse_under_wall", "start_wall_timers", "wall_timer_fired", "interrupt_for_budget", "wall_exceeded"]
-
-
-def conversation_kwargs(turn: OperatorTurn) -> dict[str, Any]:
-    request = turn.request
-    return {"user_message": request.user_message, "system_message": request.system_message, "task_id": request.task_id}
+__all__ = ["converse_unbounded", "converse_under_wall", "start_wall_timers", "wall_timer_fired", "interrupt_for_budget", "wall_exceeded"]
 
 
 def converse_unbounded(turn: OperatorTurn) -> Any:
-    return _run_conversation_with_usage_ledger(turn.agent, conversation_kwargs(turn))
+    return _run_conversation_with_usage_ledger(turn.agent)
 
 
 def converse_under_wall(turn: OperatorTurn, max_wall_seconds: float) -> Any:
@@ -39,22 +34,17 @@ def converse_under_wall(turn: OperatorTurn, max_wall_seconds: float) -> Any:
     wall_checkpoint.bind(agent)
     timers = start_wall_timers(turn, max_wall_seconds, expired)
     try:
-        raw_result = _run_conversation_with_usage_ledger(agent, conversation_kwargs(turn))
+        raw_result = _run_conversation_with_usage_ledger(agent)
     except BaseException:
         if expired.is_set():
-            raise wall_exceeded(turn, max_wall_seconds)
+            raise wall_exceeded(max_wall_seconds)
         raise
     finally:
         turn._wall_closed = True  # a re-armed wall (``wall_timer_fired``) arms nothing after this
         for timer in list(timers):
             timer.cancel()
     if expired.is_set():
-        raise wall_exceeded(turn, max_wall_seconds)
-    # The checkpoint fired and the turn still landed a reply: hand the
-    # caller the typed provenance so it settles the turn as a
-    # budget-ended turn instead of a plain completion.
-    if wall_checkpoint.engaged and isinstance(raw_result, dict):
-        raw_result["wall_budget_checkpoint"] = wall_checkpoint.summary()
+        raise wall_exceeded(max_wall_seconds)
     return raw_result
 
 
@@ -129,11 +119,5 @@ def interrupt_for_budget(turn: OperatorTurn, max_wall_seconds: float, expired: E
             pass
 
 
-def wall_exceeded(turn: OperatorTurn, max_wall_seconds: float) -> RunBudgetExceeded:
-    return RunBudgetExceeded(
-        f"live run budget exceeded: wall_seconds={max_wall_seconds:g}",
-        session_id=getattr(turn.agent, "session_id", None),
-        wall_budget=turn.wall_checkpoint.summary(),
-        run_budget=turn.ledger.accounting(),
-    )
-
+def wall_exceeded(max_wall_seconds: float) -> RunBudgetExceeded:
+    return RunBudgetExceeded(f"live run budget exceeded: wall_seconds={max_wall_seconds:g}")

@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import re
 from functools import singledispatch
-from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
@@ -118,55 +117,7 @@ TEXT_SECRET_VALUE_ASSIGNMENT_RE = re.compile(
     r"(?i)(" + TEXT_SECRET_KEYS + r")" + SECRET_KEY_SEPARATOR + r"([^\s,;]+)"
 )
 
-#: What a captured model prompt hides: the surgical assignment rule plus the bare
-#: provider-key shapes. Two-group matches keep ``key=<redacted>``; one-group
-#: matches are replaced whole.
-_PROMPT_SECRET_PATTERNS = (
-    TEXT_SECRET_VALUE_ASSIGNMENT_RE,
-    re.compile(r"(?i)\b(sk-[A-Za-z0-9_-]{12,})\b"),
-    re.compile(r"(?i)\b(xox[baprs]-[A-Za-z0-9-]{12,})\b"),
-)
-
-
-def _redacted_prompt_match(match: re.Match[str]) -> str:
-    return f"{match.group(1)}=<redacted>" if match.lastindex and match.lastindex >= 2 else "<redacted>"
-
-
-def redact_prompt_text(value: str) -> str:
-    """Prompt text with every secret value replaced, line structure kept.
-
-    Consumers: the model-input record and system-prompt section receipts
-    (``chat_turn``) and the observability views (``prompt_observability``).
-    """
-    text = value
-    for pattern in _PROMPT_SECRET_PATTERNS:
-        text = pattern.sub(_redacted_prompt_match, text)
-    return text
-
-
 # ── file labels ───────────────────────────────────────────────────────────────
-
-
-def safe_file_labels(value: Any) -> list[str]:
-    """Bare file NAMES from a list of paths: the last segment of each, dropped
-    when it carries a secret VALUE (:func:`has_secret_value`) or falls outside
-    ``[A-Za-z0-9_.-]{1,96}``. A secret WORD in a file name is not a secret. The
-    one owner: ``progress``, ``observability`` and ``profile_runner`` call it."""
-
-    if not isinstance(value, list):
-        return []
-    labels: list[str] = []
-    for item in value:
-        text = str(item or "").strip()
-        if not text:
-            continue
-        label = Path(text.replace("\\", "/")).name
-        if not label or has_secret_value(label):
-            continue
-        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,96}", label):
-            continue
-        labels.append(label)
-    return labels
 
 
 #: A clarify token is the asking turn's ``client_message_id`` (``chat_turn.engine.clarify_waiting``): a LOOKUP KEY

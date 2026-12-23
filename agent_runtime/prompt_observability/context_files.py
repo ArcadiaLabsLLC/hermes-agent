@@ -24,7 +24,6 @@ __all__ = [
     "PromptContribution",
     "WorkspaceAgentsContext",
     "_attach_context_file_prompt_contributions",
-    "_layer_text_size",
     "_mission_chat_identity_prompt_chars",
     "_mission_chat_identity_prompt_content",
     "_mission_chat_operative_rules_chars",
@@ -83,21 +82,6 @@ def _token_estimate_from_bytes(byte_count: int | None) -> int | None:
     if not isinstance(byte_count, int) or byte_count <= 0:
         return None
     return byte_count // 4
-
-
-def _layer_text_size(text: str | None) -> dict[str, int]:
-    """``{chars, token_estimate}`` for a prompt-layer's actual text.
-
-    Returns an EMPTY dict when the layer's text is not available at this seam
-    (e.g. the Hermes-core block is assembled later in the
-    turn) — the launcher then attributes those layers to the residual instead of
-    inventing a number. A present-but-empty layer (a blank surface prompt) is a
-    real ``0``, distinct from absent.
-    """
-    if not isinstance(text, str):
-        return {}
-    chars = len(text)
-    return {"chars": chars, "token_estimate": chars // 4}
 
 
 # --------------------------------------------------------------------------- #

@@ -38,7 +38,7 @@ history writes and run-and-commit half — moved into the chat-turn feature
 redactor.
 
 Stores written: the persona-instance and assignment stores, the persona chat
-session DB, the ``mission_chat_turns`` ledger, the event log. Never imported
+session DB, the event log. Never imported
 from here: ``hermes_cli.harness_parts.entry`` (W0-G6).
 """
 

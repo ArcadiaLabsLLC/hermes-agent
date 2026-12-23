@@ -2,9 +2,7 @@
 
 One owner for the platform split (``msvcrt.locking`` on Windows, ``flock``
 elsewhere) that ``serve_socket``'s owner lock carried as ``_lock_first_byte`` /
-``_unlock_first_byte``. Program §4 names the other copies that fold here in
-their own lanes (``mission_chat_turns._lock_fd_*`` folded onto the handle pair
-in lane 2B-B).
+``_unlock_first_byte``.
 
 :func:`hold_file_lock` is the one deadline loop over that pair: a lock file held
 across processes, polled until a deadline, refused at once when the holding

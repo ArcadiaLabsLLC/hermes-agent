@@ -9,8 +9,6 @@
 - ``persona_runtime.py``: the persona runtime that runs one chat turn for an agent and settles it.
 - ``profile_owners.py``: which agents a profile's home belongs to, and who still names a chat of it.
 - ``mission_chat_turn_inputs.py``: the typed turn inputs, resolved lane and prompt one chat turn moves through.
-- ``progress.py``: the chat progress sink that turns a running turn's events into bounded, scrubbed progress rows.
-- ``progress_payload.py``: the progress payload sanitizer: one table of field rules that admits, scrubs or refuses each payload field.
 - ``instance_selection.py``: verifies the installation before an explicitly selected instance opens.
 - ``request_actor.py``: who asked for an agent-lifecycle write: the one actor every retire, removal and placement records.
 - ``actor_words.py``: how a record names the actor of a write, and the sentence a removal's record carries.

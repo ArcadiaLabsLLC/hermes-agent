@@ -9,8 +9,7 @@ from __future__ import annotations
 from agent_runtime.upstream_doors import session_record_row
 
 from contextlib import nullcontext
-from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from .skills_resolver import (
@@ -21,11 +20,8 @@ from .skills_resolver import (
 
 __layer__ = "stores"
 __all__ = [
-    "FAILED_SKILL_TRACE_STATUSES",
-    "FINISHED_SKILL_TRACE_STEPS",
     "_chat_metadata",
     "available_skills_context",
-    "used_skills_context",
 ]
 
 
@@ -263,169 +259,6 @@ def _skill_realm_sync(
             }
         )
     return rows
-
-
-def used_skills_context(
-    *,
-    final_model_input: dict[str, Any] | None = None,
-    trace_events: Iterable[dict[str, Any]] | None = None,
-    queued_skills: Iterable[str] | None = None,
-    required_preload_skills: Iterable[str] | None = None,
-    root_registries: dict[str, Any] | None = None,
-) -> list[dict[str, Any]]:
-    """Redaction-safe list of skills actually loaded/read during this turn.
-
-    ``root_registries`` is chat-turn-prep CP-5's shared walk. Every row below
-    resolves ONE name, and resolving a name walks every skill root, so without a
-    shared map a turn naming a dozen used/queued skills pays a dozen full walks
-    — inside the span the CP-9 read measured at 157–547 ms. Passing the turn's
-    map makes them all read the snapshot the preload lane already took. Optional
-    and defaulted, so the two out-of-turn callers (the persisted record and the
-    snapshot item) keep their present behaviour exactly.
-    """
-    names: list[str] = []
-    for entry in _list_used_skill_entries(final_model_input):
-        _append_used_skill_name(names, _extract_skill_name(entry))
-    for entry in trace_events or ():
-        if not isinstance(entry, dict):
-            continue
-        tool_name = safe_assignment_token(entry.get("tool_name") or entry.get("tool")).lower()
-        if tool_name != "skill_view":
-            continue
-        if not _skill_trace_event_counts_as_used(entry):
-            continue
-        _append_used_skill_name(names, _extract_skill_name(entry))
-    required = {
-        token
-        for item in required_preload_skills or ()
-        if (token := safe_assignment_token(item))
-    }
-    rows = [
-        {
-            "name": name,
-            "kind": "skill",
-            "status": "used",
-            "source": "skill_view_trace",
-            **_resolved_skill_receipt(name, root_registries=root_registries),
-        }
-        for name in names
-    ]
-    for skill in queued_skills or ():
-        token = safe_assignment_token(skill)
-        if not token or token in names:
-            continue
-        rows.append(
-            {
-                "name": token,
-                "kind": "skill",
-                "status": "used",
-                "source": (
-                    "required_preload"
-                    if token in required
-                    else "queued_next_turn_skill"
-                ),
-                **_resolved_skill_receipt(token, root_registries=root_registries),
-            }
-        )
-    return rows
-
-
-def _resolved_skill_receipt(
-    name: str, *, root_registries: dict[str, Any] | None = None
-) -> dict[str, Any]:
-    from agent_runtime.skills import resolve_skill, skill_package_content_hash
-
-    # CP-5: one shared registry snapshot per root per turn, not one per NAME.
-    resolution = resolve_skill(name, _root_registries=root_registries)
-    selected = resolution.candidate
-    content_hash = (
-        skill_package_content_hash(selected.skill_dir, selected.skill_md)
-        if selected
-        else None
-    )
-    return {
-        "resolution_status": resolution.status,
-        "source_kind": selected.source_kind if selected else None,
-        "content_hash": content_hash,
-        "hash_tracked": content_hash is not None,
-        # SIZE, beside the hash, because the hash answers "which bytes" and this
-        # answers "how many". A ``required_preload`` row on this list means the
-        # whole of that ``SKILL.md`` was pasted into this turn, and until now the
-        # turn record said which version rode along without ever saying what it
-        # cost. Additive and cheap: the path is already resolved above, so this
-        # is one ``stat`` on a file the hash just read. ``None`` when the skill
-        # did not resolve, matching ``content_hash`` rather than inventing a 0.
-        "skill_md_bytes": _skill_md_bytes(selected),
-    }
-
-
-def _skill_md_bytes(candidate: Any | None) -> int | None:
-    """Bytes of the resolved ``SKILL.md`` — the preload's per-turn cost."""
-
-    if candidate is None:
-        return None
-    try:
-        return int(Path(candidate.skill_md).stat().st_size)
-    except (OSError, TypeError, ValueError):
-        return None
-
-
-def _list_used_skill_entries(final_model_input: dict[str, Any] | None) -> list[Any]:
-    if not isinstance(final_model_input, dict):
-        return []
-    entries = final_model_input.get("used_skills")
-    if isinstance(entries, list):
-        return entries
-    trace = final_model_input.get("skill_trace")
-    if isinstance(trace, list):
-        return trace
-    return []
-
-
-#: A ``skill_view`` trace event's status and step vocabulary, owned here: the
-#: trace statuses that mean the view did NOT land, and the steps that mean the
-#: tool call finished. One named set each, read by one predicate (program rule
-#: 12), rather than two literals inside its conditions.
-FAILED_SKILL_TRACE_STATUSES = frozenset({"failed", "error", "errored", "blocked"})
-FINISHED_SKILL_TRACE_STEPS = frozenset({"tool_finished", "completed", "finished"})
-
-
-def _skill_trace_event_counts_as_used(entry: dict[str, Any]) -> bool:
-    status = safe_assignment_token(entry.get("status")).lower()
-    step = safe_assignment_token(entry.get("step")).lower()
-    return status not in FAILED_SKILL_TRACE_STATUSES and (
-        not step or step in FINISHED_SKILL_TRACE_STEPS
-    )
-
-
-def _append_used_skill_name(names: list[str], value: str | None) -> None:
-    token = safe_assignment_token(value)
-    if token and token not in names:
-        names.append(token)
-
-
-def _extract_skill_name(entry: Any) -> str | None:
-    if isinstance(entry, str):
-        return entry
-    if not isinstance(entry, dict):
-        return None
-    for key in ("skill_name", "skill", "identifier", "name"):
-        value = entry.get(key)
-        if isinstance(value, str) and value.strip():
-            return value
-    for key in ("input", "invocation", "tool_input", "result", "metadata"):
-        nested = entry.get(key)
-        if isinstance(nested, dict):
-            name = _extract_skill_name(nested)
-            if name:
-                return name
-    command = entry.get("command_label")
-    if isinstance(command, str):
-        lowered = command.strip()
-        for prefix in ("skill_view ", "skills view "):
-            if lowered.lower().startswith(prefix):
-                return lowered[len(prefix) :].strip().split()[0]
-    return None
 
 
 def _chat_metadata(

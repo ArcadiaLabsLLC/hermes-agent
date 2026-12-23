@@ -9,12 +9,6 @@ from agent_runtime.mcp import LANE_MISSION_CHAT, admit_mcp_servers
 from agent_runtime.mcp.admission.outcomes import McpAdmission
 from agent_runtime.mcp.admission.release import teardown_mcp_admission
 from agent_runtime.chat_turn.engine.profile_runner.chat_compaction_cap import cap_chat_compaction
-from agent_runtime.prompt_observability.context_budget import (
-    COMPACTION_BASIS_LIVE_COMPRESSOR,
-    COMPACTION_BASIS_MODEL_RATIO,
-    _context_budget,
-)
-from agent_runtime.prompt_observability.safe_views import _safe_final_model_input
 from agent_runtime.runtime_config.runtime_config import MissionChatConfig
 
 
@@ -83,76 +77,6 @@ def test_explicit_zero_disables_the_cap_rather_than_restoring_the_default():
 )
 def test_the_configured_threshold_is_clamped_not_trusted(raw, expected):
     assert _mission_chat_config({"compaction_threshold_tokens": raw}).compaction_threshold_tokens == expected
-
-
-# ── T5: the receipt an operator reads ───────────────────────────────────────
-
-
-_MODEL_SELECTION = {"effective_model": "gpt-5.6-luna", "effective_provider": "openai-codex"}
-
-
-def test_the_context_budget_reports_the_live_threshold_not_the_window_ratio():
-    """A 150 k cap must not render as "compaction at 892,500".
-
-    The fixture is chosen so the two answers CANNOT coincide: the derivation is
-    window x ratio and the reading is 150,000, so a budget that ignored the
-    recorded row would show a different, larger number.
-    """
-
-    budget = _context_budget(
-        _MODEL_SELECTION,
-        {"context_compaction": {"schema_version": 1, "effective_threshold_tokens": 150_000}},
-        None,
-    )
-
-    assert budget["compaction_tokens"] == 150_000
-    assert budget["compaction_basis"] == COMPACTION_BASIS_LIVE_COMPRESSOR
-    # The derivation is still reported, so the two are comparable rather than
-    # one silently replacing the other.
-    assert budget["compaction_tokens_model_ratio"] != 150_000
-    assert budget["compaction_tokens_model_ratio"] > 150_000
-
-
-def test_a_lane_that_records_no_compressor_keeps_the_derivation_and_says_so():
-    budget = _context_budget(_MODEL_SELECTION, {"messages": []}, None)
-
-    assert budget["compaction_basis"] == COMPACTION_BASIS_MODEL_RATIO
-    assert budget["compaction_tokens"] == budget["compaction_tokens_model_ratio"]
-
-
-def test_a_malformed_compaction_row_falls_back_rather_than_rendering_a_guess():
-    for bogus in ({"effective_threshold_tokens": 0}, {"effective_threshold_tokens": "150000"}, "nope"):
-        budget = _context_budget(_MODEL_SELECTION, {"context_compaction": bogus}, None)
-        assert budget["compaction_basis"] == COMPACTION_BASIS_MODEL_RATIO
-
-
-def test_the_redaction_safe_copy_keeps_the_compaction_row():
-    """The whitelist is the reason this needs a pin.
-
-    ``_safe_final_model_input`` rebuilds the row key by key, and the deferred
-    refresh path (``_context_budget_needs_refresh``) re-derives the budget from
-    the SAFE copy — so a dropped key would restore the wrong compaction number on
-    exactly the rows an operator inspects after the fact. The value is 150,000,
-    which differs from the derivation, so a drop is visible.
-    """
-
-    safe = _safe_final_model_input(
-        {
-            "messages": [],
-            "context_compaction": {
-                "schema_version": 1,
-                "effective_threshold_tokens": 150_000,
-                "threshold_tokens_cap": 150_000,
-                "context_length": 1_050_000,
-                "compression_in_place": False,
-            },
-        }
-    )
-
-    assert safe["context_compaction"]["effective_threshold_tokens"] == 150_000
-    assert safe["context_compaction"]["threshold_tokens_cap"] == 150_000
-    assert safe["context_compaction"]["compression_in_place"] is False
-    assert _context_budget(_MODEL_SELECTION, safe, None)["compaction_tokens"] == 150_000
 
 
 # ── T2: transport attribution + the reuse isolation pin ─────────────────────

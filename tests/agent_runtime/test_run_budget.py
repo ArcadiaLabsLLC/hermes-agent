@@ -295,13 +295,3 @@ def test_the_checkpoint_records_into_the_ledger_it_was_given():
 # ---------------------------------------------------------------------------
 # Transition table — mechanism 4: the post-run result budgets (TRIP the run)
 # ---------------------------------------------------------------------------
-
-
-# ---------------------------------------------------------------------------
-# The block coexists with what profile_timing already carried
-# ---------------------------------------------------------------------------
-
-
-# S34 retired the writerless ``AgentRun.llm`` field. The four tests that lived
-# below this line exercised only its removed run-record accumulation. The live
-# ``AgentRunResult.profile_timing`` accounting contract remains covered above.

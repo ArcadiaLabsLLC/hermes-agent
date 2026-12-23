@@ -20,7 +20,7 @@ hazard — a client-visible dict a launcher parser reads — so nothing here tou
 it. These spans go to ``agent.log`` at INFO, beside ``snapshot_build_core`` and
 ``persona_prewarm done``, and join them on ``pid``.
 
-**Honesty contract** — the same four rules ``mission_chat_phases`` inherited
+**Honesty contract** — the same four rules a chat turn's phase record inherited
 from the launcher's ``mission_boot_timeline``:
 
 1. **an unrecorded phase is ABSENT, never a fake ``0``.** A create that resumed

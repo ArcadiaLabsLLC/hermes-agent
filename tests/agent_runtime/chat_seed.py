@@ -1,6 +1,7 @@
 """A stored chat of one agent in a home of its own (``fixture``), a question waiting in it (``ask``), and the
 operator's conversation verbs (``call``)."""
 
+import hashlib
 import json
 import os
 import uuid
@@ -11,6 +12,7 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.install_roots import ensure_install_identity, roots
 from agent_runtime.serve_methods import serve_rpc
+from agent_runtime.store.chat_facts import TURN_JOURNAL_DIRNAME
 from agent_runtime.vocabulary import PersonaInstance
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import NewSession
@@ -44,9 +46,8 @@ def fixture(home, monkeypatch, name, *, persona_id="builder"):
 def old_turn(session_id, message_id, *, at="2026-12-01T10:00:00Z", elements=(), **facts):
     """The record a turn of before the session owner left in the chat's journal, as it is on disk: ended, its reply
     recorded. ``facts``: more of its top-level fields."""
-    from agent_runtime.chat_turn import storage
-
-    path = storage._session_file_path(session_id)
+    named = hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:12]
+    path = roots.store_root() / TURN_JOURNAL_DIRNAME / f"{session_id}_{named}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     held = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     held[message_id] = {"schema_version": 3, "turn_id": message_id, "state": "projected", "started_at": at,

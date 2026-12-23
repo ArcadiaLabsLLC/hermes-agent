@@ -502,15 +502,9 @@ sorts:
     by: full sort; re-sorted by w1127m-hmdoors-messaging (coordinator 2026-12-12)
   - paths:
       - agent_runtime/store/events.py
-      - agent_runtime/store/cached_event_log.py
     kind: good
     why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: the event views and the rotation cap are keyed by the store root's paths, and the contract warning is a once-per-shape log throttle; split into the plain log (events) and the cached view (cached_event_log), each registering its own state (w1219au-hmsplit)"
     by: lane w1127m-hmdoors-store
-  - paths:
-      - agent_runtime/store/event_summary.py
-    kind: good
-    why: "The operator summary each event carries, split out of events.py (w1219au-hmsplit); holds no process state."
-    by: lane w1219au-hmsplit
   - paths:
       - agent_runtime/store/parse_cache.py
     kind: good
@@ -1039,7 +1033,6 @@ sorts:
     why: 'Curates a chat message''s display text through one redaction verdict and one presentable-body filter; no copy.'
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/sessions/auxiliary_chat.py
       - agent_runtime/chats/sessions/chat_heads.py
       - agent_runtime/chats/sessions/chat_session_writer.py
       - agent_runtime/chat_views/operator_conversation.py
@@ -1166,13 +1159,8 @@ sorts:
       - agent_runtime/agents/identity/mission_chat_persona.py
       - agent_runtime/chat_turn/engine/mission_chat_prompts.py
       - agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py
-      - agent_runtime/chat_turn/engine/mission_chat_turns/__init__.py
-      - agent_runtime/chat_turn/engine/mission_chat_turns/journal_metadata.py
       - agent_runtime/chat_turn/record/plan_fields.py
-      - agent_runtime/chat_turn/engine/mission_chat_turns/reads.py
-      - agent_runtime/chat_turn/engine/mission_chat_turns/records.py
       - agent_runtime/chat_turn/record/turn_states.py
-      - agent_runtime/chat_turn/engine/mission_chat_turns/storage.py
       - agent_runtime/chat_turn/engine/mission_chat_workdir.py
       - agent_runtime/chat_turn/engine/mission_chat_workdir_words.py
       - agent_runtime/chat_turn/engine/operator_message.py
@@ -1187,21 +1175,17 @@ sorts:
       - agent_runtime/chat_turn/engine/profile_runner/mcp_lane.py
       - agent_runtime/chat_turn/engine/profile_runner/models.py
       - agent_runtime/chat_turn/engine/profile_runner/operator_redaction.py
-      - agent_runtime/chat_turn/engine/profile_runner/progress.py
       - agent_runtime/chat_turn/engine/profile_runner/runner.py
       - agent_runtime/chat_turn/engine/profile_runner/status.py
       - agent_runtime/chat_turn/engine/profile_runner/tool_payloads.py
       - agent_runtime/chat_turn/engine/prompt_guidance.py
       - agent_runtime/agents/readiness_demand.py
-      - agent_runtime/chat_turn/engine/reply_cut_off.py
       - agent_runtime/chat_turn/engine/repo_context.py
       - agent_runtime/chat_turn/engine/run_budget.py
       - agent_runtime/chat_turn/engine/run_context.py
       - agent_runtime/chat_turn/record/summary_call_usage.py
       - agent_runtime/chat_turn/engine/surface_prompt_note.py
-      - agent_runtime/chat_turn/engine/thinking_echo.py
       - agent_runtime/chat_turn/engine/title_upgrade_defer.py
-      - agent_runtime/chat_turn/engine/tool_call_outcome.py
       - agent_runtime/chat_turn/record/tool_turn_history.py
       - agent_runtime/chat_turn/engine/standing_answers.py
       - agent_runtime/chat_turn/engine/turn_attendance.py
@@ -2320,8 +2304,6 @@ sorts:
       - agent_runtime/agents/identity/persona_instance_prune_rules.py
       - agent_runtime/agents/profiles/instance_busy.py
       - agent_runtime/agent_edits/profile_rebind_report.py
-      - agent_runtime/agents/identity/progress.py
-      - agent_runtime/agents/identity/progress_payload.py
       - agent_runtime/agents/identity/persona_assignments/retire.py
       - agent_runtime/agent_views/template_rows.py
       - agent_runtime/agents/identity/persona_assignments/retire_archive.py

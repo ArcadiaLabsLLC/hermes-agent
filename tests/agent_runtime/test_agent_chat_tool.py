@@ -92,41 +92,6 @@ def test_every_configured_role_gets_chat_capabilities(role):
     assert "agent_chat" in _augment_chat_capabilities(sample_persona(role=role), ["search"])
 
 
-def test_relay_trace_carries_target_and_briefing_excerpt():
-    from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload, _tool_started_payload
-
-    invocation = {
-        "target": "neko_supervisor",
-        "message": "From Tony via Alice: review the Stage 47 results and report readiness.",
-    }
-    started = _tool_started_payload("run.tool.started", "agent_chat_send", invocation=invocation)
-    assert started["target_label"].startswith("→ neko_supervisor: From Tony via Alice")
-    assert "neko_supervisor" in started["summary"]
-
-    finished = _tool_finished_payload(
-        "run.tool.finished",
-        "agent_chat_send",
-        duration=None,
-        is_error=False,
-        result=None,
-        invocation=invocation,
-    )
-    assert finished["target_label"].startswith("→ neko_supervisor")
-
-
-def test_relay_trace_scrubs_the_secret_value_and_keeps_the_briefing():
-    """A secret VALUE goes, the briefing stays (plan redaction-one-value-redactor S2)."""
-    from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_started_payload
-
-    started = _tool_started_payload(
-        "run.tool.started",
-        "agent_chat_send",
-        invocation={"target": "dev", "message": "use API_KEY=sk-123456789 for the deploy"},
-    )
-    assert started["target_label"] == "→ dev: use API_KEY=[REDACTED] for the deploy"
-    assert "sk-123456789" not in str(started)
-
-
 # --------------------------------------------------------------------------- #
 # new_session lane + read-only companions (agent_chat_threads / agent_chat_open)
 # --------------------------------------------------------------------------- #

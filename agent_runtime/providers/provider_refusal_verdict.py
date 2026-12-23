@@ -1,11 +1,8 @@
 """A provider's own verdict on a request it declined to run, read off the typed error it left.
 
 Holds the statuses that are a refusal (``PROVIDER_REFUSAL_STATUS_CODES``) and the 400 reasons that stay ambiguous
-(``AMBIGUOUS_400_FAILURE_REASONS``); the harness-authored refusal's reason and status
-(``PROVIDER_UNAVAILABLE_REASON``, ``LOCAL_MODEL_NOT_READY_REASON``, ``PROVIDER_UNAVAILABLE_STATUS_CODE``) and
-:func:`refusal_never_left_hermes`; the value object :class:`ProviderRefusal` with its next-step sentence and wire
-block; its readers :func:`provider_refusal` and :func:`provider_refusal_from_block`; and the block's whitelist
-:func:`safe_provider_refusal`.
+(``AMBIGUOUS_400_FAILURE_REASONS``); the word for a turn no provider could take (``PROVIDER_UNAVAILABLE_REASON``);
+the value object :class:`ProviderRefusal` with its wire block; and its reader :func:`provider_refusal_from_block`.
 """
 
 from __future__ import annotations
@@ -13,22 +10,17 @@ from __future__ import annotations
 import functools
 import time
 from dataclasses import dataclass
-from typing import Any
 
-from agent_runtime.vocabulary import number_or_bounded_text, safe_assignment_text, safe_assignment_token, stripped_str
+from agent_runtime.vocabulary import stripped_str
 
 __layer__ = "models"
 
 __all__ = [
     "AMBIGUOUS_400_FAILURE_REASONS",
-    "LOCAL_MODEL_NOT_READY_REASON",
     "PROVIDER_REFUSAL_STATUS_CODES",
     "PROVIDER_UNAVAILABLE_REASON",
-    "PROVIDER_UNAVAILABLE_STATUS_CODE",
     "ProviderRefusal",
-    "provider_refusal",
     "provider_refusal_from_block",
-    "safe_provider_refusal",
 ]
 
 #: HTTP statuses on which the provider has AUTHORED a "this request did not
@@ -40,15 +32,8 @@ __all__ = [
 #: genuinely ambiguous failures below.
 PROVIDER_REFUSAL_STATUS_CODES = frozenset({401, 402, 403, 404, 429})
 
-#: The harness-authored refusal block's ``reason`` for a turn whose request
-#: never left the process (D2.02). ``status_code`` 0 says no HTTP status
-#: exists — the provider was never asked — so no consumer can read it as one.
+#: The word for a turn whose request never left the process: no provider was asked.
 PROVIDER_UNAVAILABLE_REASON = "provider_unavailable"
-#: ``LocalLlamaError.reason`` when a picked local model's llama server is off or the model is not loaded.
-LOCAL_MODEL_NOT_READY_REASON = "model_not_ready"
-PROVIDER_UNAVAILABLE_STATUS_CODE = 0
-
-
 #: A 400 is the one status that is a refusal on the WIRE and not a refusal in
 #: MEANING. These classified reasons say the request as SENT was malformed or
 #: oversized — the harness can repair and re-send it, and the operator has
@@ -82,31 +67,6 @@ _RESET_AT_EPOCH_FLOOR = 1_000_000_000
 _RESET_AT_EPOCH_MS_FLOOR = 1_000_000_000_000
 
 
-@functools.cache
-def _unsent_remedies() -> dict[str, str]:
-    """``failure_reason`` → what to do, for a named provider whose request never left Hermes.
-
-    One table, not a branch per reason: an expired sign-in (RT-EXPIRED-LOGIN-REFUSAL-UNNAMED), a local
-    model not ready (RT-LLAMA-OFF-REFUSAL-NAMES-LLAMA), the chosen credential unusable while one of the
-    other kind is saved (review w1118a.69 D1) and a saved key with a hidden character
-    (RT-FU-AN-API-KEY-WITH-A-HIDDEN-CONTROL-CHARACTER-IS-REFUSED-WHEN-IT-IS-SAVED)."""
-    from agent_runtime.providers import API_KEY_CONTROL_CHARACTER
-    from agent_runtime.providers import CHOSEN_CREDENTIAL_UNUSABLE, LOGIN_EXPIRED_REASON
-
-    return {
-        LOGIN_EXPIRED_REASON: ("the {provider} sign-in has expired and the request never left Hermes; sign in "
-                               "again (`hermes auth add {provider}`)"),
-        LOCAL_MODEL_NOT_READY_REASON: ("the local {provider} server is off or its model is not loaded and the "
-                                       "request never left Hermes; turn llama on and load the model"),
-        CHOSEN_CREDENTIAL_UNUSABLE: ("the {provider} credential chosen for turns cannot be used now and the "
-                                     "request never left Hermes; a saved credential of the other kind is not "
-                                     "spent unless you switch to it (`runtime.provider.source.set`), or wait "
-                                     "for the chosen one to recover"),
-        API_KEY_CONTROL_CHARACTER: ("the saved {provider} API key contains a hidden character and the request "
-                                    "never left Hermes; save the key again (`hermes auth add {provider}`)"),
-    }
-
-
 @dataclass(frozen=True, slots=True)
 class ProviderRefusal:
     """The provider's own verdict on a request it declined to run.
@@ -134,9 +94,6 @@ class ProviderRefusal:
     #: choose copy, which is ``reason``'s job.
     failure_reason: str | None = None
 
-    missing_packages: tuple[str, ...] = ()
-    repair_hint: str | None = None
-
     def resets_in_seconds(self, *, now: float | None = None) -> int | None:
         """Whole seconds until the refusal lifts, or ``None`` when unknown.
 
@@ -151,49 +108,6 @@ class ProviderRefusal:
             return None
         return int(delta)
 
-    def next_expected(self, *, now: float | None = None) -> str:
-        """What the caller should do next, in one sentence.
-
-        Lives on the value object rather than inline in the CLI lane because
-        the answer belongs to the refusal, not to any one lane that reports it
-        (the CLI part was also ``exec``'d until lane H1, so prose written there
-        was prose no test could read). It
-        names the WAIT when the provider named one, and it always says the turn
-        needs no ``turn-resolve``, because the single most expensive thing the
-        old behaviour did was send operators to that verb.
-        """
-
-        if self.repair_hint:
-            return (
-                f"repair the runtime dependencies: {self.repair_hint}; then "
-                "ask again as a new message"
-            )
-        from agent_runtime.providers import MODEL_UNSET_REASON
-
-        if self.status_code == PROVIDER_UNAVAILABLE_STATUS_CODE and self.reason == MODEL_UNSET_REASON:
-            return (
-                "no model is chosen for this chat and the request never left Hermes; choose a "
-                "model for this chat or agent, then ask again as a new message"
-            )
-        remedy = _unsent_remedies().get(self.failure_reason or "")
-        if self.status_code == PROVIDER_UNAVAILABLE_STATUS_CODE and self.provider and remedy:
-            return f"{remedy.format(provider=self.provider)}, then ask again as a new message"
-        if self.status_code == PROVIDER_UNAVAILABLE_STATUS_CODE:
-            return (
-                "no model provider could take this request and it never left Hermes; "
-                "configure a provider for this profile (`hermes model`), then ask "
-                "again as a new message"
-            )
-        resets_in = self.resets_in_seconds(now=now)
-        wait = ""
-        if resets_in is not None:
-            wait = f" the provider says it resets in about {_humanize_seconds(resets_in)};"
-        reason = f" ({self.reason})" if self.reason else ""
-        return (
-            f"the model provider refused this request{reason} and it never ran;"
-            f"{wait} ask again as a new message once the provider will accept it"
-        )
-
     def as_dict(self, *, now: float | None = None) -> dict[str, object]:
         """The wire block. Absent stays absent: a field the provider did not
         speak has no key, so no consumer can mistake a default for a fact."""
@@ -205,12 +119,9 @@ class ProviderRefusal:
             ("provider", self.provider),
             ("model", self.model),
             ("failure_reason", self.failure_reason),
-            ("repair_hint", self.repair_hint),
         ):
             if isinstance(value, str) and value.strip():
                 block[key] = value.strip()
-        if self.missing_packages:
-            block["missing_packages"] = list(self.missing_packages)
         if self.reset_at not in (None, ""):
             block["reset_at"] = self.reset_at
         resets_in = self.resets_in_seconds(now=now)
@@ -265,24 +176,11 @@ def _(value: str, moment: float) -> float | None:
         return None
 
 
-def provider_refusal(exc: BaseException) -> ProviderRefusal | None:
-    """The provider's verdict carried on ``exc``, or ``None`` when it has none.
-
-    Reads ``provider_error`` from the native terminal result, passed through
-    by ``profile_runner``. Never classifies the exception's prose.
-
-    ``None`` means "not a refusal", and that is the answer for every genuinely
-    ambiguous failure: a 5xx, a timeout, a connection reset, a stream that died
-    after its first byte. Those settle ``interrupted`` with ``provider_submitted`` (``chat_turn_may_have_run``).
-    """
-
-    return provider_refusal_from_block(getattr(exc, "provider_error", None))
-
-
 def provider_refusal_from_block(block: object) -> ProviderRefusal | None:
-    """:func:`provider_refusal` for a bare ``provider_error`` block — the same verdict whether
-    the block rides a terminal result or a retry wait the turn is still sitting out
-    (``agent_runtime.providers.retry_wait``)."""
+    """The provider's verdict in a ``provider_error`` block (``agent_runtime.providers.retry_wait``), or ``None``.
+
+    ``None`` means "not a refusal", and that is the answer for every ambiguous failure: a 5xx, a timeout, a
+    connection reset, a stream that died after its first byte. Never classifies prose."""
 
     if not isinstance(block, dict):
         return None
@@ -305,73 +203,3 @@ def provider_refusal_from_block(block: object) -> ProviderRefusal | None:
         model=stripped_str(block.get("model")),
         failure_reason=failure_reason,
     )
-
-
-def _humanize_seconds(seconds: int) -> str:
-    """``10795`` -> ``"3 h"``. Coarse on purpose: a provider's reset estimate is
-    not precise, and rendering it to the second would claim an accuracy nobody
-    has."""
-
-    if seconds < 90:
-        return f"{max(seconds, 1)} s"
-    if seconds < 5400:
-        return f"{round(seconds / 60)} min"
-    return f"{round(seconds / 3600)} h"
-
-
-#: The provider's own verdict on a turn it refused to run
-#: (``provider_refusal_verdict.ProviderRefusal.as_dict``), carried onto the record
-#: as ONE structured entry — the same treatment the run-budget accounting gets,
-#: and for the same reason: flattening it into six text fields would put six
-#: more keys in a whitelist that is read as "what a turn record may say".
-#:
-#: SANITIZED HERE rather than trusted from the caller, because the values
-#: originate in a provider's error body — attacker-influenced text on the far
-#: side of an HTTP boundary. Only these seven keys are admitted, ``status_code``
-#: and ``resets_in_seconds`` are coerced to ints, ``reset_at`` is admitted as a
-#: number or a bounded string, and everything else is dropped. Absent stays
-#: absent: a field the provider did not speak has no key.
-_PROVIDER_REFUSAL_TEXT_FIELDS = {
-    "reason": 120,
-    "message": 400,
-    "provider": 80,
-    "model": 120,
-    "failure_reason": 80,
-}
-
-
-def safe_provider_refusal(value: Any) -> dict[str, Any] | None:
-    """The typed refusal block, or ``None`` when there is nothing readable."""
-
-    if not isinstance(value, dict):
-        return None
-    try:
-        status_code = int(value.get("status_code"))
-    except (TypeError, ValueError):
-        return None
-    # A refusal with no status code is not a refusal — the status IS the
-    # provider's verdict, and every consumer branches on it.
-    block: dict[str, Any] = {"status_code": status_code}
-    for key, limit in _PROVIDER_REFUSAL_TEXT_FIELDS.items():
-        text = safe_assignment_text(value.get(key), limit=limit)
-        if text:
-            block[key] = text
-    packages = value.get("missing_packages")
-    if isinstance(packages, list):
-        safe_packages = [safe_assignment_token(package) for package in packages if isinstance(package, str)]
-        safe_packages = list(dict.fromkeys(package for package in safe_packages if package))
-        if safe_packages:
-            block["missing_packages"] = safe_packages
-    hint = safe_assignment_text(value.get("repair_hint"), limit=4000)
-    if hint:
-        block["repair_hint"] = hint
-    reset_at = number_or_bounded_text(value.get("reset_at"), limit=80)
-    if reset_at is not None:
-        block["reset_at"] = reset_at
-    try:
-        resets_in = int(value["resets_in_seconds"])
-    except (KeyError, TypeError, ValueError):
-        resets_in = None
-    if resets_in is not None and resets_in > 0:
-        block["resets_in_seconds"] = resets_in
-    return block

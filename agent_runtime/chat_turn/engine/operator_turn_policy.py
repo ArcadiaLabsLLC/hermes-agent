@@ -15,8 +15,7 @@ import agent_runtime.chat_turn.engine.operator_turn_runtime as operator_turn_run
 from agent_runtime.skills import bind_persona_skill_selection, persona_skills_prompt, skills_index_block
 from agent_runtime.install_roots import PersonaProfileBinding
 from agent_runtime.chat_turn.engine.run_budget import RunBudgetLedger
-from agent_runtime.chat_turn.engine.thinking_echo import ReplyEcho
-from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard
+from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
 
 from agent_runtime.chat_turn.engine.operator_turn_agent import build_turn_state
@@ -64,14 +63,10 @@ class OperatorTurn:
         self.request = request
         self.ledger = ledger if ledger is not None else RunBudgetLedger()
         self.runtime: dict[str, Any] = {}
-        self.budget_guard: _ToolBudgetGuard | None = None
         self.wall_checkpoint: WallBudgetCheckpoint | None = None
         self.admission_outcome: Any = None
         self.admitted_servers: tuple = ()
         self.turn_state: dict[str, Any] = {}
-        #: The reply text of the turn's current model response, heard off its stream: a thinking
-        #: summary that repeats it is dropped (``thinking_echo``).
-        self.reply_echo = ReplyEcho()
         self.agent: Any = None
         self.mcp_scope: ExitStack | None = None
         #: Set when the conversation's wall timers are torn down (``operator_turn_conversation``).

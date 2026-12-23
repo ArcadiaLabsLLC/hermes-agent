@@ -8,7 +8,6 @@ from __future__ import annotations
 
 __layer__ = "models"
 __all__ = [
-    "compression_threshold_for_model",
     "main_model_and_provider",
     "offer_next_prompt",
     "sanitize_surrogates",
@@ -24,17 +23,6 @@ def main_model_and_provider() -> tuple[str, str]:
     from agent.auxiliary_client import _read_main_model, _read_main_provider
 
     return _read_main_model() or "", _read_main_provider() or ""
-
-
-def compression_threshold_for_model(model: str, provider: str | None, *, allow_codex_gpt55_autoraise: bool) -> object:
-    """``agent.auxiliary_client._compression_threshold_for_model`` — read by
-    ``prompt_observability.context_budget``. Held widening row (ruling Q7,
-    ``upstream-footprint-ledger.md``): expose it publicly."""
-    from agent.auxiliary_client import _compression_threshold_for_model
-
-    return _compression_threshold_for_model(
-        model, provider, allow_codex_gpt55_autoraise=allow_codex_gpt55_autoraise
-    )
 
 
 def sanitize_surrogates(text: str) -> str:

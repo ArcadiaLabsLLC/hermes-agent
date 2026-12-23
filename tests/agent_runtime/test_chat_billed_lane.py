@@ -80,7 +80,7 @@ def test_a_rotation_between_turns_bills_each_turn_to_its_own_lane(placed_agent, 
             return {"final_response": "ok"}
 
     def billed(agent):
-        ledger = _run_conversation_with_usage_ledger(agent, {})["usage_ledger"]
+        ledger = _run_conversation_with_usage_ledger(agent)["usage_ledger"]
         return usage_of_calls(ledger, provider="deepseek", model="m")["billed_lanes"]
 
     def lane(account_id):

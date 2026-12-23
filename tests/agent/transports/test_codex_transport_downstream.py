@@ -1,8 +1,7 @@
 """Fork-owned half of ``tests/agent/transports/test_codex_transport.py``.
 
 The fork's persona header-cache scope (``agent_runtime.provider_connections.cache_routing``: the
-content-addressed ``prompt_cache_key``, session headers and
-``_last_cache_routing_observability``) and the kwargs cases upstream no longer
+content-addressed ``prompt_cache_key``, session headers) and the kwargs cases upstream no longer
 carries. The ``transport`` fixture is upstream's, imported by name. Since lane
 DOORS-A (2026-09-24) the persona routing is ``llm_request`` middleware over the
 FINAL kwargs upstream's ``build_kwargs`` returns (``apply_persona_cache_routing``);
@@ -11,7 +10,6 @@ FINAL kwargs upstream's ``build_kwargs`` returns (``apply_persona_cache_routing`
 
 from __future__ import annotations
 
-import json
 from types import SimpleNamespace
 
 import pytest
@@ -29,17 +27,13 @@ class _PersonaWire:
 
     def __init__(self, transport):
         self._transport = transport
-        self._last_cache_routing_observability = None
 
     def build_kwargs(self, *, header_cache_scope_id=None, **params):
         built = self._transport.build_kwargs(**params)
-        rewritten, self._last_cache_routing_observability = apply_persona_cache_routing(
+        return apply_persona_cache_routing(
             built, cache_scope_id=header_cache_scope_id, session_id=params.get("session_id"),
             is_codex_backend=bool(params.get("is_codex_backend")),
-            is_github_responses=bool(params.get("is_github_responses")),
-            is_xai_responses=bool(params.get("is_xai_responses")),
         )
-        return rewritten
 
 
 @pytest.fixture
@@ -60,7 +54,7 @@ def _plugin_llm_request_callback():
 
 class TestCodexBuildKwargs:
 
-    def test_the_plugin_middleware_records_final_cache_routing_on_the_persona_agent(self, transport):
+    def test_the_plugin_middleware_routes_a_persona_turn_by_its_cache_scope(self, transport):
         agent = SimpleNamespace(
             tools=[],
             api_mode="codex_responses",
@@ -85,12 +79,8 @@ class TestCodexBuildKwargs:
         with bind_persona_turn_agent(agent):
             result = _plugin_llm_request_callback()(request=kwargs, api_mode="codex_responses")
 
-        assert result["request"]["extra_headers"]["session_id"] != kwargs.get("extra_headers", {}).get("session_id")
-        routing = agent._last_cache_routing_observability
-        assert routing["backend"] == "openai_codex"
-        assert routing["cache_scope_source"] == "cache_scope_id"
-        assert routing["session_header_fingerprint"].startswith("sha256:")
-        assert "private-conversation-alpha" not in json.dumps(routing)
+        assert result["request"]["extra_headers"]["session_id"] == "private-conversation-alpha"
+        assert result["request"]["prompt_cache_key"].startswith("pck_")
 
     def test_an_unbound_turn_is_left_to_upstream(self, transport):
         """Positive control: the same request with no persona binding -> no rewrite."""
@@ -114,55 +104,6 @@ class TestCodexBuildKwargs:
         assert kw["instructions"] == "You are helpful."
         assert "input" in kw
         assert kw["store"] is False
-
-    def test_cache_routing_observability_fingerprints_final_request(self, persona_transport):
-        """Same static prefix stays comparable while conversation scope moves.
-
-        The evidence is captured from final kwargs and must never retain the raw
-        persona-chat scope/header values it is meant to diagnose.
-        """
-        messages = [
-            {"role": "system", "content": "stable"},
-            {"role": "user", "content": "Hi"},
-        ]
-
-        persona_transport.build_kwargs(
-            model="gpt-5.4",
-            messages=messages,
-            tools=[],
-            header_cache_scope_id="private-conversation-alpha",
-            is_codex_backend=True,
-        )
-        first = dict(persona_transport._last_cache_routing_observability)
-        persona_transport.build_kwargs(
-            model="gpt-5.4",
-            messages=messages,
-            tools=[],
-            header_cache_scope_id="private-conversation-beta",
-            is_codex_backend=True,
-        )
-        second = dict(persona_transport._last_cache_routing_observability)
-
-        assert first["prompt_cache_key_source"] == "static_prefix"
-        assert first["prompt_cache_key_fingerprint"].startswith("sha256:")
-        assert (
-            first["prompt_cache_key_fingerprint"]
-            == second["prompt_cache_key_fingerprint"]
-        )
-        assert first["cache_scope_source"] == "cache_scope_id"
-        assert (
-            first["session_header_fingerprint"]
-            != second["session_header_fingerprint"]
-        )
-        assert (
-            first["session_header_fingerprint"]
-            == first["client_request_header_fingerprint"]
-        )
-        assert first["scope_headers_match"] is True
-        assert first["raw_values_omitted"] is True
-        encoded = json.dumps([first, second], sort_keys=True)
-        assert "private-conversation-alpha" not in encoded
-        assert "private-conversation-beta" not in encoded
 
     def test_non_codex_responses_preserves_caller_extra_headers(self, persona_transport):
         messages = [{"role": "user", "content": "Hi"}]

@@ -36,7 +36,7 @@ def test_text_is_visible():
 
     assert result.state is VisibilityState.VISIBLE
     assert result.reason is VisibilityReason.CONTENT
-    assert result.is_visible and not result.is_silent
+    assert not result.is_silent
     assert result.reply_chars == len("3 failures, all in the chat panel")
 
 
@@ -58,7 +58,7 @@ def test_no_reply_reported_is_unknown_not_silence():
 
     assert result.state is VisibilityState.UNKNOWN
     assert result.reason is VisibilityReason.NO_EVIDENCE
-    assert not result.is_silent and not result.is_visible
+    assert not result.is_silent
 
 
 @pytest.mark.parametrize(
@@ -258,14 +258,14 @@ def test_the_typed_block_beats_the_reply_text():
         },
     }
 
-    assert TurnVisibility.from_payload(payload).is_visible
+    assert TurnVisibility.from_payload(payload).state is VisibilityState.VISIBLE
 
 
 def test_a_payload_without_the_block_falls_back_to_reply_text():
     """A landed fix is not a running one: serve keeps its old code until restart."""
 
     assert TurnVisibility.from_payload({"ok": True, "reply": ""}).is_silent
-    assert TurnVisibility.from_payload({"ok": True, "reply": "done"}).is_visible
+    assert TurnVisibility.from_payload({"ok": True, "reply": "done"}).state is VisibilityState.VISIBLE
 
 
 @pytest.mark.parametrize("payload", [None, "nope", {}, {"ok": True}])

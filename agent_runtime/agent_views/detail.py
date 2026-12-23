@@ -22,7 +22,6 @@ from agent_runtime.agents import (
     AgentStore, PersonaInstanceStore, Subject, action_inventory, agents_in_turn, directory_fields, instance_for_id,
     is_runtime_persona, project_agent_read, target_for, unreachable_reason,
 )
-from agent_runtime.store import CachedEventLog
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.chat_tools import resolve_tool_visibility
 
@@ -52,7 +51,7 @@ def agent_tool_detail(agent: Any) -> dict[str, Any]:
     }
 
 
-def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
+def persona_instance_detail_for_id(entity_id: str, *,
                                    client_scope: str | None = None, authority=None, skill_resolver=None) -> dict[str, Any] | None:
     """One agent's detail, rebuilt read-only.
 
@@ -73,10 +72,9 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
     from agent_runtime.agent_views.agent_settings_summary import agent_settings_summary
     from agent_runtime.agents import ensure_persisted_personas, persona_profiles
 
-    event_log = event_log or CachedEventLog()
     agents = AgentStore().list_all()
     personas_by_id = runtime_personas_by_id(agents)
-    scan = PersonaInstanceStore(event_log=event_log).scan_all()
+    scan = PersonaInstanceStore().scan_all()
     found = instance_for_id(token, scan.instances)
     if found is not None:
         # MUTATION: match the stored ``instance.id == token`` here and
