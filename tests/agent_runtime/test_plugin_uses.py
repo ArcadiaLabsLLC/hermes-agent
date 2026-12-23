@@ -1,10 +1,10 @@
-"""The snapshot worker loads only the plugins the readied agents use (owner 2026-11-22).
+"""The serve loads only the plugins the readied agents use (owner 2026-11-22).
 
 ``agent_runtime/chat_tools/plugin_uses.json`` records what every plugin registers, and the
-worker holds a plugin back only when that record proves no readied agent needs
+serve holds a plugin back only when that record proves no readied agent needs
 it. The record must never forget a registration: ``eternia-harness`` registers
 ``skill_search`` into the builtin ``skills`` toolset, which no manifest names,
-and a record without it would let the worker drop the tool.
+and a record without it would let the serve drop the tool.
 
 Named mutations, red recorded 2026-11-22, each alone, restored:
 * ``"skills"`` removed from ``eternia-harness``'s committed toolsets -> "the
@@ -25,8 +25,6 @@ Lane w1123a-plugins (2026-11-23), red recorded, each alone, restored:
   committed record is recorded on first load, then held" red;
 * ``ensure_plugin_tools_discovered`` without ``admit_for_toolsets`` -> "a tool
   list admits the plugins of the toolsets it asks for" red;
-* ``_row_needed`` ignoring ``platforms`` -> "the serve keeps every platform
-  plugin" red;
 * the serve's warm-up back on ``get_tool_definitions(quiet_mode=True)`` ->
   "the serve's warm-up loads only Home's agent's plugins" red;
 * ``PluginManager._gate_manifest`` without the ``_ADMIT_SKIP`` check -> "a
@@ -72,7 +70,7 @@ def test_a_plugin_that_registers_anything_else_is_admitted():
     assert needed("web/a", frozenset({"web"}), _RECORD) is True
     assert needed("lens", toolsets, _RECORD) is False
     assert needed("lens", frozenset({"lens"}), _RECORD) is True
-    assert needed("platform", toolsets, _RECORD) is False, "the worker runs no gateway"
+    assert needed("platform", toolsets, _RECORD) is True, "a messaging platform"
     assert needed("hooks", toolsets, _RECORD) is True, "a hook reaches every turn"
     assert needed("stateful", toolsets, _RECORD) is True, "state the record cannot name"
     assert needed("quiet", toolsets, _RECORD) is True, "registered nothing where recorded"
@@ -134,7 +132,7 @@ def test_the_filter_is_installed_only_where_selective_load_is_on(monkeypatch):
     from hermes_cli import plugins as plugin_mod
 
     plugin_uses.admit_for_toolsets(["file"])
-    assert plugin_mod._plugin_load_filter is None, "the serve keeps every plugin"
+    assert plugin_mod._plugin_load_filter is None, "a process that never asked keeps every plugin"
     plugin_uses.enable_selective_load()
     plugin_uses.admit_for_toolsets(["file"])
     assert plugin_mod._plugin_load_filter is not None
@@ -203,7 +201,7 @@ def _new_process():
 def test_a_plugin_outside_the_committed_record_is_recorded_on_first_load_then_held(plugin_home, caplog):
     from hermes_cli import plugins as plugin_mod
 
-    plugin_uses.enable_selective_load(serve=True)
+    plugin_uses.enable_selective_load()
     plugin_mod.discover_plugins()
     assert sorted(_loads(plugin_home)) == ["p-ha", "p-hook", "p-lens"], "unknown to both records: loaded"
     local = json.loads(plugin_uses.local_record_path(plugin_home).read_text(encoding="utf-8"))["plugins"]
@@ -212,7 +210,7 @@ def test_a_plugin_outside_the_committed_record_is_recorded_on_first_load_then_he
 
     _new_process()
     caplog.set_level("INFO", logger="agent_runtime.chat_tools.plugin_uses")
-    plugin_uses.enable_selective_load(serve=True)
+    plugin_uses.enable_selective_load()
     plugin_mod.discover_plugins()
     assert sorted(_loads(plugin_home)) == ["p-ha", "p-hook", "p-hook", "p-lens"], \
         "recorded: held when no readied agent uses its toolset; the hook still loads"
@@ -222,7 +220,7 @@ def test_a_plugin_outside_the_committed_record_is_recorded_on_first_load_then_he
     # A new version is a plugin the record does not know yet.
     (plugin_home / "plugins" / "p-ha" / "plugin.yaml").write_text('name: p-ha\nversion: "2.1.0"\n', encoding="utf-8")
     _new_process()
-    plugin_uses.enable_selective_load(serve=True)
+    plugin_uses.enable_selective_load()
     plugin_mod.discover_plugins()
     assert _loads(plugin_home).count("p-ha") == 2
 
@@ -231,10 +229,10 @@ def test_a_newly_needed_plugin_is_loaded_once_beside_the_ones_already_loaded(plu
     from hermes_cli import plugins as plugin_mod
     from tools.registry import registry
 
-    plugin_uses.enable_selective_load(serve=True)
+    plugin_uses.enable_selective_load()
     plugin_mod.discover_plugins()  # records all three
     _new_process()
-    plugin_uses.enable_selective_load(serve=True)
+    plugin_uses.enable_selective_load()
     plugin_mod.discover_plugins()
     before = _loads(plugin_home)
     plugin_uses.admit_for_toolsets(["file"])
@@ -265,8 +263,3 @@ def test_a_composite_or_every_toolset_admits_its_members(monkeypatch):
     assert {"safe", "web", "image_gen"} <= plugin_uses._state["toolsets"]
     plugin_uses.admit_for_toolsets(["all"])
     assert plugin_uses._state["all"] is True
-
-
-def test_the_serve_keeps_every_platform_plugin():
-    assert needed("platform", frozenset({"file"}), _RECORD, platforms=True) is True
-    assert needed("platform", frozenset({"file"}), _RECORD) is False

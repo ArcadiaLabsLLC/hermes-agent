@@ -104,7 +104,7 @@ def chat(tmp_path, monkeypatch) -> Path:
 
     from agent_runtime.chat_turn import chat_folder
 
-    folder = chat_folder("agent_1", "chat_1")
+    folder = chat_folder("chat_1")
     folder.mkdir(parents=True)
     home = tmp_path / "linked-home"
     home.symlink_to(get_hermes_home(), target_is_directory=True)
@@ -128,7 +128,7 @@ def test_a_chat_has_its_own_folder(chat, monkeypatch):
         assert _call(tools.read_file, path=path)["code"] == "outside_root"
         assert _call(tools.write_file, path=path, content="x")["code"] == "outside_root"
     monkeypatch.setenv("TERMINAL_CWD", str(chat.parents[2]))  # a turn that sits in the store itself
-    assert _call(tools.read_file, path="chat_folders/agent_1/chat_1/notes.md")["code"] == "outside_root"
+    assert _call(tools.read_file, path=f"chat_folders/c/{chat.name}/notes.md")["code"] == "outside_root"
 
 
 def test_a_project_folder_keeps_its_name_beside_the_chats(project, chat):

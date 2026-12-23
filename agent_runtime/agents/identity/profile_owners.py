@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +11,7 @@ from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.vocabulary import NotFound
 
 __layer__ = "lanes"
-__all__ = ["agent_home", "let_go_of_chat", "profile_agent", "profile_seats"]
+__all__ = ["agent_home", "let_go_of_chats", "profile_agent", "profile_seats"]
 
 logger = logging.getLogger(__name__)
 
@@ -41,21 +42,20 @@ def profile_agent(home: Path, instance_id: object) -> tuple[str, str] | None:
     return (found[1].persona_id, found[0]) if own is not None and own.resolve() == home.resolve() else None
 
 
-def let_go_of_chat(session_id: str) -> list[str]:
-    """No agent names the deleted chat as its current one any more; the ids of those that did. Never raises: the chat
-    is gone already."""
+def let_go_of_chats(session_ids: Iterable[str]) -> None:
+    """No agent names one of the deleted chats as its current one any more. Never raises: the chats are gone already."""
 
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
     from agent_runtime.agents.identity.persona_assignments.vocabulary import CHAT_BINDING_CLEARED_REASON_DELETED
 
+    gone = set(session_ids)
     try:
         store = PersonaInstanceStore()
-        # MUTATION: answer [] and test_a_chat_changed_on_the_session_owner's agent names a chat that is gone.
-        return [instance.id for instance in store.list_all() if store.clear_chat_session_binding(
-            instance, session_id=session_id, reason=CHAT_BINDING_CLEARED_REASON_DELETED) is not None]
+        for instance in store.list_all():
+            if (named := instance.default_chat_session_id) in gone:
+                store.clear_chat_session_binding(instance, session_id=named, reason=CHAT_BINDING_CLEARED_REASON_DELETED)
     except Exception:
-        logger.warning("an agent may still name the deleted chat %s", session_id, exc_info=True)
-        return []
+        logger.warning("an agent may still name a deleted chat", exc_info=True)
 
 
 def profile_seats(home: Path) -> list[Any]:

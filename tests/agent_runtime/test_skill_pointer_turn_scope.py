@@ -103,8 +103,9 @@ def test_a_realm_pull_changes_what_a_pointing_agent_loads(tmp_path):
     ``pull_realm_sync`` -> the realm folder keeps v1 and the turn loads it, red."""
     import subprocess
 
-    from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
+    from agent_runtime.realm_sync import pull_realm_sync
     from agent_runtime.store import WorkspaceStore
+    from tests.agent_runtime.test_realm_sync import publish_shown
 
     def git(repo: Path, *args: str) -> None:
         subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
@@ -122,7 +123,7 @@ def test_a_realm_pull_changes_what_a_pointing_agent_loads(tmp_path):
     realm = RealmStore().save(realm)
     WorkspaceStore().create(name="WS", realm_id=realm.id)
     _skill(realm_skills_dir(realm), "review", "v1")
-    publish_realm_sync(realm.id)
+    publish_shown(realm.id)
 
     subprocess.run(["git", "clone", str(bare), str(teammate)], check=True, capture_output=True, text=True)
     git(teammate, "config", "user.email", "teammate@localhost")

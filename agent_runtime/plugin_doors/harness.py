@@ -56,7 +56,7 @@ DOOR: dict[str, str] = {
     "leave_remote_writes_to_the_owners_answer": "agent_runtime.chat_turn",
     "hold_other_shells": "agent_runtime.chat_tools",
     "AuthorityAnswerers": "agent_runtime.app_functions",
-    "let_go_of_chat": "agent_runtime.agents",
+    "let_go_of_chats": "agent_runtime.agents",
     "profile_agent": "agent_runtime.agents",
     "readable_chats_rpc": "agent_runtime.chat_binding",
     "adopt_legacy_chats_rpc": "agent_runtime.old_chats",
@@ -120,6 +120,7 @@ DOOR: dict[str, str] = {
     "request_suggestion": "agent_runtime.turn_run",
     # the chat's turn facts and live extras on the session authority's stream
     "read_turn_facts": "agent_runtime.turn_run",
+    "read_chat_page": "agent_runtime.chat_history",
     "price_turn_usage": "agent_runtime.chat_turn",
     "mark_compacted_rows": "agent_runtime.chat_history",
     "is_worker_process": "agent.runtime_session_store",
