@@ -91,7 +91,7 @@ def persona_instance_def_hash(body: Any) -> str:
     ``model_override_issued_at``, which is DELIBERATELY hashed: it is the
     supersession clock for the override tier, so a body whose clock moved is a
     body that changed. ``updated_at`` — the local write clock — never enters,
-    for the reason ``office_models._HASH_EXCLUDE`` states.
+    like every field ``serde.SYNC_HASH_EXCLUDE`` keeps out of a hash.
     """
 
     return canonical_json_sha256(hash_spelled_body(body))

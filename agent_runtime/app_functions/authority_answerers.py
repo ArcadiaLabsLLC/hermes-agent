@@ -25,12 +25,10 @@ from agent_runtime.app_functions.launcher_app_functions import (
 from agent_runtime.vocabulary import CLIENT_REQUESTS, ClientRequestFailed, is_response_frame
 
 __layer__ = "stores"
-__all__ = ["AuthorityAnswerers", "DECLARE_RPC", "ANSWER_RPC", "REQUEST_EVENT"]
+__all__ = ["AuthorityAnswerers", "REQUEST_EVENT"]
 
 logger = logging.getLogger(__name__)
 
-DECLARE_RPC = "app_functions.declare"
-ANSWER_RPC = "app_functions.answer"
 REQUEST_EVENT = "app_function.request"
 
 

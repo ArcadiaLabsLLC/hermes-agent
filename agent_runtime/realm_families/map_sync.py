@@ -66,13 +66,9 @@ from agent_runtime.realm_kit import (
     DocumentPullSummary,
     DocumentStore,
     apply_document_pull,
-    document_hash,
-    read_document_baseline,
-    read_remote_documents,
     stored_sha256,
     update_document_baseline_after_publish,
     validate_document,
-    write_document_baseline,
 )
 
 __layer__ = "stores"
@@ -94,17 +90,12 @@ __all__ = [
     "MapPullSummary",
     "MapStore",
     "apply_map_pull",
-    "map_baseline_key",
-    "map_document_hash",
     "map_document_row",
     "map_name_holder",
     "published_relative_path",
-    "read_map_baseline",
-    "read_remote_maps",
     "stored_map_sha256",
     "update_map_baseline_after_publish",
     "validate_map_document",
-    "write_map_baseline",
 ]
 
 #: Published subtree prefix for this family. Unknown to every older hermes:
@@ -219,12 +210,6 @@ def validate_map_document(raw: bytes) -> dict[str, Any]:
     return validate_document(MAP_FAMILY, raw)
 
 
-def map_document_hash(raw: bytes) -> str:
-    """Semantic content hash of one map document — the MERGE key."""
-
-    return document_hash(MAP_FAMILY, raw)
-
-
 def stored_map_sha256(raw: bytes) -> str:
     """Hash of the STORED BYTES — the compare-and-set token, not the merge key."""
 
@@ -321,12 +306,6 @@ def map_name_holder(map_id: str, raw: bytes) -> str | None:
     return None
 
 
-def map_baseline_key(map_token: str) -> str:
-    """This family's baseline key, namespaced like every sibling family's."""
-
-    return MAP_FAMILY.baseline_key(map_token)
-
-
 def published_relative_path(map_id: str) -> str:
     """Where one map is published inside a realm subtree.
 
@@ -365,14 +344,6 @@ class MapStore(DocumentStore):
 # --- baseline sidecar (never synced, never published) ------------------------
 
 
-def read_map_baseline(realm_id: str) -> dict[str, str]:
-    return read_document_baseline(MAP_FAMILY, realm_id)
-
-
-def write_map_baseline(realm_id: str, entries: dict[str, str]) -> None:
-    write_document_baseline(MAP_FAMILY, realm_id, entries)
-
-
 def update_map_baseline_after_publish(realm_id: str, hashes: dict[str, str]) -> None:
     """Record the published maps' hashes as the new baseline, so a publisher's
     next pull is not handed a held catalogue."""
@@ -381,13 +352,6 @@ def update_map_baseline_after_publish(realm_id: str, hashes: dict[str, str]) -> 
 
 
 # --- pull: adopt, keep or HOLD — whole document, never merged ----------------
-
-
-def read_remote_maps(subtree) -> tuple[dict[str, bytes], list[dict[str, str]]]:
-    """Map bytes carried by a pulled realm subtree, keyed by map token;
-    ``(maps, refused)`` — an unreadable file is refused by name, never omitted."""
-
-    return read_remote_documents(MAP_FAMILY, subtree)
 
 
 def apply_map_pull(realm_id: str, subtree) -> MapPullSummary:

@@ -13,7 +13,6 @@ from agent_runtime.serve import (
     err,
     ok,
 )
-from agent_runtime.serve import RpcRefusal
 from agent_runtime.serve import method
 from agent_runtime.serve import (
     ParamRefused,
@@ -27,7 +26,6 @@ from agent_runtime.rpc_methods.account_fence import changes
 __layer__ = "lanes"
 
 __all__ = [
-    "LEVEL_SHA256_MISMATCH_REASON",
     "_runtime_level_clear",
     "_runtime_level_get",
     "_runtime_level_set",
@@ -49,9 +47,6 @@ __all__ = [
 # CLI's ``level show`` prints. Two builders that happened to agree today would
 # be a permanent false conflict tomorrow, because the launcher compares the
 # ``sha256`` it read on one lane against the one it is handed on the other.
-
-#: The ``data.reason`` both writes spend when ``expect_sha256`` does not match.
-LEVEL_SHA256_MISMATCH_REASON = RpcRefusal.SHA256_MISMATCH
 
 
 @method("runtime.level.get", tier=TIER_CONSOLE)

@@ -194,7 +194,7 @@ and reaches the supervisor as an ordinary `stderr` frame otherwise):
 Four things are load-bearing, and each is a rule a neighbouring lane already
 follows:
 
-* **`action` is three words** (`SERVE_REGISTRY_PRUNE_ACTIONS`): `removed`,
+* **`action` is three words**: `removed`,
   `refused` — a recycled or unclassifiable row the prune deliberately KEEPS, the
   ruling's "and what it refuses" — and `remove_failed`. A deletion count cannot
   carry the middle one, and a surviving recycled pid is exactly what an operator

@@ -14,7 +14,6 @@ from agent_runtime.serve import (
     err,
     ok,
 )
-from agent_runtime.serve import RpcRefusal
 from agent_runtime.serve import method
 from agent_runtime.serve import (
     ParamRefused,
@@ -27,7 +26,6 @@ from agent_runtime.rpc_methods.office_read import log_office_write
 __layer__ = "lanes"
 
 __all__ = [
-    "MAP_SHA256_MISMATCH_REASON",
     "_runtime_map_clear",
     "_runtime_map_get",
     "_runtime_map_list",
@@ -51,9 +49,6 @@ __all__ = [
 # applier uses — and hands back ``map_document_row``, the same row the CLI's
 # ``map show`` prints, because the launcher compares the ``sha256`` it read on
 # one lane against the one it is handed on the other.
-
-#: The ``data.reason`` both writes spend when ``expect_sha256`` does not match.
-MAP_SHA256_MISMATCH_REASON = RpcRefusal.SHA256_MISMATCH
 
 
 @method("runtime.map.list", tier=TIER_CONSOLE)
@@ -109,7 +104,7 @@ def _runtime_map_get(rid: Any, params: dict, context: RpcContext | None = None) 
     retire. ``.list`` is how a caller asks what exists without guessing.
 
     ``sha256`` is over the STORED BYTES and is the token the two writes guard
-    on; it is deliberately NOT ``map_document_hash``, the semantic hash realm
+    on; it is deliberately NOT ``document_hash``, the semantic hash realm
     sync merges on, which cannot answer "did my document survive the round trip".
     """
 

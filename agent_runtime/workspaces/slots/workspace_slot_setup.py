@@ -62,7 +62,6 @@ REASON_SLOT_ALREADY_BOUND = "slot_already_bound"
 REASON_DEST_NOT_EMPTY = "dest_not_empty"
 REASON_UNKNOWN_STEP = "unknown_step"
 REASON_STEP_NOT_RUNNABLE = "step_not_runnable"
-REASON_SLOT_UNBOUND_HERE = "slot_unbound_here"
 #: A ``repo.local`` slot (the Work default brain) has no remote to clone from.
 REASON_SLOT_LOCAL_ONLY = "slot_local_only"
 REASON_STEP_RUNNING = "step_running"

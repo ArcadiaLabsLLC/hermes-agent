@@ -14,7 +14,9 @@ import pytest
 from agent_runtime.install_roots import roots
 from agent_runtime.office import prefab_conflict_path
 from agent_runtime.office import prefab_path
-from agent_runtime.office import PrefabStore, apply_prefab_pull, prefab_document_hash, prefab_token, read_prefab_baseline, update_prefab_baseline_after_publish
+from agent_runtime.office import PrefabStore, apply_prefab_pull, prefab_token, update_prefab_baseline_after_publish
+from agent_runtime.office.prefabs import PREFAB_FAMILY
+from agent_runtime.realm_kit import document_hash, read_document_baseline
 from agent_runtime.realm_sync.publish_scans import _prefab_publish_scan
 from agent_runtime.realm_sync.status import _prefab_status_row
 
@@ -48,21 +50,21 @@ def test_a_published_prefab_is_adopted_onto_its_profiles_shelf(subtree):
     summary = apply_prefab_pull(REALM, subtree)
     assert summary.adopted == ["alice/p1"]
     assert PrefabStore("alice").read("p1") == raw  # verbatim bytes
-    assert read_prefab_baseline(REALM) == {"prefab:alice/p1": prefab_document_hash(raw)}
+    assert read_document_baseline(PREFAB_FAMILY, REALM) == {"prefab:alice/p1": document_hash(PREFAB_FAMILY, raw)}
     assert summary.as_dict()["source"] == "subtree"
 
 
 def test_an_unchanged_prefab_converges(subtree):
     raw = _doc("Desk cluster")
     PrefabStore("alice").write("p1", raw)
-    update_prefab_baseline_after_publish(REALM, {"alice/p1": prefab_document_hash(raw)})
+    update_prefab_baseline_after_publish(REALM, {"alice/p1": document_hash(PREFAB_FAMILY, raw)})
     _publish(subtree, "alice", "p1", raw)
     assert apply_prefab_pull(REALM, subtree).converged == ["alice/p1"]
 
 
 def test_a_local_edit_the_realm_did_not_make_is_kept(subtree):
     base = _doc("Desk cluster")
-    update_prefab_baseline_after_publish(REALM, {"alice/p1": prefab_document_hash(base)})
+    update_prefab_baseline_after_publish(REALM, {"alice/p1": document_hash(PREFAB_FAMILY, base)})
     PrefabStore("alice").write("p1", _doc("Desk cluster", edit=1))
     _publish(subtree, "alice", "p1", base)
     summary = apply_prefab_pull(REALM, subtree)
@@ -73,7 +75,7 @@ def test_a_local_edit_the_realm_did_not_make_is_kept(subtree):
 def test_both_sides_changed_is_a_hold_with_a_parked_copy(subtree):
     base = _doc("Desk cluster")
     mine, theirs = _doc("Desk cluster", edit=1), _doc("Desk cluster", edit=2)
-    update_prefab_baseline_after_publish(REALM, {"alice/p1": prefab_document_hash(base)})
+    update_prefab_baseline_after_publish(REALM, {"alice/p1": document_hash(PREFAB_FAMILY, base)})
     PrefabStore("alice").write("p1", mine)
     _publish(subtree, "alice", "p1", theirs)
     summary = apply_prefab_pull(REALM, subtree)
@@ -87,7 +89,7 @@ def test_both_sides_changed_is_a_hold_with_a_parked_copy(subtree):
 def test_upstream_absent_never_deletes(subtree):
     raw = _doc("Desk cluster")
     PrefabStore("alice").write("p1", raw)
-    update_prefab_baseline_after_publish(REALM, {"alice/p1": prefab_document_hash(raw)})
+    update_prefab_baseline_after_publish(REALM, {"alice/p1": document_hash(PREFAB_FAMILY, raw)})
     _publish(subtree, "alice", "other", _doc("Other"))
     summary = apply_prefab_pull(REALM, subtree)
     assert summary.upstream_absent == ["alice/p1"]
@@ -106,7 +108,7 @@ def test_an_unreadable_published_prefab_is_refused_by_name(subtree):
 def test_no_prefab_directory_is_no_source_and_no_removal(isolate_agent_runtime_root, tmp_path):
     raw = _doc("Desk cluster")
     PrefabStore("alice").write("p1", raw)
-    update_prefab_baseline_after_publish(REALM, {"alice/p1": prefab_document_hash(raw)})
+    update_prefab_baseline_after_publish(REALM, {"alice/p1": document_hash(PREFAB_FAMILY, raw)})
     summary = apply_prefab_pull(REALM, tmp_path / "empty")
     assert summary.as_dict()["source"] is None
     assert summary.upstream_absent == []
@@ -130,7 +132,7 @@ def test_the_status_row_counts_unpublished_and_held(isolate_agent_runtime_root):
     raw = _doc("A")
     PrefabStore("alice").write("p1", raw)
     PrefabStore("alice").write("p2", _doc("B"))
-    update_prefab_baseline_after_publish(REALM, {"alice/p1": prefab_document_hash(raw)})
+    update_prefab_baseline_after_publish(REALM, {"alice/p1": document_hash(PREFAB_FAMILY, raw)})
     held = prefab_conflict_path(REALM, "bob", "p9")
     held.parent.mkdir(parents=True, exist_ok=True)
     held.write_text("{}", encoding="utf-8")
@@ -176,7 +178,7 @@ def test_publish_carries_the_shelf_and_a_pull_after_it_is_not_a_hold(
     subtree = tmp_path / "repo" / "realms" / roots.safe_path_token(realm.id)
     publish_realm_sync(realm.id)
     assert (subtree / "store" / "prefabs" / "alice" / "p1.json").read_bytes() == raw
-    assert read_prefab_baseline(realm.id) == {"prefab:alice/p1": prefab_document_hash(raw)}
+    assert read_document_baseline(PREFAB_FAMILY, realm.id) == {"prefab:alice/p1": document_hash(PREFAB_FAMILY, raw)}
 
     result = pull_realm_sync(realm.id)
     assert result["prefab_sync"]["converged"] == ["alice/p1"]

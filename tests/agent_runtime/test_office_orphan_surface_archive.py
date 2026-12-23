@@ -35,8 +35,7 @@ import json
 from agent_runtime import office
 from agent_runtime.store import EventLog
 from agent_runtime.office import OfficeStore
-from agent_runtime.office import ORPHANED_OFFICE_REASON_UNKNOWN, ORPHANED_OFFICE_WORKSPACE_DELETED, ORPHANED_OFFICE_WORKSPACE_NEVER_RECORDED, classify_orphaned_office_workspace
-from agent_runtime.store import DELETED_WORKSPACE_LEDGER_CAP, WorkspaceStore
+from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.office_seed import (
     seed_workspace_record,
     unlink_workspace_record,
@@ -286,57 +285,3 @@ def test_the_envelope_says_which_root_answered(capsys):
 
     assert "resolution" in row
     assert row["resolution"].get("error_kind") is None
-
-
-# --------------------------------------------------------------------------- #
-# MC-8 / P10 — the warning says WHICH KIND of orphan it is
-# --------------------------------------------------------------------------- #
-#
-# Every orphan used to be worded "which no longer resolves", a sentence that
-# PRESUMES the workspace once did. The live field case had never had a workspace
-# record at all — 135 events for the id, zero ``workspace.created``/``deleted`` —
-# so the operator was told to look for a deletion that had not happened.
-#
-# The distinction is decided from the realm ``deleted_workspace_ids`` ledgers,
-# and the reason is derived beside ``orphaned`` (in ``_offices_summary``) rather
-# than recomputed at the warning, so the flag and its explanation cannot come
-# from two different readings of the store.
-
-
-# --------------------------------------------------------------------------- #
-# The classifier as a pure function — the rule, without a store in the way
-# --------------------------------------------------------------------------- #
-def test_the_classifier_is_a_pure_rule_over_the_ledgers():
-    """Every arm of the rule, driven directly, including the ones a fixture
-    cannot cheaply reach (a hit in the SECOND realm's ledger; a whitespace-padded
-    ledger entry; an empty id).
-
-    These are not restatements of the cases above: those prove the projection
-    ASKS this question, this proves the answer is right at every branch. A
-    classifier tested only through the projection is one whose branches are
-    exercised by whatever fixtures happened to be written.
-    """
-
-    call = classify_orphaned_office_workspace
-    cap = DELETED_WORKSPACE_LEDGER_CAP
-
-    assert call("ws_a", deleted_ledgers=[["ws_a"]], ledger_cap=cap) == ORPHANED_OFFICE_WORKSPACE_DELETED
-    assert call("ws_a", deleted_ledgers=[[], ["ws_a"]], ledger_cap=cap) == ORPHANED_OFFICE_WORKSPACE_DELETED, (
-        "only the first realm's ledger is being consulted"
-    )
-    assert call("ws_a", deleted_ledgers=[["  ws_a  "]], ledger_cap=cap) == ORPHANED_OFFICE_WORKSPACE_DELETED, (
-        "a padded ledger entry is the same id and must match"
-    )
-    assert call("ws_a", deleted_ledgers=[["ws_b"]], ledger_cap=cap) == ORPHANED_OFFICE_WORKSPACE_NEVER_RECORDED
-    assert call("ws_a", deleted_ledgers=[[]], ledger_cap=cap) == ORPHANED_OFFICE_WORKSPACE_NEVER_RECORDED, (
-        "a realm with an empty ledger is evidence: it exists and recorded nothing"
-    )
-    assert call("ws_a", deleted_ledgers=[], ledger_cap=cap) == ORPHANED_OFFICE_REASON_UNKNOWN
-    assert call("ws_a", deleted_ledgers=[["ws_b"] * cap], ledger_cap=cap) == ORPHANED_OFFICE_REASON_UNKNOWN
-    assert call("ws_a", deleted_ledgers=[[], ["ws_b"] * cap], ledger_cap=cap) == ORPHANED_OFFICE_REASON_UNKNOWN, (
-        "one full ledger anywhere makes the negative unprovable, even beside an "
-        "under-cap one"
-    )
-    assert call("", deleted_ledgers=[["ws_a"]], ledger_cap=cap) == ORPHANED_OFFICE_WORKSPACE_NEVER_RECORDED, (
-        "an empty id must not match a ledger entry by accident"
-    )

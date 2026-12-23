@@ -8,14 +8,11 @@ from agent_runtime.chat_media import ABSOLUTE_PATH_RE, HANDLE_RE, MEDIA_TYPES, R
 
 __layer__ = "stores"
 
-__all__ = ["MAX_REMOTE_ARTIFACTS", "MAX_REMOTE_COMPLETIONS", "remote_artifacts_from_completions"]
+__all__ = ["MAX_REMOTE_ARTIFACTS", "remote_artifacts_from_completions"]
 
-#: Bounds on the REMOTE half of one scope derivation: how many stored
-#: cross-install completions are read, and how many rows they may contribute.
-#: The local bounds' argument, applied to the second source — this derivation
-#: also runs inline on the reader loop, and a sender that dispatched a thousand
-#: times must not turn one ``runtime.media.index`` into a thousand-row reply.
-MAX_REMOTE_COMPLETIONS = 128
+#: How many rows the stored cross-install completions may add to one scope: the derivation runs
+#: inline on the reader loop, and a sender that dispatched a thousand times must not turn one
+#: ``runtime.media.index`` into a thousand-row reply.
 MAX_REMOTE_ARTIFACTS = 256
 
 

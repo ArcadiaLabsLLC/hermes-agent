@@ -26,7 +26,6 @@ __all__ = [
     "realm_sync_pull",
     "realm_sync_revert",
     "realm_sync_status",
-    "realm_sync_subtree",
     "selection_mode",
 ]
 
@@ -121,15 +120,6 @@ def realm_sync_revert(
     else:
         data = revert_realm_sync(realm_id, **selection)
     return attach_root_observability(object_envelope("realm_sync_revert", data))
-
-
-def realm_sync_subtree(realm_id: str):
-    """The checked-out realm subtree the last pull put on disk (read-only)."""
-    from agent_runtime.realm_git import _realm_subtree, sync_repo_path
-    from agent_runtime.store import RealmStore
-
-    realm = RealmStore().get(realm_id)
-    return _realm_subtree(sync_repo_path(realm), realm.id)
 
 
 def realm_sync_resolve(realm_id: str, *, key: str, take: str, dry_run: bool = False) -> dict:

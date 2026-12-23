@@ -25,7 +25,6 @@ __all__ = [
     "COURSE_CHECKOUT_SCHEMA",
     "COURSE_COMMIT_SCHEMA",
     "COURSE_PULL_REQUEST_SCHEMA",
-    "COURSE_TOOLSET",
     "REASON_CREDENTIAL_MISSING",
     "REASON_PERSONA_UNKNOWN",
     "handle_course_checkout",
@@ -33,7 +32,6 @@ __all__ = [
     "handle_course_pull_request",
 ]
 
-COURSE_TOOLSET = "course"
 #: The ``turn_secrets`` name the method lane holds the parsed credential under (``chat_turn``).
 CREDENTIAL_SECRET = "course_credential"
 REASON_CREDENTIAL_MISSING = "course_credential_missing"

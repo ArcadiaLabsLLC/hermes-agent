@@ -26,7 +26,7 @@ from agent_runtime.workspaces.slots.workspace_slots import (
 
 __layer__ = "stores"
 __all__ = ["BoundSlot", "SlotCensus", "authorized_roots_bound_here", "bind_target", "bound_path", "slot_census",
-           "slot_for_path", "snapshot_slots", "write_fill"]
+           "snapshot_slots", "write_fill"]
 
 
 @dataclass(frozen=True)
@@ -102,24 +102,6 @@ def authorized_roots_bound_here() -> list[BoundSlot]:
     """Every slot bound on this machine across every workspace of the active realm (§3.6)."""
 
     return list(slot_census().bound)
-
-
-def slot_for_path(path: Any, bound: list[BoundSlot] | tuple[BoundSlot, ...]) -> BoundSlot | None:
-    """The bound slot ``path`` sits under — the DEEPEST wins; None when under none."""
-
-    import os
-
-    try:
-        target = os.path.normcase(os.path.realpath(str(path)))
-    except (OSError, ValueError):
-        return None
-    best: BoundSlot | None = None
-    best_len = -1
-    for candidate in bound:
-        root = os.path.normcase(os.path.realpath(str(candidate.path)))
-        if (target == root or target.startswith(root.rstrip(os.sep) + os.sep)) and len(root) > best_len:
-            best, best_len = candidate, len(root)
-    return best
 
 
 def snapshot_slots(workspace_id: str, *, machine: str | None) -> dict[str, Any]:

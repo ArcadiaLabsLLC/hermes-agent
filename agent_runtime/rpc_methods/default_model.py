@@ -9,7 +9,9 @@ Params: ``provider`` and ``model`` (required), ``requested_by`` (optional, a
 label carried on the event). Result: ``{contract, ok, changed, profile, provider,
 model, api_mode, previous: {provider, model}, warning}``. A refusal is an error
 frame whose ``data.reason`` is one of
-:data:`~agent_runtime.providers.default_model.DEFAULT_MODEL_REFUSAL_REASONS`.
+``provider_required``, ``model_required``, ``config_managed``, ``config_unreadable``,
+``shadowed_by_runtime_override``, ``model_rejected``, ``config_write_failed``
+(:class:`~agent_runtime.providers.default_model.DefaultModelRefused`).
 
 ``runtime.default_model.get`` (tier read, no params) answers
 :func:`~agent_runtime.providers.default_model.read_runtime_default_model` on the

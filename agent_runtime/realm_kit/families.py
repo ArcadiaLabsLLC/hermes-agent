@@ -32,7 +32,6 @@ __all__ = [
     "KIND_PERSONA_PROMPT",
     "KIND_PROFILE_MEMORY",
     "MEMORY_DESTINATION",
-    "PERSONA_PROMPT_DIR",
     "PROFILE_FILES_ROOT",
     "REALM_MANIFEST_FILENAME",
     "SYNC_PATH_FAMILIES",
@@ -156,7 +155,6 @@ KIND_PROFILE_PORTRAIT = "profile_portrait"
 
 MEMORY_DESTINATION = "memories/MEMORY.md"
 CORE_CONTEXT_FILENAMES: tuple[str, ...] = ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
-PERSONA_PROMPT_DIR = "personas"
 
 #: Bound on an untrusted remote destination depth (a realm cannot make a member
 #: materialize an arbitrarily deep tree).

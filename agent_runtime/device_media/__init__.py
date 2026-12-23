@@ -20,7 +20,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ContextFileRefusal": "agent_runtime.device_media.media_handles.save",
     "ContextFileSaved": "agent_runtime.device_media.media_handles.save",
     "fetch_remote_artifact": "agent_runtime.device_media.media_proxy",
-    "MAX_REMOTE_COMPLETIONS": "agent_runtime.device_media.media_handles.remote",
     "read_artifact_bytes": "agent_runtime.device_media.media_handles.scope",
     "read_peer_media": "agent_runtime.device_media.media_handles.scope",
     "resolve_handle": "agent_runtime.device_media.media_handles.scope",

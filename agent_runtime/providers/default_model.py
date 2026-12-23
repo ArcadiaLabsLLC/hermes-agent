@@ -50,7 +50,6 @@ __layer__ = "stores"
 
 __all__ = [
     "AGENT_MODEL_ISSUED_AT_SETTING",
-    "DEFAULT_MODEL_REFUSAL_REASONS",
     "DefaultModelRefused",
     "read_runtime_default_model",
     "runtime_default_summary",
@@ -58,20 +57,6 @@ __all__ = [
     "set_agent_profile_model",
     "set_runtime_default_model",
 ]
-
-#: Every ``reason`` :class:`DefaultModelRefused` can carry — the closed set the
-#: launcher binds against.
-DEFAULT_MODEL_REFUSAL_REASONS: frozenset[str] = frozenset(
-    {
-        "provider_required",
-        "model_required",
-        "config_managed",
-        "config_unreadable",
-        "shadowed_by_runtime_override",
-        "model_rejected",
-        "config_write_failed",
-    }
-)
 
 #: The longest model / provider id accepted (the instance override's own limit).
 _MAX_ID_CHARS = 200

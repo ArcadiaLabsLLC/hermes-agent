@@ -9,7 +9,6 @@ from persistence.conversation.messages import NewMessage
 
 import json
 import subprocess
-from contextlib import closing
 
 import pytest
 
@@ -157,7 +156,7 @@ def test_slots_show_answers_which_chats_this_machine_shares_into_the_workspace(t
     export.share_workspace_chat(ws, "chat_1", True, session_db=chat)
     assert show(ws, load=load_workspace_agents_context)["shared_chats"] == ["chat_1"] and [h.id for h in export.shared_homes_of("chat_1")] == [ws]
     # A cursor that does not say ``shared`` is not a share (control: the same file with the flag is one).
-    cursor = export.cursor_path(ws, "chat_1")
+    cursor = export.home_of(ws).export_path("chat_1")
     record = json.loads(cursor.read_text(encoding="utf-8"))
     cursor.write_text(json.dumps({**record, "shared": False}), encoding="utf-8")
     assert show(ws, load=load_workspace_agents_context)["shared_chats"] == [] and export.shared_homes_of("chat_1") == []

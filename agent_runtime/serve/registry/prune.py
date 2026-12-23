@@ -30,7 +30,6 @@ __layer__ = "stores"
 
 __all__ = [
     "SERVE_REGISTRY_PRUNED_EVENT",
-    "SERVE_REGISTRY_PRUNE_ACTIONS",
     "prune_stale_serve_instances",
 ]
 
@@ -38,10 +37,6 @@ __all__ = [
 #: caller's ``emit`` sink (the serve's own service log), so "who removed the row for pid 43244, and when" has an
 #: answer. Live rows emit nothing: every healthy boot's own row would make the channel noisy.
 SERVE_REGISTRY_PRUNED_EVENT = "serve_registry_pruned"
-
-#: What the prune DID to the row an event is about. A row that SURVIVED a prune is a fact an operator wants ("that
-#: recycled pid is still here, and it was looked at"), which a deletion count cannot carry.
-SERVE_REGISTRY_PRUNE_ACTIONS = ("removed", "refused", "remove_failed")
 
 
 def prune_stale_serve_instances(

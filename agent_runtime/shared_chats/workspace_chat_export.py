@@ -417,7 +417,3 @@ def _unshare(home: ChatHome, session_id: str) -> dict[str, Any]:
     return {**home.tag(), "session_id": session_id, "shared": False,
             "commit": receipt.commit if receipt else None,
             "note": "git history and copies other machines already pulled remain"}
-
-
-def cursor_path(home: ChatHome | str, session_id: str) -> Path:
-    return home_of(home).export_path(session_id)

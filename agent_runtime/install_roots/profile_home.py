@@ -336,31 +336,6 @@ def available_profile_template_summaries() -> list[ProfileTemplateInfo]:
     return profiles
 
 
-def profile_is_tombstoned(profile_name: Any) -> bool:
-    """Whether upstream's delete tombstone marks this named profile as deleted.
-
-    Owner ruling 2026-09-24 (3): profile delete adopts upstream's tombstone
-    (``hermes_constants.mark_named_profile_deleted``, written by ``delete_profile``). The
-    harness DERIVES "this persona's profile is gone" from that one fact at read time —
-    it no longer writes a second one (``mark_profile_personas_orphaned``, called from
-    ``delete_profile``, deleted by lane DOORS-A). ``default`` / empty is never tombstoned;
-    an unreadable check answers False (absence of proof keeps the persona backed).
-    Caveat the owner accepted: re-creating the profile clears the tombstone, and
-    same-name personas are backed again.
-    """
-
-    name = str(profile_name or "").strip()
-    if not name or name == "default":
-        return False
-    try:
-        from hermes_cli.profiles import get_profile_dir
-        from hermes_constants import named_profile_is_deleted
-
-        return bool(named_profile_is_deleted(get_profile_dir(name)))
-    except Exception:
-        return False
-
-
 @dataclass(slots=True)
 class PersonaProfileBinding:
     persona_id: str

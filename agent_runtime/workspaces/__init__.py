@@ -111,7 +111,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "slot_env_path": "agent_runtime.workspaces.slots.workspace_slot_env",
     "slot_env_scope": "agent_runtime.workspaces.slots.workspace_slot_overlay",
     "slot_fill": "agent_runtime.workspaces.slots.workspace_slot_env",
-    "slot_for_path": "agent_runtime.workspaces.slots.workspace_slot_fills",
     "slot_recipe": "agent_runtime.workspaces.slots.workspace_slot_repo_recipe",
     "slot_revision": "agent_runtime.workspaces.slots.workspace_slots",
     "slot_worktrees": "agent_runtime.workspaces.slots.slot_worktrees",

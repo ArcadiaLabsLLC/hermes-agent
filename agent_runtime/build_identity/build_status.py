@@ -41,7 +41,6 @@ from .process_stamp import SOURCE_GIT, BuildStamp, build_stamp
 __layer__ = "stores"
 
 __all__ = [
-    "BUILD_STATES",
     "STALE_STATES",
     "BuildSide",
     "BuildStatus",
@@ -55,8 +54,6 @@ STATE_BEHIND = "behind"
 STATE_AHEAD = "ahead"
 STATE_DIFFERS = "differs"
 
-#: Every state, in the order they are checked.
-BUILD_STATES = (STATE_UNKNOWN, STATE_CURRENT, STATE_SAME_CODE, STATE_BEHIND, STATE_AHEAD, STATE_DIFFERS)
 #: The states where a restart would load different code.
 STALE_STATES = frozenset({STATE_BEHIND, STATE_AHEAD, STATE_DIFFERS})
 

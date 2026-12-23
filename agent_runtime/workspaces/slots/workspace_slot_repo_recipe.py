@@ -65,10 +65,6 @@ WHY_SCRIPT_MISSING = "script_missing"
 WHY_SCRIPT_TOO_LARGE = "script_too_large"
 WHY_CREDENTIAL_IN_STEP = "credential_in_step"
 
-ITEM_TOOL = "tool"
-ITEM_ENV_KEY = "env_key"
-ITEM_DOTENV = "dotenv"
-ITEM_SCRIPT = "script"
 
 _KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,127}$")
 _TOOL_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.+-]{0,63}$")

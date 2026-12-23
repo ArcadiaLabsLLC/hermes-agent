@@ -67,7 +67,7 @@ __layer__ = "lanes"
 
 #: Profile-home entries a seed copies (the root's own and each ``profiles/<name>/``'s): config
 #: (``profile.yaml`` is the profile's own metadata), SOUL, skills, skins, and the persona prompt files
-#: (``personas/``, realm sync's ``PERSONA_PROMPT_DIR``) persona definitions point at.
+#: (``personas/``) persona definitions point at.
 HOME_SEED = ("config.yaml", "profile.yaml", "SOUL.md", "skills", "skins", "personas", "pets")
 #: Runtime-store entries: the world definitions (realm sync's world families, prefabs included) and
 #: the persona definitions.

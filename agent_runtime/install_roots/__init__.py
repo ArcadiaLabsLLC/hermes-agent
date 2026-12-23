@@ -199,7 +199,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "probe_isolation_required": "agent_runtime.install_roots.runtime_resolution",
     "process_checkpoint_path": "agent_runtime.install_roots.profile_home",
     "profile_home": "agent_runtime.install_roots.profile_home",
-    "profile_is_tombstoned": "agent_runtime.install_roots.profile_home",
     "publish_store_root_anchor": "agent_runtime.install_roots.root_anchor",
     "qa_blocked_push_url": "agent_runtime.install_roots.namespace",
     "qa_namespace": "agent_runtime.install_roots.namespace",

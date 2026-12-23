@@ -50,12 +50,6 @@ from agent_runtime.workspaces.slots.workspace_slot_recipe import text_carries_cr
 __layer__ = "stores"
 
 SLOTS_SCHEMA_VERSION = 1
-#: The candidates a slot whose declaration names no ``context.files`` picks ONE of, per turn
-#: (owner ruling 2026-11-01, "one of them by default", superseding the 2026-10-04 "BOTH"):
-#: ``AGENTS.md`` when it has content of its own, else ``CLAUDE.md`` — never a file that only points
-#: at the other (``persona_slots.default_context_choice``). Such a declaration stores ``files: null``;
-#: a declared list, both files included, is the override and loads whole (RT-SLOT-ONE-CONTEXT-FILE-DEFAULT).
-DEFAULT_CONTEXT_FILES = ("AGENTS.md", "CLAUDE.md")
 
 REASON_INVALID_SLOT_NAME = "invalid_slot_name"
 REASON_INVALID_CLONE_URL = "invalid_clone_url"
@@ -436,7 +430,6 @@ __all__ = [
     "source_controlled",
     "category",
     "enforce_share_rule",
-    "DEFAULT_CONTEXT_FILES",
     "ResolvedSlot",
     "SlotRefused",
     "declare_one_slot",

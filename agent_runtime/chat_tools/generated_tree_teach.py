@@ -32,20 +32,15 @@ import os
 from collections.abc import Callable
 from typing import Any
 
-from agent_runtime.vocabulary import GENERATED_TREE_ROOTS, generated_tree_path
+from agent_runtime.vocabulary import generated_tree_path
 
 __layer__ = "policy"
 
 __all__ = [
-    "GENERATED_ROOTS",
     "generated_tree_path",
     "generated_tree_read_result",
     "generated_tree_write_refusal",
 ]
-
-#: The generated-document tree's top-level segments (case-exact); the one
-#: definition lives with the display redactor, which keeps these paths as labels.
-GENERATED_ROOTS = GENERATED_TREE_ROOTS
 
 #: The host's miss prefixes, as ``tools/builtin/files/tool.py`` spells them.
 _READ_MISS = "File not found:"

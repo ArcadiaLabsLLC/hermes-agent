@@ -36,7 +36,7 @@ failure, so a spelling that drifted here would surface there as an untyped one.
 
 Everything else is the level family's contract verbatim, including the one test
 that tells the two hashes apart: the compare-and-set token is over the STORED
-BYTES and never ``map_document_hash``, the semantic hash realm sync merges on.
+BYTES and never ``document_hash``, the semantic hash realm sync merges on.
 """
 
 from __future__ import annotations
@@ -266,7 +266,7 @@ def test_a_null_expectation_over_an_absent_map_is_the_first_write():
 def test_a_reserialised_document_is_a_conflict_even_though_the_merge_would_converge():
     """The one test that tells the two hashes apart.
 
-    ``map_document_hash`` (realm sync's merge key) parses and re-serialises
+    ``document_hash`` (realm sync's merge key) parses and re-serialises
     canonically, so these two documents are the SAME to it. The compare-and-set
     token is over the stored BYTES, so a caller holding the re-indented copy has
     not read what is stored and must be refused. A handler wired to the semantic

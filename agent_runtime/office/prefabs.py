@@ -37,8 +37,6 @@ from agent_runtime.realm_kit import (
     DocumentFamily,
     DocumentPullSummary,
     apply_document_pull,
-    document_hash,
-    read_document_baseline,
     stored_sha256,
     update_document_baseline_after_publish,
     validate_document,
@@ -137,22 +135,10 @@ def validate_prefab_document(raw: bytes) -> dict[str, Any]:
     return validate_document(PREFAB_FAMILY, raw)
 
 
-def prefab_document_hash(raw: bytes) -> str:
-    """Semantic content hash (canonical JSON) — the pull's MERGE key, apart from
-    :func:`stored_sha256`, the compare-and-set token (maps keep the same
-    distinction)."""
-
-    return document_hash(PREFAB_FAMILY, raw)
-
-
 def prefab_token(profile: str, prefab_id: str) -> str:
     """The family token for one prefab: ``<profile token>/<prefab token>``."""
 
     return f"{roots.safe_path_token(profile)}/{roots.safe_path_token(prefab_id)}"
-
-
-def read_prefab_baseline(realm_id: str) -> dict[str, str]:
-    return read_document_baseline(PREFAB_FAMILY, realm_id)
 
 
 def update_prefab_baseline_after_publish(realm_id: str, hashes: dict[str, str]) -> None:
