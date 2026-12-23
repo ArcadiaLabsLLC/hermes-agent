@@ -31,9 +31,9 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from enum import StrEnum
 from typing import Any
 
+from agent_runtime.launcher_supervision.contract import Handed
 from agent_runtime.launcher_supervision.locations import launcher_supervision_games_dir
 from agent_runtime.vocabulary import safe_id, write_json_atomic
 from utils.path_containment import is_within
@@ -48,7 +48,6 @@ __all__ = [
     "START_GRACE_SECONDS",
     "GameRecord",
     "GameWatcher",
-    "Handed",
     "Outcome",
     "ProcessProbe",
     "on_poll",
@@ -74,15 +73,6 @@ class Outcome:
     STILL_RUNNING = "still_running"
     EXITED = "exited"
     LOST = "lost"
-
-
-class Handed(StrEnum):
-    """What became of a beat's ``game``."""
-
-    WATCHED = "watched"
-    #: It was watched and is over: a record with its session id is still here.
-    ENDED = "ended"
-    REFUSED = "refused"
 
 
 def _iso(epoch: float) -> str:

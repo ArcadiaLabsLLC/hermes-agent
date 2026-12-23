@@ -51,7 +51,10 @@ class _Relauncher:
     def kill(self, pid, create_time):
         return True
 
-    works = True
+    works, session = True, "this sign-in"
+
+    def signin(self):
+        return self.session
 
     def spawn(self, argv, environ):
         self.started.append(argv[1:])
@@ -289,16 +292,83 @@ def test_what_could_not_be_written_is_not_promised_and_is_tried_again(desk, monk
     assert desk.beat(SUSPENDED, "A") is True
 
 
-def test_a_returned_eternia_that_never_beats_is_a_crash_on_the_budget(desk):
+def test_a_returned_eternia_quit_before_its_first_beat_is_not_started_again(desk):
     desk.play("A")
     desk.beat(CLOSING, "A")
     desk.eternia_exits()
     desk.end_game("A")
-    desk.awake_seconds(int(policy.RELAUNCH_BEAT_SECONDS))
+    desk.awake_seconds(int(policy.RELAUNCH_BEAT_SECONDS) + 5)
     assert desk.started == [[BACK]]
-    desk.awake_seconds(1)
-    assert desk.started == [[BACK], [CRASHED]]
-    assert len(desk.hermes.state.relaunches) == 1
+
+
+def test_a_crash_while_suspending_over_a_game_that_is_over_spends_the_budget_until_it_is_gone(desk):
+    desk.play("A")
+    desk.beat(RUNNING)
+    desk.end_game("A")
+    for pid in range(ME + 1, ME + 7):  # each new Eternia still thinks the game runs
+        desk.beat(SUSPENDED, "A", pid=pid)
+        desk.hermes._pid_gone(pid)
+    assert desk.started == [[CRASHED, "--start-hidden"]] * policy.RESTART_LIMIT
+
+
+@pytest.mark.parametrize("signed_in_again", [False, True])
+@pytest.mark.parametrize("game_runs", [False, True])
+def test_a_return_is_dropped_by_a_sign_out_and_kept_by_a_hermes_restart(desk, signed_in_again, game_runs):
+    desk.play("A")
+    desk.beat(CLOSING, "A")
+    desk.eternia_exits()
+    if signed_in_again:
+        desk.relauncher.session = "the next sign-in"
+    if not game_runs:
+        desk.probe.running_games.clear()
+    desk.restart_hermes()
+    desk.restart_hermes()
+    if game_runs:
+        desk.end_game("A")
+    assert desk.started == ([] if signed_in_again else [[BACK]])
+    assert [row["session_id"] for row in pending(desk.now)] == ["A"]
+
+
+def test_a_hermes_that_outlives_the_sign_out_starts_nothing(desk):
+    desk.play("A")
+    desk.beat(CLOSING, "A")
+    desk.eternia_exits()
+    desk.relauncher.session = "nobody"
+    desk.end_game("A")
+    desk.relauncher.session = "the next sign-in"
+    desk.restart_hermes()
+    assert desk.started == []
+
+
+def test_a_sign_out_ends_the_retries_of_a_return_that_could_not_start(desk):
+    desk.relauncher.works = False
+    desk.play("A")
+    desk.beat(CLOSING, "A")
+    desk.eternia_exits()
+    desk.end_game("A")
+    desk.relauncher.session = "nobody"
+    desk.awake_seconds(400)
+    assert desk.started == [[BACK]]
+    assert len(desk.hermes.state.relaunches) == 1  # and Hermes is not ended for a spent budget
+
+
+def test_closing_for_a_game_that_has_just_ended_still_comes_back(desk):
+    desk.play("A")
+    desk.beat(RUNNING)
+    desk.end_game("A")
+    desk.beat(CLOSING, "A")
+    desk.eternia_exits()
+    assert desk.started == [[BACK]]
+
+
+def test_a_sign_in_that_cannot_be_read_brings_nothing_back_after_a_restart(desk):
+    desk.relauncher.session = None
+    desk.play("A")
+    desk.beat(CLOSING, "A")
+    desk.eternia_exits()
+    desk.restart_hermes()
+    desk.end_game("A")
+    assert desk.started == []
 
 
 @pytest.mark.parametrize("restart", [False, True])

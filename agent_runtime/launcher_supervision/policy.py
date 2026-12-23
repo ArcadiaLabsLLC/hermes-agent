@@ -13,11 +13,13 @@ any other records. A runtime no launcher ever beat to behaves as it did before t
 
 Two facts are kept apart from the watch on a game and from its play session, and outlive a harness restart:
 
-* **The owed return** (``SupervisionState.owed``) — a supervised beat, ``suspended`` over or closing for a
-  game the harness holds, says "if this process goes, bring it back once no watched game runs". It comes due
-  in either order (:func:`on_pid_gone`, :func:`on_game_ended`), shown and unbudgeted, as ``game_ended``. A
-  crash while suspended over a watched game returns the same way: a lost ``closing_for_game`` looks exactly
-  like it. An awake beat or another process's beat withdraws it; a beat whose game is refused changes nothing.
+* **The owed return** (``SupervisionState.owed``) — a supervised beat, ``suspended`` over a watched game or
+  closing for one watched or just over, says "if this process goes, bring it back once no watched game
+  runs". It comes due in either order (:func:`on_pid_gone`, :func:`on_game_ended`), shown and unbudgeted, as
+  ``game_ended``. A crash while suspended over a watched game returns the same way: a lost
+  ``closing_for_game`` looks exactly like it. An awake beat, another process's beat or a sign-out withdraws
+  it; a beat whose game is refused changes nothing. ``suspended`` over a game already over owes no more than a
+  ``crashed`` return, or a launcher that crashes as it suspends would be started for ever.
 * **Quit** (``SupervisionState.quit``) — names the process. It withdraws the return, and every later beat of
   that process is ignored; never by ``seq``, which restarts inside one process.
 
@@ -30,7 +32,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from agent_runtime.launcher_supervision.contract import LauncherBeat, LauncherState
+from agent_runtime.launcher_supervision.contract import Handed, LauncherBeat, LauncherState
 
 __layer__ = "policy"
 
@@ -57,6 +59,7 @@ __all__ = [
     "on_game_ended",
     "on_pid_gone",
     "on_returned",
+    "on_signed_out",
     "on_tick",
     "same_process",
 ]
@@ -196,14 +199,16 @@ def same_process(one: tuple[int, float | None], other: tuple[int, float | None])
 
 
 def _owed(state: SupervisionState, beat: LauncherBeat, process: tuple[int, float | None],
-          game_held: bool) -> RelaunchReason | None:
-    """What this beat's process is owed should it go without quitting. A refused game changes nothing."""
+          game: Handed) -> RelaunchReason | None:
+    """What this beat's process is owed should it go without quitting. A refused game changes nothing, and a
+    launcher suspended over a game that is over keeps what it was owed, else its crash is an ordinary one."""
     if not beat.supervise or beat.state not in (LauncherState.SUSPENDED, LauncherState.CLOSING_FOR_GAME):
         return None
-    if game_held:
+    if game is Handed.WATCHED or (game is Handed.ENDED and beat.state is LauncherState.CLOSING_FOR_GAME):
         return RelaunchReason.GAME_ENDED
     same = state.last_beat is not None and same_process((state.last_beat.pid, state.created), process)
-    return state.owed if same else None
+    owed = state.owed if same else None
+    return owed or (RelaunchReason.CRASHED if game is Handed.ENDED else None)
 
 
 def _bring_back(state: SupervisionState, record: Record, now: float) -> tuple[SupervisionState, list[Decision]]:
@@ -232,18 +237,20 @@ def on_boot_wait_over(state: SupervisionState, *, now: float,
 
 
 def on_returned(state: SupervisionState, *, started: bool) -> SupervisionState:
-    """The ``game_ended`` return was tried. Started, nothing is owed and it has :data:`RELAUNCH_BEAT_SECONDS` to
-    beat, after which it is a crash (shown, as it was started). Not started, it stays owed and is retried after
-    the same wait. Both retries spend the budget."""
-    if not started:
-        return replace(state, relaunch_awaiting=0.0)
-    return replace(state, owed=None, relaunch_awaiting=0.0, last_beat=replace(state.last_beat, window_visible=True))
+    """The ``game_ended`` return was tried. Started, nothing is owed or awaited: a person may quit it before its
+    link is up. Not started, it stays owed and is retried through the budget after :data:`RELAUNCH_BEAT_SECONDS`."""
+    return replace(state, relaunch_awaiting=None, owed=None) if started else replace(state, relaunch_awaiting=0.0)
+
+
+def on_signed_out(state: SupervisionState) -> SupervisionState:
+    """The sign-in the return was made in is over: nothing is owed."""
+    return replace(state, owed=None, relaunch_awaiting=None)
 
 
 def on_beat(state: SupervisionState, beat: LauncherBeat, *, created: float | None = None,
-            game_held: bool = False) -> tuple[SupervisionState, list[Decision]]:
+            game: Handed = Handed.REFUSED) -> tuple[SupervisionState, list[Decision]]:
     """A beat of the process started at ``created``: re-target to its pid, latch ``launcher_quit`` on
-    ``quitting``, reset the clocks. ``game_held``: the harness watches the beat's game, or saw it end."""
+    ``quitting``, reset the clocks. ``game``: what became of the beat's game."""
 
     process = (beat.pid, created)
     if state.quit is not None and same_process(state.quit, process):
@@ -257,7 +264,7 @@ def on_beat(state: SupervisionState, beat: LauncherBeat, *, created: float | Non
     return replace(state, watched_pid=beat.pid, last_beat=beat, created=created, awake_since_beat=0.0,
                    hang_recorded=False, quitting_awake=0.0, relaunch_awaiting=None,
                    quit=process if quitting else state.quit,
-                   owed=_owed(state, beat, process, game_held)), decisions
+                   owed=_owed(state, beat, process, game)), decisions
 
 
 def on_pid_gone(state: SupervisionState, pid: int, *, now: float = 0.0,

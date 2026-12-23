@@ -125,6 +125,9 @@ class _Relauncher:
     def same_executable(self, pid, executable):
         return self.same
 
+    def signin(self):
+        return "s1"
+
     def environment(self, pid):
         return self.environ or None
 
@@ -328,6 +331,14 @@ def test_a_hidden_beat_starts_hidden_except_after_a_game(reason, hidden_flag):
     assert argv[:2] == ["/opt/launcher", f"--harness-relaunch={reason}"]
     assert (relaunch.START_HIDDEN_FLAG in argv) is hidden_flag
     assert relaunch.START_HIDDEN_FLAG not in relaunch.relaunch_argv("/opt/launcher", reason, start_hidden=False)
+
+
+def test_the_sign_in_is_the_same_for_every_hermes_of_it():
+    if sys.platform != "win32":
+        pytest.skip("asks loginctl or the console's login record, which a build machine may not have")
+    other = subprocess.run([sys.executable, "-c", "from agent_runtime.launcher_supervision import relaunch; "
+                            "print(relaunch.signin())"], capture_output=True, text=True, timeout=20)
+    assert relaunch.signin() and other.stdout.strip() == relaunch.signin()
 
 
 def test_a_launchers_environment_is_read_from_its_pid():

@@ -163,6 +163,7 @@ def test_later_quitting_beats_do_not_restart_the_quit_grace():
         ({"window_visible": None}, "window_visible"),
         ({"executable": " "}, "executable"),
         ({"game": {"pid": 1}}, "game"),  # a game rides closing_for_game / suspended only
+        ({"game": {"pid": 1}, "state": "quitting"}, "game"),
     ],
 )
 def test_an_unreadable_beat_is_refused_naming_its_field(patch, field):

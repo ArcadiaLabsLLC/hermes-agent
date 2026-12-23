@@ -120,6 +120,9 @@ class _Relauncher:
     def same_executable(self, pid, executable):
         return True
 
+    def signin(self):
+        return "s1"
+
     def kill(self, pid, create_time):
         return True
 
