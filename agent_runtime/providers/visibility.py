@@ -127,11 +127,12 @@ def _credential_source(provider: str) -> Optional[dict]:
 
 
 def pool_provider_ids() -> set[str]:
-    """The exact pool names listed by this home, including configured custom pools."""
+    """The exact pool names listed by this home, including configured custom pools. An alias is its
+    provider: the registry also holds each plugin's aliases as keys, and a key saved once would be listed twice."""
     from agent.credential_pool import list_custom_pool_providers
-    from hermes_cli.auth import PROVIDER_REGISTRY
+    from hermes_cli.auth_plugin_providers import canonical_registry_rows
 
-    return {*PROVIDER_REGISTRY, "openrouter", *list_custom_pool_providers()}
+    return {*(provider for provider, _ in canonical_registry_rows()), "openrouter", *list_custom_pool_providers()}
 
 
 def build_provider_visibility() -> dict:
