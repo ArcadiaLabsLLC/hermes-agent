@@ -10,7 +10,7 @@ import pytest
 
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 
-pytestmark = pytest.mark.timeout(180)  # a real gateway start and a turn per sender
+pytestmark = pytest.mark.timeout(90)  # a real gateway start and a turn per sender
 
 _MAY = {"provider": "local", "capabilities": ["session:read", "session:submit", "session:control", "session:create"]}
 

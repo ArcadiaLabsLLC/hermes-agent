@@ -23,7 +23,7 @@ def seat(persona_turns):  # noqa: F811
     return mint_instance("neko").id
 
 
-@pytest.mark.timeout(120)  # a real gateway start and two turns
+@pytest.mark.timeout(90)  # a real gateway start and two turns
 def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_turns, seat):  # noqa: F811
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.chats import chat_in, chat_owner_refusal
@@ -101,7 +101,7 @@ def test_a_new_chat_is_stamped_once_and_only_its_account_may_read_it(persona_tur
         assert [chat_in(db, chat).unstamped for chat in (mine, unowned, terminal, unstamped)] == [False, False, False, True]
 
 
-@pytest.mark.timeout(180)  # a real gateway start and two turns
+@pytest.mark.timeout(90)  # a real gateway start and two turns
 def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(persona_turns, seat):  # noqa: F811
     """This computer's Eternia, signed in as one account, on a chat of another; one that names none is the operator."""
     authority, _model, _persona = persona_turns
@@ -170,7 +170,7 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
     authority.run(after())
 
 
-@pytest.mark.timeout(180)
+@pytest.mark.timeout(90)
 @pytest.mark.parametrize("persona_turns", ["compression:\n  in_place: false\n"], indirect=True)
 def test_a_continuation_stays_its_accounts(persona_turns, seat):  # noqa: F811
     """A branch, a compressed continuation and a reset write no owner of their own."""
@@ -228,7 +228,7 @@ def test_a_continuation_stays_its_accounts(persona_turns, seat):  # noqa: F811
         assert chat_owner_refusal(orphan, OTHER, session_db=db)["error_kind"] == "conversation_owner_changed"
 
 
-@pytest.mark.timeout(120)  # a real gateway start and a turn
+@pytest.mark.timeout(90)  # a real gateway start and a turn
 def test_an_archived_chat_is_listed_to_its_account_and_keeps_its_turn_facts(persona_turns, seat):  # noqa: F811
     authority, _model, _persona = persona_turns
 
@@ -266,7 +266,7 @@ def test_an_archived_chat_is_listed_to_its_account_and_keeps_its_turn_facts(pers
     authority.run(archive_and_list())
 
 
-@pytest.mark.timeout(180)
+@pytest.mark.timeout(90)
 @pytest.mark.parametrize("persona_turns", ["compression:\n  in_place: false\n"], indirect=True)
 def test_a_chat_compressed_in_the_middle_of_a_reply_stays_its_accounts(persona_turns, seat):  # noqa: F811
     from agent_runtime.chats import chat_owner_refusal
@@ -295,7 +295,7 @@ def test_a_chat_compressed_in_the_middle_of_a_reply_stays_its_accounts(persona_t
     assert readable_profile_chats(authority.home, [tip], client_scope=MINE) == frozenset({tip})
 
 
-@pytest.mark.timeout(180)  # a real gateway start and a turn with a helper
+@pytest.mark.timeout(90)  # a real gateway start and a turn with a helper
 def test_a_helper_is_its_parent_chats_accounts(persona_turns, seat):  # noqa: F811
     """``subagent.list`` / ``.tail`` / ``.steer`` / ``.interrupt`` and a helper's ``session.transcript`` name a helper by
     one of its two ids; the account that may not reach its parent chat reaches it by neither."""

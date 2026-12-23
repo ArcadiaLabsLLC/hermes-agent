@@ -17,7 +17,7 @@ from tests.agent_runtime.test_messaging_on_the_session_owner import _say, _texts
 from tests.agent_runtime.two_computers import two_computers  # noqa: F401 (the fixture)
 from tests.waiting import wait_until
 
-pytestmark = pytest.mark.timeout(300)  # a real gateway start and a turn per sender
+pytestmark = pytest.mark.timeout(150)  # a real gateway start and a turn per sender
 
 
 def _signed(*who):
@@ -190,7 +190,7 @@ def test_an_agents_request_and_its_reply_open_nothing(start_owner, two):  # noqa
 
 
 @pytest.mark.live_system_guard_bypass  # two serves and their chat owners, every root and HOME under tmp_path
-@pytest.mark.timeout(420)
+@pytest.mark.timeout(210)
 def test_an_agent_on_another_computer_opens_nothing_here_nor_does_the_reply_there(two_computers):  # noqa: F811
     from tests.agent_runtime.two_computers import _TELL
 

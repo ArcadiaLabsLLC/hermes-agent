@@ -15,7 +15,7 @@ from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F
 from tests.agent_runtime.test_authority_turn_facts import served  # noqa: F401  (fixture)
 from tests.agent_runtime.session_owner import _Transport
 
-pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
+pytestmark = pytest.mark.timeout(90)  # each test cold-starts a real gateway
 IDEA = "Now write the tests for it"
 
 

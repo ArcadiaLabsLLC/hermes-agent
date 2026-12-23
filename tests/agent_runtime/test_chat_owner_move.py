@@ -44,7 +44,7 @@ def heard():
     release_all("stranger")
 
 
-@pytest.mark.timeout(180)  # a real gateway start and a turn
+@pytest.mark.timeout(150)  # a real gateway start and a turn
 def test_a_chat_moves_for_its_own_account_alone(persona_turns, seat, heard, monkeypatch):  # noqa: F811
     from agent_runtime.agents import AgentStore
     from agent_runtime.vocabulary import AgentPersona
@@ -114,7 +114,7 @@ def test_a_chat_moves_for_its_own_account_alone(persona_turns, seat, heard, monk
         refused("conversation_owner_unreadable", client_scope=account)
 
 
-@pytest.mark.timeout(180)  # a real gateway start and two turns
+@pytest.mark.timeout(150)  # a real gateway start and two turns
 def test_an_old_chat_is_moved_whole_or_refused(persona_turns, seat, monkeypatch):  # noqa: F811
     """Refused, and as it was, until the owner opened it once, in the chat head's store or its agent's own; then moved,
     and it goes on with all its words."""
@@ -154,7 +154,7 @@ def test_an_old_chat_is_moved_whole_or_refused(persona_turns, seat, monkeypatch)
         assert "question 0" in str(model.requests[-1]["messages"]) and holder(chat) == second
 
 
-@pytest.mark.timeout(180)  # a real gateway start
+@pytest.mark.timeout(150)  # a real gateway start
 def test_a_device_moves_its_own_chat_alone(persona_turns, seat, monkeypatch):  # noqa: F811
     from agent_runtime.vocabulary import TIER_READ
     from agent_runtime.workspace_access import Access, AccessCheck
@@ -183,7 +183,7 @@ def test_a_device_moves_its_own_chat_alone(persona_turns, seat, monkeypatch):  #
     assert store.get(second).default_chat_session_id == chat
 
 
-@pytest.mark.timeout(240)  # a real gateway start in a process of its own, and three turns
+@pytest.mark.timeout(150)  # a real gateway start in a process of its own, and three turns
 def test_a_running_reply_keeps_its_chat_and_its_copy(start_owner, persona_turns, seat, monkeypatch):  # noqa: F811
     from agent_runtime.chat_turn import AuthorityClient
     from gateway.owner_identity import host_owner_subject

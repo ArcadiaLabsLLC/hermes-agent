@@ -23,7 +23,7 @@ from tests.agent_runtime.test_serve_socket_lane import running_serve
 KEY = "local-server-key"
 
 
-pytestmark = pytest.mark.timeout(180)  # a real gateway start
+pytestmark = pytest.mark.timeout(120)  # a real gateway start
 
 
 class _Requests(list):

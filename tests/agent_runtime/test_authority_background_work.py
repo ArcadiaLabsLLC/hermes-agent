@@ -25,14 +25,20 @@ async def _asked_and_left(authority, chat, text):
     await rpc("session.detach", session_id=chat, subscription_id=opened["subscription_id"], end_reason="closed")
 
 
-def _told(model, words):
-    """The turns that began with ``words``, once one has and nothing more came."""
-    def heard():
-        return [body for body in model.requests if words in json.dumps(body["messages"][-1], ensure_ascii=False)]
+def _heard(model, words):
+    return [body for body in model.requests if words in json.dumps(body["messages"][-1], ensure_ascii=False)]
 
-    wait_for(heard, 40)
+
+def _told(model, words):
+    wait_for(lambda: _heard(model, words), 40)
+
+
+def _told_once(model, *words):
+    """A turn began with each of ``words``, and none did twice."""
+    for each in words:
+        _told(model, each)
     time.sleep(3)  # the queue is read every 2 s: a second telling would be here
-    return len(heard())
+    assert {each: len(_heard(model, each)) for each in words} == dict.fromkeys(words, 1)
 
 
 def _unanswered(authority, chat):
@@ -43,7 +49,7 @@ def _unanswered(authority, chat):
         return [(row.status, str(row.payload)) for row in db.admissions.list(session_id=chat)]
 
 
-@pytest.mark.timeout(280)  # a real gateway start, twelve turns and six waits
+@pytest.mark.timeout(210)  # a real gateway start, twelve turns
 def test_each_kind_of_background_work_tells_a_closed_chat_once(persona_turns, monkeypatch):  # noqa: F811
     from agent_runtime.long_tool_calls import long_tool_calls, mcp_job_wake
     from tools.registry import registry
@@ -58,14 +64,14 @@ def test_each_kind_of_background_work_tells_a_closed_chat_once(persona_turns, mo
         authority.run(_asked_and_left(authority, chat, text))
 
     asks("command", "terminal", command="sleep 2; echo the-command", background=True, notify_on_complete=True)
-    assert _told(model, "Output:\\nthe-command") == 1
+    _told(model, "Output:\\nthe-command")
     asks("helper", "delegate_task", goal="look around", context="x", background=True)
-    assert _told(model, "ASYNC DELEGATION") == 1
+    _told(model, "ASYNC DELEGATION")
 
     monkeypatch.setattr(long_tool_calls, "THRESHOLD_S", 0.5)
     monkeypatch.setattr(read, "handler", lambda *_a, **_k: time.sleep(2) or "the-slow-file")
     asks("long call", "read_file", path=config)
-    assert _told(model, "Its result:\\nthe-slow-file") == 1
+    _told(model, "Its result:\\nthe-slow-file")
 
     def starts_a_job(*_args, **kwargs):  # as ``tools/mcp/handlers.py`` does around a server's answer
         answer = json.dumps({"job": {"job_id": job, "status": "running"}})
@@ -81,7 +87,7 @@ def test_each_kind_of_background_work_tells_a_closed_chat_once(persona_turns, mo
     job = "7"
     asks("job", "read_file", path=config)
     ends("the-job is built")
-    assert _told(model, "the-job is built") == 1
+    _told(model, "the-job is built")
 
     job = "8"  # both again, ending while the chat answers something else
     asks("second job", "read_file", path=config)
@@ -97,7 +103,8 @@ def test_each_kind_of_background_work_tells_a_closed_chat_once(persona_turns, mo
     for words in ("a-busy-file", "a-busy-job"):
         wait_for(lambda: any(status == "queued" and words in text for status, text in _unanswered(authority, chat)), 30)
     release.set()
-    assert (_told(model, "a-busy-file"), _told(model, "a-busy-job")) == (1, 1)
+    _told_once(model, "Output:\\nthe-command", "ASYNC DELEGATION", "Its result:\\nthe-slow-file", "the-job is built",
+               "a-busy-file", "a-busy-job")
     busy.join(30)
 
     async def opened():
@@ -128,6 +135,7 @@ def test_work_lost_with_its_process_tells_its_chat_when_the_gateway_takes_over(p
     route = authority.held["authority"].sessions[chat].route
     lost = {"status": "running", "session_key": route, "parent_session_id": chat, "started_at": time.time() - 60,
             "expires_at": 4102444800, "pid": 4194303 + 77, "host_start_time": 1}  # a pid no host hands out
+    lost_words = "Background tool call slow (bg:1) finished (lost)", "MCP server builder job 7 finished (lost)"
     for _again in range(2):  # the second time, as if the process had died between telling the chat and clearing the row
         for filename, row in ((long_tool_calls.CHECKPOINT_FILENAME, {"handle": "bg:1", "tool_name": "slow"}),
                               # MUTATION: take over running rows alone and a job that had ended is never told.
@@ -137,8 +145,9 @@ def test_work_lost_with_its_process_tells_its_chat_when_the_gateway_takes_over(p
             restore_undelivered_completions(process_registry.completion_queue)
 
         # MUTATION: drop the sweep in agent/subagents/background.py and neither is ever told.
-        assert _told(model, "Background tool call slow (bg:1) finished (lost)") == 1
-        assert _told(model, "MCP server builder job 7 finished (lost)") == 1
+        for words in lost_words:
+            _told(model, words)
+    _told_once(model, *lost_words)
 
 
 @pytest.mark.timeout(180)  # a real gateway start and four turns
@@ -170,7 +179,7 @@ def test_a_result_beside_the_persons_message_is_not_shown_as_their_words(persona
         return await rpc("session.resume", session_id=chat)
 
     authority.run(both_wait())
-    assert _told(model, "the-result") == 1
+    _told_once(model, "the-result")
     for _when in ("while it runs", "after"):
         answer = authority.run(opened())
         [row] = [row for row in answer["messages"] if (row.get("display_metadata") or {}).get("submission_id") == "second"]

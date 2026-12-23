@@ -15,7 +15,7 @@ from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F
 from tests.agent_runtime.test_authority_turn_account import ACCOUNT, _phone, _stamped
 from tests.agent_runtime.test_authority_turn_requester import _PEER, _mutate, _owner, _resumed
 
-pytestmark = pytest.mark.timeout(280)  # a real gateway start
+pytestmark = pytest.mark.timeout(90)  # a real gateway start
 _with_tools = pytest.mark.parametrize("persona_turns", ["toolsets: [file, terminal]\n"], indirect=True)
 SITUATION = "## Runtime Situation"
 

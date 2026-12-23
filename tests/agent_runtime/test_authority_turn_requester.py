@@ -19,7 +19,7 @@ from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401
 from tests.agent_runtime.test_serve_socket_lane import running_serve
 
-pytestmark = pytest.mark.timeout(180)  # each test cold-starts a real gateway
+pytestmark = pytest.mark.timeout(90)  # each test cold-starts a real gateway
 
 #: Reads as an agent-management verb to the hold, and runs no other install's ``hermes``.
 _RETIRE = "echo harness persona instance retire someone"

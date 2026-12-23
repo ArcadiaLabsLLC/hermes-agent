@@ -10,7 +10,7 @@ import pytest
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import (  # noqa: F401
     ASK, REPLY, _send, _serve, persona_turns, shared_owner, start_owner, two)
 
-pytestmark = pytest.mark.timeout(240)
+pytestmark = pytest.mark.timeout(90)
 
 
 def test_an_agent_without_a_chat_goes_on_in_its_first_one(start_owner, two):  # noqa: F811

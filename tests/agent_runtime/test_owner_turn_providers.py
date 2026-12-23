@@ -19,7 +19,7 @@ from tests.agent_runtime.session_owner import _install, _Model, home_of
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_unattended_approvals_on_the_owner import owner_client  # noqa: F401  (fixture)
 
-pytestmark = pytest.mark.timeout(240)  # a real gateway start
+pytestmark = pytest.mark.timeout(90)  # a real gateway start
 CHOSEN = "model:\n  provider: custom:shared\n  default: my-model\n  context_length: 128000\n"
 
 

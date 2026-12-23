@@ -229,7 +229,7 @@ def test_sessions_that_cannot_be_read_are_said_so(chats, monkeypatch):
     assert (answer["ok"], answer["error"]) == (False, "session_db_unavailable") and "sessions" not in answer
 
 
-@pytest.mark.timeout(180)  # a real gateway start and its turns
+@pytest.mark.timeout(120)  # a real gateway start and its turns
 def test_a_new_chats_turn_finds_nothing_of_the_other_account_or_its_branch(persona_turns, monkeypatch):  # noqa: F811
     """On the session authority, the turn the other account had refused with a file included."""
     from agent_runtime.turn_run import authority_policy
@@ -276,7 +276,7 @@ def test_a_new_chats_turn_finds_nothing_of_the_other_account_or_its_branch(perso
             assert told is leaks, (account[:1], tool, args, said[:400])
 
 
-@pytest.mark.timeout(180)  # a real gateway start and its turns
+@pytest.mark.timeout(120)  # a real gateway start and its turns
 def test_an_agents_lists_name_its_accounts_chats_and_a_background_run_leaves_nothing(persona_turns, monkeypatch):  # noqa: F811
     """On the session authority. ``/bg`` beside an agent's chat is refused there (``test_side_runs``): what was asked of it
     is not found from the other account's either."""

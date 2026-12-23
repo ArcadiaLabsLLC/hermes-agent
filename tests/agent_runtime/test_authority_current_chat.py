@@ -14,7 +14,7 @@ import pytest
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_turn_requester import _automatic_turn, _owner, _PEER, _PHONE, _signed_in
 
-pytestmark = pytest.mark.timeout(180)  # a real gateway start
+pytestmark = pytest.mark.timeout(90)  # a real gateway start
 
 _AGENT = _signed_in('auth:v1:["eternia-agent","","neko"]')
 

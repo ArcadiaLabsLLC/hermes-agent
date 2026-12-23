@@ -26,7 +26,7 @@ from tests.agent_runtime.test_discussion_definition_store import access, write_d
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_discussion_definitions import table_value
 
-pytestmark = pytest.mark.timeout(180)
+pytestmark = pytest.mark.timeout(90)
 
 
 class _Turn:

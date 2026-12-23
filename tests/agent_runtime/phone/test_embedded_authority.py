@@ -22,7 +22,7 @@ from agent_runtime.serve_process.in_memory import configure_app_folder
 from hermes_yaml import safe_dump
 from tests.agent_runtime.session_owner import _Model
 
-pytestmark = [pytest.mark.timeout(240), pytest.mark.e2e_child]
+pytestmark = [pytest.mark.timeout(120), pytest.mark.e2e_child]
 
 _LIFE = textwrap.dedent('''
     import json, os, sys, threading, time, uuid  # answers go to fd 1: the gateway points sys.stdout at stderr

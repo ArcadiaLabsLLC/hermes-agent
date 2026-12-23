@@ -8,10 +8,11 @@ from dataclasses import replace
 
 import pytest
 
+from persistence_assembly import open_persistence_reader
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.session_owner import persona_turns  # noqa: F401 (the fixture)
 
-pytestmark = pytest.mark.timeout(240)  # a real gateway start and its turns
+pytestmark = pytest.mark.timeout(90)  # a real gateway start and its turns
 
 DOWN = "mcp_servers:\n  brokensrv:\n    command: /bin/false\n    connect_timeout: 3\n"
 
@@ -54,10 +55,13 @@ def test_a_notice_no_step_read_is_no_message_and_a_persons_late_words_still_are(
         return [row["content"] for row in (await rpc("session.resume", session_id=first.session_id))["messages"]
                 if row["role"] == "assistant"]
 
+    def nothing_is_left():
+        with open_persistence_reader(authority.home) as db:
+            return not db.admissions.list(session_id=first.session_id)
+
     # MUTATION: leave ``notices_of_this_turn`` out of ``_door`` and one "hello" is four requests.
-    with pytest.raises(AssertionError):
-        wait_for(lambda: len(model.requests) > 1, 6)
-    assert authority.run(answers()) == ["hi"]
+    wait_for(nothing_is_left, 60, interval=0.2)
+    assert len(model.requests) == 1 and authority.run(answers()) == ["hi"]
 
     # A step takes each notice to the model, once.
     model.script = [{"tool": "terminal", "args": {"command": "echo hi"}}, {"text": "looked"}]
@@ -77,8 +81,6 @@ def test_a_notice_no_step_read_is_no_message_and_a_persons_late_words_still_are(
 
     def steer():
         async def send():
-            from persistence_assembly import open_persistence_reader
-
             with open_persistence_reader(authority.home) as db:
                 [row] = [row for row in db.admissions.list(session_id=first.session_id) if row.status == "started"]
             rpc, _ = await authority.client()
@@ -96,6 +98,5 @@ def test_a_notice_no_step_read_is_no_message_and_a_persons_late_words_still_are(
     last = str(_said(model.requests[-1])[-1])
     assert "LATE-WORDS" in last and "[harness]" not in last, last
     wait_for(lambda: authority.run(answers())[-1] == "and that", 30)
-    with pytest.raises(AssertionError):
-        wait_for(lambda: len(model.requests) > 5, 6)
-    assert authority.run(answers())[-2:] == ["answered", "and that"]
+    wait_for(nothing_is_left, 30, interval=0.2)
+    assert len(model.requests) == 5 and authority.run(answers())[-2:] == ["answered", "and that"]
