@@ -6,31 +6,25 @@ tags: [cross-brain, sibling, launcher]
 
 # Launcher Brain Pointer → Launcher_Brain
 
-Sibling launcher/frontend child brain. Source-of-truth for the Mission Control SURFACE (office scene, chat panel, board, read model), the Flutter launcher, Stage C QA, and **the launcher half of the Mission Control work queue** (the hermes half is [[runtime-queue]]).
+Eternia's brain, in its own repository: `EterniaLauncher/Launcher_Brain/Brain Index.md`. It owns the surface (the app, its
+tests, driving a QA copy) and the Eternia half of the Mission Control queue; the hermes half is [[runtime-queue]].
 
-## Vault entry
+## Read there
 
-- Brain Index: `EterniaLauncher/Launcher_Brain/Brain Index.md`
-- Obsidian: `obsidian://open?vault=Launcher_Brain`
+- Before work on the AI part: `EterniaLauncher/Launcher_Brain/10 — Programs/Mission Control.md`, then
+  `EterniaLauncher/docs/mission_control/00-index.md`; for paired computers and phones
+  `EterniaLauncher/docs/mission_control/10-multi-device-architecture.md`.
+- How lanes are run, briefed and landed: `EterniaLauncher/docs/agent_context/ORCHESTRATION.md`,
+  `EterniaLauncher/docs/agent_context/BRIEFING_SUBAGENTS.md`, `EterniaLauncher/docs/agent_context/LANDING.md`.
+- How to drive Eternia for a look: `EterniaLauncher/docs/agent_context/STAGEC_QA.md`.
+- Its heavy commands (Flutter tests, analyze, builds): `EterniaLauncher/docs/agent_context/HEAVY_COMMANDS.md`.
 
-```text
-EterniaLauncher/Launcher_Brain/
-```
+## Write here or there
 
-(The Eternia repo, `EterniaLauncher`, is its own clone, not inside this repo.)
-
-## When to read it
-
-- Before any Mission Control work: `10 — Programs/Mission Control.md`, then `docs/mission_control/00-index.md` and `10-multi-device-architecture.md`.
-- To file or claim work on the SURFACE: `20 — Active Initiatives/mission-control-queue.md`. Runtime work whose fix is in this repository is [[runtime-queue]] here.
-- For the refactor method: `docs/archive/mission_control/refactor-program-2026-09/mission-control-refactor-program.md`, `EterniaLauncher/docs/mission_control/EXEC_CARD.md`, `EterniaLauncher/docs/agent_context/ORCHESTRATION.md`, `docs/tooling/AGENT_WALL_TIME_2026-09-18.md`.
-- For the launcher's heavy-command discipline (slot wrapper, bundled tier): its `CLAUDE.md` § Commands.
-
-## When to write to it (vs. here)
-
-| Write **here** (Harness_Brain) | Write **there** (Launcher_Brain) |
+| here | there |
 |---|---|
-| fork boundary, upstream sync, the repo's gates and suite | anything about the launcher's code or its tests |
-| runtime program cursors, hermes-side handoffs, Mission Control rows whose fix is in hermes ([[runtime-queue]]) | Mission Control rows whose fix is in the launcher |
-| ADRs about how the hermes repo is worked | ADRs about the surface, the vault network, work tracking (ADR 0025 is theirs; we adopt it) |
-| open questions FOR the launcher ([[Open Questions for Launcher]]) | the launcher's open questions for backend/parent |
+| a row whose fix is in this repository | a row whose fix is in Eternia: `EterniaLauncher/Launcher_Brain/20 — Active Initiatives/mission-control-queue.md` |
+| how this repository is worked: the fork boundary, upstream merges, its tests | the surface, the brain network and how work is tracked |
+
+A finding that needs both is filed once, on the side that must move first, and names the other. A question for Eternia is a
+`DECISION` row in the queue it blocks.

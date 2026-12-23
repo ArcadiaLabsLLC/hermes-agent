@@ -1,27 +1,24 @@
 ---
 type: handoff
-program: <program-slug-or-omit>
-tags: [handoff, program/<slug>]
+program: <program>
+tags: [handoff, program/<program>]
 ---
 
 # Touching <X>
 
-<One paragraph: which task shape this primer serves and when an agent reaches for it.>
+For any change to <X>.
 
-> [!important] <The one rule that, if missed, costs the most>
-> <The mechanism behind it, and the gate or incident that proves it.>
+> [!important] <The one rule that costs the most when it is missed>
+> <Why, and what proves it.>
 
 ## Read order
 
-1. [[<Program note>]] — the cursor and where the truth lives.
-2. [`docs/agent-runtime-harness/<doc>.md`](../../docs/agent-runtime-harness/<doc>.md) — <what is there>.
-3. <plan or field notes with the numbers>
+1. [`docs/agent-runtime-harness/<doc>.md`](../../docs/agent-runtime-harness/00-index.md): <what is there>.
 
 ## Hard rules
 
-- <rule, stated once as a fact>
-- <rule>
+- **<Rule>**: <why; the symbol and file that hold it>.
 
 ## Where things are
 
-- <symbol → file>, <tests that hold it>
+- <symbol>: <file>. Tests: <files>.

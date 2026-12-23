@@ -6,28 +6,14 @@ tags: [cross-brain, sibling, backend]
 
 # Backend Brain Pointer → EterniaBackend_brain
 
-Sibling backend child brain. Source-of-truth for Django / Django Ninja API implementation, Keycloak on the backend side, Centrifugo, deployment.
+The backend's brain, in its own repository: `eternia-backend/EterniaBackend_brain/Brain Index.md`. It owns the API, accounts and
+their sign-in, server membership and deployment.
 
-## Vault entry
+## What the runtime takes from the backend
 
-- Brain Index: `eternia-backend/EterniaBackend_brain/Brain Index.md`
-- Obsidian: `obsidian://open?vault=EterniaBackend_brain`
+- **Membership and the git access of a realm bound to a server**: `agent_runtime/realm_membership/` holds the credential,
+  `agent_runtime/realm_git/` runs the git steps ([01](../../docs/agent-runtime-harness/01-system-architecture.md#realm-sync)).
+- **The account's grant that pairs two computers without a code**
+  ([09](../../docs/agent-runtime-harness/09-multi-device-runtime.md)).
 
-```text
-eternia-backend/EterniaBackend_brain/
-```
-
-## What the runtime consumes from the backend
-
-- Account-scoped device rows (the runtime sheet's devices: backend key + DELETE landed `deca2dea` / `1d0c5393`, deployed to prod 2026-09-03) — hermes side canon 09.
-- Realm membership + the git artifact sync contract (parent note; backend enforces membership).
-- Keycloak grants for pairing by account (code-free pairing, canon 09).
-
-## Repo facts a hermes session forgets
-
-- **eternia-backend deploys from `deploy`, NOT `main`.** Land `main` fast-forward; never push `deploy` without an order. Its pre-push hook works from Git Bash (~90 s) — no bypass. (`AGENTS.md` §3 there, fixed 2026-09-03.)
-- Backend Postgres proof for a cross-stack change: `scripts/test.sh` in the backend repo; the API contract packet is written by Backend before Frontend integrates (`harness-dev-delivery` skill).
-
-## When to write to it (vs. here)
-
-Backend implementation and API-provider truth there; how the runtime calls it, and what it owes the runtime, here — as an open question in [[Open Questions for Launcher]] only when the launcher is the one carrying it, otherwise raise it in the backend vault directly.
+Rules for working there are in its own `eternia-backend/CLAUDE.md`. A finding whose fix is in the backend is filed in its brain.

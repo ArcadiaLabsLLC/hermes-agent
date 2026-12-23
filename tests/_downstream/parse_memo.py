@@ -4,7 +4,7 @@ Upstream re-parses unchanging files that ship in the checkout: ``agent/i18n._loa
 ``locales/<lang>.yaml`` (260-330 KB) once per ``(HERMES_HOME, lang)`` and every test has its own home;
 the plugin stack parses each ``plugin.yaml`` per discovery, and ``load_gateway_config`` re-reads every
 platform manifest per profile scope. The test venv's ruamel has no C parser, so each locale parse is
-~0.65 s (``Harness_Brain/20 — Active Initiatives/r-perf-2026-10-17.md`` § h4-hotpath: 23.8% and
+~0.65 s (measured 2026-10-17: 23.8% and
 16.6% of 3,668 profiled call-phase seconds).
 
 What is kept: the parsed document of a file STREAM handed to ``hermes_yaml.safe_load`` whose file lives

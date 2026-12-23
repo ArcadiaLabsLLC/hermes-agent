@@ -6,16 +6,30 @@ tags: [handoff, program/upstream-sync]
 
 # Merging upstream
 
-The weekly merge of the latest `NousResearch/hermes-agent` RELEASE tag into the fork — never `upstream/main` (owner, 2026-10-06). Rule: [[0006 — Upstream sync is a real merge, per-file reconciliation retired]]. State: [[Upstream Sync]].
+How the latest stable `NousResearch/hermes-agent` RELEASE tag comes into the fork; never `upstream/main` (owner,
+2026-10-06). Rule: [[0006 — Upstream sync is a real merge, per-file reconciliation retired]]. How often, the rolling
+release branch, open pull requests and the state: [[Upstream Sync]].
 
 > [!important] Never in the primary checkout, never a rebase, never `main` from a lane
-> Cut a worktree from a NEUTRAL cwd; merge there; push the candidate branch; the operator lands fast-forward after the Step 7 gate.
+> Merge in a worktree, push the candidate branch, report. The landing follows step 7, on the owner's word.
+
+`python` is the test venv's. Long runs go in the background with a log and their exit code ([[Running the tests]]).
 
 ## Steps
 
-0. Pick the tag: `gh release view --repo NousResearch/hermes-agent --json tagName -q .tagName` → `<tag>`. If `git merge-base --is-ancestor <tag> origin/main` exits 0, stop: nothing to merge.
-1. From a neutral directory beside the clone (never inside the checkout). A clone with no `upstream` remote gets one first — the footprint tooling reads `upstream/main` (`git -C <clone> remote add upstream https://github.com/NousResearch/hermes-agent.git`; one clone had none on 2026-10-13). Then `git -C <clone> fetch origin refs/heads/main:refs/remotes/origin/main refs/heads/integration/upstream-daily:refs/remotes/origin/integration/upstream-daily && git -C <clone> fetch upstream --tags`. Name both source and destination refs: fetching only `integration/upstream-daily` updates `FETCH_HEAD` but leaves its tracking ref stale when the configured refspec excludes it. A clone whose `remote.origin.fetch` is `+refs/heads/main:refs/remotes/origin/main` (this one, 2026-10-13) never moves `origin/integration/upstream-daily` on a bare fetch, and the v0.21.7 lane trained rerere and ran Step 4b on a six-day-old ref because of it. Check with `git rev-parse origin/integration/upstream-daily` against `git ls-remote origin refs/heads/integration/upstream-daily` before Step 2b; `git -C <clone> worktree add <neutral>/.worktrees/merge-upstream-<date> -b merge/upstream-<date> main`. Then, inside the merge worktree, before merging — generated files take upstream's side and are regenerated in Step 3 (owner, 2026-10-06):
+0. **Pick the tag**: `gh release view --repo NousResearch/hermes-agent --json tagName -q .tagName`; never a `canary` or
+   `rc`. If `git merge-base --is-ancestor <tag> origin/main` exits 0, stop: nothing to merge.
+1. **Set up**, from the folder beside the clone:
+   ```sh
+   git -C <clone> fetch upstream --tags
+   git -C <clone> fetch origin refs/heads/main:refs/remotes/origin/main \
+     refs/heads/integration/upstream-daily:refs/remotes/origin/integration/upstream-daily
+   git -C <clone> worktree add <absolute parent>/.worktrees/merge-upstream-<tag> -b merge/upstream-<tag> origin/main
    ```
+   Name both sides of each refspec: a clone that tracks only `main` leaves the daily branch's ref old on a bare fetch.
+   Then, in the worktree, let generated files take upstream's side (owner, 2026-10-06). The settings stay in the
+   clone and may be set again:
+   ```sh
    git config merge.regen.name "take upstream, regenerate after merge"
    git config merge.regen.driver "cp %B %A"
    attrs="$(git rev-parse --git-common-dir)/info/attributes"; mkdir -p "$(dirname "$attrs")"
@@ -23,85 +37,113 @@ The weekly merge of the latest `NousResearch/hermes-agent` RELEASE tag into the 
      grep -qxF "$f merge=regen" "$attrs" 2>/dev/null || echo "$f merge=regen" >> "$attrs"
    done
    ```
-   The config and attributes live in the shared clone and stay (set once; the lines are idempotent).
-2. Size it first: `git merge-tree --write-tree main <tag>` lists the conflicts without touching the tree (it ignores merge drivers, so it still lists the three regen files); count hunks per file (`git show <tree>:<file> | grep -c '^<<<<<<<'`).
-2b. **Replay the daily branch's resolutions** (see "Daily integration branch" below): `git config rerere.autoUpdate false`, then `sh scripts/rerere_train.sh origin/main..origin/integration/upstream-daily`. It re-runs each daily merge, records its committed resolution, and leaves the worktree where it started. In Step 3, rerere pre-fills every conflict the daily branch already solved; read each one (`git rerere diff`) before staging it — the cache is shared by every worktree of the clone.
-3. `git merge <tag> --no-ff --no-commit`, then resolve by rule:
-   - **every fork addition in a conflicted hunk gets one of three verdicts (owner, 2026-10-07), asked in this order:**
-     1. **drop** — upstream's new code now does what the fork's addition does: take upstream's and delete the fork's. Proof: the fork test covering that behaviour passes on upstream's code (no such test → write it first). Partly covered → keep only the missing part.
-     2. **extract** — still needed and more than a couple of lines: move the logic into a fork-owned module (`agent_runtime/` or a fork-only file the ledger already lists) and leave one call line in the upstream file. A MOVE commit separate from the merge, behaviour identical, the same tests green.
-     3. **upstream it** — generic enough that upstream would take it (a bug fix, a missing hook, a public name): keep it for now and add a `PR candidate` row to `docs/agent-runtime-harness/planned/upstream-footprint-ledger.md`. Do not open the PR from the merge job.
-     Never re-apply a fork addition only because the conflict showed it. Record each as `drop` / `extract` / `upstream` / `kept (reason)` in the merge commit body;
-   - additive on both sides → keep both;
-   - upstream logic changed → upstream's version, the fork's addition re-applied on top;
-   - the seams survive: upstream's `_apply_profile_override` block with the fork's three in-place deltas (entrypoint gate from `_profile_bootstrap`, `harness agent set-profile` exemption, resolution receipt), `_boot_clock`, `"harness"` in the console list, profile scoping in `hermes_constants` / `profiles.py`. (`_downstream_cli.build_downstream_parsers` and `process_registry.restore_durable_completions` left this list 2026-10-13: neither name exists on `main` any more — the CLI seam lives in `plugins/eternia-harness/`, and `grep` at the v0.21.7 merge found both absent on the fork tip before the merge, so a merge lane that greps for them will read a false loss.);
-   - never drop a fork test (move it if upstream deleted its anchor);
-   - generated files (`uv.lock`, the two `apps/shared/src/gateway-contract.*` files) arrive as upstream's copy via the `regen` driver; after `pyproject.toml` is resolved run `uv lock` (with the repository-pinned uv — the `uv` artifact version in `pm/lock.json`: 0.12.3 from 2026-10-06, 0.13.5 since v0.22.5 (upstream `75a8d6fcf4`, lock revision 5); a different uv rewrites the lock header and markers and raises `deleted_lines` on `uv.lock`, as a 0.12.3 relock did at the v0.22.5 merge), then `python scripts/gen_gateway_contracts.py`, then `python scripts/gen_gateway_contracts.py --check`, and stage the three files.
-4. Commit: `merge: upstream <tag> into main (<date>)`, body = each conflicted file + the rule applied.
-4a. **Ledger the merge's upstream edits in the merge commit** (D3.03, 2026-10-10): run `python scripts/upstream_footprint.py --ledger`, then give every new row a reviewed reason and a disposition (and a `tests/fixtures/carried_prs.json` entry where a PR carries the hunk). `tests/scripts/test_upstream_footprint.py::test_no_ledger_row_is_unreviewed_or_unledgered` reds on a row left `unreviewed`; the landing gate runs it. A merge that RAISES `tests/fixtures/upstream_footprint.json` writes its `reasons` row with an `owner_ruling` (date + where recorded) or extracts the edit into a fork module; `test_every_raise_cites_an_owner_ruling` reds otherwise (owner, 2026-10-15).
-4b. Bring over the daily branch's own fork-side fixes that apply at this tag. List only the `fix(merge)` / `refactor(merge)` commits main does not already carry (no `(cherry picked from commit <sha>)` trailer on main, no `git cherry` patch-id match) and that touch more than generated files (`uv.lock`, the two `apps/shared/src/gateway-contract.*` files, `tools/toolset_manifest.json`; those are regenerated at the tag, never carried — a9a41e4 applied cleanly and was wrong). At v0.22.2 the unfiltered listing showed 11 of 24 already carried; on 2026-10-16 the filter took 31 to 15:
+2. **Size it**: `git merge-tree --write-tree origin/main <tag>` lists the conflicts and changes nothing.
+   2b. **Replay the daily branch's answers**, when that branch has merges `main` lacks:
+   `git config rerere.autoUpdate false`, then
+   `sh scripts/rerere_train.sh origin/main..origin/integration/upstream-daily`. Read each prefilled conflict (`git rerere
+   diff`) before you stage it.
+3. **Merge**: `git merge <tag> --no-ff --no-commit`, and resolve by these rules.
+   - **Every fork addition in a conflicted hunk gets a verdict (owner, 2026-10-07), asked in this order:**
+     1. **drop**: upstream's code now does it. Proof: the fork's test of that behaviour passes on upstream's code
+        (no such test: write it first). Partly covered: keep only the missing part.
+     2. **extract**: still needed and more than a couple of lines. Move it to a fork-owned module and leave one call
+        line. A MOVE commit apart from the merge, the same tests green.
+     3. **upstream it**: a bug fix, a missing hook or a public name upstream would take. Keep it and give its row in
+        `docs/agent-runtime-harness/planned/upstream-footprint-ledger.md` the disposition `upstream`. No pull request
+        from the merge.
+
+     Never put a fork addition back only because the conflict showed it.
+   - Both sides added: keep both. Upstream changed its logic: upstream's version, the fork's addition on top.
+   - The fork's seams in `hermes_cli/main.py` survive: through `hermes_cli.fork_install` the boot clock, the namespace, the
+     entrypoint check around `_apply_profile_override`, the desktop's secure store, the plugin commands and
+     `declared_command_parser`; and one `carry_install_identity` line. `git grep -n fork_install hermes_cli/main.py` lists them.
+   - Never drop a fork test; move it when upstream deleted what it hung on. `AGENTS.md` carries no fork edit.
+   - Generated files: resolve `pyproject.toml`, run `uv lock` with the uv version in `pm/lock.json` (another one
+     rewrites the whole lock), then `python scripts/gen_gateway_contracts.py`, then the same with `--check`, and
+     stage the three files.
+4. **Commit** `merge: upstream <tag> into main (<date>)`; the body names each conflicted file, the rule and the
+   verdict (`drop` / `extract` / `upstream` / `kept (reason)`).
+   4a. **The ledger, in the merge commit**: `python scripts/upstream_footprint.py --refresh-manifest --base <tag>`, then `--ledger`;
+   give every new row a reason and a disposition, and a `tests/fixtures/carried_prs.json` entry where a pull request
+   carries the hunk. A raised `tests/fixtures/upstream_footprint.json` needs a `reasons` row with `owner_ruling` (owner,
+   2026-10-15), or the edit moves to a fork module. `tests/scripts/test_upstream_footprint.py` checks all of it.
+   4b. **The daily branch's own repairs**: list the `fix(merge)` and `refactor(merge)` commits `main` does not have and
+   that touch more than generated files:
    ```sh
    git log origin/main --format=%B | sed -n 's/^(cherry picked from commit \([0-9a-f]*\))$/\1/p' > carried.txt
    git rev-list --reverse --grep='^fix(merge)' --grep='^refactor(merge)' origin/main..origin/integration/upstream-daily | while read c; do
      grep -qx "$c" carried.txt && continue
      git cherry origin/main "$c" "$c~1" | grep -q '^-' && continue
-     git diff-tree --no-commit-id --name-only -r "$c" | grep -qvxE 'uv\.lock|apps/shared/src/gateway-contract\.(generated\.ts|openrpc\.json)|tools/toolset_manifest\.json' || continue
+     git diff-tree --no-commit-id --name-only -r "$c" | grep -qvxE 'uv\.lock|apps/shared/src/gateway-contract\.(generated\.ts|openrpc\.json)|agent_runtime/chat_tools/toolset_manifest\.json' || continue
      git log -1 --format='%h %s' "$c"
    done
    ```
-   Then `git cherry-pick -x <sha>` for each listed commit that touches code present at `<tag>`. One that conflicts on upstream code newer than the tag is skipped and named in the report. (These are the fork's own commits; upstream content still arrives only through the merge.)
-5. Touched tests directly (files that import a conflicted module), background, log, unpiped exit code. Fix merge-caused reds as `fix(merge): …`; name pre-existing reds by running the one test on `main`.
-   5b. **Re-check the skip list** (`tests/fixtures/upstream_skip_list.txt`, plan `docs/agent-runtime-harness/planned/suite-speed-2026-10-05.md` §3 Stage 1). Name every `env` / `upstream` row's file on one `scripts/run_tests_bundled.sh <file> <file> …` run (a named file always runs), background, log, unpiped exit code. A new `env`/`upstream` row comes from step 5d's `--emit skip-rows`. A file green on the merge candidate leaves the list in the merge commit; a file still red keeps its row with the SHA advanced to the incoming upstream tip. `P0` rows are NOT run here: they run only under the watchdog/VM the fork-hygiene P0 row names, and keep their SHA.
-   5c. **Retire the upstream-red marks the release fixed** (class row, 2026-10-10: v0.21.6 turned ten strict `_up_red` marks into XPASS(strict) reds after the merge). Collect the test files named by the rows of every `tests/_downstream/id_markers/upstream_reds*.py` table and run them on the merge candidate in one `scripts/run_tests.sh <file> <file> …` run, background, log, unpiped exit code. Every node reported `XPASS(strict)` is a mark upstream's fix outlived: delete its row in the merge commit and list the deleted ids in the body. A row still `xfailed` stays.
-   5b-bis. **Re-qualify the upstream-red tables** (D3.13; `tests/_downstream/id_markers/upstream_reds.py` and `upstream_reds_v0216.py`): name every file the tables cover on one `scripts/run_tests_bundled.sh <file> <file> …` run on the canonical venv (leave out `tests/scripts/install/test_install_ps1_script_suites.py` until the D3.15 PATH fence lands), background, log, unpiped exit code. A strict XPASS row is deleted (or becomes `_up_red_when(<the condition that made it red>)`); a row whose node no longer runs on Windows (an upstream `platforms(...)` skip) or no longer exists is deleted; a row stays only for a node seen XFAIL, and `upstream_reds.QUALIFIED` is advanced to the venv's CPython/SQLite pair and the date. A new red is added only after the node is red on the pure tag (detached worktree at the tag, `python -m pytest <node ids>`). `tests/tooling/test_upstream_reds_rows_resolve.py` reds a row whose test upstream renamed or deleted.
-   5c-bis. **Re-cut the live-shape profile roots** (D3.05): the operator runs `python scripts/sanitize_profile_config.py --root <their hermes root> --out tests/fixtures/profile_roots/live-<yyyy-mm> base neko launcher-qa gpt-launcher` (one profile per shape); the lane READS every output line before committing it (no secret, path, URL or free text may land; the script redacts them, the read is the check), names the new directory in `tests/agent_runtime/test_root_only_knob_issues.py`, deletes the old one, and runs that file.
-   5d. **Classify every red against the pure tag** (`scripts/classify_reds_on_tag.py`, plan `docs/agent-runtime-harness/archive/fast-gate-2026-10-10.md` §6). From the merge worktree (it refuses the primary checkout): `python scripts/classify_reds_on_tag.py --tag <tag> --from-log <log>` (or `--nodeid <id>` repeated; with neither, the last recorded gate run's red map), background, log, unpiped exit code. It cuts a detached worktree at the tag under `<neutral>/.worktrees` (cwd neutral), runs the reds' files twice through the TAG's own `scripts/run_tests.sh` on the shared test venv, removes the worktree, and prints one verdict per node: `UPSTREAM_RED` → a strict `_up_red` row in a NEW `upstream_reds_<tag>.py` (`--emit table` prints it; `--write` creates it in the merge worktree and refuses an existing table; register it in `hooks._merge` and the id-marker map); `UPSTREAM_COLLECT_ERROR` / `NONDETERMINISTIC_ON_TAG` → a skip-list row in step 5b's format (`--emit skip-rows`); `FORK_CAUSED_OR_FLAKY` → a `fix(merge)` or a flake row; `ABSENT_ON_TAG` → a fork test or a renamed node, classified by hand. The merge report quotes the `verdicts:` line and any `uv.lock differs: N packages` line. Step 7's gate reds go through this step before any row is written.
-   5e. **Re-measure the inherited e2e time limits the merge changed** (owner 2026-11-21: "a don't forget to track upstream code"). `tests/_downstream/id_markers/measured_walls.py::_MEASURED_E2E_WALLS` holds a measured wall and the upstream blob it was measured against for each slow upstream real-gateway file; once step 4a re-bases the manifest, compare each row's blob with `git ls-tree` of the new base. Run the files whose blob moved, on the merge candidate in one `scripts/run_tests.sh -j 24 <files> -- --timeout=600 -p scripts.daily_test_timings --daily-test-timings=<dir>` run (`nice -n 10 ionice -c3`, background, log, unpiped exit code), then write each file's slowest-test wall and its new blob on its row in the merge commit; a file upstream deleted loses its row. Never move a blob without the run.
-6. `git push -u origin merge/upstream-<date>`. Report ≤ 30 lines, including the supersession count (`superseded` / `partly` / `kept`) and the [up-fp] line before/after.
-7. **Landing (operator or landing lane):** the release gate is `scripts/run_tests_bundled.sh --since-merge <merge-sha> tests` — every fork file plus the inherited files reached by what the merge itself produced (its combined diff, plus `<merge-sha>..HEAD` for the `fix(merge)` commits and working-tree edits); a `conftest.py` whose standing fork hunk the merge left unchanged does not reach (design sweep D3.07: on `3002eaa067`, 127 combined-diff paths against 4,138 first-parent ones, 3,771 files selected against 6,390). Never `--since <main>` or `--since <tag>` after a merge: both select the whole tree. There is no whole-tree pass ([[0016 — No whole-tree run, ever]]): a chain path in the merge runs the chain contract + sample, like any landing. Then the two contract dumps `--check` + `scripts/doc_cite_adjacency.py` in its ruled scope; then `git push origin merge/upstream-<date>:main` if fast-forward. Update the cursor, close the queue row with `python scripts/work_row.py close <ID> --done <sha>`, remove the worktree.
-   Lint, once, before the push: `python scripts/check --only footguns,no-tmp,ruff` must be green (it judges fork lines only), then `python scripts/check --only footguns,ruff --judge-all` runs once; the reds it adds are upstream's own lines, filed as one `FORK-UPSTREAM-LINT-<tag>` row under `runtime-queue.md` § Upstream-owned (a marker, never an edit), so a release's lint reds are a filed fact and never a green the fork scope bought in silence.
+   `git cherry-pick -x` those whose code exists at the tag; name the others in the report.
+5. **Test** the files that import a conflicted module. A red the merge caused is a `fix(merge): …` commit; every other
+   red is judged before a row is written: `--confirm-red` says whether it is `main`'s, and a detached worktree at the
+   tag, with that tag's own `scripts/run_tests.sh`, says whether it is upstream's.
+   5b. **The skip list** (`tests/fixtures/upstream_skip_list.txt`): name every `env` and `upstream` row's file on one
+   `scripts/run_tests_bundled.sh <file> …` run. Green: its row goes, in the merge commit. Red: the row stays, with
+   upstream's new SHA. `P0` rows are not run here.
+   5c. **The upstream-red marks**: run every file the `tests/_downstream/id_markers/upstream_reds*.py` tables name in
+   one `scripts/run_tests.sh <file> …` run. `XPASS(strict)`: upstream fixed it, delete the row (or make it
+   `_up_red_when(<condition>)`). A row whose test is gone or no longer runs: delete it. Still `xfailed`: it stays; then
+   move `upstream_reds.QUALIFIED` to this interpreter and date. A new red joins only after it was red on the pure
+   tag, in a new `upstream_reds_<tag>.py` registered in `hooks.py`.
+   5d. **The recorded profile shapes**: the operator runs `python scripts/sanitize_profile_config.py --root <their hermes
+   root> --out tests/fixtures/profile_roots/live-<yyyy-mm> <profile> …`. Read every line before you commit it: no
+   secret, path, address or free text. Point `tests/agent_runtime/test_root_only_knob_issues.py` at it, delete the old
+   folder, run that file.
+   5e. **The measured time limits** (owner 2026-11-21): `_MEASURED_E2E_WALLS` in
+   `tests/_downstream/id_markers/measured_walls.py` pairs a slow upstream file with its blob. Run the files whose blob
+   moved, `scripts/run_tests.sh <files> -- --timeout=600 -p scripts.daily_test_timings --daily-test-timings=<dir>`, and
+   write the slowest test and the new blob on the row. Never move a blob without the run.
+6. **Push** `merge/upstream-<tag>` and report in 30 lines: the tag, conflicts and rules, the verdict counts, what
+   [[Upstream Sync]]'s supersession pass retired, the `[up-fp]` line before and after, the reds and whose they are.
+7. **Landing.**
+   - The gate is `scripts/run_tests_bundled.sh --since-merge <merge-sha> tests`: every fork file, and the upstream files
+     reached by what the merge itself produced and by the commits after it. Never `--since <main>` or `--since
+     <tag>`: both select nearly every file.
+   - `python scripts/upstream_sync_gate.py --base-ref upstream/main` ends in `UPSTREAM_SYNC_GATE PASS` or `FAIL`; its own
+     test lane is the ordinary landing gate (`agent_runtime/upstream_doors/docs/upstream_sync_workflow.md`).
+   - The two contract dumps `--check`, and the doc-cite walk.
+   - Lint: `python scripts/check --only footguns,no-tmp,ruff` is green (fork lines). Then once
+     `python scripts/check --only footguns,ruff --judge-all`: what it adds is upstream's, filed as one row
+     `FORK-UPSTREAM-LINT-<tag>`.
+   - Push fast-forward, close the row, remove the worktree.
 
 ## Daily integration branch (owner, 2026-10-06)
 
-`integration/upstream-daily` absorbs upstream a day at a time so a release merge replays known answers instead of solving ~3,000 commits cold. It is never landed: it carries upstream commits past the release.
+`integration/upstream-daily` takes in `upstream/main` a day at a time, so that a release merge replays known answers. It is
+never landed: it is ahead of the release. In a worktree on that branch:
 
-Each day, in a worktree on `integration/upstream-daily` (create it from `origin/main` the first time):
-1. `git merge origin/main --no-ff` (the fork's newest work), then merge `upstream/main` with the Step 1 regen driver configured and a FORCED base, picked by one rule:
-   - **The first daily after main merges a release tag:** `--merge-base=<that tag>` (the newest tag that `git merge-base --is-ancestor <tag> origin/main` accepts, and no `integrate:` commit on the branch is newer than main's merge of it).
-   - **Every later daily:** `--merge-base=<the upstream parent of the previous integrate: commit>`: `git log -1 --grep='^integrate:' --format=%P HEAD | cut -d' ' -f2` (the second parent; the `integrate:` subject also names it).
-   - Why the tag on the first day: a release tag is cut from a `release/*` branch, not from `upstream/main`. v0.22.2 came from release/0.22.1, which deletes 1,135 files `upstream/main` keeps; after main merged it, a plain `git merge upstream/main` took the computed base and read the release's strip as the fork's own change — 189 conflicts and 1,002 upstream files silently missing. With `--merge-base=v0.22.2` it was 17 conflicts (`18df2db15fc` body, 2026-10-16).
-   - Why not the tag after that: once a daily has absorbed upstream past the tag, a tag base re-diffs the window the branch already holds. On 2026-10-21, `--merge-base=v0.22.2` gave 560 conflicts, the computed (criss-cross) base 431, and the previous integrate's upstream parent `e6899c8090d` 15 (`0f3998e841` body, `integration/upstream-daily`). Never take the computed base.
-   - `git merge` has no base option; `git merge-tree` does. Size it with `git merge-tree --write-tree --name-only --merge-base=<base> HEAD upstream/main`, then build the merge from that tree: `tree=$(git merge-tree --write-tree --merge-base=<base> HEAD upstream/main | head -1)`; `git read-tree -u --reset "$tree"` (the conflicted files arrive with markers); resolve and `git add` each; then `git commit-tree "$(git write-tree)" -p HEAD -p upstream/main -F <msg>` and `git merge --ff-only <that commit>`. Both parents are recorded, so the commit's second parent is tomorrow's base.
-   - Check before committing: `git diff --stat upstream/main HEAD` after the merge lists only fork paths, and `git diff --diff-filter=D --name-only upstream/main HEAD` lists no upstream path; a large deletion count on upstream paths means the base was wrong.
-2. Resolve by the Step 3 rules (drop / extract / upstream verdict per fork addition, drop first); an `extract` is its own `refactor(merge): …` MOVE commit; regenerate the three generated files; commit `integrate: upstream/main <sha> (<date>)`, body = each conflicted file + the rule applied.
-3. A fork-side repair the merge needs is its own commit, subject `fix(merge): …` — Step 4b looks for exactly that prefix.
-4. Run the tests that import a conflicted module; push the branch. Report conflicts per file, the fixes, and the test counts.
+1. `git merge origin/main --no-ff`, then merge `upstream/main` with the step 1 driver and **a base you choose, never the
+   computed one**:
+   - the first time after `main` took a release tag: that tag. A tag is cut from a `release/*` branch that deletes files
+     `upstream/main` keeps, and the computed base reads those as the fork's deletions;
+   - every later time: the upstream parent of the last `integrate:` commit,
+     `git log -1 --grep='^integrate:' --format=%P HEAD | cut -d' ' -f2`.
 
-When a release tag appears, the release merge (Steps 0–7) starts fresh from `origin/main`, merges only `<tag>`, and uses Step 2b (replay the resolutions) and Step 4b (carry the `fix(merge)` commits). That branch is the one the operator lands. Proven 2026-10-06 on GPT's rehearsal `merge/upstream-main-206102314a81`: see the commit that added this section.
-
-## The scheduled job (GPT/Codex, daily; acts only on a new release)
-
-The job's whole description, pasted as its prompt — it runs the Steps above and nothing else ([[0006 — Upstream sync is a real merge, per-file reconciliation retired]]):
-
-```
-Upstream release merge for ArcadiaLabsLLC/hermes-agent. Runs daily; does nothing unless upstream has published a release the fork has not merged.
-Read Harness_Brain/50 — Agent Handoffs/Merging upstream.md (the one page) and follow its Steps 0-6 exactly.
-0. Fetch origin and upstream (https://github.com/NousResearch/hermes-agent) with --tags. Tag = the latest release: `gh release view --repo NousResearch/hermes-agent --json tagName -q .tagName`, or without gh, the highest `v<year>.<month>.<day>` tag by version sort (`git tag -l 'v20*' --sort=-v:refname | head -1`; never an `abandoned-rc*` tag). If `git merge-base --is-ancestor <tag> origin/main` exits 0, stop and report "nothing to merge: <tag> already in main".
-1. Branch merge/upstream-<tag> from origin/main. Configure the page's Step 1 regen merge driver.
-2. Size it: git merge-tree --write-tree origin/main <tag>; list the conflicted files.
-3. git merge <tag> --no-ff --no-commit (history-preserving; never cherry-pick, copy single files or rebase). Resolve every conflict by the page's rules — every fork addition gets a drop / extract / upstream verdict, drop first; after pyproject.toml, run uv lock and python scripts/gen_gateway_contracts.py (then --check) and stage the three generated files. Commit "merge: upstream <tag> into main (<date>)", body = each conflicted file + the rule applied.
-4. Run the supersession pass (Upstream Sync, "Each merge"), then the tests that import a conflicted module (page Step 5).
-5. Push merge/upstream-<tag>. Never push main, never force-push, never open a PR. If merge/upstream-<tag> already exists on origin, stop and report it instead of redoing the merge.
-6. Report (<= 30 lines): upstream tag merged, conflicts per file + rule, the verdict counts (drop / extract / upstream / kept), supersession rows retired/kept, the [up-fp] line before/after, test counts with reds marked merge-caused / pre-existing (re-run on origin/main).
-```
-
-Retired with the old method: the per-file "reconcile X with upstream" prompt, its cumulative `automation/upstream-sync` branch, and `upstream-sync-automation.md` (formerly under `docs/agent-runtime-harness/planned/`; deleted at `a0b5b2e1b5`).
+   `git merge` cannot take a base, so build the commit:
+   ```sh
+   tree=$(git merge-tree --write-tree --merge-base=<base> HEAD upstream/main | head -1)
+   git read-tree -u --reset "$tree"      # conflicted files arrive with markers: resolve, git add
+   new=$(git commit-tree "$(git write-tree)" -p HEAD -p upstream/main -F <message file>)
+   git merge --ff-only "$new"
+   ```
+   Before you commit, `git diff --diff-filter=D --name-only upstream/main` names no file the fork did not delete on
+   purpose; many of them mean the base was wrong.
+2. Resolve by step 3; regenerate the generated files; commit `integrate: upstream/main <sha> (<date>)`.
+3. A repair is its own commit, `fix(merge): …`; an extraction is `refactor(merge): …`. Step 4b looks for those words.
+4. Run the tests that import a conflicted module, push the branch, report.
 
 ## Known shapes
 
-- **Upstream patches a stdlib class process-wide; the fork's own protocol must not build from the patched binding.** Since 2026-09-25 (`067fa1a257`) upstream calls `agent.ssl_verify.install_truststore()` at process start — `truststore.inject_into_ssl()` rebinds `ssl.SSLContext` to a client-only class — and the fork's gateway (self-signed certificate, fingerprint pinned one layer up, server-side wrap) went from 9 passed to 9 failed with `ServeHelloProtocolError`. `agent_runtime/gateway_tls.py::stdlib_ssl_context` builds both ends from the interpreter's class through truststore's public extract/inject under a lock; the control that proved it was the injection made a no-op. Grep every `ssl.SSLContext(` in fork trees at each merge; a new one is this shape again.
-- **The host antivirus can refuse a loose-object write mid-merge.** 2026-10-13, Norton 360 real-time scan (Defender off): `git merge v0.21.7` died twice with `error: unable to write file .git/objects/<sha>: Permission denied` on the same blob, `git hash-object -w` of that exact content failed the same way, and a minute later the identical write succeeded and the merge ran clean. The tree was untouched both times (no `MERGE_HEAD`, `git status` clean). Retry; never change the AV settings for it.
-- AGENTS.md carries no fork edit (removed 2026-10-06); never re-add one.
-- Conflicts cluster in the 22 heavy fork-edited upstream files ([[Fork Boundary Map]]); nothing in `agent_runtime/` or `harness_parts/` conflicts.
-- Upstream renames tools (`cronjob`/`process`/`todo` → `*_manage`, `todo_list`); the fork's toolset manifest gate (`scripts/dump_toolset_manifest.py`) will red on a rename — regenerate after reading the diff.
-- The fork's CI runs on `main` but is red on every run (queue row); a red it reports is not yet a signal, so assume nothing passed that you did not run.
+- **Upstream replaces a standard-library class for the whole process.** `agent.ssl_verify.install_truststore()` swaps
+  `ssl.SSLContext` for a client-only class, which breaks the fork's own server side.
+  `agent_runtime/devices/gateway_tls.py::stdlib_ssl_context` builds from the interpreter's class. At each merge, look
+  for a new `ssl.SSLContext(` in fork code.
+- **A renamed upstream tool** reds the fork's manifest check: read the diff, then
+  `python scripts/dump_toolset_manifest.py --write`.
+- **Windows: "unable to write file .git/objects/…: Permission denied" in a merge** is the virus scanner. Run it again;
+  never change the scanner's settings.

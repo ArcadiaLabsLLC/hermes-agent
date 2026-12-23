@@ -474,7 +474,7 @@ _WINDOWS_ONLY = {
         )
     },
     # Lane h10b-triage (2026-09-29): POSIX premises that also red in a pure-upstream
-    # tree at merge-base ee5f49b943 (docs/downstream/triage-561-2026-09-29.md).
+    # tree at merge-base ee5f49b943.
     **{
         f"tests/agent/test_file_safety_write_credentials.py::TestProfileHomeProcessHome::{test}": (
             _posix_xfail("the guard enumerates homes through the pwd module"),

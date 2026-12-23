@@ -5,71 +5,28 @@ tags: [operations, windows, tests]
 
 # Windows console signal safety
 
-On 2026-09-27 the operator's Codex worker exited nine times with
-`STATUS_CONTROL_C_EXIT` (`0xC000013A`). Three recorded exits followed launches
-of `tests/tui_gateway/test_compute_host_phase1.py` by 1.9, 7.1 and 1.7 seconds.
-The exact signal sender was not captured; the unsafe calls and console-sharing
-mechanism below were independently reproduced without firing a real signal.
+On native Windows `os.kill(pid, 0)` does not ask whether a process lives: signal 0 is `CTRL_C_EVENT`, and it can stop every
+process of the console, the operator's own sessions among them. `start_new_session` does not give a Windows child
+its own console.
 
-## Mechanism and repair
+## The rules
 
-All four unsafe behaviors below are present in upstream snapshot
-`2f14d5e6e4e`, including the compute-host supervisor introduced by upstream
-`7d27a31ce7` (#65895). They were not introduced by the native-recovery work.
-This is a Windows compatibility carry, using upstream's existing PID helper;
-it adds no alternative runtime, supervisor or configuration. Retire the carry
-when upstream adopts an equivalent repair. No upstream submission was made.
+- **Ask whether a process lives** with `gateway.status._pid_exists`, or
+  `hermes_cli/_subprocess_compat.py::pid_exists_stdlib` where only the standard library may load. In tests, `psutil`.
+- **A test worker starts with `CREATE_NO_WINDOW`** (`scripts/_fork_runner.py`), so it does not share the runner's console.
+- **The test guard refuses Ctrl+C and Ctrl+Break events on Windows**, for a test's own children too: being a child does
+  not prove a console of its own (`tests/_fixtures/live_system_guard.py::_guarded_kill`). A test that must signal
+  marks itself `live_system_guard_bypass` and makes its own console.
 
-- Native Windows `os.kill(pid, 0)` sends `CTRL_C_EVENT`; it is not a POSIX
-  liveness query. `tui_gateway/host_supervisor.py::_pid_alive` and the import-time
-  stale-lock sweep in `tests/conftest.py` now use `gateway.status._pid_exists`
-  on Windows. POSIX behavior is unchanged.
-- `tests/_fixtures/live_system_guard.py::_guarded_kill` refuses Windows Ctrl+C
-  and Ctrl+Break events, including for own/child PIDs: subtree membership does
-  not prove a separate console. Deliberate isolated signal tests retain the
-  explicit bypass marker. Its self-test checks the bypass without signalling.
-- `scripts/run_tests_parallel.py` starts Windows pytest workers with
-  `CREATE_NO_WINDOW`. `start_new_session` does not isolate a Windows console.
-  A venv launcher may create a private console; the invariant is that it does
-  not include the runner, not that every worker has no console at all.
+## The killing mutations
 
-## Regression evidence
+Change one of these places and its test must fail (both files run on Windows):
 
-Windows Python 3.13.15; the two affected compute-host files passed (18 tests).
-The new process-safety tests passed (2); the runner file passed (19 tests,
-2 skipped, 1 expected failure). Ruff passed for the changed Python modules.
-
-Each repair was independently removed, its test run, and the repair restored:
-
-| Mutation | Recorded failure |
+| mutation | test |
 |---|---|
-| Remove supervisor Windows branch | `test_collection_and_supervisor_query_processes_without_signalling`: live-PID assertion failed |
-| Remove import-time sweep Windows branch | Same test: `AssertionError: PID query attempted signal delivery: (17696, 0)` |
-| Disable Windows event refusal | `test_guard_refuses_console_events_even_for_own_pid`: `DID NOT RAISE RuntimeError` |
-| Remove runner `CREATE_NO_WINDOW` | `test_windows_worker_does_not_inherit_runner_console`: runner PID `47920` present in worker console `[4336, 37672, 47920, 46064]` |
+| the supervisor's `_pid_alive` (`tui_gateway/host_supervisor.py`) asks with `os.kill` | `tests/test_windows_process_safety.py::test_collection_and_supervisor_query_processes_without_signalling` |
+| the stale-lock sweep (`tests/_fixtures/gateway_lock_dirs.py`) asks with `os.kill` | the same test |
+| the guard lets console events through | `tests/test_windows_process_safety.py::test_guard_refuses_console_events_even_for_own_pid` |
+| the runner drops `CREATE_NO_WINDOW` | `tests/scripts/test_run_tests_parallel_downstream.py::test_windows_worker_does_not_inherit_runner_console` |
 
-The probe intercepts `os.kill` before importing the source; the guard canary
-uses a no-op delivery spy. The console test starts a hidden, separate console
-and queries membership without signalling it. None requires risking the live
-operator session to prove a regression.
-
-References: [Python os.kill](https://docs.python.org/3/library/os.html#os.kill),
-[Windows console events](https://learn.microsoft.com/en-us/windows/console/generateconsolectrlevent).
-
-## Broader validation limits
-
-The validated-scope run on `277580092a` reached 13,831 passing tests before
-the external one-hour limit stopped it; it was incomplete and not green.
-Failures occurred in 35 files. Runs of those files on unmodified primary
-`f82a9fe6bf` reproduced failures in 33; `test_cmd_update_docker.py` and
-`test_fleet_matrix_down_state.py` did not reproduce there. Both remain red
-in the worktree: the shared venv is identified as an external checkout.
-These residuals remain with the existing fork-hygiene validation row.
-No unrelated runtime code or test expectations were changed for those reds.
-
-After merging current main (`24ea6872a5`), the focused repair tests still
-passed: process safety 2, compute host 18, runner 19, live-system guard 37.
-The gate run reported 1,300 passed, 3 failed, 6 skipped; the separate
-duplicate-helper gate passed. Reds name the existing frozen-home entries
-(`gateway/mirror.py`, `tui_gateway/server.py`), the stale parity tombstone
-and unavailable historical revision `4a21f0779`. Ruff and diff checks passed.
+None of them needs a real signal: the probe replaces `os.kill`, and the console test only lists a console's members.
