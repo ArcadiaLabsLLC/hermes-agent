@@ -52,11 +52,11 @@ def _tail(authority: Any, ref: Any, helper: str) -> dict[str, Any] | None:
     """The end of the helper's output, if this chat's list shows it."""
     from gateway.session_ancillary import subagent_tail
 
-    record = _listed(authority, ref, helper)
+    record = _record_on_the_chats_list(authority, ref, helper)
     return None if record is None else subagent_tail([record], helper)
 
 
-def _listed(authority: Any, ref: Any, helper: str) -> dict[str, Any] | None:
+def _record_on_the_chats_list(authority: Any, ref: Any, helper: str) -> dict[str, Any] | None:
     """The running helper's record, if this chat's list shows it."""
     from gateway.session_ancillary import physical_target, subagent_records
 
@@ -71,7 +71,7 @@ def _reached(authority: Any, ref: Any, helper: str, text: str | None) -> bool:
     """Steer (``text``) or stop the helper, if this chat's list shows it."""
     from agent.subagents.registry import interrupt_subagent, steer_subagent
 
-    if (found := _listed(authority, ref, helper)) is None:
+    if (found := _record_on_the_chats_list(authority, ref, helper)) is None:
         return False
     agent = found["agent"]
 

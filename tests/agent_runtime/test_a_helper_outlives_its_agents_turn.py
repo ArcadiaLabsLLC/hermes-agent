@@ -73,7 +73,7 @@ def test_it_is_steered_and_stopped_and_ends(outlived):
 
 
 def test_another_chats_helper_is_neither_steered_nor_stopped(outlived):
-    # MUTATION: take every running helper for this chat's in ``_reached`` and the other chat stops it.
+    # MUTATION: take every running helper for this chat's in ``_record_on_the_chats_list`` and the other chat stops it.
     helper = {"subagent_id": outlived.helper}
     other = outlived.authority.turn("hello").session_id
     assert outlived.ask("subagent.steer", other, text="x", **helper)["status"] == "rejected"
@@ -90,7 +90,7 @@ def test_another_chats_helper_is_neither_steered_nor_stopped(outlived):
 
 def test_its_output_still_shows_and_only_to_who_may_read_the_chat(outlived):
     """Mutations, each red: answer upstream's own word in ``showing`` (no output); skip upstream's own (another account
-    reads it); take every running helper for this chat's in ``_listed`` (another chat reads it)."""
+    reads it); take every running helper for this chat's in ``_record_on_the_chats_list`` (another chat reads it)."""
     def tail():
         said = outlived.ask("subagent.tail", subagent_id=outlived.helper)
         return said if said["available"] else None
