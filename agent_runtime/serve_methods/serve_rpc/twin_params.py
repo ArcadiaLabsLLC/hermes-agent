@@ -49,9 +49,11 @@ GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.gateway.attach": (),
     "runtime.gateway.turn_token": ("origin",),
     "runtime.gateway.devices.list": (),
+    "runtime.gateway.devices.remove": ("bot_device_ids", "devices"),
     "runtime.gateway.id": (),
     "runtime.gateway.introduce": ("client_scope", "correlation", "for_device", "for_install", "for_machine", "note"),
-    "runtime.gateway.peers.join": ("correlation", "expect_fingerprint", "host", "payload", "port"),
+    "runtime.gateway.peers.join": (
+        "account_device_id", "correlation", "expect_fingerprint", "host", "payload", "port"),
     "runtime.gateway.peers.revoke": ("peer_install_id",),
 }
 

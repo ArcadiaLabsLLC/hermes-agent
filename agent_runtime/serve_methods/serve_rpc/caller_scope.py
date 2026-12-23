@@ -21,15 +21,23 @@ def device_identity(device_id: str) -> tuple[str, str | None]:
     """
 
     try:
-        from agent_runtime.devices import peer_store_root
-        from agent_runtime.devices import lookup_device
+        from agent_runtime.devices import current_device, peer_store_root
 
-        record = lookup_device(peer_store_root(), device_id)
+        record = current_device(peer_store_root(), device_id)
     except Exception:
         record = None
     if record is None:
         return device_id, None
     return record.name, record.client_scope
+
+
+def peer_is_paired(peer_install_id: str) -> bool:
+    """Whether the paired install's row still stands. Read on every call it makes, as a device's is."""
+
+    from agent_runtime.devices import credential_stands, peer_store_root
+
+    # MUTATION: answer True and test_a_removed_computers_open_call_is_refused is answered.
+    return credential_stands(peer_store_root(), peer_install_id=peer_install_id)
 
 
 def caller_client_scope(params: dict, caller: Any) -> str | None:

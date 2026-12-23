@@ -466,6 +466,16 @@ def bound_device_scope(monkeypatch):
 
 
 @pytest.fixture
+def paired_installs(monkeypatch):
+    """Every made-up peer caller has its row: the serve refuses one without it every call
+    (``peer_install_unknown``), so a test about something else pairs its install."""
+
+    from agent_runtime.serve_methods.serve_rpc import caller_scope
+
+    monkeypatch.setattr(caller_scope, "peer_is_paired", lambda peer_install_id: bool(peer_install_id))
+
+
+@pytest.fixture
 def serve_liveness_bound():
     """This process stands in a booted serve: the realm re-key's ``serve`` fact asks the serve registry, as the
     serve's boot binds it (``set_serve_liveness``); unbound, every re-key waits for a serve."""

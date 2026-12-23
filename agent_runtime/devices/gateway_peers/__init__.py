@@ -271,7 +271,9 @@ from .trust_store import (
     peer_row,
     peer_secret_verifier,
     record_peer,
+    revoke_matching_peers,
     revoke_peer,
+    tell_peers_revoked,
     verify_peer_proof,
 )
 
@@ -331,6 +333,7 @@ __all__ = [
     "read_peer_cache",
     "record_peer",
     "redeem_peer_code",
+    "revoke_matching_peers",
     "revoke_peer",
     "unusable_reason",
     "usable_peers",

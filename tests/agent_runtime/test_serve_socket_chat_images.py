@@ -1,4 +1,5 @@
 """Large picture sends over the authenticated serve socket."""
+import contextlib
 import json
 import socket
 import threading
@@ -129,7 +130,7 @@ def test_a_disconnected_or_stopped_reader_returns_its_large_frame_slot(monkeypat
 
     partial = b'{"params":{"images":[{"data_b64":"' + b"A" * MAX_LINE_BYTES
     reader = chat_frames.AuthenticatedRequestReader(Interrupted(), connection=None, may_send_pictures=lambda connection: True, initial=partial)
-    read_loop(server, SimpleNamespace(closed=False), reader)
+    read_loop(server, SimpleNamespace(closed=False, reading=contextlib.nullcontext), reader)
     assert reasons == (["client_disconnect"] if stop_during_read else ["read_error:ConnectionAbortedError"])
     assert slots.acquire(blocking=False)
     slots.release()

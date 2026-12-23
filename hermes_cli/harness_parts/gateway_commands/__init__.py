@@ -86,6 +86,7 @@ Modules (all lanes):
   the grant envelope Eternia posts to introduce an install or device.
 - ``join``: ``peers join``: dials another install with its code through the devices door and prints the result.
 - ``peers``: ``peers list`` and ``peers revoke``: lists this install's paired peers and revokes one.
+- ``on_serve``: runs a revoke inside the running Hermes, whose open lines it closes, and prints its answer.
 
 ``introduce``, ``peers join``, ``peers revoke`` and ``devices list`` are thin here:
 their bodies are the devices feature's (``agent_runtime.devices``, ``gateway_verbs/``),
@@ -95,10 +96,10 @@ the operator sentences and the grant payload's shape live there as well.
 
 Entry points (the parser's ``func=`` targets, read as attributes of this
 package by ``parser/machine.py``) and the modules an agent opens:
-``pair`` / ``devices list`` / ``devices revoke`` — devices, refusals,
+``pair`` / ``devices list`` / ``devices revoke`` — devices, on_serve, refusals,
 gateway_endpoints; ``peers pair`` / ``introduce`` — introduce, refusals,
 gateway_endpoints; ``peers join`` — join, refusals;
-``peers list`` / ``peers revoke`` — peers, refusals.
+``peers list`` / ``peers revoke`` — peers, on_serve, refusals.
 
 Stores written: none directly — every write is ``agent_runtime.devices.gateway_peers``'
 or ``serve_gateway_auth``'s, through their public doors.

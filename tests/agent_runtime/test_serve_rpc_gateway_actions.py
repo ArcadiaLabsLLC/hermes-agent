@@ -41,6 +41,7 @@ METHODS = (
     "runtime.gateway.peers.join",
     "runtime.gateway.peers.revoke",
     "runtime.gateway.devices.list",
+    "runtime.gateway.devices.remove",
     "runtime.gateway.attach",
 )
 
@@ -177,11 +178,11 @@ def test_join_hands_the_verb_its_flags(monkeypatch):
 
     monkeypatch.setattr(join, "gateway_peers_join", verb)
     result = _rpc("runtime.gateway.peers.join", payload='{"peer_code":"ABCD2345"}', expect_fingerprint="ab" * 32,
-                  correlation="grant_1", host="10.0.0.9", port=9000)["result"]
+                  correlation="grant_1", account_device_id="acct_mac", host="10.0.0.9", port=9000)["result"]
     assert result["peer_install_id"] == PEER
     (flags,) = seen
     assert flags == {"payload": '{"peer_code":"ABCD2345"}', "expect_fingerprint": "ab" * 32, "correlation": "grant_1",
-                     "host": "10.0.0.9", "port": 9000, "dial_hello": peer_join_hello, "read_owner": read_socket_owner}
+                     "account_device_id": "acct_mac", "host": "10.0.0.9", "port": 9000, "dial_hello": peer_join_hello, "read_owner": read_socket_owner}
 
 
 def test_a_join_payload_that_is_not_json_is_the_verbs_refusal_and_dials_nothing(monkeypatch):
@@ -263,4 +264,4 @@ def test_the_manifest_publishes_them_with_their_tiers_and_params():
         assert method_tier(method) == TIER_CONSOLE
     assert published["params"]["runtime.gateway.peers.revoke"] == ["peer_install_id"]
     assert published["params"]["runtime.gateway.peers.join"] == [
-        "correlation", "expect_fingerprint", "host", "payload", "port"]
+        "account_device_id", "correlation", "expect_fingerprint", "host", "payload", "port"]

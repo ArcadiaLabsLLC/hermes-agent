@@ -198,6 +198,7 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
     """Resolve authority once, including for strict verbs. Wire scopes can only narrow a request."""
     from agent_runtime.chats import ChatPrincipal, ConversationOwnerError, checked_client_scope
     from agent_runtime.devices import on_own_account
+    from agent_runtime.serve_methods.serve_rpc import caller_scope
     from agent_runtime.serve_methods.serve_rpc.caller_scope import caller_client_scope
 
     caller = context.caller
@@ -211,33 +212,50 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
         return replace(context, principal=ChatPrincipal(
             client_scope=scope, operator=True, proves_own=partial(on_own_account, caller, scope))), params
     if kind == CALLER_PEER:
-        if not caller.peer_install_id:
+        paired = partial(caller_scope.peer_is_paired, caller.peer_install_id)
+        if not caller.peer_install_id or not paired():
             raise ConversationOwnerError("peer_install_unknown")
-        return replace(context, principal=ChatPrincipal(peer_install_id=caller.peer_install_id)), params
+        principal = ChatPrincipal(peer_install_id=caller.peer_install_id, row_current=paired)
+        return _delivered_while(replace(context, principal=principal), paired), params
     if kind == CALLER_COMPUTER:
         binding = context.computer_binding
         if binding is None:
             raise ConversationOwnerError("device_account_unbound")
         bound = binding.scope_for(caller.computer_id, caller.computer_grant)
         scope = checked_client_scope(params, bound, device=True)
+        context = _delivered_while(context, binding.current)
         principal = ChatPrincipal(client_scope=scope, computer_grant_current=binding.current,
                                   proves_own=partial(on_own_account, caller, scope, grant_current=binding.current))
-        emit = context.emit
-        if emit is not None:
-            def deliver(frame):
-                if binding.current():
-                    emit(frame)
-
-            context = replace(context, emit=deliver)
     elif kind == CALLER_DEVICE:
         scope = caller_client_scope(params, caller)
-        principal = ChatPrincipal(client_scope=scope, proves_own=partial(on_own_account, caller, scope))
+
+        def paired() -> bool:
+            return caller_scope.device_identity(caller.device_id)[1] is not None
+
+        # MUTATION: leave the emit as it was and test_a_notice_waits_for_nobody_unpaired hears the list change.
+        context = _delivered_while(context, paired)
+        principal = ChatPrincipal(client_scope=scope, row_current=paired,
+                                  proves_own=partial(on_own_account, caller, scope))
     else:
         return context, params
     # Existing verbs which declare client_scope receive the checked projection too.
     if scope is not None and _hears_client_scope(name):
         params = {**params, "client_scope": scope}
     return replace(context, principal=principal), params
+
+
+def _delivered_while(context: RpcContext, current: Callable[[], bool]) -> RpcContext:
+    """*context* whose frames, replies and later notices alike, go out only while the caller's credential stands."""
+
+    emit = context.emit
+    if emit is None:
+        return context
+
+    def deliver(frame: dict) -> None:
+        if current():
+            emit(frame)
+
+    return replace(context, emit=deliver)
 
 
 def _hears_client_scope(name: str) -> bool:

@@ -234,6 +234,7 @@ class Introduce:
             credential_ttl_seconds=CREDENTIAL_TTL_SECONDS_INTRODUCED,
             for_install_id=self.for_install_id,
             for_machine_id=self.for_machine_id or None,
+            account_device_id=self.for_device_id or None,
             correlation=self.correlation,
         )
         if isinstance(minted, StoreRefusal):

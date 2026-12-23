@@ -199,6 +199,7 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # Its answer is the local model server's address and key: only this machine's own session owner asks.
         "runtime.local_llama.lend",
         "runtime.gateway.devices.list",
+        "runtime.gateway.devices.remove",
         "runtime.gateway.id",
         "runtime.gateway.introduce",
         "runtime.gateway.peers.join",

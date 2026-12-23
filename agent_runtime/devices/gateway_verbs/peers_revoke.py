@@ -10,10 +10,10 @@ __layer__ = "lanes"
 
 
 def gateway_peers_revoke(*, peer_install_id: Any, dry_run: bool = False, no_announce: bool = False) -> dict[str, Any]:
-    """Refuse ``peer_install_id`` from its next handshake: the verb's ``gateway_peer`` envelope.
+    """Refuse ``peer_install_id`` from here on: the verb's ``gateway_peer`` envelope.
 
-    Takes effect on the NEXT handshake, not on connections already open, and —
-    the fact that distinguishes this from ``devices revoke`` — it is ONE-SIDED.
+    Its open lines close with it (``removal.remove_peer``), and — the fact that
+    distinguishes this from ``devices revoke`` — it is ONE-SIDED.
     A peer edge holds a credential at both ends, so revoking here stops that
     install from reaching this one and does nothing to the row it keeps about us.
     The ack says so rather than leaving an operator to assume symmetry: a
@@ -38,7 +38,8 @@ def gateway_peers_revoke(*, peer_install_id: Any, dry_run: bool = False, no_anno
     from agent_runtime.install_roots import attach_root_observability, roots
     from agent_runtime.vocabulary import object_envelope
 
-    from ..gateway_peers import lookup_peer, peer_store_path, revoke_peer
+    from ..gateway_peers import lookup_peer, peer_store_path
+    from ..removal import remove_peer
     from ..serve_gateway_auth import StoreRefusal
 
     peer_install_id = str(peer_install_id or "").strip()
@@ -80,9 +81,7 @@ def gateway_peers_revoke(*, peer_install_id: Any, dry_run: bool = False, no_anno
 
     peers = peer_store_path(roots.store_root())
     try:
-        outcome = revoke_peer(
-            roots.store_root(), peer_install_id, announced=announced
-        )
+        outcome = remove_peer(roots.store_root(), peer_install_id, announced=announced)
     except OSError as exc:
         # ``revoke_peer`` catches OSError around its own locked write and
         # returns a refusal; the event append it runs AFTER releasing the lock
@@ -90,8 +89,9 @@ def gateway_peers_revoke(*, peer_install_id: Any, dry_run: bool = False, no_anno
         raise store_write_refusal(exc, store_path=peers) from exc
     if isinstance(outcome, StoreRefusal):
         raise store_refusal(outcome, store_path=peers)
-    row = outcome.payload()
-    row["takes_effect"] = "next_handshake"
+    row = outcome.record.payload()
+    row["takes_effect"] = "at_once"
+    row["closed"] = outcome.closed
     row["scope"] = "this_install_only"
     # Whether the other machine was TOLD, not whether we tried. An operator who
     # believes a revocation was heard when it was not is the gap this closes.

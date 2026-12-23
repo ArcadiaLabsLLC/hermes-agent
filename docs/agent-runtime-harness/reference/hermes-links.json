@@ -1000,6 +1000,7 @@
     "peer.thread.read",
     "runtime.gateway.access.set",
     "runtime.gateway.devices.list",
+    "runtime.gateway.devices.remove",
     "runtime.gateway.id",
     "runtime.gateway.introduce",
     "runtime.gateway.peers.join",

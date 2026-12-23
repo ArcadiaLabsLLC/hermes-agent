@@ -32,7 +32,7 @@ from agent_runtime.serve_methods import method_tier
 from tests._downstream.load_wait import wait_for
 
 #: Paired devices here are bound to an account, as account pairing binds them.
-pytestmark = pytest.mark.usefixtures("bound_device_scope")
+pytestmark = pytest.mark.usefixtures("bound_device_scope", "paired_installs")
 
 
 DEVICE = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev-phone",

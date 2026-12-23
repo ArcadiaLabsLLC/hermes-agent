@@ -1,4 +1,4 @@
-"""``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` / ``.devices.list`` / ``.attach`` / ``.turn_token`` — the gateway verbs' own calls.
+"""``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` / ``.devices.list`` / ``.devices.remove`` / ``.attach`` / ``.turn_token`` — the gateway verbs' own calls.
 
 RT-PETS-PAIRING-GATEWAY-ID-AND-UNPAIR-HAVE-THEIR-OWN-CALLS-ON-THE-RUNNING-HERMES. Eternia handed the running serve
 a command line for each of these; each is now a typed method. Thin wiring: each checks its params, calls ONE verb
@@ -10,6 +10,8 @@ on the ``devices`` door, the same body the harness CLI prints, and shapes the an
   ``serve.peer_join_hello``);
 * ``runtime.gateway.peers.revoke`` — ``harness gateway peers revoke`` (``gateway_peers_revoke``);
 * ``runtime.gateway.devices.list`` — ``harness gateway devices list`` (``gateway_devices_list``);
+* ``runtime.gateway.devices.remove`` — the account's removed devices and removed bots leave this install
+  (``gateway_devices_remove``); no command twin;
 * ``runtime.gateway.attach`` — the sessions-only session owner of this root and one host ticket to dial it
   (``serve.attach_session_owner``); no command twin;
 * ``runtime.gateway.turn_token`` — the token that session owner puts in a turn's shell
@@ -55,6 +57,7 @@ __layer__ = "lanes"
 __all__ = [
     "_runtime_gateway_attach",
     "_runtime_gateway_devices_list",
+    "_runtime_gateway_devices_remove",
     "_runtime_gateway_id",
     "_runtime_gateway_introduce",
     "_runtime_gateway_peers_join",
@@ -125,10 +128,11 @@ def _runtime_gateway_introduce(rid: Any, params: dict, context: RpcContext | Non
 def _runtime_gateway_peers_join(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """``harness gateway peers join``. Params: ``payload`` (required: the join payload or a bare code — the
     pairing secret, a typed param and never a command line), ``expect_fingerprint``, ``correlation``,
+    ``account_device_id`` (whose device the far install is in the account: its row's label here),
     ``host`` + ``port`` (one candidate to dial; both or neither)."""
 
     params = params if isinstance(params, dict) else {}
-    flags = _texts(params, "expect_fingerprint", "correlation", "host")
+    flags = _texts(params, "expect_fingerprint", "correlation", "account_device_id", "host")
     flags["payload"] = read_text(params, "payload", refuse=_refuse, required=True, limit=_PAYLOAD_LIMIT)
     port = params.get("port")
     if port is not None and (type(port) is not int or not 0 < port < 65536):
@@ -148,7 +152,7 @@ def _runtime_gateway_peers_join(rid: Any, params: dict, context: RpcContext | No
 
 @method("runtime.gateway.peers.revoke", tier=TIER_CONSOLE)
 def _runtime_gateway_peers_revoke(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness gateway peers revoke``: refuse a peer of THIS install from its next handshake, telling it
+    """``harness gateway peers revoke``: refuse a peer of THIS install from here on and close its lines, telling it
     first when it answers. Params: ``peer_install_id`` (required). An install nobody paired is ``not_found``."""
 
     flags = _texts(params, "peer_install_id", required=("peer_install_id",))
@@ -172,6 +176,50 @@ def _runtime_gateway_devices_list(rid: Any, params: dict, context: RpcContext | 
         return gateway_devices_list()
 
     return _run(rid, "runtime.gateway.devices.list", context, verb)
+
+
+@method("runtime.gateway.devices.remove", tier=TIER_CONSOLE, takes_client_scope=False)
+def _runtime_gateway_devices_remove(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Removed devices leave this install, their rows and their open lines together. Params: ``devices``, a list of
+    ``{account_device_id, install_id?}``, and/or ``bot_device_ids``, gateway ids of bots; one of the two, at most 64
+    each, any other key refused. ``result``: ``removed`` (``devices``, ``peers``, ``closed`` per id, zeros for an id
+    nothing is paired under) and ``failed`` (``reason`` per id, ask again)."""
+
+    params = params if isinstance(params, dict) else {}
+    if set(params) - {"devices", "bot_device_ids"}:
+        raise _refuse("params", "only devices and bot_device_ids are taken")
+    asked = {key: _removal_rows(params, key) for key in ("devices", "bot_device_ids")}
+    if not any(asked.values()):
+        raise _refuse("devices", "name at least one device or bot")
+    devices = [_removed_device(row) for row in asked["devices"]]
+    bots = [read_text({"bot_device_ids": bot}, "bot_device_ids", refuse=_refuse, required=True, limit=_TEXT_LIMIT)
+            for bot in asked["bot_device_ids"]]
+
+    def verb():
+        from agent_runtime.devices import gateway_devices_remove
+
+        return gateway_devices_remove(devices=devices, bot_device_ids=bots)
+
+    return _run(rid, "runtime.gateway.devices.remove", context, verb)
+
+
+#: How many devices, and how many bots, one removal names.
+_REMOVE_LIMIT = 64
+
+
+def _removal_rows(params: dict, key: str) -> list:
+    rows = params.get(key)
+    if rows is None:
+        return []
+    if not isinstance(rows, list) or not 1 <= len(rows) <= _REMOVE_LIMIT:
+        raise _refuse(key, f"{key} must be a list of 1 to {_REMOVE_LIMIT}")
+    return rows
+
+
+def _removed_device(row: Any) -> dict:
+    if not isinstance(row, dict) or set(row) - {"account_device_id", "install_id"}:
+        raise _refuse("devices", "each device is account_device_id and, when known, install_id")
+    return _texts(row, "account_device_id", "install_id", required=("account_device_id",))
 
 
 @method("runtime.gateway.attach", tier=TIER_CONSOLE)

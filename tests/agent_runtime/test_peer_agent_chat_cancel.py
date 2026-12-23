@@ -7,11 +7,15 @@ Which install may stop which running turn is
 from __future__ import annotations
 from agent_runtime import rpc_methods  # noqa: E402
 
+import pytest
+
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.serve_methods import PEER_METHOD_ALLOWLIST
 from agent_runtime.vocabulary import CALLER_PEER, TIER_CONSOLE, RpcCaller, STDIO_OWNER
 from agent_runtime.turn_requests import PEER_CHAT_CANCEL_METHOD
 from agent_runtime.serve_methods.serve_rpc import method_tier
+
+pytestmark = pytest.mark.usefixtures("paired_installs")
 
 PEER_A = RpcCaller(
     kind=CALLER_PEER, transport="gateway", peer_install_id="install-a", connection_key="k1"

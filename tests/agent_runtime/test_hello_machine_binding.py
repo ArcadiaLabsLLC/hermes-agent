@@ -194,9 +194,13 @@ def test_route_owner_takes_the_machine_from_the_row_not_the_hello_frame(tmp_path
     """MUTATION: stamp ``message.get("machine_id")`` instead of ``outcome.machine_id`` in
     ``serve_socket.handshake.handshake`` -> the frame's machine is the route's, red."""
 
+    from agent_runtime.devices.gateway_peers import record_peer
+
     def authenticator(message, nonce, port):
         return HelloAuthOutcome(ok=True, peer_install_id="inst_b", machine_id="mach_row")
 
+    # A line is held only while its row stands.
+    record_peer(tmp_path / "root", peer_install_id="inst_b", secret="f" * 64, machine_id="mach_row0000000")
     listener = _Server(tmp_path / "root", authenticator=authenticator)
     try:
         with ServeSocketClient("127.0.0.1", listener.port, timeout_seconds=WAIT) as client:

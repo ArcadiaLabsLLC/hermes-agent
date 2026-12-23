@@ -43,6 +43,7 @@ def gateway_peers_join(
     read_owner: ReadSocketOwner,
     expect_fingerprint: Any = None,
     correlation: Any = None,
+    account_device_id: Any = None,
     host: Any = None,
     port: Any = None,
     fingerprint: Any = None,
@@ -107,6 +108,7 @@ def gateway_peers_join(
     )
     join.attest()
     join.correlation = parse_correlation(correlation)
+    join.account_device_id = account_device_id
     row = join.build()
     return attach_root_observability(object_envelope("gateway_peer", row))
 
@@ -131,6 +133,8 @@ class Join:
         self.expected = expected
         self.timeout_seconds = timeout_seconds
         self.correlation: str | None = None
+        #: Whose device the far install is in the account: the label its row carries here.
+        self.account_device_id: Any = None
         self.root = roots.store_root()
         self.attempts: list[str] = []
         # R-D20: the addresses this run could not reach because THIS machine's
@@ -453,6 +457,7 @@ class Join:
                 # the manual ceremony mints, and on every far install predating S2.
                 expires_at=self.peered.get("expires_at"),
                 machine_id=self.remote_machine_id,
+                account_device_id=self.account_device_id,
             )
         except OSError as exc:
             raise store_write_refusal(exc, store_path=peers) from exc

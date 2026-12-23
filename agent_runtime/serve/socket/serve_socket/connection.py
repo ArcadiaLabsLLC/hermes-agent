@@ -8,6 +8,8 @@ import json
 import socket
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -89,6 +91,8 @@ class SocketConnection:
     close_reason: str | None = None
     _write_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     _stats_lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    #: The thread reading this connection's requests, while one is. It alone closes the descriptor.
+    _reader: int | None = field(default=None, repr=False)
 
     #: The transport name every frame this connection answers is tagged with.
     transport: str = "socket"
@@ -189,16 +193,45 @@ class SocketConnection:
                 return
             self.closed = True
             self.close_reason = reason
+            reading = self._reader not in (None, threading.get_ident())
         if linger_seconds > 0:
             self._linger(float(linger_seconds))
         try:
             self.sock.shutdown(socket.SHUT_RDWR)
         except OSError:
             pass
+        # The shutdown wakes the reader, which then closes the descriptor itself. Closed under it here, its number
+        # goes to the next file this process opens, and the reader's last read takes that file's bytes.
+        # MUTATION: close it here all the same and test_a_file_read_beside_a_dropped_line_is_whole comes back short.
+        if not reading:
+            self._release()
+
+    @contextmanager
+    def reading(self) -> Iterator[None]:
+        """This thread reads the connection until the block ends, and closes the descriptor on the way out."""
+
+        with self._stats_lock:
+            self._reader = threading.get_ident()
+        try:
+            yield
+        finally:
+            with self._stats_lock:
+                self._reader = None
+                ended = self.closed
+            if ended:
+                self._release()
+
+    def _release(self) -> None:
+        # A writer woken by the shutdown leaves the lock at once; one that does not keeps the socket to itself, and
+        # the descriptor goes with its last reference.
+        if not self._write_lock.acquire(timeout=1.0):
+            return
         try:
             self.sock.close()
         except OSError:
             pass
+        finally:
+            self._write_lock.release()
 
     def _linger(self, linger_seconds: float) -> None:
         """Half-close, drain the receive buffer briefly, so the last frame survives."""

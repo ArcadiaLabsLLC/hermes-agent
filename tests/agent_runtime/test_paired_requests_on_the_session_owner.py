@@ -19,7 +19,7 @@ from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
 from tests.agent_runtime.test_discussion_runtime import wait_until
 from tests.agent_runtime.test_unattended_approvals_on_the_owner import _three, owner_client  # noqa: F401  (fixture)
 
-pytestmark = pytest.mark.timeout(90)
+pytestmark = [pytest.mark.timeout(90), pytest.mark.usefixtures("paired_installs")]
 A, B, TARGET = "install-a", "install-b", "personainst_neko_1"
 
 

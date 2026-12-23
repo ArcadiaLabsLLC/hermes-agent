@@ -191,6 +191,8 @@ class PeerRecord:
     #: TRUST: the far install's machine id (``PEER_ROW_TRUST_FIELDS``). ``None`` on a row minted
     #: before the binding, which is refused at hello and on dial: the edge re-pairs (no legacy).
     machine_id: str | None = None
+    #: TRUST: the account device this install is (``PEER_ROW_TRUST_FIELDS``). ``None`` on a row paired by hand.
+    account_device_id: str | None = None
 
     @property
     def expired(self) -> bool:
@@ -214,6 +216,7 @@ class PeerRecord:
             "revoked_at": self.revoked_at,
             "expires_at": self.expires_at,
             "expired": self.expired,
+            "account_device_id": self.account_device_id,
         }
 
 
@@ -322,6 +325,9 @@ PEER_ROW_TRUST_FIELDS = frozenset(
         # ANOTHER-MACHINE-…): every hello under this row must name it before its proof is read, and
         # every dial checks the far ``hello_ok`` names it. TRUST: no later hello moves it.
         "machine_id",
+        # Whose device the far install is in the account, written at pairing as a device row's is
+        # (``DeviceRecord.account_device_id``): what removes this row when that device is removed.
+        "account_device_id",
     }
 )
 

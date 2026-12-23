@@ -208,7 +208,7 @@ def _add_gateway_pairing_verbs(gateway_subs) -> None:
     gateway_devices_list.set_defaults(func=gateway_commands.cmd_gateway_devices_list)
     gateway_devices_revoke = gateway_devices_subs.add_parser(
         "revoke",
-        help="Refuse a paired device from its next handshake on (the row is kept, so an audit can tell it from never-paired)",
+        help="Remove a paired device: its row goes and its open lines close with it",
     )
     gateway_devices_revoke.add_argument(
         "device_id", help="The device id from `harness gateway devices list`"
@@ -267,6 +267,10 @@ def _add_gateway_peers_verbs(gateway_subs) -> None:
         "--correlation",
         help="The backend grant id this join fulfils; echoed on the receipt so all three parties name one errand",
     )
+    gateway_peers_join.add_argument(
+        "--account-device-id",
+        help="Whose device that install is in the account; the row carries it, so removing the device removes the row",
+    )
     gateway_peers_join.add_argument("--timeout", type=float, default=20.0, help="Seconds to wait for the other install's handshake")
     _add_stage42_global_args(gateway_peers_join)
     gateway_peers_join.set_defaults(func=gateway_commands.cmd_gateway_peers_join)
@@ -281,7 +285,7 @@ def _add_gateway_peers_verbs(gateway_subs) -> None:
     gateway_peers_list.set_defaults(func=gateway_commands.cmd_gateway_peers_list)
     gateway_peers_revoke = gateway_peers_subs.add_parser(
         "revoke",
-        help="Refuse a paired install from its next handshake on — ONE-SIDED: the other install keeps its own row",
+        help="Refuse a paired install from now on and close its open lines — ONE-SIDED: the other install keeps its own row",
     )
     gateway_peers_revoke.add_argument(
         "peer_install_id", help="The install id from `harness gateway peers list`"

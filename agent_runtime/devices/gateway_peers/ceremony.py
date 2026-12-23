@@ -24,6 +24,7 @@ from ..gateway_pairing_codes import (
     supersede_pending,
 )
 from ..serve_gateway_auth import StoreRefusal, read_pairing, store_lock, write_pairing
+from ..serve_gateway_auth.store import clean_name
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.vocabulary import iso_stamp as _iso
 from agent_runtime.vocabulary import os_error_reason as _os_reason
@@ -51,6 +52,7 @@ def mint_peer_code(
     credential_ttl_seconds: int | None = None,
     for_install_id: str | None = None,
     for_machine_id: str | None = None,
+    account_device_id: str | None = None,
     correlation: str | None = None,
     now: float | None = None,
 ) -> PeerPairingCode | StoreRefusal:
@@ -69,6 +71,7 @@ def mint_peer_code(
 
     stamp = now if now is not None else time.time()
     requester = str(for_install_id or "").strip()[:128] or None
+    account_device = clean_name(account_device_id)
     try:
         with store_lock(store_root):
             state = read_pairing(store_root)
@@ -116,6 +119,8 @@ def mint_peer_code(
                     "for_install_id": requester,
                     # The joiner's machine, from its account record (``introduce --for-machine``).
                     **({"for_machine_id": clean_machine_id(for_machine_id)} if clean_machine_id(for_machine_id) else {}),
+                    # Whose device the joiner is in the account: the label its row carries (``introduce --for-device``).
+                    **({"account_device_id": account_device} if account_device else {}),
                     "correlation": str(correlation or "").strip()[:64] or None,
                 },
                 now=stamp,
@@ -235,7 +240,7 @@ def redeem_peer_code(
                 secret=secret,
                 stamp=stamp,
                 expires_at=expires_at,
-                machine_id=named_machine,
+                machine_id=named_machine, account_device_id=matched.get("account_device_id"),
             )
             _write_peers(store_root, rows)
             _note_write(store_root)

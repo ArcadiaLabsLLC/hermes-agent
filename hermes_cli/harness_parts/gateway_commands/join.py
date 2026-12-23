@@ -26,6 +26,7 @@ def cmd_gateway_peers_join(args) -> int:
             read_owner=read_socket_owner,
             expect_fingerprint=getattr(args, "expect_fingerprint", None),
             correlation=getattr(args, "correlation", None),
+            account_device_id=getattr(args, "account_device_id", None),
             host=getattr(args, "host", None),
             port=getattr(args, "port", None),
             fingerprint=getattr(args, "fingerprint", None),
