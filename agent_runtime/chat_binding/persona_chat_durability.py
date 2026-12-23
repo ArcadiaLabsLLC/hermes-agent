@@ -43,7 +43,7 @@ private spellings, so its four pre-existing call sites are unchanged.
 from __future__ import annotations
 
 from agent_runtime.upstream_doors import session_record_row
-from agent_runtime.chats.sessions.episode_marks import owner_row
+from agent_runtime.chats import owner_row
 from persistence.conversation.sessions import NewSession
 
 import logging
@@ -53,13 +53,12 @@ from typing import Any, Iterator
 from agent_runtime.vocabulary import chat_session_owner_instance_id
 from agent_runtime.agents import normalize_persona_or_template_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
-from agent_runtime.chats.sessions.conversation_owner import (
-    client_scope as validate_client_scope, require_episode_owner,
-    require_peer_owner, require_session_owner, session_client_scope,
-)
+from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats import (
+    client_scope as validate_client_scope, require_episode_owner, require_peer_owner, require_session_owner,
+    session_client_scope)
 from agent_runtime.upstream_doors import session_store
-from agent_runtime.chats.sessions.chat_list_moves import announce_chat_list_move
+from agent_runtime.chat_binding.chat_list_moves import announce_chat_list_move
 
 logger = logging.getLogger(__name__)
 
@@ -105,7 +104,7 @@ def default_persona_session_db():
     try:
         from hermes_constants import get_hermes_home_override
 
-        from agent_runtime.chats.sessions.chat_session_scope import resolve_process_chat_scope
+        from agent_runtime.chats import resolve_process_chat_scope
 
         # The persona-chat SessionDB is the OPERATOR-visible transcript store —
         # the exact DB ``persona_chat_history`` (the snapshot projection) reads.
@@ -140,8 +139,8 @@ def _acquire_chat_writer(scope):
     """Lease *scope*'s writer from the request's owner, else open one; raise, never ``None``."""
 
     try:
-        from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
-        from agent_runtime.chats.sessions.chat_session_writer import current_chat_session_writer_owner
+        from agent_runtime.chats import SessionDbAccess, open_chat_session_db
+        from agent_runtime.chats import current_chat_session_writer_owner
 
         owner = current_chat_session_writer_owner()
         db = (
@@ -182,7 +181,7 @@ def instance_session_db(instance):
     writes where its first bind will stamp the head (``chat_heads.first_bind_chat_head``)
     (RT-FU-A-NEW-CHAT-WITH-AN-AGENT-ON-ITS-OWN-PROFILE-CANNOT-TAKE-ITS-FIRST-MESSAGE)."""
 
-    from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
+    from agent_runtime.chat_binding.chat_heads import resolve_conversation_chat_scope
 
     return persona_session_db_for(resolve_conversation_chat_scope(instance=instance), process=default_persona_session_db)
 
@@ -289,14 +288,14 @@ def acquired_persona_session_db(session_id: str, *, persona_id: str | None = Non
     (``chat_session_db_read_scope`` carries the full argument).
     """
 
-    from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
+    from agent_runtime.chat_binding.chat_heads import resolve_conversation_chat_scope
 
     # ``persona_id``: a root minted before its instance exists lands on the head
     # the first bind will stamp (plan §7.2 decision 8 (a)), not on ``base``.
     session_db = persona_session_db_for(
         resolve_conversation_chat_scope(session_id=session_id, persona_id=persona_id)
     )
-    from agent_runtime.chats.sessions.chat_session_writer import acquired_writer
+    from agent_runtime.chats import acquired_writer
 
     # A release failure cannot undo a successful mint.
     with acquired_writer(session_db, suppress_close_error=True):

@@ -6,7 +6,7 @@ Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
 """
 
 from __future__ import annotations
-from agent_runtime.chats import bind_chat
+from agent_runtime.chat_binding import bind_chat
 
 from persistence.conversation.messages import NewMessage
 
@@ -21,7 +21,7 @@ from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.chat_history import list_instance_conversations
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import ensure_persona_chat_session
+from agent_runtime.chat_binding import ensure_persona_chat_session
 
 BASE_ROOT = "persona_chat_personainst_dev_agent_1_00000000000a"
 ALICE_ROOTS = ("persona_chat_personainst_qa_agent_1_00000000000b", "persona_chat_personainst_ops_agent_1_00000000000c")

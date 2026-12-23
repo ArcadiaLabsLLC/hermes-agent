@@ -2478,7 +2478,7 @@ unloadable skill refuses the run `skills_not_loadable`); an `UNTIL_DONE` continu
 ### Chat goal methods and `UNTIL_DONE` Work runs
 
 `runtime.chat.goal.set | status | pause | resume | clear` (`agent_runtime/rpc_methods/chat_goal.py` over
-`agent_runtime/chat_turn/engine/chat_goal.py::OPS`) drive upstream's goal engine, `hermes_cli/goals.py::GoalManager`, on a
+`agent_runtime/chat_settings/chat_goal.py::OPS`) drive upstream's goal engine, `hermes_cli/goals.py::GoalManager`, on a
 chat root named by `session_id` (dispatcher plan
 [dispatcher-and-libraries-2026-10-18.md](archive/dispatcher-and-libraries-2026-10-18.md) §5). `set` takes
 `goal`, `max_turns?`, `contract?` (`outcome`, `verification`, `constraints`, `boundaries`, `stop_when`) and

@@ -94,7 +94,7 @@ def _delete(store, session_id, **fences) -> bool:
     """Delete *session_id* with its delegates unless a live lease guards one (``SessionWriteGuarded``), then run the
     post-commit work; *fences* are ``sessions.delete``'s drift fences. True when it was deleted."""
     from session_retention import after_sessions_removed
-    from agent_runtime.chats import stored_chat_delete_notice  # fork seam: the chats list push hears a deleted chat
+    from agent_runtime.chat_binding import stored_chat_delete_notice  # fork seam: the chats list push hears a deleted chat
     heard = stored_chat_delete_notice(store, session_id)  # fork seam: read before the delete, the owner goes with it
     removed = store.sessions.delete(session_id, refuse_guarded=True, media_root=_media_root(), **fences)
     after_sessions_removed(store, store.scope.profile_dir, removed, reason="delete", primary=session_id,
@@ -942,7 +942,7 @@ def _cmd_rename(args, *, persistence=None):
     try:
         if not persistence.sessions.set_title(resolved_session_id, title):
             return _not_found(args.session_id)
-        from agent_runtime.chats import announce_stored_chat_renamed  # fork seam: the chats list push hears a rename
+        from agent_runtime.chat_binding import announce_stored_chat_renamed  # fork seam: the chats list push hears a rename
         announce_stored_chat_renamed(persistence, resolved_session_id)  # fork seam
     except ValueError as e:
         print(f"Error: {e}")

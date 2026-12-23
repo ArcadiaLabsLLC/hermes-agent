@@ -16,7 +16,7 @@ import pytest
 from agent_runtime.upstream_doors import session_record_row, transcript_rows
 from agent_runtime.serve import release_all
 from agent_runtime.serve_methods import serve_rpc
-from agent_runtime.chats import default_persona_session_db
+from agent_runtime.chat_binding import default_persona_session_db
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_operator_session_inspection import inspect
@@ -130,7 +130,7 @@ def test_a_model_select_racing_a_rule_set_keeps_both(placed_agent, monkeypatch):
     lock in ``persona_chat_session.persist_chat_model_override`` and the rule is lost (seen red)."""
     import threading
 
-    from agent_runtime.chats.sessions import persona_chat_session
+    from agent_runtime.chat_settings import persona_chat_session
 
     root = create(placed_agent, "race")
     read_done, rule_done = threading.Event(), threading.Event()

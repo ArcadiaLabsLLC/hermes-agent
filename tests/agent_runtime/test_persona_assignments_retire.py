@@ -6,7 +6,7 @@ Split from one 5,169-line file so the per-file runner parallelises it
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance, bind_chat
+from agent_runtime.chat_binding import add_instance, bind_chat
 
 
 import json
@@ -391,7 +391,7 @@ def _chat_pointer_writers() -> dict[str, set[str]]:
     # The package's modules, each parsed on its own (the file became a package).
     package_dir = Path(persona_assignments.__file__).parent
     # The bind is chats' (``chat_bind``, owner ruling 2026-12-21); the fence still counts it.
-    from agent_runtime.chats.sessions import chat_bind
+    from agent_runtime.chat_binding import chat_bind
 
     paths = [*sorted(package_dir.glob("*.py")), Path(chat_bind.__file__)]
     trees = [ast.parse(path.read_text(encoding="utf-8")) for path in paths]

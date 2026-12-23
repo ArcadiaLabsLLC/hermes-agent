@@ -47,7 +47,8 @@ def _listed(scope, **asked):
 def test_a_chat_that_never_said_its_root_or_its_agent_stays_on_the_lists(start_owner, persona_turns, seat, monkeypatch):  # noqa: F811
     from hermes_cli.gateway_client import GatewayRPCError, connect_gateway
     from hermes_constants import set_hermes_home_override
-    from agent_runtime.agents import PersonaInstanceStore, record_chat_move
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import record_chat_move
     from agent_runtime.chat_history import ChatSessionReadRefused, existing_chat_session, read_thread
     from agent_runtime.old_chats import adopt_legacy_chats
     from agent_runtime.install_roots import ensure_install_identity, roots

@@ -23,7 +23,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, app-functions, build-identity, chat-turn, chats, install-roots, mcp, runtime-config, skills, tool-guards, upstream-doors, vocabulary.
 - Waited on by: agent-views, chat-history, chat-settings, chat-verbs, harness-cli, lens, rpc-methods, serve-process, turn-context, turn-run.

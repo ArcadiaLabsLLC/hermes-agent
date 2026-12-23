@@ -107,8 +107,8 @@ order:
   - agent-readiness
   - subagents
   - characters
-  - agents
   - chats
+  - agents
   - chat-turn
   - turn-requests
   - chat-binding
@@ -647,27 +647,7 @@ features:
           Finds which stored session is a chat's head, keeping its row in place: owner, model, the root minted before
           the pointer binds.
         paths:
-          - agent_runtime/chats/sessions/chat_heads.py
-          - agent_runtime/chats/sessions/chat_list_moves.py
-          - agent_runtime/chats/sessions/persona_chat_durability.py
-          - agent_runtime/chats/sessions/persona_chat_session.py
           - agent_runtime/chats/sessions/stored_chat_row.py
-      # Final feature chat-mint (L2): home agent_runtime/chat_mint/, door agent_runtime/chat_mint/__init__.py with
-      # its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chats.chat-mint
-        name: Placing a chat's root
-        does: >-
-          Puts a chat's root in place: mints it once.
-        paths:
-          - agent_runtime/chats/sessions/chat_bind.py
-      # Final feature chat-goals (L2): home agent_runtime/chat_goals/, door agent_runtime/chat_goals/__init__.py
-      # with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chats.chat-goals
-        name: A chat's standing goal
-        does: >-
-          Keeps a chat's standing goal going: sets it, judges each turn against it, continues until it is met.
-        paths:
-          - agent_runtime/chats/sessions/mission_goals.py
       # Final feature operator-turn (L2): home agent_runtime/operator_turn/, door
       # agent_runtime/operator_turn/__init__.py with its door classes; slot: below turn-engine (TARGET_MAP_REVIEW,
       # accepted). Its files have not moved yet.
@@ -792,14 +772,6 @@ features:
           - agent_runtime/chat_turn/engine/mission_chat_workdir.py
           - agent_runtime/chat_turn/engine/run_context.py
           - agent_runtime/chat_turn/engine/turn_budget.py
-      # Final feature chat-goals (L2): home agent_runtime/chat_goals/, door agent_runtime/chat_goals/__init__.py
-      # with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chat-turn.chat-goals
-        name: A chat's standing goal
-        does: >-
-          Keeps a chat's standing goal going: sets it, judges each turn against it, continues until it is met.
-        paths:
-          - agent_runtime/chat_turn/engine/chat_goal.py
       # Final feature turn-engine (L2): home agent_runtime/turn_engine/, door agent_runtime/turn_engine/__init__.py
       # with its door classes; slot: above operator-turn (TARGET_MAP_REVIEW, accepted). Its files have not moved
       # yet.

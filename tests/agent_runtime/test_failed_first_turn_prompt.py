@@ -17,7 +17,7 @@ from persistence.conversation.messages import NewMessage
 from unittest.mock import MagicMock
 
 from agent.conversation_loop import _restore_or_build_system_prompt
-from agent_runtime.chats import ensure_persona_chat_session
+from agent_runtime.chat_binding import ensure_persona_chat_session
 from tests._downstream.state_db_scope import open_test_store
 
 BUILT = "BUILT AGENT PROMPT\n\n## app — CLAUDE.md\nrepo rules"

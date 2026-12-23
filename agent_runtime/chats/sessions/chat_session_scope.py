@@ -147,7 +147,7 @@ from agent_runtime.chats.sessions.chat_scope_model import (
     ChatSessionScope,
     InstanceChatHead,
     InstanceChatHeadStatus,
-    _same_path,
+    same_path,
 )
 from agent_runtime.vocabulary import register_process_state, write_json_atomic
 
@@ -256,7 +256,7 @@ def _resolve_chat_scope(session_id: str | None) -> ChatSessionScope:
             instance_head is not None
             and instance_head.recorded
             and instance_head.head_home is not None
-            and not _same_path(instance_head.head_home, head)
+            and not same_path(instance_head.head_home, head)
         ):
             return ChatScopeMismatch(
                 recorded_head=instance_head.head_home,
@@ -468,7 +468,7 @@ def publish_chat_head_home(scope: ChatSessionScope | None = None) -> Path | None
     if path is None:
         return None
     existing = recorded_chat_head_home()
-    if existing is not None and _same_path(existing, resolved.head_home):
+    if existing is not None and same_path(existing, resolved.head_home):
         return None
     payload = {
         "head_home": str(resolved.head_home),
@@ -499,6 +499,6 @@ def _explicit_source(head: Path) -> ChatHeadSource:
     """
 
     configured = configured_head_home()
-    if configured and _same_path(Path(configured).expanduser(), head):
+    if configured and same_path(Path(configured).expanduser(), head):
         return ChatHeadSource.ENV_HEAD_HOME
     return ChatHeadSource.RELAY_CONTEXT

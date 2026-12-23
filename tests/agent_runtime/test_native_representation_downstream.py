@@ -11,7 +11,7 @@ import pytest
 from agent.context_compressor import _DB_PERSISTED_MARKER
 from agent.session_persistence import SessionPersistenceMixin
 from agent_runtime.chats import native_wire_row
-from agent_runtime.chats import persona_chat_native_history
+from agent_runtime.chat_settings import persona_chat_native_history
 from tests._downstream.state_db_scope import open_test_store
 
 

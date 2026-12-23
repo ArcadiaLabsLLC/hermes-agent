@@ -1,7 +1,7 @@
 """``runtime.chat.goal.set | status | pause | resume | clear`` — upstream's goal engine on a chat root.
 
 Dispatcher plan ``docs/agent-runtime-harness/archive/dispatcher-and-libraries-2026-10-18.md`` §5 (B3,
-``RT-GOAL-ENGINE-DOOR``). Each verb is one row of ``agent_runtime.chat_turn.engine.chat_goal.OPS`` over
+``RT-GOAL-ENGINE-DOOR``). Each verb is one row of ``agent_runtime.chat_settings.chat_goal.OPS`` over
 ``GoalManager(params["session_id"])`` and answers ``{"goal": <state>}``. ``console`` tier: a goal
 drives an agent with tools turn after turn. The SessionDB read runs off the reader lane
 (``spawn_reply``), as every Work verb does. Refusals: ``invalid_request`` (-32602), ``no_goal`` (4001),
@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.chat_turn import GoalOp
+from agent_runtime.chat_settings import GoalOp
 from agent_runtime.serve_methods import defer_or_refuse, err, ok
 from agent_runtime.serve_methods import method
 from agent_runtime.work import Reason, WorkRefused
@@ -28,7 +28,7 @@ GOAL_METHOD_PREFIX = "runtime.chat.goal."
 
 
 def _goal_reply(rid: Any, op: str, params: dict) -> dict:
-    from agent_runtime.chat_turn import execute
+    from agent_runtime.chat_settings import execute
     from agent_runtime.chats import request_client_scope
     from agent_runtime.chat_start import chat_refusal_code
     from agent_runtime.chat_history import existing_chat

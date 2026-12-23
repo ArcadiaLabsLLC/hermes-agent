@@ -18,7 +18,7 @@ At the stores layer, beside the mint that calls it.
 
 from __future__ import annotations
 
-from agent_runtime.chats.sessions.episode_marks import owner_row
+from agent_runtime.chats import owner_row
 
 import logging
 from collections.abc import Callable, Collection
@@ -86,8 +86,8 @@ def _listed_chat(session_db: Any, session_id: str) -> tuple[str, str | None, str
     """``(persona_instance_id, persona_id, owner)`` of a saved session that is a listed agent chat whose owner reads
     (``None`` for an untagged chat), else ``None``. *session_db* answers ``get_session`` with the stored row."""
 
-    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, session_client_scope
-    from agent_runtime.chats.sessions.stored_chat_row import persona_chat_session_owner, stored_model_config
+    from agent_runtime.chats import ConversationOwnerError, session_client_scope
+    from agent_runtime.chats import persona_chat_session_owner, stored_model_config
 
     if not (instance_id := persona_chat_session_owner(session_db, session_id)):
         return None
@@ -102,8 +102,8 @@ def _listed_chat(session_db: Any, session_id: str) -> tuple[str, str | None, str
 def recorded_chat(chat: Any) -> tuple[str, str | None, str | None] | None:
     """:func:`_listed_chat` of an opened chat (``chat_record.ChatRecord``), whichever engine made it."""
 
-    from agent_runtime.chats.sessions.chat_record import row_metadata
-    from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, session_client_scope
+    from agent_runtime.chats import row_metadata
+    from agent_runtime.chats import ConversationOwnerError, session_client_scope
 
     if chat is None or not chat.instance_id:
         return None
@@ -121,9 +121,9 @@ def listed_chat_owner(session_id: str) -> tuple[str, str | None] | None:
     listed chat, an owner that does not read, or no store). A chat made on the session owner names no agent in its
     id, so every profile's store is asked for it."""
 
-    from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
-    from agent_runtime.chats.sessions.chat_record import ChatNotFound, open_chat
-    from agent_runtime.chats.sessions.chat_session_db import chat_session_db_read_scope
+    from agent_runtime.chat_binding.chat_heads import resolve_conversation_chat_scope
+    from agent_runtime.chats import ChatNotFound, open_chat
+    from agent_runtime.chats import chat_session_db_read_scope
 
     scope = resolve_conversation_chat_scope(session_id=session_id)
     with chat_session_db_read_scope(scope) as opened:

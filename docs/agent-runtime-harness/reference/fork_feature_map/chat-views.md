@@ -42,11 +42,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: chat-history, chat-settings, chats, store, turn-requests, vocabulary.
 - Waited on by: rpc-methods, serve, serve-methods, work.
-- Uses (links): chats (5), chat-history (3), store (2), chat-settings (1), turn-requests (1), vocabulary (1).
+- Uses (links): chat-history (7), store (2), chat-settings (1), chats (1), turn-requests (1), vocabulary (1).
 - Used by (links): rpc-methods (1), serve (1), serve-methods (1), work (1).
 
 ### Upward edges it owns

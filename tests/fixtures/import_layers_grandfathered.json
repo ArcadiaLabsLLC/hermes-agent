@@ -1,8 +1,5 @@
 {
- "against_order": {
-  "agents|chats": 4,
-  "chats|chat-turn": 1
- },
+ "against_order": {},
  "domain_upward": {},
  "door_only": {},
  "harness_imports": [],
@@ -141,11 +138,6 @@
   "agent_runtime/upstream_doors/tool_guards.py|tools.terminal_tool|_ensure_terminal_env_bridged",
   "agent_runtime/upstream_doors/transcription.py|speech.transcription.local|_join_confident_segments"
  ],
- "sideways_cycles": {
-  "agents|chats": 4,
-  "chat-turn|chats": 1,
-  "chats|agents": 15,
-  "chats|chat-turn": 1
- },
+ "sideways_cycles": {},
  "undeclared": []
 }

@@ -621,10 +621,7 @@ def test_a_serve_request_with_no_head_authority_takes_the_serves_home_as_head(ru
     override and ``default_persona_session_db`` failed closed, so every persona turn read
     ``chat_session_db_unavailable``. The boot's fallback head is recorded per request."""
 
-    from agent_runtime.chats import (
-        PersonaChatPersistenceError,
-        default_persona_session_db,
-    )
+    from agent_runtime.chat_binding import PersonaChatPersistenceError, default_persona_session_db
     from agent_runtime.install_roots import process_home_scope
 
     home = runtime_root["head_home"]

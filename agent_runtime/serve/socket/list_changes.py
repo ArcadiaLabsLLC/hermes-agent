@@ -158,7 +158,7 @@ def publish_chat_change(persona_instance_id: str | None, session_id: str, change
 def _chat_move(event: Any) -> tuple[str | None, str, str, str | None] | None:
     """``(persona_instance_id, session_id, change, owner)`` for an event that moves a listed chat, else ``None``."""
 
-    from agent_runtime.chats import CHAT_LIST_MOVES
+    from agent_runtime.chat_binding import CHAT_LIST_MOVES
 
     payload = event.payload if isinstance(getattr(event, "payload", None), dict) else {}
     if event.type == "persona_chat.deleted" and payload.get("deleted_session"):
@@ -253,7 +253,7 @@ def _chat_activity(session_id: str, change: Any, _persona_instance_id: str | Non
     """A turn started or ended, or a question was asked or answered, in a chat: one ``chats`` notice to the
     chat's readers, when it is a listed chat whose owner reads (an owner-less notice would reach every account)."""
 
-    from agent_runtime.chats import listed_chat_owner
+    from agent_runtime.chat_binding import listed_chat_owner
 
     if not session_id or not LIST_SUBSCRIPTIONS.has_subscribers():
         return

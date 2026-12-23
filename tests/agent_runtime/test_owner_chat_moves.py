@@ -20,7 +20,7 @@ def test_a_chat_changed_on_the_session_owner_is_told_to_its_accounts_windows(per
     other one hears it."""
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.chat_binding import CHAT_MOVED_EVENT
-    from agent_runtime.chats.sessions import chat_list_moves
+    from agent_runtime.chat_binding import chat_list_moves
     from agent_runtime.serve import release_all
     from agent_runtime.store import EventLog
     from agent_runtime.vocabulary import Event
@@ -52,7 +52,7 @@ def test_a_chat_changed_on_the_session_owner_is_told_to_its_accounts_windows(per
                                    ("archive", {"archived": False}), ("sidebar", {"pinned": True})):
             authority.run(mutate(operation, payload))
         looked, look = [], chat_list_moves.listed_chat_owner
-        monkeypatch.setattr("agent_runtime.chats.listed_chat_owner", lambda root: looked.append(root) or look(root))
+        monkeypatch.setattr("agent_runtime.chat_binding.listed_chat_owner", lambda root: looked.append(root) or look(root))
         for text in ("again", "and again"):
             assert authority.turn(text, session_id=sid).outcome == "completed"
         assert mine.wait_for(9)[5:] == [(sid, "turn_started"), (sid, "turn_ended")] * 2

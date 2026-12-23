@@ -1,6 +1,6 @@
 """An agent request resolves the head's roster, never its sender's execution profile, and goes to its target's."""
 
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 import json
 from pathlib import Path
 

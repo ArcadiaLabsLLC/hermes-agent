@@ -10,8 +10,6 @@ Which store is the chat store:
   mismatch and the resolved scope.
 - ``chat_head_records.py``: reads the two recorded chat heads below the explicit ones: the shared-root pointer
   file and the config declaration.
-- ``chat_heads.py``: resolves each conversation's and each profile's chat head, binds a head on first use and
-  lists the heads to read.
 - ``chat_session_db.py``: opens the chat store for a declared read or write, prepares its writer and says
   whether one exists.
 - ``chat_session_policy.py``: says whether a guard may refuse on a chat store's silence.
@@ -21,26 +19,16 @@ Which store is the chat store:
 - ``session_lineage_stamp.py``: answers a cheap stamp of whether a chat's native history changed, without
   reading the history.
 
-One chat's session and settings:
+One chat's session:
 
 - ``stored_chat_row.py``: reads a saved chat's own row: who holds it and the model config stored in it.
-- ``persona_chat_session.py``: chooses a persona chat's model from its row: its override, the effective model, the native
-  history tip.
 - ``persona_chat_identity.py``: names the ``source`` tag of a persona-chat row.
-- ``persona_chat_durability.py``: makes sure a chat root's SessionDB row and ownership exist before its pointer
-  is bound, and heals a minted stub prompt.
-- ``chat_model_override.py``: validates a requested chat model and builds its session override.
 
-Opening, moving and listing chats:
+What happens to a chat:
 
-- ``chat_bind.py``: binds an instance to a durable chat (``bind_chat``), opens a titled operator chat, adds a placed
-  instance with its chat and persists the chat root they bind.
-- ``chat_list_moves.py``: announces a listed chat's move (created, archived, renamed, deleted) once on the event
-  log, from whichever process made it.
+- ``chat_moves.py``: the ledger of saved chats moved to another instance: records, reads and restores a chat move.
 - ``chat_activity.py``: tells in-process listeners when a chat's turn starts or ends or a question is asked or
   answered, and which chats are running.
-- ``mission_goals.py``: reads the root goals from the same chat heads as saved chats and checks a requested
-  goal is visible.
 
 Who may read a chat:
 

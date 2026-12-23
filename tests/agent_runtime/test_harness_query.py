@@ -30,7 +30,7 @@ from hermes_cli.harness_parts.query_serve_route import query_argv
 from agent_runtime.chat_history.harness_query import core
 import tools.agent_chat_tool  # noqa: F401 — importing registers harness_query, as discovery does
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import bind_chat
+from agent_runtime.chat_binding import bind_chat
 from tools.registry import discover_builtin_tools, registry
 from tests.agent_runtime.chat_seed import chat_store, stored_chat
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance

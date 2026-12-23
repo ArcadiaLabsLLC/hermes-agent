@@ -22,9 +22,7 @@ from agent_runtime.chats import (
 from agent_runtime.chats import (
     chat_session_writer_owner,
 )
-from agent_runtime.chats import (
-    PersonaChatPersistenceError, default_persona_session_db,
-)
+from agent_runtime.chat_binding import PersonaChatPersistenceError, default_persona_session_db
 
 
 def scope_at(path):
@@ -171,8 +169,8 @@ def test_unresolved_override_still_refuses_before_registry(canonical_scope, monk
 
 
 def test_nested_mint_borrows_the_turn_writer_until_owner_exit(canonical_scope, monkeypatch):
-    from agent_runtime.chats.sessions import chat_heads
-    from agent_runtime.chats.sessions.persona_chat_durability import acquired_persona_session_db
+    from agent_runtime.chat_binding import chat_heads
+    from agent_runtime.chat_binding.persona_chat_durability import acquired_persona_session_db
     from agent_runtime.chats import is_canonical_session_persistence
 
     monkeypatch.setattr(chat_heads, "resolve_conversation_chat_scope", lambda **kw: canonical_scope)

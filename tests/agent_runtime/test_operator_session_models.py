@@ -8,12 +8,9 @@ import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_root_lease
-from agent_runtime.chats import default_persona_session_db
-from agent_runtime.chats import (
-    next_turn_model_selection,
-    chat_session_model_config,
-)
-from agent_runtime.chats.sessions.persona_chat_session import (
+from agent_runtime.chat_binding import default_persona_session_db
+from agent_runtime.chat_settings import next_turn_model_selection, chat_session_model_config
+from agent_runtime.chat_settings.persona_chat_session import (
     chat_model_override_from_config,
 )
 from agent_runtime.chat_settings import model_key
@@ -93,7 +90,7 @@ def test_return_to_agent_default_clears_only_this_chat_and_preserves_permissions
     from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
     from hermes_constants import get_hermes_home
 
-    caplog.set_level(logging.INFO, logger="agent_runtime.chats.sessions.persona_chat_session")
+    caplog.set_level(logging.INFO, logger="agent_runtime.chat_settings.persona_chat_session")
     params = target(placed_agent["persona_instance_id"])
     assert "result" in choose(params, "first", "agent_default")
     other = {**params, "session_id": create(placed_agent, "reset-other-chat")}
@@ -209,7 +206,7 @@ def receipts(caplog, prefix):
 
 
 def test_select_then_facts_then_the_next_turn_name_one_model(placed_agent, catalog, caplog):
-    caplog.set_level(logging.INFO, logger="agent_runtime.chats.sessions.persona_chat_session")
+    caplog.set_level(logging.INFO, logger="agent_runtime.chat_settings.persona_chat_session")
     params = target(placed_agent["persona_instance_id"])
 
     def agree(chat, name, source):
@@ -236,7 +233,7 @@ def test_select_then_facts_then_the_next_turn_name_one_model(placed_agent, catal
 
 
 def test_a_refused_selection_leaves_a_receipt_and_moves_nothing(placed_agent, catalog, caplog):
-    caplog.set_level(logging.INFO, logger="agent_runtime.chats.sessions.persona_chat_session")
+    caplog.set_level(logging.INFO, logger="agent_runtime.chat_settings.persona_chat_session")
     params = target(placed_agent["persona_instance_id"])
     before = next_turn(params)
     assert choose(params, "unavailable")["error"]["data"]["reason"] == "model_unavailable"

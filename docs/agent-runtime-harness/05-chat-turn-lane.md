@@ -155,7 +155,7 @@ checked against.
 
 ## 3. Model selection
 
-Four tiers, highest wins, resolved once in `agent_runtime/chats/sessions/persona_chat_session.py::next_turn_model_selection`:
+Four tiers, highest wins, resolved once in `agent_runtime/chat_settings/persona_chat_session.py::next_turn_model_selection`:
 
 ```
 chat-session override  >  instance override  >  persona default  >  config default
@@ -171,7 +171,7 @@ never copied; the turn's model receipt names the tier `dispatch_predecessor` / `
 (RT-RELAY-DISPATCH-THREAD-NO-MODEL).
 
 The chat-session override persists under `mission_control_chat_model_override`
-(`agent_runtime/chats/sessions/persona_chat_session.py::persist_chat_model_override`), per chat, not per instance.
+(`agent_runtime/chat_settings/persona_chat_session.py::persist_chat_model_override`), per chat, not per instance.
 `api_mode` is not a tier of its own: it belongs to the provider it was chosen with, so
 `effective_api_mode` is the agent tier's while the effective provider is the agent tier's, and a chat
 override onto another provider derives it from the selected provider by the `persona set-model` rule

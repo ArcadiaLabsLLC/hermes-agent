@@ -7,7 +7,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import bind_chat
+from agent_runtime.chat_binding.chat_bind import bind_chat
 from agent_runtime.chats import ConversationOwnerError
 
 __layer__ = "lanes"

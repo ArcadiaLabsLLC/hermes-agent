@@ -5,7 +5,7 @@ needed"): the send returns a handle and the target's turn runs on its own, its a
 as its own message.
 """
 
-from agent_runtime.chats import add_instance, bind_chat
+from agent_runtime.chat_binding import add_instance, bind_chat
 from persistence.conversation.sessions import NewSession
 from persistence.conversation.messages import NewMessage
 

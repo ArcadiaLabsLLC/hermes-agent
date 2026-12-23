@@ -16,9 +16,9 @@ import logging
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agent_readiness import effective_model_payload
 from agent_runtime.vocabulary import safe_assignment_text
-from agent_runtime.chats.sessions.chat_model_override import safe_chat_model_override_value
-from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
-from agent_runtime.chats.sessions.stored_chat_row import stored_model_config, stored_session_row
+from agent_runtime.chat_settings.chat_model_override import safe_chat_model_override_value
+from agent_runtime.chats import recorded_client_scope
+from agent_runtime.chats import stored_model_config, stored_session_row
 
 __layer__ = "stores"
 __all__ = [

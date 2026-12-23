@@ -120,7 +120,7 @@ class Subject:
     def profile(self, authority, scope, *, facts=None):
         """The profile as *authority* (the serve's ``AuthorizedCaller``) is offered it."""
         from agent_runtime.agent_actions.actions import agent_action_facts
-        from agent_runtime.chats import mission_as_read_by
+        from agent_runtime.chat_history import mission_as_read_by
         if facts is None:
             facts = agent_action_facts(self.persona, self.instance, authority=authority,
                                        client_scope=scope, kind=self.kind)

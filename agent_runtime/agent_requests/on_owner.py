@@ -131,7 +131,7 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
     from agent_runtime.chat_turn import no_person_sends
     from agent_runtime.turn_requests import AuthorityClient
     from agent_runtime.turn_requests import submit_lent_run
-    from agent_runtime.chats import bind_chat
+    from agent_runtime.chat_binding import bind_chat
     from agent_runtime.chat_history import chat_in_lane, recall_reader
     from agent_runtime.agent_requests.dispatch_session_policy import (
         derive_dispatch_title, resolve_dispatch_session_decision)

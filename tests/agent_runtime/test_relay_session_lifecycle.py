@@ -24,7 +24,7 @@ that a send refused on its own arguments mints nothing at all.
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance, bind_chat, create_operator_chat
+from agent_runtime.chat_binding import add_instance, bind_chat, create_operator_chat
 
 
 from agent_runtime.upstream_doors import session_store_path
@@ -36,7 +36,7 @@ from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_sess
 from agent_runtime.vocabulary import canonical_chat_instance_id, persona_chat_session_id_for
 from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding
-from agent_runtime.chats.sessions import persona_chat_durability
+from agent_runtime.chat_binding import persona_chat_durability
 
 
 @pytest.fixture(autouse=True)

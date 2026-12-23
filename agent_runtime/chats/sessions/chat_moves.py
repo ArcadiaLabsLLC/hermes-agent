@@ -30,7 +30,7 @@ from pathlib import Path
 
 from utils import atomic_json_write
 
-from agent_runtime.agents.locations import persona_chat_moves_path
+from agent_runtime.chats.locations import persona_chat_moves_path
 from agent_runtime.store import agent_record_write_lock
 from agent_runtime.vocabulary import chat_session_owner_instance_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token

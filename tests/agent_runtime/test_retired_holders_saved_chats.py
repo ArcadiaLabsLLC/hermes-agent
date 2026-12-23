@@ -11,7 +11,7 @@ Chat history frame reads, over the live roster.
 """
 
 from __future__ import annotations
-from agent_runtime.chats import bind_chat
+from agent_runtime.chat_binding import bind_chat
 
 from agent_runtime.upstream_doors import session_record_row
 from persistence.conversation.messages import NewMessage
@@ -116,7 +116,7 @@ def _write_chat(home, persona_id: str, session_id: str, text: str, *, client_sco
 
     from tests._downstream.state_db_scope import open_test_store
 
-    from agent_runtime.chats import ensure_persona_chat_session
+    from agent_runtime.chat_binding import ensure_persona_chat_session
 
     with closing(open_test_store(db_path=home / "state.db")) as db:
         ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id=persona_id,

@@ -11,7 +11,7 @@ the one the dispatcher builds for its connection (``artifact_readers.artifact_re
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 
 import json
 import zlib

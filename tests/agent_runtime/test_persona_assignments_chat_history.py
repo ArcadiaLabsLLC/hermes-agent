@@ -6,7 +6,7 @@ Split from one 5,169-line file so the per-file runner parallelises it
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance, bind_chat
+from agent_runtime.chat_binding import add_instance, bind_chat
 
 
 import pytest

@@ -10,7 +10,7 @@ import threading
 import time
 
 from agent_runtime.chats import request_client_scope
-from agent_runtime.chats import MissionRefused, Root, installation, roots
+from agent_runtime.chat_history import MissionRefused, Root, installation, roots
 from agent_runtime.store import OwnerWork, owner_work
 
 __layer__ = "lanes"

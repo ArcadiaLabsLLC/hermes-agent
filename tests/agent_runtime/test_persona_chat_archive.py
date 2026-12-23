@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from contextlib import closing
 
-from agent_runtime.chats import default_persona_session_db
+from agent_runtime.chat_binding import default_persona_session_db
 from agent_runtime.upstream_doors import session_db_execute_write
 from tests.agent_runtime.placed_agent import chat_head, placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_instance_history import OTHER, create, read_history

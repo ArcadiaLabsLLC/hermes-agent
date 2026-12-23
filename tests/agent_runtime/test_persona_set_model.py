@@ -13,7 +13,7 @@ override.
 """
 
 from __future__ import annotations
-from agent_runtime.chats import bind_chat
+from agent_runtime.chat_binding import bind_chat
 
 import json
 from argparse import Namespace
@@ -843,7 +843,7 @@ def test_model_selection_receipt_names_the_provider(monkeypatch, capsys, caplog,
     """A Claude pick on opencode-zen and one on anthropic must read differently in the log."""
     import logging
 
-    caplog.set_level(logging.INFO, logger="agent_runtime.chats.sessions.persona_chat_session")
+    caplog.set_level(logging.INFO, logger="agent_runtime.chat_settings.persona_chat_session")
     _patched_harness(monkeypatch)
     store = PersonaInstanceStore()
     _, b = _two_instances(store, _persona())

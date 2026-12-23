@@ -17,12 +17,9 @@ from dataclasses import asdict
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, normalize_persona_or_template_id as _normalize_cli_persona_or_template_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.chats import (
-    PersonaChatPersistenceError,
-    create_operator_chat,
-    ensure_persona_chat_session as _ensure_persona_chat_session,
-    instance_session_db,
-)
+from agent_runtime.chat_binding import (
+    PersonaChatPersistenceError, create_operator_chat, ensure_persona_chat_session as _ensure_persona_chat_session,
+    instance_session_db)
 from .chat_coordinator import (
     _coordinator_actor_id,
     _coordinator_spawn_scope,

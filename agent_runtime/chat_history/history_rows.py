@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import positive_int
 from agent_runtime.chats import recorded_client_scope
 from agent_runtime.chat_history.thread_reader import chat_lines
 from agent_runtime.chat_history.text import INTERNAL_SCAFFOLDING_MARKERS, _safe_display_text
-from agent_runtime.chats import CHAT_MODEL_OVERRIDE_CONFIG_KEY
+from agent_runtime.chat_settings import CHAT_MODEL_OVERRIDE_CONFIG_KEY
 from agent_runtime.chat_history.read_words import (
     CHAT_READ_FAILED,
     CHAT_READ_UNAVAILABLE,
@@ -228,7 +228,7 @@ def chat_lineage_aggregate(
 
 
 def _history_model_fields(raw, session_id):
-    from agent_runtime.chats import effective_chat_config
+    from agent_runtime.chat_settings import effective_chat_config
 
     config = _model_config(raw.get("model_config"))
     effective = effective_chat_config(session_id, config)

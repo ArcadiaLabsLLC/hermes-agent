@@ -23,7 +23,7 @@ from agent_runtime.agents import (
 )
 from agent_runtime.agent_lifecycle.agent_profile_create import OWNER_FILE, create_agent_profile
 from agent_runtime.store import agent_create_lock, agent_record_write_lock, WorkspaceStore
-from agent_runtime.chats import PersonaChatPersistenceError, add_instance
+from agent_runtime.chat_binding import PersonaChatPersistenceError, add_instance
 from agent_runtime.realm_kit import content_refusal, payload_refusal
 
 if TYPE_CHECKING:

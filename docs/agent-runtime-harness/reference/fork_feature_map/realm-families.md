@@ -10,11 +10,11 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 16 / 6,
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agent-lifecycle, agent-readiness, agents, chat-media, chats, flow-charts, install-roots, office, realm-kit, runtime-config, store, vocabulary, workspaces.
+- Waits on: agent-lifecycle, agent-readiness, agents, chat-binding, chat-media, flow-charts, install-roots, office, realm-kit, runtime-config, store, vocabulary, workspaces.
 - Waited on by: harness-cli, realm-rekey, realm-revert, realm-sync, rpc-methods.
-- Uses (links): realm-kit (104), vocabulary (44), agents (34), workspaces (31), store (15), install-roots (8), office (6), flow-charts (4), agent-lifecycle (1), agent-readiness (1), chat-media (1), chats (1), runtime-config (1).
+- Uses (links): realm-kit (104), vocabulary (44), agents (34), workspaces (31), store (15), install-roots (8), office (6), flow-charts (4), agent-lifecycle (1), agent-readiness (1), chat-binding (1), chat-media (1), runtime-config (1).
 - Used by (links): realm-sync (78), realm-revert (40), rpc-methods (12), harness-cli (4), realm-rekey (4).
 
 ### Upward edges it owns

@@ -16,7 +16,7 @@ from agent_runtime.agents import (
     AGENT_NAME_TAKEN_REASON, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, PHASE_INSTANCE,
     AgentCreateNameTaken, AgentCreateOutcome, refused, RetiredPersonaInstanceError,
 )
-from agent_runtime.chats import PersonaChatPersistenceError
+from agent_runtime.chat_binding import PersonaChatPersistenceError
 
 __layer__ = "lanes"
 

@@ -21,7 +21,7 @@ from agent_runtime.install_roots import read_install_identity
 from agent_runtime.install_roots import store_root
 
 from agent_runtime.work.boards import assignee, listing, store, wire
-from agent_runtime.chat_turn import MAX_PASSES
+from agent_runtime.chat_settings import MAX_PASSES
 from agent_runtime.vocabulary import NotFound
 
 from agent_runtime.work.boards.model import BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, WorkScope, text

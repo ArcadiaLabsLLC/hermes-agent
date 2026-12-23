@@ -5,7 +5,7 @@ Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
 """
 
 from __future__ import annotations
-from agent_runtime.chats import bind_chat, create_operator_chat
+from agent_runtime.chat_binding import bind_chat, create_operator_chat
 
 from persistence.conversation.sessions import NewSession
 

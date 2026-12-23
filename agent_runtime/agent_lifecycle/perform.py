@@ -23,7 +23,7 @@ from agent_runtime.agent_lifecycle.independent import planned_identity
 from agent_runtime.agent_lifecycle.phases import _reply
 from agent_runtime.agent_lifecycle.gates import parse_request, refuse_reservation, refuse_standing, refuse_unauthorized, refuse_unknown_workspace
 from agent_runtime.agent_lifecycle.mint import MINT_FAULTS, mint_new_agent, mint_seated, mint_template, refuse_mint, standing_instance
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 from agent_runtime.vocabulary import STDIO_OWNER, persona_chat_session_id_for
 
 __layer__ = "lanes"

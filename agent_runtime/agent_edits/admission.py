@@ -124,7 +124,7 @@ def validate_intent(method, params, subject, profile, *, scope):
                     names_persona=method not in {Edit.AVATAR, Edit.FILE, Edit.INSTANCE})
     fields = _VALIDATORS[method](method, params, subject)
     if method == Edit.INSTANCE and "goal_id" in fields:
-        from agent_runtime.chats import MissionRefused, require_mission_goal
+        from agent_runtime.chat_history import MissionRefused, require_mission_goal
 
         try:
             require_mission_goal(params["goal_id"], scope, previous=subject.instance.goal_id)

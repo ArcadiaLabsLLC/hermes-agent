@@ -23,7 +23,7 @@ from agent_runtime.chat_history import list_instance_conversations
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 from agent_runtime.agents import AgentStore
 from hermes_cli.profiles import get_profile_dir
 from tests.agent_runtime.chat_seed import chat_store, stored_chat

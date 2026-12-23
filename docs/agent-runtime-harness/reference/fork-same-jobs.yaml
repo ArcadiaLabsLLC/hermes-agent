@@ -442,7 +442,7 @@ groups:
     job: Stamp an owner on Lens episode chats made before chats had owners.
     keeps: nothing once an unmarked episode chat fails closed by itself
     goes:
-      - "agent_runtime/chats/sessions/persona_chat_durability.py: restore_episode_ownership and its helpers, and the boot call in agent_runtime/serve_process/session.py"
+      - "agent_runtime/chat_binding/persona_chat_durability.py: restore_episode_ownership and its helpers, and the boot call in agent_runtime/serve_process/session.py"
     rec: Done (lane w1220l-hmreds, owner 2026-12-20) - chats' owner check reads an owner-less independent chat whose root opens with the lens_episode marker as operator-only (chats/sessions/episode_marks.py), so the migration and its boot call are deleted, no converter.
   - id: one-peer-request
     side: fork
@@ -493,7 +493,7 @@ groups:
     side: fork
     sort: twice
     job: Build the chat model-override record a chat pick writes.
-    keeps: agent_runtime/chats/sessions/chat_model_override.py (requested_chat_model_override, with an effort argument)
+    keeps: agent_runtime/chat_settings/chat_model_override.py (requested_chat_model_override, with an effort argument)
     goes:
       - "agent_runtime/chat_verbs/operator_session_models.py: _with_chat_effort's hand-built record"
     rec: One builder.

@@ -10,7 +10,7 @@ One more fact rides the same kind of list, for the push that says a list moved
 (``agent_runtime.serve.socket.list_changes``): :func:`instance_listing_changed` — the instance store
 created, renamed, re-placed or archived an agent (row
 RT-PKG-ETERNIA-HEARS-WHEN-AN-AGENT-IS-ADDED-RENAMED-PLACED-OR-REMOVED-WITHOUT-THE-FRAME). A new chat is
-announced on the event log instead (``chats.sessions.chat_list_moves``), so another process's mint is heard.
+announced on the event log instead (``chat_binding.chat_list_moves``), so another process's mint is heard.
 """
 
 from __future__ import annotations

@@ -22,11 +22,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done; wave 14 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done; wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agent-actions, agents, chat-turn, chats, install-roots, office, realm-kit, runtime-config, store, upstream-doors, vocabulary.
+- Waits on: agent-actions, agents, chat-binding, chat-turn, chats, install-roots, office, realm-kit, runtime-config, store, upstream-doors, vocabulary.
 - Waited on by: agent-edits, chat-start, harness-cli, plugin-doors, realm-families, rpc-methods, serve-process.
-- Uses (links): agents (95), vocabulary (40), store (15), chats (10), office (10), agent-actions (6), realm-kit (2), runtime-config (2), upstream-doors (2), chat-turn (1), install-roots (1).
+- Uses (links): agents (95), vocabulary (40), store (15), office (10), agent-actions (6), chats (6), chat-binding (4), realm-kit (2), runtime-config (2), upstream-doors (2), chat-turn (1), install-roots (1).
 - Used by (links): harness-cli (6), agent-edits (5), rpc-methods (3), chat-start (1), plugin-doors (1), realm-families (1), serve-process (1).
 
 ### Upward edges it owns

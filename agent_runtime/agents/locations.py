@@ -1,5 +1,5 @@
 """Where the agents feature keeps its files under the store root: agent records, persona instance records and their
-archive, the alias registry, moved chats, and the agent-create progress receipts.
+archive, the alias registry, and the agent-create progress receipts.
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ __all__ = [
     "agent_path",
     "agents_dir",
     "identity_data_path",
-    "persona_chat_moves_path",
     "persona_instance_path",
     "persona_instances_archive_dir",
     "persona_instances_dir",
@@ -47,14 +46,6 @@ def persona_instance_path(persona_instance_id: str) -> Path:
 
 def persona_instances_archive_dir() -> Path:
     return install_roots.store_root() / "persona_instances_archive"
-
-
-def persona_chat_moves_path() -> Path:
-    """Saved chats moved to another instance of their agent: session id -> holding instance.
-
-    Written only by ``persona_assignments.chat_moves.record_chat_move``.
-    """
-    return install_roots.store_root() / "persona_chat_moves.json"
 
 
 def agent_create_reservations_dir() -> Path:

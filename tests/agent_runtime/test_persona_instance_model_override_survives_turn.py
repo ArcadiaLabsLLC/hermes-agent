@@ -6,7 +6,7 @@ of the row put the override away and nothing in the event log said so.
 """
 
 from __future__ import annotations
-from agent_runtime.chats import bind_chat
+from agent_runtime.chat_binding import bind_chat
 
 from datetime import UTC, datetime
 

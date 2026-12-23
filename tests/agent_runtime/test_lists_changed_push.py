@@ -7,7 +7,7 @@ its creation included, are ``test_chat_list_moves_push.py``). A real serve socke
 and each says ``runtime.lists.changed {kind, ...}`` naming the list and the ids that moved.
 """
 from __future__ import annotations
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 
 import pytest
 

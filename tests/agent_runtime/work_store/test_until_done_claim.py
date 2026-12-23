@@ -6,7 +6,7 @@ task's text and its tests. What the chat's owner is asked is read off a recorded
 
 from __future__ import annotations
 
-from agent_runtime.chat_turn import chat_goal
+from agent_runtime.chat_settings import chat_goal
 from agent_runtime.work import PersonaTurnExecutor, RowRef, until_done
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief

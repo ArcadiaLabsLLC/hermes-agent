@@ -468,7 +468,7 @@ def test_a_chat_that_does_not_read_stays_nobodys(two_stores, place):
     from agent_runtime.old_chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
     from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
     from agent_runtime.old_chats.legacy_adoption import _settle_before_opening
-    from agent_runtime.chats.sessions.persona_chat_session import persist_chat_model_override
+    from agent_runtime.chat_settings.persona_chat_session import persist_chat_model_override
     from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.vocabulary import LENS_EPISODE_FINISH_REASON_PREFIX
     from persistence.core.errors import AuthorityRefusal

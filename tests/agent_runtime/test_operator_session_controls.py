@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chats import default_persona_session_db
+from agent_runtime.chat_binding import default_persona_session_db
 from agent_runtime.chat_settings import SessionControlStore
 from agent_runtime.chat_settings import apply_session_speed, resolved_session_controls, speed_options
 from agent_runtime.agents import AgentStore

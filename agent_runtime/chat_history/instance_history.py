@@ -6,7 +6,7 @@ import logging
 import math
 from typing import Any
 
-from agent_runtime.chats import chat_heads
+from agent_runtime.chat_binding import chat_heads
 from agent_runtime.upstream_doors import session_chain_search_where, session_db_read_all
 from agent_runtime.chats import mark_lens_episodes
 from agent_runtime.chats import ConversationOwnerError, request_client_scope, require_session_owner

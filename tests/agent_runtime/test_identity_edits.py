@@ -1,5 +1,5 @@
 """Revision 13, exercised at the public dispatcher and new-chat prompt boundary."""
-from agent_runtime.chats import add_instance, bind_chat
+from agent_runtime.chat_binding import add_instance, bind_chat
 
 import pytest
 

@@ -1,7 +1,7 @@
 """Exact agent identity at the RPC door. A list row or an alias is never sufficient proof."""
 
 
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore

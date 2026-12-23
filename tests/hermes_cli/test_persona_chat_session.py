@@ -13,7 +13,7 @@ from persistence.conversation.sessions import NewSession
 import pytest
 
 from agent_runtime.chat_turn import redact_persona_chat_text
-from agent_runtime.chats import ensure_persona_chat_session as _ensure_persona_chat_session
+from agent_runtime.chat_binding import ensure_persona_chat_session as _ensure_persona_chat_session
 from agent_runtime.chats import persona_chat_session_owner
 from agent_runtime.upstream_doors import session_store
 

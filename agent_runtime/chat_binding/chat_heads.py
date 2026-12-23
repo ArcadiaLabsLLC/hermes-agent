@@ -19,15 +19,9 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.chats.sessions import chat_session_db as _db
-from agent_runtime.chats.sessions import chat_session_scope as _scope
-from agent_runtime.chats.sessions.chat_scope_model import (
-    ChatHeadSource,
-    ChatSessionScope,
-    InstanceChatHead,
-    InstanceChatHeadStatus,
-    _same_path,
-)
+from agent_runtime.chats import chat_session_db as _db
+from agent_runtime.chats import chat_session_scope as _scope
+from agent_runtime.chats import ChatHeadSource, ChatSessionScope, InstanceChatHead, InstanceChatHeadStatus, same_path
 
 __layer__ = "stores"
 
@@ -101,7 +95,7 @@ def resolve_conversation_chat_scope(
 
 def _never_bound(instance: Any) -> bool:
     """Whether ``instance`` has no chat pointer and no recorded head: the one bind that may stamp
-    ``per_profile`` is its next (``chats.sessions.chat_bind.bind_chat``'s ``first_bind``)."""
+    ``per_profile`` is its next (``chat_binding.chat_bind.bind_chat``'s ``first_bind``)."""
 
     return not getattr(instance, "default_chat_session_id", None) and not getattr(instance, "chat_head_home", None)
 
@@ -186,7 +180,7 @@ def first_bind_chat_head(
     if not process.authoritative or persona is None:
         return None
     head = chat_head_for(persona)
-    if _same_path(head, process.head_home) or not head.is_dir():
+    if same_path(head, process.head_home) or not head.is_dir():
         return None
     if not _db.chat_session_store_exists(process):
         return head
@@ -194,7 +188,7 @@ def first_bind_chat_head(
         with _db.chat_session_db_read_scope(process) as db:
             if db is None:
                 return None
-            from agent_runtime.chats.sessions.instance_sessions import instance_session_ids
+            from agent_runtime.chats import instance_session_ids
 
             if session_id and session_record_row(db, session_id) is not None:
                 return None

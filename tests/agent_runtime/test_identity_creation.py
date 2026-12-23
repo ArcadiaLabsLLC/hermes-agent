@@ -1,6 +1,6 @@
 """F8c through the real RPC dispatcher, including both sides of each durable write."""
 
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_path

@@ -9,7 +9,7 @@ that row at about 37 sites. The fixture is a fresh namespace the way the serve b
 """
 
 from __future__ import annotations
-from agent_runtime.chats import bind_chat
+from agent_runtime.chat_binding import bind_chat
 
 from types import SimpleNamespace
 

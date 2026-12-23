@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 _CHILD = r"""
 import _imp, os, sys, threading
 import agent_runtime.serve_process.in_memory  # the embedded transport the host app loads
-from agent_runtime.chats import default_persona_session_db
+from agent_runtime.chat_binding import default_persona_session_db
 writer = default_persona_session_db()
 held = threading.Event()
 def hold():

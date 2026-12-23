@@ -18,7 +18,7 @@ reading of it agree, and the two halves of that agreement are the bug.
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 
 import argparse
 import json

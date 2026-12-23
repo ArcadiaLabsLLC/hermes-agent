@@ -12,7 +12,7 @@ module they need.
 
 Modules, by layer (lowest first; a module imports only its own layer or lower):
 
-Stores (outside this package): ``agent_runtime.chats.sessions.persona_chat_session`` (session rows, chat model
+Stores (outside this package): ``agent_runtime.chat_settings.persona_chat_session`` (session rows, chat model
 override, native history tip).
 
 Lanes:

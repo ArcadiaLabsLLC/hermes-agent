@@ -22,7 +22,7 @@ class _Board:
     def __init__(self, home, work, number):  # noqa: F811
         from agent_runtime.agents import PersonaInstanceStore
         from agent_runtime.turn_requests import AuthorityClient
-        from agent_runtime.chats import bind_chat
+        from agent_runtime.chat_binding import bind_chat
         from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_CONSOLE, RpcCaller
         from agent_runtime.work import PersonaTurnExecutor
         from tests.agent_runtime.persona_instance_mint import mint_placed_instance

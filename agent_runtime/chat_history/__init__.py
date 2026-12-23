@@ -17,6 +17,8 @@ and whose it is are ``chats``', below; undoing a chat is ``chat-undo``, above. I
 - ``live_chats``: which chats are live: a turn running, or a question waiting.
 - ``media_messages``: reads the saved chats' messages that declare media, newest first, from every chat head.
 - ``messages``: opens one saved chat for a caller, after checking the caller owns it.
+- ``mission_goals``: reads the root goals from the same chat heads as saved chats and checks a requested goal is
+  visible.
 - ``operator_envelopes``: strips the composed runtime and skill envelopes from operator text for display, keeping
   its media markers.
 - ``operator_session_access``: resolves which operator chat a console call addresses and opens the checked read
@@ -78,6 +80,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "share_owned_chat": "agent_runtime.chat_history.messages",
     "token_usage_fields": "agent_runtime.chat_history.history_rows",
     "verified_turn_account": "agent_runtime.chat_history.messages",
+    "installation": "agent_runtime.chat_history.mission_goals",
+    "mission_as_read_by": "agent_runtime.chat_history.mission_goals",
+    "MissionRefused": "agent_runtime.chat_history.mission_goals",
+    "require_mission_goal": "agent_runtime.chat_history.mission_goals",
+    "Root": "agent_runtime.chat_history.mission_goals",
+    "roots": "agent_runtime.chat_history.mission_goals",
+    "visible_goal_ids": "agent_runtime.chat_history.mission_goals",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

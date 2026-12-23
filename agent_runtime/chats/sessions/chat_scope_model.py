@@ -179,7 +179,7 @@ class ChatSessionScope:
         divergence, exactly as it is not a mismatch one rung up.
         """
 
-        return self.declared_head_home is not None and not _same_path(
+        return self.declared_head_home is not None and not same_path(
             self.declared_head_home, self.head_home
         )
 
@@ -241,7 +241,7 @@ class ChatSessionScope:
         return block
 
 
-def _same_path(left: Path, right: Path) -> bool:
+def same_path(left: Path, right: Path) -> bool:
     return _normalized(left) == _normalized(right)
 
 

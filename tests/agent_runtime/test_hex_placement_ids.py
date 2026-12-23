@@ -11,7 +11,7 @@ coverage so a future regression is caught.
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import (

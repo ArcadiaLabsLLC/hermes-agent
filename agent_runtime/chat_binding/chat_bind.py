@@ -21,9 +21,9 @@ from typing import TYPE_CHECKING, Any
 from hermes_time import now
 
 from agent_runtime.agents import AgentNotPlacedError, timed_span
-from agent_runtime.chats.sessions.chat_heads import first_bind_chat_head
-from agent_runtime.chats.sessions.chat_session_scope import resolve_process_chat_scope
-from agent_runtime.chats.sessions.persona_chat_durability import ensure_durable_persona_chat_root
+from agent_runtime.chat_binding.chat_heads import first_bind_chat_head
+from agent_runtime.chats import resolve_process_chat_scope
+from agent_runtime.chat_binding.persona_chat_durability import ensure_durable_persona_chat_root
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import (
     CHAT_HEAD_KIND_PER_PROFILE,

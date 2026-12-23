@@ -19,9 +19,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-history, chat-media, chat-start, chat-turn, chats, devices, install-roots, runtime-config, store, turn-requests, turn-run, vocabulary.
+- Waits on: agents, chat-binding, chat-history, chat-media, chat-start, chat-turn, chats, devices, install-roots, runtime-config, store, turn-requests, turn-run, vocabulary.
 - Waited on by: harness-cli, rpc-methods, running-work, serve-process.
-- Uses (links): vocabulary (41), agents (29), turn-requests (28), devices (23), chat-turn (19), chat-history (11), chats (7), runtime-config (7), install-roots (6), turn-run (4), chat-start (3), chat-media (1), store (1).
+- Uses (links): vocabulary (41), agents (29), turn-requests (28), devices (23), chat-turn (19), chat-history (11), runtime-config (7), chats (6), install-roots (6), turn-run (4), chat-start (3), chat-binding (1), chat-media (1), store (1).
 - Used by (links): running-work (6), rpc-methods (5), harness-cli (3), serve-process (1).
 
 ### Upward edges it owns

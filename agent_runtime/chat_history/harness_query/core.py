@@ -192,7 +192,8 @@ def _next_models(instance: Any, *, withheld: bool = False) -> dict[str, Any]:
 
     from contextlib import nullcontext
 
-    from agent_runtime.chats import next_turn_model_selection, open_chat
+    from agent_runtime.chats import open_chat
+    from agent_runtime.chat_settings import next_turn_model_selection
 
     try:
         from agent_runtime.runtime_config import load_agent_runtime_config

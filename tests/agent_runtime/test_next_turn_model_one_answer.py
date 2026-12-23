@@ -18,10 +18,8 @@ from types import SimpleNamespace
 
 from persistence.core.errors import AuthorityRefusal
 
-from agent_runtime.chats import (
-    next_turn_model_selection,
-)
-from agent_runtime.chats.sessions.persona_chat_session import (
+from agent_runtime.chat_settings import next_turn_model_selection
+from agent_runtime.chat_settings.persona_chat_session import (
     CHAT_MODEL_OVERRIDE_CONFIG_KEY,
 )
 

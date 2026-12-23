@@ -124,7 +124,7 @@ def _session_db(session_id: str | None = None):
         SessionDbAccess,
         open_chat_session_db,
     )
-    from agent_runtime.chats import resolve_conversation_chat_scope
+    from agent_runtime.chat_binding import resolve_conversation_chat_scope
 
     # The PARENT conversation's head: the summary lands where that chat lives.
     scope = resolve_conversation_chat_scope(session_id=session_id)

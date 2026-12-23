@@ -336,7 +336,7 @@ def apply_instance_model_overrides(
     the persona's skills live. The instance's MODEL tier is not folded here: a
     persona holds no model (its profile does), and every turn reads the
     instance's model, provider and api_mode off the instance itself
-    (``chats.next_turn_model_selection``).
+    (``chat_settings.next_turn_model_selection``).
     """
 
     instance_skills = getattr(instance, "skill_overrides", None) if instance is not None else None

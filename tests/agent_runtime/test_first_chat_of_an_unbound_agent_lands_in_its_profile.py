@@ -13,7 +13,7 @@ A never-bound row now asks ``first_bind_chat_head`` as a missing row does, so bo
 """
 
 from __future__ import annotations
-from agent_runtime.chats import bind_chat
+from agent_runtime.chat_binding import bind_chat
 
 from persistence.conversation.sessions import NewSession
 
@@ -22,7 +22,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.upstream_doors import session_db_read_all
-from agent_runtime.chats import resolve_conversation_chat_scope
+from agent_runtime.chat_binding import resolve_conversation_chat_scope
 from agent_runtime.chats import (
     ChatHeadSource,
     SessionDbAccess,

@@ -16,7 +16,7 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.chats import announce_chat_list_move, recorded_chat
+from agent_runtime.chat_binding.chat_list_moves import announce_chat_list_move, recorded_chat
 from agent_runtime.chats import chat_in, row_metadata
 from agent_runtime.chats import (
     UNSTAMPED, ConversationOwnerError, client_scope as account_digest, owner_admits, require_session_owner,

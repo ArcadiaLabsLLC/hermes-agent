@@ -43,9 +43,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-DISCUSSIONS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 22 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, app-functions, chat-history, chat-turn, chat-verbs, chats, devices, install-roots, local-llm, old-chats, runtime-config, store, turn-requests, upstream-doors, vocabulary, workspace-access.
+- Waits on: agents, app-functions, chat-history, chat-settings, chat-turn, chat-verbs, chats, devices, install-roots, local-llm, old-chats, runtime-config, store, turn-requests, upstream-doors, vocabulary, workspace-access.
 - Waited on by: rpc-methods, serve, serve-methods, serve-process.
-- Uses (links): upstream-doors (15), chats (13), vocabulary (12), agents (10), install-roots (8), workspace-access (7), store (5), chat-verbs (2), devices (2), local-llm (2), turn-requests (2), app-functions (1), chat-history (1), chat-turn (1), old-chats (1), runtime-config (1).
+- Uses (links): upstream-doors (15), vocabulary (12), chats (11), agents (10), install-roots (8), workspace-access (7), store (5), chat-settings (2), chat-verbs (2), devices (2), local-llm (2), turn-requests (2), app-functions (1), chat-history (1), chat-turn (1), old-chats (1), runtime-config (1).
 - Used by (links): rpc-methods (9), serve-methods (4), serve (1), serve-process (1).
 
 ### Upward edges it owns

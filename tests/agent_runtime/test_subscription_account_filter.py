@@ -83,7 +83,7 @@ def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connection
     from agent_runtime.vocabulary import persona_chat_session_id_for
     from agent_runtime.lens.store import LensStore
     from agent_runtime.lens.store_values import MonitorState
-    from agent_runtime.chats import durable_chat_root
+    from agent_runtime.chat_binding import durable_chat_root
 
     assert connections["a"].call("runtime.lens.create", {"manifest": _manifest()}).get("result")
     assert connections["a"].call("runtime.lens.seal", {"monitor_id": "status"}).get("result")
@@ -114,7 +114,8 @@ def test_a_chat_already_an_accounts_is_never_bound_for_another(isolate_agent_run
     """The id of a new agent's first chat may be held already. MUTATION: drop both ``require_session_owner`` calls in
     ``ensure_persona_chat_session`` -> it is answered as the new agent's, red."""
 
-    from agent_runtime.chats import ConversationOwnerError, PersonaChatPersistenceError, durable_chat_root, open_chat
+    from agent_runtime.chats import ConversationOwnerError, open_chat
+    from agent_runtime.chat_binding import PersonaChatPersistenceError, durable_chat_root
     from agent_runtime.vocabulary import persona_chat_session_id_for
 
     chat_id = persona_chat_session_id_for("personainst_dev_1")

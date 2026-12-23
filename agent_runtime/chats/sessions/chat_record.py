@@ -15,7 +15,7 @@ import json
 from typing import Any
 
 from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, _same_path
+from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, same_path
 from agent_runtime.chats.sessions.conversation_owner import UNSTAMPED, recorded_client_scope, require_session_owner
 from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
@@ -122,7 +122,7 @@ def recorded_chat_holder(session_id, config):
     metadata_owner = safe_assignment_token(config.get("persona_instance_id")) or None
     structural_owner = chat_session_owner_instance_id(session_id)
     if metadata_owner and structural_owner and metadata_owner != structural_owner:
-        from agent_runtime.agents import load_chat_moves
+        from agent_runtime.chats.sessions.chat_moves import load_chat_moves
 
         if load_chat_moves().get(safe_assignment_text(session_id, limit=200) or "") != metadata_owner:
             return None
@@ -150,7 +150,7 @@ def _profile_store_scopes() -> list[ChatSessionScope]:
     from hermes_cli.profiles import get_profile_dir, list_profile_names
 
     head = chat_session_db.chat_session_db_path().parent
-    homes = [home for name in list_profile_names() if not _same_path(home := get_profile_dir(name), head)]
+    homes = [home for name in list_profile_names() if not same_path(home := get_profile_dir(name), head)]
     scopes = (ChatSessionScope(home, ChatHeadSource.INSTANCE_RECORDED) for home in (*homes, head))
     return [scope for scope in scopes if chat_session_db.chat_session_store_exists(scope)]
 

@@ -29,7 +29,7 @@ def _write_sql(db, sql, params):
 def create(instance, _key, owner=OWNER, persona=PERSONA):
     """A new chat of the agent, in the store its chats are in; the agent's current one now."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import bind_chat
+    from agent_runtime.chat_binding import bind_chat
     from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, persona_chat_session_id_for
 
     store, seat = PersonaInstanceStore(), instance["persona_instance_id"]

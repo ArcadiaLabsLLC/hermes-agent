@@ -159,7 +159,7 @@ def _replica_row(store: PersonaInstanceStore, instance_id: str, persona_id: str,
     """
 
     # Lazy: the chats door reaches the store back through ``chat_bind``.
-    from agent_runtime.chats import durable_chat_root
+    from agent_runtime.chat_binding import durable_chat_root
 
     display_name = safe_assignment_text(body.get("display_name"), limit=120)
     return PersonaInstance(

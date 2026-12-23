@@ -7,13 +7,13 @@ import json
 from typing import Any
 
 from agent_runtime.agents import ExactInstances, PersonaInstanceStore, install_id
-from agent_runtime.chats.sessions import chat_heads
-from agent_runtime.chats.sessions.chat_record import agent_chat_sql, chat_holder, open_chat_stores
-from agent_runtime.chats.sessions.chat_owners import readable_chat_ids
-from agent_runtime.chats.sessions.conversation_owner import owner_admits, session_client_scope
-from agent_runtime.chats.sessions.episode_marks import mark_lens_episodes
-from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
-from agent_runtime.chats.sessions.session_store_reads import persona_chat_native_tip
+from agent_runtime.chat_binding import chat_heads
+from agent_runtime.chats import agent_chat_sql, chat_holder, open_chat_stores
+from agent_runtime.chats import readable_chat_ids
+from agent_runtime.chats import owner_admits, session_client_scope
+from agent_runtime.chats import mark_lens_episodes
+from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats import persona_chat_native_tip
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.upstream_doors import session_db_read_all
 from agent_runtime.vocabulary import Refusal
@@ -85,7 +85,7 @@ class _Roster:
         return agent
 
     def mission(self, db, row, owner, workspace, include_cleared):
-        from agent_runtime.chat_turn import chat_goal
+        from agent_runtime.chat_settings import chat_goal
 
         sid = row["id"]
         raw = row["model_config"]

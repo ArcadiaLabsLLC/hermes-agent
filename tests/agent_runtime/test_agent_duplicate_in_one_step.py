@@ -8,7 +8,7 @@ its chats; and a definition write to a shipped agent still succeeds, flagged
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 
 import argparse
 

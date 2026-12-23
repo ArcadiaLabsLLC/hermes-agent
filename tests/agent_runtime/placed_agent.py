@@ -77,7 +77,8 @@ def save_persona(persona_id: str, name: str) -> None:
 
 
 def chat_db(session_id: str):
-    from agent_runtime.chats import default_persona_session_db, persona_session_db_for, resolve_conversation_chat_scope
+    from agent_runtime.chat_binding import (
+        default_persona_session_db, persona_session_db_for, resolve_conversation_chat_scope)
 
     return persona_session_db_for(resolve_conversation_chat_scope(session_id=session_id), process=default_persona_session_db)
 
@@ -85,7 +86,7 @@ def chat_db(session_id: str):
 def place_with_chat(persona_id: str, key: str) -> dict:
     """One more instance of the existing agent, with a saved chat of its own from before the session owner."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import bind_chat, ensure_persona_chat_session
+    from agent_runtime.chat_binding import bind_chat, ensure_persona_chat_session
 
     reply = rpc("runtime.agent.place", {"persona_id": persona_id, "workspace_id": WORKSPACE, "idempotency_key": key})
     assert "result" in reply, reply

@@ -109,7 +109,7 @@ class AuthorityExecution:
         """The ``provider``, ``model`` and ``reasoning_effort`` a person picked for the member before the cut-over."""
         from persistence_assembly import open_persistence_reader
 
-        from agent_runtime.chats import chat_model_override_from_config, chat_session_model_config
+        from agent_runtime.chat_settings import chat_model_override_from_config, chat_session_model_config
         from agent_runtime.local_llm import PROVIDER_ID, model_alias
 
         if not _from_before(member):

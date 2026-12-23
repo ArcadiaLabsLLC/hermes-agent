@@ -5,7 +5,7 @@ Agent Browser and Base's relay to it failed "Hermes profile '…' does not exist
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 
 
 import pytest

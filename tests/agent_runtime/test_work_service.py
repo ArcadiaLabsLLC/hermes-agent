@@ -4,7 +4,7 @@ every write is one git commit through the Work writer (plan ``work-on-markdown-2
 The workspace here binds no repo, so an explicit ensure gives it the local default brain and every
 write lands there (steps 2 and 8 of §5 are the local tip and the compare-and-swap).
 """
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 from tests.serve_authority import minted
 from types import SimpleNamespace
 

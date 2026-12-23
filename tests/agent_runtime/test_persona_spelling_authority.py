@@ -1,7 +1,7 @@
 """Canonical persona/instance comparisons preserve delivery ownership guards."""
 
 from __future__ import annotations
-from agent_runtime.chats import create_operator_chat
+from agent_runtime.chat_binding import create_operator_chat
 
 
 

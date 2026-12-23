@@ -81,7 +81,7 @@ def _refuse(reason: str, detail: str, caller: Any) -> CallAuthorization:
 
 
 def _aimed_instances(method: str, params: dict) -> list[str]:
-    from agent_runtime.agents import chat_session_held_by
+    from agent_runtime.chats import chat_session_held_by
 
     targets: list[str] = []
     instance = params.get("persona_instance_id")

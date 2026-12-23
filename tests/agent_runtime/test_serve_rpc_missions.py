@@ -8,7 +8,7 @@ import threading
 import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chat_turn import chat_goal
+from agent_runtime.chat_settings import chat_goal
 from agent_runtime.chat_views import mission_list
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
@@ -391,7 +391,7 @@ def test_live_socket_round_trip(placed_agent):
 
 def test_mission_follows_only_a_ledger_proven_chat_move(placed_agent):
     """A chat an older Hermes moved to another of its agent's instances: the move's ledger says so, its row alone does not."""
-    from agent_runtime.agents.locations import persona_chat_moves_path
+    from agent_runtime.chats.locations import persona_chat_moves_path
 
     store = PersonaInstanceStore()
     first = store.get(placed_agent["persona_instance_id"])

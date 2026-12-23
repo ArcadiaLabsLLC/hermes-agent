@@ -2,7 +2,7 @@
 back a chat-root bind.
 
 The bind actions (open a chat, create an operator chat, add an instance, the durable chat root) are chats'
-(``chats.sessions.chat_bind``, owner ruling 2026-12-21).
+(``chat_binding.chat_bind``, owner ruling 2026-12-21).
 
 Functions taking the ``PersonaInstanceStore`` writer as their first argument. Every write goes through
 ``store.update`` and every announcement through ``store.event``.
@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from agent_runtime.vocabulary import InstanceMode, PersonaInstance, holds_chat, safe_assignment_text
-from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_is_held_elsewhere
+from agent_runtime.chats import chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
 from agent_runtime.vocabulary import (
     _normalize_instance_source_persona,
@@ -79,7 +79,7 @@ def assert_bindable(
     session_id: str | None = None,
     persona_instance_id: str | None = None,
 ) -> str:
-    """Everything :func:`~agent_runtime.chats.sessions.chat_bind.bind_chat` refuses, asserted WITHOUT writing; returns the instance id it would bind.
+    """Everything :func:`~agent_runtime.chat_binding.chat_bind.bind_chat` refuses, asserted WITHOUT writing; returns the instance id it would bind.
 
     A pre-flight caller (a mint about to make a titled root) asks here before its
     first durable write, and gets the same derivation and the same refusals the

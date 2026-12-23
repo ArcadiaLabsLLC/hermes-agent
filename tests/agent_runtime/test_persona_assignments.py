@@ -6,7 +6,7 @@ Split from one 5,169-line file so the per-file runner parallelises it
 """
 
 from __future__ import annotations
-from agent_runtime.chats import add_instance, bind_chat
+from agent_runtime.chat_binding import add_instance, bind_chat
 
 
 import json
@@ -69,7 +69,7 @@ def test_disabled_and_mothballed_definitions_never_materialize_runtime_instances
 
 
 def test_create_operator_chat_from_same_template_gets_distinct_sessions(isolate_agent_runtime_root):
-    from agent_runtime.chats import create_operator_chat
+    from agent_runtime.chat_binding import create_operator_chat
 
     store = PersonaInstanceStore()
 

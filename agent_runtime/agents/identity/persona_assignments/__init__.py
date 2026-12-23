@@ -38,9 +38,8 @@ Stores:
   the receipt.
 - ``steering``: sets, adds, removes and clears an instance's parent agents, committing only a graph that stays
   acyclic.
-- ``chat_moves``: the ledger of saved chats moved to another instance: records, reads and restores a chat move.
 - ``chat_binding``: refuses an unbindable instance, clears a chat binding and rolls back a chat-root bind (the
-  binds themselves are chats' ``chat_bind``).
+  binds themselves are chat-binding's ``chat_bind``).
 - ``profile_writes``: writes an instance's model, skills and effort overrides and its chat defaults, and rebinds its
   backing profile.
 - ``store``: ``PersonaInstanceStore``, the roster writer: one JSON row per instance, its record verbs (read,

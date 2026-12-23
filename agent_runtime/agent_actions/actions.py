@@ -361,7 +361,7 @@ def enrich_agent_read(result: dict, *, authority: Any, client_scope: str | None 
 
 def project_agent_read(result, index, client_scope, workspace_id=None, realm_id=None):
     """Copy the RPC projections. Never annotate shared cached domain rows in place."""
-    from agent_runtime.chats import visible_goal_ids
+    from agent_runtime.chat_history import visible_goal_ids
 
     visible = visible_goal_ids((i.goal_id for i in index.scan.instances), client_scope) if index else frozenset()
 

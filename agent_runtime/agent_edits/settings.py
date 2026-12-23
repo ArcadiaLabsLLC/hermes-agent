@@ -14,7 +14,7 @@ from agent_runtime.agents import (
     ensure_persisted_personas, fingerprint, guard_preimage, persona_by_id, persona_instance_path,
     safe_skill_overrides,
 )
-from agent_runtime.chats import log_model_selection, safe_chat_model_override_value
+from agent_runtime.chat_settings import log_model_selection, safe_chat_model_override_value
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.providers import model_api_mode
 from agent_runtime.skills import resolve_skill_pointer, skill_pointers

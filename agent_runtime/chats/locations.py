@@ -1,5 +1,6 @@
 """Where the chats feature keeps its files under the store root: persona chat mint receipts, each workspace's
-shared chat store and its export cursors and fold offsets, and the chat lane's lease folder.
+shared chat store and its export cursors and fold offsets, the ledger of moved chats and the chat lane's lease
+folder.
 """
 
 from __future__ import annotations
@@ -12,12 +13,21 @@ __layer__ = "models"
 
 __all__ = [
     "PERSONA_CHAT_LEASES_DIRNAME",
+    "persona_chat_moves_path",
     "workspace_chat_export_path",
     "workspace_chat_exports_dir",
     "workspace_chat_fold_path",
     "workspace_chat_store_home",
     "workspace_chat_store_path",
 ]
+
+
+def persona_chat_moves_path() -> Path:
+    """Saved chats moved to another instance of their agent: session id -> holding instance.
+
+    Written only by ``chats.sessions.chat_moves.record_chat_move``.
+    """
+    return install_roots.store_root() / "persona_chat_moves.json"
 
 
 def workspace_chat_exports_dir() -> Path:

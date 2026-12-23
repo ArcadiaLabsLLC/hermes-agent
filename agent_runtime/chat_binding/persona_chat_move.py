@@ -11,7 +11,7 @@ A chat stays ONE conversation: its transcript row, id and history stay where
 they are, and only who holds it changes, in three writes made here and nowhere
 else —
 
-1. the move ledger (``persona_assignments.chat_moves``), which the bind and the
+1. the move ledger (``chats.sessions.chat_moves``), which the bind and the
    default-chat resolver read;
 2. the transcript's own ``persona_instance_id``, which history, recall and the
    owner check read (``stored_chat_row.persona_chat_session_owner``
@@ -39,10 +39,10 @@ from hermes_time import now
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, personas_equal
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.agents import record_chat_move, restore_chat_move
+from agent_runtime.chats import record_chat_move, restore_chat_move
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED
-from agent_runtime.chats import bind_chat
-from agent_runtime.chats import announce_saved_chat_move
+from agent_runtime.chat_binding.chat_bind import bind_chat
+from agent_runtime.chat_binding.chat_list_moves import announce_saved_chat_move
 from agent_runtime.chats import persona_chat_session_owner, stored_model_config
 
 __layer__ = "lanes"

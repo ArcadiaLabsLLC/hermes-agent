@@ -5,7 +5,7 @@ Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
 """
 
 from __future__ import annotations
-from agent_runtime.chats import bind_chat
+from agent_runtime.chat_binding import bind_chat
 
 import shutil
 from types import SimpleNamespace
@@ -20,7 +20,7 @@ from agent_runtime.chats import (
     resolve_chat_session_scope,
     resolve_instance_chat_scope,
 )
-from agent_runtime.chats import chat_head_for
+from agent_runtime.chat_binding import chat_head_for
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
 from agent_runtime.agents import PersonaInstanceStore
 

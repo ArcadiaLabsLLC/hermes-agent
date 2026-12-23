@@ -2,7 +2,6 @@
 budgets it, and pushes when it settles. Its modules:
 
 - ``admission_sender``: who an admission on the session owner proves sent it.
-- ``chat_goal``: The goal door — upstream's ``GoalManager`` on a persona chat root (dispatcher plan §5, stage B3).
 - ``chat_text``: Redacts a reply's full text before it is spoken or saved as a persona chat message.
 - ``chat_turn_redo``: Redo a delivered reply on another model, once, without moving the chat's model (RT-CHAT-TURN-
   MODEL-AND-REDO).

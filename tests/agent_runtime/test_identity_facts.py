@@ -1,5 +1,5 @@
 """Revision 20 at the registered Identity doors, including a race on one card."""
-from agent_runtime.chats import add_instance
+from agent_runtime.chat_binding import add_instance
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import Context
 from threading import Barrier

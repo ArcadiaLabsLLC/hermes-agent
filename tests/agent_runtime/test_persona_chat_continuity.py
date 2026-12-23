@@ -1,5 +1,5 @@
 from __future__ import annotations
-from agent_runtime.chats import bind_chat
+from agent_runtime.chat_binding import bind_chat
 
 from persistence.conversation.sessions import NewSession
 

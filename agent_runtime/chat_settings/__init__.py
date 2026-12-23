@@ -1,9 +1,13 @@
-"""Keeps what a person set on one chat: its models, speed, approvals and standing rule, and the skills
+"""Keeps what a person set on one chat: its models, speed, approvals, goal and standing rule, and the skills
 waiting for its next turn.
 
 The door of the fork feature ``chat-settings``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules:
 
+- ``chat_goal``: the goal door: upstream's ``GoalManager`` on a persona chat root.
+- ``chat_model_override``: validates a requested chat model and builds its session override.
+- ``persona_chat_session``: chooses a persona chat's model from its row: its override, the effective model, the native
+  history tip.
 - ``queue_skill``: checks the skills asked for and queues them to load on the chat's next turn only.
 - ``session_model_catalog``: lists the provider-owned model choices, and their usage, for native conversation clients.
 - ``session_control_store``: stores a conversation's settings apart from the native session metadata.
@@ -45,6 +49,23 @@ _LAZY_EXPORTS: dict[str, str] = {
     "speed_options": "agent_runtime.chat_settings.session_controls",
     "STANDING_RULE_CONFIG_KEY": "agent_runtime.chat_settings.standing_rule",
     "turn_approval_policy": "agent_runtime.chat_settings.session_controls",
+    "apply_chat_model_override": "agent_runtime.chat_settings.persona_chat_session",
+    "chat_goal": "agent_runtime.chat_settings.chat_goal",
+    "CHAT_MODEL_OVERRIDE_CONFIG_KEY": "agent_runtime.chat_settings.persona_chat_session",
+    "chat_model_override_from_config": "agent_runtime.chat_settings.persona_chat_session",
+    "chat_session_model_config": "agent_runtime.chat_settings.persona_chat_session",
+    "effective_chat_config": "agent_runtime.chat_settings.persona_chat_session",
+    "execute": "agent_runtime.chat_settings.chat_goal",
+    "GoalOp": "agent_runtime.chat_settings.chat_goal",
+    "log_model_selection": "agent_runtime.chat_settings.persona_chat_session",
+    "MAX_PASSES": "agent_runtime.chat_settings.chat_goal",
+    "next_turn_model_selection": "agent_runtime.chat_settings.persona_chat_session",
+    "persist_chat_model_override": "agent_runtime.chat_settings.persona_chat_session",
+    "persona_chat_native_history": "agent_runtime.chat_settings.persona_chat_session",
+    "persona_chat_session": "agent_runtime.chat_settings.persona_chat_session",
+    "requested_chat_model_override": "agent_runtime.chat_settings.chat_model_override",
+    "safe_chat_model_override_value": "agent_runtime.chat_settings.chat_model_override",
+    "stored_reasoning_effort": "agent_runtime.chat_settings.persona_chat_session",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.chat_turn import chat_goal
+from agent_runtime.chat_settings import chat_goal
 from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store.executor import REPEATS_ORIGIN_KEY, WORKSPACE_ORIGIN_KEY, Assignment, GoalMode
 from agent_runtime.work.boards.work_store.grammar import RowRef
@@ -168,7 +168,8 @@ class PersonaTurnExecutor:
         owner, stamped as its own and selected as its default."""
 
         from agent_runtime.agents import resolve_default_chat_session_id_for_instance
-        from agent_runtime.chats import PersonaChatBusyError, bind_chat
+        from agent_runtime.chats import PersonaChatBusyError
+        from agent_runtime.chat_binding import bind_chat
         from agent_runtime.old_chats import ChatNotAdopted, adopt_chat
 
         if (refusal := self.can_start(persona_instance_id)) is not None:
