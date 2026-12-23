@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from pathlib import Path
 
 from agent_runtime.agents.character_choice import (
@@ -109,10 +110,25 @@ def profile_personas(home: Path) -> list[AgentPersona]:
     """The agent records whose own profile is the one at ``home``."""
 
     from agent_runtime.install_roots import resolve_persona_profile
+    from hermes_cli.profiles import get_profile_dir
 
-    here = home.resolve()
+    here, profiles = home.resolve(), get_profile_dir("named").parent
     return [persona for persona in AgentStore().list_all()
-            if persona.hermes_profile and (own := resolve_persona_profile(persona).profile_home) and own.resolve() == here]
+            if persona.hermes_profile and _may_lie_at(here, profiles, persona.hermes_profile)
+            and (own := resolve_persona_profile(persona).profile_home) and own.resolve() == here]
+
+
+def _may_lie_at(here: Path, profiles: Path, profile: str) -> bool:
+    """False for a profile whose folder plainly is another than ``here``: named otherwise, and no link. A chat's owner
+    asks this of every agent some twenty times a message; the full look at a folder is some ninety questions to the disk."""
+
+    from hermes_cli.profiles import normalize_profile_name
+
+    name = normalize_profile_name(profile)
+    own = profiles / name
+    return (name == "default" or os.path.normcase(name) == os.path.normcase(here.name)
+            # MUTATION: leave the links out and test_an_agent_whose_profile_is_a_link_to_anothers_shares_it reddens.
+            or own.is_symlink() or own.is_junction())
 
 
 def agent_profile_config(home: Path | str, live: dict) -> dict:
