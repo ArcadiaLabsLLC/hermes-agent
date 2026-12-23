@@ -62,7 +62,10 @@ try:  # imported as ``scripts.god_file_probe`` (the gates)
     from scripts import god_file_feature_arms as _arms
     from scripts import god_file_scope as _scope
     from scripts import god_file_door_operations as _operations
+    from scripts import god_file_layer_facts as _facts
     from scripts import god_file_update_door as _update_door
+    from scripts import kept_facts as _kept
+    from scripts import source_cache as _source_cache
 except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
     import census_pool as _pool
     import god_file_chunks as _chunks
@@ -70,7 +73,10 @@ except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
     import god_file_feature_arms as _arms
     import god_file_scope as _scope
     import god_file_door_operations as _operations
+    import god_file_layer_facts as _facts
     import god_file_update_door as _update_door
+    import kept_facts as _kept
+    import source_cache as _source_cache
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "tests" / "fixtures" / "upstream_manifest.txt"
@@ -570,26 +576,14 @@ _resolve_from = _scope.resolve_from
 imports_of = _scope.imports_of
 
 
-def _top_assignment(tree: ast.Module, name: str) -> ast.expr | None:
-    """The value a module binds to ``name`` at top level, or None when it binds nothing."""
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            targets, value = node.targets, node.value
-        elif isinstance(node, ast.AnnAssign) and node.value is not None:
-            targets, value = [node.target], node.value
-        else:
-            continue
-        if any(isinstance(t, ast.Name) and t.id == name for t in targets):
-            return value
-    return None
+@lru_cache(maxsize=4)
+def _layer_facts(root: Path) -> _kept.Kept:
+    """What each file says about layers (``god_file_layer_facts``), kept by content; one store per ``root``."""
+    return _kept.Kept(_kept.shared_folder(root), "layers", _facts.layer_facts, _facts.READERS)
 
 
-def map_members(tree: ast.Module) -> set[str]:
-    """Submodule stems a package ``__init__`` lists in a literal ``__layers__`` dict."""
-    value = _top_assignment(tree, "__layers__")
-    if not isinstance(value, ast.Dict):
-        return set()
-    return {k.value for k in value.keys if _is_str(k)}
+def _layer_facts_of(root: Path, path: str) -> dict | None:
+    return _layer_facts(root)(path, _source_cache.source(root / path))
 
 
 def declares_layer(root: Path, path: str) -> bool:
@@ -598,14 +592,14 @@ def declares_layer(root: Path, path: str) -> bool:
     The VALUE is never read from the source — the gate reads it at runtime
     (:func:`runtime_layer`), so a layer that is spelled but not bound does not count.
     """
-    tree = _tree(root, path)
-    if tree is not None and _top_assignment(tree, "__layer__") is not None:
+    facts = _layer_facts_of(root, path)
+    if facts and facts["declares"]:
         return True
     package_init = str(Path(path).parent.as_posix()) + "/__init__.py"
     if package_init == path or not (root / package_init).is_file():
         return False
-    init_tree = _tree(root, package_init)
-    return init_tree is not None and Path(path).stem in map_members(init_tree)
+    init = _layer_facts_of(root, package_init)
+    return bool(init) and Path(path).stem in init["maps"]
 
 
 def load_module(root: Path, path: str):
@@ -694,18 +688,22 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
     ``private_upstream_attributes``: ``path|target|name`` for ``alias._private`` into one.
     """
     upstream = upstream_paths(manifest)
+    is_upstream = lambda module: _upstream_module_path(module, upstream) is not None  # noqa: E731
     undeclared, harness_imports, private, attributes = set(), set(), set(), set()
     # Only the source updater resolves main through _m(). Startup has its own
     # direct, call-local contract and must never import the updater.
     contracted = {site for site in _update_door.declared_reaches() if site[1] != _update_door.MAIN}
     for path in fork_production_files(root, manifest):
-        tree = _tree(root, path)
-        if tree is None:
+        facts = _layer_facts_of(root, path)
+        if facts is None:
             continue
         if path.startswith(layered_roots(root, manifest)) and not declares_layer(root, path):
             undeclared.add(path)
-        tree, _ = _operations.partition(path, tree)
-        for module, name, _line in imports_of(path, tree):
+        imports, reaches = facts["imports"], facts["reaches"]
+        if path in _operations.PATHS:  # a verified operation leaves the census: these few are read apart
+            rest, _ = _operations.partition(path, _tree(root, path))
+            imports, reaches = imports_of(path, rest), _scope.private_reaches(path, rest)
+        for module, name, _line in imports:
             full = f"{module}.{name}" if name else module
             if path.startswith(HARNESS_PARTS) and path != HARNESS_ENTRY_PATH and HARNESS_ENTRY in (module, full):
                 harness_imports.add(f"{path}|{full}")
@@ -713,7 +711,8 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
                 private.add(f"{path}|{module}|{name}")
             if is_private_upstream_import(root, upstream, module, name) and (path, module, name) not in contracted:
                 private.add(f"{path}|{module}|{name}")
-        attributes |= private_upstream_attributes(root, upstream, path, tree)
+        attributes |= _scope.into_upstream(root, is_upstream, path, reaches)
+    _layer_facts(root).save()
     return {
         "undeclared": sorted(undeclared),
         "harness_imports": sorted(harness_imports),
@@ -765,11 +764,11 @@ def module_imports(root: Path, path: str) -> list[str]:
     reads as ``pkg.sub.name``, so a door declared at the package's top layer does not
     manufacture an upward edge for a lower consumer (layers sheet 2026-09-25, class A).
     """
-    tree = _tree(root, path)
-    if tree is None:
+    facts = _layer_facts_of(root, path)
+    if facts is None:
         return []
     out = []
-    for m, n, _ in imports_of(path, tree):
+    for m, n, _ in facts["imports"]:
         origin = _scope.door_origin(root, m, n) if n and not _scope.module_path(root, f"{m}.{n}") else None
         out.append(f"{origin or m}.{n}" if n else m)
     return out

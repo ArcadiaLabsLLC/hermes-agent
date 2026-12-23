@@ -21,6 +21,7 @@ try:  # imported as ``scripts.god_file_feature_arms`` (the gates)
     from scripts import god_file_inner_cycles as _inner
     from scripts import god_file_sideways_cycles as _sideways
     from scripts.god_file_scope import module_name, resolve_from, tree
+    from scripts.source_cache import source
 except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
     import god_file_domain_layers as _domain
     import god_file_door_only as _door_only
@@ -28,6 +29,7 @@ except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
     import god_file_inner_cycles as _inner
     import god_file_sideways_cycles as _sideways
     from god_file_scope import module_name, resolve_from, tree
+    from source_cache import source
 
 #: The arms' fixture keys, in the order the probe reports them.
 KEYS = (_domain.FIXTURE_KEY, _door_only.FIXTURE_KEY, _sideways.FIXTURE_KEY, _order.FIXTURE_KEY, _inner.FIXTURE_KEY)
@@ -39,11 +41,19 @@ def censuses(root: Path) -> dict[str, Sites]:
     """``{fixture key: sites}`` for the five arms, from one read of the map and one feature edge walk."""
     try:  # the map imports the domain arm, so it is read here, not at import
         from scripts import fork_feature_map as _map
+        from scripts.fork_feature_facts import kept_facts
     except ImportError:
         import fork_feature_map as _map
+        from fork_feature_facts import kept_facts
     homes = _map.feature_homes(root)
-    tree_of = lambda f: tree(root, f)  # noqa: E731
-    edges = _domain.feature_edges(homes, tree_of, module_name, resolve_from)
+    read = kept_facts(root)
+
+    def imports_of(path: str) -> list:
+        facts = read(path, source(root / path)) if (root / path).is_file() else None
+        return facts[0] if facts else []
+
+    edges = _domain.edges_from(homes, imports_of, module_name)
+    read.save()
     layers = {home.feature: home.layer for home in homes.values()}
     data, features, _problems = _map.load_source((root / _map.SOURCE).read_text(encoding="utf-8"))
     doors = _door_only.door_files({f.id: f.door for f in features}, [d for f in features for d in f.doors])
@@ -52,10 +62,10 @@ def censuses(root: Path) -> dict[str, Sites]:
     inner_doors = [module_name(door) for door in sorted(f"{scope}/{_inner.DOOR}" for scope in scopes) if door in homes]
     return {
         _domain.FIXTURE_KEY: _domain.census(edges, layers),
-        _door_only.FIXTURE_KEY: _door_only.inner_reaches(homes, doors, tree_of, module_name, resolve_from, published),
+        _door_only.FIXTURE_KEY: _door_only.inner_reaches(homes, doors, imports_of, module_name, published),
         _sideways.FIXTURE_KEY: _sideways.census(edges, layers),
         _order.FIXTURE_KEY: _order.census(edges, [str(f) for f in data.get("order") or []]),
-        _inner.FIXTURE_KEY: _inner.census(homes, scopes, tree_of, module_name, resolve_from,
+        _inner.FIXTURE_KEY: _inner.census(homes, scopes, imports_of, lambda f: tree(root, f), module_name, resolve_from,
                                           _door_only.lazy_tables(inner_doors)),
     }
 

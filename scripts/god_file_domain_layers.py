@@ -97,22 +97,27 @@ def feature_edges(
     homes: Mapping[str, Home], tree_of: Callable[[str], ast.Module | None], module_name, resolve
 ) -> dict[tuple[str, str], list[Site]]:
     """:func:`edges_from` over the files' parses."""
-    def imports_of(path: str) -> Iterable[tuple[str, int]] | None:
-        tree = tree_of(path)
-        return None if tree is None else run_imports(path, tree, resolve)
+    return edges_from(homes, imports_in(tree_of, resolve), module_name)
 
-    return edges_from(homes, imports_of, module_name)
+
+def imports_in(tree_of: Callable[[str], ast.Module | None], resolve) -> Callable[[str], Iterable[tuple[str, int]]]:
+    """``path -> its imports that can run``, from the files' parses."""
+    def imports_of(path: str) -> Iterable[tuple[str, int]]:
+        tree = tree_of(path)
+        return () if tree is None else run_imports(path, tree, resolve)
+
+    return imports_of
 
 
 def edges_from(
-    homes: Mapping[str, Home], imports_of: Callable[[str], Iterable[tuple[str, int]] | None], module_name
+    homes: Mapping[str, Home], imports_of: Callable[[str], Iterable[tuple[str, int]]], module_name
 ) -> dict[tuple[str, str], list[Site]]:
     """``{(importer feature, target feature): [sites]}`` for every import between two features' files."""
     index = {module_name(p): p for p in homes if p.endswith(".py")}
     out: dict[tuple[str, str], list[Site]] = {}
     for path in sorted(index.values()):
         source = homes[path].feature
-        for dotted, line in imports_of(path) or ():
+        for dotted, line in imports_of(path):
             target = _file_of_deepest_module(dotted, index)
             if target is None or homes[target].feature == source:
                 continue
