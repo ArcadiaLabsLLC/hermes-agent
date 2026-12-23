@@ -1,7 +1,8 @@
 """Selection uses Identity's definition targets. Instance edits and independent copies stay in Identity."""
 from __future__ import annotations
 
-from agent_runtime.agents import AgentEditRefused, definition_review
+from agent_runtime.agents import AgentEditRefused
+from agent_runtime.agent_actions import definition_review
 from agent_runtime.store import realm_path
 from agent_runtime.realm_membership import _authorize
 from agent_runtime.realm_git import compare, digest, seal

@@ -10,13 +10,12 @@ from collections import Counter
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.agents.create.agent_delete_plan import AgentDeleteRefused, DeleteInventory, _delete_plan
-from agent_runtime.agents.identity.impact import RealmImpact, unknown_impact
-from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
-from agent_runtime.agents.identity.roster_reach import unreachable_reason
-from agent_runtime.agents.identity.targets import ExactInstances, TargetRefused, install_id, target_for
-from agent_runtime.agents.locations import agent_path
+from agent_runtime.agent_actions.agent_delete_plan import AgentDeleteRefused, DeleteInventory, _delete_plan
+from agent_runtime.agent_actions.impact import RealmImpact, unknown_impact
+from agent_runtime.agents import (
+    agent_path, ensure_persisted_personas, ExactInstances, install_id, persona_profiles, PersonaInstanceStore,
+    target_for, TargetRefused, unreachable_reason,
+)
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chats import current_chat_principal, readable_chat_ids
 from agent_runtime.store import RealmStore, WorkspaceStore

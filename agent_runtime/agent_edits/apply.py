@@ -7,9 +7,10 @@ from typing import Callable
 
 from agent_runtime.agents import (
     AGENT_NAME_LOCK, AgentEditRefused, AgentStore, BODIES, Edit, EditReceipt, PROFILE_WRITES, SETTINGS,
-    SHIPPED_AGENTS, Subject, duplicate_agent, ensure_persisted_personas, exact_instance, guard_preimage,
-    name_is_taken, nonblank, principal, replace_profile_avatar, request_actor, require_access, require_shape,
-    restore_character_assignment, save_instructions, verified, write_agent_appearance, write_character_assignment)
+    SHIPPED_AGENTS, duplicate_agent, ensure_persisted_personas, guard_preimage, name_is_taken, nonblank, principal,
+    replace_profile_avatar, request_actor, require_shape, restore_character_assignment, save_instructions, verified,
+    write_agent_appearance, write_character_assignment)
+from agent_runtime.agent_actions import Subject, exact_instance, require_access
 from agent_runtime.agent_lifecycle import delete_agent_copy
 from agent_runtime.agent_readiness import profile_home_for_token
 from agent_runtime.agent_edits.admission import check_review
@@ -186,7 +187,7 @@ def _commit_section(method, body, review, ticket, receipt, authority, scope, exp
             return _SECTIONS[method].save(body, None, authority)
         raise
     if method == Edit.DELETE:
-        from agent_runtime.agents import _delete_plan
+        from agent_runtime.agent_actions import _delete_plan
         _delete_plan(subject.persona.id)
     # identity-edits serializes the whole operation. Settings can be no-ops,
     # and a reviewed copy must compare its source before creating anything.

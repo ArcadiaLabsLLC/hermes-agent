@@ -38,7 +38,7 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
     from functools import partial
 
     from agent_runtime.agent_views import prepare_instance_catalog
-    from agent_runtime.agents import enrich_agent_read
+    from agent_runtime.agent_actions import enrich_agent_read
     from agent_runtime.serve_methods import ERR_INVALID_PARAMS
 
     if set(params) - {"client_scope"}:

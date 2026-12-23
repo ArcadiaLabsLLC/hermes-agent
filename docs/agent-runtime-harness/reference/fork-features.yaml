@@ -116,6 +116,7 @@ order:
   - chat-settings
   - chat-history
   - old-chats
+  - agent-actions
   - agent-views
   - agent-lifecycle
   - agent-edits
@@ -538,12 +539,20 @@ features:
           - agent_runtime/agents/create/agent_profile_create.py
           - agent_runtime/agents/create/bundled_agents/realm.py
           - agent_runtime/agents/create/bundled_agents/sort_existing.py
-          - agent_runtime/agents/identity/actions.py
-          - agent_runtime/agents/create/agent_delete_plan.py
-          - agent_runtime/agents/identity/edits/placement_check.py
-          - agent_runtime/agents/identity/edits/profile.py
-          - agent_runtime/agents/identity/impact.py
           - agent_runtime/agents/identity/persona_assignments/independent.py
+
+  - id: agent-actions
+    name: What a caller may do with an agent
+    does: >-
+      Says what a caller may do with an agent, and checks it again at the write: the offered actions, the placement
+      check, the delete plan.
+    layer: L2
+    home: agent_runtime/agent_actions/
+    door: agent_runtime/agent_actions/__init__.py
+    truth: hermes
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    paths:
+      - agent_runtime/agent_actions/
 
   - id: agent-views
     name: What Eternia reads of an agent

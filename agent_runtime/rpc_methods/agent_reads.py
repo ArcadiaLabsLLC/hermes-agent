@@ -47,7 +47,7 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
 
     def read() -> dict | None:
         from agent_runtime.agent_views import read_persona_instance_list
-        from agent_runtime.agents import enrich_agent_read
+        from agent_runtime.agent_actions import enrich_agent_read
         from agent_runtime.workspace_admin import realm_exists
 
         # MUTATION: skip this check and test_an_unknown_realm_scope_is_not_found reddens (an empty list).
@@ -98,7 +98,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
 
     def read() -> dict:
         from agent_runtime.agent_views import read_persona_instance_list
-        from agent_runtime.agents import enrich_agent_read
+        from agent_runtime.agent_actions import enrich_agent_read
 
         frame = refusal(rid, access_check(params, context).workspace(workspace_id), "workspace_id", workspace_id)
         if frame is not None:

@@ -44,9 +44,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, realm-kit, store, vocabulary.
-- Waited on by: agent-lifecycle, agent-views, agents, harness-cli, realm-families, realm-rekey, realm-revert, realm-sync, rpc-methods, work, workspace-admin.
+- Waited on by: agent-actions, agent-lifecycle, agent-views, agents, harness-cli, realm-families, realm-rekey, realm-revert, realm-sync, rpc-methods, work, workspace-admin.
 - Uses (links): vocabulary (61), store (15), realm-kit (14), install-roots (2).
-- Used by (links): rpc-methods (16), realm-sync (13), agents (10), realm-families (6), harness-cli (4), realm-revert (4), agent-lifecycle (3), workspace-admin (3), realm-rekey (2), agent-views (1), work (1).
+- Used by (links): rpc-methods (16), realm-sync (13), agents (9), realm-families (6), harness-cli (4), realm-revert (4), agent-lifecycle (3), workspace-admin (3), realm-rekey (2), agent-actions (1), agent-views (1), work (1).
 
 ### Upward edges it owns
 
@@ -58,7 +58,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/office/__init__.py` |  |  | 149 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agent-lifecycle, agent-views, agents, harness-cli, realm-families, realm-rekey, realm-revert, realm-sync, rpc-methods, work, workspace-admin |  |
+| `agent_runtime/office/__init__.py` |  |  | 149 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agent-actions, agent-lifecycle, agent-views, agents, harness-cli, realm-families, realm-rekey, realm-revert, realm-sync, rpc-methods, work, workspace-admin |  |
 | `agent_runtime/office/actor_writes.py` | the actor write lane: upsert (``ActorUpsert``), remove (archive-never-delete), and restore. |  | 571 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/adoption.py` | realm-sync adoption: take a peer's surface and a peer's actor, the tombstone fence excepted. |  | 189 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/archive.py` | archival: orphaned surfaces, the actors of a retired instance, the one lock-held actor archive. |  | 386 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |

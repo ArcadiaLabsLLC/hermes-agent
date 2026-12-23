@@ -13,6 +13,11 @@
 
 sorts:
   - paths:
+      - agent_runtime/agent_actions/__init__.py
+    kind: good
+    why: "New 2026-12-23 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of what a caller may do with an agent, a lazy table and no behaviour."
+    by: lane hmagents2
+  - paths:
       - agent_runtime/agent_lifecycle/__init__.py
     kind: good
     why: "New 2026-12-23 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of which agents exist, a lazy table and no behaviour."
@@ -2313,7 +2318,7 @@ sorts:
   - paths:
       - agent_runtime/agents/create/persona_seed_defaults.py
       - agent_runtime/agent_lifecycle/agent_copy_delete.py
-      - agent_runtime/agents/create/agent_delete_plan.py
+      - agent_runtime/agent_actions/agent_delete_plan.py
       - agent_runtime/agent_lifecycle/perform.py
       - agent_runtime/agent_lifecycle/gates.py
       - agent_runtime/agent_lifecycle/mint.py
@@ -2426,20 +2431,20 @@ sorts:
     why: "Work reads and admitted mutations share one policy, with separate stores for durable links and batch review."
     by: w1216b-work
   - paths:
-      - agent_runtime/agents/identity/actions.py
+      - agent_runtime/agent_actions/actions.py
       - agent_runtime/agents/identity/edits/__init__.py
       - agent_runtime/agent_edits/__init__.py
       - agent_runtime/agent_edits/admission.py
-      - agent_runtime/agents/identity/edits/placement_check.py
+      - agent_runtime/agent_actions/placement_check.py
       - agent_runtime/agent_edits/apply.py
       - agent_runtime/agents/identity/edit_contracts.py
       - agent_runtime/agents/identity/edit_preimage.py
       - agent_runtime/agent_edits/copy.py
       - agent_runtime/agents/identity/edits/instructions.py
-      - agent_runtime/agents/identity/edits/profile.py
+      - agent_runtime/agent_actions/profile.py
       - agent_runtime/agents/identity/edits/receipts.py
       - agent_runtime/agent_edits/settings.py
-      - agent_runtime/agents/identity/impact.py
+      - agent_runtime/agent_actions/impact.py
       - agent_runtime/agents/identity/targets.py
       - agent_runtime/agent_views/target_replies.py
       - agent_runtime/rpc_methods/identity.py

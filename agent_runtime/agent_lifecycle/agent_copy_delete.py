@@ -22,7 +22,7 @@ w1118a.47 D5 ruled one door:
   and bound by no other persona. A profile another agent uses
   stays, and the answer says why (``profile_kept``).
 
-What may be deleted and why not is ``agents.create.agent_delete_plan``'s, which an agent's offered
+What may be deleted and why not is ``agent_actions.agent_delete_plan``'s, which an agent's offered
 actions ask too; this module carries the plan out.
 
 Nothing is erased: every move is archive-never-delete, as retire and the failed
@@ -43,9 +43,8 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
-from agent_runtime.agents import (
-    AGENT_NAME_LOCK, _delete_plan, agent_path, AgentDeleteRefused, DeletePlan, PersonaInstanceStore, request_actor,
-)
+from agent_runtime.agents import AGENT_NAME_LOCK, agent_path, PersonaInstanceStore, request_actor
+from agent_runtime.agent_actions import _delete_plan, AgentDeleteRefused, DeletePlan
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 
 __layer__ = "stores"

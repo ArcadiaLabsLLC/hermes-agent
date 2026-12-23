@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.agents.identity import actions
-from agent_runtime.agents.identity.edits import placement_check
+from agent_runtime.agent_actions import actions
+from agent_runtime.agent_actions import placement_check
 from agent_runtime.agents.identity.edit_contracts import AgentEditRefused, Edit, fingerprint
 
 SUBJECT = SimpleNamespace(target={"persona_id": "qa"}, instance=None, shipped=None)
