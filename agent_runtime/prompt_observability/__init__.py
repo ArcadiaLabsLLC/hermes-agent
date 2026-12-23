@@ -27,7 +27,6 @@ Policy:
 Stores:
 
 - ``workspace_agents``: Reads the workspace ``AGENTS.md`` for a turn, bounded, with the reason when no read happened.
-- ``agent_files``: Finds the files an agent's turns load, for a prompt's file list and for opening and saving one.
 - ``context_store``: Reads the per-lane observability rows the old chat engine stored; nothing writes one any more.
 - ``catalog_store``: Stores content-addressed skills catalogs and resolves a hoisted catalog ref.
 - ``skills_resolver``: Works out which skills a persona can reach, walking the skill folders behind a timed memo.
@@ -37,6 +36,7 @@ Stores:
 
 Lanes:
 
+- ``agent_files``: Finds the files an agent's turns load, for a prompt's file list and for opening and saving one.
 - ``mission_chat``: Builds a mission-chat turn's observability row, one section at a time.
 - ``turn_resolvers``: Fills chat-turn's resolver seam with this package's context-file loader, bound from above.
 - ``agent_section``: Builds one agent's prompt-observability section on demand when an inspection panel opens.

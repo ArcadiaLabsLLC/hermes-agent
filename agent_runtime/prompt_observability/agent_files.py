@@ -15,7 +15,7 @@ from agent_runtime.vocabulary import safe_assignment_token
 from .context_files import _profile_context_files
 from .workspace_agents import load_workspace_agents_context
 
-__layer__ = "stores"
+__layer__ = "lanes"
 __all__ = ["WorkspaceFiles", "live_context_frames", "workspace_files"]
 
 logger = logging.getLogger(__name__)
