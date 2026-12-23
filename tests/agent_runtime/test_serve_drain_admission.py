@@ -73,11 +73,13 @@ def test_a_restart_and_an_update_wait_for_a_running_reply_and_none_starts_after(
         session._handle_message({"op": "stop_session_owner", "id": "s"}, SimpleNamespace(emit=frames.append))
         return wait_for(lambda: frames and frames[-1], 60)["state"]
 
-    model.script = [{"sleep": 6, "text": "the whole reply"}]
+    release = threading.Event()
+    model.script = [{"held": release, "text": "the whole reply"}]
     running = _answered(lambda: submit("one"))
     wait_for(lambda: model.requests, 30)
     assert request(rig)["held_by"] == _restart(rig)["held_by"] == "chat_turn"
     assert stop() == "replying" and session.drain_state is None
+    release.set()
     assert _wait(client, home, chat, running["admission_id"], "terminal")["outcome"] == "completed"
 
     session.drain_finished = threading.Event()

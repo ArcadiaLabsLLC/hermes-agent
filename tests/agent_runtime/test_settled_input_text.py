@@ -4,6 +4,7 @@ import asyncio
 import base64
 import json
 import sqlite3
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -11,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests._downstream.load_wait import async_wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_turn_requester import _owner
 from tests.agent_runtime.test_device_chat_link import _PNG
@@ -96,8 +98,8 @@ def test_a_message_with_a_picture_loses_the_key_and_keeps_the_picture(persona_tu
 def test_a_waiting_message_is_kept_as_typed_until_it_ended(persona_turns):
     authority, model, _persona = persona_turns
     authority.identity = _owner()
-    model.script = [{"text": "slow", "sleep": 3}]
-    seen = {}
+    release, seen = threading.Event(), {}
+    model.script = [{"text": "slow", "held": release}]
 
     async def beside_a_running_turn():
         rpc, _ = await authority.client()
@@ -107,12 +109,13 @@ def test_a_waiting_message_is_kept_as_typed_until_it_ended(persona_turns):
         for name, letters in (("runs", "aB1c"), ("steers", "pQ6r"), ("waits", "dE2f"), ("cancelled", "gH3i")):
             sent[name] = (await rpc("prompt.submit", session_id=chat, text=f"{name} {_key(letters)} end",
                                     submission_id=name))["admission_id"]
-            await asyncio.sleep(0.3)
+            await async_wait_for(lambda: model.requests, 30, what="the first one's turn")
         await rpc("prompt.steer_queued", session_id=chat, admission_id=sent["steers"])
         await rpc("prompt.cancel", session_id=chat, admission_id=sent["cancelled"])
-        await asyncio.sleep(0.5)
+        await async_wait_for(lambda: _key("gH3i") not in _kept(authority.home, "cancelled"), what="the cancelled one's mask")
         seen.update({name: _kept(authority.home, name) for name in sent})
         seen["steering"] = [row[1:3] for row in _rows(authority.home) if row[0] == "steers"]
+        release.set()
         for _ in range(400):
             await asyncio.sleep(0.05)
             if all(row[1] == "terminal" for row in _rows(authority.home)):

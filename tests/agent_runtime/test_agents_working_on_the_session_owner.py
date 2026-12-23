@@ -50,28 +50,31 @@ def test_an_agent_replying_on_the_session_owner_is_guarded_as_working(two_nekos)
     restore = {"operation_id": "op" * 10, "selected_paths": ["a.txt"]}
 
     def replying(instance_id):
-        """A turn waiting on the model, in a chat that names ``instance_id`` (None: names no agent)."""
+        """A turn waiting on the model, in a chat that names ``instance_id`` (None: names no agent), and what ends it."""
+        release = threading.Event()
         model.requests.clear()
-        model.script = [{"sleep": 4, "text": "late"}]
+        model.script = [{"held": release, "text": "late"}]
         name = (lambda sid: _name_the_chats_agent(authority, sid, instance_id)) if instance_id else None
         turn = threading.Thread(target=authority.turn, kwargs={"before": name})
         turn.start()
         while not model.requests:
             time.sleep(0.02)
-        return turn
+        return turn, release
 
-    turn = replying("personainst_neko_one")
+    turn, release = replying("personainst_neko_one")
     # MUTATION: answer OwnerWork() from store.owner_work and every refusal here goes through.
     with pytest.raises(PersonaInstanceRetireError, match="instance_active"):
         store.retire("personainst_neko_one")
     with pytest.raises(OperatorConversationRefused, match="workspace_busy"):
         restore_operator_checkpoint(restore)
     assert store.retire("personainst_neko_two")["persona_instance_id"] == "personainst_neko_two"  # the other is idle
+    release.set()
     turn.join(60)
 
-    turn = replying(None)  # a chat that names no agent holds every instance of its profile's agent
+    turn, release = replying(None)  # a chat that names no agent holds every instance of its profile's agent
     with pytest.raises(PersonaInstanceRetireError, match="instance_active"):
         store.retire("personainst_neko_one")
+    release.set()
     turn.join(60)
 
     assert store.retire("personainst_neko_one")["persona_instance_id"] == "personainst_neko_one"
@@ -162,11 +165,13 @@ def test_an_owners_turn_is_told_under_its_running_rows_id(two_nekos, submission_
     from agent_runtime.store import EventLog
 
     authority, model, _store = two_nekos
-    model.script = [{"sleep": 4, "status": 402, "text": "insufficient credits"}]
+    release = threading.Event()
+    model.script = [{"held": release, "status": 402, "text": "insufficient credits"}]
     turn = threading.Thread(target=authority.turn, kwargs={"submission_id": submission_id})
     turn.start()
     wait_for(lambda: model.requests, 60)
     ((row,), _answered) = owner_turns()
+    release.set()
     turn.join(60)
 
     started, ended = (event.payload for event in EventLog().tail(50) if event.type.startswith("persona_chat.turn_"))
@@ -349,18 +354,19 @@ def _a_replying_chat(two_nekos, monkeypatch):
     """``(chat, its agent)`` while the chat's reply runs; the reply is over once this ends."""
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
     authority, model, store = two_nekos
-    holder, chat = store.get("personainst_neko_one"), []
+    holder, chat, release = store.get("personainst_neko_one"), [], threading.Event()
 
     def named(session_id):
         chat.append(session_id)
         _name_the_chats_agent(authority, session_id, holder.id)
 
-    model.script = [{"sleep": 6, "text": "late"}]
+    model.script = [{"held": release, "text": "late"}]
     turn = threading.Thread(target=authority.turn, kwargs={"before": named})
     turn.start()
     while not model.requests:
         time.sleep(0.02)
     yield chat[0], holder
+    release.set()
     turn.join(60)
 
 

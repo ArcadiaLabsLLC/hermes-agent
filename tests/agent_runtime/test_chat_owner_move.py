@@ -6,6 +6,7 @@ import contextvars
 import dataclasses
 import json
 import os
+import threading
 import uuid
 from pathlib import Path
 
@@ -219,7 +220,8 @@ def test_a_running_reply_keeps_its_chat_and_its_copy(start_owner, persona_turns,
         _wait(client, held.home, chat, said(chat, "hello"), "terminal")
     assert current() == [other, theirs]
 
-    model.script = [{"text": "slow", "sleep": 12}]
+    release = threading.Event()
+    model.script = [{"text": "slow", "held": release}]
     asked = len(model.requests)
     running = said(first, "take your time")
     wait_until(lambda: len(model.requests) > asked, what="the reply under way", timeout=60)
@@ -229,6 +231,7 @@ def test_a_running_reply_keeps_its_chat_and_its_copy(start_owner, persona_turns,
     assert "persona_instance_busy" in moved(other, seat)  # its own other one
     assert moved(first, seat) == seat  # the running one itself: a person looks at it
     assert current() == [first, theirs]
+    release.set()
     assert _wait(client, held.home, first, running, "terminal")["outcome"] == "completed"
     assert moved(first, second) == second and current() == [None, first]
     assert moved(other, seat) == seat and current() == [other, first]

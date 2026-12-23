@@ -128,12 +128,14 @@ def test_a_table_asks_the_person_and_concludes(table):
 
 
 def test_a_stopped_or_overdue_member_leaves_no_late_reply_and_the_table_goes_on(table, tmp_path):
-    table.model.script = [{"sleep": 4, "text": "too late"}]
+    release = threading.Event()
+    table.model.script = [{"held": release, "text": "too late"}]
     table.open("slow")
     wait_until(lambda: table.model.requests)
     table.tell("stop")
     wait_until(lambda: table.view["run"]["phase"] == "paused")
-    time.sleep(4)
+    release.set()
+    time.sleep(1)  # the late reply would be here
     assert [t["status"] for t in table.view["tasks"]] == ["cancelled"] and not table.said()
 
     # An unanswered approval is a no: it ends with the turn's own limit, and the next member speaks.

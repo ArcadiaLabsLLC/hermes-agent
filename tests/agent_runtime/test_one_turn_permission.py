@@ -6,7 +6,6 @@ import asyncio
 import contextvars
 import json
 import threading
-import time
 import uuid
 
 import pytest
@@ -50,31 +49,38 @@ def _offered(model):
     return WIDE in model.tools(-1)
 
 
+def _replying(authority, model, chat):
+    """A turn of ``chat`` that waits for the model's answer, and what lets the answer go."""
+    release, asked = threading.Event(), len(model.requests)
+    model.script = [{"text": "slow", "held": release}]
+    turn = threading.Thread(target=authority.turn, args=("now",), kwargs={"session_id": chat})
+    turn.start()
+    wait_for(lambda: len(model.requests) > asked, 30, what="the turn's request")
+    return turn, release
+
+
 def test_a_grant_for_one_reply_is_gone_after_it(grants):
     authority, model, allow, left = grants
     chat = authority.turn("hello").session_id
     assert not _offered(model)
     allow(chat)
-    model.script = [{"text": "slow", "sleep": 3}]
-    asked = len(model.requests)
-    turn = threading.Thread(target=authority.turn, args=("now",), kwargs={"session_id": chat})
-    turn.start()
-    while len(model.requests) == asked:
-        time.sleep(0.05)
+    turn, release = _replying(authority, model, chat)
     assert left(chat) == ("profile_default", 0)  # already spent while it runs: an owner that dies now has spent it
+    release.set()
     turn.join(60)
     assert _offered(model)
     assert authority.turn("and now", session_id=chat).outcome == "completed"
     assert not _offered(model)
 
 
-def _together(authority, chat, *texts):
-    """Messages sent at once: the first runs, the rest wait for it and are answered together."""
+def _together(authority, chat, release, *texts):
+    """Messages sent at once: the first runs until ``release``, the rest wait for it and are answered together."""
 
     async def send():
         rpc, _ = await authority.client()
         await rpc("session.resume", session_id=chat)
         sent = [await rpc("prompt.submit", session_id=chat, text=text, submission_id=uuid.uuid4().hex) for text in texts]
+        release.set()
         for one in sent:
             for _ in range(1200):
                 receipt = await rpc("prompt.receipt", session_id=chat, admission_id=one["admission_id"])
@@ -90,8 +96,9 @@ def test_waiting_messages_answered_together_spend_one(grants):
     authority, model, allow, left = grants
     chat = authority.turn("hello").session_id
     allow(chat, turns_remaining=3)
-    model.script, asked = [{"text": "slow", "sleep": 3}], len(model.requests)
-    _together(authority, chat, "one", "two", "three")
+    release, asked = threading.Event(), len(model.requests)
+    model.script = [{"text": "slow", "held": release}]
+    _together(authority, chat, release, "one", "two", "three")
     assert len(model.requests) - asked == 2, "the waiting two were not answered together"
     assert left(chat) == ("unbounded", 1)
 
@@ -130,23 +137,17 @@ def test_a_narrower_choice_holds_every_turn_and_is_spent_when_a_persons_turn_end
     authority.turn("work", session_id=chat)
     assert WRITES not in model.tools(-1) and left(chat) == ("read_only", 1)
     authority.identity = _owner()
-    model.script, asked = [{"text": "slow", "sleep": 3}], len(model.requests)
-    turn = threading.Thread(target=authority.turn, args=("now",), kwargs={"session_id": chat})
-    turn.start()
-    while len(model.requests) == asked:
-        time.sleep(0.05)
+    turn, release = _replying(authority, model, chat)
     assert left(chat) == ("read_only", 1)  # an owner that dies now leaves the chat narrow
+    release.set()
     turn.join(60)
     assert WRITES not in model.tools(-1) and left(chat) == ("profile_default", 0)
     authority.turn("and now", session_id=chat)
     assert WRITES in model.tools(-1)
     allow(chat, "read_only")  # what is chosen while a reply runs is for the next one
-    model.script, asked = [{"text": "slow", "sleep": 3}], len(model.requests)
-    turn = threading.Thread(target=authority.turn, args=("now",), kwargs={"session_id": chat})
-    turn.start()
-    while len(model.requests) == asked:
-        time.sleep(0.05)
+    turn, release = _replying(authority, model, chat)
     allow(chat)
+    release.set()
     turn.join(60)
     assert left(chat) == ("unbounded", 1)
 

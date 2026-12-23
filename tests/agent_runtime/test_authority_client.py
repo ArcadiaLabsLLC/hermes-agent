@@ -8,6 +8,7 @@ import contextvars
 import os
 import subprocess
 import sys
+import threading
 import time
 import types
 
@@ -65,7 +66,8 @@ def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(p
     session_id = authority.turn("hello").session_id
     reach, requester = [], authority_policy._turn_requester
     monkeypatch.setattr(authority_policy, "_turn_requester", lambda owner: reach.append(requester(owner)) or reach[-1])
-    model.script = [{"sleep": 2, "text": "first"}]
+    release = threading.Event()
+    model.script = [{"held": release, "text": "first"}]
 
     def submit(n, author=WORK, text=None, subject=host_owner_subject()):
         return client.submit(home, session_id, text or f"task {n}", subject=subject, submission_id=f"test:{n}",
@@ -78,6 +80,7 @@ def test_each_sender_gets_its_own_turn_once_and_only_the_owners_reach_is_local(p
         submit(2, text="something else")
     with pytest.raises(ValueError, match="acts for"):
         submit(4, subject="another-install")  # a bare name never passes as anyone
+    release.set()
 
     assert _wait(client, home, session_id, running["admission_id"], "terminal")["result"]["final_response"] == "first"
     assert _wait(client, home, session_id, other["admission_id"], "terminal")["outcome"] == "completed"
@@ -351,7 +354,8 @@ def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_
             time.sleep(0.1)
         raise AssertionError(len(model.requests))
 
-    model.script = [{"sleep": 2, "text": "watered"}]
+    watered, worked = threading.Event(), threading.Event()
+    model.script = [{"held": watered, "text": "watered"}]
     scheduler = ServeTickScheduler(executor=turns, machine=lambda: "machine-a", clock=lambda: at)
     scheduler.arm("daily", Trigger.at_utc(at), PersonaPrompt(agent, "water the plants"))
     [fire] = scheduler.tick(at)
@@ -362,16 +366,18 @@ def test_the_switch_alone_sends_a_row_and_a_schedule_to_the_chats_owner(persona_
                 if row["kind"] == KIND_SCHEDULED_TURN]
 
     until(lambda: fires() == [(fire["run_id"].partition("/")[0], "daily", "running")])
+    watered.set()
     until(lambda: not lent_runs("schedule"))
     assert not fires()
 
     brief = Brief(title="Finish it", objective="Finish it", tests=(f"test -f {tmp_path / 'finished'}",))
-    model.script = [{"text": "working"}, {"sleep": 4, "text": "still working"}]
+    model.script = [{"text": "working"}, {"held": worked, "text": "still working"}]
     run = turns.start_from(Assignment((ref,), agent, brief, "row-1", goal_mode=GoalMode.UNTIL_DONE),
                            {WORKSPACE_ORIGIN_KEY: "ws", REPEATS_ORIGIN_KEY: True})
     until(lambda: len(model.requests) >= 3)  # the first turn is over: its goal sent the next
     [live] = live_runs()
     assert (live.run_id, live.rows, live.repeats, live.workspace_id) == (run.run_id, (ref,), True, "ws")
     client.clear_goal(authority.home, run.root_session_id)
+    worked.set()
     until(lambda: not live_runs())
 

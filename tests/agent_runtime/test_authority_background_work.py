@@ -11,7 +11,7 @@ import types
 
 import pytest
 
-from tests._downstream.load_wait import wait_for
+from tests._downstream.load_wait import async_wait_for, wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 
 
@@ -33,6 +33,14 @@ def _told(model, words):
     wait_for(heard, 40)
     time.sleep(3)  # the queue is read every 2 s: a second telling would be here
     return len(heard())
+
+
+def _unanswered(authority, chat):
+    """The status and the words of each message of ``chat`` whose turn is not over."""
+    from persistence_assembly import open_persistence_reader
+
+    with open_persistence_reader(authority.home) as db:
+        return [(row.status, str(row.payload)) for row in db.admissions.list(session_id=chat)]
 
 
 @pytest.mark.timeout(280)  # a real gateway start, twelve turns and six waits
@@ -77,12 +85,18 @@ def test_each_kind_of_background_work_tells_a_closed_chat_once(persona_turns, mo
 
     job = "8"  # both again, ending while the chat answers something else
     asks("second job", "read_file", path=config)
-    monkeypatch.setattr(read, "handler", lambda *_a, **_k: time.sleep(2) or "a-busy-file")
+    release, read_it = threading.Event(), threading.Event()
+    monkeypatch.setattr(read, "handler", lambda *_a, **_k: read_it.wait(60) and "a-busy-file")
     asks("second call", "read_file", path=config)
-    model.script = [{"text": "a long answer", "sleep": 6}]
+    asked, model.script = len(model.requests), [{"text": "a long answer", "held": release}]
     busy = threading.Thread(target=authority.turn, args=("tell me",), kwargs={"session_id": chat})
     busy.start()
+    wait_for(lambda: len(model.requests) > asked, 30)
+    read_it.set()
     ends("a-busy-job")
+    for words in ("a-busy-file", "a-busy-job"):
+        wait_for(lambda: any(status == "queued" and words in text for status, text in _unanswered(authority, chat)), 30)
+    release.set()
     assert (_told(model, "a-busy-file"), _told(model, "a-busy-job")) == (1, 1)
     busy.join(30)
 
@@ -138,15 +152,18 @@ def test_a_result_beside_the_persons_message_is_not_shown_as_their_words(persona
     model.script = [{"tool": "terminal", "args": {"command": "sleep 2; echo the-result", "background": True,
                                                   "notify_on_complete": True}}, {"text": "started"}]
     chat = authority.turn("start it").session_id
-    model.script = [{"text": "a long answer", "sleep": 6}, {"text": "both", "sleep": 3}]
+    first, both = threading.Event(), threading.Event()
+    model.script = [{"text": "a long answer", "held": first}, {"text": "both", "held": both}]
     typed = "and @image:/tmp/x.png\n\n[User message]\nis what I typed"
 
     async def both_wait():
         rpc, _ = await authority.client()
         await rpc("session.resume", session_id=chat)
         await rpc("prompt.submit", session_id=chat, text="first", submission_id="first")
-        await asyncio.sleep(4)  # the command ended and waits
+        await async_wait_for(lambda: any(status == "queued" and "the-result" in text
+                                         for status, text in _unanswered(authority, chat)), 30)
         await rpc("prompt.submit", session_id=chat, text=typed, submission_id="second")
+        first.set()
 
     async def opened():
         rpc, _ = await authority.client()
@@ -160,7 +177,8 @@ def test_a_result_beside_the_persons_message_is_not_shown_as_their_words(persona
         assert "the-result" in row["content"] and row["display_metadata"]["display_text"] == typed
         phone = json.dumps([row for row in device_result("session.resume", answer)["messages"] if row["role"] == "user"])
         assert "is what I typed" in phone and "the-result" not in phone
-        time.sleep(3)
+        both.set()
+        wait_for(lambda: not _unanswered(authority, chat), 30)
     with open_persistence_reader(authority.home) as db:
         for read in (stored_messages(db, chat), pending_lines(db, chat, {})[0]):  # the history and its search; shared
             said = json.dumps([row["content"] for row in read if row["role"] == "user"])

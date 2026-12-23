@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import threading
 from types import SimpleNamespace
 
 import pytest
 
+from tests._downstream.load_wait import async_wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import _send, _serve, two  # noqa: F401 (a fixture)
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
@@ -91,6 +93,8 @@ def test_a_mark_opens_a_file_only_for_the_person_at_this_computer(owner_chat):
 def test_a_tools_output_opens_nothing_alone_or_beside_a_persons_message(owner_chat):
     """A real background command whose output names the files, told to its chat."""
 
+    from persistence_assembly import open_persistence_reader
+
     page = owner_chat.home / "page.txt"
     page.write_text(_marks(owner_chat.home))
     (owner_chat.home / "mine.txt").write_text("my own words")
@@ -100,15 +104,21 @@ def test_a_tools_output_opens_nothing_alone_or_beside_a_persons_message(owner_ch
     told = lambda: [body for body in owner_chat.model.requests if "MEDIA" in json.dumps(body["messages"])]  # noqa: E731
     wait_until(told, what="the notice's turn", timeout=60)
 
-    owner_chat.model.script = [run, {"text": "started", "sleep": 4}]  # it ends while this turn runs
+    release = threading.Event()
+    owner_chat.model.script = [run, {"text": "started", "held": release}]  # it ends while this turn runs
+
+    def told_next():
+        with open_persistence_reader(owner_chat.home) as db:
+            return any(row.status == "queued" and "MEDIA" in str(row.payload)
+                       for row in db.admissions.list(session_id=session_id))
 
     async def both():
         rpc, _ = await owner_chat.authority.client()
         await rpc("session.resume", session_id=session_id)
         await rpc("prompt.submit", session_id=session_id, text="again", submission_id="again")
-        import asyncio
-        await asyncio.sleep(3)
-        return await rpc("prompt.submit", session_id=session_id, text="read @file:mine.txt", submission_id="mine")
+        await async_wait_for(told_next, 30, what="the notice that waits")
+        await rpc("prompt.submit", session_id=session_id, text="read @file:mine.txt", submission_id="mine")
+        release.set()
 
     owner_chat.authority.run(both())
     joined = wait_until(lambda: [body for body in owner_chat.model.requests if "my own words" in json.dumps(body)],

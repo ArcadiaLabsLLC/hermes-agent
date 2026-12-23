@@ -11,10 +11,12 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import threading
 import time
 
 import pytest
 
+from tests._downstream.load_wait import async_wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_turn_requester import _PEER, _owner
 
@@ -215,19 +217,20 @@ def test_a_model_picked_for_one_answer_is_named(served):
 def test_a_spoken_message_says_so_while_it_runs_and_once_reopened(served):
     authority, turn, model = served
     chat = turn("typed").session_id
-    seen = []
+    seen, release, asked = [], threading.Event(), len(model.requests)
 
     def while_it_waits(session_id):
         async def look():
-            await asyncio.sleep(2)
+            await async_wait_for(lambda: len(model.requests) > asked, 30, what="the turn's request")
             seen.extend(await asyncio.to_thread(authority.run, facts(session_id)))
+            release.set()
         asyncio.ensure_future(look())
 
     async def facts(session_id):
         rpc, _ = await authority.client()
         return (await rpc("plugin.eternia-harness.turn_facts", session_id=session_id))["facts"]
 
-    model.script = [{"text": "heard", "sleep": 5}]
+    model.script = [{"text": "heard", "held": release}]
     spoken = turn("said aloud", session_id=chat, before=while_it_waits, voice_turn=True)
 
     [live] = [event["payload"] for event in spoken.events if event.get("type") == _FACTS]
@@ -282,7 +285,8 @@ def test_a_waiting_message_says_who_sent_it_by_its_proven_sender(served):
 
     authority, turn, model = served
     session_id = turn("hello", submission_id="mine-1").session_id
-    model.script = [{"sleep": 4, "text": "slow"}, {"text": "a"}, {"text": "b"}, {"text": "c"}]
+    release = threading.Event()
+    model.script = [{"held": release, "text": "slow"}, {"text": "a"}, {"text": "b"}, {"text": "c"}]
 
     async def send(identity, submission_id, **author):
         authority.identity = identity
@@ -304,6 +308,7 @@ def test_a_waiting_message_says_who_sent_it_by_its_proven_sender(served):
     assert told["dispatch:d1"]["origin"]["sender"] == {"id": "agent:personainst_a", "name": "Mimi"}
     assert set(told["mine-2"]) == {"v", "session_id", "submission_id", "submission_ids", "origin"}
     assert [line["submission_id"] for line in _reload(authority, session_id, ["dispatch:d1"])] == ["dispatch:d1"]
+    release.set()
     for _ in range(300):
         lines = _reload(authority, session_id)
         if len(lines) == 5 and all("run_budget" in line for line in lines):

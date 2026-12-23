@@ -3,6 +3,7 @@ it is a paid turn that raises it again, and the person gets that turn's answer f
 2026-11-23, on the old engine; four for one "hello" on the owner, 2026-12-22). A real authority and a scripted model."""
 
 import json
+import threading
 import uuid
 from dataclasses import replace
 
@@ -67,7 +68,8 @@ def test_a_notice_no_step_read_is_no_message_and_a_persons_late_words_still_are(
     assert [read.count(words) for words in ("[harness] MCP tools: brokensrv", "[harness] wall", "[harness] token")] == [1, 1, 1], read
 
     # What a person says while the last answer is written is their next message, without the notices beside it.
-    model.script = [{"text": "answered", "sleep": 6}, {"text": "and that"}]
+    release = threading.Event()
+    model.script = [{"text": "answered", "held": release}, {"text": "and that"}]
 
     async def and_late_words():
         rpc, _ = await authority.client()
@@ -89,6 +91,7 @@ def test_a_notice_no_step_read_is_no_message_and_a_persons_late_words_still_are(
     authority.run(and_late_words())
     wait_for(lambda: len(model.requests) == 4, 30)
     assert steer()["status"] == "queued"
+    release.set()
     # MUTATION: take back every steer at a turn's end, not the ticketed ones, and the late words are lost.
     wait_for(lambda: len(model.requests) == 5, 40)
     last = str(_said(model.requests[-1])[-1])

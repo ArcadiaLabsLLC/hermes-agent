@@ -121,13 +121,21 @@ def test_a_late_stop_of_a_command_leaves_the_reply_and_its_next_command_running(
 
 def test_messages_that_waited_together_are_one_row_named_by_the_first(desk):
     """The app shows such a turn under its first message, and the owner runs it under that one's admission."""
-    first = desk.send({"sleep": 3, "text": "one"}, _shell("echo STARTED; sleep 50"), {"text": "both"})
+    from persistence_assembly import open_persistence_reader
+
+    def queued():
+        with open_persistence_reader(desk.authority.home) as db:
+            return [row for row in db.admissions.list(session_id=desk.chat["session_id"]) if row.status == "queued"]
+
+    release = threading.Event()
+    first = desk.send({"held": release, "text": "one"}, _shell("echo STARTED; sleep 50"), {"text": "both"})
     _until(lambda: desk.rows("chat_turn"))
     waiting = [threading.Thread(target=desk.authority.turn, args=(text,), kwargs={
         "session_id": desk.chat["session_id"], "submission_id": text}) for text in ("alpha", "beta")]
-    for sender in waiting:
+    for number, sender in enumerate(waiting, 1):
         sender.start()
-        time.sleep(0.5)
+        _until(lambda number=number: len(queued()) == number)
+    release.set()
     [call] = _until(lambda: desk.rows("tool_call"))
     assert "beta" in str(desk.model.requests[-1]["messages"][-1])  # one turn answers both
     # MUTATION: name the row by the newest message and the app finds no row for its card.

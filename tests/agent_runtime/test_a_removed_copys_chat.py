@@ -3,6 +3,7 @@ skill list went with it, so the turn wrote in this computer's home folder (seen 
 goes on once it is moved to a copy that is there. An agent's bare name is no removed copy (test_old_chat_on_a_bare_name)."""
 
 import json
+import threading
 import uuid
 
 import pytest
@@ -42,7 +43,8 @@ def test_a_removed_copys_chat_runs_nothing(persona_turns, seat, monkeypatch):  #
         [facts] = [event["payload"] for event in turn.events if event.get("type") == "plugin.eternia-harness.turn.facts"]
         assert turn.outcome == "failed" and [notice["code"] for notice in facts["notices"]] == [code]
 
-    model.script = [{"text": "hello there"}, {"text": "a long answer", "sleep": 6}]
+    release = threading.Event()
+    model.script = [{"text": "hello there"}, {"text": "a long answer", "held": release}]
     chat = authority.turn("hello", before=stamp).session_id
     authority.run(ask("prompt.submit", text="write a lot", submission_id=uuid.uuid4().hex))
     wait_for(lambda: len(model.requests) == 2, 30)
@@ -50,6 +52,7 @@ def test_a_removed_copys_chat_runs_nothing(persona_turns, seat, monkeypatch):  #
     with monkeypatch.context() as removed:  # a copy is not removed while it replies; the message waited all the same
         removed.setattr(PersonaInstanceStore, "turn_in_flight", lambda *_a, **_k: False)
         store.retire(gone, reason="test")
+    release.set()
     assert ended(waiting["admission_id"]) == "failed"
     refused(authority.turn("SENT-AFTER", session_id=chat))
     client = AuthorityClient(authority.held["runner"], authority.loop)

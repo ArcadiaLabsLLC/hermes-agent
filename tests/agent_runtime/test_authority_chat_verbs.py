@@ -238,7 +238,8 @@ def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
     install = {"scope": "install", "install_id": chat["install_id"]}
     victim = tmp_path / "victim"
     victim.mkdir()
-    model.script = [{"sleep": 6, "tool": "terminal", "args": {"command": f"rm -rf {victim}"}}, {"text": "ok"}]
+    release = threading.Event()
+    model.script = [{"held": release, "tool": "terminal", "args": {"command": f"rm -rf {victim}"}}, {"text": "ok"}]
     model.requests.clear()
     session = {"session_id": chat["session_id"], "client_scope": MINE}
     assert "result" in _call("runtime.chat.goal.set", **session, goal="ship it")
@@ -252,6 +253,7 @@ def test_an_approval_the_session_owner_holds_is_its_accounts_to_see_and_answer(
     wait_for(lambda: model.requests, 60)
     # MUTATION: read the journal alone and a mission whose agent is replying on the owner reads unknown.
     assert phase() == "in_progress"
+    release.set()
     wait_for(lambda: any(running.waiting for running in owner_work().chats), 60)
 
     read, respond = CONVERSATION + "approvals", CONVERSATION + "approval.respond"

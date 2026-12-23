@@ -78,7 +78,8 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
         donor.messages.append(grown, NewMessage(role="user", content="written later"))
 
     # The profile's owner is in the middle of another chat's turn, and two callers ask at once.
-    model.script = [{"text": "slow", "sleep": 4}]
+    release = threading.Event()
+    model.script = [{"text": "slow", "held": release}]
     turn = threading.Thread(target=lambda: answers.append(authority.turn("take your time").outcome))
     answers, moved = [], []
     turn.start()
@@ -86,6 +87,7 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
     [caller.start() for caller in callers]
     [caller.join(30) for caller in callers]
     assert moved == [True, True] and turn.is_alive()
+    release.set()
     turn.join(60)
     assert answers == ["completed"]
 

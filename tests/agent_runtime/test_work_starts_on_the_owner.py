@@ -3,6 +3,8 @@ run that never was leaves nothing behind. What the board shows of a run there: `
 
 from __future__ import annotations
 
+import threading
+
 import pytest
 
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
@@ -111,13 +113,15 @@ def test_a_fire_whose_answer_is_lost_is_that_run_when_it_is_sent_again(board, mo
     lost.__exit__(None, None, None)
     _passes(monkeypatch)(late=True)
     assert not board.row()["taken"]
-    model.script = [{"sleep": 8, "text": "did it"}]
+    release = threading.Event()
+    model.script = [{"held": release, "text": "did it"}]
     lost = _lose(monkeypatch, TimeoutError("no answer"), arrives=True)
     assert _refused(fire) == "work_outcome_unknown"
     lost.__exit__(None, None, None)
     _until(lambda: model.requests)
     assert fire().run_id.startswith(board.root)
     assert board.row()["taken"]["persona_instance_id"] == board.agent
+    release.set()
 
     # Sent again once that run is over and its agent gave the row back: nothing runs, and nobody holds the row.
     _until(lambda: board.ended() and not board.runs()[1])
