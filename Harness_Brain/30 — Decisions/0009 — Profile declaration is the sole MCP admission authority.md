@@ -9,20 +9,27 @@ tags: [adr, runtime, mcp, security]
 # 0009 — Profile declaration is the sole MCP admission authority
 
 > [!summary]
-> Which MCP servers a persona's turn may reach is decided ONLY by the profile's declaration (`agent_runtime/mcp_admission.py`: `resolve_mcp_admission` → `admit_mcp_servers`, with `McpCallBudget`). Role fields are reporting-only. Superseded the S64/S66-era role gating.
+> Which MCP servers a persona's turn may reach is decided ONLY by the profile's declaration (`agent_runtime/mcp/admission/`: `resolve_mcp_admission` → `admit_mcp_servers`). Role fields are reporting-only.
 
 ## Context
 
-MCP admission had two authorities — a role table and the profile declaration — and they disagreed in the field: an agent admitted by role reached a server its profile never declared. The operating-manual skill is auto-preloaded; the relay has a cycle guard (verified); cross-process MCP session discovery is a known gap.
+MCP admission had two authorities — a role table and the profile declaration — and they disagreed in the field: an agent admitted by role reached a server its profile never declared.
 
 ## Decision
 
-One authority. Admission receipts are log lines (`mcp_admission_ms`, the admitted set) and the chat-turn ledger records them; `launcher_qa` is declared for the `qa`/`dev` roles' profiles only, so a neko turn admits nothing.
+One authority. A profile that declares no server admits none.
+
+## How the code holds it
+
+- The requested set is the servers in the profile's own `mcp_servers` plus the persona's `required_mcp_servers`; no role adds one (`resolve.py::_requested_servers`); the machine and the permission mode can only narrow it.
+- One switch turns admission on, `agent_runtime.mcp_admission.enabled` in the ROOT config, off by default (`agent_runtime/runtime_config/runtime_config.py::McpAdmissionConfig`): a profile's own config cannot grant itself admission.
+- Isolation between agents is the toolset scope: `scope_toolsets_to_admission` strips every `mcp-*` toolset the run was not admitted.
+- An agent that does not get a server it declared is told so in one line (`render_mcp_admission_line`).
 
 ## Consequences
 
 - A "why can't my agent see tool X" question is answered by the profile's declaration, never by a role.
-- The read-only allowlist profile (`READ_ONLY_ALLOWLIST_PROFILE`) exists for tests; the refactor plan moves it under `tests/`.
+- `read_only` permission admits from a positive list of tools (`agent_runtime/mcp/vocabulary.py::READ_ONLY_INCLUDED_TOOLS`), so a tool a server grows later is denied until it is listed.
 
 ## Alternatives
 

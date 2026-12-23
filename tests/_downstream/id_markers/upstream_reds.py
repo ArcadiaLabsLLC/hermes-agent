@@ -360,8 +360,7 @@ _WINDOWS_REDS = {
                      "PR candidate: an unbounded tick source"),
     ),
     # Lane h10b-triage (2026-09-29): red in the fork's three-directory run AND in a
-    # pure-upstream tree at merge-base ee5f49b943 with the same exception
-    # (docs/downstream/triage-561-2026-09-29.md).
+    # pure-upstream tree at merge-base ee5f49b943 with the same exception.
     **{
         node: (_up_red(
             "compares a POSIX spelling of a path (forward slashes, lower-case "

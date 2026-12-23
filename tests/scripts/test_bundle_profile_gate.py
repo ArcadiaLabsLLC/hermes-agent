@@ -1,7 +1,6 @@
 """The profile gate (plan Stage 2 step 4): what it refuses in a kept module's source and in a
 shipped distribution, and what it lets through. The phone profile's CURRENT refusal list is a
-work list recorded by the gate's own run (``docs/downstream/bundled-phone-gate-2026-09-28.md``),
-never frozen here.
+work list the gate prints when it runs, never frozen here.
 """
 
 from __future__ import annotations

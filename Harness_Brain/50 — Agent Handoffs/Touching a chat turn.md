@@ -6,28 +6,58 @@ tags: [handoff, program/agent-runtime-harness]
 
 # Touching a chat turn
 
-For any change on the path from a message arriving at `hermes harness persona instance … chat message` (or the `runtime.chat.*` RPC methods) to the reply leaving. Reach for this before touching `_cmd_mission_chat_message`, `_mission_chat_commit_turn`, `profile_runner`, `prompt_observability`, `mcp_admission`, `mission_chat_turns` or the prewarm.
+For any change between a message reaching a chat and its reply leaving, a run a schedule or Work sends included.
 
-> [!important] The turn's contract is the v3 ledger record, and it is byte-compared
-> `<store>/mission_chat_turns/*.json` carries `phases` (`anchored_at`, `context_built`, `observability_built`, `write_ahead`, `agent_ready`, `request_assembled`, `provider_first_byte`, finalize) and `profile_timing`. A change that moves a mark or adds a key is a contract change; the launcher's `rt_*` timing line and `mission_runtime_timeline` read these marks. Join the log on `phases.anchored_at`, never `started_at` (the write-ahead persist stamp, 0.9–3.2 s later).
+> [!important] Every chat's turn runs on upstream's session owner, and ours meets it at one door
+> The owner is upstream's gateway, sessions only: one process per runtime root, serving every agent's profile.
+> `gateway/run_turn_runner.py` enters `agent_runtime/turn_run/authority_policy.py::authority_turn`, which puts the agent's
+> tools, tool servers, approvals, prompt, folders, credentials and limits around upstream's turn. What it cannot hold
+> refuses the turn before a model call. There is no turn engine of our own: do not build one beside it.
 
 ## Read order
 
-1. [`docs/agent-runtime-harness/05-chat-turn-lane.md`](../../docs/agent-runtime-harness/05-chat-turn-lane.md) — admission and guards, the turn-phases contract, model cascade, tool posture, MCP admission, envelope grants, budgets.
-2. `planned/chat-turn-prep-cost.md` §0 — the measured pre-admit span (906 ms uncontended, 2.8–3.2 s under led builds) and the three skill walkers (`skill_resolution._skill_root_registry` ×4 per turn, `_installed_skill_catalog` 15 s TTL, `skills_inventory.build_shared_catalog` content-hashing every shared skill every turn) — plus the fourth walker Stage 8 found (`used_skills_context` resolving one name at a time).
-3. [`07-observability.md`](../../docs/agent-runtime-harness/07-observability.md) — which receipt proves which phase.
+1. [`05-chat-turn-lane.md`](../../docs/agent-runtime-harness/05-chat-turn-lane.md): one turn, end to end.
+2. `authority_policy.py`: `authority_turn`, then `_policy` and `_policy_from_persona`.
+3. [`07-observability.md`](../../docs/agent-runtime-harness/07-observability.md): what a turn leaves and who reads it.
 
 ## Hard rules
 
-- Observability lands as log receipts, never as new envelope keys.
-- The prewarm's yield and Stage 5's demote deferral read `_ACTIVE_RUNS` (`agent_runtime/profile_runner/workdir.py`), incremented by `_counted_agent_run` inside `ProfileAgentRunner.run()` — AFTER `write_ahead`. The pre-admit span is invisible to both by construction; do not "fix" a slow pre-admit by touching them.
-- MCP admission = the profile declaration ([[0009 — Profile declaration is the sole MCP admission authority]]).
-- `resident_actor_reused=1` is the prewarm's receipt; `builds_overlapped` and `visibility_bundle_builds` are the contention receipts. Quote them in any perf claim.
-- A test that waits > 30 s declares its own `pytest.mark.timeout`.
+- **A rule about a turn goes in the policy door**, or in the feature the door asks; never in the serve and never in
+  upstream's runner.
+- **A refusal says why**: a notice with `code`, `title` and `text`, set before the error is raised, so the chat shows
+  the reason.
+- **What a turn leaves is one line** in `<profile home>/turn_facts/<chat root>.jsonl`
+  (`authority_turn_facts.py::record_turn_facts`), written for a refused turn too and sent live before
+  `message.complete`. It joins its history row on `display_metadata.submission_id`. It is a record of facts: nothing
+  decides from it whether a turn runs.
+- **One submission id is one turn.** A sender that is not a person (Work, a schedule, Lens, another agent) goes through
+  `agent_runtime/turn_requests/authority_client.py::AuthorityClient`, and what it lends the run (folder, skills, wall)
+  through `turn_requests/run_record.py`. What the app lends one message goes through `turn_run/submission_lends.py`.
+- **The eternia-harness plugin guards the tools.** When its guard is not loaded, the turn is refused.
+- **The profile's declaration is the only authority for tool servers**
+  ([[0009 — Profile declaration is the sole MCP admission authority]]; `agent_runtime/mcp/admission/`). At the owner's
+  start they are looked up beside the start, not before it: a turn waits for a slow one, but not past its own bound
+  (`SERVERS_START_WITHIN_S`, `TURN_WAITS_S` in `start_search.py`).
+- **A private upstream name** is reached through `agent_runtime/upstream_doors/`.
+- **A receipt is a log line**, never a new key in an answer the app reads.
+- **The phone runs the same turn**: `agent_runtime/serve_process/embedded_authority.py` runs the owner inside the app. Do
+  not assume a second process.
 
 ## Where things are
 
-- Handler: `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py::_cmd_mission_chat_message` → `turn_pipeline/chat_turn_commit::_mission_chat_commit_turn` (lane H3 split `persona_commands.py`; the turn's modules then moved from `hermes_cli/harness_parts/persona/` into the chat-turn feature; `turn_pipeline/__init__.py` is the map).
-- Runner: `agent_runtime/profile_runner/runner.py::ProfileAgentRunner.run`.
-- Ledger: `agent_runtime/mission_chat_turns/`; history/curation `agent_runtime/persona_chat_history/`; continuity (clarify tickets, mint receipts) `agent_runtime/persona_chat_continuity/`.
-- Tests: `tests/agent_runtime/test_mission_chat_*.py`, `test_profile_runner.py`, `test_persona_chat_history_curation.py`.
+| what | where, under `agent_runtime/` |
+|---|---|
+| the policy, the facts, the budgets | `turn_run/` |
+| what the model is told | `turn_context/` |
+| asking for a turn, its Stop, its background work | `turn_requests/` |
+| which session a chat is, and whose | `chats/`, `chat_binding/` |
+| reading a chat back; undo | `chat_history/`; `chat_undo/` |
+| the owner's start, change and health | `serve/lifecycle/` ([[Touching serve and boot]]) |
+| Eternia's own calls on the owner | `plugins/eternia-harness/__init__.py`, `register_rpc` |
+
+## Tests
+
+`tests/agent_runtime/test_authority_*.py` and `test_*_owner*.py`; `test_tool_servers_beside_the_start.py` and
+`test_mcp_servers_on_the_owner.py` for tool servers. `session_owner.py` there gives a test a real owner and a scripted
+model; `one_owner.py` shares one owner across a file, and is the one to use when a file has more than one test (an
+owner takes seconds to start). Read the door's `# MUTATION:` lines first: each names the test that fails without the line.

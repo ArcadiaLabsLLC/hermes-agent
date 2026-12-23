@@ -85,6 +85,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "shipped_harness_skill_hash": "agent_runtime.skills.install",
     "inventory": "agent_runtime.skills.inventory",
     "iter_skill_packages": "agent_runtime.skills.scan",
+    "keep_skill": "agent_runtime.skills.install",
     "link_shared_skills_into_external_harnesses": "agent_runtime.skills.external_links",
     "LinkReport": "agent_runtime.skills.external_links",
     "MAX_DOCUMENT_BYTES": "agent_runtime.skills.inspection",

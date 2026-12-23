@@ -3,7 +3,7 @@
 ``tests/conftest.py::_hermetic_environment`` resets every plugin manager before each test, so the first
 ``discover_plugins()`` of every test re-walked the bundled ``plugins/`` tree, re-parsed every bundled
 ``plugin.yaml`` with the pure-Python YAML parser, and re-read the installed entry points: the parse
-alone was 29% of ``test_persona_assignments``' profiled CPU (r-perf-2026-10-17). Owner ruling
+alone was 29% of ``test_persona_assignments``' profiled CPU (measured 2026-10-17). Owner ruling
 2026-10-10 (fork-hygiene-queue): session-cache bundled-plugin discovery across tests, with a reset
 fixture.
 

@@ -182,7 +182,8 @@ Credentials never go on a command line, into a log, an event or an answer.
 If the member loses access, the realm becomes a local one here and gets new ids as soon as nothing runs, so a later
 re-join brings the team's realm fresh beside it (`realms/membership/realm_leave.py`, `realm_rekey/`). The realm's records stay
 on this computer and nothing changes at the team. The clone is removed, and with it this computer's copy of the
-realm's skills folder.
+realm's skills folder; the skills changed here and never published move to the skills archive first
+(`shared_from.kept_skills`).
 
 ### How a publish goes
 
@@ -269,8 +270,9 @@ empty container (`FAMILY::KEY`) is a real address for a row without one, not a w
 older published version.
 
 - Every row it brings in passes the same check as in a pull (`realm_revert.py::admission_refusal`).
-- A desk, instance, chart or level that only this computer has is archived. **A skill is not**: its unpublished changes are
-  overwritten, and a skill that was never published is removed. A definition, office surface or Lens recipe that only this
+- A desk, instance, chart or level that only this computer has is archived. So is a skill that was never published
+  (its row's `archived_to`, under the shared skills folder; `--all` drops the commits the team never
+  took, and moves a new skill in them there first); **changes** to a published skill are overwritten. A definition, office surface or Lens recipe that only this
   computer has is refused (`refused_no_upstream`).
 - A family that shows drift needs its row in `realm_revert_families.py::FAMILY_ARMS` in the same change. Maps and prefabs
   have none and show none.

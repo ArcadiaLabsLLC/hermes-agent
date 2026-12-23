@@ -105,6 +105,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "session_info_scope": "agent_runtime.turn_run.gateway.session_info_scope",
     "settle_lost_automation": "agent_runtime.turn_run.lost_automation",
     "side_run_refusal": "agent_runtime.turn_run.side_runs",
+    "skip_question": "agent_runtime.turn_run.authority_turn_facts",
     "ssh_remote_cwd": "agent_runtime.turn_run.gateway.ssh_remote_cwd",
     "start_held_title_upgrade": "agent_runtime.turn_run.title_upgrade_defer",
     "stopped_by_the_person": "agent_runtime.turn_run.turn_stop",

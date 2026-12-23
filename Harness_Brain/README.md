@@ -1,27 +1,28 @@
-# Harness_Brain — README
+# Harness_Brain
 
-Harness_Brain is the child brain of the **Hermes Agent fork** in the Arcadia/Eternia brain network. It is a **thin navigation, decision, and handoff layer**. Canonical truth for the runtime lives in this repo's `docs/agent-runtime-harness/` tree (nine domain docs + `planned/` + `archive/`); the fork's working contract lives in `docs/downstream-development.md`; upstream's own development guide is `AGENTS.md`. This brain never restates any of them — it routes to them and records what they cannot: the WHY behind fork rulings, what is mid-flight, and how to hand work to an agent.
+The brain of the **Hermes Agent fork**: a thin layer that shows the way, keeps why a ruling was made, and tells an agent what
+to know before it touches something. Start at [Brain Index](Brain%20Index.md).
 
-## What this brain is for
+It never says how the runtime works: that is `docs/agent-runtime-harness/`. The fork's contract is
+`docs/downstream-development.md`, upstream's own guide `AGENTS.md`, the session rules `CLAUDE.md`.
 
-- Compressed orientation (`00 — Maps/`) — the fork boundary, the fork-only codebase, hard rules, vocabulary
-- Per-program pointers + cursors (`10 — Programs/`) — one thin note per program, linking out to the canon
-- In-flight initiatives and the domain queue (`20 — Active Initiatives/`) — what's open, what's blocking, where to resume
-- Decisions (`30 — Decisions/`) — ADR-style WHY notes for load-bearing fork rulings not recoverable from `docs/` or `git log`
-- Cross-brain coordination (`40 — Cross-Brain/`) — pointers + open questions for the launcher, backend and parent brains
-- Pre-baked agent handoff primers (`50 — Agent Handoffs/`) — "before you touch X, read this short brief"
-- Operational cheatsheets (`60 — Operations/`) — run, test, gates, known pitfalls
+## Folders
 
-## What this brain is NOT for
-
-- Runtime architecture, wire shapes, boot stages, chat-turn phases — `docs/agent-runtime-harness/00-index.md` owns them (rule: a domain doc states implemented, verified truth with a code anchor; this brain cites it).
-- Upstream Hermes documentation — `AGENTS.md` and `website/docs/` are upstream's; consume, never duplicate.
-- Mission Control's work queue — it lives in the launcher's brain (`EterniaLauncher/Launcher_Brain/20 — Active Initiatives/mission-control-queue.md`) and covers BOTH repos. See [[0011 — One brain per repo, one Mission Control queue in the launcher]].
-- Personal machine paths. Cite other repos with a repo prefix in backticks (`EterniaLauncher/...`, `eternia-backend/...`), never as a link; a relative path belongs only in a cross-brain pointer's frontmatter.
+- `00 — Maps/`: whose file is it, where does it live, what must not be broken, what a word means.
+- `10 — Programs/`: one short note per program with where its truth and state are read.
+- `20 — Active Initiatives/`: the queues.
+- `30 — Decisions/`: rulings and why. A ruling's words and date are not rewritten.
+- `40 — Cross-Brain/`: the brains of Eternia, the backend and the parent.
+- `50 — Agent Handoffs/`: one page per kind of task.
+- `60 — Operations/`: commands and known traps.
+- `80 — Archive/`: closed rows by month.
 
 ## Conventions
 
-- Frontmatter `type:` is required (`program`, `initiative`, `queue`, `adr`, `handoff`, `map`, `cross-brain`, `operations`, `meta`, `moc`).
-- Wikilinks `[[Note]]` for intra-brain references; relative paths (`../../docs/...`) for links into this repo's `docs/`.
-- Keep notes ≤ ~80 lines. Link out for detail.
-- Cite code by SYMBOL and FILE, never by line number — the god-file refactor moves lines under every cite.
+- Frontmatter has a `type:`. The Work board reads the `type: queue` notes
+  (`agent_runtime/work/boards/work_store/board.py`).
+- `[[Note]]` for a note of this brain, a relative link into this repository's `docs/`, and for another repository its path with the
+  repository's name in backticks (`EterniaLauncher/...`), never a link. The repository is public: no names of people or machines,
+  no paths of one computer.
+- Cite code by symbol and file, never by line number. A statement about the code is looked up in the code before it is written.
+- No history: what is, not what was. Aim at 80 lines; detail belongs in `docs/`.

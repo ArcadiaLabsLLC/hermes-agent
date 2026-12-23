@@ -6,8 +6,7 @@ single-label name (measured 2026-09-29: ``new.example.test``, ``foo.invalid``,
 ``example.test`` 12.1 s each, ``api.example.com`` 0.04 s). An upstream model-flow
 test that probes such an endpoint (``agent.model_metadata._ollama_show``,
 ``detect_local_server_type``) then spends two or three lookups and meets the
-fork's 30 s per-test cap, which kills the whole file (triage class E2,
-``docs/downstream/triage-561-2026-09-29.md``).
+fork's 30 s per-test cap, which kills the whole file.
 
 The answer given here is the one the resolver gives eventually — ``gaierror``
 ``EAI_NONAME`` — only sooner. Every other name, and every IP literal, goes to the

@@ -19,7 +19,7 @@ it is. The job is kept, and its run says why it did not start.
 
 :func:`hold_to_shipped_plugins` puts these in place as each module is imported. ``hermes_bootstrap`` calls it before
 any of them is, and the phone's start does. The edition is asked at each call: at a process's start its stamp may not
-be readable yet. The Developer Edition is upstream's.
+be readable yet. The Developer Edition is upstream's. It puts in place what ``starts_itself`` holds too.
 """
 
 from __future__ import annotations
@@ -31,6 +31,7 @@ import sys
 from pathlib import Path
 
 from agent_runtime.vocabulary import function_in, on_import
+from hermes_cli.fork_install import starts_itself
 
 logger = logging.getLogger(__name__)
 _PLUGINS = Path(__file__).resolve().parents[2] / "plugins"
@@ -155,6 +156,7 @@ _HELD = (
     ("gateway.hooks", "HookRegistry.discover_and_load", _no_home_hooks),
     ("hermes_cli.web_server_dashboard", "_discover_dashboard_plugins", _its_own_dashboard_plugins),
     ("cron.scheduler_script", "_run_job_script", _with_the_agents_shell),
+    *starts_itself.HELD,
 )
 
 

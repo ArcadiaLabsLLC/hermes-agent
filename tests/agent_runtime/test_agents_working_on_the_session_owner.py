@@ -17,6 +17,8 @@ from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F
 from tests.agent_runtime.test_workspace_chat_export import _lines, _published, team  # noqa: F401  (fixture)
 from tests.agent_runtime.event_rows import newest_events
 
+_HARNESS = "plugin.eternia-harness."
+
 
 pytestmark = pytest.mark.timeout(60)
 
@@ -356,6 +358,52 @@ def test_an_unattended_question_waits_until_the_person_moves_on(persona_turns, m
     assert live_chats().waiting
     authority.turn("something else", session_id=current)
     assert not live_chats().waiting
+
+
+def test_an_unattended_question_can_be_skipped(persona_turns):  # noqa: F811
+    """Its chat waits no more on any device, nothing is sent, and the agent's next turn is told not to wait for it."""
+    from agent_runtime.chat_history.live_chats import live_chats
+    from agent_runtime.turn_requests.run_record import run_record_path
+    from tests.agent_runtime.test_authority_given import _chat, _seat
+
+    authority, model, persona = persona_turns
+    chat = _chat(authority, _seat(persona, None))
+    record = run_record_path("sched:1")
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(json.dumps({"submission_id": "sched:1", "unattended": True}), encoding="utf-8")
+    model.script = [{"tool": "clarify", "args": {"questions": [{"question": "Which?", "choices": ["a", "b"]}]}},
+                    {"text": "Which?"}]
+    authority.turn(session_id=chat, submission_id="sched:1")
+    assert live_chats().waiting[chat] == "sched:1"
+    asked = len(model.requests)
+
+    async def skipped():
+        rpc, viewer = await authority.client()
+        await rpc("session.resume", session_id=chat)
+        before = (await rpc(_HARNESS + "turn_facts", session_id=chat))["facts"]
+        answers = [(await rpc(_HARNESS + "question.skip", session_id=chat, submission_id=named))["status"]
+                   for named in ("sched:0", "sched:1", "sched:1")]
+        after = (await rpc(_HARNESS + "turn_facts", session_id=chat))["facts"]
+        told = [frame["params"]["payload"] for frame in viewer.events
+                if frame.get("params", {}).get("type") == _HARNESS + "turn.facts"]
+        return before, answers, after, told
+
+    [before], answers, [after], told = authority.run(skipped())
+    assert before["question_waits"] is True and before["clarify_request"]["question"] == "Which?"
+    # MUTATION: write the skip each time it is asked and the third answer is "skipped" again.
+    assert answers == ["already_resolved", "skipped", "already_resolved"]
+    assert after == {**before, "question_waits": False} and told[-1] == after
+    assert chat not in live_chats().waiting and len(model.requests) == asked  # no message, no turn
+    assert [event.payload["question_id"] for event in newest_events(20)
+            if event.type == "persona_chat.question_settled"] == ["sched:1"]  # the lists' own notice
+
+    def says_so(body):
+        return "skipped" in json.dumps([row for row in body["messages"] if row["role"] == "user"][-1])
+
+    authority.turn("something else", session_id=chat)
+    authority.turn("and then", session_id=chat)
+    # MUTATION: leave ``skipped_question_note`` out of the turn and the first is not told; ask for it always, both are.
+    assert [says_so(body) for body in model.requests[asked:]] == [True, False]
 
 
 def test_a_shared_chat_goes_on_updating_the_workspace(two_nekos, team):  # noqa: F811
