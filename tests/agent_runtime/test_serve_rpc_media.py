@@ -35,7 +35,7 @@ from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from agent_runtime.serve_methods.serve_rpc import method_tier
 
 #: Paired devices here are bound to an account, as account pairing binds them.
-pytestmark = pytest.mark.usefixtures("bound_device_scope")
+pytestmark = pytest.mark.usefixtures("bound_device_scope", "paired_installs")
 
 
 INDEX = "runtime.media.index"

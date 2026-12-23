@@ -1744,6 +1744,8 @@ features:
           - agent_runtime/devices/gateway_endpoints/
           - agent_runtime/devices/hello_address.py
           - agent_runtime/devices/own_account.py
+          - agent_runtime/devices/removal.py
+          - agent_runtime/devices/standing.py
           - agent_runtime/devices/gateway_verbs/
       - id: devices.peers
         name: Paired installs

@@ -396,6 +396,7 @@ def test_the_backstop_reads_the_caller_and_never_the_request(
     assert outcome.refusal.data["caller"] == CALLER_UNKNOWN  # no authority was minted, so the refusal cannot name the caller
 
 
+@pytest.mark.usefixtures("paired_installs")
 def test_the_handlers_hand_the_proven_caller_to_the_service():
     """The wire lane's half: the backstop is USELESS unless the caller travels.
 

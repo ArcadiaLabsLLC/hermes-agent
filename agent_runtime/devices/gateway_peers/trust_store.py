@@ -2,7 +2,7 @@
 
 The one derivation (``peer_secret_verifier`` / ``peer_proof``) and its
 constant-time check, the reads, the three credential writers
-(``record_peer``, ``revoke_peer``, ``note_peer_seen``) beside ``_write_peers``,
+(``record_peer``, ``revoke_peer`` and its many-row form, ``note_peer_seen``) beside ``_write_peers``,
 their ONE write door (rule 13), the external-write revision memo and
 ``_emit_peer_event``, the store's event emitter.
 """
@@ -12,11 +12,12 @@ from __future__ import annotations
 import hashlib
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from agent_runtime.install_roots import clean_display_name
 from ..hello_address import clean_machine_id
 from ..serve_gateway_auth import StoreRefusal, check_proof, keyed_proof, store_lock
+from ..serve_gateway_auth.store import clean_name
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.vocabulary import iso_stamp as _iso
 from agent_runtime.vocabulary import os_error_reason as _os_reason
@@ -199,19 +200,45 @@ def revoke_peer(
                 return StoreRefusal("store_corrupt", "the peer row will not decode")
     except (OSError, HarnessLockUnavailable) as exc:
         return StoreRefusal(_os_reason(exc), str(exc))
-    _emit_peer_event(
-        PEER_EVENT_REVOKED,
-        {
-            # Whether the far side was TOLD, not merely whether we tried. An
-            # operator reading this line later needs to know if the other
-            # install learned at the time or will learn at its next dial.
-            "peer_install_id": peer_install_id,
-            "announced": bool(announced),
-            **({"grant_id": str(correlation)} if correlation else {}),
-        },
-        store_root=store_root,
-    )
+    tell_peers_revoked(store_root, [peer_install_id], announced=announced, correlation=correlation)
     return record
+
+
+def revoke_matching_peers(
+    store_root: Path | str, matches: Callable[[dict[str, Any]], bool], *, now: float | None = None
+) -> tuple[list[str], list[str]]:
+    """Mark every row *matches* names revoked: the ids revoked now, and all it named. The caller holds
+    ``store_lock`` and says it with :func:`tell_peers_revoked` once it let go."""
+
+    rows = _read_peers(store_root)
+    named = [install_id for install_id, row in rows.items() if isinstance(row, dict) and matches(row)]
+    fresh = [install_id for install_id in named if not rows[install_id].get("revoked")]
+    for install_id in fresh:
+        rows[install_id].update(revoked=True, revoked_at=_iso(now))
+    if fresh:
+        _write_peers(store_root, rows)
+        _note_write(store_root)
+    return fresh, named
+
+
+def tell_peers_revoked(
+    store_root: Path | str, install_ids: list[str], *, announced: bool = False, correlation: Any = None
+) -> None:
+    """One event per revoked install, after the store lock is let go: an EventLog append is another store's write."""
+
+    for install_id in install_ids:
+        _emit_peer_event(
+            PEER_EVENT_REVOKED,
+            {
+                # Whether the far side was TOLD, not merely whether we tried. An
+                # operator reading this line later needs to know if the other
+                # install learned at the time or will learn at its next dial.
+                "peer_install_id": install_id,
+                "announced": bool(announced),
+                **({"grant_id": str(correlation)} if correlation else {}),
+            },
+            store_root=store_root,
+        )
 
 
 def record_peer(
@@ -224,6 +251,7 @@ def record_peer(
     cert_fingerprint: Any = None,
     expires_at: Any = None,
     machine_id: Any = None,
+    account_device_id: Any = None,
     correlation: Any = None,
     now: float | None = None,
 ) -> PeerRecord | StoreRefusal:
@@ -231,7 +259,8 @@ def record_peer(
 
     ``machine_id`` is the minting install's, as its ``hello_ok`` named it AFTER the join checked
     it against the payload's (``hello_address.answer_address_refusal``); a row without one is
-    refused, because every later dial of this edge checks it.
+    refused, because every later dial of this edge checks it. ``account_device_id`` labels the row as
+    a device row is labelled: whose device it is in the account, for the day that device is removed.
 
     Called by ``harness gateway peers join`` with what came back on the
     ``hello_ok``: the remote install's id and display name, the secret it just
@@ -267,6 +296,7 @@ def record_peer(
             rows = _read_peers(store_root)
             rows[peer_install_id] = peer_row(
                 machine_id=machine,
+                account_device_id=account_device_id,
                 peer_install_id=peer_install_id,
                 display_name=clean_display_name(display_name) or peer_install_id,
                 endpoints=clean_endpoints(endpoints),
@@ -308,6 +338,7 @@ def peer_row(
     stamp: float,
     expires_at: str | None = None,
     machine_id: str | None = None,
+    account_device_id: Any = None,
 ) -> dict[str, Any]:
     """One stored row. The ONE place a peer row's shape is written.
 
@@ -336,6 +367,7 @@ def peer_row(
         "revoked_at": None,
         "expires_at": expires_at,
         "machine_id": machine_id,
+        "account_device_id": clean_name(account_device_id) or None,
     }
 
 

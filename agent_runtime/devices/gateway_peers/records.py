@@ -69,6 +69,7 @@ def _decode_peer(row: Any) -> PeerRecord | None:
         revoked_at=(str(row["revoked_at"]) if row.get("revoked_at") else None),
         expires_at=(str(row["expires_at"]) if row["expires_at"] else None),
         machine_id=clean_machine_id(row.get("machine_id")),
+        account_device_id=(str(row["account_device_id"]) if row.get("account_device_id") else None),
     )
 
 

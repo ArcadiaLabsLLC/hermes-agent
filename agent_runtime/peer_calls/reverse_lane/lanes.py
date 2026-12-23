@@ -23,12 +23,13 @@ from __future__ import annotations
 import select
 import threading
 import time
+from collections.abc import Set
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.devices import hello_address_refusal, install_address
-from ..pair_call.call import _close_quietly
+from ..pair_call.call import _close_quietly, hang_up
 from ..pair_call.calls import CallWay, PairCalls
 from ..pair_call.envelope import FOREIGN_CREDENTIALS, ID_PATTERN
 from agent_runtime.serve import HelloAuthOutcome
@@ -161,24 +162,30 @@ class ReverseLanes:
             return REJECT_REVERSE_LANE_REFUSED
         device_id = str(connection.device_id)
         with self._lock:
-            if self._draining:
+            if self._no_room_for(device_id):
                 return REJECT_REVERSE_LANE_REFUSED
-            old = self._parked.pop(device_id, None)
-            if old is None and len(self._parked) >= MAX_PARKED_LANES:
-                return REJECT_REVERSE_LANE_REFUSED
-            self._parked[device_id] = _Parked(device_id, lane_id, connection.sock, reader.take_buffered())
-            self._seen[device_id] = time.time()
-        if old is not None:
-            _close_quietly(old.sock)
         try:
             connection.sock.settimeout(None)
         except OSError:
             pass
         # The install's address rides the parked frame, as it rides ``hello_ok``: the phone's dialer
         # checks this computer's machine id against its grant's before it waits on the lane.
+        # Said before the lane can be found: an attach that found it first would write its own word ahead of this
+        # one, and the phone hangs up on a hello answered with anything else.
         connection.emit({"event": "reverse_lane_parked", "lane_id": lane_id, "install": install_address()})
+        with self._lock:
+            if self._no_room_for(device_id):
+                return REJECT_REVERSE_LANE_REFUSED
+            old = self._parked.pop(device_id, None)
+            self._parked[device_id] = _Parked(device_id, lane_id, connection.sock, reader.take_buffered())
+            self._seen[device_id] = time.time()
+        if old is not None:
+            _close_quietly(old.sock)
         self._emit({"event": "reverse_lane_parked", "device_id": device_id})
         return None
+
+    def _no_room_for(self, device_id: str) -> bool:
+        return self._draining or (device_id not in self._parked and len(self._parked) >= MAX_PARKED_LANES)
 
     def attach(self, connection: Any, reader: Any, device_id: str) -> str | None:
         """Splice the owner's *connection* onto *device_id*'s parked lane, on its own thread."""
@@ -224,8 +231,8 @@ class ReverseLanes:
         threading.Thread(target=run, name="reverse-lane-splice", daemon=True).start()
         return None
 
-    def drop_device(self, device_id: str) -> None:
-        """Close a device's parked or spliced lane (it was unpaired here)."""
+    def drop_device(self, device_id: str) -> int:
+        """Close a device's parked or spliced lane (it was unpaired here). How many lanes it held."""
 
         with self._lock:
             parked = self._parked.pop(device_id, None)
@@ -233,7 +240,15 @@ class ReverseLanes:
         if parked is not None:
             _close_quietly(parked.sock)
         for sock in splice or ():
-            _close_quietly(sock)
+            hang_up(sock)  # its splice is reading it, and closes it when both ways ended
+        return (parked is not None) + (splice is not None)
+
+    def drop_far(self, device_ids: Set[str], install_ids: Set[str] = frozenset(), *,
+                 reason: str = "removed") -> int:
+        """Close what this computer holds with these removed devices: their lanes here, and the calls either way."""
+
+        lanes = sum(self.drop_device(device_id) for device_id in device_ids)
+        return lanes + self.calls.drop_far(device_ids, install_ids, reason=reason)
 
     # ── phone role ──────────────────────────────────────────────────────────
 
@@ -460,7 +475,7 @@ class ReverseLanes:
             _close_quietly(lane.sock)
         for pair in splices:
             for sock in pair:
-                _close_quietly(sock)
+                hang_up(sock)
         if admitter is not None:
             admitter.close(reason)
 
@@ -504,7 +519,20 @@ def handoff(lanes: ReverseLanes | None, admitter: Any, connection: Any, reader: 
         from agent_runtime.serve import reject
 
         reject(admitter, connection, refusal)
+    else:
+        _drop_if_removed(lanes, connection.device_id or str(attach))
     return True
+
+
+def _drop_if_removed(lanes: ReverseLanes, device_id: str | None) -> None:
+    """Close what the hello just handed over when the device's row went after its proof was read: a removal
+    takes the row first and closes what it finds, so a line held after that is found here."""
+
+    from agent_runtime.devices import credential_stands
+
+    # MUTATION: skip this and test_a_lane_parked_as_the_row_goes_is_closed keeps it parked.
+    if device_id is not None and not credential_stands(lanes.store_root, device_id=device_id):
+        lanes.drop_far({device_id})
 
 
 def _call_handoff(lanes: ReverseLanes | None, admitter: Any, connection: Any, reader: Any,
@@ -523,6 +551,8 @@ def _call_handoff(lanes: ReverseLanes | None, admitter: Any, connection: Any, re
         from agent_runtime.serve import reject
 
         reject(admitter, connection, refusal)
+    elif offer is not None:
+        _drop_if_removed(lanes, connection.device_id)
     return True
 
 
@@ -557,7 +587,7 @@ def _still_open(sock: Any) -> bool:
 
 
 def _splice(phone: Any, phone_ahead: bytes, owner: Any, owner_ahead: bytes) -> None:
-    """Copy bytes both ways until either side ends; read nothing."""
+    """Copy bytes both ways until either side ends; read nothing. The caller closes both sockets."""
 
     def pump(source: Any, sink: Any, ahead: bytes) -> None:
         try:
@@ -571,8 +601,8 @@ def _splice(phone: Any, phone_ahead: bytes, owner: Any, owner_ahead: bytes) -> N
         except Exception:
             pass
         finally:
-            _close_quietly(source)
-            _close_quietly(sink)
+            hang_up(source)
+            hang_up(sink)
 
     other = threading.Thread(target=pump, args=(owner, phone, owner_ahead), name="reverse-lane-splice", daemon=True)
     other.start()

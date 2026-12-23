@@ -199,7 +199,23 @@ def _admit_hello(
         with server._lock:
             server._connections[key] = connection
             server._accepted += 1
+    if not _still_paired(server, connection):
+        server._drop_connection(connection, reason="unpaired")
+        return False
     return True
+
+
+def _still_paired(server: ServeSocketServer, connection: SocketConnection) -> bool:
+    """Whether the row this hello proved is still there, asked once the connection is in the table: a removal takes
+    the row first and then closes what the table holds, so one of the two sees the other."""
+
+    if connection.device_id is None and connection.peer_install_id is None:
+        return True
+    from agent_runtime.devices import credential_stands
+
+    # MUTATION: answer True and test_a_line_opened_as_the_row_goes_is_closed keeps the connection.
+    return credential_stands(server._store_root, device_id=connection.device_id,
+                             peer_install_id=connection.peer_install_id)
 
 
 def _open_log(server: ServeSocketServer, connection: SocketConnection, key: str) -> dict[str, Any]:
@@ -311,6 +327,12 @@ server: ServeSocketServer, sock: socket.socket) -> Any | None:
 
 
 def read_loop(
+server: ServeSocketServer, connection: SocketConnection, reader: AuthenticatedRequestReader) -> None:
+    with connection.reading():
+        _read_requests(server, connection, reader)
+
+
+def _read_requests(
 server: ServeSocketServer, connection: SocketConnection, reader: AuthenticatedRequestReader) -> None:
     from agent_runtime.serve.socket.serve_socket.chat_frames import AttachmentReadTimeout
 

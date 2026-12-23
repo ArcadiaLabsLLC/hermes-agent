@@ -54,7 +54,6 @@ class DeviceGate:
         from agent_runtime.chat_turn import AuthorityClient
 
         self._caller, self._computer, self._grant = caller, computer or AuthorityClient(), grant
-        self._row: tuple[Any, Any] | None = None
         self.scope = self._standing()
         self._lock = threading.Lock()
         #: Request id -> (its verb, its agent's home, its chat), until the owner answers.
@@ -449,17 +448,9 @@ class DeviceGate:
     def _device_row(self) -> Any:
         """The device's row, read again only when its file changed: a reply streams many frames a second."""
 
-        from agent_runtime.devices import device_store_path, lookup_device, peer_store_root
+        from agent_runtime.devices import current_device, peer_store_root
 
-        root = peer_store_root()
-        try:
-            stat = device_store_path(root).stat()
-        except OSError:
-            return None
-        stamp = (stat.st_mtime_ns, stat.st_size, stat.st_ino)
-        if self._row is None or self._row[0] != stamp:
-            self._row = (stamp, lookup_device(root, self._caller.device_id))
-        return self._row[1]
+        return current_device(peer_store_root(), self._caller.device_id)
 
 
 #: What a verb's parameters must hold, and what the gate says of them itself, before the owner gets them.

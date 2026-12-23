@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import socket
 import threading
+from collections.abc import Set
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -309,6 +310,19 @@ class PairCalls:
         for call in dropped:
             call.close(reason)
         return len(dropped)
+
+    def drop_far(self, device_ids: Set[str], install_ids: Set[str], *, reason: str) -> int:
+        """Close every call with these devices and stop calling them: the ones they opened by the device id each said
+        hello with, the ones this side placed by the far install. The count of calls and dials that ended."""
+
+        stopped = sum(self.hangup(install) for install in install_ids)
+        dropped = [call for call in self.registry.calls()
+                   if call.far_device_id in device_ids
+                   or (call.far_device_id is None and call.far_computer_id is None
+                       and call.far.install_id in install_ids)]
+        for call in dropped:
+            call.close(reason)
+        return stopped + len(dropped)
 
     # ── listen (a phone) ────────────────────────────────────────────────────
 

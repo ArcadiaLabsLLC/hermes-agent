@@ -1439,7 +1439,7 @@ def test_revoke_says_it_is_one_sided_because_the_edge_has_two_credentials(capsys
 
     assert code == 0
     assert payload["revoked"] is True
-    assert payload["takes_effect"] == "next_handshake"
+    assert payload["takes_effect"] == "at_once"
     assert payload["scope"] == "this_install_only"
     assert "over there" in payload["note"]
 

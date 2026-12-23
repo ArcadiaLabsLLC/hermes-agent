@@ -121,7 +121,10 @@ class PairCall:
             waiting = list(self._pending.values())
             self._pending.clear()
             listeners, self._close_listeners = self._close_listeners, []
-        _close_quietly(self._sock)
+        if threading.current_thread() is self._thread or not self._thread.is_alive():
+            _close_quietly(self._sock)
+        else:
+            hang_up(self._sock)  # its reader closes it, on the way out
         for lane in lanes:
             if lane.sock is not None:
                 _close_quietly(lane.sock)
@@ -228,6 +231,7 @@ class PairCall:
                     self._on_frame(line)
         finally:
             self.close(reason)
+            _close_quietly(self._sock)
 
     def _on_frame(self, line: str) -> None:
         try:
@@ -399,6 +403,16 @@ class LaneClient:
         with self._frame_ready:
             self._frames.append(frame)
             self._frame_ready.notify_all()
+
+
+def hang_up(sock: Any) -> None:
+    """End *sock* for both sides and leave the descriptor open: for a socket another thread is reading, which wakes and
+    closes it. Closed under that thread, the number would go to the next file opened, and lose it its first bytes."""
+
+    try:
+        sock.shutdown(socket.SHUT_RDWR)
+    except Exception:
+        pass
 
 
 def _close_quietly(sock: Any) -> None:

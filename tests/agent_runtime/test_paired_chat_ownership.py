@@ -16,6 +16,8 @@ from tests.agent_runtime.chat_seed import chat_store, stored_chat
 from tests.agent_runtime.placed_agent import chat_head, placed_agent, qa_persona  # noqa: F401  (fixtures)
 from tests.waiting import wait_until
 
+pytestmark = pytest.mark.usefixtures("paired_installs")
+
 A, B, SCOPE = "install-a", "install-b", "a" * 64
 
 

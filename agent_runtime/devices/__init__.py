@@ -6,6 +6,8 @@ import only the names in ``__all__``; the modules here import one another, never
 Pairing and access
 - ``gateway_pairing_codes``: the pairing-code discipline both gateway ceremonies share.
 - ``serve_gateway_auth/``: per-device credentials for the gateway listener (pair, verify, revoke).
+- ``standing``: whether a paired caller's row still stands, read on every call after its hello.
+- ``removal``: removing a paired device takes its rows and its lines together.
 - ``locations``: where the devices and peers stores live under a store root (``gateway/``).
 - ``gateway_report``: Builds the install and listener facts the gateway identity RPC and CLI both answer with, and
   the greetings' ``install`` block (the install identity record itself is ``install_roots``').
@@ -24,7 +26,7 @@ Paired installs
 - ``peer_directory``: what a paired install may look at here (the roster, one thread's tail).
 - ``serve_gateway_peers_rpc``: the peer directory as the serve's own Eternia reads it, and each change as a notification.
 - ``gateway_verbs/``: the gateway verbs both doors run (``introduce``, ``peers join``, ``peers revoke``, ``devices
-  list``), each answering its envelope or raising ``GatewayVerbRefused``, and the refusal taxonomy they share.
+  list``, ``devices remove``), each answering its envelope or raising ``GatewayVerbRefused``, and the refusal taxonomy they share.
 
 The surface is exported lazily (PEP 562, :func:`agent_runtime.vocabulary.lazy_doors.lazy_door`): the serve, its socket and
 the agent-chat tools import this door while device modules import them, so eager submodule imports here would close
@@ -165,6 +167,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REFUSAL_CODES": "agent_runtime.devices.gateway_verbs.refusals",
     "STORE_WRITE_REASONS": "agent_runtime.devices.gateway_verbs.refusals",
     "gateway_devices_list": "agent_runtime.devices.gateway_verbs.devices_list",
+    "gateway_devices_remove": "agent_runtime.devices.gateway_verbs.devices_remove",
+    "GoneLines": "agent_runtime.devices.removal",
+    "add_line_closer": "agent_runtime.devices.removal",
+    "credential_stands": "agent_runtime.devices.standing",
+    "current_device": "agent_runtime.devices.standing",
+    "remove_device": "agent_runtime.devices.removal",
     "gateway_dial_target": "agent_runtime.devices.gateway_verbs.refusals",
     "gateway_install_and_certificate": "agent_runtime.devices.gateway_verbs.refusals",
     "gateway_introduce": "agent_runtime.devices.gateway_verbs.introduce",

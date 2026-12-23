@@ -17,6 +17,7 @@ the stdout discipline) is the class docstring.
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import sys
@@ -433,6 +434,7 @@ class ServeSession(
         self._inactive_gateway_block = {"outcome": "socket_unavailable"}
         #: The reverse lanes (``reverse_lanes.open_reverse_lanes``), opened beside the pool.
         self.reverse_lanes: Any = None
+        self._forget_line_closer: Callable[[], None] | None = None
         #: ONE lock over the lane handles above, which the drain, shutdown and EOF paths all
         #: release exactly once. Held for the SWAP only, never across a join: two closers cannot
         #: both take the same handle; teardown itself is not serialised.
@@ -461,6 +463,11 @@ class ServeSession(
 
         with self.lane_lock:
             self.reverse_lanes = open_reverse_lanes(self)
+        # A device removed from here on loses its lines with its rows (``devices.removal``).
+        from agent_runtime.devices import add_line_closer
+        from agent_runtime.serve_process.removed_lines import close_removed_lines
+
+        self._forget_line_closer = add_line_closer(functools.partial(close_removed_lines, self))
 
     def _start_loopback(self) -> None:
         """Start ACCEPTING only now: the listener was bound before ``ready`` (so the port could be

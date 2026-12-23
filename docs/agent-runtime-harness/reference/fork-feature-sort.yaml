@@ -606,6 +606,7 @@ sorts:
   - paths:
       - agent_runtime/devices/gateway_verbs/__init__.py
       - agent_runtime/devices/gateway_verbs/devices_list.py
+      - agent_runtime/devices/gateway_verbs/devices_remove.py
       - agent_runtime/devices/gateway_verbs/introduce.py
       - agent_runtime/devices/gateway_verbs/join.py
       - agent_runtime/devices/gateway_verbs/join_payload.py
@@ -1834,6 +1835,8 @@ sorts:
       - agent_runtime/devices/gateway_peers/models.py
       - agent_runtime/devices/gateway_tls.py
       - agent_runtime/devices/hello_address.py
+      - agent_runtime/devices/removal.py
+      - agent_runtime/devices/standing.py
       - agent_runtime/device_media/media_cache.py
       - agent_runtime/peer_calls/pair_call/__init__.py
       - agent_runtime/peer_calls/pair_call/call.py
@@ -2129,6 +2132,7 @@ sorts:
       - hermes_cli/harness_parts/gateway_commands/devices.py
       - hermes_cli/harness_parts/gateway_commands/introduce.py
       - hermes_cli/harness_parts/gateway_commands/join.py
+      - hermes_cli/harness_parts/gateway_commands/on_serve.py
       - hermes_cli/harness_parts/gateway_commands/peers.py
       - hermes_cli/harness_parts/gateway_commands/refusals.py
       - hermes_cli/harness_parts/gateway_identity_commands.py
@@ -2180,6 +2184,7 @@ sorts:
       - agent_runtime/serve_process/manifest.py
       - agent_runtime/serve_process/work_engine.py
       - agent_runtime/serve_process/request_pool.py
+      - agent_runtime/serve_process/removed_lines.py
       - agent_runtime/serve_process/reverse_lanes.py
       - agent_runtime/serve_process/shell.py
       - agent_runtime/serve_process/subscriptions.py

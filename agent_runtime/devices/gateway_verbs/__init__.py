@@ -10,6 +10,7 @@ envelope exactly as ``--json`` prints it, or raises :class:`~.refusals.GatewayVe
 - ``join``: ``peers join``, the attested pin, the candidate walk, the record and the ack.
 - ``peers_revoke``: ``peers revoke``, the announce then the one-sided revoke.
 - ``devices_list``: ``devices list``.
+- ``devices_remove``: takes the account's removed devices, and removed bots, out of this install (RPC only).
 
 Importers take these names from the ``devices`` door, never from here.
 """

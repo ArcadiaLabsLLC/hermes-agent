@@ -100,6 +100,8 @@ class ChatPrincipal:
     peer_install_id: str | None = None
     client_scope: str | None = None
     computer_grant_current: Callable[[], bool] | None = None
+    #: Asks whether a paired device's or install's own row still stands; None for a caller with none.
+    row_current: Callable[[], bool] | None = None
     peer_session_id: str | None = None
     operator: bool = False
     #: Asks whether the caller is proven on this namespace's own account (``devices.on_own_account``), when a reader
@@ -113,6 +115,8 @@ class ChatPrincipal:
     def require_live(self) -> None:
         if self.computer_grant_current is not None and not self.computer_grant_current():
             raise ConversationOwnerError("device_account_unbound")
+        if self.row_current is not None and not self.row_current():
+            raise ConversationOwnerError("peer_install_unknown" if self.peer_install_id else "device_account_unbound")
 
 
 _principal: ContextVar[ChatPrincipal | None] = ContextVar("chat_principal", default=None)

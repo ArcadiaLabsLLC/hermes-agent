@@ -490,11 +490,8 @@ def test_revoke_refuses_the_device_and_deletes_its_row(capsys):
 
     assert code == 0
     assert payload["revoked"] is True
-    # Stated in the ack rather than left for an operator to discover: a
-    # revocation somebody believes is immediate, applied to a device that is
-    # attached right now, is the gap between what they think they did and what
-    # happened.
-    assert payload["takes_effect"] == "next_handshake"
+    # No Hermes runs here, so no line is open to close.
+    assert payload["takes_effect"] == "at_once" and payload["closed"] == 0
     assert lookup_device(roots.store_root(), credential.device_id) is None
     assert _run(capsys, "devices", "list")[1]["count"] == 0
 

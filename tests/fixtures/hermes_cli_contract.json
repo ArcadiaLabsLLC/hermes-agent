@@ -2587,6 +2587,14 @@
     "harness gateway peers join": {
       "exclusive_groups": [],
       "options": {
+        "--account-device-id": {
+          "action": "store",
+          "canonical": "--account-device-id",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": null
+        },
         "--correlation": {
           "action": "store",
           "canonical": "--correlation",

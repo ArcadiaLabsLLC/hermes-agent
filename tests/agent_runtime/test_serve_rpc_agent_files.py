@@ -41,7 +41,7 @@ from agent_runtime.chat_media import record_patch_diff
 from tests.agent_runtime.chat_seed import agents_load
 
 #: Paired devices here are bound to an account, as account pairing binds them.
-pytestmark = pytest.mark.usefixtures("bound_device_scope")
+pytestmark = pytest.mark.usefixtures("bound_device_scope", "paired_installs")
 
 
 INDEX = "runtime.media.index"

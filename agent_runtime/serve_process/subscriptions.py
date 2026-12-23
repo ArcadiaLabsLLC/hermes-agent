@@ -202,6 +202,9 @@ class SubscriptionLanes:
             # over a lane it dialled, or keep a phone's lane parked.
             reverse, self.reverse_lanes = getattr(self, "reverse_lanes", None), None
             lock, self.socket_lock = self.socket_lock, None
+            forget_closer, self._forget_line_closer = getattr(self, "_forget_line_closer", None), None
+        if forget_closer is not None:
+            forget_closer()
         if gateway is not None:
             try:
                 gateway.close(reason=reason)

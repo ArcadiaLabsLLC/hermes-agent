@@ -14,6 +14,7 @@ from hermes_cli.harness_parts.errors import emit_harness_error
 from agent_runtime.vocabulary import object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
+from .on_serve import run_on_serve
 from .refusals import _dial_target, store_refusal_error
 
 __layer__ = "lanes"
@@ -168,22 +169,17 @@ def cmd_gateway_devices_list(args) -> int:
 
 
 def cmd_gateway_devices_revoke(args) -> int:
-    """``harness gateway devices revoke <device_id>`` — refuse it from now on.
+    """``harness gateway devices revoke <device_id>``: its row and its open lines go together (``remove_device``).
 
-    Takes effect on the NEXT handshake, not on connections already open, and
-    that is stated in the ack rather than left for an operator to discover: a
-    revocation someone believes is immediate, applied to a device that is
-    currently attached, is the gap between what they think they did and what
-    happened. Closing an in-flight session is a separate decision — the operator
-    can drain the runtime — and inventing it here would make revoke a verb that
-    disconnects people.
+    The lines are the running Hermes's, so it runs the command when there is one (``run_on_serve``); with none, or
+    with one that does not answer, the row goes here and ``takes_effect`` says how far that reached.
     """
 
     from agent_runtime.install_roots import roots
     from agent_runtime.devices import (
         StoreRefusal,
         device_store_path,
-        revoke_device,
+        remove_device,
     )
 
     device_id = str(getattr(args, "device_id", "") or "").strip()
@@ -207,13 +203,17 @@ def cmd_gateway_devices_revoke(args) -> int:
         emit_envelope(envelope, args=args, default_output="json")
         return 0
 
-    outcome = revoke_device(roots.store_root(), device_id)
+    served = run_on_serve(["devices", "revoke", device_id], args=args)
+    if served.code is not None:
+        return served.code
+    outcome = remove_device(roots.store_root(), device_id)
     if isinstance(outcome, StoreRefusal):
         return store_refusal_error(
             outcome, args=args, store_path=device_store_path(roots.store_root())
         )
-    row = outcome.payload()
-    row["takes_effect"] = "next_handshake"
+    row = outcome.record.payload()
+    row["takes_effect"] = served.takes_effect
+    row["closed"] = outcome.closed
     envelope = attach_root_observability(object_envelope("gateway_device", row))
     emit_envelope(envelope, args=args, default_output="json")
     return 0

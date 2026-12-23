@@ -25,6 +25,8 @@ from __future__ import annotations
 from agent_runtime import rpc_methods  # noqa: E402
 
 
+import pytest
+
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.serve_methods import (
     LOCAL_CONSOLE_METHODS,
@@ -46,6 +48,8 @@ from agent_runtime.vocabulary import (
 )
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from agent_runtime.serve_methods.serve_rpc import method_names, method_tier
+
+pytestmark = pytest.mark.usefixtures("paired_installs")
 
 PEER = RpcCaller(
     kind=CALLER_PEER, transport=TRANSPORT_GATEWAY, peer_install_id="inst_far_away"
