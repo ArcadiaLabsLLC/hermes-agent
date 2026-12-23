@@ -29,6 +29,7 @@ Roots and homes
 Namespaces (making and removing one is ``namespace-admin``'s)
 - ``namespace_layout``: where a namespace lives: its id rules, its layout beside the base root, the active record and
   the typed refusals (stdlib only at import: the CLI's namespace pre-parse reads it before the app's modules import).
+- ``former_roots``: where a namespace lived before it moved, and ``path_here``, the one reader of a stored path into it.
 - ``namespace``: the store-root isolation assertion.
 - ``namespace_manifest``: the namespace manifest's store shape version and writer stamp, written on first resolve; an
   older build refuses a newer shape.
@@ -62,6 +63,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DISPLAY_NAME_MAX_CHARS": "agent_runtime.install_roots.install_identity",
     "GATEWAY_DIRNAME": "agent_runtime.install_roots.install_record",
     "INSTALL_RECORD_FILENAME": "agent_runtime.install_roots.install_record",
+    "former_roots_after_move": "agent_runtime.install_roots.former_roots",
+    "FORMER_ROOTS_KEY": "agent_runtime.install_roots.former_roots",
+    "path_here": "agent_runtime.install_roots.former_roots",
+    "place_in": "agent_runtime.install_roots.former_roots",
     "InstallIdentity": "agent_runtime.install_roots.install_identity",
     "clean_display_name": "agent_runtime.install_roots.install_identity",
     "default_display_name": "agent_runtime.install_roots.install_identity",

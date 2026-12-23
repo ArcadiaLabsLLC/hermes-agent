@@ -324,6 +324,7 @@ features:
         paths:
           - agent_runtime/install_roots/namespace.py
           - agent_runtime/install_roots/namespace_layout.py
+          - agent_runtime/install_roots/former_roots.py
           - agent_runtime/install_roots/namespace_manifest.py
       - id: install-roots.edition
         name: Which build and edition this is

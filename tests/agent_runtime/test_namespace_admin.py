@@ -404,15 +404,19 @@ def test_a_move_lands_and_a_held_namespace_is_refused(base: Path, tmp_path: Path
 
 
 def test_a_move_that_keeps_its_source_leaves_it_whole(base: Path, tmp_path: Path):
-    """The app saves the new folder after the move: until then the old one is the person's data."""
+    """The app saves the new folder after the move: until then the old one is the person's data. The copy is the same but
+    for its manifest, which knows where the account lived."""
     env = _env(base)
     seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
     item = ns.layout(QA, env)
     before = {name: (item.root / name).read_bytes() for name in _files(item.root)}
     answer = admin.move(QA, str(tmp_path / "moved"), env, serve=SERVE, keep=True)
     assert answer["kept"] == str(item.root)
-    for root in (item.root, tmp_path / "moved" / QA):
-        assert {name: (root / name).read_bytes() for name in before} == before
+    moved = tmp_path / "moved" / QA
+    assert {name: (item.root / name).read_bytes() for name in before} == before
+    assert {name for name in before if (moved / name).read_bytes() != before[name]} == {"namespace.json"}
+    assert json.loads((moved / "namespace.json").read_text(encoding="utf-8")) == {
+        **json.loads(before["namespace.json"]), "former_roots": [str(item.root)]}
 
 
 def test_a_move_is_fenced(base: Path, tmp_path: Path):

@@ -20,6 +20,7 @@ import os
 from collections.abc import Callable, Iterable, Iterator, Mapping, Set as AbstractSet
 from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext, suppress
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -33,6 +34,7 @@ from agent_runtime.install_roots import (
     namespace_origin, namespaces_dir, read_active_record, validate_id,
 )
 from agent_runtime.install_roots import namespace_layout  # probe reads long_paths_enabled where a test replaces it
+from agent_runtime.install_roots import FORMER_ROOTS_KEY, former_roots_after_move, path_here
 from agent_runtime.install_roots import manifest_guard as guard, stamped_manifest as stamped, write_manifest
 
 __layer__ = "lanes"
@@ -260,13 +262,29 @@ def _tree(root: Path, skip: AbstractSet[Path]) -> dict[str, int]:
     return found
 
 
-def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidence, keep: bool = False) -> dict[str, Any]:
+#: One step of a move: ``(the copy's root, the place a stored path means there)``.
+MoveStep = Callable[[Path, Callable[[str], str]], object]
+
+
+def _settle_in(item: Layout, target: Layout, steps: Iterable[MoveStep]) -> None:
+    """Make the verified copy at home in its new folder; the source is only read."""
+    record = _namespace_manifest(item) or {}
+    write_manifest(target.manifest_path, {
+        **record, FORMER_ROOTS_KEY: former_roots_after_move(record.get(FORMER_ROOTS_KEY), item.root, target.root)})
+    for step in steps:
+        step(target.root, partial(path_here, root=target.root))
+
+
+def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidence, keep: bool = False,
+         steps: Iterable[MoveStep] = ()) -> dict[str, Any]:
     """Move a namespace's folder into another namespaces dir (row RT-PKG-HERMES-MOVES-AN-ACCOUNT-FOLDER-ITSELF):
     under the namespace's exclusive hold (refused ``namespace_busy`` while a serve or a working session owner holds it),
-    copy, verify every file and its size, then delete the source. Hermes keeps no per-namespace pointer (a namespace is the
-    namespaces dir plus its id), so the answer names the new root and the caller saves its own namespaces dir
-    (``HERMES_NAMESPACES_DIR``). With ``keep`` the source stays whole and is named in the answer, for a caller that
-    must save the new folder before the old one may go. Refused for this process's own namespace and ``base``."""
+    copy, verify every file and its size, note the old folder in the copy's manifest (``install_roots.path_here`` reads
+    stored paths by it), then delete the source. ``steps`` (:data:`MoveStep`) put right in the copy what upstream
+    code reads by itself, each handed in by the feature that knows it; one that fails undoes the copy. Hermes keeps no
+    per-namespace pointer (a namespace is the namespaces dir plus its id), so the answer names the new root and the caller
+    saves its own namespaces dir (``HERMES_NAMESPACES_DIR``). With ``keep`` the source stays whole and is named in the
+    answer, for a caller that must save the new folder before the old one may go. Refused for this process's own namespace and ``base``."""
     import shutil
 
     _refuse_own(validate_id(ns_id), env)
@@ -286,6 +304,13 @@ def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidenc
             _rm(target.root)
             raise NamespaceRefused(Reason.MOVE_FAILED, f"copying {item.root} failed ({type(exc).__name__}); "
                                                        "the namespace stays where it was") from None
+        try:
+            _settle_in(item, target, steps)
+        except Exception as exc:  # health: allow BLE001 -- whatever a step raises, a copy it left half right must go
+            # MUTATION: keep the copy and test_a_step_that_fails_undoes_the_move finds it.
+            _rm(target.root)
+            raise NamespaceRefused(Reason.MOVE_FAILED, f"the copy of {item.root} could not be made ready "
+                                                       f"({type(exc).__name__}); the namespace stays where it was") from exc
         # MUTATION: empty it all the same and test_a_move_that_keeps_its_source_leaves_it_whole reddens.
         if not keep:
             _empty(item.root, held | {item.manifest_path})

@@ -2517,3 +2517,8 @@ sorts:
     kind: good
     why: "Moved up from agents' chat_binding and the store per the owner ruling 2026-12-21 (RT-PKG-THE-AGENTS-CUTS-WHOSE-HAND-IN-RUNS-UP-TO-THE-RPC-GET-ONE-CARRIER): the chat bind actions (bind a chat, create an operator chat, add an instance, the durable chat root) live in chats with their callers; agents keeps the unbind and refusal steps its store uses."
     by: lane w1221p-hmlandingC
+  - paths:
+      - agent_runtime/install_roots/former_roots.py
+    kind: good
+    why: "New 2026-12-23 (CORE-FU-A-CHAT-GOES-ON-AFTER-ITS-AGENT-DATA-FOLDER-MOVED): a moved namespace's manifest keeps its former folders and path_here is the one reader of a stored path; moved_home and moved_worktrees put right in the copy what upstream's code and git read by themselves."
+    by: lane w1225-hmsearch
