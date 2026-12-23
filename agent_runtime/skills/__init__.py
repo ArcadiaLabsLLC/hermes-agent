@@ -13,9 +13,9 @@ Installed skills
 - ``inspection``: read-only skill facts; the tool owner supplies discovery and resolution.
 - ``search``: compact skill search over installed skills and the hub.
 - ``external_links``: links the shared canonical skills into external agent harnesses.
-- ``view_result``: the ``skill_view`` result, applied through upstream's ``transform_tool_result`` hook.
+- ``view_result``: refuses a skill the running surface may not load, through upstream's ``transform_tool_result`` hook.
 
-Resolution and freshness
+Resolution
 - ``resolution``: which file backs a skill name (a duplicate is a collision, never a winner), and the preloads.
 - ``pointers``: which folder a skill pointer (``local/<skill>``, ``realm/<realm>/<skill>``) names, and its skill there
   (a realm package the admission scan refuses does not resolve); the pointers in a stored skill list (a bare name
@@ -27,7 +27,6 @@ Resolution and freshness
 - ``frontmatter``: a manifest's parsed frontmatter, memoized by mtime and kept across processes, and a request's
   one coherent read per manifest.
 - ``scan``: one directory listing with its stats, a path's resolved form, and the skill packages under a root.
-- ``freshness``: whether a skill's live copy is older than the source that ships it.
 - ``activity``: evidence of skill loads, never a claim about the model's reasoning.
 - ``selection``: Binds the skill packages a persona's prompt names, and writes the prompt's line for discovering the
   rest.
@@ -40,7 +39,7 @@ Realms and workspaces
 
 The surface is served lazily (PEP 562, ``lazy_door``): upstream's ``agent.prompt_builder`` and
 ``tools.skills_tool`` import this door while the modules here import upstream code, so eager submodule
-imports would close an import cycle, and most importers need one module of the twenty-five.
+imports would close an import cycle, and most importers need one module.
 """
 
 from agent_runtime.vocabulary import lazy_door
@@ -123,16 +122,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "skill_search_roots": "agent_runtime.skills.resolution",
     "SKILL_SIZE_CEILINGS": "agent_runtime.skills.install",
     "SKILL_SIZE_NO_CEILING": "agent_runtime.skills.install",
-    "skill_version": "agent_runtime.skills.freshness",
     "SkillGrantReason": "agent_runtime.skills.refusals",
     "SkillGrantRefused": "agent_runtime.skills.refusals",
     "SkillInspectionError": "agent_runtime.skills.inspection",
     "SkillInstallResult": "agent_runtime.skills.install",
     "SkillResolutionCandidate": "agent_runtime.skills.resolution",
-    "stale_skill": "agent_runtime.skills.freshness",
-    "stale_skills": "agent_runtime.skills.freshness",
     "sync_harness_skills": "agent_runtime.skills.install",
     "transform_skill_view_result": "agent_runtime.skills.view_result",
+    "walk_pointed_folders": "agent_runtime.skills.pointers",
     "workspace_skills": "agent_runtime.skills.workspace",
     "WorkspaceSkills": "agent_runtime.skills.workspace",
     "share_refusal": "agent_runtime.skills.publishability",

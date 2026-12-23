@@ -22,7 +22,7 @@ from agent_runtime.chat_tools.chat_lane_toolsets import (
     scope_chat_lane_toolsets,
 )
 from agent_runtime.runtime_config import chat_lane_restore_toolsets
-from agent_runtime.mcp import render_mcp_admission_line, render_stale_manual_clause
+from agent_runtime.mcp import render_mcp_admission_line
 from agent_runtime.mcp import admission_enabled, admitted_operating_skill_ids, resolve_mcp_admission, scope_toolsets_to_admission
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.mcp import mission_chat_mcp_lane_line
@@ -203,7 +203,7 @@ def _chat_lane_skill_surface_drops(persona: AgentPersona) -> tuple[ChatLaneDrop,
         pointers = skill_pointers(getattr(persona, "skills", None))
         if not pointers:
             return ()
-        resolutions = {pointer: resolve_skill_pointer(pointer) for pointer in pointers}
+        resolutions = {pointer: resolve_skill_pointer(pointer, for_turn=True) for pointer in pointers}
         verdicts = [
             (
                 pointer.skill,
@@ -272,16 +272,7 @@ def mission_chat_admission_line(
         )
     except Exception:  # pragma: no cover - a context line must never fail a turn
         return ""
-    line = render_mcp_admission_line(admission)
-    if not line:
-        return ""
-    # The admitted manuals' freshness rides the same voice (RT-SKILL-FRESHNESS-CHECK):
-    # it is a fact about the MCP surface this turn has, and only an admitted server's
-    # granted manual is checked, so a persona with no admission reads nothing new.
-    from agent_runtime.skills import stale_skills
-
-    manuals = admitted_operating_skill_ids(admission, granted_skills=_pointed_skill_names(persona))
-    return line + render_stale_manual_clause(stale_skills(manuals))
+    return render_mcp_admission_line(admission)
 
 
 def mission_chat_operating_skills(

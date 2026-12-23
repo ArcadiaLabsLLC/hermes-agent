@@ -148,9 +148,19 @@ def inspect_operator_memory(params: dict[str, Any]) -> dict[str, Any]:
 
 def _memory_document() -> dict[str, Any]:
     from approval import write_approval
-    from tools.memory_tool import ENTRY_DELIMITER, load_on_disk_store
+    from hermes_cli.config import cfg_get, load_config_readonly
+    from tools.memory_tool import (
+        ENTRY_DELIMITER, MemoryStore, get_builtin_memory_config, get_builtin_memory_store_flags)
+    from utils import is_truthy_value
 
-    store = load_on_disk_store()
+    # MUTATION: read it with ``load_config``, as ``load_on_disk_store`` does, and the profile gets a whole home laid out.
+    config = load_config_readonly()
+    limits, (memory_on, user_on) = get_builtin_memory_config(config), get_builtin_memory_store_flags(config)
+    store = MemoryStore(int(limits.get("memory_char_limit", 2200)), int(limits.get("user_char_limit", 1375)),
+                        memory_enabled=memory_on, user_profile_enabled=user_on)
+    store.load_from_disk()
+    asked = cfg_get(config, write_approval.MEMORY, write_approval.CONFIG_KEY)
+    asks = isinstance(asked, (bool, str)) and is_truthy_value(asked)  # as ``write_approval_enabled`` reads it
     stores = [{"target": target, "enabled": store.target_enabled(target), "entries": list(entries),
                "char_count": len(ENTRY_DELIMITER.join(entries)),
                "char_limit": limit}
@@ -160,4 +170,4 @@ def _memory_document() -> dict[str, Any]:
                 "target": (record.get("payload") or {}).get("target")}
                for record in write_approval.list_pending(write_approval.MEMORY)]
     return {"stores": stores, "write_approval": {
-        "enabled": write_approval.write_approval_enabled(write_approval.MEMORY), "pending": pending}}
+        "enabled": asks, "pending": pending}}

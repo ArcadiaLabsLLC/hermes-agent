@@ -149,9 +149,6 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(
     assert inspect("skills", {**targets[1], "operation": "history"})["result"]["loaded"] == []
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "row RT-PKG-READING-AN-AGENTS-MEMORY-WRITES-NOTHING-TO-ITS-PROFILE: the memory read loads config writably "
-    "(tools.memory_tool.load_on_disk_store -> load_config -> ensure_hermes_home) and lays out the profile skeleton"))
 def test_memory_reads_the_named_profile_store_and_pending_writes_without_mutation(placed_agent, tmp_path, monkeypatch):  # health: allow F811 -- pytest injects the imported placed_agent fixture by parameter name
     from approval import write_approval
     from tools.memory_tool import ENTRY_DELIMITER

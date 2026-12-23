@@ -515,7 +515,7 @@ groups:
       - "agent_runtime/skills/external_links.py: shared_skill_names"
     rec: >-
       One walker and one cache; today a categorized shared skill is missed by the top-level walks. The parses are
-      done (lane w1220s-hmleftovers): inventory._skill_metadata, view_result and freshness.skill_version read
+      done (lane w1220s-hmleftovers): inventory._skill_metadata and view_result read
       cached_skill_frontmatter. The walks wait on a slug decision: iter_skill_packages answers cat/name, which the
       inventory row, the shadow match against a profile's skills and the external-harness link name (a flat
       folder) each read differently, and the inventory change shows in Eternia's skills list (row

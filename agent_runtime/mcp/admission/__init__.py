@@ -153,7 +153,7 @@ map (``stores``): that is what keeps it at ``policy``, below
 from __future__ import annotations
 
 from agent_runtime.mcp.admission import outcomes, registration, release, resident, resolve, transport
-from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpTeardownOutcome, render_mcp_admission_line, render_stale_manual_clause
+from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpTeardownOutcome, render_mcp_admission_line
 from agent_runtime.mcp.admission.registration import Admission, _ADMISSION_LOCK, admit_mcp_servers
 from agent_runtime.mcp.admission.release import drop_resident_scopes, release_mcp_admission, teardown_mcp_admission
 from agent_runtime.mcp.admission.resolve import Resolution, admission_config, admission_enabled, admission_requirement_failures, admitted_operating_skill_ids, resolve_mcp_admission, scope_toolsets_to_admission
