@@ -25,6 +25,7 @@ import threading
 import time
 from collections.abc import Set
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 from typing import Any, Callable
 
@@ -190,7 +191,7 @@ class ReverseLanes:
     def attach(self, connection: Any, reader: Any, device_id: str) -> str | None:
         """Splice the owner's *connection* onto *device_id*'s parked lane, on its own thread."""
 
-        from agent_runtime.devices import lookup_device
+        from agent_runtime.devices import credential_stands, lookup_device
 
         device_id = str(device_id or "").strip()
         with self._lock:
@@ -217,7 +218,8 @@ class ReverseLanes:
 
         def run() -> None:
             try:
-                _splice(phone, parked.buffered, owner, owner_ahead)
+                _splice(phone, parked.buffered, owner, owner_ahead,
+                        stands=partial(credential_stands, self._store_root, device_id=device_id))
             finally:
                 with self._lock:
                     if self._splices.get(device_id) == (phone, owner):
@@ -586,8 +588,9 @@ def _still_open(sock: Any) -> bool:
     return not readable
 
 
-def _splice(phone: Any, phone_ahead: bytes, owner: Any, owner_ahead: bytes) -> None:
-    """Copy bytes both ways until either side ends; read nothing. The caller closes both sockets."""
+def _splice(phone: Any, phone_ahead: bytes, owner: Any, owner_ahead: bytes, *, stands: Callable[[], bool]) -> None:
+    """Copy bytes both ways until either side ends; read nothing. The caller closes both sockets.
+    Nothing is carried once the device's row is gone (*stands*), so a removal in another process ends the lane too."""
 
     def pump(source: Any, sink: Any, ahead: bytes) -> None:
         try:
@@ -595,7 +598,8 @@ def _splice(phone: Any, phone_ahead: bytes, owner: Any, owner_ahead: bytes) -> N
                 sink.sendall(ahead)
             while True:
                 chunk = source.recv(_COPY_CHUNK)
-                if not chunk:
+                # MUTATION: carry it unasked and test_a_joined_lane_ends_when_the_row_went_elsewhere is answered.
+                if not chunk or not stands():
                     break
                 sink.sendall(chunk)
         except Exception:

@@ -71,6 +71,8 @@ class PairCall:
         self.outbound = outbound
         #: The far device's id on this install, when the far side dialled as a device paired here.
         self.far_device_id: str | None = None
+        #: Whether that device's row still stands; asked before each frame either way. None when no row names the far side.
+        self.stands: Callable[[], bool] | None = None
         #: The far computer's id on this phone, when it dialled this phone's listener under a grant.
         self.far_computer_id: str | None = None
         self._sock = sock
@@ -200,7 +202,16 @@ class PairCall:
 
     # ── the wire ────────────────────────────────────────────────────────────
 
+    def _ended_by_removal(self) -> bool:
+        if self.stands is None or self.stands():
+            return False
+        self.close("device_removed")
+        return True
+
     def _send(self, lane_id: str, body: dict[str, Any]) -> None:
+        # MUTATION: send it unasked and test_a_call_ends_when_the_row_went_elsewhere stays up.
+        if self._ended_by_removal():
+            raise ConnectionError(LINK_CLOSED)
         data = (json.dumps(wrap(lane_id, self.far, body), separators=(",", ":")) + "\n").encode("utf-8")
         with self._send_lock:
             if self._closed.is_set():
@@ -225,7 +236,7 @@ class PairCall:
                     break
                 except (OSError, ValueError):
                     break
-                if line is None:
+                if line is None or self._ended_by_removal():
                     break
                 if line.strip():
                     self._on_frame(line)
