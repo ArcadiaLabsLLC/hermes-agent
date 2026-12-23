@@ -73,6 +73,12 @@ def _estimate(kind: str, disk_bytes: int, engine: str | None = None) -> int:
     return int(disk_bytes * _TTS_DISK_FACTOR) + _TTS_OVERHEAD
 
 
+def least_bytes(kind: str, disk_bytes: int) -> int:
+    """The least a model of that size needs loaded: which STT engine runs it is only known from its folder."""
+    engines = stt_engines.STT_ENGINES if kind == "stt" else (None,)
+    return min(_estimate(kind, disk_bytes, engine) for engine in engines)
+
+
 class SpeechModels:
     """The STT and TTS slots. ``busy(kind)`` says whether a slot's model is in use (streams, synthesis)."""
 

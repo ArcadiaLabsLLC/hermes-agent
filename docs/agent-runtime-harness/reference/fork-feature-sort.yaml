@@ -258,6 +258,7 @@ sorts:
       - agent_runtime/speech/models.py
       - agent_runtime/speech/inspection.py
       - agent_runtime/speech/recognition.py
+      - agent_runtime/speech/readiness.py
       - agent_runtime/speech/synthesis.py
       - agent_runtime/speech/engines.py
     kind: good
@@ -1445,6 +1446,7 @@ sorts:
       - agent_runtime/providers/visibility_probes.py
       - agent_runtime/local_llm/managed_local_floor.py
       - agent_runtime/local_llm/model_admission.py
+      - agent_runtime/local_llm/model_readiness.py
       - agent_runtime/providers/api_mode.py
       - agent_runtime/providers/model_route.py
       - agent_runtime/provider_connections/pool_verify.py
@@ -2001,6 +2003,7 @@ sorts:
       - agent_runtime/rpc_methods/level.py
       - agent_runtime/rpc_methods/list_watch.py
       - agent_runtime/rpc_methods/local_inference.py
+      - agent_runtime/rpc_methods/local_models.py
       - agent_runtime/rpc_methods/map.py
       - agent_runtime/rpc_methods/media.py
       - agent_runtime/rpc_methods/office_actor_writes.py

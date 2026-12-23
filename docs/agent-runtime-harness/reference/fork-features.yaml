@@ -998,6 +998,7 @@ features:
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
     calls:
       - runtime.local_llama.*
+      - runtime.local_models.*
     paths:
       - agent_runtime/local_llm/
 

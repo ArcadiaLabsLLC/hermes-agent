@@ -116,7 +116,7 @@ A client whose port was checked against another revision keeps its half-duplex c
 | `model_unsupported` | STT: complete, but `config.json` names another `model_type` than its engine's |
 | `phonemizer_missing` | TTS: `missing` names the files |
 | `preset_unknown`, `preset_unsupported` | not in the voices file; a preset on a Piper voice |
-| `engine_missing` | the speech pack is not there |
+| `engine_missing` | the speech pack is not there; said before the folder is looked at, once a model is named |
 | `load_failed` | the last load raised; `error.error_class` |
 
 `unloaded_reason` is how the last model left: `unloaded`, `evicted`, `replaced` or `closed`.
