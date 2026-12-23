@@ -15,8 +15,8 @@ Two holds:
   is a red, and a fixed one is a red until its count here is lowered (never raised; the work list
   is the gate's own ``--markdown`` report).
 
-Measured 2026-11-16 on the Linux box: the module fixture runs the gate in 1m54s, in 15 s once the file reads are kept (``scripts/bundles/kept_reads.py``)
-(``closure()`` per target took 5m23s cold before the gate shared one walk).
+Measured 2026-11-16 on the Linux box: the module fixture runs the gate in 1m54s, in 15 s once
+the file reads are kept, ``scripts/bundles/kept_reads.py`` (``closure()`` per target took 5m23s cold before the gate shared one walk).
 """
 
 from __future__ import annotations

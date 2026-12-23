@@ -38,7 +38,7 @@ def kept_reads(folder: Path | None = None) -> Iterator[Kept]:
     plain_imports, plain_facts = closure._parse_imports, gate._file_facts
 
     def parse_imports(path: Path, module: str, is_pkg: bool, switched_off: tuple[str, ...] = ()) -> list[tuple]:
-        source = _text(path)
+        source = _source_text(path)
         if source is None:
             return []
         # MUTATION: leave ``env`` out and test_kept_facts reddens (Android is given what Windows imports).
@@ -49,7 +49,7 @@ def kept_reads(folder: Path | None = None) -> Iterator[Kept]:
         return [tuple(row) for row in rows]
 
     def file_facts(module: str, path: Path) -> dict:
-        source, is_pkg = _text(path), path.name == "__init__.py"
+        source, is_pkg = _source_text(path), path.name == "__init__.py"
         if source is None:
             return plain_facts(module, path)
         return facts.answer(json.dumps([module, is_pkg]), source, lambda: gate._read_facts(module, is_pkg, source))
@@ -63,7 +63,7 @@ def kept_reads(folder: Path | None = None) -> Iterator[Kept]:
         closure._parse_imports, gate._file_facts = plain_imports, plain_facts
 
 
-def _text(path: Path) -> str | None:
+def _source_text(path: Path) -> str | None:
     try:
         return path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
