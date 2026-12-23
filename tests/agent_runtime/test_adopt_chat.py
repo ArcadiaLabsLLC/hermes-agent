@@ -645,6 +645,40 @@ def test_what_waited_is_shown_until_it_was(persona_turns, older):  # noqa: F811
     assert not torn.parent.exists() and len(list((store / "chat_waited_shown" / torn.parent.name).iterdir())) == 7
 
 
+def test_a_new_agents_chat_is_no_old_one(two_stores, monkeypatch):
+    """The chat a placed agent starts with has nothing to bring over, so no page says it was held up; opening it by name
+    settles it, and one with words in it is still brought over by the page."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.old_chats.legacy_adoption import adopt_legacy_chats_rpc
+    from persistence_assembly import open_persistence, profile_scope
+
+    _head, home, _chats = two_stores
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    assert len(adopt_legacy_chats_rpc({})["adopted"]) == 2
+    new = _old_chat(home, PersonaInstanceStore().list_all()[0].id, 9, persona="base", turns=0)
+    assert adopt_legacy_chats_rpc({}) == {"adopted": [], "waiting": {}, "left": 0}
+    assert adopt_legacy_chats_rpc({"session_ids": [new]})["waiting"] == {}
+    with open_persistence(profile_scope(home=home)) as db:
+        assert db.sessions.get(new).model_config["old_engine_settled"] is True
+
+
+@pytest.mark.parametrize("said", [True, False], ids=["settling", "not said yet"])
+def test_a_chat_settled_by_its_opening_is_not_said_to_be_held_up(two_stores, monkeypatch, said):
+    """The page that meets it counts it as still to do, without waiting for it."""
+    from agent_runtime.chats import persona_chat_root_lease
+    from agent_runtime.chats.sessions.persona_chat_continuity.lease import _lease_paths
+    from agent_runtime.old_chats.legacy_adoption import adopt_legacy_chats_rpc
+
+    _head, home, chats = two_stores
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setattr("agent_runtime.old_chats.legacy_adoption.time.sleep", lambda _s: pytest.fail("the page waited"))
+    with persona_chat_root_lease(chats[0], observer_kind="adoption"):
+        if not said:
+            _lease_paths(chats[0])[1].unlink()
+        assert adopt_legacy_chats_rpc({}) == {"adopted": [chats[1]], "waiting": {}, "left": 1}
+    assert adopt_legacy_chats_rpc({}) == {"adopted": [chats[0]], "waiting": {}, "left": 0}
+
+
 def test_a_page_of_old_chats_never_waits_for_a_running_one(two_stores, monkeypatch):
     """The page goes on to the chats behind it; opening the running one by name is refused soon."""
     from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
