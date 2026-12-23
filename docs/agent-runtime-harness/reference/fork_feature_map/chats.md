@@ -20,7 +20,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **operator-turn** (One agent turn on upstream's engine): Runs one agent turn on upstream's engine under Eternia's per-turn policy.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 93 / 18,652; not sorted yet 7 / 1,033.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 93 / 18,652; not sorted yet 7 / 1,036.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.chat.get`: hermes-connection.agents
@@ -59,7 +59,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/history/turn_checkpoints.py` | durable operator-turn provenance for native workspace checkpoints. | workspace-checkpoints | 91 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/locations.py` | names where the chats feature keeps its files under the store root: chat mint receipts, each workspace's shared chat store, its export cursors and fold offsets, and the chat lease folder. | sessions | 68 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/chats/sessions/__init__.py` |  | sessions | 115 | good | move whole | The sessions part's package: a docstring naming its modules, no behaviour. |  |  |
-| `agent_runtime/chats/sessions/acting_account.py` | holds a connection of this computer's Eternia to the account it says it acts for: what Eternia sends, on that account's chats. | sessions | 173 | not sorted yet |  |  |  |  |
+| `agent_runtime/chats/sessions/acting_account.py` | holds a connection of this computer's Eternia to the account it says it acts for: what Eternia sends, on that account's chats. | sessions | 176 | not sorted yet |  |  |  |  |
 | `agent_runtime/chats/sessions/agent_chat_list.py` | lists an agent's chats for the agent tools and a paired install's roster. | sessions | 62 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/agent_recall.py` | says which saved chats an agent's own tools may read in the turn it runs. | sessions | 312 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/authority_chat_owner.py` | stamps a chat made on the session authority with its agent and account, and answers which of a profile's chats an account may read. | sessions | 217 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

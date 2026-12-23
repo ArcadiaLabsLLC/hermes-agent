@@ -81,16 +81,13 @@ def hold_connections_to_their_account() -> None:
         params = request.get("params") or {}
         try:
             if verb == ACTS:
-                return _answer(request, _named(self, params))
+                return _answer(request, _name_account(self, params))
             await _allowed(self, account, verb, params)
             if verb == "delegation.status":  # upstream's names every chat's helpers, and this verb no chat
                 return _answer(request, _spawning())
             answer = await dispatch(self, request)
-            if verb == "session.create" and "result" in answer:
-                await _made(self, account, answer["result"]["session_id"])
-            # MUTATION: leave the list whole and the same test is told the other account's chat.
-            elif verb == "session.list" and "result" in answer:
-                await _keep_its_own(self, dispatch, account, params, answer["result"])
+            if verb in _SETTLES and "result" in answer:
+                await _SETTLES[verb](self, dispatch, account, params, answer["result"])
             return answer
         except ConversationOwnerError as refused:
             # Never upstream's "unknown method": that one goes on to the dispatcher of before the session owner.
@@ -104,7 +101,7 @@ def _answer(request: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": request.get("id"), "result": result}
 
 
-def _named(connection: Any, params: Any) -> dict[str, Any]:
+def _name_account(connection: Any, params: Any) -> dict[str, Any]:
     account = _named_account(params if isinstance(params, dict) else {})
     # MUTATION: let it change and test_a_connection_that_names_its_account's open window goes over to the other account.
     if getattr(connection, _ACCOUNT, account) != account:
@@ -134,8 +131,9 @@ async def _allowed(connection: Any, account: str, verb: Any, params: Any) -> Non
         await asyncio.to_thread(_require_its_own, chat, account, made=chat in getattr(connection, _MADE, ()))
 
 
-async def _made(connection: Any, account: str, chat: str) -> None:
+async def _made(connection: Any, _dispatch: Any, account: str, _params: Any, created: dict[str, Any]) -> None:
     """A request id asked again answers the chat it made, which may be stamped by now."""
+    chat = created["session_id"]
     await asyncio.to_thread(_require_its_own, chat, account, made=True)
     setattr(connection, _MADE, {*getattr(connection, _MADE, ()), chat})
 
@@ -148,6 +146,11 @@ async def _keep_its_own(connection: Any, dispatch: Any, account: str, params: di
         raise ConversationOwnerError("conversation_owner_unreadable")
     kept = set(readable["result"]["session_ids"])
     listed["sessions"] = [row for row in listed["sessions"] if row["session_id"] in kept]
+
+
+#: What a verb's answer settles here before it is given.
+# MUTATION: leave ``session.list`` out and test_a_connection_that_names_its_account is told the other account's chat.
+_SETTLES = {"session.create": _made, "session.list": _keep_its_own}
 
 
 def _spawning() -> dict[str, Any]:
