@@ -15,7 +15,7 @@ from agent_runtime import rpc_methods  # noqa: F401 - registers the methods
 from tests.agent_runtime.test_authority_chat_owner import seat  # noqa: F401 - fixture
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, _call
 from tests.agent_runtime.test_authority_client import _answered, start_owner  # noqa: F401 - fixture
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
+from tests.agent_runtime.session_owner import persona_turns  # noqa: F401 - the real-authority fixture
 
 OLD = "agent_runtime_persona_chat"
 pytestmark = pytest.mark.timeout(240)  # two real gateway starts

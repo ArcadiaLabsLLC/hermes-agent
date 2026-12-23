@@ -20,7 +20,7 @@ import pytest
 from agent_runtime.install_roots import apply_to_config, load_profile
 from agent_runtime.serve_process.in_memory import configure_app_folder
 from hermes_yaml import safe_dump
-from tests.agent_runtime.test_authority_turn_policy import _Model
+from tests.agent_runtime.session_owner import _Model
 
 pytestmark = [pytest.mark.timeout(240), pytest.mark.e2e_child]
 

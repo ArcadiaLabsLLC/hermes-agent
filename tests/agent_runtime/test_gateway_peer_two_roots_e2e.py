@@ -161,7 +161,7 @@ def three_installs(_booted, tmp_path_factory):
 
     from tests.agent_runtime.two_computers import _SEAT, _START_OWNER
     from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
-    from tests.agent_runtime.test_authority_turn_policy import _Model, _signed_in
+    from tests.agent_runtime.session_owner import _Model, _signed_in
 
     if not _booted.installs:
         folder, model = tmp_path_factory.mktemp("installs"), _Model()

@@ -2,7 +2,6 @@
 it is a paid turn that raises it again, and the person gets that turn's answer for their own (85 turns in six minutes,
 2026-11-23, on the old engine; four for one "hello" on the owner, 2026-12-22). A real authority and a scripted model."""
 
-import json
 import threading
 import uuid
 from dataclasses import replace
@@ -10,7 +9,7 @@ from dataclasses import replace
 import pytest
 
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
+from tests.agent_runtime.session_owner import persona_turns  # noqa: F401 (the fixture)
 
 pytestmark = pytest.mark.timeout(240)  # a real gateway start and its turns
 

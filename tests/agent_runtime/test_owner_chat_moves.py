@@ -9,7 +9,7 @@ import uuid
 import pytest
 
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, chat  # noqa: F401  (fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.session_owner import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
 
 pytestmark = pytest.mark.timeout(240)

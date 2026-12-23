@@ -109,7 +109,7 @@ def installed(bundle, tmp_path, monkeypatch):
     from agent_runtime.vocabulary import AgentPersona
     from hermes_cli.profiles import create_profile, get_profile_dir
     from tests.agent_runtime.persona_instance_mint import mint_instance
-    from tests.agent_runtime.test_authority_turn_policy import _Model
+    from tests.agent_runtime.session_owner import _Model
 
     root, model = tmp_path / "install", _Model()
     (root / "profiles").mkdir(parents=True)

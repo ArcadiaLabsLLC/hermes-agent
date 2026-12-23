@@ -10,7 +10,7 @@ import pytest
 from agent_runtime.chat_turn import AuthorityClient
 from gateway.owner_identity import host_owner_subject
 from tests.agent_runtime.test_authority_client import _wait
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.session_owner import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_discussion_authority_members import mimi  # noqa: F401  (fixture)
 
 pytestmark = pytest.mark.timeout(280)

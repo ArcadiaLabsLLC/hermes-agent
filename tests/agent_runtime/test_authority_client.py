@@ -15,7 +15,7 @@ from agent_runtime.chat_turn import AuthorityClient
 from agent_runtime.vocabulary import extract_runtime_context_envelope
 from gateway.owner_identity import host_owner_subject
 from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError
-from tests.agent_runtime import test_authority_turn_policy as policy
+from tests.agent_runtime import session_owner as policy
 from tests.agent_runtime.one_owner import own_owner, owner_process, persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401 (the fixture)
 

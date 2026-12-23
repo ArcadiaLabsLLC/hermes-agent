@@ -124,7 +124,7 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
     from persistence.conversation.messages import NewMessage
     from persistence_assembly import open_persistence, profile_scope
     from tests.agent_runtime.persona_instance_mint import mint_instance
-    from tests.agent_runtime.test_authority_turn_policy import _Authority, _install, _Model, _signed_in
+    from tests.agent_runtime.session_owner import _Authority, _install, _Model, _signed_in
     from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
     from tests.fixtures.storage_seed import seed_session
 
@@ -203,7 +203,7 @@ def test_a_finished_chat_the_old_engine_left_hidden_is_shown_once(tmp_path, monk
     from persistence.conversation.messages import NewMessage
     from persistence_assembly import open_persistence, profile_scope
     from tests.agent_runtime.persona_instance_mint import mint_instance
-    from tests.agent_runtime.test_authority_turn_policy import _install
+    from tests.agent_runtime.session_owner import _install
     from tests.fixtures.storage_seed import seed_session
 
     head = _install(tmp_path, monkeypatch)
@@ -339,7 +339,7 @@ def two_stores(tmp_path, monkeypatch):
     from hermes_cli.harness_parts.init_commands import init_harness_store
     from hermes_cli.profiles import get_profile_dir
     from tests.agent_runtime.persona_instance_mint import mint_instance
-    from tests.agent_runtime.test_authority_turn_policy import _install
+    from tests.agent_runtime.session_owner import _install
 
     head = _install(tmp_path, monkeypatch)
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head))

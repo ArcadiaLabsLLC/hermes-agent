@@ -10,7 +10,7 @@ import pytest
 
 from agent_runtime.vocabulary import extract_runtime_context_envelope
 from tests.agent_runtime.test_authority_chat_verbs import _call, _reason, chat, CONVERSATION, MINE, OTHER  # noqa: F401
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture
+from tests.agent_runtime.session_owner import persona_turns  # noqa: F401 - the real-authority fixture
 from tests.agent_runtime.test_authority_turn_requester import _mutate, _owner
 
 pytestmark = pytest.mark.timeout(240)  # a real gateway start and its turns

@@ -18,7 +18,7 @@ from agent_runtime.discussions import console_actor_id
 from agent_runtime.vocabulary import RpcCaller
 from gateway.owner_identity import host_owner_subject
 from tests.agent_runtime.test_authority_client import _wait
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401  (fixture)
+from tests.agent_runtime.session_owner import persona_turns  # noqa: F401  (fixture)
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_discussion_runtime import wait_until
 

@@ -11,7 +11,7 @@ import pytest
 from agent_runtime import rpc_methods  # noqa: F401 - registers the methods
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_authority_chat_owner import seat  # noqa: F401 (the fixture)
-from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 (the fixture)
+from tests.agent_runtime.session_owner import persona_turns  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_chat_owner_move import MINE, MOVE, STAMP, _copies
 
 

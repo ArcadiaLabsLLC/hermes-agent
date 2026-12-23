@@ -43,7 +43,7 @@ class _Link:
         from agent_runtime.chat_turn import AuthorityClient
         from agent_runtime.serve_process.gateway_gate import DeviceGate
         from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_CONSOLE, RpcCaller
-        from tests.agent_runtime.test_authority_turn_policy import _Transport
+        from tests.agent_runtime.session_owner import _Transport
 
         self.gate = DeviceGate(RpcCaller(kind=CALLER_DEVICE, device_id=_pair(scope).device_id, device_tier=TIER_CONSOLE,
                                          device_kind=DEVICE_KIND_DEVICE, transport="gateway"),
