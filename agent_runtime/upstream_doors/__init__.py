@@ -153,6 +153,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "nous_sync_pool_from_auth_store": "agent_runtime.upstream_doors.sign_in",
     "openrouter_account_usage": "agent_runtime.upstream_doors.credentials",
     "pending_steer_rows": "agent_runtime.upstream_doors.steering",
+    "fallback_baseline_model": "agent_runtime.upstream_doors.gateway_state",
     "fallback_models_read": "agent_runtime.upstream_doors.gateway_state",
     "hygiene_agent_build": "agent_runtime.upstream_doors.gateway_state",
     "name_running_gateway": "agent_runtime.upstream_doors.gateway_state",

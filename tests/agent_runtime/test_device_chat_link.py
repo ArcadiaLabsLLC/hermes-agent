@@ -425,7 +425,8 @@ def test_a_device_reaches_only_its_own_chats_helpers(persona_turns, seat, monkey
     assert tablet.ask("subagent.list", session_id=chat) == "conversation_owner_changed"
     for verb, more in (("session.transcript", {}), ("subagent.tail", {}), ("subagent.steer", {"text": "x"}),
                        ("subagent.interrupt", {})):
-        assert isinstance(phone.ask(verb, session_id=chat, subagent_id=helper, **more), dict), verb
+        answer = phone.ask(verb, session_id=chat, subagent_id=helper, **more)
+        assert isinstance(answer, dict) and answer.get("found", True) and answer.get("status", "queued") == "queued", verb
         # another account's helper, a chat that is no helper and an id nobody has are one answer
         assert tablet.ask(verb, session_id=others, subagent_id=helper, **more) == "not_found", verb
         assert phone.ask(verb, session_id=chat, subagent_id=chat, **more) == "not_found", verb

@@ -673,9 +673,12 @@ def _register_chat_owner_rpcs(ctx) -> None:
     import sys
 
     if "gateway.run_turn_hygiene" in sys.modules:  # only the session owner has connections
-        from agent_runtime.plugin_doors.harness import hold_connections_to_their_account
+        from agent_runtime.plugin_doors.harness import (
+            hold_connections_to_their_account, keep_agents_on_the_installs_model, reach_every_listed_helper)
 
         hold_connections_to_their_account()  # Eternia signed in as one account changes no chat of another's
+        keep_agents_on_the_installs_model()  # an agent on its install's model is not built again for every turn
+        reach_every_listed_helper()  # a helper that outlives its agent's turn can still be steered and stopped
 
 
 def _put_eternias_rules_on_the_owner() -> None:

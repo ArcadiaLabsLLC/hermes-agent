@@ -17,7 +17,8 @@
 - ``edits/``: the signed reviews and receipts of an agent edit, and the operator guidance it may change.
 - ``targets.py``: resolves typed agent targets on one install to exactly one reachable record, refusing a sibling or
   a borrowed chat.
-- ``install_fallback.py``: an agent whose profile names no fallback models has the ones saved at its install.
+- ``install_fallback.py``: an agent whose profile names no fallback models has the ones saved at its install, and one
+  that runs on the install's model is not taken for one a fallback answered for.
 - ``agent_records.py``: reads the agent records, laying a shipped agent's definition over each, and says whose own
   profile a home is.
 - ``agent_store.py``: an agent record's one writer, and the sweep that saves every shipped agent an older build wrote.

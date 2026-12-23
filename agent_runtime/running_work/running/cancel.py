@@ -173,10 +173,17 @@ def _stopped_by_the_owner(work_id: str, kind: str, stable: str) -> dict[str, Any
         client = owner_client()
         stop = client.stop_process if kind == KIND_TERMINAL else client.stop_helper
         stopped = stop(chat.home, chat.session_id, stable)
+        after = None if stopped else owner_work()
     except Exception as exc:
         return {"status": "error", "code": "cancel_failed", "work_id": work_id, "detail": type(exc).__name__}
-    # It was the owner's a moment ago and is not any more.
-    return {"status": "cancelled", "code": "", "work_id": work_id, "kind": kind} if stopped else _already_over(work_id, kind)
+    if after is None:
+        return {"status": "cancelled", "code": "", "work_id": work_id, "kind": kind}
+    # Not stopped is no end: only an owner that no longer runs it says so.
+    # MUTATION: answer ``_already_over`` always and test_a_stop_that_did_not_get_through_is_no_end reads "finished".
+    if after.answered and stable not in dict(after.background):
+        return _already_over(work_id, kind)
+    return {"status": "error", "code": "cancel_failed", "work_id": work_id, "kind": kind,
+            "detail": "it still runs" if after.answered else "the chat owner did not say whether it still runs"}
 
 
 def _already_over(work_id: str, kind: str) -> dict[str, Any]:

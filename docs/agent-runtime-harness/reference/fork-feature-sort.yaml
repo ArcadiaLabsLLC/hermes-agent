@@ -991,6 +991,7 @@ sorts:
       - agent_runtime/chat_verbs/delegation_settings.py
       - agent_runtime/subagents/params.py
       - agent_runtime/subagents/references.py
+      - agent_runtime/subagents/reach.py
       - agent_runtime/subagents/settings.py
     kind: good
     why: "Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog."
