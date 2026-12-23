@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Hermes runtime as a service (Windows Task Scheduler) — p10-messaging M5, owner RULED 2026-10-19.
+  Hermes runtime as a service (Windows Task Scheduler).
   A TEMPLATE: the operator edits the REPLACE values, then registers it once (PowerShell):
       Register-ScheduledTask -TaskPath "\Eternia\" -TaskName "Hermes serve" -Xml (Get-Content windows-task.xml -Raw)
   Stop it with a drain (Task Scheduler's "End" is TerminateProcess, which runs no drain):

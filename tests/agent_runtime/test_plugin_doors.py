@@ -1,7 +1,7 @@
 """The fork plugins reach the fork runtime only through their published doors (``agent_runtime/plugin_doors/``).
 
-Row RT-FU-THE-FORK-PLUGINS-REACH-HERMES-CORE-ONLY-THROUGH-ITS-PUBLIC-DOORS; plan
-``docs/agent-runtime-harness/planned/fork-plugins-public-doors-2026-11-21.md``. Upstream's boundary lint
+Rules:
+``docs/agent-runtime-harness/reference/fork-extraction-runbook.md`` ("The fork's plugins"). Upstream's boundary lint
 counts a plugin's import of any Hermes package not on the published plugin API; the fork publishes ONLY
 its door modules (``hermes_cli/data/plugin_api_fork.json``), and each door hands its plugin the runtime
 objects themselves.

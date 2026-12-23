@@ -1,6 +1,6 @@
 """The one owned re-key of a realm that turned local (RT-REKEY-ONE-OWNED-OPERATION).
 
-Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §3, §4. A realm whose server the
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Leaving and joining. A realm whose server the
 member left is to sit BESIDE the fresh copy a re-join pulls, so the local copy needs a realm id and workspace ids
 the team's copy does not publish. Nothing else in the tree renames a realm or a workspace. The leave
 owes it (``realm_leave.make_realm_local`` calls :func:`owe_rekey`); ``agent_runtime.realm_rekey.realm_rekey_triggers`` is
@@ -376,7 +376,7 @@ STEPS = (("agents", step_agents), ("content", _step_content), ("rename", _step_r
 def rekey_realm(realm_id: str) -> dict[str, Any]:
     """Run, or finish, the owed re-key of ``realm_id`` (its OLD id). Returns the journal, ``done``.
 
-    The caller has already made sure nothing is running in the realm (plan §5); this holds the assign lock so no
+    The caller has already made sure nothing is running in the realm; this holds the assign lock so no
     move, archive or leave sees the realm half re-keyed."""
     with workspace_realm_assign_lock():
         journal = read_rekey_journal(realm_id)

@@ -1,7 +1,7 @@
 """RT-CHAT-HEAD-CH5-RELAY-HEAD — a relay turn runs on the TARGET instance's head.
 
-Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
-§2.5. The relay context records the operator who started the nested turn; a
+Manual: ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 8. Session scope and continuity
+The relay context records the operator who started the nested turn; a
 ``per_profile`` target answers its own head above it.
 """
 

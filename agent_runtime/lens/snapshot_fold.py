@@ -2,7 +2,7 @@
 enabled feed, the watcher's state, and the exit door's newest receipt
 (``last_receipt``, stage L2; ``None`` until the first Episode is admitted).
 
-Plan ``eternia-lens-in-hermes.md`` §3 (``snapshot_fold.py``). Read-only and
+Manual ``docs/agent-runtime-harness/lens.md#store-sign-ins-and-calls`` (``snapshot_fold.py``). Read-only and
 bounded; it never creates the store (a home with no Lens answers the empty fold).
 It carries numbers, typed reasons and identities only — never a source body,
 header or credential. A ``missed`` Episode (W8) also carries ``offline``

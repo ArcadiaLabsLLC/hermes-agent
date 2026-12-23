@@ -111,8 +111,8 @@ def place_agent_seat(
     authority: Any | None = None,
 ) -> AgentCreateOutcome:
     """The place sequence as a STEP of something already decided, not a call: the first send's seat, staffing
-    (from ``open_chat`` and the ``agent_add_instance`` tool) and an edit's copy (plan
-    ``call-authorization-option-a.md``, "Runtime steps that are not calls"). Everything :func:`perform_agent_place`
+    (from ``open_chat`` and the ``agent_add_instance`` tool) and an edit's copy
+    (03-transport-and-wire.md § The authority a guarded feature takes). Everything :func:`perform_agent_place`
     does except the call check; its callers are pinned by ``test_call_authority``. *authority* is the outer call's
     (an edit's copy has one) and is kept for the placement's scope and review checks; a runtime step has none.
     """

@@ -229,8 +229,8 @@ fork_heavy_slot_dir() {
 # beside the primary checkout of a worktree (the operator's X:\Eternia\test-tmp);
 # neither existing leaves today's behaviour.
 #
-# The AF_UNIX budget (FH-TEST-TMP-ROOT-SUN-PATH-BUDGET, plan
-# posix-runner-scratch-root_2026-10-30 D3): the deepest in-tree socket path is
+# The AF_UNIX budget (FH-TEST-TMP-ROOT-SUN-PATH-BUDGET,
+# docs/downstream-development.md): the deepest in-tree socket path is
 # <root>/run-XXXXXXXX/hwg-XXXXXXXX/state/gateway.loop-tick.<pid>.sock = root + 63
 # bytes (gateway/shutdown_watchdog.py::get_loop_tick_socket_path names the leaf;
 # Linux pids are at most 7 digits). sun_path is 108 on Linux and 104 on macOS/BSD

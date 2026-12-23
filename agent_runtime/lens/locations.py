@@ -21,8 +21,8 @@ __all__ = [
 ]
 
 
-#: The Lens RECIPE shelf: what each workspace SHARES of its Lens monitors (plan
-#: ``docs/agent-runtime-harness/planned/lens-shared-recipes-2026-11-15.md`` §2). One folder per
+#: The Lens RECIPE shelf: what each workspace SHARES of its Lens monitors (manual
+#: ``docs/agent-runtime-harness/lens.md#shared-recipes``). One folder per
 #: workspace token, one document per shared monitor. It is not the Lens store (``<head
 #: home>/lens/``, what this PC runs): nothing here is ever polled.
 LENS_RECIPES_DIRNAME = "lens_recipes"

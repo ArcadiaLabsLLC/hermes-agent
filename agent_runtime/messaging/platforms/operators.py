@@ -1,4 +1,4 @@
-"""Who may talk to the runtime from a platform (p10-messaging §2.3) — fail closed.
+"""Who may talk to the runtime from a platform — fail closed.
 
 ``store/messaging/operators/<platform>/<user_id>.json``. A platform user with no row is not an operator
 and the bridge drops their update (M3). The first operator is allowed from the desktop

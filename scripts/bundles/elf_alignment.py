@@ -1,7 +1,7 @@
 """Android 16 KB pages: the ``LOAD`` alignment of every shared library a phone ships.
 
 Fork-owned (row ``RT-PHONE-REGEX-SEARCH-SHIPS-ON-ANDROID``, plan
-``docs/agent-runtime-harness/planned/phone-regex-engine-in-process-2026-11-21.md`` §6). Android 15+
+``docs/agent-runtime-harness/04-boot-and-lifecycle.md`` § Before Stage 1 — the bundled-phone build). Android 15+
 devices may run 16 KB pages; a library whose ``PT_LOAD`` segments are aligned below ``0x4000`` does not
 load there. The Pillow pins were read aligned by hand (2026-11-17, ``phone_wheels.lock.json``'s comment);
 this module is that read as code, and it runs where the bytes are:

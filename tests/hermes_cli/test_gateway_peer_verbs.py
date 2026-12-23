@@ -154,15 +154,15 @@ def test_a_wildcard_bind_in_the_live_sidecar_still_yields_a_dialable_payload(
     )
     monkeypatch.setattr(
         "agent_runtime.devices.gateway_endpoints.candidates.machine_addresses",
-        lambda: ["192.168.1.203", "10.97.7.100"],
+        lambda: ["192.0.2.203", "10.97.7.100"],
     )
 
     _code, payload = _run(capsys, "pair")
     scanned = json.loads(payload["join_payload"])
 
-    assert scanned["host"] == "192.168.1.203"
+    assert scanned["host"] == "192.0.2.203"
     assert scanned["endpoints"] == [
-        {"host": "192.168.1.203", "port": 8765},
+        {"host": "192.0.2.203", "port": 8765},
         {"host": "10.97.7.100", "port": 8765},
     ]
     assert "0.0.0.0" not in payload["join_payload"]
@@ -715,7 +715,7 @@ def test_a_failed_join_writes_no_row(capsys):
 # ── join: a store this machine cannot write (R-D14) ──────────────────────────
 #
 # D3 run #1, 2026-09-04 18:06:20. The code was granted, the dial reached
-# 192.168.1.39:8765, the far install redeemed and returned the secret — and the
+# 192.0.2.39:8765, the far install redeemed and returned the secret — and the
 # local write raised ``[WinError 5]``. hermes called it ``runtime_unavailable``,
 # the launcher's fulfiller maps that to ``no_route``, and the sheet told the
 # operator the Mac was unreachable. It was a DACL on a local directory, and the
@@ -897,7 +897,7 @@ def test_every_peer_write_verb_reports_an_unwritable_store_the_same_way(
 
 # ── join: the handshake is a reachability fact (R-D16) ───────────────────────
 #
-# D3 run #2, 2026-09-04 20:19:19. The join dialled 192.168.1.39:8765, redeemed,
+# D3 run #2, 2026-09-04 20:19:19. The join dialled 192.0.2.39:8765, redeemed,
 # stored the secret and emitted ``gateway.peer.recorded source=join`` — and the
 # cache row for that peer still read ``reachability: unreachable,
 # unreachable_since 18:03:17``, two hours stale. ``note_dial_result(ok=True)``
@@ -1032,8 +1032,8 @@ def test_the_reachability_word_lands_in_the_cache_and_not_the_trust_store(
 # privacy had never been granted to the app responsible for the launcher's
 # process tree, so the kernel returned ``EHOSTUNREACH`` (errno 65) for every
 # host on the Mac's own /24 except the router — on every port and on ICMP, with
-# the ARP entry for 192.168.1.203 RESOLVED, in 177 ms because nothing was ever
-# sent. ``peers join`` reported ``192.168.1.203:8765 (OSError)`` under
+# the ARP entry for 192.0.2.203 RESOLVED, in 177 ms because nothing was ever
+# sent. ``peers join`` reported ``192.0.2.203:8765 (OSError)`` under
 # ``runtime_unavailable``, the launcher painted "Unreachable", and the operator
 # was sent to the router for a permission on their own machine.
 #
@@ -1049,7 +1049,7 @@ def test_the_reachability_word_lands_in_the_cache_and_not_the_trust_store(
 _EHOSTUNREACH_DARWIN = 65
 
 
-def _on_link_payload(host: str = "192.168.1.203") -> str:
+def _on_link_payload(host: str = "192.0.2.203") -> str:
     return json.dumps(
         {
             "host": host,
@@ -1064,7 +1064,7 @@ def _on_link_payload(host: str = "192.168.1.203") -> str:
 
 def _this_machine_is_on(monkeypatch, *addresses: str) -> None:
     """Pin what ``machine_addresses`` answers, which is the on-link test's
-    only input. The Mac's own address was 192.168.1.39/24 on ``en0``."""
+    only input. The Mac's own address was 192.0.2.39/24 on ``en0``."""
 
 
     monkeypatch.setattr(
@@ -1082,9 +1082,9 @@ def test_the_os_refusing_an_on_link_host_is_a_permission_and_not_a_route(
 
     from hermes_cli.harness_parts.errors import exit_code_for
 
-    _this_machine_is_on(monkeypatch, "192.168.1.39")
+    _this_machine_is_on(monkeypatch, "192.0.2.39")
     fake_dials.outcomes = {
-        ("192.168.1.203", 8765): OSError(_EHOSTUNREACH_DARWIN, "No route to host")
+        ("192.0.2.203", 8765): OSError(_EHOSTUNREACH_DARWIN, "No route to host")
     }
 
     code = _dispatch(
@@ -1096,7 +1096,7 @@ def test_the_os_refusing_an_on_link_host_is_a_permission_and_not_a_route(
     assert envelope["error"]["code"] == "local_policy"
     assert envelope["error"]["reason"] == "local_policy"
     message = envelope["error"]["message"]
-    assert "192.168.1.203:8765" in message
+    assert "192.0.2.203:8765" in message
     assert (
         "this machine's operating system refused to send to a host on its own "
         "network" in message
@@ -1116,7 +1116,7 @@ def test_the_same_errno_against_an_off_link_host_is_still_the_networks_answer(
 
     from hermes_cli.harness_parts.errors import exit_code_for
 
-    _this_machine_is_on(monkeypatch, "192.168.1.39")
+    _this_machine_is_on(monkeypatch, "192.0.2.39")
     fake_dials.outcomes = {
         ("203.0.113.7", 8765): OSError(_EHOSTUNREACH_DARWIN, "No route to host")
     }
@@ -1149,8 +1149,8 @@ def test_a_refused_connection_on_an_on_link_host_is_not_a_permission(
 
     from hermes_cli.harness_parts.errors import exit_code_for
 
-    _this_machine_is_on(monkeypatch, "192.168.1.39")
-    fake_dials.outcomes = {("192.168.1.203", 8765): ConnectionRefusedError("shut")}
+    _this_machine_is_on(monkeypatch, "192.0.2.39")
+    fake_dials.outcomes = {("192.0.2.203", 8765): ConnectionRefusedError("shut")}
 
     code = _dispatch(
         ["harness", "gateway", "peers", "join", _on_link_payload(), "--json"]
@@ -1158,7 +1158,7 @@ def test_a_refused_connection_on_an_on_link_host_is_not_a_permission(
     envelope = json.loads(capsys.readouterr().out)
 
     assert code == exit_code_for("runtime_unavailable")
-    assert "192.168.1.203:8765 (ConnectionRefusedError)" in envelope["error"]["message"]
+    assert "192.0.2.203:8765 (ConnectionRefusedError)" in envelope["error"]["message"]
     assert "local_policy" not in envelope["error"]["message"]
 
 
@@ -1172,17 +1172,17 @@ def test_one_candidate_that_answers_leaves_the_policy_word_unsaid(
 
     from agent_runtime.devices.gateway_peers import REACHABILITY_REACHABLE, list_peers
 
-    _this_machine_is_on(monkeypatch, "192.168.1.39")
+    _this_machine_is_on(monkeypatch, "192.0.2.39")
     fake_dials.outcomes = {
-        ("192.168.1.203", 8765): OSError(_EHOSTUNREACH_DARWIN, "No route to host"),
+        ("192.0.2.203", 8765): OSError(_EHOSTUNREACH_DARWIN, "No route to host"),
         ("10.0.0.9", 8765): None,
     }
     payload = json.dumps(
         {
-            "host": "192.168.1.203",
+            "host": "192.0.2.203",
             "port": 8765,
             "endpoints": [
-                {"host": "192.168.1.203", "port": 8765},
+                {"host": "192.0.2.203", "port": 8765},
                 {"host": "10.0.0.9", "port": 8765},
             ],
             "install_id": "inst_far",
@@ -1209,10 +1209,10 @@ def test_the_reachability_event_leads_with_the_policy_word_so_a_reader_can_see_i
 
     from agent_runtime.devices.gateway_peers import REACHABILITY_UNREACHABLE
 
-    _this_machine_is_on(monkeypatch, "192.168.1.39")
+    _this_machine_is_on(monkeypatch, "192.0.2.39")
     seen = _reachability_events(monkeypatch)
     fake_dials.outcomes = {
-        ("192.168.1.203", 8765): OSError(_EHOSTUNREACH_DARWIN, "No route to host")
+        ("192.0.2.203", 8765): OSError(_EHOSTUNREACH_DARWIN, "No route to host")
     }
 
     code, _output = _join(capsys, _on_link_payload(), "--timeout", "2")
@@ -1220,7 +1220,7 @@ def test_the_reachability_event_leads_with_the_policy_word_so_a_reader_can_see_i
     assert code != 0
     assert _cached().reachability == REACHABILITY_UNREACHABLE
     (flip,) = [p for event, p in seen if event == "gateway.peer.reachability"]
-    assert flip["error"] == "local_policy: 192.168.1.203:8765"
+    assert flip["error"] == "local_policy: 192.0.2.203:8765"
 
 
 # ── the classifier itself (R-D20) ────────────────────────────────────────────
@@ -1232,8 +1232,8 @@ def test_the_classifier_calls_an_on_link_ehostunreach_a_policy():
     assert (
         classify_dial_error(
             OSError(_EHOSTUNREACH_DARWIN, "No route to host"),
-            "192.168.1.203",
-            addresses=["192.168.1.39"],
+            "192.0.2.203",
+            addresses=["192.0.2.39"],
         )
         == "local_policy"
     )
@@ -1266,7 +1266,7 @@ def test_the_classifier_reads_the_windows_winerror_rather_than_the_errno():
     exc.winerror = 10065
 
     assert (
-        classify_dial_error(exc, "192.168.1.203", addresses=["192.168.1.39"])
+        classify_dial_error(exc, "192.0.2.203", addresses=["192.0.2.39"])
         == "local_policy"
     )
 
@@ -1277,12 +1277,12 @@ def test_the_classifier_needs_the_host_to_be_on_one_of_our_own_subnets():
     unreachable = OSError(_EHOSTUNREACH_DARWIN, "No route to host")
 
     assert (
-        classify_dial_error(unreachable, "203.0.113.7", addresses=["192.168.1.39"])
+        classify_dial_error(unreachable, "203.0.113.7", addresses=["192.0.2.39"])
         == "unreachable"
     )
     # A machine that could enumerate nothing is on no segment, so nothing is
     # on-link and the honest answer is the word we already had.
-    assert classify_dial_error(unreachable, "192.168.1.203", addresses=[]) == (
+    assert classify_dial_error(unreachable, "192.0.2.203", addresses=[]) == (
         "unreachable"
     )
 
@@ -1295,14 +1295,14 @@ def test_the_classifier_only_ever_looks_at_a_host_unreachable_errno():
 
     from agent_runtime.devices.gateway_endpoints import classify_dial_error
 
-    mine = ["192.168.1.39"]
+    mine = ["192.0.2.39"]
     for exc in (
         ConnectionRefusedError("shut"),
         TimeoutError("slow"),
         OSError("no errno at all"),
         RuntimeError("not even an OSError"),
     ):
-        assert classify_dial_error(exc, "192.168.1.203", addresses=mine) == (
+        assert classify_dial_error(exc, "192.0.2.203", addresses=mine) == (
             "unreachable"
         ), exc
 
@@ -1348,20 +1348,20 @@ def test_the_classifier_asks_this_machine_when_it_is_given_no_address_list(
 
     def _addresses() -> list[str]:
         asked.append(1)
-        return ["192.168.1.39"]
+        return ["192.0.2.39"]
 
     monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", _addresses)
 
     assert (
         gateway_endpoints.classify_dial_error(
-            ConnectionRefusedError("shut"), "192.168.1.203"
+            ConnectionRefusedError("shut"), "192.0.2.203"
         )
         == "unreachable"
     )
     assert asked == []
     assert (
         gateway_endpoints.classify_dial_error(
-            OSError(_EHOSTUNREACH_DARWIN, "No route to host"), "192.168.1.203"
+            OSError(_EHOSTUNREACH_DARWIN, "No route to host"), "192.0.2.203"
         )
         == "local_policy"
     )

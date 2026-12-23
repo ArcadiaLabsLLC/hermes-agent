@@ -1,4 +1,4 @@
-"""Lens L1 — the poll door (plan ``eternia-lens-in-hermes.md`` §5 L1).
+"""Lens L1 — the poll door (manual ``docs/agent-runtime-harness/lens.md#pacing``).
 
 The gates the plan names:
 

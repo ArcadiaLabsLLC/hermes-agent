@@ -1,4 +1,4 @@
-"""Lens ``act`` (row ``RT-LENS-ACT-LEVEL``, design ``planned/lens-act-and-safe-investigate.md`` §4, decision 4):
+"""Lens ``act`` (row ``RT-LENS-ACT-LEVEL``, manual ``docs/agent-runtime-harness/lens.md#act-proposals-and-undo``):
 investigate's next step, with every mutating tool call judged by the monitor's rules.
 
 The exit door's own harness (``test_lens_exit_door.py``); the turn's tool calls go through the REAL

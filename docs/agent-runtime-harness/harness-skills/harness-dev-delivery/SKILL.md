@@ -10,15 +10,11 @@ metadata:
 
 # Harness Dev Delivery
 
-The worker/stage lane this skill was written for is gone (2026-07-30,
-`docs/agent-runtime-harness/16-mission-lane-removal.md`): no HUD, packet, stage or Harness gate
-runs after you. What survives is the discipline below.
-
 **This is the always-on contract, not an occasional process.** It applies to every
-Backend Dev or Launcher Dev chat turn — a one-line fix as much as a feature slice.
-The occasional process lives elsewhere: for a staged, multi-stage implementation
-order, load `staged-deep-audit-delivery` on top of this skill; it wraps these rules
-in the stage/docs/deep-audit loop and never replaces them.
+Backend Dev or Launcher Dev chat turn, a one-line fix as much as a feature slice. No HUD,
+stage, proof gate or router runs after you: what you say in the reply is what counts. For a
+staged, multi-stage implementation order, load `staged-deep-audit-delivery` on top of this
+skill when it is in your skill list; it never replaces these rules.
 
 ## Delivery Rules
 
@@ -28,8 +24,8 @@ in the stage/docs/deep-audit loop and never replaces them.
   report. Prefer one targeted search/read pass, one patch, and one focused command over a
   broad repo audit.
 - Run the narrowest self-test that proves the claim, while context is hot. Never run an
-  unbounded full suite (`pytest` over a whole repo, bare `flutter test`, `manage.py test
-  --noinput`) unless the operator asked for it. In hermes-agent, what a lane, a landing and a
+  unbounded full suite (`pytest` over a whole repo, bare `flutter test`, `scripts/test.sh`
+  with no target) unless the operator asked for it. In hermes-agent, what a lane, a landing and a
   release merge run is `Harness_Brain/50 — Agent Handoffs/Running the tests.md`.
 - Report the command, its exit status, and a short failure excerpt. Preserve raw logs in
   artifacts; do not paste noisy logs into the chat.
@@ -43,54 +39,45 @@ in the stage/docs/deep-audit loop and never replaces them.
 - After an environment change, choose exactly one bounded retry command or one narrower
   equivalent.
 - Use skill search first; load one relevant skill by default and two at most.
-- Never copy redacted path labels such as `<path:EterniaLauncher>` or
-  `<path:eternia-backend>` into commands. Use repo-relative commands.
+- Write commands with repo-relative paths.
+- For a large file, read a bounded window instead of the whole file again and again.
 
 ## Backend Commands
 
-- For Backend product edits, read the backend `docs/testing/README.md` and use the
-  `scripts/test.sh` default Postgres/Docker tier. `scripts/test.sh --sqlite` and mocked-only
-  tests are not release evidence.
-- For Backend Docker/PostgreSQL runs, use `scripts/test.sh` in the backend repo, with
-  focused test targets only when the work is explicitly focused, and keep its output in
-  `qa_artifacts`.
-- For Backend smoke with no product edits, default to
-  `.EterniaBackendVirtualEnv/Scripts/python.exe manage.py check --deploy` or
-  `.EterniaBackendVirtualEnv/Scripts/python.exe manage.py check`. Use
-  `.EterniaBackendVirtualEnv/Scripts/python.exe manage.py test <specific.app.or.test.path> --noinput`
-  only against an identified target.
-- If Backend evidence uses inline Python that imports Django directly, set
-  `DJANGO_SETTINGS_MODULE=backend.settings` before `django.setup()` and keep `DJANGO_ENV=dev`
-  or the stated environment as the selector. Do not set `DJANGO_SETTINGS_MODULE` to a
-  submodule such as `backend.settings.dev`; the backend dispatcher owns that choice.
-- For Backend health/client checks, prefer `python manage.py shell -c "..."` or an inline
-  Python command with both `DJANGO_SETTINGS_MODULE=backend.settings` and the intended
-  `DJANGO_ENV`. A command with `DJANGO_ENV` alone is not valid Django evidence.
+- The backend's `docs/testing/README.md` is the rule. Tests run with `scripts/test.sh` (Docker:
+  PostgreSQL, Redis, Centrifugo): name the targets (`scripts/test.sh realtime messaging.dm`)
+  unless a full run was asked for. There is no SQLite run (`--sqlite` is refused, exit 64),
+  and mocked-only tests are not release evidence. Read the exit code: 97 means no test ran.
+- A log that backs a claim goes in the backend's `qa_artifacts/`, named as that README says.
+- With no product edits, a check is `python manage.py check` under the backend venv:
+  `.EterniaBackendVirtualEnv/` in the primary checkout (`Scripts/python.exe` on Windows,
+  `bin/python` elsewhere).
+- For inline Python prefer `python manage.py shell -c "..."`. A script that imports Django
+  itself sets `DJANGO_SETTINGS_MODULE=backend.settings` before `django.setup()`; without it
+  `DJANGO_ENV` alone selects nothing. Never name a submodule such as `backend.settings.dev`:
+  `backend.settings` picks dev, integration or prod from `DJANGO_ENV` (default `dev`).
 
 ## Launcher Commands
 
-- For Launcher smoke with no product edits, default to a focused
-  `flutter analyze <changed-or-relevant-path>` or one named widget/unit test file.
-- For Launcher Windows debug rebuilds, Marionette freshness checks, or Stage C MCP
-  screenshots/videos, first check for already-running `eternia_launcher.exe` and stale
-  `stagec_qa_mcp_server.exe` processes and close them before capturing. This is a Windows
-  build / Stage C visual preflight, not a blanket excuse for `flutter test` failures.
-- See the `harness-qa-verdict` skill (which absorbed `launcher-analyze-proof` 2026-08-28)
-  for choosing the narrowest analyze/test command and for the Stage C screenshot call shape.
+- Analyze what you touched in one call: `dart tool/analyze/analyze.dart <dir> <dir>`. Test it
+  with `dart tool/run_tier.dart --tier=fake --only=<paths>`, not a bare `flutter test`
+  (`docs/agent_context/HEAVY_COMMANDS.md` in EterniaLauncher is the rule).
+- **Never close or kill a running Eternia** to build, attach or capture: it can be the one the
+  operator is using, and it runs the serve your own turn may be on. A QA copy runs
+  beside it. If a build is refused because it holds the files (`launch_debug_build_locked`),
+  report the pid and ask.
+- Choosing evidence for a visual claim, and the screenshot call: the `harness-qa-verdict` skill.
 - **Builds and every other multi-minute command run in the background.**
   `terminal(command=..., background=true, notify=true)`, then end the step and
-  let the completion notification bring the result back — never a foreground call (it
+  let the completion notification bring the result back, never a foreground call (it
   blocks the whole turn until the command or its timeout ends: 180 s by default, 600 s
   max, and the operator sees a card frozen on "running"). Run it in your own worktree,
   never the operator's primary checkout: a live `eternia_launcher.exe` locks
-  `build/windows/.../Debug/*.dll`, so a rebuild there fails after minutes (measured
-  2026-10-01: 160 s, `WebView2Loader.dll` held by the running Launcher). A screenshot
-  request never needs a build — see `harness-runtime-model` ("A screenshot request is a
+  `build/windows/.../Debug/*.dll`, so a rebuild there fails after minutes. A screenshot
+  request never needs a build of yours: see `harness-runtime-model` ("A screenshot request is a
   `launcher_qa` call").
 
 ## Cross-stack contract handoff
-
-*Absorbed from `frontend-backend-contract-handoff` 2026-08-28.*
 
 Use this whenever work crosses Eternia Backend APIs and Launcher/frontend integration —
 a new or changed endpoint, schema, serializer, payload, entitlement, feed, admin/config, or
@@ -117,8 +104,7 @@ nullability, error semantics, pagination, auth, or frontend mapping. A contract 
 back to the owning Dev as a named handoff failure listing the exact missing or contradictory
 fields; QA does not invent the schema.
 
-Mocked-only evidence does not release either side (see Backend Commands above for the backend
-tier rule): a green provider test over a hand-written fixture proves the mapping, not the
+A green provider test over a hand-written fixture proves the mapping, not the
 contract.
 
 ### Contract packet
@@ -129,15 +115,11 @@ read it before writing or consuming one. A command you did not run is not eviden
 
 ## Deployment Is Not Local Delivery
 
-For EterniaBackend and EterniaLauncher product edits, a passing local test is not a
-production deployment. The promotion chain is, in order: local deterministic product tests
-→ remote test staging k8s pod validation → production pod rollout. EterniaBackend
-additionally needs the local Docker/PostgreSQL run before staging. Do not describe a local
-green run as "deployed", and do not invent staging or prod evidence you did not collect.
-
-If pushing to the protected branch triggers deployment, sync from remote before pushing:
-fetch/pull, rebase when needed, resolve conflicts, rerun the relevant local test if HEAD
-changed, then push. A raw `git push` with no sync step is not an acceptable rollout account.
+A passing local test is not a deployment: never call it "deployed", and never invent staging or
+production evidence. A push to EterniaBackend's `main` deploys nothing. Its release is the
+`deploy` branch and `bash scripts/deploy.sh`, started on purpose by the operator or the parent
+session, **never by a subagent**, and it is proven by the running image's SHA. There is no
+staging step in that chain.
 
 ## Commit Discipline
 
@@ -150,7 +132,7 @@ For product edits:
 2. Report the commit reference when it is relevant: `"<repo>@<branch>:<short_sha>"`
    (`git rev-parse --short HEAD`, `git rev-parse --abbrev-ref HEAD`).
 3. Run the repo's deploy-check yourself when it is cheap and relevant — EterniaBackend
-   `manage.py check`; EterniaLauncher focused `flutter analyze <changed paths>`; hermes-agent
+   `manage.py check`; EterniaLauncher `dart tool/analyze/analyze.dart <changed dirs>`; hermes-agent
    the test files that import a module you touched (`Harness_Brain/50 — Agent Handoffs/Running the tests.md`).
 4. Bound the verification tail. After a small change, one post-commit `git show --stat HEAD`
    (or `git show HEAD` when the diff itself is the proof) is the commit receipt — report it and
@@ -162,7 +144,8 @@ No-edit investigation work is exempt: do not invent commits for work that change
 
 ## Claiming a queue row
 
-When a brief sends you to an EterniaLauncher queue row:
+When a brief sends you to an EterniaLauncher queue row (a row in `hermes-agent`'s own brain is
+claimed there, with `python scripts/work_row.py claim <ID> --who <lane>`):
 
 1. Claim it under the lane name your brief gives you. If it gives none, pick a `wNNNNx-<slug>`
    name yourself and go on — never ask, and never invent one from your persona id (`dev`),
@@ -175,10 +158,10 @@ When a brief sends you to an EterniaLauncher queue row:
 3. A claim that timed out or failed: run the SAME line again. Your own claim (same `--as`,
    `--tree`, machine) answers "already yours" and exits 0 — carry on. "already TAKEN by
    <lane>" naming any other claimant is another lane's: stop and report it.
-4. Then cut your own worktree from `origin/main`, OUTSIDE every primary checkout —
-   EterniaLauncher's sibling `EterniaLauncher-worktrees/<lane>`, hermes's `.worktrees/<lane>` beside
-   the clone — and do every edit, build and commit there, never in the primary checkout. From
-   the checkout root: `git worktree add --lock --reason "lane <lane>" ../EterniaLauncher-worktrees/<lane> -b <lane> origin/main`
+4. Then cut your own worktree from `origin/main`, OUTSIDE every primary checkout, where
+   `git worktree list` shows the others: EterniaLauncher's sibling `EterniaLauncher-worktrees/<lane>`,
+   hermes's `.worktrees/<lane>` beside the clone. Do every edit, build and commit there, never in
+   the primary checkout. From the checkout root: `git worktree add --lock --reason "lane <lane>" --no-track ../EterniaLauncher-worktrees/<lane> -b <lane> origin/main`
    (hermes: `../.worktrees/<lane>`). Never `git -C <checkout> worktree add <relative path>`: git
    resolves it against the `-C` folder. Then `git worktree list`: a new path under
    `git rev-parse --show-toplevel` is wrong — `git worktree remove` it and add again, never
@@ -188,16 +171,9 @@ When a brief sends you to an EterniaLauncher queue row:
    to: close it and tell your lead the brief was wrong (the repo's `CLAUDE.md`, in your context
    as `## <slot> — CLAUDE.md`, is the rule).
 
-## Request Context
-
-For a large file, read a bounded window instead of repeating whole-file reads — ask for
-`relative/path.py#L120-L220` with a reason, rather than the whole file. If the context you
-need lives with another agent or with the operator, ask for that one thing directly. Do not
-use a context request as a substitute for patching when you already know the files.
-
 ## Hand Off
 
-There is no handoff, no next owner, and no router. "Done" means: you replied in this chat
+"Done" means: you replied in this chat
 with what you changed, the exact command you ran and its result, and any remaining risk or
 known gap. If another agent genuinely needs to act next, message it yourself with
 `agent_chat_send` and say so in your reply.
@@ -211,14 +187,3 @@ command label and its failure mode, never raw logs or absolute local paths.
 One command whose approval went unanswered (`block_class: unanswered`) is not a blocker: keep
 the task and your claim, read what it was for another way that runs unasked, finish the rest,
 and name the command in your reply. Release a claim only when the task itself cannot go on.
-
-## Request Proof Recipe
-
-**Retired.** There is no Harness proof runner to ask for a recipe, no
-`available_proof_recipes`, and no `request_test_run`. Pick the narrowest command yourself
-(see Backend Commands / Launcher Commands above) and run it in-session.
-
-## Stage Plan
-
-**Retired.** There are no stages, stage IDs, or stage corrections. If the work is too large
-for one bounded pass, say so in the chat and propose the next minimal slice in prose.

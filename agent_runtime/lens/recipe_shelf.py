@@ -1,6 +1,6 @@
 """The Lens RECIPE shelf: what a workspace SHARES of its monitors, apart from what this PC runs.
 
-Plan ``docs/agent-runtime-harness/planned/lens-shared-recipes-2026-11-15.md`` §2 (slice 1, row
+Manual ``docs/agent-runtime-harness/lens.md#shared-recipes`` (slice 1, row
 ``RT-LENS-RECIPE-SHELF-SHARE-AND-ADD``). Ruling ``OR-2026-11-09-lens-shared-recipes-opt-in``: "it
 should be only the recipe gets shared and you choose to enable it".
 
@@ -26,7 +26,7 @@ What is here:
   ``realm_kit.document_family.DocumentFamily``): paths, bound, refusals, and
   :func:`read_recipe_document` as its ``extra_check``, so every door that stores or reads a recipe
   (share, list, add, the publish scan, the pull; later the revert) refuses the same documents.
-* Realm sync (row ``RT-LENS-RECIPE-REALM-SYNC-FAMILY``, plan §3): :func:`lens_recipe_publish_scan`
+* Realm sync (row ``RT-LENS-RECIPE-REALM-SYNC-FAMILY``): :func:`lens_recipe_publish_scan`
   and :func:`apply_lens_recipe_pull`, both scoped to the realm's workspaces by one predicate
   (:func:`realm_admit`); a pulled recipe lands on the SHELF only — nothing is created, sealed or
   enabled, and :func:`held_recipe_ids` names the ones a pull parked. These and the module's
@@ -87,7 +87,8 @@ __layer__ = "stores"
 
 #: The feed kinds a recipe may carry (plan decision 5). ``sql_readonly`` names an absolute path on
 #: the publisher's disk and ``command_allowlisted`` carries the argv it runs: refused by name.
-PORTABLE_FEED_KINDS = frozenset({FeedKind.HTTP_JSON.value, FeedKind.PROMETHEUS.value, FeedKind.PUSH.value})
+PORTABLE_FEED_KINDS = frozenset({FeedKind.HTTP_JSON.value, FeedKind.HTTP_HTML.value, FeedKind.PROMETHEUS.value,
+                                 FeedKind.PUSH.value})
 RECIPE_KEYS = frozenset({"version", "workspace_id", "monitor_id", "withdrawn", "manifest"})
 RECIPE_VERSION = 1
 #: A manifest at its own bound plus the envelope.
@@ -123,7 +124,7 @@ class RecipeRefusal(str, Enum):
 
 
 _MESSAGES = {
-    RecipeRefusal.NOT_PORTABLE.value: "A recipe may only carry http_json, prometheus and push sources.",
+    RecipeRefusal.NOT_PORTABLE.value: "A recipe may only carry http_json, http_html, prometheus and push sources.",
     RecipeRefusal.INVALID.value: "The recipe document is not a valid shared recipe.",
     RecipeRefusal.MISFILED.value: "The recipe document is not filed under its own workspace and monitor.",
     RecipeRefusal.NOT_FOUND.value: "This workspace shares no recipe of that id.",
@@ -324,7 +325,7 @@ def write_recipe(raw: bytes, *, authorize: Callable[[str, str], None] | None = N
     return entry
 
 
-# --- realm sync (plan §3: publish and pull; the shelf only) ---------------------
+# --- realm sync ---------------------
 
 
 def _realm_tokens(workspace_ids) -> frozenset[str]:

@@ -8,8 +8,7 @@ The stamp is a fork-owned table, ``fork_session_revision``, bumped by SQLite
 triggers on every ``messages`` INSERT, UPDATE and DELETE. Messages are updated in
 place (transcript repair, ``active``/``compacted`` flips, display-order upkeep), so
 "max row id + count" is not a sound revision; a trigger sees every writer, upstream
-or fork, without a line of upstream code. Plan:
-``docs/agent-runtime-harness/planned/sessiondb-lineage-stamp-2026-10-15.md`` (S1).
+or fork, without a line of upstream code.
 
 The schema installs lazily on the first stamp, not on connect. That is sound
 because stamps are only ever compared with stamps: the first one is taken after

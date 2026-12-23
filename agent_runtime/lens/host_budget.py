@@ -1,10 +1,10 @@
 """W3: one read budget per HOST, shared by every monitor that reads it.
 
-Plan ``LENS_EXTENSIONS_2026-10-27.md`` §2 decisions 1–3. A feed's own pacing
+Manual ``docs/agent-runtime-harness/lens.md#pacing``. A feed's own pacing
 (``poller._FeedClock.period``) cannot see that four monitors read one host; this can.
 
 * The host key is the lowercase hostname and effective port of the address a pulled HTTP
-  source reads (``feed.feed_address``: ``http_json``'s ``url``, ``prometheus``'s ``base_url``
+  source reads (``feed.feed_address``: ``http_json``'s and ``http_html``'s ``url``, ``prometheus``'s ``base_url``
   or its ``via: kube_proxy`` base). ``sql_readonly``, ``command_allowlisted`` and ``push`` read
   no host and spend no budget (:func:`host_key` answers None).
 * Each host has a token bucket, in memory, process-wide (one poller per serve owns every
@@ -87,3 +87,8 @@ class HostBudget:
             return False
         bucket.tokens -= 1.0
         return True
+
+    def charge(self, key: str, reads: int) -> None:
+        """Spend ``reads`` more on a host whose read was admitted; what it owes delays the next take."""
+
+        self._buckets[key].tokens -= reads

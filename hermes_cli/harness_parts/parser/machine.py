@@ -357,7 +357,7 @@ def add_verify(subs) -> None:
     """``hermes harness verify``."""
     verify = subs.add_parser("verify", help="Run runtime smoke verification: read-only harness CLI commands plus the focused store/snapshot/status test modules")
     verify.add_argument("--json", action="store_true")
-    verify.add_argument("--mode", choices=["live-tony", "ci", "temp-root"], default="ci")
+    verify.add_argument("--mode", choices=["live", "ci", "temp-root"], default="ci")
     verify.add_argument("--skip-tests", action="store_true")
     verify.set_defaults(func=verify_commands._cmd_verify)
 

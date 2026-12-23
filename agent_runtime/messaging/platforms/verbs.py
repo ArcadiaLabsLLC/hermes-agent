@@ -1,4 +1,4 @@
-"""The messaging stores' verbs (p10-messaging §3 M1): one table, read by the serve's ``runtime.messaging.*``
+"""The messaging stores' verbs: one table, read by the serve's ``runtime.messaging.*``
 methods and by the bridge.
 
 :data:`MESSAGING_VERBS` maps each verb to its tier and service function; :func:`run_messaging_verb` runs one

@@ -1,6 +1,6 @@
 """Lens PROVENANCE: who sent a forged Episode turn, as the chat lane's ``requested_by``.
 
-Plan ``p10-agent-2026-10-19.md`` §5.2 decision 3. A forged turn is a role="user"
+Manual ``docs/agent-runtime-harness/lens.md#episodes-and-the-exit-door``. A forged turn is a role="user"
 row that no operator typed; its ``lens_episode:`` ``finish_reason`` marker, which
 ``relay_policy`` builds and parses, makes the row read as Lens, never as the operator.
 

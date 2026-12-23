@@ -33,6 +33,7 @@ __all__ = [
     "AdmissionRefused",
     "ModelAdmission",
     "admission",
+    "known_admission",
 ]
 
 #: What a caller asks for. ``vram`` maps to the ``ram`` pool on a shared-memory machine.
@@ -110,6 +111,10 @@ class ModelAdmission:
         if resource not in RESOURCES:
             raise AdmissionRefused("resource_invalid", f"resource must be one of {RESOURCES}", resource=resource)
         return resource if resource in self._pools else "ram"
+
+    def capacity(self, resource: str) -> int:
+        """All the bytes models may take of ``resource``, whatever is loaded now."""
+        return self._pools[self.pool_for(resource)]
 
     def _used(self, pool: str, *, excluding: str | None = None) -> int:
         return sum(r.bytes for r in self._held.values() if r.pool == pool and r.holder != excluding)
@@ -215,3 +220,7 @@ def admission() -> ModelAdmission:
             _admission = ModelAdmission()
         return _admission
 
+
+def known_admission() -> ModelAdmission | None:
+    """The authority when this process already built it, else None: a read that must not probe the hardware."""
+    return _admission

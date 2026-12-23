@@ -1,5 +1,5 @@
-"""The realm-sync port over smart HTTP with the credential Eternia brokers per call (plan
-phone-realm-sync-dulwich-2026-11-16 S4, §4.2), on both backends.
+"""The realm-sync port over smart HTTP with the credential Eternia brokers per call
+(01-system-architecture.md § Which git runs a sync), on both backends.
 
 An in-thread ``dulwich.web`` server refuses any request whose ``Authorization`` is not the brokered one.
 Both backends must: send it, keep it out of ``.git/config``, answer a 401 ``sync_auth_failed``, and

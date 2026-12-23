@@ -1,7 +1,7 @@
 """Every agent an agent or Eternia sees in a list carries its full address.
 
-Row ``RT-FU-EVERY-AGENT-AN-AGENT-OR-ETERNIA-LISTS-CARRIES-ITS-FULL-ADDRESS`` (plan
-``docs/agent-runtime-harness/planned/agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D1, D2). The four
+Row ``RT-FU-EVERY-AGENT-AN-AGENT-OR-ETERNIA-LISTS-CARRIES-ITS-FULL-ADDRESS`` (manual
+``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 1. A request from an agent). The four
 reads that name an instance -- ``runtime.persona.instance.list``, ``.detail``, ``agent_chat_threads`` and the
 ``peer.roster.list`` a paired machine asks -- each hand back ``address``: this machine, this namespace, the
 instance, as ``address.parse`` reads it back. A process with no machine identity guesses none: the key is absent.

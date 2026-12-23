@@ -214,7 +214,7 @@ class Op(StrEnum):
     ANSWER = "answer"
     #: The close: the row moves to its archive month file with ONE outcome segment (RT-QUEUE-ARCHIVE-GRAMMAR).
     CLOSE = "close"
-    #: Not a row edit: a workspace's machine-written chat logs (plan project-slots-and-shared-chats §5) —
+    #: Not a row edit: a workspace's machine-written chat logs (02-runtime-data-and-shapes § Shared workspace chats) —
     #: appended lines, whole files and removed folders under the writer's root, one commit.
     CHAT_TURNS_APPENDED = "chat_turns_appended"
 

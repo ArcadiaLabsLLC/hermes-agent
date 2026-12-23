@@ -1,6 +1,6 @@
 """The supervision transition table: state × event → the decisions to carry out. No I/O.
 
-Plan ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` §3. Slice W1:
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher. Slice W1:
 the harness answers beats, re-targets its parent watch to each beat's pid, tells a Quit from a crash
 from a hang, and records each. Slice W2 (decisions 4–9): a SUPERVISED (``supervise: true``) launcher
 that crashes, or hangs 45 awake seconds while ``running``, is relaunched from its last beat — a hang

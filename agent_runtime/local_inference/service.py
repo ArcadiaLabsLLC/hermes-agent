@@ -1,6 +1,6 @@
 """The local-inference service: params, the model cache, the vector codec.
 
-``embed_texts`` answers ``runtime.embed.texts``.
+``embed_texts`` answers ``runtime.embed.texts``; ``readiness`` answers ``runtime.local_models.readiness`` for ``embed``.
 The model seam is ``loader(spec, folder)``: it answers a runner with ``embed(texts)``, returning unit-length rows.
 The production loader is :func:`agent_runtime.local_inference.runners.load_runner`; tests pass a fake.
 
@@ -33,7 +33,7 @@ from agent_runtime.local_inference.models import (
     absent_engine_modules,
     model_folder,
 )
-from agent_runtime.local_llm import AdmissionRefused, ModelAdmission, admission
+from agent_runtime.local_llm import AdmissionRefused, ModelAdmission, admission, answer_readiness
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
@@ -82,9 +82,12 @@ def _holder(spec: LocalModelSpec, folder: Path) -> str:
     return f"{HOLDER_PREFIX}{spec.model}:{hashlib.sha256(str(folder).encode('utf-8')).hexdigest()[:12]}"
 
 
-def _estimate_bytes(spec: LocalModelSpec, folder: Path) -> int:
-    disk = sum((folder / name).stat().st_size for name in spec.files)
+def _resident_bytes(disk: int) -> int:
     return int(disk * _DISK_FACTOR) + _SESSION_OVERHEAD
+
+
+def _estimate_bytes(spec: LocalModelSpec, folder: Path) -> int:
+    return _resident_bytes(sum((folder / name).stat().st_size for name in spec.files))
 
 
 def _checked_rows(rows: Any, count: int, dim: int) -> list[list[float]]:
@@ -112,6 +115,8 @@ class LocalInferenceService:
         self._lock = threading.Lock()
         self._loaded: OrderedDict[tuple[str, str], _Loaded] = OrderedDict()
         self._run_lock = threading.Lock()
+        #: model -> the class of its last failed load, until one succeeds.
+        self._load_errors: dict[str, str] = {}
 
     @property
     def authority(self) -> ModelAdmission:
@@ -162,8 +167,10 @@ class LocalInferenceService:
             runner = loader(spec, folder)
         except Exception as exc:  # a load failure is a typed refusal, the class name only
             self.authority.release(holder)
+            self._load_errors[spec.model] = type(exc).__name__
             raise LocalInferenceRefused("load_failed", "handler_failed", f"{spec.model} failed to load",
                                         error_class=type(exc).__name__) from exc
+        self._load_errors.pop(spec.model, None)
         with self._lock:
             entry = self._loaded[key] = _Loaded(runner, holder)
             self._loaded.move_to_end(key)
@@ -185,6 +192,12 @@ class LocalInferenceService:
             if entry is not None and entry.users:
                 raise RuntimeError(f"local inference model {key[0]} is in use")
             self._loaded.pop(key, None)
+
+    def readiness(self, params: dict) -> dict:
+        """Whether this Hermes could run ``params``' embedding model, with no folder read and no load."""
+        return answer_readiness(params, models=EMBED_MODELS, absent_modules=self._absent_modules,
+                               estimate=_resident_bytes, authority=self._authority,
+                               load_error=self._load_errors.get(str(params.get("model"))))
 
     def embed_texts(self, params: Any) -> dict:
         params = params if isinstance(params, dict) else {}

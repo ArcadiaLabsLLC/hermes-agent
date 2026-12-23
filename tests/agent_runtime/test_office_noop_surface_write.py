@@ -1,7 +1,7 @@
 """S1b of the page-open write storm: a content-equal surface update is a no-op.
 
-Plan: ``docs/agent-runtime-harness/planned/office-page-open-write-storm.md``
-§3 and §5 (T5–T6). Autouse conftest fixtures isolate the runtime root.
+Manual: ``docs/agent-runtime-harness/06-office-and-board.md`` § No-op writes.
+Autouse conftest fixtures isolate the runtime root.
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
-"""Lens W1 slice 3 — ``lens_propose_repair`` (plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §1
-decision 7, row ``RT-LENS-SOURCE-REPAIR-PROPOSE``).
+"""Lens W1 slice 3 — ``lens_propose_repair`` (manual ``docs/agent-runtime-harness/lens.md#broken-sources``, row
+``RT-LENS-SOURCE-REPAIR-PROPOSE``).
 
 No real network: the preview read goes through an ``httpx.MockTransport``.
 

@@ -1,6 +1,6 @@
 """Watches what you point it at, folds it into episodes and proposals, and tells Eternia when the Lens moved.
 
-The door of the fork feature ``lens`` (Eternia Lens, plan ``docs/agent-runtime-harness/planned/eternia-lens-in-hermes.md``,
+The door of the fork feature ``lens`` (Eternia Lens, manual ``docs/agent-runtime-harness/lens.md``,
 a Python port of Companion's Monitoring contracts): upstream code, the serve's RPC methods, the harness commands and
 every other fork feature import only the names in ``__all__``; the modules here import one another, never this door.
 Its modules:
@@ -33,7 +33,7 @@ Episodes:
 
 Reading (the poll and push doors):
 
-- ``sources/``: feed kind -> its reader (command, http_json, prometheus, sql_readonly) over one bounded HTTP
+- ``sources/``: feed kind -> its reader (command, http_html, http_json, prometheus, sql_readonly) over one bounded HTTP
   transport.
 - ``poller``: the poll door under the serve: reads every due feed of every enabled monitor, records values or gaps,
   and opens Episodes.
