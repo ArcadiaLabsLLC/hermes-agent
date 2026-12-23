@@ -1,6 +1,7 @@
 """The hand-off guidance line: which of delegate_task / agent_chat_send / Work to pick.
 
-RT-DELEGATE-VS-CHAT-VS-WORK (plan ``p10-agent-2026-10-19.md`` §4). The line rides the
+RT-DELEGATE-VS-CHAT-VS-WORK (manual ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § Which hand-off an agent
+picks). The line rides the
 ``eternia-harness.tool-guidance`` plugin section, gated on BOTH hand-off tools being in
 the session (``_gate_open``: every name in the gate present). The Work clause is joined
 onto it only when a ``WORK_SUBMIT_TOOLS`` verb is present too — inert today, since every

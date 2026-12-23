@@ -1,6 +1,6 @@
 """The HTTP read every Lens poll source shares: classified, bounded, never redirected.
 
-Plan ``eternia-lens-in-hermes.md`` W10 (stage L1), ported in spirit from Companion's
+Manual ``docs/agent-runtime-harness/lens.md#feeds-and-sources`` (stage L1), ported in spirit from Companion's
 ``monitor_http_transport.dart``:
 
 * the address is upstream's to judge (``utils.url_safety``): ``is_safe_url`` before a byte
@@ -9,18 +9,20 @@ Plan ``eternia-lens-in-hermes.md`` W10 (stage L1), ported in spirit from Compani
   operator-only feed opted in (``allow_private_network``);
 * a redirect is never followed (a 3xx is an ``unavailable`` read, so a redirect
   cannot walk a classified URL onto an unclassified one);
-* the body is capped at :data:`MAXIMUM_BODY_BYTES` and the read at
-  :data:`TIMEOUT_SECONDS`;
+* the body is capped at :data:`MAXIMUM_BODY_BYTES`, each network step at :data:`TIMEOUT_SECONDS`
+  and the whole read at :data:`TOTAL_SECONDS` (:class:`_Deadline`): one thread reads every monitor's
+  feeds, so a server that answers a byte at a time must not hold it;
+* only :data:`ENCODINGS` are asked for and unpacked, so a small body cannot unfold without bound;
 * a caller that holds :class:`Validators` (the poller, per ``http_json`` feed, in memory)
   sends ``If-None-Match`` / ``If-Modified-Since``; a ``304`` then answers
-  ``not_modified`` and the caller replays the value it last read (plan
-  ``LENS_EXTENSIONS_2026-10-27.md`` §2 decision 5). A validator never reaches the store;
+  ``not_modified`` and the caller replays the value it last read (manual
+  ``docs/agent-runtime-harness/lens.md#pacing``). A validator never reaches the store;
 * a ``429`` / ``503`` with ``Retry-After`` (upstream's ``parse_retry_after_seconds``) answers it as a
   bounded delay in ``ReadResult.retry_after_ms`` (at most :data:`MAXIMUM_RETRY_AFTER_MS`), which
-  the poller turns into a pause of every feed on that host (plan
-  ``LENS_EXTENSIONS_2026-10-27.md`` §2 decision 4) — an integer, never the header's text;
+  the poller turns into a pause of every feed on that host (manual
+  ``docs/agent-runtime-harness/lens.md#pacing``) — an integer, never the header's text;
 * every read names its reader: ``User-Agent: EterniaLens/<version>`` (:data:`USER_AGENT`,
-  plan ``LENS_EXTENSIONS_2026-10-27.md`` §2 decision 6).
+  manual ``docs/agent-runtime-harness/lens.md#pacing``).
 
 A failed read answers a typed :class:`ReadReason` and the HTTP status — never the
 body, a header or an exception message, so nothing a server says (an echoed
@@ -30,6 +32,8 @@ token, a stack trace) can reach the store.
 from __future__ import annotations
 
 import json
+import socket
+import threading
 from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Any
@@ -48,6 +52,10 @@ MAXIMUM_RETRY_AFTER_MS = 60 * 60 * 1000
 RETRY_AFTER_STATUSES = frozenset({429, 503})
 MAXIMUM_BODY_BYTES = 1024 * 1024
 TIMEOUT_SECONDS = 10.0
+#: The whole read, connect to last byte. The step limit starts again with each byte received.
+TOTAL_SECONDS = 20.0
+#: The compressions a read asks for and unpacks (none, or one of these).
+ENCODINGS = ("gzip", "deflate")
 
 
 class ReadReason(str, Enum):
@@ -147,6 +155,50 @@ def unavailable(reason: ReadReason, http_status: int | None = None) -> ReadResul
     return ReadResult(value=None, reason=reason, http_status=http_status)
 
 
+class _Deadline:
+    """Ends one read at :data:`TOTAL_SECONDS`, whatever step it is in, by shutting its connection down.
+
+    httpx limits each step only. The connection is held as a duplicate handle taken when it opens, so
+    the end also reaches a TLS handshake or a header that arrives a byte at a time."""
+
+    def __init__(self) -> None:
+        self.expired = False
+        self._connection: socket.socket | None = None
+        self._timer = threading.Timer(TOTAL_SECONDS, self._expire)
+        self._timer.daemon = True
+
+    def __enter__(self) -> _Deadline:
+        self._timer.start()
+        return self
+
+    def __exit__(self, *_exc: Any) -> None:
+        self._timer.cancel()
+        if self._connection is not None:
+            self._connection.close()
+
+    def trace(self, event: str, info: dict[str, Any]) -> None:
+        """httpx's ``trace`` request extension: takes the connection as it opens."""
+
+        if event != "connection.connect_tcp.complete":
+            return
+        opened = info["return_value"].get_extra_info("socket")
+        if opened is not None:
+            self._connection = opened.dup()
+            if self.expired:
+                self._shut()
+
+    def _expire(self) -> None:
+        self.expired = True
+        self._shut()
+
+    def _shut(self) -> None:
+        try:
+            if self._connection is not None:
+                self._connection.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass  # already closed: the read is over
+
+
 def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | None = None,
                allow_private: bool, client: Any = None, validators: Validators | None = None) -> tuple[Any, ReadResult | None]:
     """``(document, None)`` on a 2xx JSON body, else ``(None, the failed read)``.
@@ -173,9 +225,11 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
         client = (httpx.Client if allow_private else create_ssrf_safe_client)(
             timeout=TIMEOUT_SECONDS, follow_redirects=False)
     conditional = {} if validators is None else validators.request_headers()
+    sent = {**headers, **conditional, "User-Agent": USER_AGENT, "Accept-Encoding": ", ".join(ENCODINGS)}
+    deadline = _Deadline()
     try:
-        with client.stream("GET", target, headers={**headers, **conditional, "User-Agent": USER_AGENT},
-                           params=params, follow_redirects=False) as response:
+        with deadline, client.stream("GET", target, headers=sent, params=params, follow_redirects=False,
+                                     extensions={"trace": deadline.trace}) as response:
             if conditional and response.status_code == 304:
                 return None, unavailable(ReadReason.NOT_MODIFIED, 304)
             if 300 <= response.status_code < 400:
@@ -186,6 +240,8 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
                 if response.status_code in RETRY_AFTER_STATUSES and seconds is not None:
                     failed = replace(failed, retry_after_ms=min(int(seconds * 1000), MAXIMUM_RETRY_AFTER_MS))
                 return None, failed
+            if response.headers.get("content-encoding", "identity").strip().lower() not in ("", "identity", *ENCODINGS):
+                return None, unavailable(ReadReason.SOURCE_FAILED, response.status_code)
             body = bytearray()
             for chunk in response.iter_bytes():
                 body += chunk
@@ -197,10 +253,12 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
     except httpx.TimeoutException:
         return None, unavailable(ReadReason.TIMEOUT)
     except httpx.HTTPError:
-        return None, unavailable(ReadReason.NETWORK)
+        return None, unavailable(ReadReason.TIMEOUT if deadline.expired else ReadReason.NETWORK)
     finally:
         if owned:
             client.close()
+    if deadline.expired:  # a body with no stated length ends quietly when the connection does
+        return None, unavailable(ReadReason.TIMEOUT)
     try:
         document = json.loads(bytes(body).decode("utf-8"))
     except (UnicodeDecodeError, ValueError):

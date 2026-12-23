@@ -1,4 +1,4 @@
-"""Lens L3 — the push door (plan ``p10-agent-2026-10-19.md`` §5.4).
+"""Lens L3 — the push door (manual ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Lens ingress).
 
 A source POSTs an alert or a JSON document to a route of an ENABLED monitor; the
 route maps it onto the monitor's ``push`` feeds, the rules move, and an Episode

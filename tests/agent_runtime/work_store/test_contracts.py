@@ -10,7 +10,7 @@ from datetime import datetime
 import pytest
 
 from agent_runtime.work import Reason, WorkRefused
-from agent_runtime.work import Trigger, TriggerKind
+from agent_runtime.work_schedules.scheduler import Trigger, TriggerKind
 
 @pytest.mark.parametrize("build", [
     lambda: Trigger.every(0),

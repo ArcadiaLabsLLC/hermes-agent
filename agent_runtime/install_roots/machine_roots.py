@@ -36,7 +36,7 @@ from typing import Any
 from hermes_constants import get_default_hermes_root, get_hermes_home
 
 from .former_roots import path_here
-from .root_issues import ISSUE_INVALID_REGISTRY, ISSUE_UNBOUND_ROOT, PathTokenIssue
+from .root_issues import ISSUE_INVALID_REGISTRY, ISSUE_UNBOUND_ROOT, PathTokenIssue, set_root_command
 
 __layer__ = "models"
 
@@ -233,7 +233,7 @@ def _read_registry_file(path: Path) -> tuple[_RegistryFile | None, list[PathToke
             PathTokenIssue(
                 code=ISSUE_INVALID_REGISTRY,
                 summary=f"Machine root registry is in an older shape this Hermes does not read: {path}",
-                fix_hint=f"Delete {path}, then set each root again (`hermes harness roots set <name> <path> --yes`) "
+                fix_hint=f"Delete {path}, then set each root again (`{set_root_command('<name>')}`) "
                          "and re-bind each workspace's slots through Locate.",
             )
         ]
@@ -264,7 +264,7 @@ def _read_roots_node(node: Mapping[str, Any], path: Path) -> tuple[dict[str, str
                     code=ISSUE_INVALID_REGISTRY,
                     root_name=clean,
                     summary=f"Machine root '{clean}' is bound to an empty path ({path})",
-                    fix_hint=f"hermes harness roots set {clean} <absolute-path> --yes",
+                    fix_hint=set_root_command(clean),
                 )
             )
             continue

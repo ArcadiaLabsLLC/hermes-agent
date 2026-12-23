@@ -2,8 +2,9 @@
 
 Owner ruling 2026-11-14: "shouldn't we have our own safety check layer on our owned files". The
 upstream guardian (``tools/approval_smart.py::_smart_approve``) judges flagged shell commands with a
-shell prompt; Lens needs the SAME guardian with its own prompt (design
-``planned/lens-act-and-safe-investigate.md`` §2: "no second classifier"). This module is that call,
+shell prompt; Lens needs the SAME guardian with its own prompt (manual
+``docs/agent-runtime-harness/lens.md#the-monitors-rules-and-the-rules-check``: "no second classifier"). This module is
+that call,
 here instead of a seam split into the upstream file:
 
 * the same auxiliary task (``approval``), so the same model, provider and timeout

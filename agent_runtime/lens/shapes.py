@@ -1,6 +1,6 @@
 """Lens SOURCE SHAPES: what a source's answer looked like, with every value taken out (W1).
 
-Plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §1 decisions 1–3. A source that changes shape
+Manual ``docs/agent-runtime-harness/lens.md#broken-sources``. A source that changes shape
 answers a shape reason (:data:`SHAPE_REASONS`) and every rule then answers ``unknown``, so a
 broken feed reads as silence. This module is the pure half of telling the two apart:
 

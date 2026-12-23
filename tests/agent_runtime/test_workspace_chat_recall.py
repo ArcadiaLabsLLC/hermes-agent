@@ -1,4 +1,5 @@
-"""Recall across the own store and the workspace's shared store (plan project-slots-and-shared-chats §6, §10, row
+"""Recall across the own store and the workspace's shared store (02-runtime-data-and-shapes § Shared workspace chats,
+row
 RT-PROJECT-CHAT-RECALL-ACROSS-STORES; the workspace absorbed Projects, RT-WS-ABSORB-RETIRE-PROJECT)."""
 
 from __future__ import annotations

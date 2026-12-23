@@ -1,6 +1,6 @@
 """The ``command_allowlisted`` source: one argv from the sealed manifest's allow list.
 
-Plan ``p10-agent-2026-10-19.md`` §5.5 L4.3. The feed's ``argv`` runs only when it
+Manual ``docs/agent-runtime-harness/lens.md#feeds-and-sources``. The feed's ``argv`` runs only when it
 EQUALS one of the feed's ``allow`` lists (compared here again, so a hand-built feed
 cannot skip the manifest's check — an argv outside the list is ``command_refused``
 and nothing starts), and only from a sealed manifest (``sources.read_feed_source``

@@ -1,6 +1,6 @@
 """Lens push-door MAPPINGS: one POSTed body -> readings on a route's ``push`` feeds.
 
-Plan ``p10-agent-2026-10-19.md`` §5.4 L3.2. The body kind is the route's
+Manual ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Lens ingress. The body kind is the route's
 (``ingress_routes.IngressKind``) and the reader is a table, not a ladder
 (:data:`BODY_READERS`):
 

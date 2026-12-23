@@ -1,4 +1,4 @@
-"""p10-messaging M4: an approval a bound chat waits on becomes one platform card, and the card says how it ended.
+"""An approval a bound chat waits on becomes one platform card, and the card says how it ended.
 
 A ``RecordingTransport`` (never a platform), the real binding and operator stores on this test's isolated home, and an
 owner that only holds its open approvals. Who may press, on a real owner: ``test_messaging_on_the_session_owner``.

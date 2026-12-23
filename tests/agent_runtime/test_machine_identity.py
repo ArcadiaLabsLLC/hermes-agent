@@ -1,6 +1,6 @@
 """RT-MACHINE-ID / RT-SLOT-MACHINE-ID-IS-NAMESPACE-INSTALL: one machine id per PC, beside the namespaces.
 
-Plan ``docs/agent-runtime-harness/planned/naming-and-address-map-2026-10-25.md`` ruling 3.
+Manual: ``docs/agent-runtime-harness/02-runtime-data-and-shapes.md`` § Names and addresses.
 """
 
 from __future__ import annotations

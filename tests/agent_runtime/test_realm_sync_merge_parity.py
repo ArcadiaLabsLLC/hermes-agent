@@ -1,5 +1,5 @@
-"""Two members publish at once: the phone's git settles it exactly as the git program does (plan
-phone-realm-sync-dulwich-2026-11-16 S5, §4.1).
+"""Two members publish at once: the phone's git settles it exactly as the git program does
+(01-system-architecture.md § Which git runs a sync).
 
 Each scenario builds ONE starting state — a bare remote, a member who committed, a teammate who pushed
 first — copies the member's clone twice, and runs ``merge_remote_theirs`` on each copy: the git program's

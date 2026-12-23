@@ -30,7 +30,7 @@ CONTEXT_SWITCHES = {
     "profile_memory": "include_profile_memory",
 }
 
-#: what turning each switch ON costs, stated in every reply (plan R1 "Why the defaults are what they are")
+#: what turning each switch ON costs, stated in every reply
 SWITCH_COST = {
     "core_context_files": (
         "every turn carries the project context files (HERMES.md, the AGENTS.md chain, CLAUDE.md, "

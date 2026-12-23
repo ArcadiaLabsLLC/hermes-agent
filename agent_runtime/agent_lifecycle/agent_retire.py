@@ -378,8 +378,8 @@ def perform_agent_retire(
     any peer-tier allowlist. An agent on one install never retires an agent on
     another; a remote OPERATOR (device tier) does.
 
-    ``authority`` is the BACKSTOP for that scope (Stage A6, plan H-H13; option A,
-    ``call-authorization-option-a.md``): the serve's ``AuthorizedCaller``, minted by the serve's dispatch or the
+    ``authority`` is the BACKSTOP for that scope (03-transport-and-wire.md § The authority a guarded feature takes):
+    the serve's ``AuthorizedCaller``, minted by the serve's dispatch or the
     CLI entry and asked again here, so the console tier is a property of this FUNCTION and not only of the
     dispatcher that usually calls it. Required: no authority, no retire.
     """

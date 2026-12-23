@@ -1,7 +1,7 @@
 """Sharing a Lens monitor's recipe with its workspace, and adding one as a DRAFT (slice 1).
 
-Row ``RT-LENS-RECIPE-SHELF-SHARE-AND-ADD``; plan
-``docs/agent-runtime-harness/planned/lens-shared-recipes-2026-11-15.md`` §2, §4, §5 and §7 rows 3–7.
+Row ``RT-LENS-RECIPE-SHELF-SHARE-AND-ADD``; manual
+``docs/agent-runtime-harness/lens.md#shared-recipes``.
 Ruling ``OR-2026-11-09-lens-shared-recipes-opt-in``: only the recipe is shared, and this PC's
 person chooses to turn it on.
 
@@ -10,17 +10,17 @@ second home (the shelf file carried over by hand, as realm sync will carry it). 
 names the mutation that kills it; the reds are recorded in the commit that landed this file.
 
 * only the operator's RPC and the persona tool call ``LensStore.create`` — killed by calling
-  ``create`` from ``agent_runtime/realm_sync/pull.py`` (§7 row 3);
+  ``create`` from ``agent_runtime/realm_sync/pull.py``;
 * the shelf cannot reach the Lens store — killed by ``from .store import LensStore`` in
   ``lens/recipe_shelf.py``;
 * an added recipe cannot read a credential this PC already holds — killed by ``localize``
-  returning the manifest unchanged (§7 row 4);
+  returning the manifest unchanged;
 * an added ``act`` recipe may do nothing alone — killed by keeping ``automation.actions`` in
-  ``localize`` (§7 row 5);
+  ``localize``;
 * a command or SQL source is never shared, at either door — killed by adding
-  ``command_allowlisted`` to ``PORTABLE_FEED_KINDS`` (§7 row 6);
+  ``command_allowlisted`` to ``PORTABLE_FEED_KINDS``;
 * no secret, Episode or receipt is in a shared recipe — killed by ``share`` writing the
-  monitor's summary (``store.get``) instead of its sealed manifest (§7 row 7);
+  monitor's summary (``store.get``) instead of its sealed manifest;
 * the state table — killed by answering ``added`` whenever a monitor of the id exists;
 * a dropped update is on offer again, a sealed one is added, a hand-edited one keeps its mark
   (``RT-LENS-RECIPE-DROPPED-UPDATE-STILL-READS-ADDED``) — killed by ``drop_draft`` keeping

@@ -1,6 +1,6 @@
 """D1.12 S2 — a repo slot's CLAUDE.md / AGENTS.md reach the prompt once, not twice.
 
-Plan: ``docs/agent-runtime-harness/planned/design-sweep-d1-2026-10-10.md`` § D1.12 S2.
+See ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 4d. Folder and instructions.
 With ``include_core_context_files`` on, upstream's prompt builder injects the cwd chain's
 context files for the resolved workdir; the slot loader injected the primary slot's copies
 too. These arms run the REAL slot loader, the REAL workdir ladder and upstream's REAL

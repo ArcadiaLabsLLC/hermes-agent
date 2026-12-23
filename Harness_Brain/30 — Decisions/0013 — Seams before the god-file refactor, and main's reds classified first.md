@@ -18,7 +18,7 @@ tags: [adr, fork, upstream, refactor, process]
 
 Two implementation-ready plans waited on the 2026-09-21 upstream merge:
 
-- `docs/agent-runtime-harness/planned/harness-plugin-and-upstream-seams.md` — shrink the fork's footprint in upstream files so weekly merges stop hurting; optionally detach. Program cursor: [[Upstream Sync]].
+- the upstream seams plan (what holds of it: `docs/agent-runtime-harness/reference/fork-extraction-runbook.md` § Edits to upstream files) — shrink the fork's footprint in upstream files so weekly merges stop hurting; optionally detach. Program cursor: [[Upstream Sync]].
 - `docs/agent-runtime-harness/archive/downstream-god-file-refactor.md` — 41 fork-owned files over 800 code lines, 13 lanes.
 
 The refactor touches fork-owned files only, so it never changes the upstream footprint. The two programs shared exactly one file, `hermes_cli/harness.py` (now the package `hermes_cli/harness_parts/`): refactor lane H2 split it, and seam Stage 1 changed how its parser is registered. And both programs landed through the validated suite, which then read 194 reds on `main` that predated the merge.

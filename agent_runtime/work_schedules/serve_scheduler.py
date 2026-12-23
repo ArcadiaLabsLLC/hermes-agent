@@ -64,9 +64,11 @@ from typing import Any
 from agent_runtime.turn_requests import SCHEDULE_ORIGIN_KEY
 from agent_runtime.observability import receipts
 from agent_runtime.store import owner_runs_chat
-from agent_runtime.work import (
-    Action, Armed, Fire, GoalMode, KEY, PersonaPrompt, Reason, RowRef, RunAssignment, RunTask, ScheduleRecord,
-    Trigger, TriggerKind, WorkRefused, schedule_clock, schedule_store, this_machine,
+from agent_runtime.work import GoalMode, Reason, RowRef, WorkRefused, this_machine
+from agent_runtime.work_schedules import schedule_clock, schedule_store
+from agent_runtime.work_schedules.schedule_store import ScheduleRecord
+from agent_runtime.work_schedules.scheduler import (
+    KEY, Action, Armed, Fire, PersonaPrompt, RunAssignment, RunTask, Trigger, TriggerKind,
 )
 
 __layer__ = "lanes"

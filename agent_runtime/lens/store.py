@@ -1,6 +1,6 @@
 """The Lens store: one SQLite file per home, ``<head home>/lens/lens.sqlite3`` (WAL).
 
-Plan ``eternia-lens-in-hermes.md`` §3 (``store.py``). One writer: the serve that
+Manual ``docs/agent-runtime-harness/lens.md#store-sign-ins-and-calls`` (``store.py``). One writer: the serve that
 owns the home (the poller starts only on the socket owner), plus the RPC verbs in
 that same process.
 
@@ -26,7 +26,7 @@ sealed monitor's pending next revision (the sealed one keeps running); ``enable`
 stays). Capacity is refused, never made by eviction (W13): at most
 :data:`MAXIMUM_MONITORS` monitors that are not retired.
 
-Which shared recipe a monitor is on (plan ``planned/lens-shared-recipes-2026-11-15.md`` §4) is two
+Which shared recipe a monitor is on (manual ``docs/agent-runtime-harness/lens.md#shared-recipes``) is two
 marks, one per thing a monitor holds, each the semantic hash of a shelf document and never a copy
 of it — written here and nowhere else:
 

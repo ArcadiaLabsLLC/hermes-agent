@@ -179,8 +179,8 @@ class AgentPersona:
         self.autonomy = AutonomyLevel(self.autonomy)
 
 
-#: ``PersonaInstance.chat_head_kind`` values (chat-head-per-profile plan §7.2
-#: decision 1). ``None`` on a record reads as the process kind.
+#: ``PersonaInstance.chat_head_kind`` values (05-chat-turn-lane
+#: § 8. Session scope and continuity). ``None`` on a record reads as the process kind.
 CHAT_HEAD_KIND_PROCESS = "process"
 
 
@@ -254,8 +254,8 @@ class PersonaInstance:
     # explicit allowlists); persisted rows carrying it are safe under older
     # code because ``serde._coerce`` ignores unknown keys.
     chat_head_home: str | None = None
-    # WHICH derivation stamped ``chat_head_home`` (chat-head-per-profile plan
-    # §7.2 decision 1): ``CHAT_HEAD_KIND_PROCESS`` — the process head
+    # WHICH derivation stamped ``chat_head_home`` (05-chat-turn-lane
+    # § 8. Session scope and continuity): ``CHAT_HEAD_KIND_PROCESS`` — the process head
     # (``HERMES_HEAD_HOME`` / pointer), every row on disk before the plan — or
     # ``CHAT_HEAD_KIND_PER_PROFILE`` — the instance's own agent profile home,
     # which outranks the env head for this conversation. ``None`` reads as

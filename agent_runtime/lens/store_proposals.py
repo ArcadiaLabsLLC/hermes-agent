@@ -1,6 +1,6 @@
 """The ``proposal_evidence`` table: why a proposing agent grouped a money ``best_of`` (W5).
 
-Plan ``planned/lens-deadline-schedule-equivalence-report-2026-10-27.md`` §3 decision 3. A new module
+Manual ``docs/agent-runtime-harness/lens.md#comparing-prices``. A new module
 beside ``store.py`` (that file sits under its ADR 0007 ceiling), opened through
 :meth:`~agent_runtime.lens.store.LensStore.connection` as ``store_shapes.py`` is.
 

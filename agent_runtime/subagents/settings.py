@@ -3,7 +3,7 @@
 Profile state, served by the serve process for the route's own resolved home, never by a
 child host. A read reports what the NEXT child gets (upstream's own knob getters, read
 under that home); a write lands in the profile's config.yaml through upstream's
-``save_config``. Wire: ``docs/agent-runtime-harness/planned/p10-agent-2026-10-19.md`` §1.2;
+``save_config``. Wire: ``docs/agent-runtime-harness/05-chat-turn-lane.md``;
 pinned by ``tests/agent_runtime/test_subagent_settings.py``.
 """
 import hashlib

@@ -15,7 +15,7 @@ declared ``repo.clone_url`` (``checkout: matches | remote_mismatch | not_a_repo`
 ``repo.local`` slot answers ``local`` with a ``.git`` and ``folder`` without one — a bound local folder
 is set up as it stands, no repository is invented and no remote is checked,
 RT-PROJECT-LOCAL-FOLDER-READINESS). The synced row carries ``bound``, ``checkout``, ``status`` and
-``unknowns`` only (plan slot-setup-recipe, decision 6).
+``unknowns`` only.
 
 **The repository recipe's items are probed only when Set up reads them** (:func:`recipe_items`, never
 written to the document): each tool resolves (``tool_paths`` first, then ``PATH`` with the fill's
@@ -186,7 +186,7 @@ class _SlotProbe:
         return row
 
 
-#: An item's state on this computer (plan slot-setup-recipe §2).
+#: An item's state on this computer.
 ITEM_DONE = "done"
 ITEM_TODO = "todo"
 ITEM_UNKNOWN = "unknown"

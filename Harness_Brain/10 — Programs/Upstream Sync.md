@@ -23,7 +23,7 @@ the state is read.
 | which of them the fork carries, and at which commit | `tests/fixtures/carried_prs.json`, checked by `scripts/check_carried_prs.py` |
 | prepared pull requests that wait | the ledger's "Held upstream PRs — one record"; bodies in `docs/agent-runtime-harness/upstream-prs/` |
 | what the last merged release made superfluous | `python scripts/upstream_retirement_scan.py` |
-| the plan to take the fork out of upstream's files | [`harness-plugin-and-upstream-seams.md`](../../docs/agent-runtime-harness/planned/harness-plugin-and-upstream-seams.md) |
+| how an edit in an upstream file is kept small and taken out | [runbook, "Edits to upstream files"](../../docs/agent-runtime-harness/reference/fork-extraction-runbook.md#edits-to-upstream-files) |
 
 ## Rulings
 

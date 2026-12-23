@@ -400,7 +400,7 @@ def test_requirement_blocks_are_typed_by_their_normalised_distribution_name():
 
 
 def test_a_selection_keeps_only_named_blocks_and_refuses_a_selected_hashless_pin():
-    """Plan bundled-phone-pool-2026-10-22 S2: a closure pool installs only the blocks the closure
+    """A closure pool installs only the blocks the closure
     names, markers and hashes intact (``evaluate_markers`` still applies after); a selected block
     with no hash lines is refused by name instead of failing inside uv's ``--require-hashes``; an
     unselected hashless block is never judged.
@@ -919,7 +919,7 @@ def _pool_stubs(monkeypatch, tmp_path: Path, scope, seed_answer: dict, pool_answ
 
 
 def test_a_closure_pool_installs_only_the_seed_plan_s_union(monkeypatch, capsys, tmp_path: Path):
-    """Plan bundled-phone-pool-2026-10-22 S3: under ``PoolScope.CLOSURE`` one seed planning child runs
+    """Under ``PoolScope.CLOSURE`` one seed planning child runs
     before phase pool, and the pool installs the union of every selection's ``needed`` (core + each
     engine pack), nothing else from the export. Under ``EXPORT`` the pool is the whole export and no
     seed child starts.
@@ -945,7 +945,7 @@ def test_a_closure_pool_installs_only_the_seed_plan_s_union(monkeypatch, capsys,
 
 
 def test_the_pool_plan_proves_the_seed_a_dist_the_seed_missed_ends_the_build(monkeypatch, capsys, tmp_path: Path):
-    """Plan bundled-phone-pool-2026-10-22 S4: the seed plan only chooses what the pool installs;
+    """The seed plan only chooses what the pool installs;
     phase plan re-plans over the installed pool and stays the authority. A seed answering
     ``{a-dist}`` while the pool plan needs ``{a-dist, d-dist}`` ends the build red, and the receipt
     names both counts.

@@ -8,8 +8,8 @@ only the names in ``__all__``; the modules here import one another, never this d
   cards are the fork's; the platform connection is upstream's own adapter used as a plain pipe behind
   ``upstream_adapter_transport`` (RT-MESSAGING-RETIRE-FORK-TELEGRAM retired the fork's own httpx Telegram transport
   after the opt-in trial). Off by default: the harness setting ``messaging_enabled`` is false, and both bundle
-  manifests switch this part off (``packaging.switched_off_modules``). Plan
-  ``docs/agent-runtime-harness/planned/p10-messaging-2026-10-19.md``.
+  manifests switch this part off (``packaging.switched_off_modules``). Manual
+  ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Messaging methods.
 - ``upstream_gateway/``: the fork's side of upstream's messaging gateway: what an external gateway's channel credential
   may reach and when (``gateway_channel``), which home a gateway booted under (``gateway_home_receipt``), and the
   ``hermes gateway`` command's fork half: the persisted interpreter, the uid guard, the boot receipt and a child's

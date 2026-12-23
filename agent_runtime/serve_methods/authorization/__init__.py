@@ -1,6 +1,6 @@
 """Who may call what on the serve: the call policy's mint and the connection checks it hands the features below.
 
-Plan: ``docs/agent-runtime-harness/planned/call-authorization-option-a.md`` (owner ruling 2026-12-19, option A; Ruling A,
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § The authority a guarded feature takes (Ruling A,
 ``docs/agent-runtime-harness/archive/authorization-chokepoint.md``, keeps the gate at the RPC front door, mirrored
 at the CLI entry).
 

@@ -1,7 +1,7 @@
 """Slice G1 of launcher supervision: the game watch (row RT-GAME-PROCESS-WATCH).
 
-Plan ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` §3 decisions 6 and
-13–15 and §5's G1 cases. The pure rows drive ``policy`` and ``game_watch.on_poll``; the wiring cases
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher.
+The pure rows drive ``policy`` and ``game_watch.on_poll``; the wiring cases
 drive ``LauncherWatchdog`` / ``GameWatcher`` with a scripted probe; the bootstrapper case runs real
 processes. Autouse conftest fixtures isolate the runtime root.
 """

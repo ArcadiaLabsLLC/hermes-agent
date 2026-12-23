@@ -167,8 +167,8 @@ def _require_this_device() -> None:
     """A device whose realm sync runs the pure-Python git (a phone: no git program) does not publish folders.
 
     Publishing clones, commits and pushes a folder from disk with the git program (``_sync_git_stdout``), which a phone
-    does not have, and realm sync's port leaves this verb out on purpose (plan
-    phone-realm-sync-dulwich-2026-11-16 §7). Asked ONLY of the one backend selector, before any git or
+    does not have, and realm sync's port leaves this verb out on purpose
+    (01-system-architecture.md § Which git runs a sync). Asked ONLY of the one backend selector, before any git or
     folder read — never a sniff of the git program or of the phone's stand-in — so the Launcher can word
     the refusal instead of an internal error (RT-PHONE-REALM-PUBLISHING-SAYS-NOT-ON-THIS-DEVICE)."""
 

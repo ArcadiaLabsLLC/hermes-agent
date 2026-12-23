@@ -199,7 +199,7 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
       lanes_schedule.py lanes   ScheduledTurnLane: a scheduler fire, read from the send-queue
                                 entries whose origin names a schedule (RT-SCHEDULE-TURN-RUNNING-WORK)
       lanes_messaging.py lanes  MessagingTurnLane: a platform message, read from the send-queue
-                                entries whose origin carries a messaging block (p10-messaging M4)
+                                entries whose origin carries a messaging block
       surface.py        lanes   _COLLECTORS (the table over the lanes), build_running_work,
                                 running_work_listing, find_work_row, split_work_id
       peek.py           lanes   peek_work: the bounded read-only look at one row, by kind

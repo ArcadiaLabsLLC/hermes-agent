@@ -40,7 +40,7 @@ class SyncGitBackend(Enum):
 
     #: The host's git program (``git_binary``): every desktop.
     BINARY = "binary"
-    #: The pure-Python git a phone carries (plan phone-realm-sync-dulwich-2026-11-16).
+    #: The pure-Python git a phone carries (01-system-architecture.md § Which git runs a sync).
     DULWICH = "dulwich"
 
 

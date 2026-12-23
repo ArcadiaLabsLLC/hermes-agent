@@ -7,8 +7,8 @@ of layers). A module's layer is its feature's layer in the fork feature map's ha
 state < L2 domains < L3 read models < L4 transport < L5 entry and wiring. The map draws the same edges
 (``scripts/fork_feature_map.py``, "Feature dependencies"), so the drawing and the gate cannot disagree.
 
-Hermes's knot is in imports written inside functions (plan
-``planned/hermes-knots-and-layered-packages-2026-12-03.md`` §1), so the walk reads EVERY import statement,
+Hermes's knot is in imports written inside functions
+(runbook, "The layers"), so the walk reads EVERY import statement,
 module-level or function-body, except the ``if TYPE_CHECKING:`` branch (never run).
 
 What counts as upward: an import from a file of feature A that resolves to a file of another feature B

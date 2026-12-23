@@ -1,4 +1,4 @@
-"""The ``messaging_turn`` running-work lane (p10-messaging M4): a queued platform message is a row until it settles.
+"""The ``messaging_turn`` running-work lane: a queued platform message is a row until it settles.
 
 Killing mutation: drop the lane's row from ``running_work.surface._COLLECTORS`` →
 ``test_a_queued_message_is_a_messaging_turn_row`` red.

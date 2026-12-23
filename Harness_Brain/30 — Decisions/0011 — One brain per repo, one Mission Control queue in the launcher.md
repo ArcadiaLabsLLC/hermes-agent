@@ -22,7 +22,7 @@ tags: [adr, brain, process]
 Identical in the launcher, this repo and the backend; do not diverge.
 
 - **One physical line per row:** `- **`<ID>` — <title>** · <segment> · …` (no `- [ ] ` checkbox).
-- **`<ID>` is required**, uppercase `^[A-Z0-9][A-Z0-9._-]*$`, unique across this vault's queues. Mint a domain-prefixed short slug (`RT-…` in [[runtime-queue]], `FORK-…` in [[fork-hygiene-queue]], `DEAD-…` in [[dead-code-burn-down-queue]]); never renumber an existing ID.
+- **`<ID>` is required**, uppercase `^[A-Z0-9][A-Z0-9._-]*$`, unique across this vault's queues. Mint a domain-prefixed short slug (`RT-…` in [[runtime-queue]], `FORK-…` in [[fork-hygiene-queue]]); never renumber an existing ID.
 - **Segments** are separated by ` · ` outside backticks. A pointer is a backticked repo-relative path, optionally `path:line` or `path::symbol`; another repo's file carries its repo prefix.
 - **EXACTLY ONE status segment:**
   - `READY <date>` — a lane can start it now;

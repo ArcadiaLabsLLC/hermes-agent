@@ -41,7 +41,7 @@ def build_peer_execute_params(dispatch_id: str, spec: dict[str, Any]) -> dict[st
       not detected as a cycle by either side's guard.
     * There is no ``requested_by``: install B decides it for itself, from the
       connection. A ``clarify_token`` travels when the send answers B's question
-      (plan agent-request-runs-on-its-targets-own-serve D6): it is B's ticket, and
+      (05-chat-turn-lane § 1. A request from an agent): it is B's ticket, and
       B takes it only from the peer whose turn asked (``chat_turn.peer_clarify_token``).
     """
 

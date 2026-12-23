@@ -46,7 +46,7 @@ downstream suite, and asked that production never run features the fork does not
 - **Cron, ruled 2026-10-18** (owner: scrap upstream cron for the fork's own scheduler; 2026-12-11: the
   ruling stands, and a schedule reads the same on every platform with no upstream cron loaded): the
   "launcher-clock cron" this ADR anticipated is `agent_runtime/work_schedules/serve_scheduler.py::ServeTickScheduler`,
-  its schedule maths the fork's own `agent_runtime/work/boards/work_store/schedule_clock.py`. On a phone a schedule
+  its schedule maths the fork's own `agent_runtime/work_schedules/schedule_clock.py`. On a phone a schedule
   rides the OS. Cron stays on this list as a feature the fork does not run; moving its test files to the
   skip list is a separate ruling (only its two relay tests are there).
 - **Kanban is unused for fork code too** (2026-10-18): the fork's kanban modules and the plugin's kanban hooks are

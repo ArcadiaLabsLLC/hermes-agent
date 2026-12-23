@@ -1,6 +1,6 @@
 """``runtime.schedule.arm | disarm | list`` and the ``schedule_manage`` tool (dispatcher plan §2.3, §4, B4).
 
-Both drive ``work_store.schedule_ops`` over this test's isolated ``store/schedules/``; the machine id is
+Both drive ``work_schedules.schedule_ops`` over this test's isolated ``store/schedules/``; the machine id is
 the test home's own gateway install id.
 
 Killing mutation: register ``schedule_manage`` into ``harness_core``'s ``agent_chat`` toolset instead of
@@ -16,7 +16,7 @@ from types import SimpleNamespace
 
 from agent_runtime.serve_methods import _METHODS, _METHOD_TIERS, refused_frame
 from agent_runtime.vocabulary import Refusal
-from agent_runtime.work import schedule_store
+from agent_runtime.work_schedules import schedule_store
 from agent_runtime.work_schedules import handle_schedule_manage
 
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest

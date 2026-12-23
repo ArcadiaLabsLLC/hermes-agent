@@ -92,12 +92,12 @@ rescue is the 2026-08-12 incident retired). Absence is not a mismatch either:
 an instance predating the stamp (``chat_head_home is None``) falls through to
 the pointer exactly as before.
 
-A record stamped ``chat_head_kind == per_profile`` (chat-head-per-profile plan
-§7.2 decisions 1 and 4) is the instance's OWN agent profile home, not a copy of
+A record stamped ``chat_head_kind == per_profile`` (05-chat-turn-lane
+§ 8. Session scope and continuity) is the instance's OWN agent profile home, not a copy of
 the process head, so it outranks ``ENV_HEAD_HOME`` for its conversation and is
 never a mismatch against the env, the pointer or the declaration — they name
 the PROCESS default, which is a different fact. It outranks ``RELAY_CONTEXT``
-too (plan §2.5): the relay context records the OPERATOR who started a nested
+too: the relay context records the OPERATOR who started a nested
 turn — the process default for that turn's head-less reads — not the head of
 the target's conversation. A ``per_profile`` record whose home is
 gone does NOT fall through: falling back to the process head is a write into
@@ -219,7 +219,7 @@ def resolve_instance_chat_scope(instance: Any) -> ChatSessionScope:
     ``INSTANCE_RECORDED``; a ``per_profile`` record whose home is gone answers
     the typed :data:`CHAT_HEAD_MISSING` refusal; every other record answers the
     process scope. Above ``RELAY_CONTEXT`` too, exactly as on the ladder: a
-    relay turn runs on its TARGET's head (plan §2.5). Never raises.
+    relay turn runs on its TARGET's head. Never raises.
     """
 
     return _per_profile_scope(_instance_chat_head(instance)) or resolve_process_chat_scope()
@@ -282,7 +282,7 @@ def _resolve_chat_scope(session_id: str | None) -> ChatSessionScope:
                 # A per-profile record outranks the env head AND the relay
                 # context: both name the PROCESS default (the operator who
                 # started the turn), the record this conversation's own home —
-                # so a relay turn runs on its TARGET's head (plan §2.5).
+                # so a relay turn runs on its TARGET's head.
                 return per_profile
             # The explicit head still WINS resolution — env/relay outrank the
             # record — but a disagreeing record is surfaced, never dropped:

@@ -1,7 +1,7 @@
 """Slice W2 of launcher supervision: relaunch, the hang kill, the restart budget (row RT-LAUNCHER-RELAUNCH).
 
-Plan ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` §3 decisions 4–10
-and §5's W2 cases. The pure rows drive ``policy``; the wiring cases drive ``LauncherWatchdog`` with a
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher.
+The pure rows drive ``policy``; the wiring cases drive ``LauncherWatchdog`` with a
 recording relauncher; the identity, tree-safety and spawn cases touch real processes.
 """
 

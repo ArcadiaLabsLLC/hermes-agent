@@ -138,7 +138,12 @@ def _apply_skill(
     from agent_runtime.realm_git import realm_skills_dir
 
     if entity is not None:
+        from agent_runtime.realm_git import skill_folder_content
+        from agent_runtime.realm_kit import note_person_saved
+
         restore_folder_from_commit(entity.repo, entity.sha, entity.rel)
+        # An older version is the person's change; the last one is none.
+        note_person_saved(str(realm_id), item.item_key, skill_folder_content(entity.repo.joinpath(*entity.rel.split("/"))))
         return
     import shutil
 

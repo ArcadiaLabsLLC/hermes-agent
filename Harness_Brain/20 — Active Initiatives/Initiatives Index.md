@@ -16,4 +16,4 @@ SORT status asc
 
 No initiative note is open.
 
-The queues: [[runtime-queue]] (Mission Control, hermes half) · [[fork-hygiene-queue]] (the repository as a fork) · [[dead-code-burn-down-queue]] (finished and empty; dead code goes to fork hygiene).
+The queues: [[runtime-queue]] (Mission Control, hermes half) · [[fork-hygiene-queue]] (the repository as a fork) and code nothing calls.

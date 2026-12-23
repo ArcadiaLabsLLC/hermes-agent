@@ -1,6 +1,6 @@
 //! ripgrep's matcher behind a C ABI: bytes in, matching line numbers out (ABI version 1).
 //!
-//! Plan `docs/agent-runtime-harness/planned/phone-regex-engine-in-process-2026-11-21.md` §5, row
+//! Manual: `docs/agent-runtime-harness/04-boot-and-lifecycle.md` § Before Stage 1 — the bundled-phone build; row
 //! `RT-PHONE-REGEX-SEARCH-RUNS-RIPGREPS-MATCHER-FROM-A-NATIVE-LIBRARY`. The header is
 //! `include/project_files_match.h`; the one caller is `agent_runtime/project_files/native_match.py`.
 //!

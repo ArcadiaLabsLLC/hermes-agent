@@ -1,5 +1,5 @@
 """The owned re-key of a realm that turned local (``agent_runtime.realm_rekey.realm_rekey``,
-RT-REKEY-ONE-OWNED-OPERATION; plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md``).
+RT-REKEY-ONE-OWNED-OPERATION; ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Leaving and joining).
 
 The realm is seeded through the real stores, published to a bare team repository, left through
 ``runtime.realm.revoked``, edited and synced while local (a re-key test without a sync run made while local
