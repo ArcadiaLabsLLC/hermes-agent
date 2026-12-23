@@ -2,9 +2,10 @@
 
 Eternia's `EterniaLauncher/docs/agent_context/GIT_DISCIPLINE.md` holds in this repository as written:
 a locked worktree of your own cut from a neutral cwd (hermes's parent folder is `.worktrees/` beside the
-clone, where `pm/install_states.py` can tell that a tree was removed and reclaims its install state; a tree
-elsewhere outside the data root keeps it until unused for `worktrees.install_state_retention_days`; owner 2026-10-18), never `git stash`, commit your own paths, done means on `origin/main`, push every
-branch with unmerged work (owner 2026-11-01). Who lands and what a red means is Eternia's
+clone, owner 2026-10-18: there `pm/install_states.py` sees that a tree was removed and may reclaim its install
+state at once, while one of a tree elsewhere, outside the Hermes data root, waits until it was unused for
+`worktrees.install_state_retention_days`, 14 by default), never `git stash`, commit your own paths, done means
+on `origin/main`, push every branch with unmerged work (owner 2026-11-01). Who lands and what a red means is Eternia's
 `EterniaLauncher/docs/agent_context/LANDING.md` (the coordinator lands, owner 2026-12-07; no red holds
 a landing, the lane names every red it lands with, owner 2026-12-06). What differs here:
 
