@@ -7,7 +7,6 @@ from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import CONTRACT_SCHEMA_VERSION, contract_hash
 from hermes_cli.harness_parts.status.dirty import build_dirty_state
-from agent_runtime.store import CachedEventLog, EventLog
 from agent_runtime.agent_views import active_persona_instance_agent_summaries, persona_instance_summary
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import is_runtime_persona
@@ -20,14 +19,13 @@ from agent_runtime.install_roots import runtime_resolution_scope
 __layer__ = "lanes"
 
 
-def build_status(agent_store: AgentStore | None = None, event_log: EventLog | None = None) -> dict:
+def build_status(agent_store: AgentStore | None = None) -> dict:
     with runtime_resolution_scope():
-        return _build_status_in_runtime_scope(agent_store=agent_store, event_log=event_log)
+        return _build_status_in_runtime_scope(agent_store=agent_store)
 
 
-def _build_status_in_runtime_scope(agent_store: AgentStore | None = None, event_log: EventLog | None = None) -> dict:
+def _build_status_in_runtime_scope(agent_store: AgentStore | None = None) -> dict:
     agent_store = agent_store or AgentStore()
-    event_log = event_log or CachedEventLog()
     cfg = load_agent_runtime_config()
     catalog_agents = agent_store.list_all() or ensure_persisted_personas(cfg)
     agents = [agent for agent in catalog_agents if is_runtime_persona(agent)]
@@ -75,7 +73,7 @@ def _build_status_in_runtime_scope(agent_store: AgentStore | None = None, event_
     # been the only shape for months. The `persona_instance_runtime` WIRE block
     # stays (the Launcher bridge reads it) and now reports the truth
     # unconditionally.
-    instance_store = PersonaInstanceStore(event_log=event_log)
+    instance_store = PersonaInstanceStore()
     instances = instance_store.list_all()
     personas_by_id = {str(getattr(agent, "id", "") or ""): agent for agent in agents}
     data["agents"] = [

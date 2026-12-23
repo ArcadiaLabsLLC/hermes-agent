@@ -32,6 +32,7 @@ from tests.agent_runtime.persona_assignments_helpers import (
 )
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from agent_runtime.agents.identity.persona_assignments.steering import set_parents
+from tests.agent_runtime.event_rows import newest_events
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -446,7 +447,7 @@ def test_open_chat_same_authoritative_binding_is_a_true_no_op(
     )
     opened_before = [
         event
-        for event in events.tail(20)
+        for event in newest_events(20)
         if event.type == "persona_instance.chat_opened"
     ]
 
@@ -457,7 +458,7 @@ def test_open_chat_same_authoritative_binding_is_a_true_no_op(
     )
     opened_after = [
         event
-        for event in events.tail(20)
+        for event in newest_events(20)
         if event.type == "persona_instance.chat_opened"
     ]
 

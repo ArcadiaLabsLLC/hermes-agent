@@ -11,7 +11,6 @@ from hermes_time import now
 from agent_runtime.store import workspace_path
 from agent_runtime.office import office_dir
 from agent_runtime.vocabulary import WorkspaceDeleteBlocked
-from agent_runtime.store import EventLog
 from types import SimpleNamespace
 
 Task = SimpleNamespace
@@ -20,6 +19,7 @@ from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 from agent_runtime.realm_sync.pull_accounting import _apply_workspace_tombstones
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspace_admin import remove_workspace
+from tests.agent_runtime.event_rows import newest_events
 
 
 def _seed_office_actor(workspace_id: str, persona_id: str = "dev") -> None:
@@ -79,7 +79,7 @@ def test_delete_cascades_office_and_records_tombstone():
     refreshed = RealmStore().get(realm.id)
     assert workspace.id not in refreshed.workspace_ids
     assert workspace.id in refreshed.deleted_workspace_ids
-    types = [event.type for event in EventLog().tail(10)]
+    types = [event.type for event in newest_events(10)]
     assert "workspace.deleted" in types
 
 

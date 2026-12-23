@@ -50,7 +50,6 @@ Opening, moving and listing chats:
 - ``current_chat.py``: makes the chat a person opens or writes in its agent's current one, moving it onto that copy of
   the agent first when another one, or the agent's bare name, has it.
 - ``persona_chat_move.py``: moves a saved chat to another instance of its agent, the one rebind owner.
-- ``auxiliary_chat.py``: bounds the question a reply asked, as a chat's record keeps it.
 - ``chat_list_moves.py``: announces a listed chat's move (created, archived, renamed, deleted) once on the event
   log, from whichever process made it.
 - ``chat_activity.py``: tells in-process listeners when a chat's turn starts or ends or a question is asked or

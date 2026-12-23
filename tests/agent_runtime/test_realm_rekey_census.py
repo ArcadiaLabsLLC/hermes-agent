@@ -41,6 +41,7 @@ from agent_runtime.agents import AgentStore
 from tests.agent_runtime.chat_seed import chat_store, stored_chat
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
+from tests.agent_runtime.event_rows import newest_events
 
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound", "recorded_owner")
 
@@ -464,10 +465,10 @@ def test_the_realm_row_and_one_event_say_which_ids_changed_and_when(tmp_path):
     assert set(told["agents"]) == {LEAD, HELPER} and told["at"]
     assert realm_row(mine, full=True)["rekeyed_from"] == told
     assert realm_summary(RealmStore().get("realm_team_2"), workspaces=[])["rekeyed_from"] is None
-    events = [event.payload for event in RealmStore().event_log.tail(400) if event.type == "realm.rekeyed"]
+    events = [event.payload for event in newest_events(400) if event.type == "realm.rekeyed"]
     assert events == [{"realm_id": mine.id, "realm_id_was": realm.id, "at": told["at"],
                        "workspaces": told["workspaces"], "agents": told["agents"]}]
     mine.server_id = "srv_again"  # a bound realm never carries it
     assert realm_summary(mine, workspaces=[])["rekeyed_from"] is None
     assert rekey_realm(realm.id) == journal and len(
-        [event for event in RealmStore().event_log.tail(400) if event.type == "realm.rekeyed"]) == 1
+        [event for event in newest_events(400) if event.type == "realm.rekeyed"]) == 1

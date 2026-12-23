@@ -30,6 +30,7 @@ from agent_runtime.realm_kit import (
 from agent_runtime.realm_kit import realm_sync_sidecar_path
 from agent_runtime.workspace_admin.workspace_rows import realm_summary
 from agent_runtime.store import RealmStore, WorkspaceStore
+from tests.agent_runtime.event_rows import newest_events
 
 SECRET = "ghs_s3cr3tT0ken"
 
@@ -50,7 +51,7 @@ def _git(repo: Path, *args: str) -> str:
 
 
 def _events(realm_id):
-    return [event.payload.get("change") for event in RealmStore().event_log.tail(80)
+    return [event.payload.get("change") for event in newest_events(80)
             if event.type == "realm.updated" and event.payload.get("realm_id") == realm_id]
 
 

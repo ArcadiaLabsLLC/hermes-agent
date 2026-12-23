@@ -18,7 +18,6 @@ from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.store import realm_path
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
-from agent_runtime.store import EventLog
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, resolve_realm_sync_artifacts
 from agent_runtime.realm_kit import read_realm_sync_sidecar, realm_sync_sidecar_path
 from agent_runtime.realm_kit import RealmSyncError
@@ -28,6 +27,7 @@ from agent_runtime.skills import HARNESS_SKILLS, harness_skill_hash_mismatches, 
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 from tests.agent_runtime._harness_cli import run_harness_in_process
+from tests.agent_runtime.event_rows import newest_events
 
 
 def _run_harness(*args: str) -> subprocess.CompletedProcess:
@@ -844,7 +844,7 @@ def test_agent_selection_preserves_unknown_ids_and_emits_event(
 
     stored = RealmStore().get(realm.id)
     assert stored.agent_selection == ["profile:remote", "qa"]
-    events = [event for event in EventLog().tail(20) if event.type == "realm.updated"]
+    events = [event for event in newest_events(20) if event.type == "realm.updated"]
     match = next(
         event for event in events if event.payload.get("change") == "agent_selection"
     )

@@ -98,12 +98,6 @@ def _read_history(path) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def _safe_tool_schema(value: dict[str, Any]) -> dict[str, Any]:
-    schema = dict(value)
-    schema.pop("blocked_tool_names", None)
-    return schema
-
-
 def _safe_text(value: object) -> str | None:
     text = str(value or "").strip()
     return text[:240] if text else None

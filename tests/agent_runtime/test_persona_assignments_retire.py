@@ -15,7 +15,6 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.agents import persona_instance_path, persona_instances_archive_dir
-from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from hermes_cli.harness_parts.persona import (
@@ -30,6 +29,7 @@ from tests.agent_runtime.persona_assignments_helpers import (
 )
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from agent_runtime.agents.identity.persona_assignments.steering import set_parents
+from tests.agent_runtime.event_rows import newest_events
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -87,7 +87,7 @@ def test_retire_archives_placement_row_and_emits_event(isolate_agent_runtime_roo
     assert Path(result["archive_path"]) == archived[0]
     assert result["persona_id"] == "dev"
 
-    events = [event for event in EventLog().tail(50) if event.type == "persona_instance.retired"]
+    events = [event for event in newest_events(50) if event.type == "persona_instance.retired"]
     assert len(events) == 1
     payload = events[0].payload
     assert payload["persona_instance_id"] == instance.id

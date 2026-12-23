@@ -601,9 +601,9 @@ def _policy_agent(turn, blocked, seen, **kwargs):
 
 
 def _heard(turn, agent):
-    """The policy's callbacks (wall gate, live-turn registry, trace) beside the gateway's own on each event."""
+    """The policy's callbacks (time check, live-turn registry, a patch's diff) beside the gateway's own on each event."""
     own = {}
-    for name in ("tool_progress_callback", "tool_start_callback", "tool_complete_callback"):
+    for name in ("tool_start_callback", "tool_complete_callback"):
         mine, theirs = turn.turn_state.get(name), getattr(agent, name, None)
         if mine is None:
             continue
@@ -632,7 +632,6 @@ def _door(turn, agent, ctx):
     from agent_runtime.chat_turn.engine.operator_turn_policy import prepare_persona_skill_prompt
     from agent_runtime.chat_turn.engine.profile_runner.budget import _enforce_result_budgets
     from agent_runtime.chat_turn.engine.profile_runner.mcp_lane import _steer_mcp_admission_notice
-    from agent_runtime.chat_turn.engine.profile_runner.runner import _normalize_result
     from agent_runtime.chat_turn.engine.submission_lends import LendUnread
     from agent_runtime.chat_media import split_attached_block
     from agent_runtime.vocabulary import positive_float
@@ -681,8 +680,7 @@ def _door(turn, agent, ctx):
             # A kept agent's count is the whole chat's; the limit is one turn's.
             # MUTATION: leave it whole and test_the_token_limit_is_one_turns_not_the_whole_chats fails its third turn.
             spent = {"total_tokens": raw["total_tokens"] - counted} if raw.get("total_tokens") else {}
-            result = _normalize_result({**raw, **spent}, agent=agent)
-            _enforce_result_budgets(result, request, ledger=turn.ledger)
+            _enforce_result_budgets({**raw, **spent}, request, ledger=turn.ledger)
             return raw
         finally:
             for name, own in callbacks.items():

@@ -12,7 +12,6 @@ asserted one behaviour:
   its live keys, and validates (S47/S56/S57);
 * the validator still has a real arm, and a default config validates clean (S57);
 * the persona roster is emitted whatever the retired flag says (S56);
-* the operator summary still renders a surviving type (S52);
 * a persisted lane row left on disk reaches no status key and no checkpoint class (S53);
 * a stale persona row carrying the removed worker field is not busy (S56).
 
@@ -42,6 +41,7 @@ _HISTORICAL_ROWS = (
         {"runtime_instance_id": "goalrt_abc", "task_id": "task_historical", "state": "running"},
         "runtime_instance_id",
     ),
+    ("run.tool.finished", {"tool_name": "terminal", "summary": "Finished tool terminal"}, "tool_name"),
 )
 
 
@@ -122,20 +122,3 @@ def test_the_validator_still_rejects_a_bad_live_value_and_passes_the_default():
 
     default = validate_runtime_config(AgentRuntimeConfig())
     assert default["ok"] is True and default["errors"] == []
-
-
-def test_the_operator_summary_still_renders_a_surviving_type():
-    from hermes_time import now
-
-    from agent_runtime.vocabulary import Event
-    from agent_runtime.store import operator_event_summary
-
-    closed = Event(
-        ts=now(),
-        type="run.closed",
-        task_id=None,
-        run_id=None,
-        persona_id="dev",
-        payload={"state": "completed", "decision_type": "hand_off"},
-    )
-    assert operator_event_summary(closed) == "Closed dev run as completed after hand_off."

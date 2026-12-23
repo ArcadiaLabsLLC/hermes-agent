@@ -373,11 +373,6 @@ _DEFAULT_UNIT: dict[RunBudgetKind, str] = {
 #: malformed/foreign block can never make a record unbounded.
 ACCOUNTING_ROW_CAP = 32
 
-#: The key the block is filed under everywhere it is carried: the
-#: mission-chat turn journal record and the
-#: chat-history projection rows built from it. One spelling. S34 retired the
-#: writerless ``AgentRun.llm`` carrier.
-ACCOUNTING_KEY = "run_budget"
 def safe_accounting_block(value: Any) -> dict[str, Any] | None:
     """The WHOLE accounting block, kept structured — or ``None``.
 

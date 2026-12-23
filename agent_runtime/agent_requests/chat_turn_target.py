@@ -68,7 +68,6 @@ class TurnPersona:
     persona: Any
     relay_chain_in: tuple[str, ...]
     turn_relay_chain: tuple[str, ...]
-    relay_deadline: float | None
 
 
 def _rejected(error_kind: str, error: str, **fields) -> dict[str, Any]:
@@ -354,7 +353,7 @@ def resolve_turn_persona(args, cfg) -> tuple[TurnPersona | None, dict[str, Any] 
             next_expected="persist the persona, use profile_<name>, or address a known personainst_* instance",
         )
     # Chain for THIS turn: envelope chain + the persona now speaking.
-    return TurnPersona(normalized_persona, persona, relay_chain_in, relay_decision.chain, relay_deadline), None
+    return TurnPersona(normalized_persona, persona, relay_chain_in, relay_decision.chain), None
 
 
 def resolve_turn_instance(

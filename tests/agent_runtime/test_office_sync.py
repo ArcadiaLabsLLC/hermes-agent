@@ -24,6 +24,7 @@ from agent_runtime.realm_sync.persona_artifacts import _office_wanted_persona_id
 from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
+from tests.agent_runtime.event_rows import newest_events
 
 
 def _make_realm_workspace() -> tuple[str, str]:
@@ -299,15 +300,13 @@ def test_converged_edits_settle_silently(tmp_path):
 #: reads the same file — so a test that asks "what did THIS pull emit" has to
 #: slice the tail from a mark taken before the call, not filter the whole log.
 def _event_mark() -> int:
-    from agent_runtime.store import EventLog
 
-    return len(EventLog().tail(2000))
+    return len(newest_events(2000))
 
 
 def _events_since(mark: int) -> list:
-    from agent_runtime.store import EventLog
 
-    return EventLog().tail(2000)[mark:]
+    return newest_events(2000)[mark:]
 
 
 def _office_events(mark: int) -> list:

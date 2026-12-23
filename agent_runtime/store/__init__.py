@@ -33,14 +33,10 @@ Stores:
 
 - ``locks``: the runtime's named cross-process lock files under the install's lock folder, each held with the
   configured deadline.
-- ``event_summary``: the operator summary each event carries: a redaction-safe ``summary`` (and a ``run.progress``
-  event id) stamped on append.
 - ``event_record``: one event-log line's record shape, decoded and read back; replay callers see gaps.
 - ``chat_facts``: plain reads of what the chat stores record (the turn journal, the busy-root send queue, the accept receipts, the running rooms' seats) for code below the chat features.
 - ``session_owner``: what the session owner of this runtime root is running now, asked of the owner.
 - ``events``: the plain event log: append and read back, its append lock, its rotation cap and its health.
-- ``cached_event_log``: ``CachedEventLog``, a build's reads served from one process-wide, incrementally refreshed
-  view of the log's lines and its id-token index.
 - ``event_rotation``: seals the event log's live slice at its size cap, keeps the manifest and offsets valid
   across rotation, and walks the committed lines from a logical offset.
 - ``event_cursor``: this store's journal id and a bounded page of events read after a durable cursor.
@@ -75,7 +71,6 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "_event_view_cache_clear": "agent_runtime.store.cached_event_log",
     "_file_lock": "agent_runtime.store.locks",
     "_list_models": "agent_runtime.store.base",
     "_read_model": "agent_runtime.store.base",
@@ -99,7 +94,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "batch_landing_lock": "agent_runtime.store.locks",
     "board_lock": "agent_runtime.store.locks",
     "workspace_writer_lock": "agent_runtime.store.locks",
-    "CachedEventLog": "agent_runtime.store.cached_event_log",
     "CORRELATION_ID_KEY": "agent_runtime.store.correlation_ids",
     "CORRELATION_ID_MAX_LEN": "agent_runtime.store.correlation_ids",
     "chat_history_admission_lock": "agent_runtime.store.locks",
@@ -136,7 +130,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DiskTier": "agent_runtime.store.parse_cache",
     "emit_store_event": "agent_runtime.store.store_events",
     "event_cursor": "agent_runtime.store.event_cursor",
-    "event_log_health": "agent_runtime.store.events",
     "event_rotation": "agent_runtime.store.event_rotation",
     "EventLog": "agent_runtime.store.events",
     "events": "agent_runtime.store.events",
@@ -154,8 +147,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "locks": "agent_runtime.store.locks",
     "normalize_correlation_id": "agent_runtime.store.correlation_ids",
     "office_lock": "agent_runtime.store.locks",
-    "operator_event_summary": "agent_runtime.store.event_summary",
-    "OPERATOR_SUMMARY_EVENT_TYPES": "agent_runtime.store.event_summary",
     "park_conflict_sidecar": "agent_runtime.store.conflicts",
     "parse_cache": "agent_runtime.store.parse_cache",
     "persona_chat_instance_lock": "agent_runtime.store.locks",

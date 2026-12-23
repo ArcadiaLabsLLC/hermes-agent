@@ -494,8 +494,6 @@ features:
           - agent_runtime/agents/identity/persona_instance_changes.py
           - agent_runtime/agents/identity/persona_lifecycle.py
           - agent_runtime/agents/identity/mission_chat_turn_inputs.py
-          # progress.py moved up from vocabulary into its one consumer (persona_runtime's ChatProgressSink;
-          # coordinator's slice plan "the module moves up into its consumer", 2026-12-11).
           - agent_runtime/agents/identity/instance_selection.py
           - agent_runtime/agents/identity/request_actor.py
           - agent_runtime/agents/identity/actor_words.py
@@ -530,8 +528,6 @@ features:
           it, settles it.
         paths:
           - agent_runtime/agents/identity/persona_runtime.py
-          - agent_runtime/agents/identity/progress.py
-          - agent_runtime/agents/identity/progress_payload.py
       # Final feature agent-lifecycle (L2): home agent_runtime/agent_lifecycle/, door
       # agent_runtime/agent_lifecycle/__init__.py with its door classes; slot: above running-work (TARGET_MAP). Its
       # files have not moved yet.
@@ -880,7 +876,6 @@ features:
           - agent_runtime/chat_turn/engine/profile_runner/chat_compaction_cap.py
           - agent_runtime/chat_turn/engine/profile_runner/dispatch_payloads.py
           - agent_runtime/chat_turn/engine/profile_runner/mcp_lane.py
-          - agent_runtime/chat_turn/engine/profile_runner/progress.py
           - agent_runtime/chat_turn/engine/profile_runner/runner.py
           - agent_runtime/chat_turn/engine/profile_runner/status.py
           - agent_runtime/chat_turn/engine/profile_runner/tool_payloads.py

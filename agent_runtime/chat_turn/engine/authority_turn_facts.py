@@ -132,16 +132,12 @@ def _plan_of_the_turn(agent: Any) -> dict[str, Any]:
     from agent_runtime.chat_turn.engine.live_turns import todo_items_of
     from agent_runtime.chat_turn.record.plan_fields import safe_plan_progress
     from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import todo_plan_progress
-    from agent_runtime.vocabulary import scrub_secret_values
 
     # MUTATION: answer for every turn and test_a_reopened_chat_knows_how_far_its_plan_is's plain turn carries a plan.
     if not getattr(agent, _PLAN_ATTR, False):
         return {}
     setattr(agent, _PLAN_ATTR, False)
-    plan = todo_plan_progress(todo_items_of(agent))
-    if plan and plan["current"]:  # this file is kept
-        plan["current"] = scrub_secret_values(plan["current"])
-    return {"plan_progress": safe_plan_progress(plan)}
+    return {"plan_progress": safe_plan_progress(todo_plan_progress(todo_items_of(agent)))}
 
 
 def _spent_and_left(agent: Any, answered: dict[str, Any]) -> dict[str, Any]:

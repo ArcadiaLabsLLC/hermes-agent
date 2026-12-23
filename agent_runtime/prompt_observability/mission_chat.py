@@ -14,10 +14,8 @@ from typing import Any, Iterable
 
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from .agent_files import WorkspaceFiles
-from .context_budget import _context_budget
 from .context_files import (
     _attach_context_file_prompt_contributions,
-    _layer_text_size,
     _mission_chat_identity_prompt_chars,
     _mission_chat_identity_prompt_content,
     _mission_chat_operative_rules_chars,
@@ -26,12 +24,9 @@ from .context_files import (
     _soul_overlay_prompt_chars,
 )
 from .safe_views import (
-    SAFE_PREVIEW_LIMIT,
     _chat_history_context,
-    _safe_final_model_input,
-    _safe_turn_usage,
 )
-from .skills_context import _chat_metadata, _skill_profile_context, available_skills_context, used_skills_context
+from .skills_context import _chat_metadata, _skill_profile_context, available_skills_context
 from .skills_resolver import (
     _SkillObservabilityResolver,
     _accessible_skills_context,
@@ -85,13 +80,6 @@ def _mission_chat_memory_loaded(persona: Any) -> bool:
     return bool(getattr(persona, "include_profile_memory", False))
 
 
-def _tokens(items: Iterable[Any] | None) -> list[str]:
-    """The safe tokens of an optional iterable, empties dropped, order kept."""
-
-    tokens = [safe_assignment_token(item) for item in items or ()]
-    return [item for item in tokens if item]
-
-
 @dataclass
 class MissionChatObservability:
     """One mission-chat turn's observability row, built in the phases of the row it writes.
@@ -107,30 +95,12 @@ class MissionChatObservability:
     persona: Any
     persona_instance_id: str | None = None
     session_id: str | None = None
-    task_id: str | None = None
     goal_id: str | None = None
-    turn_id: str | None = None
-    surface_prompt: str | None = ""
-    limiting_wrapper_active: bool = False
     session_db: Any | None = None
-    current_message: str | None = None
-    final_model_input: dict[str, Any] | None = None
-    model_selection: dict[str, Any] | None = None
-    turn_usage: dict[str, Any] | None = None
-    trace_events: Iterable[dict[str, Any]] | None = None
-    prompt_mode: str = "normal_hermes_profile_chat"
-    workspace_id: str | None = None
-    workspace_name: str | None = None
     #: The assigned slots' and the workspace's files: the loaded ones are ``context_files`` rows, and the receipt says
     #: for every slot which file loaded and why the other did not (RT-SLOT-RECEIPTS-IN-PROMPT-CONTEXT).
     workspace: WorkspaceFiles = field(default_factory=WorkspaceFiles)
     situational_hud: dict[str, Any] | None = None
-    situational_hud_revision: str | None = None
-    situational_hud_delivery: str | None = None
-    queued_skills: Iterable[str] | None = None
-    required_preload_skills: Iterable[str] | None = None
-    preloaded_skills_loaded: Iterable[str] | None = None
-    preloaded_skills_missing: Iterable[str] | None = None
     instance_skill_overrides: Iterable[str] | None = None
     skill_resolver: _SkillObservabilityResolver | None = None
 
@@ -138,19 +108,12 @@ class MissionChatObservability:
     persona_id: str = field(init=False)
     profile: str = field(init=False)
     context_id: str = field(init=False)
-    surface: str = field(init=False)
     history: list[Any] = field(init=False)
     chat: dict[str, Any] = field(init=False)
-    queued_names: list[str] = field(init=False)
-    required_names: list[str] = field(init=False)
-    loaded_names: list[str] = field(init=False)
-    missing_names: list[str] = field(init=False)
     override_names: set[str] = field(init=False)
     # skills()
     accessible_skills: Any = field(init=False)
     available_skills: Any = field(init=False)
-    used_skills: list[dict[str, Any]] = field(init=False)
-    observability_timings: dict[str, int] = field(init=False)
     skill_manifest_hash: str = field(init=False)
     # attribute_context_files()
     context_files: list[dict[str, Any]] = field(init=False)
@@ -174,23 +137,13 @@ class MissionChatObservability:
                     self.persona_id,
                     self.persona_instance_id,
                     self.session_id,
-                    self.task_id,
                     self.goal_id,
-                    self.turn_id,
-                    self.current_message,
-                    self.workspace_id,
-                    self.workspace_name,
                     *(row.get("sha256") for row in self.workspace.loaded),
                 )
             ).encode("utf-8", errors="replace")
         ).hexdigest()[:16]
-        self.surface = safe_assignment_text(self.surface_prompt, limit=4000) or ""
         self.history = _chat_history_context(session_db=self.session_db, session_id=self.session_id)
         self.chat = _chat_metadata(session_db=self.session_db, session_id=self.session_id)
-        self.queued_names = _tokens(self.queued_skills)
-        self.required_names = _tokens(self.required_preload_skills)
-        self.loaded_names = _tokens(self.preloaded_skills_loaded)
-        self.missing_names = _tokens(self.preloaded_skills_missing)
         from agent_runtime.skills import skill_pointers
 
         # The names the instance's override pointers name (the rows are keyed by skill name).
@@ -201,25 +154,13 @@ class MissionChatObservability:
         self.skill_resolver = self.skill_resolver or _SkillObservabilityResolver()
         from agent_runtime.skills import skill_pointer_scope, skill_pointers
 
-        # A used skill's receipt resolves a pointed name in its pointer's folder, as the turn loaded it.
         with skill_profile_context, skill_pointer_scope(skill_pointers(getattr(self.persona, "skills", None))):
             self._skill_rows()
-            self.used_skills = used_skills_context(
-                final_model_input=self.final_model_input,
-                trace_events=self.trace_events,
-                queued_skills=self.preloaded_skills_loaded,
-                required_preload_skills=self.required_names,
-                root_registries=self.skill_resolver._root_registries,
-            )
         self.skill_manifest_hash = hashlib.sha256(
             json.dumps(
                 {
                     "assigned": self.accessible_skills,
                     "available": self.available_skills,
-                    "queued": self.queued_names,
-                    "required_preload": self.required_names,
-                    "loaded": self.loaded_names,
-                    "missing": self.missing_names,
                 },
                 sort_keys=True,
                 separators=(",", ":"),
@@ -233,8 +174,6 @@ class MissionChatObservability:
             self.profile,
             self.persona_id,
             tuple(str(item) for item in (getattr(persona, "skills", None) or [])),
-            tuple(sorted(self.loaded_names)),
-            tuple(sorted(self.queued_names)),
             tuple(sorted(self.override_names)),
         )
         cached_skill_rows = skill_resolver.skill_context(skill_cache_key)
@@ -252,8 +191,6 @@ class MissionChatObservability:
         self.accessible_skills = _accessible_skills_context(
             persona,
             self.profile,
-            loaded_skill_names=set(self.loaded_names),
-            queued_skill_names=set(self.queued_names),
             instance_override_names=self.override_names,
             skill_resolver=skill_resolver,
         )
@@ -310,10 +247,10 @@ class MissionChatObservability:
         }
 
     def _identity_fields(self) -> dict[str, Any]:
-        chat, surface, situational_hud = self.chat, self.surface, self.situational_hud
+        chat, situational_hud = self.chat, self.situational_hud
         return {
             "context_id": self.context_id,
-            "prompt_mode": self.prompt_mode,
+            "prompt_mode": "normal_hermes_profile_chat",
             "persona_id": self.persona_id,
             "persona_instance_id": safe_assignment_token(self.persona_instance_id),
             "profile": self.profile,
@@ -324,7 +261,6 @@ class MissionChatObservability:
             "chat_title": chat.get("title"),
             "chat_name": chat.get("name"),
             "chat": chat,
-            "task_id": safe_assignment_token(self.task_id),
             "goal_id": safe_assignment_token(self.goal_id),
             # The full runtime situational HUD (runtime · scope · mission · lane ·
             # roster · mission_hud) — the single projection the operator's runtime
@@ -332,14 +268,6 @@ class MissionChatObservability:
             # and agent share one view. Empty until threaded (snapshot path); the
             # chat lane feeds the same projection into the model. See runtime_hud.py.
             "situational_hud": situational_hud if isinstance(situational_hud, dict) else {},
-            "situational_hud_revision": safe_assignment_token(self.situational_hud_revision),
-            "situational_hud_delivery": safe_assignment_token(self.situational_hud_delivery),
-            "workspace_id": safe_assignment_token(self.workspace_id),
-            "workspace_name": safe_assignment_text(self.workspace_name, limit=120),
-            "turn_id": safe_assignment_token(self.turn_id),
-            "surface_prompt": surface,
-            "surface_prompt_is_blank": surface == "",
-            "limiting_wrapper_active": bool(self.limiting_wrapper_active),
             "prompt_stack_schema_version": 2,
         }
 
@@ -446,7 +374,6 @@ class MissionChatObservability:
         ]
 
     def _session_layers(self) -> list[dict[str, Any]]:
-        surface = self.surface
         return [
             *(
                 {
@@ -467,24 +394,6 @@ class MissionChatObservability:
                 }
                 for row in self.workspace.loaded
             ),
-            {
-                "name": "Session surface override",
-                "kind": "surface",
-                "status": "blank" if surface == "" else "configured",
-                "summary": (
-                    "No per-session override is configured; the standard persona and channel rules apply."
-                    if surface == ""
-                    else "Additional session-specific instructions supplied by the Mission Control surface."
-                ),
-                "owner": "mission_control",
-                "group": "session_context",
-                "order": 60,
-                "injection_location": "system_context",
-                "included": surface != "",
-                "token_attribution": "direct",
-                "preview": surface[:SAFE_PREVIEW_LIMIT],
-                **_layer_text_size(surface),
-            },
         ]
 
     def _context_layers(self) -> list[dict[str, Any]]:
@@ -547,11 +456,7 @@ class MissionChatObservability:
             "context_files": self.context_files,
             # The Context peek shows which slot file loaded and why.
             "workspace_context_receipt": _safe_workspace_receipt(self.workspace.receipt),
-            "used_skills": self.used_skills,
-            "queued_skills": self.queued_names,
-            "required_preload_skills": self.required_names,
-            "preloaded_skills_loaded": self.loaded_names,
-            "preloaded_skills_missing": self.missing_names,
+            "used_skills": [],
             "skill_manifest_hash": self.skill_manifest_hash,
             # C1 RECORD-ONCE (2026-07-17): the built row carries ONE copy of each
             # fact — the pre-C1 alias keys (``skills_catalog`` ≡ available_skills,
@@ -561,20 +466,11 @@ class MissionChatObservability:
             "accessible_skills": self.accessible_skills,
             "available_skills": self.available_skills,
             "chat_history_context": self.history,
-            "retrieval_context": [],
         }
 
     def _turn_fields(self) -> dict[str, Any]:
-        persona, surface = self.persona, self.surface
+        persona = self.persona
         return {
-            "final_model_input": _safe_final_model_input(self.final_model_input),
-            "model_selection": _safe_model_selection(self.model_selection),
-            # What this ONE operator message actually burned, metered per API call
-            # and summed over the turn's tool loop. Distinct from context_budget,
-            # which is the size of the assembled context for a single call — the
-            # two were conflated, which is how a 6K inspector sat next to a 13K bill.
-            "turn_usage": _safe_turn_usage(self.turn_usage),
-            "context_budget": _context_budget(self.model_selection, self.final_model_input, self.turn_usage),
             "prompt_flags": {
                 "skip_context_files": not bool(getattr(persona, "include_core_context_files", False)),
                 "skip_memory": not _mission_chat_memory_loaded(persona),
@@ -584,8 +480,7 @@ class MissionChatObservability:
                 "load_soul_identity": False,
                 "soul_overlay_loaded": self.soul_loaded,
                 "profile_memory_loaded": self.memory_loaded,
-                "surface_prompt_blank": surface == "",
-                "limiting_wrapper_active": bool(self.limiting_wrapper_active),
+                "surface_prompt_blank": True,
                 "workspace_agents_injected": bool(self.workspace.loaded),
             },
             "redaction": {
@@ -596,31 +491,6 @@ class MissionChatObservability:
                 ],
             },
         }
-
-
-def _safe_model_selection(value: dict[str, Any] | None) -> dict[str, Any]:
-    if not isinstance(value, dict):
-        return {}
-    allowed = {
-        "default_provider",
-        "default_model",
-        "chat_provider",
-        "chat_model",
-        "effective_provider",
-        "effective_model",
-        "model_is_default",
-        "scope",
-    }
-    result: dict[str, Any] = {}
-    for key in allowed:
-        item = value.get(key)
-        if isinstance(item, bool):
-            result[key] = item
-        elif isinstance(item, str) and item.strip():
-            result[key] = safe_assignment_text(item, limit=220)
-        elif item is None and key in {"chat_provider", "chat_model"}:
-            result[key] = None
-    return result
 
 
 def _safe_persona_id(value: Any) -> str:

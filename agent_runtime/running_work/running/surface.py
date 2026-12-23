@@ -31,14 +31,13 @@ other lane and call it "nothing running" — the exact silent-lie class this
 package exists to retire.
 
 So each lane declares a DURABLE view (readable from anywhere: the
-``processes.json`` checkpoint, the ``async_delegations`` table, the mission-chat
-turn journal) and an optional LIVE enrichment.
+``processes.json`` checkpoint, the ``async_delegations`` table, the session
+owner's store) and an optional LIVE enrichment.
 
 Residency is not ownership — this cost a design iteration and is worth stating
 plainly. The obvious liveness test, "is ``terminal_backends.process_registry`` in
-``sys.modules``?", is WRONG here: ``agent_runtime.chat_turn.engine.mission_chat_turns`` already
-drags ``terminal_backends.process_registry``, ``agent.subagents.background`` and
-``cron.scheduler`` into any process that reads the turn journal, so residency is
+``sys.modules``?", is WRONG here: an import anywhere drags ``terminal_backends.process_registry``,
+``agent.subagents.background`` and ``cron.scheduler`` into a process, so residency is
 true almost everywhere and proves nothing about who owns the work. What each
 registry can honestly report is therefore split in two:
 
@@ -121,7 +120,7 @@ The first implementation concatenated the two into one ``detail`` prose string
 (``"head_home=base; no state.db"``), and that mixing did not merely read badly:
 it made the producer NON-DETERMINISTIC. Concretely, ``_collect_delegations``
 runs before ``_collect_chat_turns`` and reported whether ``state.db`` existed;
-the chat-turn lane's lazy ``from . import mission_chat_turns`` drags
+the chat-turn lane's lazy import dragged
 ``model_tools`` → ``tools.registry.discover_builtin_tools()`` →
 ``terminal_backends.process_registry``'s module-scope singleton — whose constructor, at
 the time, ran ``async_delegation.restore_undelivered_completions()`` and
@@ -213,10 +212,6 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
     any one collector, followed on its own       its lane module -> rows -> ownership
     cancel_work (harness work cancel)            cancel -> surface -> lanes_process -> ownership
     peek_work                                    peek -> surface -> rows
-
-The chat-turn lane reads ``mission_chat_turns.reads`` / ``.states``, never
-that package's map (``wiring``): that is what keeps ``lanes_chat_turn``, ``surface``
-and this map at ``lanes``.
 
 A monkeypatch lands where a name is BOUND: ``_head_home`` / ``_module`` are
 read by every lane module that imported them, so a stub on this package's

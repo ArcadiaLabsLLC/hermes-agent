@@ -83,8 +83,8 @@ def _register_late(raw: list) -> None:
 @pytest.fixture
 def chat(lane, monkeypatch):  # the imported fixture
     """``(new_actor, turn, raw, ledger)``: actors built by the runner's default factory as the
-    chat lane builds them, one turn's wire -- ``(responses tools, persona cache routing
-    observability)`` -- and the writer ledger (publishes of ``agent.tools``, session pin writes
+    chat lane builds them, one turn's wire -- ``(responses tools, the cache key and scope
+    sent)`` -- and the writer ledger (publishes of ``agent.tools``, session pin writes
     with the pinned names, ``get_tool_definitions`` reads)."""
     from tools import schemas
     import run_agent
@@ -161,10 +161,9 @@ def chat(lane, monkeypatch):  # the imported fixture
                 pre_brief["tools"] = json.loads(json.dumps(request["tools"]))
             plugin.brief_tool_descriptions(request, api_mode="codex_responses", session_id=agent.session_id)
         wire = routed.pop("request")
-        _, observability = apply_persona_cache_routing(
-            wire, cache_scope_id=agent.cache_scope_id, session_id=agent.session_id,
-            is_codex_backend=True, is_github_responses=False, is_xai_responses=False)
-        return wire["tools"], observability
+        sent = apply_persona_cache_routing(
+            wire, cache_scope_id=agent.cache_scope_id, session_id=agent.session_id, is_codex_backend=True)
+        return wire["tools"], {"key": sent["prompt_cache_key"], "scope": sent["extra_headers"]["session_id"]}
 
     return new_actor, turn, raw, ledger
 
@@ -186,8 +185,8 @@ def test_a_prewarmed_chats_turn_one_and_turn_two_send_one_prefix_and_one_key(cha
     third_tools, third = turn(actor)
 
     assert _bytes(first_tools) == _bytes(second_tools) == _bytes(third_tools)
-    assert first["prompt_cache_key_fingerprint"] == second["prompt_cache_key_fingerprint"] \
-        == third["prompt_cache_key_fingerprint"]
+    assert first["key"] == second["key"] \
+        == third["key"]
     names = {t.get("name") for t in first_tools}
     assert not names & set(VAULT), f"a deferred tool rode the wire eager: {sorted(names & set(VAULT))}"
     listing = next(t for t in first_tools if t.get("name") == "tool_search")["description"]
@@ -206,9 +205,8 @@ def test_two_chats_of_one_instance_send_one_prefix_one_key_and_one_scope(chat):
     b_tools, b = turn(chat_b)
 
     assert _bytes(a_tools) == _bytes(b_tools)
-    assert a["prompt_cache_key_fingerprint"] == b["prompt_cache_key_fingerprint"]
-    assert a["session_header_fingerprint"] == b["session_header_fingerprint"]
-    assert a["cache_scope_source"] == b["cache_scope_source"] == "cache_scope_id"
+    assert a["key"] == b["key"]
+    assert a["scope"] == b["scope"]
 
 
 def test_two_new_chats_turn_one_differ_first_inside_the_user_turn(chat):
@@ -231,17 +229,17 @@ def test_two_new_chats_turn_one_differ_first_inside_the_user_turn(chat):
     wires = []
     for root, text in (("persona_chat_personainst_neko_1_aaaa", "hi"),
                        ("persona_chat_personainst_neko_1_bbbb", "hello there")):
-        tools, observability = turn(new_actor(root))
+        tools, routing = turn(new_actor(root))
         body = {"tools": tools, "instructions": mission_chat_surface_message(neko),
                 "input": [{"role": "user", "content": text}]}
         wires.append((_bytes(body), _bytes({"tools": tools, "instructions": body["instructions"]})[:-1],
-                      observability))
+                      routing))
     (a, a_prefix, a_obs), (b, b_prefix, b_obs) = wires
     first = next(i for i, (x, y) in enumerate(zip(a, b)) if x != y)
     assert a_prefix == b_prefix and first >= len(a_prefix), (first, a[first - 40:first + 40])
     assert a[len(a_prefix):].startswith(',"input":')
-    assert a_obs["prompt_cache_key_fingerprint"] == b_obs["prompt_cache_key_fingerprint"]
-    assert a_obs["session_header_fingerprint"] == b_obs["session_header_fingerprint"]
+    assert a_obs["key"] == b_obs["key"]
+    assert a_obs["scope"] == b_obs["scope"]
 
 
 # ── The writer ledger (plan tool-form-one-owner-2026-10-08 S0) ──────────────────────────────

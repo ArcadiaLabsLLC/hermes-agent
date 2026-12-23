@@ -15,7 +15,7 @@ import json
 from types import SimpleNamespace
 
 from agent_runtime.store import events_path
-from agent_runtime.store import EventLog
+from tests.agent_runtime.event_rows import newest_events
 
 
 def _event_count() -> int:
@@ -105,7 +105,7 @@ def test_superseded_events_never_reach_the_stream():
     store.set_active(realm_a.id, issued_at="2026-07-09T12:00:10Z")
     store.set_active(realm_b.id, issued_at="2026-07-09T12:00:01Z")
 
-    activations = [event for event in EventLog().tail(10) if event.type == "realm.activated"]
+    activations = [event for event in newest_events(10) if event.type == "realm.activated"]
     assert [event.payload["realm_id"] for event in activations] == [realm_a.id]
 
 

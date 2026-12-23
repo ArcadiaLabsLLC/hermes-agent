@@ -12,16 +12,16 @@ import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.runtime_config import load_agent_runtime_config
-from agent_runtime.store import EventLog
 from agent_runtime.rpc_methods import default_model as family
 from agent_runtime.serve_methods import handle_request
 from agent_runtime.serve_methods import DEFERRED, ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, RpcContext
 from hermes_cli.config import get_config_path, read_user_config_raw
 from hermes_cli.model_switch import ModelSwitchResult
+from tests.agent_runtime.event_rows import newest_events
 
 
 def _events() -> list:
-    return [event for event in EventLog().tail(10_000) if event.type == "runtime.default_model.set"]
+    return [event for event in newest_events(10_000) if event.type == "runtime.default_model.set"]
 
 
 def _write_config(data: dict) -> None:

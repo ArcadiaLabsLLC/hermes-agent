@@ -54,8 +54,6 @@ from agent_runtime.chats.sessions.persona_chat_continuity.bounds import (
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import (
     PersonaChatBusyError,
     _lease_paths,
-    chat_root_is_busy,
-    chat_root_lease_holder,
     chat_root_session_key_scope,
     current_tool_execution_scope,
     chat_at_rest,
@@ -95,8 +93,6 @@ __all__ = [
     "WireBoundaryRow",
     "bound_composed_user_content",
     "bounds",
-    "chat_root_is_busy",
-    "chat_root_lease_holder",
     "chat_root_session_key_scope",
     "current_tool_execution_scope",
     "lease",

@@ -589,12 +589,10 @@ class _SurfaceLauncher(_TypedLauncher):
 
 
 def _edit_step(link, verdict):
-    """One edit call through the registered tool, then the tool-finished event
-    the chat stream folds into the step's row (``run.tool.finished``)."""
+    """One edit call through the registered tool: its answer, and whether the chat shows the step as failed."""
 
+    from agent.tool_guardrails import classify_tool_failure
     from tools.registry import registry
-
-    from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_payload_from_callback
 
     args = {"verdict": verdict}
     token = laf.bind_launcher_link(link)
@@ -602,8 +600,7 @@ def _edit_step(link, verdict):
         raw = registry.dispatch(_EDIT_TOOL["name"], args)
     finally:
         laf.reset_launcher_link(token)
-    row = _progress_payload_from_callback("run.tool.finished", ("call_1", _EDIT_TOOL["name"], args, raw), {})
-    return json.loads(raw), row
+    return json.loads(raw), classify_tool_failure(_EDIT_TOOL["name"], raw)[0]
 
 
 def test_a_rejected_document_edit_is_a_failed_step_in_either_form():
@@ -612,21 +609,21 @@ def test_a_rejected_document_edit_is_a_failed_step_in_either_form():
     ``status: rejected`` success form was stamped passed. Both forms now stamp
     failed; an admitted preview (``pending``) and an ``applied`` edit stay passed,
     and the rejected answer keeps its data for the model's repair.
-    Killing mutation (2026-11-12): drop ``answer["success"] = False`` from
-    ``success_result`` -> the ``rejected`` row reads ``passed`` (recorded red)."""
+    Killing mutation (2026-11-12): drop the failure pair from
+    ``success_result`` -> the ``rejected`` step reads as passed."""
 
     link = laf.LauncherLink(_SurfaceLauncher([_EDIT_TOOL]), laf.ORIGIN_LOCAL)
     laf.refresh_app_function_tools(link)
 
-    answer, row = _edit_step(link, "rejected")
-    assert row["status"] == "failed"
+    answer, failed = _edit_step(link, "rejected")
+    assert failed
     assert answer["success"] is False
     assert answer["data"]["status"] == "rejected" and answer["data"]["code"] == "invalid_proposal"
     assert answer["data"]["revision"] == 4
 
     for verdict in ("pending", "applied"):
-        answer, row = _edit_step(link, verdict)
-        assert row["status"] == "passed", verdict
+        answer, failed = _edit_step(link, verdict)
+        assert not failed, verdict
         assert "success" not in answer, verdict
 
     laf._reset_for_tests()
@@ -634,18 +631,6 @@ def test_a_rejected_document_edit_is_a_failed_step_in_either_form():
         _SurfaceLauncher([_EDIT_TOOL], refusals={_EDIT_TOOL["method"]: ("invalid_arguments", -32602)}),
         laf.ORIGIN_LOCAL)
     laf.refresh_app_function_tools(refused)
-    answer, row = _edit_step(refused, "rejected")
-    assert row["status"] == "failed"
+    answer, failed = _edit_step(refused, "rejected")
+    assert failed
     assert answer["refusal"] == "invalid_arguments"
-
-
-def test_a_nested_rejected_status_in_another_tools_result_is_not_a_failure():
-    """The classifier stays strict: only the producer that knows the answer is
-    Eternia's marks it. A ``read_file`` of a JSON fixture carrying
-    ``{"data": {"status": "rejected"}}`` is not a failed step."""
-
-    from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_payload_from_callback
-
-    fixture = json.dumps({"data": {"status": "rejected", "code": "invalid_proposal"}})
-    row = _progress_payload_from_callback("run.tool.finished", ("call_2", "read_file", {"path": "f.json"}, fixture), {})
-    assert row["status"] == "passed"

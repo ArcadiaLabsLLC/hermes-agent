@@ -29,7 +29,6 @@ TURN_STATE_PROVIDER_REFUSED = "provider_refused"
 # record no turn holds (a crash or a killed serve). How far it got is in its facts, not in the word.
 TURN_STATE_INTERRUPTED = "interrupted"
 
-INFLIGHT_TURN_STATES = frozenset({TURN_STATE_EXECUTING})
 TERMINAL_TURN_STATES = frozenset(
     {
         TURN_STATE_PROJECTED,

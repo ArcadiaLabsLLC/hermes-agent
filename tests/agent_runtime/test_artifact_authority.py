@@ -105,13 +105,11 @@ def patch(session, body=BODY):
 
 def test_restart_keeps_only_the_captured_root(shared, monkeypatch):
     a, b, _ = shared
-    emitted = []
-    request = AgentRunRequest(profile=None, root_chat_session_id=a, session_id=b, progress_callback=emitted.append)
+    request = AgentRunRequest(profile=None, root_chat_session_id=a, session_id=b)
     turn = OperatorTurn(None, None, request)
     build_turn_state(turn)
     finish = turn.turn_state["tool_complete_callback"]
     finish("id", "patch", {}, json.dumps({"diff": BODY, "root_session_id": b}), root_session_id=b)
-    assert emitted
     # Empty process memory and reopen the persisted evidence and session store.
     script = """
 from tests.agent_runtime.test_artifact_authority import caller_scope, rows, A, B

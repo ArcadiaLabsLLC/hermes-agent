@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 from agent_runtime.store import events_path
 from agent_runtime.store import EventLog
+from tests.agent_runtime.event_rows import newest_events
 
 
 # ── Slice B1: emission lives at the STORE chokepoint, not the CLI verb ──────
@@ -30,7 +31,7 @@ def test_workspace_set_active_emits_at_store_level_and_advances_offset():
     WorkspaceStore().set_active(workspace.id)  # programmatic caller, NO CLI verb
     assert _offset() > before
 
-    event = EventLog().tail(1)[0]
+    event = newest_events(1)[0]
     assert event.type == "workspace.activated"
     assert event.payload["workspace_id"] == workspace.id
     assert event.payload["name"] == "Chokepoint WS"
@@ -40,7 +41,7 @@ def test_realm_set_active_clear_emits_cleared_payload():
     from agent_runtime.store import RealmStore
 
     RealmStore().set_active(None)
-    event = EventLog().tail(1)[0]
+    event = newest_events(1)[0]
     assert event.type == "realm.activated"
     assert event.payload["cleared"] is True
     assert "realm_id" not in event.payload
@@ -51,7 +52,7 @@ def test_workspace_rename_emits_specific_event_exactly_once():
 
     workspace = WorkspaceStore().create(name="Before")
     WorkspaceStore().rename(workspace.id, "After")
-    renames = [e for e in EventLog().tail(10) if e.type == "workspace.updated"]
+    renames = [e for e in newest_events(10) if e.type == "workspace.updated"]
     assert len(renames) == 1  # named mutator emits once; save(emit_event=False) inside
     assert renames[0].payload["change"] == "renamed"
     assert renames[0].payload["name"] == "After"
@@ -68,7 +69,7 @@ def test_agent_store_save_emits_persona_updated():
             role="dev",
         )
     )
-    event = EventLog().tail(1)[0]
+    event = newest_events(1)[0]
     assert event.type == "persona.updated"
     assert event.payload["persona_id"] == "stage12_persona"
 
@@ -89,7 +90,7 @@ def test_strict_mode_rejects_missing_summary_fields(monkeypatch):
 
     with pytest.raises(ValueError, match="missing contract summary fields"):
         EventLog().append(Event(_now(), "realm.created", None, None, None, {}))
-    assert EventLog().tail(1) == []
+    assert newest_events(1) == []
 
 
 def test_observe_mode_warns_but_appends(monkeypatch, caplog):
@@ -105,7 +106,7 @@ def test_observe_mode_warns_but_appends(monkeypatch, caplog):
     events_module._WARNED_CONTRACT_SHAPES.clear()  # per-process warn dedupe
     with caplog.at_level(logging.WARNING, logger="agent_runtime.store.events"):
         EventLog().append(Event(_now(), "realm.created", None, None, None, {}))
-    assert EventLog().tail(1)[0].type == "realm.created"
+    assert newest_events(1)[0].type == "realm.created"
     assert any("missing contract summary fields" in record.message for record in caplog.records)
 
 
@@ -118,7 +119,7 @@ def test_strict_mode_accepts_contract_complete_payload(monkeypatch):
     EventLog().append(
         Event(_now(), "realm.created", None, None, None, {"realm_id": "realm_x", "name": "X"})
     )
-    assert EventLog().tail(1)[0].payload["realm_id"] == "realm_x"
+    assert newest_events(1)[0].payload["realm_id"] == "realm_x"
 
 
 # ── Slice F: heartbeat frames carry NO core (the launcher drops same-offset
@@ -135,7 +136,7 @@ def test_workspace_use_verb_emits_exactly_one_activation(capsys):
     capsys.readouterr()
     activations = [
         e
-        for e in EventLog().tail(10)
+        for e in newest_events(10)
         if e.type == "workspace.activated" and e.payload.get("workspace_id") == workspace.id
     ]
     assert len(activations) == 1

@@ -11,7 +11,7 @@ import time
 import agent_runtime.chat_turn.engine.turn_budget as turn_budget
 from agent_runtime.chat_turn.engine.run_budget import UNIT_SECONDS, RunBudgetEnforcement, RunBudgetKind, RunBudgetLedger
 from agent_runtime.vocabulary import positive_float
-from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard
+from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint
 from agent_runtime.chat_turn.engine.profile_runner.errors import _NO_WALL_BUDGET_SECONDS
 
 if TYPE_CHECKING:
@@ -24,7 +24,6 @@ __all__ = ["arm_wall_checkpoint", "admit_mcp"]
 
 def arm_wall_checkpoint(turn: OperatorTurn, ledger: RunBudgetLedger) -> None:
     request = turn.request
-    turn.budget_guard = _ToolBudgetGuard(ledger=ledger)
     # Wall-clock checkpoint. Built even when the run carries no wall
     # budget (deadline in the far future ⇒ it never engages) so the
     # tool-start gate below has one unconditional shape. The clock
@@ -39,7 +38,6 @@ def arm_wall_checkpoint(turn: OperatorTurn, ledger: RunBudgetLedger) -> None:
         ),
         ledger=ledger,
     )
-    turn.budget_guard.wall_checkpoint = turn.wall_checkpoint
     # Declared only for a run that HAS a wall budget — the stand-in
     # above exists to give the tool-start gate one unconditional shape,
     # and accounting a 115-year "limit" would be a bound nobody has.

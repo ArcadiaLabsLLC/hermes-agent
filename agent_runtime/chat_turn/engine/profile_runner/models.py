@@ -1,10 +1,8 @@
-"""``AgentRunRequest`` and ``AgentRunResult`` — what a run is asked and what it
-answers.
-"""
+"""``AgentRunRequest``: what a run is asked."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
@@ -12,7 +10,6 @@ __layer__ = "models"
 
 __all__ = [
     "AgentRunRequest",
-    "AgentRunResult",
 ]
 
 
@@ -42,7 +39,7 @@ class AgentRunRequest:
     # real one, so their behavior is unchanged). See T10c / codex.py header seam.
     cache_scope_id: str | None = None
     # Stable persona-chat root used by terminal/file tool ephemeral state.
-    # It is intentionally separate from task_id and native compression tip.
+    # It is intentionally separate from the native compression tip.
     tool_execution_scope_id: str | None = None
     client_message_id: str | None = None
     turn_id: str | None = None
@@ -53,10 +50,8 @@ class AgentRunRequest:
     #: own send. Names the lead whose approval policy governs the turn
     #: (``session_controls.turn_approval_policy``); never a mode, only a chat this install resolves.
     requested_by_session: str | None = None
-    platform: str = "agent_runtime"
     skill_surface: str | None = None
     skill_root_node_mode: bool = False
-    quiet_mode: bool = True
     skip_context_files: bool = True
     skip_memory: bool = True
     max_iterations: int = 90
@@ -65,8 +60,6 @@ class AgentRunRequest:
     max_total_tokens: int | None = None
     system_message: str | None = None
     user_message: str = ""
-    task_id: str | None = None
-    progress_callback: Callable[[dict[str, Any]], None] | None = None
     # Interactive clarify bridge, upstream's batched contract
     # (``tools.clarify_tool``): ``callback(questions) -> {"answers", "outcome",
     # "notice"?}`` over the normalized question list. On the
@@ -91,42 +84,3 @@ class AgentRunRequest:
     # the terminal tool keeps its legacy pattern-table behavior byte-for-byte.
     terminal_envelope_scope: Any | None = None
 
-
-@dataclass(slots=True)
-class AgentRunResult:
-    final_response: str
-    session_id: str | None
-    provider: str | None
-    model: str | None
-    base_url: str | None
-    messages: list[dict[str, Any]]
-    api_calls: int | None = None
-    input_tokens: int | None = None
-    output_tokens: int | None = None
-    total_tokens: int | None = None
-    # Canonical cache/reasoning buckets. ``input_tokens`` is already the uncached,
-    # full-price remainder (canonical usage subtracts these; see
-    # agent/usage_pricing.CanonicalUsage). Carrying them here keeps the accounting
-    # object complete end-to-end so downstream writers never have to reconstruct
-    # a lossy subset — the persona-chat bound-session record and the Launcher
-    # cache indicator both read from these.
-    cache_read_tokens: int | None = None
-    cache_write_tokens: int | None = None
-    reasoning_tokens: int | None = None
-    # Per-call canonical usage rows for this turn (call_index/prompt_tokens/…),
-    # in call order. The token fields above are turn-cumulative and answer "what
-    # did this turn burn"; row 1 answers "how big was the assembled context",
-    # which is the only honest source for Mission Control's context budget.
-    # Collected per API call by agent_runtime.chat_turn.record.usage_ledger (bound around run_conversation).
-    usage_ledger: list[dict[str, Any]] = field(default_factory=list)
-    # The turn's ``reasoning_tokens`` / ``reasoning_ms`` from the stream-gap
-    # window (``stream_gap_receipt.TurnReasoning.fields``): ``{}`` when the
-    # provider reported no reasoning count. Unlike ``reasoning_tokens`` above it
-    # tells "reported zero" from "not reported" -- the Thinking row reads this.
-    reasoning_window: dict[str, int] = field(default_factory=dict)
-    # What the turn left behind (tests, commits, files), folded by
-    # agent_runtime.chat_turn.record.turn_outcome from post_tool_call. None when nothing was folded
-    # or the path fires no post_tool_call (Codex app-server): absent stays absent.
-    turn_outcome: dict[str, Any] | None = None
-    latency_ms: int | None = None
-    raw: dict[str, Any] = field(default_factory=dict)

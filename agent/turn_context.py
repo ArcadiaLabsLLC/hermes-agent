@@ -754,7 +754,6 @@ def _stage_turn_user_message(
     persist_user_timestamp: Optional[float], persist_user_platform_id: Optional[str],
     persist_user_display_kind: Optional[str],
     persist_user_display_metadata: Optional[dict[str, Any]],
-    *, reuse_current_user_message: bool = False,
 ) -> tuple[dict[str, Any], Any]:
     """Build this turn's user dict, reusing CLI-staged input only when its clean text
     matches this turn (a stale handoff must not replace later input; voice turns
@@ -784,11 +783,10 @@ def _stage_turn_user_message(
 
     # Synthesized turns stamp their transcript type so the crash persist writes a typed
     # row; the model still receives role/content unchanged (api_messages strips both).
-    if not reuse_current_user_message:
-        if persist_user_display_kind:
-            user_msg["display_kind"] = persist_user_display_kind
-        if persist_user_display_metadata:
-            user_msg["display_metadata"] = persist_user_display_metadata
+    if persist_user_display_kind:
+        user_msg["display_kind"] = persist_user_display_kind
+    if persist_user_display_metadata:
+        user_msg["display_metadata"] = persist_user_display_metadata
     # The platform message id survives the turn-start flush; restart drain-window
     # recovery dedups via ``has_platform_message_id`` against this row.
     if persist_user_platform_id is not None:
@@ -1276,7 +1274,7 @@ def build_turn_context(
     persist_user_display_metadata: Optional[dict[str, Any]]=None, turn_author: Optional[dict[str, Any]]=None,
     restore_or_build_system_prompt,
     install_safe_stdio, sanitize_surrogates, summarize_user_message_for_log, set_session_context,
-    set_current_write_origin, ra, reuse_current_user_message: bool=False,
+    set_current_write_origin, ra,
     title_user_message: Optional[str]=None,
 ) -> TurnContext:
     """Run the once-per-turn setup and return the loop's input context.
@@ -1369,24 +1367,14 @@ def build_turn_context(
     user_msg, pending_cli_message = _stage_turn_user_message(
         agent, user_message, persist_user_message, persist_user_timestamp,
         persist_user_platform_id, persist_user_display_kind, persist_user_display_metadata,
-        reuse_current_user_message=reuse_current_user_message,
     )
     _hydrate_from_history(agent, conversation_history)
     # Every estimator this turn prices images at the cost learned from this model's real usage.
     bind_image_token_cost(agent)
     # Append the user message now that close persistence is safe.
-    if reuse_current_user_message:
-        current_turn_user_idx = next(
-            (i for i in range(len(messages) - 1, -1, -1) if messages[i].get("role") == "user"), -1,
-        )
-        if current_turn_user_idx < 0:
-            raise ValueError("reuse_current_user_message requires a native user row")
-        # The reused history is durable; put the persist boundary after its last row.
-        agent._persist_user_message_idx = len(messages)
-    else:
-        append_message(messages, user_msg)
-        current_turn_user_idx = len(messages) - 1
-        agent._persist_user_message_idx = current_turn_user_idx
+    append_message(messages, user_msg)
+    current_turn_user_idx = len(messages) - 1
+    agent._persist_user_message_idx = current_turn_user_idx
 
     agent._user_turn_count += 1
     # cache_ttl auto: a person's chat moves from 5m to 1h once this message finds its 5m entry expired.

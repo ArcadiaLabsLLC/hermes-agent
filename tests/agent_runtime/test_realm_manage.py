@@ -13,6 +13,7 @@ from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.realm_sync import pull_realm_sync
 from agent_runtime.realm_sync.artifacts import _workspace_realm_artifacts
 from agent_runtime.store import RealmStore, WorkspaceStore
+from tests.agent_runtime.event_rows import newest_events
 
 
 def _rpc(method, **params):
@@ -20,7 +21,7 @@ def _rpc(method, **params):
 
 
 def _events(realm_id):
-    return [(event.type, event.payload.get("change")) for event in RealmStore().event_log.tail(50)
+    return [(event.type, event.payload.get("change")) for event in newest_events(50)
             if event.payload.get("realm_id") == realm_id and event.type in ("realm.archived", "realm.updated")]
 
 

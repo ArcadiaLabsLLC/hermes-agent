@@ -16,7 +16,6 @@ __layer__ = "lanes"
 def current_runs(scope, *, sees=None):
     """``({row: its runs}, whether every attempt found its turn)``. ``sees``: a paired account's rule."""
 
-    from agent_runtime.chat_turn import all_mission_chat_turn_records
     from agent_runtime.running_work import owner_turns, running_work_in_scope
 
     attempts, by_goal = defaultdict(set), set()
@@ -28,7 +27,6 @@ def current_runs(scope, *, sees=None):
     if not attempts:
         return {}, True
     try:
-        turns = all_mission_chat_turn_records()
         snapshot = running_work_in_scope(scope=("workspace_id", scope.workspace_id), kind="chat_turn", sees=sees)
         on_owner, _answered = owner_turns()
     except (OSError, ValueError, RuntimeError):
@@ -36,12 +34,7 @@ def current_runs(scope, *, sees=None):
     live = {row["work_id"]: row for row in snapshot["rows"]
             if row.get("workspace_id") == scope.workspace_id and not row.get("finished_at")}
     matches = defaultdict(set)
-    for turn in turns:
-        key = f"{turn.get('root_chat_session_id')}/{turn.get('client_message_id')}"
-        identity = turn.get("turn_id") or turn.get("client_message_id")
-        if key in attempts and identity and f"chat_turn:{identity}" in live:
-            matches[key].add(f"chat_turn:{identity}")
-    # On the session owner a run's own turn was sent under the run's id, one its goal sent under the owner's.
+    # A run's own turn was sent under the run's id, one its goal sent under the session owner's.
     # MUTATION: skip this and test_a_running_work_row's board says its run cannot be verified and offers no Cancel.
     for turn in on_owner:
         if (work_id := f"chat_turn:{turn.turn_id}") in live:

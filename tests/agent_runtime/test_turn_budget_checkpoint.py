@@ -24,6 +24,8 @@ Every clock is injected, so nothing here sleeps.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 
 from agent_runtime import vocabulary
@@ -243,35 +245,24 @@ def test_unbound_checkpoint_never_engages():
 
 
 def test_the_tool_start_seam_actually_consults_the_checkpoint():
-    """Wiring proof, not just the class in isolation.
+    """The gate runs where a tool call starts (``operator_turn_agent.tool_started``), not only when called directly."""
 
-    The gate has to run on the SAME seam the tool-calling loop already signals
-    (``tool_start_callback`` -> ``_progress_adapter``); a checkpoint that only
-    works when called directly would never fire in production.
-    """
-
-    from agent_runtime.chat_turn.engine.profile_runner.budget import _ToolBudgetGuard
-    from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_adapter
+    from agent_runtime.chat_turn.engine.operator_turn_agent import tool_started
 
     now = [1_000.0]
     agent = _FakeAgent()
     checkpoint = _checkpoint(now)
     checkpoint.bind(agent)
-    guard = _ToolBudgetGuard()
-    guard.wall_checkpoint = checkpoint
-    seen: list[dict] = []
-    emit = _progress_adapter(seen.append, "run.tool.started", guard=guard)
+    turn = SimpleNamespace(request=SimpleNamespace(turn_id="turn_1"), wall_checkpoint=checkpoint)
 
-    emit("run.tool.started", "read_file", {"path": "x"})
+    tool_started(turn, "call_1", "read_file", {"path": "x"})
     assert checkpoint.engaged is False
     assert agent.iteration_budget.remaining == 90
 
     now[0] = 1_500.0
-    emit("run.tool.started", "read_file", {"path": "y"})
+    tool_started(turn, "call_2", "read_file", {"path": "y"})
     assert checkpoint.engaged is True
     assert agent.iteration_budget.remaining == 0
-    # The seam still delivers its normal progress payloads either way.
-    assert [payload["step"] for payload in seen] == ["tool_started", "tool_started"]
 
 
 def test_drain_iteration_budget_is_tolerant_of_foreign_agents():

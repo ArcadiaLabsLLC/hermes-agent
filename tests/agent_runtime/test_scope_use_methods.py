@@ -50,6 +50,7 @@ from agent_runtime.workspace_admin import activate_realm, activate_workspace
 from agent_runtime.serve_methods import RpcContext
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.serve_methods.serve_rpc import method_tier
+from tests.agent_runtime.event_rows import newest_events
 
 
 class _Connection:
@@ -426,11 +427,11 @@ def test_the_method_lane_switches_through_the_store_chokepoint(scope):
     from agent_runtime.store import EventLog
 
     log = EventLog()
-    before = len(log.tail(200))
+    before = len(newest_events(200))
     reply = _call(WORKSPACE_USE_METHOD, {"workspace_id": scope["ws_b"].id})
     emitted = [
         {"type": event.type, "payload": dict(event.payload or {})}
-        for event in log.tail(200)
+        for event in newest_events(200)
     ][before:]
 
     assert reply["result"]["applied"] is True
@@ -490,13 +491,13 @@ def test_a_realm_switch_activates_the_realm_then_its_workspace(scope):
 
     WorkspaceStore().set_active(scope["ws_a"].id)
     log = EventLog()
-    before = len(log.tail(200))
+    before = len(newest_events(200))
 
     reply = _call(REALM_USE_METHOD, {"realm_id": scope["realm_b"].id})
 
     emitted = [
         {"type": event.type, "payload": dict(event.payload or {})}
-        for event in log.tail(200)
+        for event in newest_events(200)
     ][before:]
     assert reply["result"]["applied"] is True
     assert [event["type"] for event in emitted] == ["realm.activated", "workspace.activated"]

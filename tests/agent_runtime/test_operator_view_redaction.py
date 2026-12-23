@@ -1,6 +1,5 @@
 """Row RT-PKG-ONE-REDACTION-PATH-MASKS-EVERY-TOOL-VIEW-AND-CHAT-TEXT: a secret line is hidden, and an absolute
-path is not listed, on every path a tool event takes to Eternia -- the producer, the progress event boundary and
-the trace read all run one rule (``vocabulary.operator_view``)."""
+path is not listed, on every path a tool call takes to Eternia: all run one rule (``vocabulary.operator_view``)."""
 
 from __future__ import annotations
 
@@ -10,10 +9,10 @@ from functools import partial
 import pytest
 
 from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import (
-    _safe_operator_tool_input,
     safe_operator_result,
     safe_operator_output,
 )
+from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import started_call
 from agent_runtime.serve_process.gateway_gate import _files_of
 from agent_runtime.serve_process.gateway_view import device_event, device_result
 from agent_runtime.vocabulary import operator_relative_paths
@@ -38,7 +37,7 @@ _TEXT = "\n".join((
 def _producer() -> str:
     return "\n".join((
         safe_operator_output("terminal", {"output": _TEXT}) or "",
-        _safe_operator_tool_input({"script": _TEXT}) or "",
+        json.dumps(started_call("terminal", {"command": _TEXT})),
         safe_operator_result({"answer": _TEXT}) or "",
         *operator_relative_paths([_ABSOLUTE, f"src/{_BARE_KEY}.py", "src/app.py"]),
     ))
@@ -67,28 +66,12 @@ def _device_reload() -> list[dict]:
     return device_result("session.resume", {"messages": rows}, _files)["messages"]
 
 
-def _boundary() -> str:
-    from agent_runtime.agents import safe_progress_payload
-
-    return repr(safe_progress_payload("run.tool.finished", {
-        "tool_name": "terminal", "command_full": _TEXT, "output": _TEXT, "tool_input": _TEXT, "tool_result": _TEXT,
-        "dispatch_order": _TEXT, "target_label": _TEXT, "changed_paths": [_ABSOLUTE, "src/app.py"],
-        "changed_files": [_ABSOLUTE, "app.py"]}))
-
-
-def _decision_line() -> str:
+def test_no_secret_in_a_decisions_line():
     from agent_runtime.chats.sessions.persona_chat_history.text import _curate_chat_message_text
 
     said = _curate_chat_message_text("agent", json.dumps({"type": "propose_acceptance", "summary": f"Use {_BARE_KEY} now."}))
-    assert said.startswith("Use ")
-    return said
 
-
-@pytest.mark.parametrize("path", [_boundary, _decision_line])
-def test_no_secret_in_a_progress_event_or_a_decisions_line(path):
-    shown = path()
-
-    assert [secret for secret in _SECRETS if secret in shown] == [] and _ABSOLUTE not in shown
+    assert said.startswith("Use ") and [secret for secret in _SECRETS if secret in said] == []
 
 
 def test_no_secret_reaches_eternia_on_any_operator_path():

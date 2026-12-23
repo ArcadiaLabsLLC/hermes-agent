@@ -8,7 +8,7 @@ from contextlib import closing
 import pytest
 
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import (  # noqa: F401
-    ASK, REPLY, _send, _serve, persona_turns, start_owner, two)
+    ASK, REPLY, _send, _serve, persona_turns, shared_owner, start_owner, two)
 
 pytestmark = pytest.mark.timeout(240)
 

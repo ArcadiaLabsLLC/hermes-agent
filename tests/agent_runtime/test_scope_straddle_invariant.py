@@ -30,6 +30,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.workspace_admin.scope_activation import RECONCILE_KEPT
 from agent_runtime.workspace_admin import activate_realm, activate_workspace, reconcile_active_workspace_to_realm
 from agent_runtime.store import RealmStore, WorkspaceStore
+from tests.agent_runtime.event_rows import newest_events
 
 
 def _stamp(second: int) -> str:
@@ -188,11 +189,11 @@ def test_an_ordinary_switch_inside_one_realm_leaves_the_realm_pointer_alone(scop
 
     activate_realm(scope["realm_a"].id, issued_at=T0)
     log = EventLog()
-    before = len(log.tail(200))
+    before = len(newest_events(200))
 
     assert activate_workspace(scope["ws_a2"].id, issued_at=T2)["applied"] is True
 
-    emitted = [event.type for event in log.tail(200)][before:]
+    emitted = [event.type for event in newest_events(200)][before:]
     assert "realm.activated" not in emitted
     assert _pointers() == (scope["ws_a2"].id, scope["realm_a"].id)
 

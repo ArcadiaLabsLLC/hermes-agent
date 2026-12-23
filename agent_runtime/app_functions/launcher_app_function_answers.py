@@ -125,9 +125,9 @@ def success_result(result: Mapping[str, Any], *, requires_confirmation: bool) ->
     means the person approved it at the Launcher, and the model is told so.
 
     An answer whose ``data.status`` is ``rejected`` is Eternia's verdict that
-    the call did not take effect: it is marked ``success: false`` (the failure
-    marker the tool-row classifier, ``operator_redaction._is_error_result``,
-    already reads), so the step shows failed, with ``data`` (code, path,
+    the call did not take effect: it is marked ``success: false`` with Eternia's word
+    as ``error`` (the pair upstream's ``agent.tool_guardrails.classify_tool_failure``
+    reads as a failure), so the step shows failed, with ``data`` (code, path,
     revision) left whole for the model's repair. The mark is made here, where
     the answer is known to be Eternia's, never by the classifier reading a
     nested status any tool's JSON could carry.
@@ -136,7 +136,7 @@ def success_result(result: Mapping[str, Any], *, requires_confirmation: bool) ->
     answer = dict(result)
     data = answer.get("data")
     if isinstance(data, Mapping) and data.get("status") == _REJECTED:
-        answer["success"] = False
+        answer |= {"success": False, "error": data.get("message") or data.get("code") or _REJECTED}
     if requires_confirmation:
         answer["confirmed"] = True
     return answer

@@ -46,6 +46,7 @@ from tests.agent_runtime.test_serve_rpc_office import (
     _run,
 )
 from agent_runtime.serve_methods.serve_rpc import method_tier
+from tests.agent_runtime.event_rows import newest_events
 
 WORKSPACE = "ws_agent_create_test"
 
@@ -97,16 +98,14 @@ def _actors(workspace_id: str = WORKSPACE) -> dict:
 def _event_types_since(marker: int) -> list[str]:
     """Event types appended since ``marker`` events were in the log."""
 
-    from agent_runtime.store import EventLog
 
-    events = EventLog().tail(400)
+    events = newest_events(400)
     return [event.type for event in events[marker:]]
 
 
 def _event_count() -> int:
-    from agent_runtime.store import EventLog
 
-    return len(EventLog().tail(400))
+    return len(newest_events(400))
 
 
 @pytest.fixture

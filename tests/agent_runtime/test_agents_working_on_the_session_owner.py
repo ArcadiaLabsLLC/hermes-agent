@@ -16,6 +16,7 @@ from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401  (fixture)
 from tests.agent_runtime.test_workspace_chat_export import _lines, _published, team  # noqa: F401  (fixture)
+from tests.agent_runtime.event_rows import newest_events
 
 
 pytestmark = pytest.mark.timeout(240)
@@ -162,7 +163,6 @@ def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path):
 def test_an_owners_turn_is_told_under_its_running_rows_id(two_nekos, submission_id):
     """A program that reads ``persona_chat.turn_*`` finds the turn it saw running, and why the provider refused it."""
     from agent_runtime.running_work import owner_turns
-    from agent_runtime.store import EventLog
 
     authority, model, _store = two_nekos
     release = threading.Event()
@@ -174,7 +174,7 @@ def test_an_owners_turn_is_told_under_its_running_rows_id(two_nekos, submission_
     release.set()
     turn.join(60)
 
-    started, ended = (event.payload for event in EventLog().tail(50) if event.type.startswith("persona_chat.turn_"))
+    started, ended = (event.payload for event in newest_events(50) if event.type.startswith("persona_chat.turn_"))
     assert [(said["turn_id"], said["client_message_id"]) for said in (started, ended)] == [
         (row.turn_id, submission_id)] * 2
     # MUTATION: leave the failure out of owner_turn_ended and only the state says something went wrong.

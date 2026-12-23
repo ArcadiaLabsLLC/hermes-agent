@@ -5,7 +5,6 @@ import hashlib
 import json
 import logging
 import re
-from collections.abc import Iterable
 from functools import lru_cache
 
 from agent_runtime.vocabulary import Event, from_jsonable
@@ -49,21 +48,3 @@ def decode_event_record(line: str) -> Event:
         _report(line, "recovered_nul_prefix")
     return event
 
-
-def history_event(line: str) -> Event | None:
-    """History can omit an unreadable entry; replay must re-establish state."""
-    try:
-        return decode_event_record(line)
-    except UnreadableEvent:
-        return None
-
-
-def recent_history(newest_first: Iterable[str], limit: int) -> list[Event]:
-    selected: list[Event] = []
-    for line in newest_first:
-        if line.strip() and (event := history_event(line)) is not None:
-            selected.append(event)
-            if len(selected) == limit:
-                break
-    selected.reverse()
-    return selected

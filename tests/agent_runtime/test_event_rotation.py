@@ -8,13 +8,11 @@ preserved, so every byte-offset tailer (``iter_from_offset``) and the checkpoint
 import json
 import os
 
-import pytest
-
 from hermes_time import now
 
 from agent_runtime.store import event_rotation
 from agent_runtime.store import events_path
-from agent_runtime.store import CachedEventLog, EventLog, event_log_health
+from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
 from agent_runtime.store import events_watermark
 
@@ -35,9 +33,6 @@ def _evt(i: int, *, task_id: str = "t", session_id: str | None = None) -> Event:
 
 def _run_ids(events) -> list[str]:
     return [event.run_id for event in events]
-
-
-# ── config plumbing ──────────────────────────────────────────────────────────
 
 
 # ── pristine (no rotation) is byte-identical to the old world ────────────────
@@ -183,137 +178,12 @@ def test_open_reader_survives_concurrent_rotation_windows_safe(isolate_agent_run
     assert _run_ids([e for _o, e in log.iter_from_offset(0)]) == [f"r{i}" for i in range(13)]
 
 
-# ── every whole-log reader spans slices ──────────────────────────────────────
-
-
-def test_for_task_and_for_session_span_slices(isolate_agent_runtime_root, monkeypatch):
-    monkeypatch.setenv(_CAP_ENV, "1")
-    log = EventLog()
-    # Interleave task "t", task "other", and a chat session across many slices.
-    for i in range(6):
-        log.append(_evt(i, task_id="t"))
-        log.append(_evt(100 + i, task_id="other"))
-        log.append(Event(ts=now(), type="run.tool.started", task_id=None, run_id=None,
-                          persona_id="base", payload={"tool_name": "x"}, session_id="chat"))
-
-    assert _run_ids(log.for_task("t")) == [f"r{i}" for i in range(6)]
-    assert _run_ids(log.for_task("t", limit=2)) == ["r4", "r5"]  # newest-N across slices
-    session_rows = log.for_session("chat")
-    assert len(session_rows) == 6
-    assert all(row.session_id == "chat" for row in session_rows)
-
-
-def test_tail_spans_slices(isolate_agent_runtime_root, monkeypatch):
-    monkeypatch.setenv(_CAP_ENV, "1")  # 1 event per sealed slice → live has 1 line
-    log = EventLog()
-    for i in range(12):
-        log.append(_evt(i))
-    assert _run_ids(log.tail(5)) == [f"r{i}" for i in range(7, 12)]
-    assert _run_ids(log.tail(1)) == ["r11"]
-
-
-def test_logical_offset_scan_spans_slices(isolate_agent_runtime_root, monkeypatch):
-    monkeypatch.setenv(_CAP_ENV, "1")
-    log = EventLog()
-    first = _evt(0)
-    log.append(first)
-    for i in range(1, 6):
-        log.append(_evt(i))
-    events = [event for _, event in log.iter_from_offset(0)]
-    assert _run_ids(events) == [f"r{i}" for i in range(6)]
-    assert len([event for event in events if event.ts >= first.ts]) == 6
-
-
-def test_cached_event_log_matches_base_across_rotation(isolate_agent_runtime_root, monkeypatch):
-    monkeypatch.setenv(_CAP_ENV, "1")
-    base = EventLog()
-    for i in range(8):
-        base.append(_evt(i, task_id="t"))
-        base.append(Event(ts=now(), type="run.tool.started", task_id=None, run_id=None,
-                          persona_id="base", payload={"tool_name": "x"}, session_id="chat"))
-
-    cached = CachedEventLog()
-    assert _run_ids(cached.for_task("t")) == _run_ids(base.for_task("t"))
-    assert [e.type for e in cached.for_session("chat")] == [e.type for e in base.for_session("chat")]
-    assert _run_ids(cached.tail(3)) == _run_ids(base.tail(3))
-    assert len(list(cached.iter_from_offset(0))) == len(list(base.iter_from_offset(0)))
-    # Logical offsets from the flat cache match the seeking base reader.
-    assert [o for o, _e in cached.iter_from_offset(0)] == [o for o, _e in base.iter_from_offset(0)]
-
-
-# ── health + compaction ──────────────────────────────────────────────────────
-
-
-def test_event_log_health_accounts_rotation(isolate_agent_runtime_root, monkeypatch):
-    monkeypatch.setenv(_CAP_ENV, "1")
-    log = EventLog()
-    for i in range(6):
-        log.append(_evt(i))
-    health = event_log_health()
-    assert health["rotated_slice_count"] == 5
-    assert health["line_count"] == 6  # whole-log total across slices
-    assert health["live_slice_lines"] == 1
-    assert health["log_end_offset"] == event_rotation.log_end_offset()
-    assert health["exists"] is True
-
-
-def test_cached_event_view_rebuilds_on_rotation_and_on_a_sealed_slice_rewrite(isolate_agent_runtime_root, monkeypatch):
-    # S1 (h-snap-events): the appending view is keyed on the slice LIST and the
-    # sealed slices' (mtime, size); either moving rebuilds it whole.
-    import agent_runtime.store.cached_event_log as cached_event_log
-
-    reads: list[int] = []
-    real_read = cached_event_log._read_live_from
-
-    def counting_read(path, start):
-        reads.append(start)
-        return real_read(path, start)
-
-    monkeypatch.setattr(cached_event_log, "_read_live_from", counting_read)
-
-    def fresh_lines():
-        cached_event_log._event_view_cache_clear()
-        view = CachedEventLog()
-        return view._cached_lines()[: view._line_count]
-
-    base = EventLog()
-    for i in range(3):
-        base.append(_evt(i))
-    CachedEventLog().tail(1)
-
-    # A rotation: the next append seals the live slice and opens a new one.
-    monkeypatch.setenv(_CAP_ENV, "1")
-    base.append(_evt(3))
-    assert event_rotation.slice_count() == 2
-    reads.clear()
-    rotated = CachedEventLog()
-    assert _run_ids(rotated.tail(9)) == ["r0", "r1", "r2", "r3"]
-    assert reads == [0]
-    assert rotated._cached_lines()[: rotated._line_count] == fresh_lines()
-
-    # A sealed slice rewritten in place at the same size with a new mtime.
-    CachedEventLog().tail(1)
-    sealed = event_rotation.ordered_line_sources()[0]
-    stat = sealed.stat()
-    sealed.write_bytes(sealed.read_bytes().replace(b'"r1"', b'"rX"'))
-    os.utime(sealed, ns=(stat.st_atime_ns, stat.st_mtime_ns + 5_000_000_000))
-    assert sealed.stat().st_size == stat.st_size
-    reads.clear()
-    rewritten = CachedEventLog()
-    assert _run_ids(rewritten.tail(9)) == ["r0", "rX", "r2", "r3"]
-    assert reads == [0]
-    assert rewritten._cached_lines()[: rewritten._line_count] == fresh_lines()
-
-@pytest.mark.parametrize("reader", [EventLog, CachedEventLog])
-def test_nul_prefix_recovers_the_original_event_and_replay_offset(isolate_agent_runtime_root, reader):
+def test_nul_prefix_recovers_the_original_event_and_replay_offset(isolate_agent_runtime_root):
     log = EventLog()
     log.append(_evt(1, session_id="s"))
     path = events_path()
     path.write_bytes(b"\0" * 1350 + path.read_bytes())
     log.append(_evt(2, session_id="s"))
-    journal = reader()
-    assert _run_ids(journal.tail(2)) == ["r1", "r2"]
-    assert _run_ids(journal.for_session("s")) == ["r1", "r2"]
-    replay = list(journal.iter_from_offset(0))
+    replay = list(log.iter_from_offset(0))
     assert _run_ids(event for _, event in replay) == ["r1", "r2"]
     assert replay[-1][0] == path.stat().st_size

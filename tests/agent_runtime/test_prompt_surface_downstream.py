@@ -55,14 +55,10 @@ def turn_request(persisted_persona_samples, bundled_persona_profiles):
     return compose
 
 
-def _headers(scope):
+def _sent(scope):
     request = {"instructions": "same prefix", "tools": [{"type": "function", "name": "t"}],
                "prompt_cache_key": "x"}
-    _, observability = apply_persona_cache_routing(
-        request, cache_scope_id=scope, session_id=None, is_codex_backend=True,
-        is_github_responses=False, is_xai_responses=False,
-    )
-    return observability
+    return apply_persona_cache_routing(request, cache_scope_id=scope, session_id=None, is_codex_backend=True)
 
 
 def test_two_chats_of_one_instance_share_a_bucket_and_two_instances_never_do(turn_request):
@@ -74,11 +70,11 @@ def test_two_chats_of_one_instance_share_a_bucket_and_two_instances_never_do(tur
 
     assert first.cache_scope_id == second.cache_scope_id == "persona_chat:personainst_qa_1"
     assert other.cache_scope_id != first.cache_scope_id
-    one, two, three = (_headers(r.cache_scope_id) for r in (first, second, other))
-    assert one["session_header_fingerprint"] == two["session_header_fingerprint"]
-    assert one["session_header_fingerprint"] != three["session_header_fingerprint"]
+    one, two, three = (_sent(r.cache_scope_id) for r in (first, second, other))
+    assert one["extra_headers"]["session_id"] == two["extra_headers"]["session_id"]
+    assert one["extra_headers"]["session_id"] != three["extra_headers"]["session_id"]
     # The body key is content-addressed either way; the scope never enters it.
-    assert one["prompt_cache_key_fingerprint"] == three["prompt_cache_key_fingerprint"]
+    assert one["prompt_cache_key"] == three["prompt_cache_key"]
 
 
 def test_the_turn_carries_the_persona_index_skills(turn_request, persisted_persona_samples):

@@ -173,54 +173,6 @@ def test_profile_prompt_observability_uses_profile_skills_and_chat_title(
     assert all(not item["hash_tracked"] for item in context["accessible_skills"])
 
 
-def test_prompt_observability_reports_used_skill_from_skill_view_trace(
-    monkeypatch,
-    tmp_path,
-    isolate_agent_runtime_root,
-):
-    from agent_runtime import prompt_observability
-
-    profile_dir = tmp_path / "alice"
-    profile_dir.mkdir()
-    (profile_dir / ".skills_prompt_snapshot.json").write_text(
-        json.dumps({"skills": [{"skill_name": "agent-runtime-harness"}]}),
-        encoding="utf-8",
-    )
-    monkeypatch.setattr(prompt_observability.context_budget, "get_profile_dir", lambda profile: profile_dir)
-    monkeypatch.setattr(prompt_observability.context_files, "get_profile_dir", lambda profile: profile_dir)
-
-    context = prompt_observability.mission_chat_prompt_observability(
-        persona=AgentPersona(
-            id="profile_alice",
-            display_name="Alice Agent",
-            role="profile",
-            hermes_profile="alice",
-            skills=[],
-        ),
-        persona_instance_id="personainst_profile_alice",
-        session_id="persona_chat_alice",
-        trace_events=[
-            {
-                "tool_name": "skill_view",
-                "step": "tool_finished",
-                "status": "passed",
-                "skill_name": "agent-runtime-harness",
-            },
-            {
-                "tool_name": "skills_list",
-                "step": "tool_finished",
-                "status": "passed",
-                "skill_name": "creative-ideation",
-            },
-        ],
-    )
-
-    assert [item["name"] for item in context["used_skills"]] == [
-        "agent-runtime-harness"
-    ]
-    assert context["used_skills"][0]["source"] == "skill_view_trace"
-
-
 def _alice_persona() -> AgentPersona:
     """The stored ``profile_alice`` persona a profile-backed instance is shown as (its profile is its persona's)."""
 

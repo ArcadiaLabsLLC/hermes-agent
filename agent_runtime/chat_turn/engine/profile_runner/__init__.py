@@ -4,7 +4,7 @@ session owner's; ``agent_runtime.chat_turn.engine.authority_policy`` puts these 
 Entry points (what calls in):
 
 * ``runner.ProfileAgentRunner`` — the run's MCP admission and its release.
-* ``models.AgentRunRequest`` / ``AgentRunResult`` — the request and the answer.
+* ``models.AgentRunRequest`` — the request.
 * ``errors.RunBudgetExceeded`` — a run that spent its budget.
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
@@ -12,7 +12,7 @@ Modules, lowest layer first (no module imports one above it — W0-G6):
 Models:
 
 - ``errors``: The runner's failures: profile admission, native execution and a spent run budget.
-- ``models``: ``AgentRunRequest`` and ``AgentRunResult``: what one agent run is asked and what it answers.
+- ``models``: ``AgentRunRequest``: what one agent run is asked.
 - ``chat_compaction_cap``: When this chat compacts at the latest: the lane's cap on the compressor's own threshold.
 
 Policy:
@@ -25,15 +25,14 @@ Policy:
 Stores:
 
 - ``workdir``: Picks and checks the run's working directory, holds the chat root's run lock.
-- ``tool_payloads``: Builds the tool started and finished, dev-work, patch and todo-state payloads with safe labels
-  and exit codes.
-- ``dispatch_payloads``: Builds an agent-chat dispatch's payload fields: the target label and the scrubbed order.
-- ``progress``: Turns the agent's callbacks into the progress payloads the turn streams.
+- ``tool_payloads``: What a tool call shows beyond upstream's own events: its words while it runs, a finished call's
+  extra fields, the plan's state and count.
+- ``dispatch_payloads``: Who an agent-to-agent message goes to, as the operator reads it.
 
 Lanes:
 
 - ``mcp_lane``: Raises the MCP admission notices inside a run: the steer notice and the budget-exhausted receipt.
-- ``runner``: ``ProfileAgentRunner``: admits a run's MCP servers and releases them, and normalizes the run's result.
+- ``runner``: ``ProfileAgentRunner``: admits a run's MCP servers and releases them.
 
 Stores written: none of its own beyond the process memo of ``workdir`` (the runtime-resolution
 memo is ``agent_runtime.chat_turn.engine.operator_turn_runtime``'s); receipts ride the progress callback and the observability

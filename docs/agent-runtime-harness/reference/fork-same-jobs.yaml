@@ -255,15 +255,12 @@ groups:
     sort: twice
     job: Make a tool event's command, output, input block and changed paths safe for the operator's tool view.
     keeps: agent_runtime/vocabulary/redaction.py (mask_secret_lines, clip_display_text) under agent_runtime/chat_turn/engine/profile_runner/operator_redaction.py (one block, tail and path scrub)
-    goes:
-      - "agent_runtime/agents/identity/progress_payload.py: _safe_operator_block_head, _safe_operator_output_tail, _safe_operator_path_list, _observe_text, _safe_operator_line, _collapsed (caps 1100/1700 tuned against operator_redaction's 1000/1600)"
-      - "agent_runtime/chat_turn/engine/mission_chat_turns/records.py: _tool_fields, a second admission table for the same tool fields"
+    goes: []
     rec: >-
       Done (lane w1219aw-hmjobmap): agent_runtime/vocabulary/operator_view.py holds the one rule (every line
-      value-scrubbed, then a line still carrying a secret assignment masked whole) and every cap; the producer, the
-      event boundary, the saved turn (records._tool_fields) and the trace read call it, dispatch_payloads' order
-      scrub too. Stricter where they differed: the read side lists no absolute path, the producer masks an
-      assignment line whole. test_operator_view_redaction holds every path.
+      value-scrubbed, then a line still carrying a secret assignment masked whole) and every cap; the running
+      call's words (profile_runner) and a device's view (gateway_view) call it. test_operator_view_redaction holds
+      every path.
   - id: chat-text-redaction
     side: fork
     sort: twice
@@ -686,24 +683,23 @@ groups:
   - id: event-log-reads
     side: fork
     sort: twice
-    job: Walk the event log's committed lines from an offset and filter them for a task or session.
-    keeps: agent_runtime/store/event_rotation.py (committed_lines) and EventLog's filter
+    job: Walk the event log's committed lines from an offset.
+    keeps: agent_runtime/store/event_rotation.py (committed_lines)
     goes: []
-    rec: Done (lane w1219aw-hmjobmap) - iter_from_offset and the cursor's page read share one walker, and CachedEventLog only supplies its newest-first lines; a torn tail of a sealed slice now steps to the next slice on the cursor too.
+    rec: Done (lane w1219aw-hmjobmap) - iter_from_offset and the cursor's page read share one walker; a torn tail of a sealed slice now steps to the next slice on the cursor too.
   - id: display-text-sanitizers
     side: fork
     sort: twice
     job: Collapse and scrub a short text before it is shown.
     keeps: the one chat redactor of row RT-PKG-ONE-CHAT-TEXT-REDACTOR-MASKS-REPLIES-HISTORY-AND-DISPLAY-ROWS-ALIKE
     goes:
-      - "agent_runtime/store/event_summary.py: _summary_field_text"
       - "agent_runtime/subagents/child_events.py: _safe_text"
       - "agent_runtime/agent_views/template_rows.py: _safe_text"
     rec: Folds with the chat-text redactor; board/models._safe_text and tool_turn_history._safe_text are plain length caps, not sanitizers (coordinator, from hmsplit split 6).
   - id: todo-checklist-rule
     side: fork
     sort: twice
-    job: Bound an agent's todo checklist for the live frame and the saved turn.
+    job: Bound an agent's todo checklist.
     keeps: agent_runtime/chat_turn/record/plan_fields.py (todo_state_items, one set of caps)
     goes: []
     rec: Done (lane w1219aw-hmjobmap) - profile_runner/tool_payloads' copy and its caps are gone (coordinator, from hmsplit split 8).

@@ -6,13 +6,13 @@ from agent_runtime.flow_charts import FlowGraphStore
 from agent_runtime.realm_families.flow_graph_sync import apply_flow_graph_pull
 from agent_runtime.serve import release_all
 from agent_runtime.serve_methods import serve_rpc
-from agent_runtime.store import EventLog
 from agent_runtime.workspace_access import Access, AccessCheck
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
 from tests.agent_runtime.test_flow_chart_and_steering_reads import _call, _chart, _result
 from tests.agent_runtime.test_flow_graph import _three_instances
 from tests.agent_runtime.test_flow_graph_sync_pull import GRAPH_ID, OWNER, _body, _publish
 from tests.waiting import wait_until
+from tests.agent_runtime.event_rows import newest_events
 
 APPLY = "runtime.flow.apply"
 GET = "runtime.flow.get"
@@ -32,7 +32,7 @@ def _grant(monkeypatch, decide):
 
 
 def _changes():
-    return [e.payload for e in EventLog().tail(100) if e.type == CHANGED]
+    return [e.payload for e in newest_events(100) if e.type == CHANGED]
 
 
 def _save(graph, expected=None, **extra):

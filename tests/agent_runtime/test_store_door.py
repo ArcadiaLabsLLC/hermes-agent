@@ -7,6 +7,7 @@ end effect a consumer relies on.
 from __future__ import annotations
 
 import errno
+from tests.agent_runtime.event_rows import newest_events
 
 
 def test_each_os_error_class_gets_its_own_reason_specific_before_general():
@@ -28,11 +29,11 @@ def test_a_workspace_activation_appends_its_event_after_the_pointer_lands():
     realm = realms.create(name="Realm")
     space = workspaces.create(name="Space", realm_id=realm.id)
     realms.set_active(realm.id)
-    before = len(log.tail(200))
+    before = len(newest_events(200))
 
     workspaces.set_active(space.id)
 
-    switch = log.tail(200)[before:]
+    switch = newest_events(200)[before:]
     assert [event.type for event in switch] == ["workspace.activated"]
     assert switch[0].payload["workspace_id"] == space.id
     assert workspaces.active_id() == space.id

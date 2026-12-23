@@ -1,11 +1,11 @@
 {
  "against_order": {
-  "agents|chat-turn": 12,
+  "agents|chat-turn": 10,
   "agents|chats": 24,
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,
-  "chats|chat-turn": 6
+  "chats|chat-turn": 5
  },
  "domain_upward": {},
  "door_only": {},
@@ -61,7 +61,6 @@
   "agent_runtime/upstream_doors/subagents.py|agent.subagents.spawn|_child_compression_cap_tokens"
  ],
  "private_upstream_imports": [
-  "agent_runtime/upstream_doors/agent_loop.py|agent.auxiliary_client|_compression_threshold_for_model",
   "agent_runtime/upstream_doors/agent_loop.py|agent.auxiliary_client|_read_main_model",
   "agent_runtime/upstream_doors/agent_loop.py|agent.auxiliary_client|_read_main_provider",
   "agent_runtime/upstream_doors/agent_loop.py|agent.message_sanitization|_sanitize_surrogates",
@@ -116,8 +115,6 @@
   "agent_runtime/upstream_doors/mcp_client.py|tools.mcp.models|_resolve_server_key",
   "agent_runtime/upstream_doors/mcp_client.py|tools.mcp.runtime|_wait_for_server_session_ready",
   "agent_runtime/upstream_doors/model_transports.py|agent.transports.codex|_bounded_prompt_cache_key",
-  "agent_runtime/upstream_doors/model_transports.py|agent.transports.codex|_cache_scope_from_session_id",
-  "agent_runtime/upstream_doors/model_transports.py|agent.transports.codex|_content_cache_key",
   "agent_runtime/upstream_doors/model_transports.py|agent.transports.codex|_profile_declared_efforts",
   "agent_runtime/upstream_doors/pet_art.py|agent.pet.generate.atlas|_clear_transparent_rgb",
   "agent_runtime/upstream_doors/pet_art.py|agent.pet.generate.atlas|_erase_long_axis_lines",
@@ -152,18 +149,18 @@
  ],
  "sideways_cycles": {
   "agents|chat-tools": 5,
-  "agents|chat-turn": 12,
+  "agents|chat-turn": 10,
   "agents|chats": 24,
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,
   "chat-turn|agents": 6,
   "chat-turn|chat-tools": 9,
-  "chat-turn|chats": 20,
+  "chat-turn|chats": 17,
   "chat-turn|console": 5,
   "chats|agents": 45,
   "chats|chat-tools": 10,
-  "chats|chat-turn": 6,
+  "chats|chat-turn": 5,
   "console|agents": 6,
   "console|chat-tools": 2,
   "console|devices": 2,

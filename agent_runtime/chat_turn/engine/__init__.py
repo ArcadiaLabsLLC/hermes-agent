@@ -51,7 +51,6 @@ budgets it, and pushes when it settles. Its modules:
 - ``mission_chat_turn_context``: Everything one mission-chat turn must KNOW, assembled in one testable place.
 - ``mission_chat_turn_resolvers``: The impure seams one mission-chat turn's context is assembled through, each bound
   to its ONE authority.
-- ``mission_chat_turns/``: The chat-turn journal — one file per chat session (the package map, rule 16).
 - ``mission_chat_workdir``: Repo grounding for a mission-chat turn — which directory the turn runs in.
 - ``mission_chat_workdir_words``: The words a mission-chat workdir receipt speaks: its rungs, its refusal reasons, its
   issue code.
@@ -74,7 +73,6 @@ budgets it, and pushes when it settles. Its modules:
 - ``persona_turn_binding``: The bound persona turn's wire-tool receipt: what its first dispatched request carried.
 - ``profile_runner/``: The profile runner — one agent run under a profile's runtime (the package map, rule 16).
 - ``prompt_guidance``: Stable downstream tool guidance, independent of upstream prompt layout.
-- ``reply_cut_off``: Whether a reply stopped short, and why: the one typed cut-off fact a chat turn carries.
 - ``repo_context``: Repo labels and the repo workdir alias a turn's repo context uses.
 - ``run_budget``: ONE per-run budget authority — "what bounded this turn?", answered once.
 - ``run_context``: The run's context-local process facts: what a turn used to publish through ``os.environ``.
@@ -82,10 +80,8 @@ budgets it, and pushes when it settles. Its modules:
   submit, taken back when the run will not read it.
 - ``surface_prompt_note``: A changed surface prompt reaches the model on its own turn (RT-SURFACE-INSTRUCTIONS-FROZEN-
   AT-A-CHATS-FIRST-TURN).
-- ``thinking_echo``: The reply echo: a thinking summary that only repeats the reply it came with is not reasoning.
 - ``title_upgrade_defer``: h-title-defer: a turn's title upgrade starts at its ``request_sent``, never before
   (2026-10-06).
-- ``tool_call_outcome``: How a finished tool call ended, carried from one record of it to the next.
 - ``standing_answers``: What a person's answer to an approval covers beyond the one call: their own chat, until its mode is set again.
 - ``submission_lends``: What Eternia lends one message's turn on the session authority, in memory only: the
   composer's skills, an app surface's added text and the course grant.

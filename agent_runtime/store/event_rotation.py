@@ -283,16 +283,6 @@ def committed_lines(start: int) -> Iterator[tuple[int, bytes]]:
                 yield slice_start + handle.tell(), raw
 
 
-def ordered_line_sources() -> list[Path]:
-    """Slice files oldest-first for logical-offset scans across the whole log."""
-    return [sl.path for sl in slices()]
-
-
-def reversed_slices() -> list[SliceRef]:
-    """Slices newest-first (live slice first) for newest-N reverse scans."""
-    return list(reversed(slices()))
-
-
 def _write_manifest(data: dict[str, Any]) -> None:
     p = manifest_path()
     p.parent.mkdir(parents=True, exist_ok=True)
@@ -376,41 +366,3 @@ def prepare_live_for_append(cap_bytes: int) -> Path:
             new_live_path, _info = _rotate(sealed, live, size)
             return new_live_path
     return live.path
-
-
-def rotation_health() -> dict[str, Any]:
-    """Accounting for ``event_log_health``: slice census + logical tail. Stat-only
-    for bytes; reads slice files for line counts (a maintenance-path call)."""
-    ordered = slices()
-    live = ordered[-1]
-    total_bytes = 0
-    total_lines = 0
-    for sl in ordered:
-        if not sl.path.exists():
-            continue
-        try:
-            total_bytes += sl.path.stat().st_size
-        except OSError:
-            pass
-        try:
-            with open(sl.path, "rb") as handle:
-                total_lines += sum(1 for line in handle if line.strip())
-        except OSError:
-            pass
-    live_bytes = _live_size(live)
-    live_lines = 0
-    if live.path.exists():
-        try:
-            with open(live.path, "rb") as handle:
-                live_lines = sum(1 for line in handle if line.strip())
-        except OSError:
-            live_lines = 0
-    return {
-        "rotated_slice_count": len(ordered) - 1,
-        "total_bytes": total_bytes,
-        "total_lines": total_lines,
-        "live_slice_file": live.rel,
-        "live_slice_bytes": live_bytes,
-        "live_slice_lines": live_lines,
-        "log_end_offset": live.start_offset + live_bytes,
-    }

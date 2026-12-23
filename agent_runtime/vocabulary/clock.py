@@ -5,9 +5,7 @@ without risking a cycle. ``now_iso`` is the millisecond, ``Z``-suffixed UTC
 stamp ``serve_socket`` and the serve registry each spelled as ``_now_iso``
 (god-file program §4; lane R3 folded the first). ``iso_timestamp`` is the
 wall-clock normalizer lane R2 moved out of ``persona_chat_history``.
-``now_iso_micro`` is the MICROSECOND stamp the turn journal orders by (lane
-2B-B folded ``mission_chat_turns`` and ``mission_chat_phases``; lane B3
-folded ``persona_chat_continuity``'s resident registry).
+``now_iso_micro`` is the MICROSECOND stamp a create's receipt orders by.
 ``iso_stamp`` / ``stamp_passed`` are the stored-timestamp writer/reader pair
 (lane L1 moved them out of ``store_file_io`` so ``models`` modules may read them).
 """
@@ -15,7 +13,7 @@ folded ``persona_chat_continuity``'s resident registry).
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 from functools import singledispatch
 from typing import Any
 

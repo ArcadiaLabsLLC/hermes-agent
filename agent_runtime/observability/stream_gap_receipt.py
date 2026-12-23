@@ -37,15 +37,6 @@ request splits them.
 
 All window times are milliseconds from the first parsed event.
 
-**The turn's reasoning (h-think-tokens).** The same window feeds the Thinking
-row: :func:`bind_turn_reasoning` opens a :class:`TurnReasoning` tally on the
-agent for one turn, and every request that reaches its terminal event folds in
-its ``reasoning_tokens`` and its reasoning time -- first event to the first
-reply output (output text, or a function call's arguments on a tool round),
-the terminal event when neither came. ``fields()`` is ``{}`` when no request
-reported a reasoning count, so a provider that reports none leaves the turn's
-fields ABSENT, and a reported zero stays ``0``.
-
 **Cost and failure.** A few attribute writes per chunk and per event, one
 short-lived thread per request, one ``INFO`` line per request. Every entry
 point is fail-open: an instrument is never the reason a request fails.
@@ -58,7 +49,6 @@ import logging
 import threading
 import time
 from collections import Counter
-from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, NamedTuple
 
@@ -90,7 +80,6 @@ _AGENT_ATTR = "_hermes_stream_gap_receipt"
 #: rebuilt actor), and a hook bound to that first agent stamped a finished
 #: receipt while the live one read ``chunks=0``.
 _CLIENT_ATTR = "_hermes_open_stream_gap_receipt"
-_TURN_ATTR = "_hermes_turn_reasoning"
 _HOOK_MARK = "_hermes_stream_gap_hook"
 
 
@@ -285,13 +274,6 @@ class StreamGapReceipt:
             return None
         return (self.text_at - self.first_event_at) * 1000.0
 
-    def reasoning_ms(self) -> float | None:
-        """First event -> first reply output (or the terminal event when none came)."""
-        end = self.reply_at if self.reply_at is not None else self.terminal_at
-        if self.first_event_at is None or end is None:
-            return None
-        return max(0.0, (end - self.first_event_at) * 1000.0)
-
     def fields(self) -> dict[str, Any]:
         origin = self.first_event_at
 
@@ -346,46 +328,6 @@ class StreamGapReceipt:
         text = self.line(request_id=request_id, model=model)
         logger.info("%s", text)
         return text
-
-
-@dataclass
-class TurnReasoning:
-    """One turn's reasoning, summed over the requests that reached a terminal event."""
-
-    tokens: int | None = None
-    ms: float = 0.0
-
-    def fold(self, receipt: StreamGapReceipt) -> None:
-        if receipt.terminal_at is None:
-            return  # an abandoned attempt: no usage, no closed window
-        if receipt.reasoning_tokens is not None:
-            self.tokens = (self.tokens or 0) + receipt.reasoning_tokens
-        self.ms += receipt.reasoning_ms() or 0.0
-
-    def fields(self) -> dict[str, int]:
-        """``reasoning_tokens`` / ``reasoning_ms``, or ``{}`` when no request reported a count."""
-        if self.tokens is None:
-            return {}
-        return {"reasoning_tokens": self.tokens, "reasoning_ms": round(self.ms)}
-
-
-@contextmanager
-def bind_turn_reasoning(agent: Any) -> Iterator[TurnReasoning]:
-    """Tally this turn's reasoning on *agent* for the life of the block."""
-
-    tally = TurnReasoning()
-    try:
-        setattr(agent, _TURN_ATTR, tally)
-    except Exception:
-        logger.debug("turn reasoning tally not bound", exc_info=True)
-    try:
-        yield tally
-    finally:
-        if getattr(agent, _TURN_ATTR, None) is tally:
-            try:
-                delattr(agent, _TURN_ATTR)
-            except Exception:
-                pass
 
 
 @functools.cache
@@ -583,9 +525,6 @@ def observe_stream_event(agent: Any, event: Any) -> None:
             send.finish(request_id=getattr(agent, "_current_api_request_id", None),
                         model=getattr(agent, "model", None))
         if _event_role(event).role == "terminal":
-            tally = getattr(agent, _TURN_ATTR, None)
-            if isinstance(tally, TurnReasoning) and not receipt.logged:
-                tally.fold(receipt)
             _finish_agent_receipt(agent, "no_text")
     except Exception:
         logger.debug("stream gap event observe failed", exc_info=True)
@@ -594,10 +533,8 @@ def observe_stream_event(agent: Any, event: Any) -> None:
 __all__ = [
     "STREAM_GAP_RECEIPT",
     "StreamGapReceipt",
-    "TurnReasoning",
     "begin_send_window",
     "begin_stream_gap_receipt",
-    "bind_turn_reasoning",
     "observe_anthropic_stream_events",
     "observe_stream_event",
 ]

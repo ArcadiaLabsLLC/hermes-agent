@@ -12,14 +12,13 @@ from agent_runtime.skills import agent_skill_pointers
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.app_functions import launcher_invocation
 from agent_runtime.agents.identity.account_name import fill_user
-from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE, AgentPersona, NotFound
+from agent_runtime.vocabulary import AgentPersona, NotFound
 from agent_runtime.chat_turn import MissionChatClarifyCapture, MissionChatWorkdir
 from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, mission_chat_identity_prompt, mission_chat_operative_rules, mission_chat_soul_overlay
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.providers import assert_provider_health_for_model
 from agent_runtime.chat_tools import TerminalEnvelopeScope, terminal_envelope_scope_for_persona
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
-from agent_runtime.agents.identity.progress import ChatProgressSink
 from agent_runtime.agents.identity.mission_chat_turn_inputs import MissionChatLane, MissionChatPrompt, MissionChatTurn
 from agent_runtime.chat_tools import turn_permission_scope
 
@@ -61,7 +60,7 @@ class GPTPersonaRuntime:
         return provider, model
 
     def _set_up_lane(self, turn: MissionChatTurn) -> MissionChatLane:
-        """The turn's lane: its profile (refused when missing), model, tool scope, workdir and sinks."""
+        """The turn's lane: its profile (refused when missing), model, tool scope, workdir and clarify capture."""
 
         persona = turn.persona
         binding = resolve_persona_profile(persona)
@@ -87,7 +86,6 @@ class GPTPersonaRuntime:
             # :func:`mission_chat_envelope_scope`). The workdir puts a REAL repo in front of the
             # terminal tool, which is what makes the envelope gate load-bearing (G6).
             envelope_scope=mission_chat_envelope_scope(persona, turn.perm_session_id, bundle),
-            trace_sink=_chat_trace_sink(session_id=turn.perm_session_id, persona=persona, turn_id=turn.turn_id),
             clarify_capture=clarify_capture,
         )
 
@@ -197,14 +195,12 @@ def _lane_fields(turn: MissionChatTurn, lane: MissionChatLane) -> dict:
         "blocked_tool_names": list(bundle.blocked_tool_names),
         "chat_lane_defer_tools": list(bundle.defer_tools),
         "disabled_toolsets": list(bundle.disabled_toolsets) or None,  # the bundled edition's
-        "quiet_mode": True,
         # Respect the persona's workspace-context opt-in. Isolated
         # personas get repo context through skills or explicit reads.
         "skip_context_files": not bool(getattr(persona, "include_core_context_files", False)),
         # Profile memory carries identity; borrowing a profile's
         # capabilities must not implicitly borrow its worldview.
         "skip_memory": not bool(getattr(persona, "include_profile_memory", False)),
-        "platform": PERSONA_CHAT_SCRATCH_SOURCE,
         "skill_surface": "mission_chat",
         "skill_root_node_mode": False,
         # The agent's skill pointers, bound for the run (``operator_turn_policy``): its list, then its
@@ -253,7 +249,7 @@ def _budget_fields(turn: MissionChatTurn) -> dict:
 
 
 def _prompt_fields(turn: MissionChatTurn, lane: MissionChatLane, prompt: MissionChatPrompt) -> dict:
-    """The request's messages and the callbacks that capture clarify and trace."""
+    """The request's messages and the callback that captures a clarify."""
 
     return {
         # Byte-stable system prompt (T5 + T9a), so the cross-turn prompt cache prefix survives every
@@ -261,10 +257,6 @@ def _prompt_fields(turn: MissionChatTurn, lane: MissionChatLane, prompt: Mission
         "user_message": prompt.user_message,
         "system_message": prompt.system_message,
         "clarify_callback": lane.clarify_capture.callback,
-        # Key chat trace on the chat ROOT: session_id is the native tip
-        # (it moves at a compression), while the permission/session
-        # lineage lives on perm_session_id, the persona instance's session.
-        "progress_callback": lane.trace_sink.callback() if lane.trace_sink is not None else None,
     }
 
 
@@ -342,31 +334,3 @@ def mission_chat_surface_message(
     if workspace_agents:
         parts.append(MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE + workspace_agents)
     return "\n\n".join(part for part in parts if part)
-
-
-def _chat_trace_sink(
-    *,
-    session_id: str | None,
-    persona: AgentPersona,
-    turn_id: str | None = None,
-) -> ChatProgressSink | None:
-    """Build the sink whose ``callback()`` is the runner ``progress_callback``: it
-    records a chat turn's tool calls as redaction-safe trace events keyed on
-    the chat session.
-
-    ``turn_id`` is the turn's canonical identity (the operator's
-    ``client_message_id`` token); it is stamped on every recorded event so the
-    snapshot projections carry one reconciliation key for the whole turn.
-
-    Returns ``None`` when there is no session to key on (e.g. a sandbox run with
-    no durable chat), which leaves the chat turn's telemetry exactly as it was
-    before — no run row is created, nothing is persisted.
-    """
-
-    if not session_id:
-        return None
-    return ChatProgressSink(
-        session_id=session_id,
-        persona_id=getattr(persona, "id", None),
-        turn_id=turn_id,
-    )

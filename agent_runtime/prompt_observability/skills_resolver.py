@@ -147,8 +147,6 @@ def _accessible_skills_context(
     persona: Any,
     profile: str,
     *,
-    loaded_skill_names: set[str] | None = None,
-    queued_skill_names: set[str] | None = None,
     instance_override_names: set[str] | None = None,
     skill_resolver: _SkillObservabilityResolver | None = None,
 ) -> list[dict[str, Any]]:
@@ -185,8 +183,6 @@ def _accessible_skills_context(
     from agent_runtime.skills import resolve_skills, skill_runtime_compatibility
 
     skills: list[dict[str, Any]] = []
-    loaded_skill_names = loaded_skill_names or set()
-    queued_skill_names = queued_skill_names or set()
     instance_override_names = instance_override_names or set()
     bounded_declared = list(dict.fromkeys(declared[:80]))
     if pointers:
@@ -219,19 +215,12 @@ def _accessible_skills_context(
             if token in instance_override_names
             else str(compatibility.get("load_policy") or "recommended")
         )
-        load_state = (
-            "loaded_this_turn"
-            if token in loaded_skill_names
-            else "queued_next_turn"
-            if token in queued_skill_names
-            else "assigned_not_loaded"
-        )
         if resolution.status != "resolved":
             status = resolution.status
         elif name in mismatched:
             status = "hash_mismatch"
         else:
-            status = load_state
+            status = "assigned_not_loaded"
         content_hash = (
             skill_resolver.content_hash(selected)
             if skill_resolver is not None
@@ -250,7 +239,7 @@ def _accessible_skills_context(
                     "persona_instance" if token in instance_override_names else source_label
                 ),
                 "assignment_policy": assignment_policy,
-                "load_state": load_state,
+                "load_state": "assigned_not_loaded",
                 "resolution_status": resolution.status,
                 "source_kind": selected.source_kind if selected else None,
                 "content_hash": content_hash,
