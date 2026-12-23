@@ -76,6 +76,48 @@ def test_the_tool_places_a_numbered_instance_that_names_the_asking_instance(lead
     assert answer["instances"][0]["persona_instance_id"] == seat.id
 
 
+def _history(account: str) -> set[str]:
+    from agent_runtime.chat_history import list_instance_conversations
+    from agent_runtime.install_roots import ensure_install_identity, roots
+
+    install = ensure_install_identity(roots.store_root()).install_id
+    listed = list_instance_conversations({"install_id": install, "client_scope": account})
+    return {row["session_id"] for row in listed["conversations"]}
+
+
+@pytest.mark.parametrize("owned", [True, False])
+def test_an_added_agents_chat_is_its_askers_accounts(lead, monkeypatch, owned):
+    # Seen 2026-12-23: the chat of an agent another agent added was nobody's, so it was in no Chat history.
+    from agent_runtime.agent_lifecycle import perform_agent_place, perform_agent_retire
+    from agent_runtime.chat_start import staff
+    from agent_runtime.chats import open_chat_writer
+    from persistence.conversation.messages import NewMessage
+    from tests.serve_authority import authorized_verb
+
+    mine, other = "a" * 64, "b" * 64
+    monkeypatch.setattr(staff, "running_group_chat_seats", _no_seats)
+    asker = authorized_verb(perform_agent_place, "runtime.agent.place")({
+        "persona_id": "dev", "workspace_id": WORKSPACE, "idempotency_key": "mine", "client_scope": mine,
+    }).result if owned else lead
+    (seat,) = _add(asker, agent="qa")["instances"]
+    chat = seat["default_chat_session_id"]
+    with open_chat_writer(chat) as db:
+        db.messages.append(chat, NewMessage(role="user", content="please look at this"))
+    assert (chat in _history(mine), chat in _history(other)) == (owned, False)
+    gone = authorized_verb(perform_agent_retire, "runtime.agent.retire")(
+        {"persona_instance_id": seat["persona_instance_id"]})
+    assert gone.refusal is None and seat["persona_instance_id"] not in _instances()
+    assert (chat in _history(mine), chat in _history(other)) == (owned, False), "its chat stays when the agent goes"
+
+
+def test_no_agent_is_added_from_a_chat_that_does_not_read(lead, monkeypatch):
+    from agent_runtime.chat_history import agent_recall
+
+    patch_where_bound(monkeypatch, agent_recall, "recall_reader",
+                      lambda _chat: agent_recall.RecallReader(alone=True, unread=True))
+    assert _add(lead, agent="qa")["reason"] == "asking_chat_unread" and _qa_seats() == []
+
+
 def test_an_idle_instance_is_reused_before_a_new_one_is_placed(lead, monkeypatch):
     # Mutation: skip ``idle_instances`` in ``staff_agent_instances`` -> a second seat is placed
     # and the store holds two qa seats.
