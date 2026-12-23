@@ -53,7 +53,7 @@ def read_chat_page(params: dict[str, Any], *, session_id: str | None) -> dict[st
                 more, before = older(len(more) - opener, end)
             rows[:0] = more
         live = set(db.messages.active_message_ids(tip))
-    return {"session_id": session_id, "messages": [_row(row, live=row.id in live) for row in rows],
+    return {"session_id": session_id, "messages": [_paged_row(row, live=row.id in live) for row in rows],
             "next_cursor": before.encode() if before is not None else None}
 
 
@@ -66,7 +66,7 @@ def _opens_a_turn(row: Any) -> bool:
     return bool(marks.get("submission_id")) or not str(row.content).startswith(MAX_ITERATIONS_SUMMARY_REQUEST)
 
 
-def _row(row: Any, *, live: bool) -> dict[str, Any]:
+def _paged_row(row: Any, *, live: bool) -> dict[str, Any]:
     shown = {"row_id": int(row.id), "role": row.role, "timestamp": row.timestamp}
     if row.platform_message_id:
         shown["message_id"] = row.platform_message_id
