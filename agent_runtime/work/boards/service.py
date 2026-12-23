@@ -25,7 +25,8 @@ from agent_runtime.chat_settings import MAX_PASSES
 from agent_runtime.vocabulary import NotFound
 
 from agent_runtime.work.boards.model import (
-    BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, WorkScope, refuse_a_board_it_may_not_read, text)
+    BOARD_KINDS, KIND_AGENT, KIND_PERSONAL, KIND_WORKSPACE, WorkScope, text)
+from agent_runtime.work.boards.work_store.accounts_own import refuse_a_board_it_may_not_read
 from agent_runtime.work.boards.work_store.board import workspace_ids
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.worktrees import git_shipped
@@ -128,7 +129,16 @@ def personal_scope(install):
 def scopes(install, reads=None):
     """Every Work owner on this install that ``reads`` admits: one per workspace, then the personal board."""
 
-    return [*(WorkScope(install, ws) for ws in workspace_ids() if reads is None or reads(ws)), personal_scope(install)]
+    every = [*(WorkScope(install, ws) for ws in workspace_ids()), personal_scope(install)]
+    return every if reads is None else [scope for scope in every if reads(scope.workspace_id)]
+
+
+def _personal_board_kept_back(reads) -> dict[str, Any]:
+    """The field that says an answer over several boards leaves the personal one out, and why; none when it is in it."""
+    from agent_runtime.work.boards.work_store.accounts_own import accounts_own_unavailable
+    from agent_runtime.work.boards.work_store.board import PERSONAL_BOARD_ID
+
+    return {} if reads is None or reads(PERSONAL_BOARD_ID) else {"personal_board": accounts_own_unavailable()}
 
 
 def _label(scope):
@@ -199,7 +209,9 @@ def _work_capabilities(install, *, observe=False, reads=None):
             "observe": list(OBSERVE_OPERATIONS), "board_kinds": list(BOARD_KINDS),
             "owners": [scope.wire(_label(scope)) for scope in scopes(install, reads)],
             "default_brain": {ws: _brain_state(ws, observe=observe) for ws in ids},
-            "passive_discovery": True, "personal_board": _brain_state(PERSONAL_BOARD_ID, observe=observe),
+            "passive_discovery": True,
+            **(_personal_board_kept_back(reads)
+               or {"personal_board": _brain_state(PERSONAL_BOARD_ID, observe=observe)}),
             "slot_brains": {} if observe else {ws: _slot_brain_states(ws) for ws in ids},
             "limitations": list(LIMITATIONS)}
 
@@ -262,7 +274,7 @@ def _owner_result(operation, scope, params, caller, context, reads=None):
                "copy_spec": lambda: copy_spec(scope, params)}
     if operation in actions:
         return actions[operation]()
-    return links(operation, scope, params, scopes(scope.install, reads), _label)
+    return {**links(operation, scope, params, scopes(scope.install, reads), _label), **_personal_board_kept_back(reads)}
 
 
 # ── the agent view (RT-GENERAL-TODO-G2) ─────────────────────────────────────
@@ -320,7 +332,7 @@ def _agent_view(params, context, install, reads=None):
         except WorkRefused as refusal:
             owners.append({**entry, "boards": [], "refused": refusal.reason.value})
     return {"kind": KIND_AGENT, "assignee": f"persona:{token}", "assignees": sorted(tokens), "owners": owners,
-            "read_at": wire._now().isoformat(timespec="seconds"),
+            "read_at": wire._now().isoformat(timespec="seconds"), **_personal_board_kept_back(reads),
             "stale": any(owner.get("stale") or "refused" in owner for owner in owners)}
 
 

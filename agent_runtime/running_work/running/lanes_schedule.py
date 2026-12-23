@@ -8,6 +8,7 @@ session owner whose origin names its schedule, until that is over. ``phase`` say
 
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime
 from typing import Any
 
@@ -16,11 +17,20 @@ from agent_runtime.vocabulary import ProjectionAccountant
 
 from agent_runtime.running_work.running.ownership import _owner_of
 from agent_runtime.vocabulary import bounded_operator_text
-from agent_runtime.running_work.running.rows import LanePass, _source, elapsed_seconds, work_row
+from agent_runtime.running_work.running.rows import LanePass, _source, elapsed_seconds, work_id_of, work_row
 from agent_runtime.running_work.running.vocabulary import KIND_SCHEDULED_TURN, LANE_DURABLE, SOURCE_OK, SOURCE_UNAVAILABLE, STATUS_RUNNING
 
 __layer__ = "lanes"
-__all__ = ["ScheduledTurnLane", "_collect_scheduled_turns"]
+__all__ = ["ScheduledTurnLane", "_collect_scheduled_turns", "unnamed_scheduled_run"]
+
+
+def unnamed_scheduled_run(row: dict[str, Any]) -> dict[str, Any]:
+    """*row* for a reader of its chat who may not see the schedule: its ids carry the schedule's key too, and nobody
+    who may not see it may stop it."""
+
+    named = hashlib.sha256(str(row["work_id"]).encode("utf-8")).hexdigest()[:16]
+    return {**row, "work_id": work_id_of(KIND_SCHEDULED_TURN, named), "label": "a scheduled run", "cancellable": False,
+            "schedule_key": None, "fire": None, "work_request": None}
 
 
 def _epoch(stamp: Any) -> float | None:
