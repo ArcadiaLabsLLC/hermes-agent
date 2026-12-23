@@ -7,9 +7,9 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.vocabulary import LOCAL_CONSOLE
-from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
+from tests.agent_runtime.one_owner import world  # noqa: F401  (the fixture)
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER
-from tests.agent_runtime.test_authority_client import _answered, start_owner  # noqa: F401 (the fixture)
+from tests.agent_runtime.test_authority_client import _answered
 from tests.agent_runtime.test_owner_running_calls import CANCEL, SCOPED, _Desk, _until
 from tests.agent_runtime.test_work_service import call, rows_of, start, work  # noqa: F401 (the fixture)
 
@@ -19,7 +19,7 @@ class _Board:
 
     ask = _Desk.ask
 
-    def __init__(self, home, work):  # noqa: F811
+    def __init__(self, home, work, number):  # noqa: F811
         from agent_runtime.agents import PersonaInstanceStore
         from agent_runtime.chat_turn import AuthorityClient
         from agent_runtime.chats import bind_chat
@@ -29,8 +29,8 @@ class _Board:
         from tests.agent_runtime.test_device_chat_link import _pair
 
         self.client, self.home, self.work = AuthorityClient(), home, work
-        self.agent = mint_placed_instance("neko", workspace_id=work.ws).id
-        self.root = _answered(lambda: self.client.create_chat(home, self.agent, title="Neko", request_id="home",
+        self.agent = mint_placed_instance("neko", placement=f"agent_{number}", workspace_id=work.ws).id
+        self.root = _answered(lambda: self.client.create_chat(home, self.agent, title="Neko", request_id=f"home-{number}",
                                                               client_scope=MINE))
         bind_chat(PersonaInstanceStore(), persona_id="neko", session_id=self.root, persona_instance_id=self.agent)
         work.executor = PersonaTurnExecutor()
@@ -70,12 +70,28 @@ class _Board:
 
 
 @pytest.fixture
-def board(monkeypatch, start_owner, persona_turns, work):  # noqa: F811
-    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
+def board(monkeypatch, world, request):  # noqa: F811
+    """The file's tests share the owner's process; each has a workspace, an agent and a chat of its own, and ends with
+    nothing running there."""
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
+    first = world.enter(monkeypatch)
+    work = request.getfixturevalue("work")
     start(work)
-    owner = start_owner()
-    return _Board(persona_turns[0].home, work), persona_turns[1], owner, start_owner
+    if first:
+        world.start()
+    config = (world.home / "config.yaml").read_text(encoding="utf-8")
+    board = _Board(world.home, work, world.tests)
+    yield board, world.model, world.owner, world.start
+    (world.home / "config.yaml").write_text(config, encoding="utf-8")
+    for run in board.runs()[0]:
+        board.ask(CANCEL, work_id=run)  # refused when it ended just now
+    _until(lambda: _passes(monkeypatch)(late=True) or not _notes())
+
+
+def _notes():
+    from agent_runtime.chat_turn.engine.run_record import run_record_path
+
+    return list(run_record_path("").parent.glob("*.run"))
 
 
 def _lose(monkeypatch, error, *, arrives):

@@ -9,17 +9,15 @@ import json
 import os
 import threading
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
 from agent_runtime.chat_turn import AuthorityClient
 from gateway.owner_identity import host_owner_subject
-from tests.agent_runtime import test_authority_turn_policy as policy
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
+from tests.agent_runtime.one_owner import persona_turns, shared_owner, world  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER
-from tests.agent_runtime.test_authority_client import owner_process, start_owner  # noqa: F401 (the fixture)
+from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
 from tests.agent_runtime.test_authority_turn_policy import _signed_in
 
 pytestmark = pytest.mark.timeout(120)  # an owner process starts in 12 to 30 s
@@ -117,33 +115,18 @@ def _older_chat(name):
     return chat
 
 
-@pytest.fixture(scope="module")
-def world(tmp_path_factory):
-    """What the tests with ``both`` share: an install with the two agents, their model and the owner process."""
-    held = SimpleNamespace(base=tmp_path_factory.mktemp("both"), model=None, homes=None, owner=None, older=None, tests=0)
-    yield held
-    if held.owner is not None:
-        held.owner.kill()
-        held.owner.wait()
-        held.model.close()
-
-
 @pytest.fixture
 def both(world, monkeypatch):
     """``two`` on one owner process for the file's tests, started by the first: its start is most of a test's time. Each
     test has chats of its own; it ends when no request is on its way."""
     from agent_runtime.agent_requests import in_flight_requests
 
-    (world.base / "install").mkdir(exist_ok=True)
-    policy._environment(monkeypatch, world.base / "install", world.base / "store")
+    first = world.enter(monkeypatch)
     _switched_on(monkeypatch)
-    if world.owner is None:
-        world.model = policy._Model()
-        world.homes = _with_mika(world.model, policy._neko(world.model)[0])
+    if first:
+        world.homes = _with_mika(world.model, world.home)
         world.older = _older_chat("mika")  # as before the switch: an owner looks for them once
-        world.owner = owner_process(world.base)
-    world.tests += 1
-    world.model.requests.clear()
+        world.start()
     talk = _talk(world.model, world.homes, f"-{world.tests}")
     configs = {home / "config.yaml": (home / "config.yaml").read_text(encoding="utf-8") for home in world.homes.values()}
     yield talk
@@ -267,12 +250,11 @@ def test_a_killed_owner_runs_no_request_twice_and_the_asker_is_told_it_may_have_
     tell("neko", asker, "ask Mika")
     _serve(lambda: script.heard(ASK), script)
     dispatch = request_of(in_flight_requests()[0])["dispatch_id"]
-    world.owner.kill()
-    world.owner.wait()
+    world.kill()
     settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs), build_running_work)  # no owner: nothing is lost, nothing is said
     assert len(in_flight_requests()) == 1
 
-    world.owner = owner_process(world.base)
+    world.start()
     _serve(lambda: script.heard("may have run"), script)
     _serve(lambda: not in_flight_requests(), script)
     assert len([body for body in script.heard(ASK) if "You dispatched" not in json.dumps(body["messages"][-1])]) == 1
