@@ -1,7 +1,7 @@
 """Which profile home an agent's persona runs in, and the secrets an unscoped read in a run resolves from.
 
 Both are facts about where this install keeps a profile, read by agents, the providers, MCP admission, the chat turn
-and the serve; they moved down from ``agents.profiles.profile_context`` (lane w1220k-hmdevices) so those features read
+and the serve; they moved down from ``agent_readiness.profile_context`` (lane w1220k-hmdevices) so those features read
 them from below. Binding a run to a profile (``persona_profile_context``) stays with agents.
 """
 

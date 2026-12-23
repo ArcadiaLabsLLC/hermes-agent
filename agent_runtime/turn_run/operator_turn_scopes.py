@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from contextlib import ExitStack, contextmanager
 
-from agent_runtime.agents import persona_profile_context
+from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.turn_run.profile_runner.workdir import (
     _agent_workdir, _posix_process_home, _workspace_turnstile, root_run_lock)
 

@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 14 / 3,
 Extraction: done (`RT-PKG-YOUR-MCP-SERVERS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, runtime-config, upstream-doors, vocabulary.
-- Waited on by: agents, chat-history, chat-tools, harness-cli, turn-run.
+- Waited on by: agent-readiness, agents, chat-history, chat-tools, harness-cli, turn-run.
 - Uses (links): install-roots (10), upstream-doors (9), vocabulary (7), runtime-config (2).
-- Used by (links): chat-tools (26), agents (5), turn-run (5), chat-history (3), harness-cli (1).
+- Used by (links): chat-tools (26), turn-run (5), agent-readiness (4), chat-history (3), agents (1), harness-cli (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/mcp/__init__.py` |  |  | 73 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-history, chat-tools, harness-cli, turn-run, upstream | agent/ (1), hermes_cli/ (2), tools/ (2), tui_gateway/ (1) |
+| `agent_runtime/mcp/__init__.py` |  |  | 73 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agent-readiness, agents, chat-history, chat-tools, harness-cli, turn-run, upstream | agent/ (1), hermes_cli/ (2), tools/ (2), tui_gateway/ (1) |
 | `agent_runtime/mcp/admission/__init__.py` |  |  | 161 | good | move whole | MCP admission, lane and environment code with live callers; one job each, no copy. | runtime-config |  |
 | `agent_runtime/mcp/admission/outcomes.py` | holds the typed admission results (denial, admission, admission and teardown outcomes) and renders the one line that tells the agent what it did not get. |  | 284 | good | move whole | MCP admission, lane and environment code with live callers; one job each, no copy. |  |  |
 | `agent_runtime/mcp/admission/registration.py` | admits a run's servers under the single-flight lock with a time budget, and holds that lock. |  | 346 | good | move whole | MCP admission, lane and environment code with live callers; one job each, no copy. |  |  |

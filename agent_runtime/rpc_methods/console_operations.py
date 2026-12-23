@@ -102,8 +102,11 @@ def _permission(params, preview):
     if preview and persona is None:
         return chat_tools.profile_permission_preview(params["persona_id"], session_id=session_id, permission_mode=mode)
     if preview:
+        from agent_runtime.agent_readiness import profile_readiness_for_visibility
+
         return chat_tools.persona_tool_diff(persona, session_id=session_id, permission_mode=mode,
-                                            explain_mcp=True, explain_envelope=True)
+                                            explain_mcp=True, explain_envelope=True,
+                                            profile_readiness=profile_readiness_for_visibility(persona))
     return chat_tools.set_chat_permission(
         params["persona_id"] if persona is None else persona.id, persona, session_id=session_id, mode=mode,
         reason=params.get("reason") or "", expires_at=params.get("expires_at"),

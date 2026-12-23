@@ -129,7 +129,7 @@ def _context_file(frame: dict, row: dict, reader, project_roots) -> AgentFile | 
             return None
         writable = any(path.is_relative_to(root) for root in project_roots(instance, True))
     elif not reader.unbounded:
-        from agent_runtime.agents import profile_home_for_token
+        from agent_runtime.agent_readiness import profile_home_for_token
 
         profile = frame.get("profile")
         home = profile_home_for_token(profile) if isinstance(profile, str) else None

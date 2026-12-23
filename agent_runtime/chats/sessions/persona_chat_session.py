@@ -13,7 +13,8 @@ import hashlib
 import json
 import logging
 
-from agent_runtime.agents import PersonaInstanceStore, effective_model_payload
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agent_readiness import effective_model_payload
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats.sessions.chat_model_override import safe_chat_model_override_value
 from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope

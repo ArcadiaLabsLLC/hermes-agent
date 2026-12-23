@@ -7,7 +7,8 @@ from typing import Any
 
 from agent_runtime.install_roots import roots
 from agent_runtime.runtime_config import load_agent_runtime_config
-from agent_runtime.agents import ensure_persisted_personas, persona_profile_context
+from agent_runtime.agents import ensure_persisted_personas
+from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from agent_runtime.runtime_config import AgentRuntimeConfig
 from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read
@@ -90,7 +91,7 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
     with persona_profile_context(binding, runtime_root=roots.store_root()):
         options = permission_options_for_chat(persona, session_id=params["session_id"])
         options = apply_chat_lane_tool_scope(persona, options, session_id=params["session_id"])
-        visibility = resolve_tool_visibility(persona, options, include_readiness=False)
+        visibility = resolve_tool_visibility(persona, options)
         can_load = "skill_view" in visibility["final_model_tools"]
         workdir = options.mission_chat_workdir
         token = set_session_cwd(cwd or (workdir.path if workdir else None))

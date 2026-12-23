@@ -10,7 +10,7 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 2 / 109
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN`); wave 14 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: chat-turn, install-roots, long-tool-calls, runtime-config, store, upstream-doors, vocabulary.
 - Waited on by: agent-requests, chat-undo, chat-verbs, messaging, rpc-methods, running-work, serve-process, turn-run, work, work-schedules.

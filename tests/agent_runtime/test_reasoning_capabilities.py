@@ -7,7 +7,7 @@ from agent.reasoning_effort import route_supported_efforts
 from agent_runtime.providers.reasoning import reasoning_capabilities
 from agent_runtime.agent_views import persona_instance_summary
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.agents.profiles.profile_model import effective_model_payload
+from agent_runtime.agent_readiness.profile_model import effective_model_payload
 from agent_runtime.providers.reasoning_control_catalog import cached_control_capabilities, record_control_catalog
 from hermes_cli.models_reasoning_caps import _seed_reasoning_caps
 from tests.agent_runtime.test_persona_set_model import _persona, _cfg, _two_instances

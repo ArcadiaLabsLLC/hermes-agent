@@ -2,7 +2,7 @@ import os
 
 from agent_runtime.vocabulary import AgentPersona
 from tests.agent_runtime.persona_samples import hold_model
-from agent_runtime.agents import profile_readiness_for_persona
+from agent_runtime.agent_readiness import profile_readiness_for_persona
 from types import SimpleNamespace
 
 Task = SimpleNamespace
@@ -31,7 +31,7 @@ def test_readiness_receipt_reports_effective_hash_and_loadability(
     tmp_path, monkeypatch
 ):
     from agent import skill_utils
-    from agent_runtime.agents import resolve_skill_names
+    from agent_runtime.agent_readiness import resolve_skill_names
 
     shared = tmp_path / "shared"
     manifest = shared / "harness-runtime-model" / "SKILL.md"
@@ -60,8 +60,8 @@ def test_readiness_receipt_reports_effective_hash_and_loadability(
 
 def test_profile_readiness_reports_provider_auth_attention(monkeypatch):
     from hermes_cli.auth import AuthError
-    from agent_runtime.agents import profile_readiness
-    from agent_runtime.agents.profiles import provider_readiness
+    from agent_runtime.agent_readiness import profile_readiness
+    from agent_runtime.agent_readiness import provider_readiness
 
     def fake_resolve_runtime_provider(*, requested=None, target_model=None):
         raise AuthError("missing provider credential", provider=requested, code="missing")
@@ -84,8 +84,8 @@ def test_profile_readiness_reports_provider_auth_attention(monkeypatch):
 
 def test_profile_readiness_reports_runtime_dependency_missing_before_auth(monkeypatch):
     from hermes_cli.auth import AuthError
-    from agent_runtime.agents import profile_readiness
-    from agent_runtime.agents.profiles import provider_readiness
+    from agent_runtime.agent_readiness import profile_readiness
+    from agent_runtime.agent_readiness import provider_readiness
 
     def fake_runtime_dependency_issue(_persona):
         return ("runtime_dependency_missing", "Missing runtime packages: openai")
@@ -109,7 +109,7 @@ def test_profile_readiness_reports_runtime_dependency_missing_before_auth(monkey
 
 
 def test_profile_readiness_requires_explicit_mcp_declaration_for_visual_scope(monkeypatch):
-    from agent_runtime.agents import profile_readiness
+    from agent_runtime.agent_readiness import profile_readiness
 
     monkeypatch.setattr(profile_readiness, "skill_hash_split", lambda _skills: ([], []))
     monkeypatch.setattr(profile_readiness, "runtime_dependency_issue", lambda _persona: None)
@@ -146,7 +146,7 @@ def test_readiness_missing_set_is_single_source_derivation(tmp_path, monkeypatch
     re-resolving compatibility wrapper — proving the removal is behavior-identical
     including duplicate occurrences and order."""
     from agent import skill_utils
-    from agent_runtime.agents import missing_skill_ids, resolve_skill_names
+    from agent_runtime.agent_readiness import missing_skill_ids, resolve_skill_names
 
     shared = tmp_path / "shared"
     (shared / "present-skill").mkdir(parents=True)
@@ -175,7 +175,7 @@ def test_provider_issue_memo_is_scoped_per_profile_home(monkeypatch):
     # HERMES_AUTH_HOME so the resolver reads PER-PROFILE config and secrets.
     # Keyed on (provider, model) alone, profile A's verdict would leak to
     # profile B within the TTL (adversarial review of 7f6ac5208, finding 1).
-    from agent_runtime.agents.profiles import provider_readiness
+    from agent_runtime.agent_readiness import provider_readiness
 
     provider_readiness._provider_issue_cache_clear()
     calls: list[str] = []
@@ -186,7 +186,7 @@ def test_provider_issue_memo_is_scoped_per_profile_home(monkeypatch):
             raise provider_readiness.AuthError("no credential for bob")
 
     monkeypatch.setattr(provider_readiness, "resolve_runtime_provider", _resolver)
-    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.agent_readiness import profile_model
     from agent_runtime.vocabulary import ModelChoice
 
     # The fake homes hold no config.yaml: the persona's profile model is answered here.
@@ -220,7 +220,7 @@ def test_provider_issue_memo_is_scoped_per_contextvar_override(monkeypatch):
     # mirror: the env var is process-global, so with the env held constant a
     # key built from os.environ would collapse two different persona scopes
     # onto one entry and leak the first profile's verdict to the second.
-    from agent_runtime.agents.profiles import provider_readiness
+    from agent_runtime.agent_readiness import provider_readiness
     from hermes_constants import (
         get_hermes_home,
         reset_hermes_home_override,
@@ -237,7 +237,7 @@ def test_provider_issue_memo_is_scoped_per_contextvar_override(monkeypatch):
             raise provider_readiness.AuthError("no credential for bob")
 
     monkeypatch.setattr(provider_readiness, "resolve_runtime_provider", _resolver)
-    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.agent_readiness import profile_model
     from agent_runtime.vocabulary import ModelChoice
 
     # The fake homes hold no config.yaml: the persona's profile model is answered here.

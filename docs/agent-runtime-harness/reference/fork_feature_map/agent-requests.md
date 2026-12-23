@@ -17,7 +17,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`); wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, chat-history, chat-media, chat-turn, chats, devices, install-roots, runtime-config, store, turn-requests, turn-run, vocabulary.
 - Waited on by: harness-cli, rpc-methods, running-work, serve-process.

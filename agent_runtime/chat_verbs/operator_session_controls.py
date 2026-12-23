@@ -16,7 +16,8 @@ from agent_runtime.agents import effective_workspace_id
 from agent_runtime.chat_verbs.operator_session_inspection import inspect_operator_settings, inspection_persona
 from agent_runtime.chat_verbs.operator_session_models import _require_idle
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
-from agent_runtime.agents import PersonaInstanceStore, persona_profile_context
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chat_settings import SessionControlStore
 from agent_runtime.chat_settings import (

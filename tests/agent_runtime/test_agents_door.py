@@ -18,7 +18,7 @@ from agent_runtime import agents
 
 
 def test_every_name_the_door_offers_resolves_from_its_module():
-    """Killing mutation: point ``agent_written_files`` at ``agent_runtime.agents.profiles.profile_context`` in
+    """Killing mutation: point ``agent_written_files`` at ``agent_runtime.agent_readiness.profile_context`` in
     the door's name table -> reading the name raises, red."""
 
     missing = [name for name in agents.__all__ if not hasattr(agents, name)]

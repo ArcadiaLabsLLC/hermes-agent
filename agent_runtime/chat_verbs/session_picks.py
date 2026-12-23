@@ -39,7 +39,8 @@ def learn_eternias_model_picks() -> None:
 
 def _as_its_agent(home: Path):
     """The scope an agent's turn resolves its provider in, for the profile at ``home``; nothing for a plain profile."""
-    from agent_runtime.agents import persona_profile_context, profile_personas
+    from agent_runtime.agent_readiness import persona_profile_context
+    from agent_runtime.agents import profile_personas
     from agent_runtime.install_roots import resolve_persona_profile
 
     for persona in profile_personas(home):

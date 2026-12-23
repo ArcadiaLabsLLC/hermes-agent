@@ -804,7 +804,7 @@
     },
     {
       "id": "hh7-readiness-drops-the-half-that-makes-the-other-a-claim",
-      "path": "agent_runtime/agents/profiles/skill_readiness.py",
+      "path": "agent_runtime/agent_readiness/skill_readiness.py",
       "symbol": "skill_hash_split",
       "operator": "empty-the-absent-projection",
       "find": "        [state.skill for state in states if not state.compared],",
@@ -2837,7 +2837,7 @@
     },
     {
       "id": "cxr1-codex-readiness-asks-the-pool-alone",
-      "path": "agent_runtime/agents/profiles/provider_readiness.py",
+      "path": "agent_runtime/agent_readiness/provider_readiness.py",
       "symbol": "_codex_provider_issue",
       "operator": "narrow-authority-to-one-source",
       "find": "        from agent_runtime.providers import codex_credentials_resolvable_read_only\n\n        resolvable = codex_credentials_resolvable_read_only()",

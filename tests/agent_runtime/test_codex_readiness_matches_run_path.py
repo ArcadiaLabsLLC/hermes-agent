@@ -149,7 +149,7 @@ def _persona() -> AgentPersona:
 @pytest.fixture(autouse=True)
 def _profile_model(monkeypatch):
     """The agent's model is its profile's (owner 2026-12-20); answered here so the probe keeps its subject."""
-    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.agent_readiness import profile_model
     from agent_runtime.vocabulary import ModelChoice
 
     monkeypatch.setattr(profile_model, "persona_profile_model", lambda _persona: ModelChoice(PROVIDER, MODEL))
@@ -161,7 +161,7 @@ def _digest(path: Path) -> str:
 
 @pytest.fixture(autouse=True)
 def _clear_provider_issue_memo():
-    from agent_runtime.agents.profiles import provider_readiness
+    from agent_runtime.agent_readiness import provider_readiness
 
     provider_readiness._provider_issue_cache_clear()
     yield
@@ -205,7 +205,7 @@ def test_a_cooling_pool_entry_does_not_flag_an_agent_whose_singleton_can_serve(
     """
 
     from agent.credential_pool import load_pool
-    from agent_runtime.agents import provider_issue
+    from agent_runtime.agent_readiness import provider_issue
 
     _seed(pool=[_cooling_pool_entry()], singleton=_singleton())
     counts = _count_auth_store_reads(monkeypatch)
@@ -242,7 +242,7 @@ def test_the_same_fixture_without_a_singleton_still_reports_attention(monkeypatc
     credential at all.
     """
 
-    from agent_runtime.agents import READINESS_AUTH_ATTENTION, provider_issue
+    from agent_runtime.agent_readiness import READINESS_AUTH_ATTENTION, provider_issue
 
     _seed(pool=[_cooling_pool_entry()], singleton=None)
     counts = _count_auth_store_reads(monkeypatch)
@@ -268,7 +268,7 @@ def test_a_lane_with_no_credential_anywhere_still_reports_attention(monkeypatch)
     the shape a careless fix for the false positive would take.
     """
 
-    from agent_runtime.agents import READINESS_AUTH_ATTENTION, provider_issue
+    from agent_runtime.agent_readiness import READINESS_AUTH_ATTENTION, provider_issue
 
     _seed(pool=[], singleton=None)
     counts = _count_auth_store_reads(monkeypatch)
@@ -298,7 +298,7 @@ def test_a_servable_pool_entry_answers_alone(monkeypatch):
     count below becomes 1.
     """
 
-    from agent_runtime.agents import provider_issue
+    from agent_runtime.agent_readiness import provider_issue
 
     healthy = _cooling_pool_entry()
     healthy["last_status"] = None
@@ -331,7 +331,7 @@ def test_codex_readiness_leaves_the_credential_store_byte_identical(monkeypatch)
     ``suppress_credential_source`` call) — the digest moves.
     """
 
-    from agent_runtime.agents import provider_issue
+    from agent_runtime.agent_readiness import provider_issue
 
     auth_path = _seed(pool=[_cooling_pool_entry()], singleton=_singleton())
     counts = _count_auth_store_reads(monkeypatch)

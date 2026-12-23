@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.agents import profile_context
+from agent_runtime.agent_readiness import profile_context
 from agent_runtime.serve_methods import DEFERRED, RpcContext
 from agent_runtime.rpc_methods import provider as family
 from agent_runtime.serve_methods import ERR_CONFLICT, ERR_NOT_FOUND

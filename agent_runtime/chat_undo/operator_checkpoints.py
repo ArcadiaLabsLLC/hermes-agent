@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import apply_instance_model_overrides
 from agent_runtime.chat_history import OperatorConversationRefused, inspection_identity, operator_session_read
 from agent_runtime.chat_undo.operator_history import history_write_scope
 from agent_runtime.chat_verbs import inspection_persona
-from agent_runtime.agents import persona_profile_context
+from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chat_undo.history_recovery import (
     fence_history_operation, clear_history_operation, pending_history_operation)

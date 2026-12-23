@@ -66,7 +66,8 @@ def test_an_answer_too_large_to_show_is_refused(monkeypatch):
 
 def test_persona_model_and_permission_preview_share_cli_owners(qa_persona, capsys, monkeypatch):
     from dataclasses import replace
-    from agent_runtime.agents import AgentStore, persona_profile_model
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.agent_readiness import persona_profile_model
     from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
     from hermes_cli.model_switch import ModelSwitchResult
     from hermes_cli.profiles import create_profile

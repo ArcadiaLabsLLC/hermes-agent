@@ -202,7 +202,7 @@ def test_preflight_refusals_are_typed(profiles, persona_id, profile, expected_co
 
 
 def test_profile_not_ready_is_refused(profiles, monkeypatch):
-    from agent_runtime.agents import profile_context
+    from agent_runtime.agent_readiness import profile_context
     from agent_runtime.install_roots import PersonaProfileBinding
 
     _seed(_persona())

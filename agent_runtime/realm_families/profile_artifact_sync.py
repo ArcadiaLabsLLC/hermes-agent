@@ -287,7 +287,7 @@ def _may_write(local_hash: str | None, baseline_hash: str | None) -> bool:
 
 
 def _profile_home(token: str) -> Path | None:
-    from agent_runtime.agents import profile_home_for_token
+    from agent_runtime.agent_readiness import profile_home_for_token
 
     return profile_home_for_token(token)
 

@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.agents import persona_profile_context
+from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding
 from agent_runtime.install_roots import reset_hermes_auth_home_override, set_hermes_auth_home_override
 

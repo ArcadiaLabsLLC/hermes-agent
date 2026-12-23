@@ -185,7 +185,7 @@ def _persona() -> AgentPersona:
 @pytest.fixture(autouse=True)
 def _profile_model(monkeypatch):
     """The agent's model is its profile's (owner 2026-12-20); answered here so the probe keeps its subject."""
-    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.agent_readiness import profile_model
     from agent_runtime.vocabulary import ModelChoice
 
     monkeypatch.setattr(profile_model, "persona_profile_model", lambda _persona: ModelChoice(PROVIDER, "deepseek-chat"))
@@ -193,7 +193,7 @@ def _profile_model(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_provider_issue_memo():
-    from agent_runtime.agents.profiles import provider_readiness
+    from agent_runtime.agent_readiness import provider_readiness
 
     provider_readiness._provider_issue_cache_clear()
     yield
@@ -211,7 +211,7 @@ def test_readiness_pass_leaves_credential_store_byte_identical(monkeypatch):
     cursor is written to the sidecar and the digest moves (recorded red,
     lane TESTS 2026-09-24).
     """
-    from agent_runtime.agents import profile_readiness_for_persona
+    from agent_runtime.agent_readiness import profile_readiness_for_persona
 
     auth_path = _seed_round_robin_store()
     counts = _count_pool_selections(monkeypatch)

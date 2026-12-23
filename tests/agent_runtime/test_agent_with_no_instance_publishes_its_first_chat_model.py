@@ -23,7 +23,7 @@ def two_profiles(tmp_path, monkeypatch):
     The agent's model is its profile's (owner 2026-12-20): the turn's cascade ranks the profile's model above the
     serve config's default."""
 
-    from agent_runtime.agents import profile_context
+    from agent_runtime.agent_readiness import profile_context
 
     root = tmp_path / ".hermes"
     base, neko = root / "profiles" / "base", root / "profiles" / "neko"

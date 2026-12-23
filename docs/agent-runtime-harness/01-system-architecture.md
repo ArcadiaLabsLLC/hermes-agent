@@ -765,7 +765,7 @@ So the check runs where the guarantee lives, on the machine:
 `scripts/verify_harness_skill_install.py` installs every canonical package and
 then fails if `harness_skill_hash_mismatches` is non-empty (`--check` verifies
 without writing). The runtime reports the same divergence passively as the
-`skill_hash_mismatch` readiness code (`agent_runtime/agents/profiles/profile_readiness.py`),
+`skill_hash_mismatch` readiness code (`agent_runtime/agent_readiness/profile_readiness.py`),
 which is where to look when a persona is behaving like an older version of its
 own skill.
 

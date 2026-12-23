@@ -15,7 +15,7 @@ from pathlib import Path
 from agent_runtime.vocabulary import ERR_INVALID_PARAMS, HarnessLockUnavailable, Refusal
 from agent_runtime.store import _file_lock
 from agent_runtime.chat_media import MEDIA_TYPES, handle_for_bytes
-from agent_runtime.agents.profiles.profile_context import profile_home_for_token
+from agent_runtime.agent_readiness import profile_home_for_token
 
 __layer__ = "stores"
 

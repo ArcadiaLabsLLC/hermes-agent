@@ -65,7 +65,7 @@ depth counter that does not.
   `skill_package_content_hash` already computes and caches one layer down. Reproducing it
   above the walk costs ~102 of the 146 steady-state ms to save the remaining ~44. *A key
   that costs what the body costs is the same mistake wearing a hat.* Argument written at
-  `agent_runtime/agents/profiles/profile_readiness.py`.
+  `agent_runtime/agent_readiness/profile_readiness.py`.
 
 ---
 

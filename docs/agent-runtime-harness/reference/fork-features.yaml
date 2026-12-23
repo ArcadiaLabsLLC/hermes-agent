@@ -105,6 +105,7 @@ order:
   - local-inference
   - provider-connections
   - providers
+  - agent-readiness
   - subagents
   - characters
   - agents
@@ -509,7 +510,7 @@ features:
       - id: agents.profiles
         name: Agent profiles
         does: >-
-          Reads what each agent's Hermes profile allows: its toolsets, context, readiness, settings, files.
+          Turns an agent's Hermes profile into an agent, keeps its picture and says whether a copy of it is busy.
         calls:
           - runtime.profiles.*
           - runtime.files.*
@@ -933,7 +934,6 @@ features:
           - agent_runtime/chat_tools/tool_visibility.py
           - agent_runtime/chat_tools/tool_names.py
           - agent_runtime/chat_tools/registry_population.py
-          - agent_runtime/chat_tools/profile_readiness_memo.py
           - agent_runtime/chat_tools/toolset_*.py
           - agent_runtime/chat_tools/toolset_manifest.json
           - agent_runtime/chat_tools/harness_toolset.py
@@ -987,6 +987,19 @@ features:
     extraction: RT-END-TOOL-FILES-AGENT-READINESS-AND-THE-METHOD-LANE-GO-HOME
     paths:
       - agent_runtime/tool_guards/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
+  - id: agent-readiness
+    name: Whether an agent can run here
+    does: >-
+      Says whether an agent can run here, its profile, provider and skills checked, and which model its profile gives it.
+    layer: L2
+    home: agent_runtime/agent_readiness/
+    door: agent_runtime/agent_readiness/__init__.py
+    truth: hermes
+    extraction: RT-END-TOOL-FILES-AGENT-READINESS-AND-THE-METHOD-LANE-GO-HOME
+    paths:
+      - agent_runtime/agent_readiness/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: long-tool-calls

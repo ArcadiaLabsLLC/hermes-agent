@@ -16,7 +16,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **chat-lists** (Lists of an agent's chats): Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
 - **chat-start** (Starting a chat): Starts a chat: opens it, warms its agent, sends its first message.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 50 / 7,820; not sorted yet 4 / 463.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 50 / 7,821; not sorted yet 4 / 463.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.chat.get`: hermes-connection.agents
@@ -24,11 +24,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chat-media, chat-tools, install-roots, providers, runtime-config, store, upstream-doors, vocabulary, workspace-access, workspaces.
+- Waits on: agent-readiness, agents, chat-media, chat-tools, install-roots, providers, runtime-config, store, upstream-doors, vocabulary, workspace-access, workspaces.
 - Waited on by: agent-edits, agent-requests, agent-views, chat-binding, chat-history, chat-settings, chat-turn, chat-undo, chat-verbs, chat-views, devices, discussions, harness-cli, lens, messaging, old-chats, prompt-observability, realm-families, rpc-methods, running-work, serve, serve-methods, serve-process, shared-chats, turn-run, work.
-- Uses (links): vocabulary (77), upstream-doors (34), agents (31), store (13), install-roots (12), chat-turn (4), workspaces (3), chat-media (2), chat-tools (2), providers (2), runtime-config (2), workspace-access (1).
+- Uses (links): vocabulary (77), upstream-doors (34), agents (30), store (13), install-roots (12), chat-turn (4), workspaces (3), chat-media (2), chat-tools (2), providers (2), runtime-config (2), agent-readiness (1), workspace-access (1).
 - Used by (links): rpc-methods (32), chat-binding (31), chat-verbs (30), old-chats (25), chat-history (24), chat-undo (21), agents (20), agent-requests (15), discussions (13), harness-cli (13), devices (11), serve (11), serve-methods (11), serve-process (8), turn-run (8), agent-views (7), shared-chats (7), chat-views (6), prompt-observability (6), work (6), agent-edits (5), chat-settings (4), chat-turn (3), chat-tools (2), running-work (2), lens (1), messaging (1), realm-families (1).
 
 ### Upward edges it owns
@@ -88,7 +88,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/sessions/persona_chat_history/thread_reader.py` | reads what was said in a chat as text, a page or the messages that hold some words, for the agents that read a thread and a chat row's last line. | sessions | 139 | not sorted yet |  |  |  |  |
 | `agent_runtime/chats/sessions/persona_chat_history/vocabulary.py` | the chat projection's words: the notice kinds, read statuses, limits and the canonical persona, turn and message ids. | sessions | 168 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_identity.py` | names the ``source`` tag of a persona-chat row. | sessions | 8 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/sessions/persona_chat_session.py` | chooses a persona chat's model from its row: its override, the effective model, the native history tip. | chat-heads | 303 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
+| `agent_runtime/chats/sessions/persona_chat_session.py` | chooses a persona chat's model from its row: its override, the effective model, the native history tip. | chat-heads | 304 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/session_extensions.py` | purges retired scratch sessions. | sessions | 65 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/session_lineage_stamp.py` | answers a cheap stamp of whether a chat's native history changed, without reading the history. | sessions | 76 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/session_store_reads.py` | reads a chat's native session store: its holder, the resume tip, a persona chat's native tip and the message ids a rewind archived. | sessions | 35 | good | move whole | w1220j-hmcuts, the chats graph one way: the operator chat address check and its checked read and write handles, the native store reads (holder, resume tip, archived ids) and the undo record's nouns moved down out of console, history and undo so sessions and redo stop importing them back; one job each |  |  |

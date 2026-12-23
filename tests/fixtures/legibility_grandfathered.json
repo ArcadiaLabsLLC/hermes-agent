@@ -12,7 +12,7 @@
   },
   {
    "depth": 1,
-   "lines": 127,
+   "lines": 126,
    "unit": "agent_runtime/agent_views/summary.py|persona_instance_summary"
   },
   {
@@ -62,7 +62,7 @@
   },
   {
    "depth": 1,
-   "lines": 141,
+   "lines": 137,
    "unit": "agent_runtime/chat_tools/tool_visibility.py|resolve_tool_visibility"
   },
   {

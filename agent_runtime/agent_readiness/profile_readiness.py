@@ -12,29 +12,15 @@ from agent_runtime.install_roots import contains_path_tokens, path_token_issues
 from agent_runtime.mcp import mcp_server_issues
 from agent_runtime.vocabulary import cached_yaml_file
 from agent_runtime.mcp import configured_mcp_server_names, configured_mcp_servers, effective_required_mcp_servers
-from agent_runtime.agents.profiles.profile_context import persona_profile_context
+from agent_runtime.agent_readiness.profile_context import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
-from agent_runtime.agents.profiles.provider_readiness import provider_issue, runtime_dependency_issue
-from agent_runtime.agents.profiles.readiness_words import (
-    READINESS_AUTH_ATTENTION,
-    READINESS_CONFIG_ERROR,
-    READINESS_MCP_ATTENTION,
-    READINESS_MISSING_PROFILE,
-    READINESS_MISSING_SKILL,
-    READINESS_READY,
-    READINESS_RUNTIME_DEPENDENCY_MISSING,
-    READINESS_SKILL_COLLISION,
-    READINESS_SKILL_HASH_MISMATCH,
-    READINESS_SKILL_INVALID_SOURCE,
-    ReadinessIssue,
-)
-from agent_runtime.agents.profiles.skill_readiness import (
-    local_skill_names,
-    missing_skill_ids,
-    resolve_skill_names,
-    skill_hash_split,
-    skill_ids_with_status,
-)
+from agent_runtime.agent_readiness.provider_readiness import provider_issue, runtime_dependency_issue
+from agent_runtime.agent_readiness.readiness_words import (
+    READINESS_AUTH_ATTENTION, READINESS_CONFIG_ERROR, READINESS_MCP_ATTENTION, READINESS_MISSING_PROFILE,
+    READINESS_MISSING_SKILL, READINESS_READY, READINESS_RUNTIME_DEPENDENCY_MISSING, READINESS_SKILL_COLLISION,
+    READINESS_SKILL_HASH_MISMATCH, READINESS_SKILL_INVALID_SOURCE, ReadinessIssue)
+from agent_runtime.agent_readiness.skill_readiness import (
+    local_skill_names, missing_skill_ids, resolve_skill_names, skill_hash_split, skill_ids_with_status)
 from agent_runtime.skills import skill_pointers
 from agent_runtime.vocabulary import skill_pointer_row
 

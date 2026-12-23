@@ -13,7 +13,7 @@ from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.identity.targets import ExactInstances, TargetRefused, target_for
 from agent_runtime.agents.locations import agent_path, persona_instance_path
 from agent_runtime.agents.profiles.profile_avatar import handle_for_bytes, read_profile_avatar
-from agent_runtime.agents.profiles.profile_context import profile_home_for_token
+from agent_runtime.agent_readiness import profile_home_for_token
 from agent_runtime.skills import skill_pointers
 from agent_runtime.vocabulary import read_json, skill_pointer_row
 

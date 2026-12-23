@@ -19,10 +19,8 @@ from agent_runtime.chat_tools import (
     permission_options_for_chat,
 )
 from agent_runtime.chat_tools import (
-    permission_state_for_persona,
-    resolve_tool_visibility,
-    turn_tool_context_for_persona,
-)
+    permission_state_for_persona, resolve_tool_visibility, turn_tool_context_for_persona)
+from agent_runtime.agent_readiness import profile_readiness_for_visibility
 
 __layer__ = "stores"
 
@@ -81,7 +79,7 @@ def persona_instance_mission_fields(instance: PersonaInstance) -> dict[str, Any]
 def _model_selection(instance: PersonaInstance, visibility_persona: AgentPersona | None) -> dict[str, Any]:
     """The agent's own model answer with no chat override (a draft), through the cascade every chat folds."""
 
-    from agent_runtime.agents import effective_model_payload
+    from agent_runtime.agent_readiness import effective_model_payload
     from agent_runtime.runtime_config import load_agent_runtime_config
 
     return effective_model_payload(
@@ -235,7 +233,6 @@ def persona_instance_summary(
         tool_resolution = resolve_tool_visibility(
             visibility_persona,
             tool_options,
-            include_readiness=False,
         )
         # Fallback follows the RUNTIME DEFAULT (see snapshot._agent_summary).
         summary["permission_mode"] = tool_resolution.get("permission_mode") or default_permission_mode()
@@ -298,7 +295,8 @@ def persona_instance_tool_detail(
     if visibility_persona is None:
         return None
     tool_options = _chat_lane_tool_options(instance, visibility_persona)
-    tool_resolution = resolve_tool_visibility(visibility_persona, tool_options)
+    tool_resolution = resolve_tool_visibility(
+        visibility_persona, tool_options, profile_readiness=profile_readiness_for_visibility(visibility_persona))
     return {
         "persona_instance_id": instance_id or instance.id,
         "persona_id": instance.persona_id,

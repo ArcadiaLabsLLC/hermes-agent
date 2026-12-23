@@ -10,11 +10,11 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 6 / 896
 
 ## Dependencies
 
-Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-tools, chats, install-roots, providers, skills, store, upstream-doors, vocabulary.
+- Waits on: agent-readiness, agents, chat-tools, chats, install-roots, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: chat-undo, chat-verbs, chat-views, harness-cli, messaging, rpc-methods, running-work, turn-run, work.
-- Uses (links): chat-tools (8), vocabulary (7), install-roots (5), chats (4), providers (4), agents (3), skills (2), upstream-doors (2), store (1).
+- Uses (links): chat-tools (8), vocabulary (7), install-roots (5), chats (4), providers (4), agents (2), skills (2), upstream-doors (2), agent-readiness (1), store (1).
 - Used by (links): chat-verbs (11), turn-run (5), work (4), chat-undo (1), chat-views (1), harness-cli (1), messaging (1), rpc-methods (1), running-work (1).
 
 ### Upward edges it owns

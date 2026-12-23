@@ -34,7 +34,7 @@ import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
 from agent_runtime.vocabulary import canonical_chat_instance_id, persona_chat_session_id_for
-from agent_runtime.agents import persona_profile_context
+from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding
 from agent_runtime.chats.sessions import persona_chat_durability
 
@@ -291,7 +291,7 @@ def test_explicit_head_home_is_stable_across_launcher_profile_selection(
     isolate_agent_runtime_root, tmp_path, monkeypatch
 ):
     from agent_runtime.chats import chat_session_db_read_scope
-    from agent_runtime.agents import persona_profile_context
+    from agent_runtime.agent_readiness import persona_profile_context
     from hermes_constants import get_hermes_home
     from agent_runtime.install_roots import get_hermes_head_home
 

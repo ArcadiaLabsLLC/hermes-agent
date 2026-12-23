@@ -20,7 +20,7 @@ from agent_runtime.chat_verbs.operator_session_inspection import inspect_operato
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chats import chat_model_override_from_config, persist_chat_model_override, chat_session_model_config, log_model_selection
-from agent_runtime.agents import persona_profile_context
+from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chat_settings import choices, session_model_facts, inventory_provider, model_key, provider_id
 from agent_runtime.chats import ChatActivity, reserve_chat_read_revision, tell_chat_activity
@@ -164,7 +164,7 @@ def authority_model_facts(instance, session_id: str, info: dict) -> dict:
     from hermes_cli.config import load_config_readonly
     from hermes_cli.inventory import load_picker_context
     from hermes_constants import resolve_reasoning_config
-    from agent_runtime.agents import reasoning_effort_label
+    from agent_runtime.agent_readiness import reasoning_effort_label
     from agent_runtime.local_llm import PROVIDER_ID, model_alias
 
     revision, inventory = reserve_chat_read_revision(), operator_model_inventory(instance)

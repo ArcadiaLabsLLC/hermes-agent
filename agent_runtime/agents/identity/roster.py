@@ -8,13 +8,16 @@ that needs the roster takes it as an argument from its ``stores``-layer caller
 
 from __future__ import annotations
 
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable
 
 from agent_runtime.runtime_config import AgentRuntimeConfig, load_agent_runtime_config, merge_persisted_personas
 
+if TYPE_CHECKING:
+    from agent_runtime.vocabulary import ModelChoice
+
 __layer__ = "stores"
 
-__all__ = ["ensure_persisted_personas", "persona_profiles"]
+__all__ = ["ensure_persisted_personas", "persisted_agent_models", "persona_profiles"]
 
 
 def _stored_personas():
@@ -41,3 +44,11 @@ def persona_profiles(personas: Iterable[Any] | None = None) -> dict[str, str | N
     rows = ensure_persisted_personas() if personas is None else personas
     return {str(p.id): (getattr(p, "hermes_profile", None) or None) for p in rows}
 
+
+def persisted_agent_models(config=None) -> list[ModelChoice]:
+    """The model every persisted agent's profile names, over ``config``'s roster (the serve profile's when
+    omitted)."""
+
+    from agent_runtime.agent_readiness import persona_profile_model
+
+    return [persona_profile_model(persona) for persona in ensure_persisted_personas(config)]

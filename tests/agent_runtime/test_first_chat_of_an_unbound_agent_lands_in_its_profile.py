@@ -39,7 +39,7 @@ from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 def heads(tmp_path, monkeypatch):
     """``HERMES_HEAD_HOME=profiles/base`` (the serve's); persona ``neko`` runs in profile ``neko``."""
 
-    from agent_runtime.agents import profile_context
+    from agent_runtime.agent_readiness import profile_context
     from agent_runtime.agents.identity import roster
     from agent_runtime.vocabulary import AgentPersona
 

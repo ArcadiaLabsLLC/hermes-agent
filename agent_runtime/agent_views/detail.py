@@ -23,6 +23,7 @@ from agent_runtime.agents import (
     is_runtime_persona, project_agent_read, target_for, unreachable_reason,
 )
 from agent_runtime.vocabulary import to_jsonable
+from agent_runtime.agent_readiness import profile_readiness_for_visibility
 from agent_runtime.chat_tools import resolve_tool_visibility
 
 __layer__ = "lanes"
@@ -40,7 +41,7 @@ def agent_tool_detail(agent: Any) -> dict[str, Any]:
 
     from agent_runtime.chat_tools import permission_state_for_persona, turn_tool_context_for_persona
 
-    tool_resolution = resolve_tool_visibility(agent)
+    tool_resolution = resolve_tool_visibility(agent, profile_readiness=profile_readiness_for_visibility(agent))
     return {
         "persona_id": agent.id,
         "display_name": agent.display_name,

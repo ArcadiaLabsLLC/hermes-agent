@@ -1,6 +1,6 @@
 """Exact-target persistence for agent settings after identity admission.
 
-An agent's model is its profile's (``profiles.profile_model``); an instance's model override is its record's.
+An agent's model is its profile's (``agent_readiness.profile_model``); an instance's model override is its record's.
 The model clocks and the persona skill clock are independent. An omitted list never
 clears skills. The CLI and RPC hand this owner the same typed values.
 """
@@ -189,7 +189,7 @@ def _instance_model(params: dict, cfg) -> dict:
         data = {"ok": False, "error_code": "invalid_value", "error": safe_assignment_text(str(exc), limit=320), "persona_instance_id": persona_instance_id}
         return data
     persona = persona_by_id(cfg, updated.persona_id)
-    from agent_runtime.agents import agent_model_choice
+    from agent_runtime.agent_readiness import agent_model_choice
 
     # The tier below the instance: the agent's profile model, else the runtime default.
     below = agent_model_choice(persona, None, cfg) if persona is not None else None
@@ -261,7 +261,7 @@ def _persona_model(params: dict, cfg) -> dict:
     target, refusal = exact_persona_settings_target(AgentStore(), persona_id, what="agent defaults")
     if target is None:
         return refusal
-    from agent_runtime.agents import ProfileModelRefused, set_persona_profile_model
+    from agent_runtime.agent_readiness import ProfileModelRefused, set_persona_profile_model
 
     try:
         written = set_persona_profile_model(

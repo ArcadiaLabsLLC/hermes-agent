@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.agents.profiles import provider_readiness
+from agent_runtime.agent_readiness import provider_readiness
 from agent_runtime.providers import health as provider_health
 
 
@@ -26,7 +26,7 @@ def _persona(provider: str, api_mode: str):
 
 @pytest.fixture(autouse=True)
 def _profile_model(monkeypatch):
-    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.agent_readiness import profile_model
     from agent_runtime.vocabulary import ModelChoice
 
     monkeypatch.setattr(profile_model, "persona_profile_model",

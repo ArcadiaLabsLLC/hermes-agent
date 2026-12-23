@@ -731,7 +731,7 @@ groups:
     job: Say which provider packages a persona's turn needs and lacks.
     keeps: agent_runtime/providers/health.py (missing_packages_for_persona, the preflight's own list)
     goes: []
-    rec: Done (lane w1219aw-hmjobmap) - agents/profiles/provider_readiness reads it through the providers door; the SDK-free filter now runs first there too, so a phone persona is not flagged for an SDK it does not use (coordinator, from hmsplit).
+    rec: Done (lane w1219aw-hmjobmap) - agent_readiness/provider_readiness reads it through the providers door; the SDK-free filter now runs first there too, so a phone persona is not flagged for an SDK it does not use (coordinator, from hmsplit).
   - id: declared-mcp-server-names
     side: fork
     sort: twice
@@ -745,7 +745,7 @@ groups:
     job: Hash a shipped Harness skill package to compare with the installed one.
     keeps: agent_runtime/skills/install.py (shipped_harness_skill_hash beside installed_harness_skill_hash)
     goes: []
-    rec: Done (lane w1219aw-hmjobmap) - agents/profiles/skill_readiness._expected_hash is gone.
+    rec: Done (lane w1219aw-hmjobmap) - agent_readiness/skill_readiness._expected_hash is gone.
   - id: active-provider-label
     side: upstream
     sort: twice
@@ -758,7 +758,7 @@ groups:
     side: fork
     sort: read-alike
     job: Words for whether a turn can run.
-    keeps: both - agents/profiles/readiness_words (persona readiness, auth_attention) and providers/provider_access (lane connection states, auth_failed)
+    keeps: both - agent_readiness/readiness_words (persona readiness, auth_attention) and providers/provider_access (lane connection states, auth_failed)
     goes: []
     rec: Different jobs on two wires Eternia reads (harness_snapshot_wire.dart and provider_parse.dart); no fold.
   - id: token-digest

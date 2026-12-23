@@ -2,7 +2,7 @@
  "against_order": {
   "agents|chat-turn": 1,
   "agents|chats": 20,
-  "chat-tools|agents": 8,
+  "chat-tools|agents": 7,
   "chat-tools|chat-turn": 4,
   "chat-tools|chats": 2,
   "chats|chat-turn": 4
@@ -13,8 +13,8 @@
  "inner_cycles": {
   "agent_runtime/agents|create/|identity/": 45,
   "agent_runtime/agents|identity/|create/": 15,
-  "agent_runtime/agents|identity/|profiles/": 3,
-  "agent_runtime/agents|profiles/|identity/": 4
+  "agent_runtime/agents|identity/|profiles/": 2,
+  "agent_runtime/agents|profiles/|identity/": 3
  },
  "layers": [
   "models",
@@ -150,12 +150,12 @@
  "sideways_cycles": {
   "agents|chat-turn": 1,
   "agents|chats": 20,
-  "chat-tools|agents": 8,
+  "chat-tools|agents": 7,
   "chat-tools|chat-turn": 4,
   "chat-tools|chats": 2,
   "chat-turn|agents": 1,
   "chat-turn|chats": 3,
-  "chats|agents": 31,
+  "chats|agents": 30,
   "chats|chat-tools": 2,
   "chats|chat-turn": 4
  },

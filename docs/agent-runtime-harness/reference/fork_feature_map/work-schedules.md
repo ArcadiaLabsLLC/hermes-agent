@@ -17,7 +17,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: chat-turn, observability, runtime-config, store, turn-requests, vocabulary, work.
 - Waited on by: rpc-methods, serve-process.

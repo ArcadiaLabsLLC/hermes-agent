@@ -16,7 +16,8 @@ from agent_runtime.chat_tools import effective_toolsets
 from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE, safe_model_label, skill_pointer_row
 from agent_runtime.skills import skill_pointers
 from agent_runtime.install_roots import available_profile_template_summaries as available_profile_templates
-from agent_runtime.chat_tools import profile_readiness_for_visibility, resolve_tool_visibility
+from agent_runtime.agent_readiness import profile_readiness_for_visibility
+from agent_runtime.chat_tools import resolve_tool_visibility
 
 __layer__ = "stores"
 
@@ -35,7 +36,7 @@ def profile_card_fields(agent, readiness, choice=None):
     """The template facts shown on both the profile and a placed agent's card; ``default_model`` is the model
     the agent's profile holds (``choice``, read here when not given)."""
     if choice is None:
-        from agent_runtime.agents import persona_profile_model
+        from agent_runtime.agent_readiness import persona_profile_model
 
         choice = persona_profile_model(agent)
     return {
@@ -59,7 +60,7 @@ def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None,
     # test_readiness_demand's "a not-checked agent resolves no tools" reddens.
     checked = readiness["readiness"] != READINESS_NOT_CHECKED
     tool_resolution = resolve_tool_visibility(agent, profile_readiness=readiness) if checked else None
-    from agent_runtime.agents import persona_profile_model
+    from agent_runtime.agent_readiness import persona_profile_model
 
     # The model the agent's profile holds (owner 2026-12-20); the keys keep their persona-era names.
     choice = persona_profile_model(agent)

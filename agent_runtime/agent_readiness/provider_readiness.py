@@ -9,12 +9,8 @@ from hermes_cli.auth import AuthError
 from agent_runtime.providers import probe_runtime_provider
 from agent_runtime.vocabulary import register_process_state
 
-from agent_runtime.agents.profiles.readiness_words import (
-    READINESS_AUTH_ATTENTION,
-    READINESS_CONFIG_ERROR,
-    READINESS_RUNTIME_DEPENDENCY_MISSING,
-    ReadinessIssue,
-)
+from agent_runtime.agent_readiness.readiness_words import (
+    READINESS_AUTH_ATTENTION, READINESS_CONFIG_ERROR, READINESS_RUNTIME_DEPENDENCY_MISSING, ReadinessIssue)
 
 __layer__ = "stores"
 
@@ -69,7 +65,7 @@ def _runtime_provider_resolver():
 # Both components resolve through the ContextVar-first accessors INSIDE this
 # call, so the key reflects the CALLER's active binding rather than whatever
 # scope happens to own the process env right now (env writes are process-wide;
-# the ContextVars are per-task — see agent_runtime/agents/profiles/profile_context.py).
+# the ContextVars are per-task — see agent_runtime/agent_readiness/profile_context.py).
 _PROVIDER_ISSUE_TTL_SECONDS = 60.0
 
 
@@ -128,7 +124,7 @@ def _local_llama_issue(model) -> ReadinessIssue | None:
 def provider_issue(persona) -> ReadinessIssue | None:
     """The persona's provider verdict over the model its profile holds: the local engine's catalog, nothing to
     check, or the memoised probe."""
-    from agent_runtime.agents.profiles.profile_model import persona_profile_model
+    from agent_runtime.agent_readiness.profile_model import persona_profile_model
 
     choice = persona_profile_model(persona)
     provider, model = choice.provider, choice.model
@@ -231,7 +227,7 @@ def runtime_dependency_issue(persona) -> ReadinessIssue | None:
     """The persona's runtime-package verdict over its profile's model: the turn preflight's own answer
     (``providers.health``)."""
     from agent_runtime.providers import missing_packages_for_model
-    from agent_runtime.agents.profiles.profile_model import persona_profile_model
+    from agent_runtime.agent_readiness.profile_model import persona_profile_model
 
     missing = missing_packages_for_model(persona_profile_model(persona))
     if not missing:

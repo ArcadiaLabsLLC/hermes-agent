@@ -38,7 +38,7 @@ from agent_runtime.vocabulary import AgentPersona, apply_instance_model_override
 from agent_runtime.agent_views import persona_instance_summary
 from agent_runtime.agents import PersonaInstanceStore, StaleModelOverrideWrite
 from agent_runtime.agents import AgentStore
-from agent_runtime.agents.profiles.profile_model import effective_model_payload
+from agent_runtime.agent_readiness.profile_model import effective_model_payload
 
 
 def _persona(persona_id: str = "dev", *, model: str | None = "gpt-test", provider: str | None = "openai-codex",
@@ -59,7 +59,7 @@ def _persona(persona_id: str = "dev", *, model: str | None = "gpt-test", provide
 
 
 def _profile_model(persona_id: str) -> str | None:
-    from agent_runtime.agents import persona_profile_model
+    from agent_runtime.agent_readiness import persona_profile_model
 
     return persona_profile_model(AgentStore().get(persona_id)).model
 
@@ -270,7 +270,7 @@ def test_duplicate_instances_keep_their_model_when_sibling_or_default_changes():
     # Switch B only.
     store.update_profile(b.id, provider="anthropic", model="claude-x", api_mode="anthropic_messages")
 
-    from agent_runtime.agents import agent_model_choice
+    from agent_runtime.agent_readiness import agent_model_choice
     from tests.agent_runtime.persona_samples import hold_model
 
     a_after = store.get(a.id)
@@ -535,7 +535,7 @@ def test_cli_persona_set_model_happy_path_emits_persona_updated(monkeypatch, cap
     assert data["api_mode"], "api_mode must be derived from the provider profile"
     assert len(_events("persona.updated")) > before
 
-    from agent_runtime.agents import persona_profile_model
+    from agent_runtime.agent_readiness import persona_profile_model
 
     held = persona_profile_model(AgentStore().get("base"))
     assert (held.model, held.provider) == ("claude-x", "anthropic")
@@ -787,7 +787,7 @@ def test_instance_summary_inherits_runtime_default(monkeypatch):
 def test_selection_profile_fallback_and_effort_are_one_authority(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from contextlib import nullcontext
-    from agent_runtime.agents.profiles import profile_model
+    from agent_runtime.agent_readiness import profile_model
     from agent_runtime.vocabulary import ModelChoice
     monkeypatch.setattr(profile_model, "persona_profile_context", lambda binding: nullcontext())
     monkeypatch.setattr(profile_model, "persona_profile_tier", lambda persona: (

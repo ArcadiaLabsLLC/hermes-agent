@@ -22,8 +22,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.agents import profile_context
-from agent_runtime.agents import profile_home_for_token
+from agent_runtime.agent_readiness import profile_context
+from agent_runtime.agent_readiness import profile_home_for_token
 from agent_runtime.realm_kit import _destination_for_sync_path
 
 

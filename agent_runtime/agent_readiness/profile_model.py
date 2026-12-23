@@ -9,8 +9,6 @@ provider logins): a shared agent runs on the member machine's default until it i
   the active home's, the machine default it runs on).
 - :func:`persona_profile_tier`: the profile tier a chat's model cascade folds: the persona's profile binding
   and the model that profile names, resolved once.
-- :func:`persisted_agent_models`: the model every persisted agent's profile names (the roster the runtime
-  health block checks).
 - :func:`agent_model_choice`: what a turn of the agent with no chat override runs on: the instance override,
   else its profile's model, else the runtime default.
 - :func:`effective_model_payload`: the model cascade one chat turn folds (chat override > instance override >
@@ -27,7 +25,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.agents.profiles.profile_context import persona_profile_context
+from agent_runtime.agent_readiness.profile_context import persona_profile_context
 from agent_runtime.install_roots import resolve_persona_profile
 
 if TYPE_CHECKING:
@@ -42,7 +40,6 @@ __all__ = [
     "ProfileModelRefused",
     "agent_model_choice",
     "effective_model_payload",
-    "persisted_agent_models",
     "persona_profile_model",
     "persona_profile_tier",
     "reasoning_config_for",
@@ -83,15 +80,6 @@ def persona_profile_tier(persona) -> tuple[PersonaProfileBinding | None, ModelCh
         return None, ModelChoice()
     binding = resolve_persona_profile(persona)
     return binding, _binding_model(binding)
-
-
-def persisted_agent_models(config=None) -> list[ModelChoice]:
-    """The model every persisted agent's profile names, over ``config``'s roster (the serve profile's when
-    omitted)."""
-
-    from agent_runtime.agents.identity.roster import ensure_persisted_personas
-
-    return [persona_profile_model(persona) for persona in ensure_persisted_personas(config)]
 
 
 def _binding_model(binding: PersonaProfileBinding) -> ModelChoice:

@@ -863,7 +863,8 @@ sorts:
     why: "Rebuilt from persona_instance_push.py: the agents feature reads one agent's working state; the serve owns the push and the marks of what it pushed, so agents no longer imports the serve."
     by: w1127m-hmdoors-agents-4 slice 7c
   - paths:
-      - agent_runtime/agents/profiles/profile_model.py
+      - agent_runtime/agent_readiness/__init__.py
+      - agent_runtime/agent_readiness/profile_model.py
     kind: good
     why: "Owner 2026-12-20: an agent's model is held once, by its profile's config.yaml; this module reads it, folds the no-chat-override cascade, and writes it through the providers door the runtime default uses."
     by: w1219ba-hmpersona slice 2c-3
@@ -961,7 +962,7 @@ sorts:
       - agent_runtime/agent_views/template_listing.py
       - agent_runtime/chat_tools/personas.py
       - agent_runtime/agents/profiles/profile_avatar.py
-      - agent_runtime/agents/profiles/profile_context.py
+      - agent_runtime/agent_readiness/profile_context.py
       - agent_runtime/agents/profiles/profile_persona_discovery.py
       - agent_runtime/agents/identity/request_actor.py
       - agent_runtime/agents/identity/actor_words.py
@@ -1220,7 +1221,7 @@ sorts:
       - agent_runtime/chat_tools/tool_visibility.py
       - agent_runtime/chat_tools/tool_names.py
       - agent_runtime/chat_tools/registry_population.py
-      - agent_runtime/chat_tools/profile_readiness_memo.py
+      - agent_runtime/agent_readiness/profile_readiness_memo.py
     kind: good
     why: "Rebuilt from the 794-line tool_visibility.py: the visibility resolve keeps its file; registry population, tool names and token estimates, and the readiness memo (a ProfileReadinessMemo registered with process_state, its allowlist row gone) are their own modules."
     by: rebuild (w1127m-hmdoors-chat-tools-4)
@@ -2323,10 +2324,10 @@ sorts:
       - agent_runtime/agents/identity/persona_assignments/retired_ids.py
       - agent_runtime/agents/create/agent_create/request.py
       - agent_runtime/turn_run/persona_runtime.py
-      - agent_runtime/agents/profiles/profile_readiness.py
-      - agent_runtime/agents/profiles/readiness_words.py
-      - agent_runtime/agents/profiles/provider_readiness.py
-      - agent_runtime/agents/profiles/skill_readiness.py
+      - agent_runtime/agent_readiness/profile_readiness.py
+      - agent_runtime/agent_readiness/readiness_words.py
+      - agent_runtime/agent_readiness/provider_readiness.py
+      - agent_runtime/agent_readiness/skill_readiness.py
       - agent_runtime/mcp/declarations.py
       - agent_runtime/agents/identity/persona_assignments/independent.py
       - agent_runtime/agents/create/agent_create/roster.py

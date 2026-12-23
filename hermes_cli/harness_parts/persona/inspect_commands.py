@@ -15,12 +15,8 @@ from agent_runtime.chat_history import resolve_instance
 from agent_runtime.agent_views import persona_instance_summary
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_tools import (
-    is_profile_subject,
-    persona_tool_diff,
-    profile_permission_preview,
-    profile_subject_name,
-    set_chat_permission,
-)
+    is_profile_subject, persona_tool_diff, profile_permission_preview, profile_subject_name, set_chat_permission)
+from agent_runtime.agent_readiness import profile_readiness_for_visibility
 from hermes_cli.harness_parts.errors import emit_harness_error
 from agent_runtime.agents import persona_by_id
 
@@ -138,6 +134,7 @@ def _cmd_persona_tool_diff(args) -> int:
         workdir=args.workdir,
         explain_mcp=bool(getattr(args, "explain_mcp", False)),
         explain_envelope=bool(getattr(args, "explain_envelope", False)),
+        profile_readiness=profile_readiness_for_visibility(persona),
     )
     visibility, surface = data["tool_visibility"], data["tool_surface"]
     if args.json:

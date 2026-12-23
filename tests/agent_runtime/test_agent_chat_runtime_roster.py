@@ -9,7 +9,7 @@ import pytest
 from tests.agent_runtime.asking_agent import asker, recorded_owner  # noqa: F401  (fixtures)
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.agents import persona_profile_context
+from agent_runtime.agent_readiness import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding, get_hermes_head_home, hermes_head_home_is_authoritative
 from hermes_cli.config import atomic_config_replace, atomic_config_write
 from hermes_constants import get_hermes_home

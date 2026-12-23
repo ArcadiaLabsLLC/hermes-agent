@@ -229,7 +229,6 @@ def test_the_resolver_threads_the_configured_default_into_the_hint(monkeypatch):
     visibility = resolve_tool_visibility(
         persona,
         ToolVisibilityOptions(chat_lane_capability_drops=(drop,)),
-        include_readiness=False,
     )
 
     rows = [r for r in visibility["requirement_failures"] if r.get("toolset") == "terminal"]

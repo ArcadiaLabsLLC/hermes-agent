@@ -49,6 +49,7 @@ def persona_tool_diff(
     workdir: str | None = None,
     explain_mcp: bool = False,
     explain_envelope: bool = False,
+    profile_readiness: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """What ``persona``'s chat may use under ``permission_mode`` (the runtime default when blank).
 
@@ -77,6 +78,7 @@ def persona_tool_diff(
             ),
             mission_chat_workdir=mission_chat_workdir_for_persona(persona),
         ),
+        profile_readiness=profile_readiness,
     )
     data: dict[str, Any] = {"ok": True, "tool_visibility": visibility}
     data["undeclared_registered_toolsets"] = list(

@@ -141,7 +141,7 @@ def _readiness_walk_gate(monkeypatch, walked_home):
     silently bound nothing.
     """
 
-    from agent_runtime.agents import profile_readiness
+    from agent_runtime.agent_readiness import profile_readiness
     from agent_runtime.vocabulary import AgentPersona
     from hermes_constants import get_hermes_home
 

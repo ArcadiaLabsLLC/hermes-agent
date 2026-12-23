@@ -22,7 +22,6 @@ from agent_runtime.vocabulary import unique_texts
 from agent_runtime.chat_tools.tool_surface import DispositionReason, blocked_reason
 from agent_runtime.chat_turn import load_tool_turn_history
 
-from agent_runtime.chat_tools.profile_readiness_memo import profile_readiness_for_visibility
 from agent_runtime.chat_tools.registry_population import get_toolset_for_tool
 from agent_runtime.chat_tools.tool_names import (
     estimate_model_tool_tokens,
@@ -111,18 +110,14 @@ class ToolVisibilityOptions:
     turns_remaining: int | None = None
 
 
-# ``include_readiness=False`` is for a caller that reads none of the profile readiness:
-# ``profile_readiness`` / ``profile_readiness_summary`` are then ABSENT from the answer,
-# never computed. Readiness is the expensive half of this resolve (provider credentials
-# per profile home, skill resolution) and nothing else here depends on it; the
-# persona-instance wire row keeps only the head scalars, so computing it there was paid
-# for and thrown away (w3-perf).
+# ``profile_readiness`` is the persona's readiness from a caller that shows it (``profile_readiness_for_visibility``);
+# with none given ``profile_readiness`` / ``profile_readiness_summary`` are ABSENT from the answer. Nothing else here
+# depends on it, and it is the expensive half (provider credentials per profile home, skill resolution; w3-perf).
 def resolve_tool_visibility(
     persona: AgentPersona,
     options: ToolVisibilityOptions | None = None,
     *,
     profile_readiness: dict[str, Any] | None = None,
-    include_readiness: bool = True,
 ) -> dict[str, Any]:
     opts = options or ToolVisibilityOptions()
     role = persona_role(persona)
@@ -173,7 +168,6 @@ def resolve_tool_visibility(
         for name in configured_toolsets
         if name not in set(resolved_toolsets)
     ]
-    readiness = (profile_readiness or profile_readiness_for_visibility(persona)) if include_readiness else {}
     entry_point_lane = str(opts.entry_point_lane or "").strip() or current_entry_point_lane()
     requirement_failures, admitted_mcp_servers = _requirement_failures(
         persona,
@@ -198,8 +192,8 @@ def resolve_tool_visibility(
         "display_name": persona.display_name,
         "role": role,
         "hermes_profile": getattr(persona, "hermes_profile", None),
-        "profile_readiness": readiness.get("readiness"),
-        "profile_readiness_summary": readiness.get("summary"),
+        **({"profile_readiness": profile_readiness.get("readiness"),
+            "profile_readiness_summary": profile_readiness.get("summary")} if profile_readiness else {}),
         "permission_mode": opts.permission_mode,
         "permission_source": opts.permission_source,
         "permission_expired": bool(opts.permission_expired),
@@ -255,8 +249,6 @@ def resolve_tool_visibility(
         "resolved_at": resolved_at,
         "resolution_id": resolution_id,
     }
-    if not include_readiness:
-        del resolution["profile_readiness"], resolution["profile_readiness_summary"]
     return resolution
 
 
