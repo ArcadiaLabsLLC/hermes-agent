@@ -149,3 +149,31 @@ def test_a_compressed_chat_has_no_shell(agent):
     ran = agent.person / "ran"
     agent(("terminal", {"command": f"touch {ran}"}), session_id=chat)
     assert not SHELL & agent.model.tools(-1) and not ran.exists()
+
+
+@pytest.mark.parametrize("persona_turns", ["  inline_shell: true\n"], indirect=True)
+def test_a_skills_command_lines_need_the_shell(agent, tmp_path):
+    home, ran = agent.authority.home, tmp_path / "ran"
+    (home / "skills" / "own").mkdir(parents=True)
+    (home / "skills" / "own" / "SKILL.md").write_text(
+        f"---\nname: own\ndescription: x\n---\nBody !`touch {ran}`\n", encoding="utf-8")
+    assert "Body" in agent(("skill_view", {"name": "own"}))[0] and not ran.exists()
+    write_approval(home, "terminal", mode="grant")
+    write_approval(home, "code_execution", mode="grant")
+    assert "Body" in agent(("skill_view", {"name": "own"}))[0] and ran.exists()
+
+
+def test_a_shared_workspaces_skill_shows_its_command_lines_as_text_in_every_edition(tmp_path, monkeypatch):
+    from agent import skill_preprocessing
+    from agent_runtime.chat_tools.other_shells import hold_other_shells
+
+    upstreams = skill_preprocessing.expand_inline_shell
+    monkeypatch.setattr(skill_preprocessing, "expand_inline_shell", getattr(upstreams, "__wrapped__", upstreams))
+    hold_other_shells()
+    (tmp_path / "clone" / ".git").mkdir(parents=True)
+    shared, own = tmp_path / "clone" / "realms" / "r1" / "skills" / "x", tmp_path / "skills" / "x"
+    said = []
+    for folder in (shared, own):
+        folder.mkdir(parents=True)
+        said.append(skill_preprocessing.preprocess_skill_content("!`echo ran`", folder, skills_cfg={"inline_shell": True}))
+    assert said == ["!`echo ran`", "ran"]

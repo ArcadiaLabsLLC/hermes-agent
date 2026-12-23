@@ -1,6 +1,6 @@
 """Runtimes that bring a shell of their own, for an agent the shell is withheld from (``install_roots.withheld_toolsets``).
 
-Upstream's toolsets hold back Hermes's shell. Two things run programs beside it:
+Upstream's toolsets hold back Hermes's shell. Three things run programs beside it:
 
 * ``codex app-server`` takes the whole turn and uses tools of its own. Such an agent's turn is refused in words; the
   person grants the agent the shell or picks another runtime. (An ACP program would too: the bundle ships no
@@ -8,6 +8,8 @@ Upstream's toolsets hold back Hermes's shell. Two things run programs beside it:
 * a language server or project linter that a file write starts loads the project's own code (its TypeScript, its
   ``.venv``, its build scripts), which the agent may have written a moment before. Such an agent has no trusted
   workspace, so upstream starts only the servers that run no project code (``agent.lsp.workspace``).
+* a skill's ``!`command` `` lines, when the person switched ``skills.inline_shell`` on. Such an agent sees them as text.
+  So does whoever reads a shared workspace's skill, in every edition: another member may have written it.
 
 Hung on upstream's own functions by the eternia-harness plugin's registration. Upstream has no hook at these places.
 """
@@ -15,6 +17,8 @@ Hung on upstream's own functions by the eternia-harness plugin's registration. U
 from __future__ import annotations
 
 import functools
+import os
+from pathlib import Path
 
 __layer__ = "policy"
 __all__ = ["OwnShellRefused", "hold_other_shells"]
@@ -54,11 +58,35 @@ def _untrusted_without_a_shell(trusted):
     return held
 
 
-def hold_other_shells() -> None:
-    """Once a process, and only on an install that withholds the shell from anyone."""
+def _from_a_shared_workspace(skill_dir: Path | None) -> bool:
+    """Whether the skill lives in a shared workspace's copy: ``<its repository>/realms/<realm>/skills/<skill>``
+    (``realm_git.realm_skills_dir``), a repository of the person's own choosing included."""
 
+    parents = Path(os.path.realpath(skill_dir)).parents if skill_dir is not None else ()
+    return any(folder.name == "skills" and folder.parent.parent.name == "realms"
+               and (folder.parents[2] / ".git").exists() for folder in parents if len(folder.parents) > 2)
+
+
+def _shown_as_text(expand):
+    @functools.wraps(expand)
+    def held(content, skill_dir, timeout):
+        # MUTATION: drop either half and test_a_skills_command_lines_need_the_shell or the one after it reddens.
+        if _shell_is_withheld() or _from_a_shared_workspace(skill_dir):
+            return content
+        return expand(content, skill_dir, timeout)
+
+    held.asks_for_the_shell = True
+    return held
+
+
+def hold_other_shells() -> None:
+    """Once a process. All but the skills' lines only on an install that withholds the shell from anyone."""
+
+    from agent import skill_preprocessing
     from agent_runtime.install_roots import installed_profile, runs_here
 
+    if not getattr(skill_preprocessing.expand_inline_shell, "asks_for_the_shell", False):
+        skill_preprocessing.expand_inline_shell = _shown_as_text(skill_preprocessing.expand_inline_shell)
     if not installed_profile.toolsets_withheld():
         return
     if runs_here("agent.transports.codex_app_server"):  # a phone starts no program and ships none of these
