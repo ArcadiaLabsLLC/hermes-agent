@@ -15,7 +15,7 @@ from agent_runtime.store.locks import _file_lock
 from agent_runtime.vocabulary import Workspace
 from agent_runtime.vocabulary import safe_id
 from agent_runtime.store.store_events import emit_store_event
-from .base import ActiveArchiveStore, _dedupe_ids, _safe_display_name, _slugify, _write_model, read_model_json
+from .base import ActiveArchiveStore, _dedupe_ids, _safe_display_name, _slugify, _write_model
 
 from agent_runtime.store.locks import realm_write_lock
 
