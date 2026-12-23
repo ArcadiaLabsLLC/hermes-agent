@@ -169,7 +169,7 @@ whole document to `runtime.flow.apply` with a revision precondition. Hermes
 stores the layout verbatim. `FlowGraphDoc` binds each node to an optional
 instance and lists its edges in order. The map can steer existing instances
 without creating them or changing their goals. See the [revision 18 wire
-contract](03-transport-and-wire.md#agent-flow-at-rpc-revision-18).
+contract](03-transport-and-wire.md#agent-flow).
 
 **Graph identity is the owner instance's id** (`graph_id: runtime:<owner>`).
 Each map controls only its owner's outbound edges. A save takes the realm
@@ -342,7 +342,7 @@ network, no `--credential-file`, and it never mints a realm-visible tombstone.
 The realm clone holds the live skill packages. Git owns their conflicts, and an uncommitted package
 appears in drift. A `skill::<slug>` selector belongs to revert. The only actionable holds in
 revision 14 are workspace or realm record fields and profile files. Their reviewed keys, revisions
-and offers come from Hermes. See [Realms on the wire](03-transport-and-wire.md#realms-at-revision-14).
+and offers come from Hermes. See [Realms on the wire](03-transport-and-wire.md#realms-and-workspaces).
 
 ### The persona-definition lane: one authority (2026-09-28)
 

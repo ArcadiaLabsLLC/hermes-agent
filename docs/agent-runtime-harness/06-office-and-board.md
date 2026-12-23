@@ -331,7 +331,7 @@ an argparse alias of `persona instance retire`; the RPC method is still
 **Authorization.** `runtime.agent.create` and `runtime.agent.retire` declare the
 `console` tier, checked in `serve_rpc`'s `handle_request` before any handler runs;
 a refused caller gets `data.reason: "scope_denied"`. See
-[03 §2](03-transport-and-wire.md#2-capability-advertisement--rpc-and-ops).
+[03](03-transport-and-wire.md#capability-advertisement-the-manifest-and-ops).
 
 ## What the office rows account for
 
@@ -372,7 +372,7 @@ branches on. A guessed key gets no kind. Additive: an older Eternia ignores it, 
 Eternia's desk-conflict dialog reads it to say "deleted" or "changed".
 
 **Office realm-sync holds on RPC revision 17.** The [office read and subscription
-baseline](03-transport-and-wire.md#agent-map-at-revision-17) return the keys, guesses,
+baseline](03-transport-and-wire.md#agent-map-and-documents) return the keys, guesses,
 team dispositions and review versions from one scan under the office lock.
 `agent_runtime/office/conflicts.py::park_hold` gives each new hold a unique ID.
 The version covers the full sidecar including this ID, so even a repeat of the
