@@ -60,7 +60,7 @@ MCP_ADMISSION_TEARDOWN_FAILED = "mcp_admission_teardown_failed"
 #: for weeks while admission, declaration, resolution and policy were all correct
 #: and the runtime simply had no MCP client
 #: (``harness-skills/harness-runtime-model/references/operations.md``,
-#: "Scope note (2026-08-26)"; ``…/references/proof.md`` lists it as the hazard to
+#: "MCP admission"; ``…/references/proof.md`` lists it as the hazard to
 #: check FIRST). This row names the runtime instead of blaming the server.
 #:
 #: Two facts belong in its hint and are in it. The cure is
