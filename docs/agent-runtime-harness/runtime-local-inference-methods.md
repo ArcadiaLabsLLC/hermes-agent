@@ -1,4 +1,4 @@
-# `runtime.embed.texts` — method contract
+# `runtime.embed.texts` and `runtime.local_models.readiness` — method contracts
 
 A small local ONNX model on the onnxruntime the speech pack already ships: sentence
 embeddings for the Launcher's local semantic index. Registered by `agent_runtime/rpc_methods/local_inference.py`; the work is
@@ -53,6 +53,33 @@ call reloads); during a call it is busy and refuses. A load that does not fit is
 keeps the first 512 tokens). `encoding` is `f32le_base64`: `vectors[i]` is the base64 of `dim`
 little-endian float32 values for `texts[i]`, unit length, so a dot product is the cosine. bge
 v1.5 needs no query instruction; a client that wants one prepends it to the text.
+
+## Can this Hermes run a model, asked before its download
+
+`runtime.local_models.readiness` (read tier) answers one question for every kind of local model. It reads no model
+folder, loads, reserves and downloads nothing, and never probes the hardware.
+
+Params: `kind`, `model` (the id the download carries), optional `model_bytes` (the download's size).
+Result: `{contract: 1, kind, model, state, not_checked, …}`. `not_checked` names what the answer does not cover:
+`model`, `engine`, `memory`.
+
+| `state` | meaning | also carries |
+|---|---|---|
+| `supported` | nothing Hermes checked stands in the way | |
+| `model_unknown` | the engine does not read this model | `models`, the ids it reads |
+| `engine_missing` | the engine is not in this Hermes; whether this install offers it is the Launcher's pack catalog | `modules` |
+| `too_large` | the model needs more than all the memory models may take | `required_bytes`, `capacity_bytes` |
+| `unknown` | Hermes cannot say; never a reason to refuse a download | `reason`: `kind_not_answered`, `engine_unreadable` (+ `error_class`), `load_failed` (+ `error_class`: its last load in this process failed) |
+
+| `kind` | answered from |
+|---|---|
+| `embed` | `EMBED_MODELS`, the onnxruntime modules |
+| `stt`, `tts` | the speech engines' modules; which model a folder holds is only known from its files, so `model` is in `not_checked` |
+| any other, a chat model (GGUF) included | `unknown`, `kind_not_answered` |
+
+Memory is compared only when the process already built its model budget (a speech status read or any load does)
+and `model_bytes` was given; otherwise `memory` is in `not_checked`. A load still checks everything itself.
+A missing `model` is refused `model_invalid`, a bad `model_bytes` `model_bytes_invalid` (both `-32602`).
 
 ## Refusals
 
