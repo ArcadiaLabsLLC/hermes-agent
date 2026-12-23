@@ -742,6 +742,7 @@ def _run_record(submission_id, refusal):
     from agent_runtime.chat_turn import SUBMISSION_KINDS
 
     lent = tuple(prefix for prefix, kind in SUBMISSION_KINDS.items() if kind.lent)
+    from agent_runtime.install_roots import path_here
     from agent_runtime.turn_requests import run_record_path
 
     path = run_record_path(str(submission_id or ""))
@@ -749,7 +750,8 @@ def _run_record(submission_id, refusal):
         if not str(submission_id or "").startswith(lent):
             return {}, None
         raise refusal(f"The run {submission_id} lent no record of its folder and limits, so it is refused.")
-    return json.loads(path.read_text(encoding="utf-8")), path
+    record = json.loads(path.read_text(encoding="utf-8"))
+    return {**record, "workdir": path_here(record["workdir"])} if record.get("workdir") else record, path
 
 
 def _folder_is_chosen(store, chat):

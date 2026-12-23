@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from types import SimpleNamespace
 
@@ -12,6 +13,7 @@ from agent_runtime.install_roots import stamped_manifest, write_manifest
 from agent_runtime.namespace_admin import namespace_admin as admin
 
 ACCOUNT = "acct-0123456789abcdef"
+WS = "ws_garden"
 
 
 def test_only_what_lay_in_the_old_folder_moves():
@@ -65,3 +67,65 @@ def test_every_move_adds_where_the_account_lived(account):
     account.move(first.parent.name)
     assert account.root == first
     assert path_here(str(first / "x")) == str(first / "x") == path_here(str(second / "x"))
+
+
+def test_what_hermes_stored_by_path_is_read_where_it_is_now(account):
+    """Two moves, nothing rewritten: each reader finds its own in the new folder, and what lies outside stays."""
+    from agent_runtime.chat_media import artifact_for, media_declarations
+    from agent_runtime.install_roots.machine_roots import load_machine_roots, write_machine_roots
+    from agent_runtime.lens import undo
+    from agent_runtime.lens.store import LensStore
+    from agent_runtime.lens.store_actions import record_action
+    from agent_runtime.local_llm.config import ConfigStore, default_config
+    from agent_runtime.messaging.platforms.models import Platform
+    from agent_runtime.messaging.platforms.owner_turns import OwnerTurns
+    from agent_runtime.turn_requests import note_run, run_record_path, sent_runs
+    from agent_runtime.turn_run.authority_policy import _run_record
+    from agent_runtime.workspaces.slots.workspace_slot_env import set_slot_fill, slot_fill
+
+    first, outside = account.root, str(account.outside / "project")
+    clone, home = first / "repos" / "garden" / "app", first / "profiles" / "neko"
+    picture, given = first / "images" / "cat.png", first / "agent-runtime" / "operator_files" / "plan.pdf"
+    for path in (picture, given):
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"bytes")
+    write_machine_roots({"tools": outside}, workspace_roots={WS: {"app": str(clone), "site": outside}}, dry_run=False)
+    set_slot_fill(WS, "app", env={"DATA": str(clone / "data"), "MODE": "test"}, tool_paths={"flutter": outside},
+                  path_prepend=[str(clone / "bin")], dotenv=".env", venv=str(clone / ".venv"))
+    note_run("work:r", "chat", {"rows": ["RT-1"]}, home=str(home))
+    run_record_path("work:r").write_text(json.dumps({"workdir": str(clone)}), encoding="utf-8")
+    llama = default_config() | {"model_roots": [str(first / "models"), outside]}
+    ConfigStore(first / "config.yaml").write(llama)
+    lens = LensStore()
+    lens_wrote = clone / "note.md"
+    lens_wrote.parent.mkdir(parents=True)
+    lens_wrote.write_text("after", encoding="utf-8")
+    before = undo.BeforeImage(str(lens_wrote), True, b"before")
+    acted = record_action(lens, episode_id="e", monitor_id="m", turn_id="t", tool="write_file", arguments={}, verdict=None,
+                          decided_by="rules", result="ran", why=None, undoable=True, created_ms=1, undo_handle=before.handle())
+    undo.keep_image(lens, acted["action_id"], before)
+    turns = OwnerTurns(None, None, None, platform=Platform.TELEGRAM, scope=None)
+    turns._dir().mkdir(parents=True)
+    (turns._dir() / "1.json").write_text(json.dumps({"state": "sent", "at": 1, "home": str(home)}), encoding="utf-8")
+
+    account.move("one")
+    account.move("two", keep=False)
+
+    clone, home = (account.root / path.relative_to(first) for path in (clone, home))
+    roots = load_machine_roots()
+    assert (roots.get("tools"), roots.workspace_roots) == (Path(outside), {WS: {"app": str(clone), "site": outside}})
+    fill = slot_fill(WS, "app")
+    assert (fill.env, fill.tool_paths, fill.path_prepend, fill.dotenv, fill.venv) == (
+        {"DATA": str(clone / "data"), "MODE": "test"}, {"flutter": outside}, (str(clone / "bin"),), ".env",
+        str(clone / ".venv"))
+    assert [note["home"] for note in sent_runs("rows")] == [str(home)]
+    assert _run_record("work:r", AssertionError)[0]["workdir"] == str(clone)
+    assert [note["home"] for _path, note in turns.notes()] == [str(home)]
+    assert ConfigStore(account.root / "config.yaml").read()["model_roots"] == [str(account.root / "models"), outside]
+    undo.undo(LensStore(), acted["action_id"], now_ms=2)
+    assert (clone / "note.md").read_text(encoding="utf-8") == "before"
+    assert lens_wrote.read_text(encoding="utf-8") == "after"
+    said = f"Here:\nMEDIA:{picture}\nFILE:{given}"
+    assert media_declarations(said) == [str(picture), str(given)]
+    assert [artifact_for(name).path for name in media_declarations(said)] == [
+        account.root / path.relative_to(first) for path in (picture, given)]

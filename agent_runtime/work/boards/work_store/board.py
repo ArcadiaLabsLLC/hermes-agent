@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.install_roots import path_here
 from agent_runtime.work.locations import work_workspace_dir
 from agent_runtime.workspaces import bound_path
 from agent_runtime.work.boards.work_store.grammar import ARCHIVE_DIR, Row, Status, is_queue, is_queue_archive, parse_note
@@ -165,7 +166,10 @@ def read_binding(workspace_id: str) -> dict[str, Any] | None:
         record = json.loads(binding_path(workspace_id).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return record if isinstance(record, dict) and record.get("path") else None
+    if not isinstance(record, dict) or not record.get("path"):
+        return None
+    # MUTATION: answer it as written and test_a_moved_account_goes_on's board is the old folder's.
+    return {**record, "path": path_here(str(record["path"]))}
 
 
 def default_board(workspace_id: str, *, read_roots: Mapping[str, Path] | None = None) -> Board | None:

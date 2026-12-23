@@ -305,12 +305,17 @@ def _goal_goes_on(db: Any, session_id: str) -> bool:
 
 
 def _notes() -> list[tuple[Path, dict[str, Any]]]:
+    from agent_runtime.install_roots import path_here
+
     found = []
     for path in sorted(run_record_path("").parent.glob("*.run")):
         try:
-            found.append((path, json.loads(path.read_text(encoding="utf-8"))))
+            note = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):  # ended since the listing
             continue
+        if note.get("home"):  # MUTATION: as written and test_a_moved_account_goes_on's waiting row is never over.
+            note["home"] = path_here(note["home"])
+        found.append((path, note))
     return found
 
 

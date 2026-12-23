@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import roots
+from agent_runtime.install_roots import path_here, roots
 
 from .grammar import (
     ABSOLUTE_PATH_RE,
@@ -65,7 +65,7 @@ def _is_operator_file(payload: str) -> bool:
         store = roots.store_root() / OPERATOR_FILES_DIRNAME
     except Exception:  # an unresolvable root admits nothing
         return False
-    return os.path.normcase(os.path.abspath(Path(payload).parent)) == os.path.normcase(os.path.abspath(store))
+    return os.path.normcase(os.path.abspath(Path(path_here(payload)).parent)) == os.path.normcase(os.path.abspath(store))
 
 
 #: line prefix -> the rule that admits its payload. One table, two rows.

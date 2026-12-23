@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 import uuid
 
+from agent_runtime.install_roots import path_here
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.local_llm.llama_words import PROVIDER_ID
@@ -136,6 +137,8 @@ def _bounded_integer(value, name, spec):
 
 
 def _configured_path(value, name, spec, check_paths):
+    if isinstance(value, str):
+        value = path_here(value)
     return local_path(value, name, directory=spec["type"] == "absolute_directory",
                       nullable=spec.get("nullable", False), exists=check_paths and spec["must_exist"])
 

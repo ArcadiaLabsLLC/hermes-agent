@@ -27,6 +27,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.install_roots import path_here
 from agent_runtime.messaging.locations import messaging_turns_dir
 from agent_runtime.messaging.platforms.models import Platform
 from agent_runtime.messaging.platforms.transport import InboundMessage, Transport
@@ -128,9 +129,13 @@ class OwnerTurns:
         found = []
         for path in self._dir().glob("*.json"):
             try:
-                found.append((path, json.loads(path.read_text(encoding="utf-8"))))
+                note = json.loads(path.read_text(encoding="utf-8"))
             except (OSError, ValueError):
                 logger.warning("the messaging note %s is unreadable; its message waits", path.name, exc_info=True)
+                continue
+            if note.get("home"):  # MUTATION: as written and test_what_hermes_stored_by_path_is_read_where_it_is_now is red.
+                note["home"] = path_here(note["home"])
+            found.append((path, note))
         return sorted(found, key=lambda each: each[1]["at"])
 
     def step(self) -> None:

@@ -314,9 +314,11 @@ def instance_runs_here(runtime_root: str) -> bool:
 
     import os
 
-    from agent_runtime.install_roots import roots
+    from agent_runtime.install_roots import path_here, roots
 
     def norm(value: Any) -> str:
         return os.path.normcase(os.path.abspath(str(value)))
 
-    return bool(str(runtime_root or "").strip()) and norm(runtime_root) == norm(roots.store_root())
+    recorded = str(runtime_root or "").strip()
+    # MUTATION: compare it as recorded and test_a_moved_account_goes_on's board has no agent to start.
+    return bool(recorded) and norm(path_here(recorded)) == norm(roots.store_root())

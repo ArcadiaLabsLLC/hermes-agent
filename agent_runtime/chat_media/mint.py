@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.install_roots import path_here
+
 from .artifacts import MediaArtifact
 from .declarations import media_declarations
 from .digests import MEMO
@@ -87,7 +89,8 @@ def artifact_for(reference: str, *, kind: str = "image", media_type: str | None 
     """
 
     try:
-        path = Path(reference)
+        # MUTATION: ``Path(reference)`` and test_what_hermes_stored_by_path has no picture any more.
+        path = Path(path_here(reference))
         if not path.is_file():
             return None
         resolved = path.resolve()

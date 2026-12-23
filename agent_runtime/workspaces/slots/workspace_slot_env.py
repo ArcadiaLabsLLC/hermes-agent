@@ -31,6 +31,7 @@ from typing import Any
 from hermes_constants import get_default_hermes_root
 from utils import atomic_json_write
 
+from agent_runtime.install_roots import path_here
 from agent_runtime.store import read_versioned_document
 from agent_runtime.vocabulary import ERR_INVALID_PARAMS, Refusal
 
@@ -86,11 +87,11 @@ def slot_fill(workspace_id: str | None, slot: str) -> SlotFill | None:
     if not isinstance(entry, dict):
         return None
     return SlotFill(
-        tool_paths={str(k): str(v) for k, v in (entry.get("tool_paths") or {}).items()},
-        env={str(k): str(v) for k, v in (entry.get("env") or {}).items()},
-        path_prepend=tuple(str(item) for item in entry.get("path_prepend") or ()),
-        dotenv=entry.get("dotenv") or None,
-        venv=entry.get("venv") or None,
+        tool_paths={str(k): path_here(str(v)) for k, v in (entry.get("tool_paths") or {}).items()},
+        env={str(k): path_here(str(v)) for k, v in (entry.get("env") or {}).items()},
+        path_prepend=tuple(path_here(str(item)) for item in entry.get("path_prepend") or ()),
+        dotenv=path_here(entry["dotenv"]) if entry.get("dotenv") else None,
+        venv=path_here(entry["venv"]) if entry.get("venv") else None,
         bound_at=str(entry.get("bound_at") or ""),
         skipped=tuple(str(item) for item in entry.get("skipped") or ()),
     )

@@ -35,6 +35,7 @@ from typing import Any
 
 from hermes_constants import get_default_hermes_root, get_hermes_home
 
+from .former_roots import path_here
 from .root_issues import ISSUE_INVALID_REGISTRY, ISSUE_UNBOUND_ROOT, PathTokenIssue
 
 __layer__ = "models"
@@ -267,7 +268,7 @@ def _read_roots_node(node: Mapping[str, Any], path: Path) -> tuple[dict[str, str
                 )
             )
             continue
-        parsed[clean] = text
+        parsed[clean] = path_here(text)
     return parsed, issues
 
 

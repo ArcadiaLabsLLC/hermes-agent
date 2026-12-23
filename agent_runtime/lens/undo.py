@@ -30,6 +30,8 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import TYPE_CHECKING, Any
 
+from agent_runtime.install_roots import path_here
+
 from .store_values import LensStoreError, StoreRefusal
 from .store_actions import ActionResult, action, arguments_digest, new_action_id
 
@@ -141,7 +143,7 @@ def undo(store: LensStore, action_id: str, *, now_ms: int) -> dict[str, Any]:
             "decided_by, result, why, undoable, created_ms) VALUES (?, ?, ?, ?, ?, ?, 'owner', ?, ?, 0, ?)",
             (receipt_id, found["episode_id"], found["monitor_id"], found["turn_id"], UNDO_TOOL,
              arguments_digest({"action_id": action_id}), ActionResult.RUNNING, WHY_UNDO, now_ms))
-    path, existed, content = Path(image[0]), bool(image[1]), image[2]
+    path, existed, content = Path(path_here(image[0])), bool(image[1]), image[2]
     try:
         if existed:
             path.parent.mkdir(parents=True, exist_ok=True)
