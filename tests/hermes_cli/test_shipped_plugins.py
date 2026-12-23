@@ -38,6 +38,12 @@ cron_providers.load_cron_scheduler("other_cron")
 computer_use.load_computer_use_provider("other_computer")
 from gateway.hooks import HookRegistry
 HookRegistry().discover_and_load()
+from starlette.testclient import TestClient
+from hermes_cli import web_server
+web_server.app.state.bound_host, web_server.app.state.auth_required = "127.0.0.1", False
+answer = TestClient(web_server.app, base_url="http://127.0.0.1").get(
+    "/api/plugins/second/page", params={"profile": "second"}, headers={web_server._SESSION_HEADER_NAME: web_server._SESSION_TOKEN})
+print(answer.status_code, answer.text[:300], file=sys.stderr)
 from hermes_cli.fork_install import discover_declared_cli_commands
 print(json.dumps({"harness": plugins.get_plugin_manager()._plugins["eternia-harness"].manifest.path,
                   "commands": [row["name"] for row in discover_declared_cli_commands()]}))
@@ -52,6 +58,13 @@ def _put(folder, name, marks, body="", manifest=""):
         "def register(ctx):\n    pass\n", encoding="utf-8")
 
 
+def _page(folder, name, mark):
+    (folder / "dashboard").mkdir(parents=True)
+    (folder / "dashboard" / "manifest.json").write_text(json.dumps({"name": name, "api": "plugin_api.py"}), encoding="utf-8")
+    (folder / "dashboard" / "plugin_api.py").write_text(
+        f"open({str(mark)!r}, 'w').close()\nfrom fastapi import APIRouter\nrouter = APIRouter()\n", encoding="utf-8")
+
+
 @pytest.fixture
 def ran(tmp_path):
     home, marks, project, site = tmp_path / "home", tmp_path / "marks", tmp_path / "project", tmp_path / "site"
@@ -59,6 +72,10 @@ def ran(tmp_path):
         folder.mkdir()
     own, named = home / "plugins", tmp_path / "named"
     _put(own / "other", "other", marks, manifest="cli_commands:\n  - name: other\n    help: x\n")
+    second = home / "profiles" / "second"
+    _page(own / "other", "other", marks / "dashboard")
+    _page(second / "plugins" / "second", "second", marks / "second_dashboard")  # another agent's, in a process of its own
+    (second / "config.yaml").write_text(json.dumps({"plugins": {"enabled": ["second"]}}), encoding="utf-8")
     _put(own / "eternia-harness", "eternia-harness", marks)
     _put(own / "model-providers" / "other_model", "other_model", marks)
     _put(own / "other_flat_model", "other_flat_model", marks, manifest="kind: model-provider\n")
@@ -105,7 +122,8 @@ def test_the_bundled_edition_runs_only_its_own_plugins(ran):
     assert found == {"plugins.other", "plugins.eternia-harness", "model-providers.other_model", "plugins.other_flat_model",
                      "plugins.other_memory", "plugins.other_context", "plugins.other_cron", "plugins.other_computer",
                      "plugins.other_secret", "plugins.other_project", "package", "named.other_named",
-                     "model-providers.other_named_model", "hook", "schema"}
+                     "model-providers.other_named_model", "hook", "schema", "dashboard",
+                     "second_dashboard"}
     assert "other" in told["commands"] and told["harness"] == str(ran.own / "eternia-harness")
 
     found, told, log = ran("bundled")

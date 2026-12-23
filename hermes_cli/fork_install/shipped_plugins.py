@@ -10,7 +10,9 @@ Upstream finds them in several ways, and each asks here:
 * memory, context, cron, computer use and secret stores: their one reader of a home's folder, ``plugin_loader``;
 * model providers of a home, and packages that declare an entry point: upstream's ``installed_plugin_removal`` and
   ``in_process_import_refusal``, asked before code that did not come with Hermes is imported;
-* the hook folders of a home.
+* the hook folders of a home;
+* a home's dashboard plugins, whose ``plugin_api.py`` the web dashboard runs: the chat owner's own as it mounts the
+  dashboard at the first web request, another agent's in a process of its own (``web_server_plugin_profiles``).
 
 :func:`hold_to_shipped_plugins` puts these in place as each module is imported. ``hermes_bootstrap`` calls it before
 any of them is, and the phone's start does. The edition is asked at each call: at a process's start its stamp may not
@@ -114,6 +116,18 @@ def _no_home_hooks(load):
     return held
 
 
+def _its_own_dashboard_plugins(discover):
+    def plugins(search_dirs=None):
+        if only_shipped_plugins():
+            # Before the scan: a home's page named as a shipped one would push the shipped one out.
+            upstreams = sys.modules[discover.__module__]  # not imported by name: a phone ships no dashboard
+            folders = upstreams._dashboard_plugin_search_dirs() if search_dirs is None else search_dirs
+            search_dirs = [row for row in folders if _comes_with_the_program(row[0])]
+        return discover(search_dirs)
+
+    return plugins
+
+
 #: Module, function, and what holds it.
 _HELD = (
     ("hermes_cli.plugins_discovery", "collect_directory_manifests", _its_own_folders),
@@ -122,6 +136,7 @@ _HELD = (
     ("hermes_cli.plugins_cmd_catalog", "installed_plugin_removal", _removed),
     ("hermes_cli.plugin_isolation", "in_process_import_refusal", _refused),
     ("gateway.hooks", "HookRegistry.discover_and_load", _no_home_hooks),
+    ("hermes_cli.web_server_dashboard", "_discover_dashboard_plugins", _its_own_dashboard_plugins),
 )
 
 
