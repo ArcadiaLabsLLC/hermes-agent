@@ -20,7 +20,7 @@ from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from agent_runtime.skills.content_hash import skill_package_content_hash
 from agent_runtime.skills.policy import skill_runtime_compatibility
@@ -198,8 +198,37 @@ def pointed_skill_resolution(name: str) -> SkillResolution | None:
 
 
 
+class PointedPackage(NamedTuple):
+    """The one package a write to a name of the running agent's reaches. ``package`` is None where two of its pointers
+    share the name or nothing is there. ``writable`` is False for a package no turn loads (a refused one), and for a
+    shared one that holds a link: another member made it, and a write would follow it out of the package."""
+
+    package: Path | None
+    shared: bool
+    writable: bool
+
+
+def pointed_package(name: str) -> PointedPackage | None:
+    """The package the running agent means by ``name``: the one it reads. None when none of its pointers names it."""
+    pointed = [pointer for pointer in current_skill_pointers() if pointer.skill == name]
+    if not pointed:
+        return None
+    shared = any(pointer.realm_id is not None for pointer in pointed)
+    folder = skill_pointer_folder(pointed[0]) if len(pointed) == 1 else None
+    if folder is None:
+        return PointedPackage(None, shared, False)
+    # Not through the admission scan: a write that is taken back must find the package it broke.
+    found = resolve_skill_unscoped(name, roots=[folder]).candidate
+    package = found.skill_dir if found is not None else None
+    if package is None or resolve_skill_pointer(pointed[0]).candidate is None:
+        return PointedPackage(package, shared, False)
+    return PointedPackage(package, shared, not shared or not any(
+        path.is_symlink() for path in (package, *package.rglob("*"))))
+
+
 __all__ = [
-    "clear_admission_cache", "current_skill_pointers", "package_admission_refusal", "required_preload_skill_ids",
+    "PointedPackage", "clear_admission_cache", "current_skill_pointers", "package_admission_refusal", "pointed_package",
+    "required_preload_skill_ids",
     "resolve_skill_pointer", "skill_pointer_folder",
     "skill_pointer_scope", "skill_pointers", "walk_pointed_folders",
 ]

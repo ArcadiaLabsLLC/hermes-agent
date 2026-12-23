@@ -53,6 +53,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "add_workspace_skill": "agent_runtime.skills.workspace",
     "CORE_SKILL_POINTERS": "agent_runtime.skills.selection",
     "bind_persona_skill_selection": "agent_runtime.skills.selection",
+    "pointed_package": "agent_runtime.skills.pointers",
     "pointed_skill_resolution": "agent_runtime.skills.pointers",
     "persona_skills_prompt": "agent_runtime.skills.selection",
     "skills_index_block": "agent_runtime.skills.prompt_index",
