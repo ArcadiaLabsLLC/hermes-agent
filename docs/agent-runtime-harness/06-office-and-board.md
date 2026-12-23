@@ -24,7 +24,6 @@ JSON-RPC methods on the serve child today (`agent_runtime/serve_methods/serve_rp
 |---|---|---|---|
 | place / move | `runtime.office.upsert` | `_runtime_office_upsert` | `{actor_key, revision}` |
 | delete | `runtime.office.remove` | `_runtime_office_remove` | `{actor_key, revision, state}` |
-| folder taxonomy | `runtime.office.surface.update` | `_runtime_office_surface_update` | `{workspace_id, folders, revision}` |
 | realm-sync resolve | `runtime.office.resolve_conflict` | `_runtime_office_resolve_conflict` | `{actor_key, take, state, revision?}` |
 | create a NEW agent (its own persona + profile, then roster row + chat root + actor) | `runtime.agent.create` | `_runtime_agent_create` | `{persona_instance_id, persona_id, profile_id, actor_key, revision, position, actor, actor_fresh, phases, …}` |
 | place an EXISTING agent (one more instance of its persona + chat root + actor; no persona or profile minted — owner 2026-11-19) | `runtime.agent.place` | `_runtime_agent_place` | the same as `runtime.agent.create`; `persona_id` is the agent placed |
@@ -177,14 +176,14 @@ sidecar's filename may disagree with its record.
 
 A content-equal office write writes nothing. When `runtime.office.upsert`'s
 next row equals the LIVE actor outside the stamped fields (`revision`,
-`updated_at`, `updated_by`, `created_at` — `office_store/noop.py`), or
-`runtime.office.surface.update`'s normalized folder list equals the live one,
+`updated_at`, `updated_by`, `created_at` — `office_store/noop.py`), or `harness office
+set-folders`' normalized folder list equals the live one,
 no file is written, no revision moves, no patch or event is emitted, and the
 ack is the live row's (`OfficeStore.upsert_actor_outcome` /
-`update_surface_outcome`, which both handlers call). The rule is decided LAST:
+`update_surface_outcome`). The rule is decided LAST:
 every fence and `expect_revision` run first, so a stale token on an equal
 payload is still `StaleRevision`; a payload equal to an ARCHIVED copy is the
-re-add and writes. The serve child's `office_write` line on both verbs carries
+re-add and writes. The serve child's `office_write` line carries
 `noop=1` (wrote nothing; `revision` is the live one) or `noop=0` — always
 known, never `-`. Pinned by `tests/agent_runtime/test_office_noop_actor_write.py`,
 and

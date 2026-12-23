@@ -20,7 +20,7 @@ from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, _reason, chat  # noqa: F401  (fixture)
 
-CANCEL, PROMOTE, PEEK = "runtime.work.cancel", "runtime.work.background.promote", "runtime.work.running.peek"
+CANCEL, PROMOTE = "runtime.work.cancel", "runtime.work.background.promote"
 SCOPED = "runtime.work.running.scoped"
 TOO_LATE = ("ok", "already_finished")
 pytestmark = pytest.mark.timeout(90)  # a real gateway start and its turns
@@ -86,10 +86,9 @@ def test_stop_ends_the_one_command_and_the_reply_goes_on(desk):
     tool = reply["current_tool"]
     assert (tool["name"], tool["call_id"], tool["promotable"]) == ("terminal", "call_1", False)
     assert call["owner"]["session_id"] == desk.chat["session_id"]
-    assert "STARTED" in desk.ask(PEEK, desk.mine, work_id=call["work_id"])["result"]["tail"]
 
     assert desk.rows("tool_call", desk.other) == []
-    for method in (PEEK, CANCEL, PROMOTE):
+    for method in (CANCEL, PROMOTE):
         assert _reason(desk.ask(method, desk.other, work_id=call["work_id"])) == "not_found", method
 
     stopped = desk.ask(CANCEL, desk.mine, work_id=call["work_id"])["result"]

@@ -147,8 +147,6 @@ file it is given.
 | `runtime.speech.synthesize` | console | `text` (1–4000 chars), required caller-supplied `synth_id` |
 | `runtime.speech.synthesize.cancel` | console | `synth_id` on the calling connection |
 | `runtime.admission.status` | read | — |
-| `runtime.admission.reserve` | console | `holder`, `kind` (`llm` \| `stt` \| `tts` \| `embed` \| `vision`, default `llm`), `resource` (`vram` \| `ram`), `bytes`, `lease_seconds?` (default 120, max 3600) |
-| `runtime.admission.release` | console | `holder` |
 
 Tiers follow `runtime.local_llama.*`: `status` reads, every verb that loads a
 model or spends inference is `console`. Unknown params are ignored.
@@ -432,10 +430,6 @@ first chunk 0.26–0.28 s for a 3.5 s sentence.
   never below the file size; `gpu_layers: 0` is `ram`, otherwise `vram`) and
   releases on unload, stop, a failed load and close. A refused load fails with
   `admission_refused`. LLM reservations are not evictable.
-- **Full Hermes** (another process) reserves through `runtime.admission.*`
-  (calling `runtime.admission.reserve` again renews a lease). Wire holders are
-  stored as `remote:<holder>` — they can never replace a local row — are never
-  evicted, and lapse if not renewed.
 
 Speech estimates: STT = directory size × the engine's factor + its overhead —
 × 3.5 + 240 MiB for Whisper (tiny.en reserves about 380 MiB against +362 MiB
@@ -457,14 +451,13 @@ chunks: one unchunked pass over 120 s grows to +1.9 GiB.
 | -32602 | `audio_invalid` | `recognize.push`: not base64, odd byte count, or over 64 KiB |
 | -32602 | `text_invalid` | `synthesize` |
 | -32602 | `push_channel_required` | `synthesize` on a connection with no push channel |
-| -32602 | `holder_invalid`, `kind_invalid`, `resource_invalid`, `bytes_invalid`, `lease_invalid`, `owner_invalid` | `admission.reserve` / `release` |
 | 4001 | `stream_not_found` | `recognize.push/end/cancel` (unknown, ended, or another connection's) |
 | 4090 | `model_not_loaded` (+`model`) | `recognize.begin`, `synthesize` |
 | 4090 | `too_many_streams` (+`limit`: 4) | `recognize.begin` |
 | 4090 | `seq_gap` (+`expected`) | `recognize.push` |
 | 4090 | `stream_too_long` (+`max_seconds`) | `recognize.push` |
 | 4090 | `service_unavailable` | every `runtime.speech.*` but `call_settings`, called with no serve behind it (the serve owns the one speech service) |
-| 4090 | `over_budget` (+`pool`, `requested_bytes`, `capacity_bytes`, `reserved_bytes`, `holders`) | `admission.reserve` |
+| 4090 | `over_budget` (+`pool`, `requested_bytes`, `capacity_bytes`, `reserved_bytes`, `holders`) | `load` |
 | -32000 | `handler_failed` (+`method`, `error_class`) | anything else |
 
 An untouched stream is dropped after 60 s.

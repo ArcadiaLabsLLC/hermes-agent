@@ -31,7 +31,6 @@ def _handlers() -> dict[str, Any]:
         "compose": steps._cmd_characters_compose,
         "auto": auto._cmd_characters_auto,
         "reopen": commands._cmd_characters_reopen,
-        "add_state": commands._cmd_characters_add_state,
     }
 
 
@@ -52,7 +51,6 @@ _FLAGS: dict[str, Any] = {
     "compose": lambda p: {"accept_handedness": _joined(p, "accept_handedness")},
     "auto": lambda p: {"through": p.get("through") or "compose"},
     "reopen": lambda p: {},
-    "add_state": lambda p: {"state": p["state"]},
 }
 
 

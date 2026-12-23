@@ -78,7 +78,6 @@ def _console_device() -> RpcCaller:
 REMOTE_COCKPIT_METHODS: dict[str, str] = {
     "runtime.office.upsert": TIER_CONSOLE,
     "runtime.office.remove": TIER_CONSOLE,
-    "runtime.office.surface.update": TIER_CONSOLE,
     "runtime.office.resolve_conflict": TIER_CONSOLE,
     "runtime.agent.create": TIER_CONSOLE,
     "runtime.agent.retire": TIER_CONSOLE,
@@ -145,19 +144,3 @@ def test_a_console_tier_paired_device_is_authorized_for_every_lane(
 
     assert decision.ok is True, decision.detail
     assert decision.caller_kind == CALLER_DEVICE
-
-
-def test_the_table_is_the_launchers_refusal_set_and_not_a_sample():
-    """The table above is a claim about the OTHER repo, so it says so out loud.
-
-    Fourteen is the launcher's count: the seven bindings
-    ``mission_method_lane_aim``'s own docstring records ("Seven bindings shared
-    the shape"), plus the three level verbs ``HermesWorkspaceSceneStore`` bound
-    through the same seam on 2026-09-22, plus the four map verbs
-    ``HermesLevelCatalog`` bound beside it the same day. A table that drifted to
-    thirteen would keep passing while the fourteenth lane the launcher refuses
-    went unpinned, which is the vacuity this house sweeps for.
-    """
-
-    assert len(REMOTE_COCKPIT_METHODS) == 13
-    assert set(REMOTE_COCKPIT_METHODS) <= set(serve_rpc.method_names())

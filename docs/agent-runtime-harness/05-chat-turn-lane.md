@@ -110,19 +110,6 @@ path"); saved profile groups are not kept working.
 
 ## Existing operator conversations
 
-`runtime.operator.conversation.memory` (console tier, `rpc_methods/operator_inspection.py`
-→ `operator_session_inspection.inspect_operator_memory`) is the read surface for what a
-persona remembers. It passes the same exact-target and owner checks as `.settings` and
-`.skills`, then reads inside `persona_profile_context`, so the stores are the persona's
-own profile home, never the serve's: `stores[]` (`memory` / `user`: `enabled`,
-`entries`, `char_count`, `char_limit`, upstream `load_on_disk_store`) and
-`write_approval` (`enabled` from upstream `write_approval_enabled`, `pending[]` as
-`id`/`action`/`target`/`summary`/`origin`/`created_at`, never the staged payload).
-`on_lane` is `include_profile_memory`: whether this persona's turns load the store at
-all. It applies and discards nothing; staging approval is a later write verb.
-`test_operator_session_inspection` proves profile isolation, the pending projection, no
-file created and the owner refusal.
-
 A child spawned inside a persona turn carries the binding: the child-env builder
 (`tools/environments/local.py::_apply_profile_home`) states the bound home as `HERMES_HOME`
 and, only when a home was bound, `HERMES_PROFILE_PINNED=1`, so a child `hermes` of a

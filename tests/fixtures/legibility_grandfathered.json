@@ -146,11 +146,6 @@
    "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_resolve_conflict"
   },
   {
-   "depth": 1,
-   "lines": 106,
-   "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_surface_update"
-  },
-  {
    "depth": 4,
    "lines": 131,
    "unit": "agent_runtime/serve/socket/serve_socket/admit.py|ConnectionAdmitter.admit"

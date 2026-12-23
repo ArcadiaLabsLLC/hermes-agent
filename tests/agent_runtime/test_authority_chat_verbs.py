@@ -159,7 +159,7 @@ def test_a_turn_the_session_owner_runs_is_running_work_its_account_sees_and_stop
     assert lean["model_route"] == row["model_route"] == {"provider": "custom", "model": "test-model"}
     assert rows(callers[MINE]) and rows(callers[OTHER]) == [] == rows(callers[OTHER], "scoped")
     named = {"work_id": row["work_id"]}
-    for method in ("runtime.work.running.peek", "runtime.work.cancel", "runtime.work.background.promote"):
+    for method in ("runtime.work.cancel", "runtime.work.background.promote"):
         assert _reason(ask(method, callers[OTHER], **named)) == "not_found", method
 
     stopped = ask("runtime.work.cancel", callers[MINE], **named)["result"]
@@ -302,7 +302,9 @@ def test_a_new_chats_model_and_speed_are_the_ones_its_turns_run(
     authority.run(mutate("reasoning", {"effort": "low"}))
     # MUTATION: answer None from session_next_run and the control refuses the picked model (``model_changed``).
     assert [speed("priority"), speed(None)] == ["priority", None]
-    shown = _call(CONVERSATION + "settings", **chat, client_scope=MINE)["result"]["model"]
+    from agent_runtime.chat_verbs import inspect_operator_settings
+
+    shown = inspect_operator_settings({**chat, "client_scope": MINE})["model"]
     ran = model.requests[-1]
     assert (shown["effective_model"], shown["effective_reasoning_effort"]) == (ran["model"], ran["reasoning_effort"]) \
         == ("gpt-6.1-sol", "low")

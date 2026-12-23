@@ -1,4 +1,4 @@
-"""``harness gateway peers revoke`` / ``runtime.gateway.peers.revoke``: refuse a paired install from here on."""
+"""``harness gateway peers revoke``: refuse a paired install from here on."""
 
 from __future__ import annotations
 

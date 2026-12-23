@@ -1987,7 +1987,6 @@ sorts:
       - agent_runtime/rpc_methods/chat_verbs.py
       - agent_runtime/rpc_methods/client.py
       - agent_runtime/rpc_methods/console_suggestions.py
-      - agent_runtime/rpc_methods/course.py
       - agent_runtime/rpc_methods/default_model.py
       - agent_runtime/rpc_methods/discussion.py
       - agent_runtime/serve_methods/serve_rpc/dispatch.py

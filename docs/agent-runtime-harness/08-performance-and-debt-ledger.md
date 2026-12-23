@@ -157,9 +157,7 @@ Executed history stays archived. The duplicate-implementation retirement's rows
   see them*.
 - `updated_by` on `archive_orphaned_surface` — wire it or drop it (recommendation: wire).
 - Cross-stack, launcher-owned (verified against the launcher tree 2026-10-28):
-  `runtime.office.unsubscribe` is still served
-  (`agent_runtime/rpc_methods/office_read.py::_runtime_office_unsubscribe`) and still has
-  zero launcher callers (NEW-2); `provider_auth_expired` still has no hermes producer
+  `provider_auth_expired` still has no hermes producer
   (it is only a row in `hermes_cli/harness_parts/errors.py`'s exit-code table), and the
   launcher still feeds it as a bridge error code
   (`EterniaLauncher/test/features/mission_control/mission_control_snapshot_test.dart`).

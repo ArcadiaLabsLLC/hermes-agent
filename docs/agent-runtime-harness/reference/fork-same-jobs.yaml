@@ -464,14 +464,6 @@ groups:
       - "agent_runtime/peer_calls/grants.py: the hand-copied presented-proof compare"
       - "agent_runtime/peer_calls/pair_call/calls.py: the hand-copied presented-proof compare"
     rec: Every prefix and contract stays; the derivation and the non-ASCII-safe compare live once so the next fix lands once.
-  - id: refusing-param-readers
-    side: fork
-    sort: twice
-    job: Read one RPC param as text, a flag or a string list, and refuse a wrong type.
-    keeps: agent_runtime/serve_methods/serve_rpc/param_readers.py (read_text, read_flag, read_strings)
-    goes:
-      - "agent_runtime/rpc_methods/course.py: _text"
-    rec: Fold into param_readers, each method keeping its refusal envelope; check Eternia reads no refusal wording.
   - id: agent-working-verdict
     side: fork
     sort: twice

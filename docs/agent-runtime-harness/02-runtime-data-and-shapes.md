@@ -970,8 +970,7 @@ credential?}`` → ``{workspace_id, guidance}``; ``runtime.workspace.artifacts.l
 {workspace_id}`` → ``{workspace_id, here, files: [{name, size}], truncated}``;
 ``runtime.workspace.chat.share {workspace_id, session_id, shared, credential?}`` → ``{workspace_id,
 session_id, exported, shared, commit?, pushed?}`` (stop: ``{workspace_id, session_id, shared:
-false, commit, note}``); ``runtime.workspace.chat.fold {workspace_id}`` (local console) →
-``{workspace_id, inserted, skipped, malformed, sessions, stale}``. ``runtime.workspace.slots.show``
+false, commit, note}``). ``runtime.workspace.slots.show``
 answers ``shared_chats``. A workspace's shared chats live at ``store/workspace_chats/<ws>/state.db``,
 ``workspace_chat_fold/<ws>.json`` and ``workspace_chat_exports/<ws>/<session>.json``, published by
 the Work writer under pseudo-workspace ``workspace_chats_<ws>``; the realm pull and the realm-less
@@ -1133,8 +1132,8 @@ keeps ``repo``, ``context``, ``toolchain: {kind}`` and ``revision`` (the realm m
 ``recipe.revision`` is read, the next write drops ``recipe``); its machine row is ``bound, checkout, status,
 unknowns`` (``adopted_existing_root`` once). ``runtime.workspace.recipe.show`` adds ``platform`` and per slot a
 ``recipe`` block (``{platform, blank, why}`` or ``{platform, source, items, script, left}``) beside its old keys;
-``runtime.workspace.recipe.script`` (new, read-only) answers ``{slot, platform, path, commit, sha256, text}``;
-``recipe.set`` answers ``recipe_in_repository``. Secret keys, the overlay's ``.env`` name and a Restart's
+``runtime.workspace.recipe.script`` (new, read-only) answers ``{slot, platform, path, commit, sha256, text}``.
+Secret keys, the overlay's ``.env`` name and a Restart's
 unknowns read the recipe.
 
 54 KEPT (ended agent work, 2026-11-20, RT-FU-RUNNING-WORK-KEEPS-ENDED-AGENT-WORK-FOR-A-WHILE) — a ``chat_turn``,

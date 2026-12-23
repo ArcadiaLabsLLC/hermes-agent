@@ -83,9 +83,6 @@ runtime.skills.installed.list    ``{skills: [{name, category, description,    ``
                                  source_kind, loadable}]}`` by name — every   read_installed_skill_list``
                                  installed skill (install-wide, no recency:
                                  unscoped, the catalog's cap)
-runtime.skills.installed.get     ``{skill}`` — the installed catalog's row an ``prompt_observability.installed_skills.
-(``skill``)                      agent's ``available_skills`` carries for it  read_installed_skill``
-                                 (no agent asked: ``status`` ``available``)
 ================================ ============================================ ==========================================
 
 ``runtime.persona.instance.steering`` (``workspace_id``) answers ``{workspace_id, complete, reason?, steering:
@@ -178,7 +175,6 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.chat.get": ("session_id", "client_scope"),
     "runtime.lists.subscribe": ("watch", "client_scope"),
     "runtime.persona.instance.resolve": ("persona_instance_ids", "install_id", "client_scope", "targets"),
-    "runtime.skills.installed.get": ("skill",),
 }
 publish_params(READ_METHOD_PARAMS)
 

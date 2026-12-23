@@ -26,7 +26,6 @@ The runtime advertises these methods in the existing RPC manifest:
 
 | Method | Tier | Result |
 | --- | --- | --- |
-| `runtime.character.assignment.get` | read | Exact subject, assignment and revision; zero means no record. |
 | `runtime.character.assignment.set` | console | Save an explicit choice against the revision the editor read. |
 | `runtime.character.assignment.restore_previous` | console | Restore the previous choice as a new revision. |
 

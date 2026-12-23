@@ -57,7 +57,6 @@ WRITES = {
     "runtime.workspace.skills.remove": W,
     "runtime.office.upsert": W,
     "runtime.office.remove": W,
-    "runtime.office.surface.update": W,
     "runtime.office.resolve_conflict": W,
     "runtime.level.set": W,
     "runtime.level.clear": W,

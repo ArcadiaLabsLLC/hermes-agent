@@ -14,7 +14,6 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.realm.skills.list`: realms.sync
 - `runtime.realm.skills.share`: realms.sync
 - `runtime.skills.catalog`: agent-chat.skills, hermes-connection.per-call-reads
-- `runtime.skills.installed.get`: no Eternia caller
 - `runtime.skills.installed.list`: agent-chat.skills, hermes-connection.per-call-reads
 - `runtime.workspace.skills.add`: agent-chat.skills
 - `runtime.workspace.skills.list`: agent-chat.skills

@@ -100,7 +100,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "secret_keys": "agent_runtime.workspaces.slots.workspace_slots",
     "set_category": "agent_runtime.workspaces.manage.workspace_categories",
     "set_guidance": "agent_runtime.workspaces.manage.workspace_categories",
-    "set_recipe": "agent_runtime.workspaces.slots.workspace_slot_recipe_store",
     "set_slot_env": "agent_runtime.workspaces.slots.workspace_slot_here",
     "set_slot_fill": "agent_runtime.workspaces.slots.workspace_slot_env",
     "settle_runs": "agent_runtime.workspaces.slots.workspace_slot_setup",

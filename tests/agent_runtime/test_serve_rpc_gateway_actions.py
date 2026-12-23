@@ -1,21 +1,16 @@
 """RT-PETS-PAIRING-GATEWAY-ID-AND-UNPAIR-HAVE-THEIR-OWN-CALLS-ON-THE-RUNNING-HERMES: the gateway verbs' typed calls.
 
-``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` / ``.devices.list`` each call one verb
+``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.devices.list`` each call one verb
 on the ``devices`` door, the body the harness CLI prints, so the claims here are: the method answers the envelope the
 verb prints (one body, two doors), a refusal is the verb's own word on ``error.data``, the typed params reach the
-verb as its flags, and only this install's own console may call any of the five (review w1118a.77).
+verb as its flags, and only this install's own console may call any of them (review w1118a.77).
 
 Killing mutations, each seen red:
 
-* answer ``err`` for every ``GatewayVerbRefused`` as ``reason = code`` in ``gateway_actions._verb_reply`` -> the
-  unknown-peer revoke says ``not_found``, ``test_revoking_an_install_nobody_paired_is_not_found`` red;
-* drop ``"not_found"`` from ``gateway_actions._ERROR_CODES`` -> the unknown-peer revoke answers 4090,
-  ``test_revoking_an_install_nobody_paired_is_not_found`` red;
 * drop ``flags["port"] = port`` in ``_runtime_gateway_peers_join`` -> the verb never sees the port,
   ``test_join_hands_the_verb_its_flags`` red;
-* drop ``"runtime.gateway.peers.revoke"`` (or ``"runtime.gateway.devices.list"``) from ``LOCAL_CONSOLE_METHODS`` ->
-  a console-tier device may unpair (or read the paired-device list), ``test_only_this_installs_console_may_call_them``
-  red.
+* drop ``"runtime.gateway.devices.list"`` from ``LOCAL_CONSOLE_METHODS`` -> a console-tier device may read the
+  paired-device list, ``test_only_this_installs_console_may_call_them`` red.
 """
 
 from __future__ import annotations
@@ -44,7 +39,6 @@ METHODS = (
     "runtime.gateway.id",
     "runtime.gateway.introduce",
     "runtime.gateway.peers.join",
-    "runtime.gateway.peers.revoke",
     "runtime.gateway.devices.list",
     "runtime.gateway.devices.remove",
     "runtime.gateway.attach",
@@ -136,28 +130,19 @@ def _paired(root):
 
 
 def test_revoke_revokes_this_installs_edge_through_the_verb(root, monkeypatch):
-    from agent_runtime.devices import gateway_announce
+    from agent_runtime.devices import gateway_announce, gateway_peers_revoke
     from agent_runtime.devices.gateway_peers import lookup_peer
 
     told = []
     monkeypatch.setattr(gateway_announce, "announce_to_peers",
                         lambda store, payload, only=None: told.append((payload, only)) or [])
     _paired(root)
-    result = _rpc("runtime.gateway.peers.revoke", peer_install_id=PEER)["result"]
+    result = gateway_peers_revoke(peer_install_id=PEER)
     assert result["kind"] == "gateway_peer"
     assert result["revoked"] is True and result["scope"] == "this_install_only"
     assert result["announced"] is False
     assert told == [({"revoked_you": True}, [PEER])]
     assert lookup_peer(root, PEER).revoked is True
-
-
-def test_revoking_an_install_nobody_paired_is_not_found(root, monkeypatch):
-    from agent_runtime.devices import gateway_announce
-
-    monkeypatch.setattr(gateway_announce, "announce_to_peers", lambda store, payload, only=None: [])
-    reply = _rpc("runtime.gateway.peers.revoke", peer_install_id="inst_zzzzzzzzzzzz")
-    assert reply["error"]["code"] == serve_rpc.ERR_NOT_FOUND
-    assert reply["error"]["data"]["reason"] == "unknown_peer"
 
 
 def test_devices_list_answers_the_verbs_own_envelope(root, capsys):
@@ -210,10 +195,6 @@ def test_a_malformed_join_is_refused_before_the_verb(params, monkeypatch):
 
     monkeypatch.setattr(join, "gateway_peers_join", lambda **flags: pytest.fail("the verb ran"))
     assert _rpc("runtime.gateway.peers.join", **params)["error"]["code"] == serve_rpc.ERR_INVALID_PARAMS
-
-
-def test_revoke_needs_an_install_id():
-    assert _rpc("runtime.gateway.peers.revoke")["error"]["code"] == serve_rpc.ERR_INVALID_PARAMS
 
 
 @pytest.mark.parametrize("method", METHODS)
@@ -317,8 +298,7 @@ def test_the_manifest_publishes_them_with_their_tiers_and_params():
     assert set(METHODS) <= set(published["methods"])
     assert method_tier("runtime.gateway.id") == TIER_READ
     assert method_tier("runtime.gateway.devices.list") == TIER_READ
-    for method in METHODS[1:4]:
+    for method in METHODS[1:3]:
         assert method_tier(method) == TIER_CONSOLE
-    assert published["params"]["runtime.gateway.peers.revoke"] == ["peer_install_id"]
     assert published["params"]["runtime.gateway.peers.join"] == [
         "account_device_id", "correlation", "expect_fingerprint", "host", "payload", "port"]

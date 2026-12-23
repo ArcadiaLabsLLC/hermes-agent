@@ -119,7 +119,7 @@ def _single_reads(w):
          {"realm_id": "realm_ghost", "workspace_id": None}),
         ("runtime.persona.instance.resolve", {"persona_instance_ids": [w["alias"]]},
          {"persona_instance_ids": ["persona_personainst_ghost"]}),
-        ("runtime.character.assignment.get", target, dict(target, id="personainst_ghost")),
+        ("runtime.character.portrait", target, dict(target, id="personainst_ghost")),
         ("runtime.persona.instance.resolve", exact(w["team"]), exact("personainst_ghost")),
     ]
 

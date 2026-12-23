@@ -81,7 +81,6 @@ boards and chats does not apply to workspace inventories (owner 2026-12-15).
 | `runtime.operator.channel.get` (`channel_id`) | `{channel}`: the frame's channel row (conversation titles only, trace, warnings) | `operator_channels/listing.py::read_operator_channel` |
 | `runtime.persona.instance.resolve` (`persona_instance_ids`, 1-200) | `{canonical: {id: canonical_id}}`: each id looked up in the frame's `identity_map`, itself when it has no alias | `persona_assignments/identity_lookup.py::resolve_persona_instance_ids` |
 | `runtime.skills.installed.list` | `{skills: [{name, category, description, source_kind, loadable}]}` by name: every installed skill, every skill root (install-wide and not ordered by recency, so unscoped; the catalog's cap of 160); `tests/agent_runtime/test_installed_skills_reads.py` pins each row to the `available_skills` an agent's `available_skills_ref` resolves to | `prompt_observability/installed_skills.py::read_installed_skill_list` |
-| `runtime.skills.installed.get` (`skill`) | `{skill}`: the catalog row an agent's `available_skills` carries for that skill (no agent asked, so `status: available`, `load_state: catalog_only`) | `prompt_observability/installed_skills.py::read_installed_skill` |
 
 A workspace's own skills (`agent_runtime/rpc_methods/skill_grants.py`, the `skills` feature's door
 `agent_runtime.skills`): `runtime.workspace.skills.list` (`workspace_id`, read tier) answers
@@ -330,12 +329,11 @@ unauthenticated with no saved pool entries. `login_expired` requires an
 exhausted pool with a dead OAuth grant. `chosen_credential_unusable` keeps
 precedence when another credential kind is benched. Unproven causes and stale
 choices give `model_unavailable`. If the full answer exceeds the inspection
-limit, `response_too_large` can follow a committed pick. Reconcile the exact
-chat through `runtime.operator.conversation.model.facts` before another write.
+limit, `response_too_large` can follow a committed pick.
 
 `_chat_effective_model_payload` projects `reasoning_capabilities` for the same
-profile-scoped provider/model cascade as the next turn. Both operator model
-RPC reads carry it in `facts`; persona-instance summaries and model/provider/
+profile-scoped provider/model cascade as the next turn. The operator model
+RPC read carries it in `facts`; persona-instance summaries and model/provider/
 API-mode patches carry the same value. It records provider, model, API mode,
 supported/unsupported/unknown state, nullable exact levels, inherited default,
 provider default, descriptions, source and unmapped provider levels.
@@ -588,7 +586,6 @@ socket owner can use these methods.
 
 | Call | Parameters | Answer |
 |---|---|---|
-| `runtime.gateway.listen.get` | none | Current snapshot, without retrying |
 | `runtime.gateway.listen.set` | IP literal or `false` for `listen`. Optional `port` is 1–65535. Omitting it retains the stored port, including on disable. | Snapshot plus saved `listen`, `port` and `changed`. Even `changed: false` retries a failed apply. |
 | `runtime.gateway.listen.subscribe` | none | Snapshot plus `subscribed: true`, then ordered `runtime.gateway.listen.changed` notifications with each new snapshot in `params` |
 
@@ -1222,10 +1219,8 @@ Office and chat operations. Agent Identity clients require contract 1 at revisio
 |---|---|---|
 | `runtime.office.get` | `_runtime_office_get` | read the level |
 | `runtime.office.subscribe` | `_runtime_office_subscribe` | office push lane on |
-| `runtime.office.unsubscribe` | `_runtime_office_unsubscribe` | office push lane off |
 | `runtime.office.upsert` | `_runtime_office_upsert` | place / move |
 | `runtime.office.remove` | `_runtime_office_remove` | delete |
-| `runtime.office.surface.update` | `_runtime_office_surface_update` | folder taxonomy |
 | `runtime.office.resolve_conflict` | `_runtime_office_resolve_conflict` | realm-sync resolve |
 | `runtime.agent.create` | `_runtime_agent_create` | new template, plus one seat, chat root and actor when scoped |
 | `runtime.agent.place` | `_runtime_agent_place` | one more instance of an EXISTING agent + chat root + actor (no persona or profile) |

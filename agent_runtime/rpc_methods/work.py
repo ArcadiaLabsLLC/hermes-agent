@@ -147,28 +147,3 @@ def runtime_work_running_list(rid, params, context=None):
         return err(rid, ERR_INVALID_PARAMS, "kind and sort are text; limit is a positive whole number.",
                    {"reason": "invalid_request"})
     return ok(rid, running_work_listing(kind=kind or "", limit=limit, sort=sort, sees=seen_by(context)))
-
-
-@method("runtime.work.running.peek", tier=TIER_CONSOLE, takes_client_scope=False)
-def runtime_work_running_peek(rid, params, context=None):
-    """A bounded read-only look at one running thing (argv twin ``harness work peek``): exactly
-    ``work_id`` -> ``running_work.peek_work``'s payload (``work_id``, ``work_kind``, ``found: true``,
-    ``row``, ``tail_available``, ``tail``, ``tail_limit``, ``consumed: false``, ``tail_reason``).
-    Consumes nothing. Refusals: ``invalid_request`` (no id, or a malformed one), ``not_found``. On the
-    running Hermes the in-process output buffers are its own, so a tail the cold child could not read is
-    available here."""
-    from agent_runtime.running_work import peek_work
-
-    work_id = params.get("work_id") if isinstance(params, dict) else None
-    if set(params or {}) != {"work_id"} or not isinstance(work_id, str) or not work_id.strip():
-        return err(rid, ERR_INVALID_PARAMS, "work_id is required.", {"reason": "invalid_request"})
-    if (hidden := _hidden(rid, context, work_id.strip())) is not None:
-        return hidden
-    payload = peek_work(work_id.strip())
-    if payload.get("found"):
-        return ok(rid, payload)
-    if payload.get("error") == "malformed_work_id":
-        return err(rid, ERR_INVALID_PARAMS, "That is not a running-now id.",
-                   {"reason": "invalid_request", "work_id": payload.get("work_id")})
-    return err(rid, ERR_NOT_FOUND, "Nothing running now has that id (a task id is not a running-now id).",
-               {"reason": "not_found", "work_id": payload.get("work_id")})
