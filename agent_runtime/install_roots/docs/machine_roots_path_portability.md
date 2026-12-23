@@ -121,8 +121,8 @@ that stores a plain absolute path keeps working byte-identically — see
 
 ```bash
 hermes harness roots list
-hermes harness roots set eternia_launcher "X:\Unreal Engine\Engine\Launcher\EterniaLauncher" --yes
-hermes harness roots unset eternia_launcher --yes
+hermes harness roots set eternia_launcher "X:\Unreal Engine\Engine\Launcher\EterniaLauncher"
+hermes harness roots unset eternia_launcher
 ```
 
 The one-way `roots migrate` verb (absolute paths rewritten into token form) was

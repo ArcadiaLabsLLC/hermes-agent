@@ -15,9 +15,8 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Protocol
 
-from agent_runtime.work.boards.work_store import schedule_clock
-from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
-from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work import Assignment, GoalMode, Reason, WorkRefused
+from agent_runtime.work_schedules import schedule_clock
 
 __layer__ = "lanes"
 __all__ = [
