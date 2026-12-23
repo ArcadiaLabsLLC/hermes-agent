@@ -20,6 +20,7 @@ Modules:
 - ``plugins_declared_cli``: the manifest-declared plugin CLI commands, scanned without importing any
   plugin, and their ``parent``-aware command key.
 - ``shipped_plugins``: the bundled edition runs only the plugins and hooks that come with it.
+- ``starts_itself``: the bundled edition starts itself, never a ``hermes`` found on PATH.
 - ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
 - ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its

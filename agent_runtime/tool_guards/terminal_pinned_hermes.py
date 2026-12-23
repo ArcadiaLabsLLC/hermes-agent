@@ -15,18 +15,23 @@ Two facts made a terminal's ``hermes`` another install's:
   spawn env lost to the machine install's ``~/.local/bin/hermes``. Upstream's login prelude
   (``_append_dropped_path_entries``) only re-APPENDS dropped dirs.
 
+Eternia's built-in edition has neither: no file of it is called ``hermes``. It writes one that starts this very
+install (:func:`_built_in_launcher_dir`), or a terminal would run the person's own.
+
 The seam is two calls: :func:`pinned_launcher_dir` widens the pinned dir from "a payload's" to
-"a payload's, else this checkout's own", and :func:`front_move_line` is a shell line the login
+"a payload's, else this checkout's own, else the built-in edition's", and :func:`front_move_line` is a shell line the login
 prelude runs after the profile, putting the pinned dir first again. Pinned by
 ``tests/agent_runtime/chat_tools/test_terminal_pinned_hermes.py``.
 """
 
 from __future__ import annotations
 
+import logging
 import os
 import shlex
 from pathlib import Path
 
+logger = logging.getLogger(__name__)
 __layer__ = "policy"
 __all__ = ["front_move_line", "pinned_launcher_dir"]
 
@@ -45,19 +50,47 @@ def _holds_hermes(directory: Path) -> bool:
     return any((directory / name).is_file() for name in names)
 
 
+def _built_in_launcher_dir() -> Path | None:
+    """The folder with the ``hermes`` of Eternia's built-in edition, written when it is not there or names another
+    interpreter (an AppImage's path changes at each start); None in a developer's install."""
+    from agent_runtime.install_roots import own_hermes_argv, roots
+    from agent_runtime.vocabulary import write_text_atomic
+
+    own = own_hermes_argv()
+    if own is None:
+        return None
+    folder = roots.store_root() / "hermes_command"
+    # Git Bash runs the first on Windows too, and reads a backslash path as an escape.
+    texts = {"hermes": f'#!/bin/sh\nexec {shlex.join(part.replace(os.sep, "/") for part in own)} "$@"\n'}
+    if os.name == "nt":
+        quoted = " ".join(f'"{part}"' for part in own).replace("%", "%%")
+        texts["hermes.cmd"] = f"@echo off\r\n{quoted} %*\r\n"
+    try:
+        for name, text in texts.items():
+            target = folder / name
+            if not target.is_file() or target.read_bytes() != text.encode("utf-8"):
+                write_text_atomic(target, text)
+            target.chmod(0o755)
+    except OSError:
+        logger.warning("this install's own hermes command could not be written", exc_info=True)
+        return None
+    return folder
+
+
 def pinned_launcher_dir(payload_dir: Path | None, code_root: Path) -> Path | None:
     """The launcher dir an agent's terminal must reach first, or ``None``.
 
     A sealed payload's own launcher dir when there is one (upstream's rule, unchanged), else the
-    running checkout's published ``.hermes/bin`` when it holds a ``hermes``. ``None`` leaves
-    upstream's ``which`` order in charge (a bare dev checkout with no published launchers).
+    running checkout's published ``.hermes/bin`` when it holds a ``hermes``, else the built-in edition's own.
+    ``None`` leaves upstream's ``which`` order in charge (a bare dev checkout with no published launchers).
     """
     if payload_dir is not None and payload_dir.is_dir():
         return payload_dir
     if not PIN_OWN_LAUNCHERS:
         return None
     own = Path(CODE_ROOT_OVERRIDE or code_root) / ".hermes" / "bin"
-    return own if own.is_dir() and _holds_hermes(own) else None
+    # MUTATION: answer None instead and test_an_agents_terminal runs the other one.
+    return own if own.is_dir() and _holds_hermes(own) else _built_in_launcher_dir()
 
 
 def front_move_line(bin_dir: str | None, pinned: bool) -> str:

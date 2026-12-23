@@ -19,7 +19,7 @@ from pathlib import Path
 
 __layer__ = "models"  # a pure read of a shipped file: host and model gates ask it
 __all__ = ["DESKTOP_PROFILE", "PHONE_PLATFORMS", "PHONE_PROFILE", "edition_bundled", "install_is_bundled",
-           "installed_profile_name", "installed_switched_off", "switched_off_modules", "toolsets_withheld"]
+           "installed_profile_name", "installed_switched_off", "own_hermes_argv", "switched_off_modules", "toolsets_withheld"]
 
 #: ``sys.platform`` of CPython's mobile builds: the embedded entry runs the phone profile there.
 PHONE_PLATFORMS = frozenset({"android", "ios"})
@@ -53,6 +53,14 @@ def toolsets_withheld(root: Path | None = None) -> bool:
 
     # MUTATION: answer False and test_a_tree_that_cannot_say_what_it_is_withholds_them reddens.
     return not read_install_stamp(root)
+
+
+def own_hermes_argv() -> list[str] | None:
+    """What starts this very install in Eternia's built-in edition, which has no file called ``hermes``: the way
+    ``gateway.run`` starts itself again. None in a developer's install. Eternia's place for bytecode is in the
+    environment (``PYTHONPYCACHEPREFIX``)."""
+
+    return [sys.executable, "-m", "hermes_cli.main"] if toolsets_withheld() else None
 
 
 def install_is_bundled() -> bool:
