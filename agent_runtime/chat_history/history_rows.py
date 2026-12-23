@@ -7,8 +7,7 @@ Separate because it is the package's one SessionDB reader for session rows
 from __future__ import annotations
 
 from agent_runtime.chat_media import outward_preview
-from agent_runtime.upstream_doors import conversation_messages, session_record_row
-from persistence.conversation.messages import ConversationRequest
+from agent_runtime.upstream_doors import session_record_row
 
 import json
 from typing import Any
@@ -138,7 +137,6 @@ def chat_history_row(
         "updated_at": iso_timestamp(
             lineage_aggregate.get("last_active")
             or raw.get("last_active")
-            or raw.get("ended_at")
             or raw.get("started_at")
         ),
         "state": "archived" if bool(raw.get("archived")) else "open",
@@ -182,7 +180,7 @@ def chat_lineage_aggregate(
 
     if session_db is None:
         return {}
-    from agent_runtime.upstream_doors import session_db_read_all
+    from agent_runtime.upstream_doors import session_db_read_all, session_last_active
 
     current = active_session_id
     seen: set[str] = set()
@@ -211,31 +209,10 @@ def chat_lineage_aggregate(
         "message_count",
     ):
         result[key] = sum(positive_int(row.get(key), default=0) for row in rows)
-    activity = [
-        iso_timestamp(
-            row.get("last_active") or row.get("ended_at") or row.get("started_at")
-        )
-        for row in rows
-    ]
-    # Some SessionDB implementations omit computed activity fields from
-    # ``get_session``. Only in that case derive a fallback from durable message
-    # timestamps; an explicit session activity value remains authoritative.
-    if not any(row.get("last_active") or row.get("ended_at") for row in rows):
-        try:
-            native_messages = conversation_messages(
-                session_db, active_session_id, ConversationRequest(include_lineage=True))
-        except Exception:
-            native_messages = []
-        activity.extend(
-            iso_timestamp(
-                message.get("created_at")
-                or message.get("timestamp")
-                or message.get("time")
-                or message.get("updated_at")
-            )
-            for message in native_messages or []
-            if isinstance(message, dict)
-        )
+    # When the chat was last talked in, never when it was closed: leaving a chat ends its row, and a list ordered by
+    # that moved every chat a person looked at. MUTATION: put row["ended_at"] before it and
+    # test_leaving_a_chat_does_not_move_it_in_the_list reddens.
+    activity = [iso_timestamp(session_last_active(session_db, row["id"])) for row in rows]
     if len(rows) > 1:
         # A compression moves the title to its new part and copies the last messages there beside a summary; the part
         # keeps no activity stamp. MUTATION: skip this and test_authority_compressed_chat's list row is the old part's.

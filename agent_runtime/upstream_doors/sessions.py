@@ -11,6 +11,7 @@ from pathlib import Path
 __layer__ = "models"
 __all__ = [
     "agent_session_store",
+    "session_last_active",
     "session_record_row",
     "transcript_rows",
     "conversation_messages",
@@ -40,6 +41,11 @@ def session_record_row(store, session_id: str) -> dict | None:
     """Project a stored session for chat ownership, history and wire consumers."""
     record = store.sessions.get(session_id)
     return None if record is None else record.as_session_row()
+
+
+def session_last_active(store, session_id: str) -> float | None:
+    """When the session was last talked in, its close not counted (``SessionRepository.last_active``)."""
+    return store.sessions.last_active(session_id)
 
 
 def transcript_rows(store, session_id: str, request=None) -> list[dict]:

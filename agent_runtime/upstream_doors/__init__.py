@@ -50,6 +50,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PendingSteer": "agent_runtime.upstream_doors.steering",
     "RUNTIME_NOTE_ENVELOPE": "agent_runtime.upstream_doors.steering",
     "account_identity_id": "agent_runtime.upstream_doors.credentials",
+    "session_last_active": "agent_runtime.upstream_doors.sessions",
     "session_record_row": "agent_runtime.upstream_doors.sessions",
     "transcript_rows": "agent_runtime.upstream_doors.sessions",
     "conversation_messages": "agent_runtime.upstream_doors.sessions",
