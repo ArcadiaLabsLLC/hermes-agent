@@ -107,7 +107,9 @@ A device acts as the account its pairing bound, whatever a request says
 `device_account_mismatch`, naming none means the bound one, and a row with no account refuses
 `device_account_unbound`. Every code is minted for an account (`client_scope_required`).
 
-What an account may then read or change here is one rule, `workspace_access/access.py`:
+What an account may then read or change here is one rule, `workspace_access/access.py`. Reads, discussions,
+agent files and flow charts ask it whole; a call that changes a workspace, a realm, the map or an agent asks
+its server-realm half (`rpc_methods/account_fence.py::changes`).
 
 | The workspace | Read | Run a discussion | Change |
 |---|---|---|---|
