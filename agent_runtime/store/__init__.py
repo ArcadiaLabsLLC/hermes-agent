@@ -122,7 +122,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "check_revision": "agent_runtime.store.conflicts",
     "clear_parse_cache": "agent_runtime.store.parse_cache",
     "default_realm_path": "agent_runtime.store.locations",
-    "deleted_archive_dir": "agent_runtime.store.locations",
     "DELETED_ARCHIVE_DIRNAME": "agent_runtime.store.locations",
     "DELETED_WORKSPACE_LEDGER_CAP": "agent_runtime.store.ledgers",
     "derived_cache_dir": "agent_runtime.store.locations",

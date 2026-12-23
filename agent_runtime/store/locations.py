@@ -25,7 +25,6 @@ __all__ = [
     "active_realm_path",
     "active_workspace_path",
     "default_realm_path",
-    "deleted_archive_dir",
     "derived_cache_dir",
     "events_archive_dir",
     "events_journal_path",
@@ -96,16 +95,12 @@ def events_journal_path() -> Path:
 
 
 def events_archive_dir() -> Path:
-    """Rotated event-log slices: archive-never-delete, offset-load-bearing (not :func:`deleted_archive_dir`)."""
+    """Rotated event-log slices: archive-never-delete, offset-load-bearing (not ``DELETED_ARCHIVE_DIRNAME``)."""
     return install_roots.store_root() / "events_archive"
 
 
 def lock_dir() -> Path:
     return install_roots.store_root() / "locks"
-
-
-def deleted_archive_dir() -> Path:
-    return install_roots.store_root() / DELETED_ARCHIVE_DIRNAME
 
 
 def derived_cache_dir() -> Path:
