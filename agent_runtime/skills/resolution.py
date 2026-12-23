@@ -12,7 +12,7 @@ from typing import Any
 
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS
 from agent_runtime.skills.policy import skill_source_kind
-from agent_runtime.skills.root_registry import SkillRootRegistry, registries_for_call, skill_root_registry
+from agent_runtime.skills.root_registry import SkillRootRegistry, skill_root_registry
 from agent_runtime.skills.scan import resolved_path
 
 __layer__ = "stores"
@@ -165,7 +165,7 @@ def resolve_skill_unscoped(
     name = str(identifier or "").strip()
     categorized = str(categorized_identifier or "").strip()
     forms = (name, categorized) if categorized and categorized != name else (name,)
-    return _resolve_names({name: forms}, roots, registries_for_call(_root_registries))[name]
+    return _resolve_names({name: forms}, roots, _root_registries if _root_registries is not None else {})[name]
 
 
 def resolve_skills(
@@ -178,7 +178,7 @@ def resolve_skills(
     names = [name for name in dict.fromkeys(str(item or "").strip() for item in identifiers) if name]
     pointed = {name: hit for name in names if (hit := _pointed(name)) is not None}
     rest = [name for name in names if name not in pointed]
-    found = _resolve_names({name: (name,) for name in rest}, roots, registries_for_call(_root_registries)) if rest else {}
+    found = _resolve_names({name: (name,) for name in rest}, roots, _root_registries if _root_registries is not None else {}) if rest else {}
     return {name: pointed[name] if name in pointed else found[name] for name in names}
 
 

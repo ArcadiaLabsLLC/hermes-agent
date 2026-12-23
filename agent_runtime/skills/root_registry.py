@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import os
 import threading
-from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
@@ -79,38 +78,11 @@ register_process_state(__name__, clear_root_registry_cache, holds=("_REGISTRIES"
 _walk_state = threading.local()
 
 
-def reset_skill_root_walks_for_tests() -> None:
-    """Test hook — zero this thread's walk counter."""
-
-    _walk_state.walks = 0
-
-
 def skill_root_rebuilds_this_thread() -> int:
     """Registry REBUILDS (signature moved: candidates re-filtered, frontmatter
     re-read) this thread has paid for. A warm turn's answer is 0."""
 
     return int(getattr(_walk_state, "rebuilds", 0))
-
-
-def _note(counter: str) -> None:
-    setattr(_walk_state, counter, int(getattr(_walk_state, counter, 0)) + 1)
-
-
-#: h-chatperf: a turn-scoped ``_root_registries`` map for callers that cannot be
-#: handed one. Upstream's ``skill_view`` resolves through ``resolve_skill`` with
-#: no map, so a preload paid a second walk per root on top of the policy's own.
-_SCOPED_ROOT_REGISTRIES: ContextVar[Optional[dict[str, Any]]] = ContextVar(
-    "hermes_scoped_skill_root_registries", default=None
-)
-
-
-def registries_for_call(explicit: Optional[dict[str, Any]]) -> dict[str, Any]:
-    """The caller's map, else the scope's, else a fresh one."""
-
-    if explicit is not None:
-        return explicit
-    scoped = _SCOPED_ROOT_REGISTRIES.get()
-    return scoped if scoped is not None else {}
 
 
 def _group_by_path(entries: tuple[Entry, ...]) -> dict[Path, tuple[Entry, ...]]:
@@ -235,11 +207,8 @@ def skill_root_registry(root: Path) -> SkillRootRegistry:
 
     **This function always touches the filesystem**, since h-chatperf only as
     one listing walk: the candidate filtering and the frontmatter reads run only
-    when the signature moved. A caller that wants to avoid even the walk shares
-    a ``_root_registries`` map for the life of one turn -- chat-turn-prep CP-5
-    -- or binds one with :func:`skill_root_registry_scope`.
+    when the signature moved. A turn asks :func:`last_registry` first.
     """
-    _note("walks")
     root_key = str(resolved_path(root))
     # Taken BEFORE the candidates are read: a write landing during the rebuild
     # leaves the stored signature older than the content, so the next call
@@ -250,7 +219,7 @@ def skill_root_registry(root: Path) -> SkillRootRegistry:
     if cached is not None and cached.fingerprint == fingerprint:
         return cached
     if is_dir:
-        _note("rebuilds")
+        _walk_state.rebuilds = skill_root_rebuilds_this_thread() + 1
         registry = _build_registry(root, fingerprint)
     else:
         registry = SkillRootRegistry(fingerprint, (), (), {}, {})
@@ -258,7 +227,20 @@ def skill_root_registry(root: Path) -> SkillRootRegistry:
     return registry
 
 
+def last_registry(root: Path) -> SkillRootRegistry | None:
+    """``root``'s registry as its last walk left it, not checked against the disk; None before the first walk."""
+    return _REGISTRIES.get(str(resolved_path(root)))
+
+
+def unchanged_since(registry: SkillRootRegistry, manifest: Path) -> bool:
+    """Whether ``manifest`` is on disk as ``registry``'s walk found it (its time and size)."""
+    try:
+        stat = manifest.stat()
+    except OSError:
+        return False
+    return (str(manifest), stat.st_mtime_ns, stat.st_size) in registry.fingerprint
+
+
 __all__ = [
-    "Entry", "SkillRootRegistry", "clear_root_registry_cache",
-    "registries_for_call", "reset_skill_root_walks_for_tests", "skill_root_rebuilds_this_thread",
-    "skill_root_registry", ]
+    "Entry", "SkillRootRegistry", "clear_root_registry_cache", "last_registry", "skill_root_rebuilds_this_thread",
+    "skill_root_registry", "unchanged_since", ]

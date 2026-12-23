@@ -1366,7 +1366,6 @@ sorts:
       - agent_runtime/skill_review/review_words.py
       - agent_runtime/skill_review/skill_modes.py
       - agent_runtime/skills/activity.py
-      - agent_runtime/skills/freshness.py
       - agent_runtime/skills/inspection.py
       - agent_runtime/skills/install.py
       - agent_runtime/skills/search.py

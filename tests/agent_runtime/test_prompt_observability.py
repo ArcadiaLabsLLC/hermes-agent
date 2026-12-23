@@ -235,6 +235,7 @@ def test_accessible_skill_receipt_preserves_instance_policy_and_load_state(
     assert rows[0]["assignment_source"] == "persona_instance"
     assert rows[0]["load_state"] == "assigned_not_loaded"
     assert rows[0]["hash_tracked"] is True
+    assert rows[0]["pointer"] == "local/instance-skill"  # MUTATION: drop the field; the Skills sheet shows none assigned
 
 
 def test_chat_time_row_carries_situational_hud_verbatim():

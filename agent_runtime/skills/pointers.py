@@ -13,7 +13,9 @@ file there (the realm folder holds packages only).
 
 from __future__ import annotations
 
+import contextvars
 import logging
+import threading
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -23,11 +25,12 @@ from typing import TYPE_CHECKING
 from agent_runtime.skills.content_hash import skill_package_content_hash
 from agent_runtime.skills.policy import skill_runtime_compatibility
 from agent_runtime.skills.resolution import SkillResolution, pointer_lookup_scope, resolve_skill_unscoped
+from agent_runtime.skills.root_registry import clear_root_registry_cache, last_registry, skill_root_registry, unchanged_since
+from agent_runtime.skills.scan import resolved_path
 from agent_runtime.vocabulary import NotFound, SkillPointer, SkillPointerError, parse_skill_pointer, register_process_state
 
 if TYPE_CHECKING:
     from agent_runtime.realm_kit import Refusal
-    from agent_runtime.skills.root_registry import SkillRootRegistry
 
 __layer__ = "stores"
 
@@ -84,14 +87,48 @@ def package_admission_refusal(skill: str, package_dir: Path) -> "Refusal | None"
     return refusal
 
 
-def resolve_skill_pointer(pointer: SkillPointer, *, _root_registries: dict | None = None) -> SkillResolution:
+def _where_last_found(pointer: SkillPointer, folder: Path) -> SkillResolution | None:
+    """The pointer's skill as ``folder``'s last walk found it, when its file is there unchanged; else None, and the
+    folder is walked. What this can miss, a second skill of the same name, the walk after the turn finds."""
+    registry = last_registry(folder)
+    if registry is None:
+        return None
+    found = resolve_skill_unscoped(
+        pointer.skill, roots=[folder], _root_registries={str(resolved_path(folder)): registry})
+    # MUTATION: skip ``unchanged_since`` and test_a_changed_skill_is_seen_by_the_next_message reddens.
+    return found if found.candidate is not None and unchanged_since(registry, found.candidate.skill_md) else None
+
+
+def walk_pointed_folders() -> threading.Thread:
+    """After a turn: walk the folders its pointers name once, so the next turn knows what came and went. Beside the
+    turn, on a thread of its own that ends with the walk: 1,150 skills take about 40 ms, 5,000 about 160."""
+    walk = threading.Thread(target=contextvars.copy_context().run, args=(_walk_pointed_folders,),
+                            name="skill-folders-after-turn", daemon=True)
+    walk.start()
+    return walk
+
+
+def _walk_pointed_folders() -> None:
+    try:
+        for folder in {skill_pointer_folder(pointer) for pointer in current_skill_pointers()} - {None}:
+            skill_root_registry(folder)
+    except Exception:  # the turn is answered; the next one walks before it goes
+        clear_root_registry_cache()
+        logger.warning("the skill folders could not be walked after the turn", exc_info=True)
+
+
+def resolve_skill_pointer(
+    pointer: SkillPointer, *, _root_registries: dict | None = None, for_turn: bool = False,
+) -> SkillResolution:
     """The skill ``pointer`` names, looked up in its own folder alone: ``missing`` for an unknown realm,
     ``refused`` for a realm package the admission scan refuses. ``_root_registries`` is a caller's shared
-    per-root registry map (one walk per folder across many pointers)."""
+    per-root registry map (one walk per folder across many pointers). ``for_turn``: a message is waiting, so a skill
+    that is where the last walk found it, unchanged, needs no walk."""
     folder = skill_pointer_folder(pointer)
     if folder is None:
         return SkillResolution(str(pointer), "missing", ())
-    resolution = resolve_skill_unscoped(pointer.skill, roots=[folder], _root_registries=_root_registries)
+    resolution = (_where_last_found(pointer, folder) if for_turn else None) or resolve_skill_unscoped(
+        pointer.skill, roots=[folder], _root_registries=_root_registries)
     candidate = resolution.candidate
     if pointer.realm_id is not None and candidate is not None:
         # A realm's skills folder holds packages only (its publish, pull, status and drift all count folders), so
@@ -154,9 +191,9 @@ def pointed_skill_resolution(name: str) -> SkillResolution | None:
     if not pointed:
         return None
     if len(pointed) > 1:
-        candidates = tuple(c for pointer in pointed for c in resolve_skill_pointer(pointer).candidates)
+        candidates = tuple(c for pointer in pointed for c in resolve_skill_pointer(pointer, for_turn=True).candidates)
         return SkillResolution(name, "collision", candidates)
-    resolution = resolve_skill_pointer(pointed[0])
+    resolution = resolve_skill_pointer(pointed[0], for_turn=True)
     return SkillResolution(name, resolution.status, resolution.candidates)
 
 
@@ -164,7 +201,7 @@ def pointed_skill_resolution(name: str) -> SkillResolution | None:
 __all__ = [
     "clear_admission_cache", "current_skill_pointers", "package_admission_refusal", "required_preload_skill_ids",
     "resolve_skill_pointer", "skill_pointer_folder",
-    "skill_pointer_scope", "skill_pointers",
+    "skill_pointer_scope", "skill_pointers", "walk_pointed_folders",
 ]
 
 
@@ -173,22 +210,16 @@ def required_preload_skill_ids(
     *,
     surface: str,
     root_node_mode: bool = False,
-    _root_registries: dict[str, SkillRootRegistry] | None = None,
 ) -> list[str]:
     """Return the names of the assigned skills whose resolved policy requires model loading.
 
     ``identifiers`` is a stored skill list: each entry a pointer (``local/<skill>``, ``realm/<realm>/<skill>``),
     resolved in the folder it names; an entry that is not a pointer (a bare name) is dropped, never guessed.
-
-    ``_root_registries`` is chat-turn-prep CP-5's shared walk: the mission-chat
-    handler hands the same map to this call and to the prompt-observability
-    resolver, so the preload policy and the observability row are answered from
-    ONE registry snapshot per physical root per turn instead of one each.
     """
 
     required: list[str] = []
     for pointer in skill_pointers(identifiers):
-        resolution = resolve_skill_pointer(pointer, _root_registries=_root_registries)
+        resolution = resolve_skill_pointer(pointer, for_turn=True)
         compatibility = skill_runtime_compatibility(
             resolution.candidate,
             surface=surface,

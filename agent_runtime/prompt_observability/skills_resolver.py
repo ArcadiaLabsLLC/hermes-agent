@@ -197,6 +197,7 @@ def _accessible_skills_context(
 
     pointers = skill_pointers(getattr(persona, "skills", None))[:80]
     declared = [pointer.skill for pointer in pointers]
+    pointed = {pointer.skill: str(pointer) for pointer in reversed(pointers)}
     source_label = "persona_definition"
     if not declared:
         declared = _profile_snapshot_skill_names(profile)
@@ -258,18 +259,16 @@ def _accessible_skills_context(
             if skill_resolver is not None
             else _skill_candidate_content_hash(selected)
         )
+        assigned_by = "persona_instance" if token in instance_override_names else source_label
         skills.append(
             {
                 "name": token,
+                "pointer": pointed.get(name),
                 "kind": "skill",
                 "status": status,
                 "hash_tracked": content_hash is not None,
-                "source": (
-                    "persona_instance" if token in instance_override_names else source_label
-                ),
-                "assignment_source": (
-                    "persona_instance" if token in instance_override_names else source_label
-                ),
+                "source": assigned_by,
+                "assignment_source": assigned_by,
                 "assignment_policy": assignment_policy,
                 "load_state": "assigned_not_loaded",
                 "resolution_status": resolution.status,

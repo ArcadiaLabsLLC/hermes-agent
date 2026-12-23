@@ -1,6 +1,7 @@
 """The persona index, the next-turn refresh, and installed skill discovery at the model door."""
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -88,6 +89,55 @@ def test_selected_description_comes_from_the_pointed_realm_and_empty_is_scoped()
         bind_persona_skill_selection(agent)
         assert index_entries(_skills_prompt(agent)) == {}
         assert 'source="installed"' in _skills_prompt(agent)
+
+
+def test_a_changed_skill_is_seen_by_the_next_message():
+    """The next message walks no folder for a skill that is where it was, and still never lists an old one."""
+    from types import SimpleNamespace
+
+    from agent.system_prompt import _skills_prompt
+    from agent_runtime.skills import bind_persona_skill_selection, skill_pointer_scope, skill_pointers, walk_pointed_folders
+
+    shared = get_shared_skills_dir()
+    agent = SimpleNamespace(valid_tool_names={"skill_view"}, platform="tool")
+
+    def listed():
+        bind_persona_skill_selection(agent)
+        return _skills_prompt(agent)
+
+    winds = skill(shared, "winds", "Reads the wind")
+    skill(shared, "tides", "Reads the tide")
+    with skill_pointer_scope(skill_pointers(["local/tides", "local/winds", "local/later"])):
+        assert set(index_entries(listed())) == {"tides", "winds"}
+        skill(shared, "tides", "Reads the tide tables")
+        winds.parent.rename(shared / "moved-here")
+        skill(shared, "later", "Came later")
+        prompt = listed()
+        assert set(index_entries(prompt)) == {"tides", "winds", "later"} and "tide tables" in prompt
+        shutil.rmtree(shared / "moved-here")
+        skill(shared / "sea", "tides", "Another of the name")
+        walk_pointed_folders().join(5)  # what a turn starts once it answered
+        assert set(index_entries(listed())) == {"later"}
+
+
+def test_a_skill_folder_that_cannot_be_read_ends_no_turn(monkeypatch):
+    from agent_runtime.skills import resolve_skill_pointer, skill_pointer_scope, skill_pointers, walk_pointed_folders
+
+    from agent_runtime.skills import root_registry
+
+    manifest = skill(get_shared_skills_dir(), "tides")
+    (pointer,) = skill_pointers(["local/tides"])
+    assert resolve_skill_pointer(pointer).candidate.skill_md == manifest
+
+    def gone(_root):
+        raise PermissionError("the share is gone")
+
+    with skill_pointer_scope([pointer]), monkeypatch.context() as patched:
+        patched.setattr(root_registry, "_skill_root_signature", gone)
+        walk_pointed_folders().join(5)
+    # MUTATION: keep the last walk after a failed one and this is not None.
+    assert root_registry.last_registry(get_shared_skills_dir()) is None
+    assert resolve_skill_pointer(pointer, for_turn=True).candidate.skill_md == manifest
 
 
 def test_registered_plugin_skill_is_searchable_and_loadable(monkeypatch, tmp_path):

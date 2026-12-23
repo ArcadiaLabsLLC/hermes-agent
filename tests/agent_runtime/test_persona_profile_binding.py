@@ -102,6 +102,23 @@ def test_a_rebind_moves_every_placement_of_the_persona_at_once(profiles):
     assert {path.name: path.read_bytes() for path in persona_instances_dir().glob("*.json")} == instance_files
 
 
+def test_a_desk_still_opens_its_agent_after_the_profile_changed(profiles):
+    from agent_runtime.install_roots import ensure_install_identity
+    from tests.agent_runtime.placed_agent import WORKSPACE, rpc
+    from tests.agent_runtime.office_seed import seed_workspace_record
+
+    AgentStore().save(_persona())
+    seed_workspace_record(WORKSPACE)
+    placed = rpc("runtime.agent.place", {"persona_id": "widget", "workspace_id": WORKSPACE, "idempotency_key": "desk"})
+    desk = {"kind": "placement", "workspace_id": WORKSPACE, "placement_id": placed["result"]["placement_id"]}
+    rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)
+
+    # MUTATION: compare the profile the desk was placed with and this answers ``target_mismatch``.
+    answer = rpc("runtime.persona.instance.resolve", {
+        "install_id": ensure_install_identity(roots.store_root()).install_id, "targets": [desk]})["result"]["resolutions"][0]
+    assert answer["status"] == "resolved" and answer["target"]["persona_id"] == "widget", answer
+
+
 def test_rebind_leaves_other_personas_instances_alone(profiles):
     _seed(_persona())
     other = AgentStore().save(_persona(id="gadget", display_name="Gadget Agent"))
