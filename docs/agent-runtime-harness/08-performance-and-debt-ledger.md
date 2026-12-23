@@ -229,8 +229,7 @@ depth counter that does not.
   above the walk costs ~102 of the 146 steady-state ms to save the remaining ~44. *A key
   that costs what the body costs is the same mistake wearing a hat.* Argument written at
   `agent_runtime/agents/profiles/profile_readiness.py`.
-- **Bounded concurrency in the prewarm worker**
-  (`agent_runtime/chat_turn/warmup/persona_prewarm.py`). N threads would each find the `check_fn`
+- **Bounded concurrency in the prewarm worker** (the worker went with the old chat engine). N threads would each find the `check_fn`
   TTL cache cold and each run the full toolset sweep — N concurrent `docker version`
   subprocesses, N playwright imports. A second worker cannot shorten the 2,172 ms item;
   it can only run the already-free ones alongside, buying at best 16 ms.

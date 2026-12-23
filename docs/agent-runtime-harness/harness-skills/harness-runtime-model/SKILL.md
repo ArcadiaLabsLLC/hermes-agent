@@ -28,14 +28,11 @@ operator-authored document per owner (`graph_id: runtime:<owner>`) and reconcile
 routes nothing, picks no next agent, creates no instances and binds no work.** Never
 answer "what runs next?" from it — nothing runs next.
 
-**Two messaging paths, and only two:** `mission-chat message` (operator/CLI; the live
-serve runs it, `--in-process` forces this shell) and `agent_chat_send` (agent → agent).
+**One way to message an agent: `agent_chat_send`**, in your turn. A person writes in Eternia's
+chat. No command sends a chat message, steers a turn or opens a chat.
 There is no assignment surface.
 
-**The Mission Board is planning state only.** A card never starts, routes, or changes anything.
-
-`hermes` == `python -m hermes_cli.main`. There is no `hermes harness runtime`
-command. Always `--json`. Never use raw DB / Python / ad-hoc scripts / hand-edited store files to inspect or mutate.
+`hermes` == `python -m hermes_cli.main`. Always `--json`. Never use raw DB / Python / ad-hoc scripts / hand-edited store files to inspect or mutate.
 
 ## Operating loop — load the reference that matches the task
 
@@ -45,10 +42,10 @@ that matches BEFORE acting:
 - `references/operations.md` — **the operating loop**: roots and homes, start
   checklist, the fresh-instance-per-QA recipe, MCP admission receipts, stalled-turn
   triage, evidence, report shape. Read before operating live.
-- `references/persona-chat.md` — operator channel, the new-chat contract, turn
-  identity, `agent_chat_send` and the relay policy.
+- `references/persona-chat.md` — a person's chat, turn identity,
+  `agent_chat_send` and the relay policy.
 - `references/proof.md` — Backend/Launcher proof commands and the Stage C MCP recipe.
-- `references/debugging.md` — snapshot parity envelope, UI⟷harness divergence classes.
+- `references/debugging.md` — which question answers a wrong screen, UI⟷harness divergence classes.
 - `references/model-notes.md` — the why behind the sections below.
 
 ## The work contracts — load by role and order size
@@ -106,15 +103,13 @@ QA judges work, never patches code.
 
 | See | Command |
 |---|---|
-| runtime health / diagnostics | `hermes harness status --json` · `hermes harness doctor --json` |
+| runtime health / diagnostics | `hermes harness status --json` · `hermes harness health --json` |
 | configured agent definitions | `hermes harness agent list --json` |
 | roster · one instance + its MCP resolution · an instance's chats with hot/busy/cold · is there a live QA session | tool `harness_query` (`question=roster\|instance\|sessions\|live_qa`) · CLI `hermes harness query <question> [id] --json` |
 | an instance's resolved tools and blocks | `hermes harness persona tool-diff <persona_id> --json` |
-| a chat session's transcript | `hermes harness persona chat history --session-id <root> --json` |
+| what was said in a chat | tool `agent_chat_open` · your own past chats: `session_search` |
 | stored agent-graph documents | `hermes harness flow list --json` · `hermes harness flow show <graph_id> --json` |
-| planning boards and cards | `hermes harness board list --json` · `hermes harness board show <board_id> --json` |
-| realms / workspaces / Projects (repo slots: `references/operations.md`) | `hermes harness realm list --json` · `workspace list --json` · `project list --json` |
-| aggregate read-model (what the Launcher renders) | `hermes harness snapshot --json` — evidence capture only, **never a lookup** (~900 KB, tens of seconds a call) |
+| realms / workspaces / Projects (repo slots: `references/operations.md`) | `hermes harness realm list --json` · `workspace list --json` |
 | shared skills substrate | `hermes harness skills inventory --json` · `skills catalog --json` |
 | level agents shown in Mission Control | Stage C MCP `mcp_launcher_qa_get_buttons` with `scope=mission_control.agent` |
 | compact Mission Control graph probe | Stage C MCP `mcp_launcher_qa_get_widget_state` with `widget=mission_control.graph` |
@@ -133,6 +128,10 @@ and the rule that **QA is a node only if the selected blueprint binds it**; `run
 `proof list`, `worker list`, `lane list`, `swarm status|enable`, `tick`,
 `run-until-settled`; the `mission_goal_create` tool and `--allow-mission-goal`; the
 snapshot's goal, stage, run, proof and incident sections — gone, not missing.
+Removed 2026-12: every `mission-chat` command a chat was driven with (`message`, `steer`,
+`turn-resolve`, `queue-skill`), `persona instance open-chat`, `persona chat history`,
+`persona-instance reconcile`, `snapshot`, `doctor`, and the Mission Board (`board …`). What to use
+instead is in "View" and "Operate".
 
 ## In-turn tools
 
@@ -174,15 +173,15 @@ for rows where no tool exists.
 |---|---|---|
 | see who your teammates are / which instances you can reach | `agent_chat_threads` (read-only, no mint; `machine=` lists a paired machine's agents from its cached roster) · `harness_query` for the roster, a chat's state, live QA | — |
 | see which other installs (machines) you can reach, and who is on them | `agent_chat_installs` (read-only; `install=` fetches that install's roster) | the HUD's `Installs` line already names them — this is the fresh read |
-| message a teammate (their reply arrives later as its own message) | `agent_chat_send` | `hermes harness mission-chat message …` is the OPERATOR's path, not yours |
+| message a teammate (their reply arrives later as its own message) | `agent_chat_send` | — |
 | read what a teammate said | `agent_chat_open` (tail; `before=` pages back, `query=` searches the whole thread; `@install/…` reads a far thread's tail, `session_id` required there) | — |
 | see your background dispatches | `agent_chat_dispatches` | — |
-| track follow-up work | `board_card_add` · `board_cards` — planning state only | `hermes harness board card add …` (operator path) |
+| report on the board row you were given | `work_row` | — |
 | ask the operator a question | `clarify` | — |
 | hand a bounded subtask to a sub-agent with fresh context | `delegate_task` | — |
-| continue a chat root · mint a new one | — | `hermes harness persona instance open-chat` (`--session-id <root>`, or `--new-session --idempotency-key <key>`) |
-| steer an in-flight turn · dismiss an interrupted one's notice | — | `hermes harness mission-chat steer` · `mission-chat turn-resolve --action dismiss` |
-| load a skill on the next turn | — | `hermes harness mission-chat queue-skill` |
+| open a new chat with an agent · continue one | `agent_chat_send` without `session_id` · with the `session_id` of the reply | — |
+| correct an agent that is still working · stop your request | `agent_chat_send` with that `session_id` · `agent_chat_dispatches` with `cancel=<dispatch_id>` | — |
+| load a skill | `skill_view`, in this turn | — |
 | re-route a steering edge · replace a whole graph document | — | `hermes harness persona instance steer` · `flow set` (never creates instances) |
 | return a child's bounded summary to a parent chat | — | `hermes harness persona instance return-summary` |
 
@@ -192,9 +191,8 @@ complete inventory with descriptions: `references/tool-inventory.md`.
 ## Persona chat continuity
 
 Message the on-level instance; `session_id` is the stable root and Hermes mints every new one.
-On `unknown_chat_session`, `chat_turn_may_have_run` or `chat_turn_provider_refused` never
-retry the same turn: each has its own repair in `references/operations.md`, "Diagnosing a
-stalled or failed chat turn" (the why: `references/persona-chat.md`).
+An answer that says the turn may have run, or that the provider refused it, has its own repair in
+`references/operations.md`, "Diagnosing a stalled or failed chat turn"; never resend it blindly.
 
 ## Agent requests and sub-agents — without context bloat
 

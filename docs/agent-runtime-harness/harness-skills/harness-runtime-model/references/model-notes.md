@@ -43,8 +43,7 @@ expect their output shapes, and do not repeat them to an operator as if they wer
 - The `mission_goal_create` tool and the `--allow-mission-goal` opt-in on `mission-chat
   message` — no chat turn can create a goal, because there are no goals.
 
-`harness snapshot --json` is contract 54 and carries no goal, stage, run, proof, or
-incident sections. If you are looking for one, it is gone, not missing.
+`harness snapshot` went whole in 2026-12.
 
 
 ## Persona chat continuity
@@ -54,13 +53,10 @@ one chat lane. Legacy lifecycle metadata does not create a separate routing
 class and does not change whether an exact, owned chat root can receive a turn.
 
 `PersonaInstance.default_chat_session_id` is the operator-chat pointer. Hermes
-mints every new root; callers may use a local draft identity only while waiting
-for the `open-chat --new-session` result.
+mints every new root.
 
-The pointer can go stale: `mission-chat message` may reject a roster-listed
-root with `unknown_chat_session` ("unknown explicit persona chat root"). Do not
-keep retrying it — mint a fresh root with `open-chat --new-session
---idempotency-key <key>` and message that. The roster and chat roots hang off
+A chat that is not found is not worth retrying: send without a `session_id`, and a
+new one opens. The roster and chat roots hang off
 the runtime ROOT, not the profile home: under the wrong store root,
 `persona list` returns an empty roster and chat roots resolve nowhere, while
 the wrong HOME gives you the right roster with the wrong profile answers
@@ -74,19 +70,16 @@ long-lived serve process may report `hot`, `busy`, `cold`, or `failed` from its
 resident registry; external CLI snapshots report `unknown`.
 
 If a turn returns `chat_turn_may_have_run`, the model may already have run it and
-its id never runs again: read its facts (`provider_submitted`, `stopped`,
-`last_tool`), check what the last tool left behind, then send the text as a new
-turn with a fresh client message ID. `turn-resolve ... --action dismiss`
-(`--turn-id` optional; given, it must be the turn's own) only clears the notice.
+its id never runs again: check what its last tool left behind, then ask again as a new
+message. There is nothing to dismiss.
 
 `chat_turn_provider_refused` is the OPPOSITE fault and takes the opposite
 action: the model provider authored a definite "this did not run" (a plan quota
-wall, a rejected credential, a model the account cannot reach), so there is
-nothing to resolve and `turn-resolve` will refuse it. The frame carries a typed
+wall, a rejected credential, a model the account cannot reach), so
+asking again at once is refused again. The frame carries a typed
 `provider_refusal: {status_code, reason, message, reset_at, resets_in_seconds,
 provider, model}` — read `reason`, never the prose — and the journal settles at
-`provider_refused`. Wait out the reset (or fix the credential) and send a NEW
-client message id.
+`provider_refused`. Wait out the reset (or fix the credential) and ask again.
 
 
 ## Agent requests and sub-agents — without context bloat
@@ -94,8 +87,7 @@ client message id.
 *(Absorbed `harness-continuity` 2026-08-28; full recipe and the return-summary
 flag set: `references/operations.md`, "Delegation".)*
 
-- Send exactly ONE agent request at a time — `agent_chat_send` from inside a turn,
-  or `mission-chat message` against its chat root. A message is the whole
+- Send exactly ONE agent request at a time — `agent_chat_send` from inside a turn. A message is the whole
   handoff: narrow objective, explicit stop condition, the parent session id.
 - **Never slurp.** Do not read or paste the target's full transcript, raw
   logs, or hidden reasoning into the parent. Carry pointers: the parent gets

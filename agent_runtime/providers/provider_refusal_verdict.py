@@ -181,26 +181,24 @@ class ProviderRefusal:
 
         if self.repair_hint:
             return (
-                f"repair the runtime dependencies: {self.repair_hint}; send a NEW "
-                "client_message_id; this turn is settled and needs NO turn-resolve"
+                f"repair the runtime dependencies: {self.repair_hint}; then "
+                "ask again as a new message"
             )
         from agent_runtime.providers import MODEL_UNSET_REASON
 
         if self.status_code == PROVIDER_UNAVAILABLE_STATUS_CODE and self.reason == MODEL_UNSET_REASON:
             return (
                 "no model is chosen for this chat and the request never left Hermes; choose a "
-                "model for this chat or agent, then send a NEW client_message_id — this turn is "
-                "settled and needs NO turn-resolve"
+                "model for this chat or agent, then ask again as a new message"
             )
         remedy = _unsent_remedies().get(self.failure_reason or "")
         if self.status_code == PROVIDER_UNAVAILABLE_STATUS_CODE and self.provider and remedy:
-            return (f"{remedy.format(provider=self.provider)}, then send a NEW client_message_id — this "
-                    "turn is settled and needs NO turn-resolve")
+            return f"{remedy.format(provider=self.provider)}, then ask again as a new message"
         if self.status_code == PROVIDER_UNAVAILABLE_STATUS_CODE:
             return (
                 "no model provider could take this request and it never left Hermes; "
-                "configure a provider for this profile (`hermes model`), then send a "
-                "NEW client_message_id — this turn is settled and needs NO turn-resolve"
+                "configure a provider for this profile (`hermes model`), then ask "
+                "again as a new message"
             )
         resets_in = self.resets_in_seconds(now=now)
         wait = ""
@@ -209,8 +207,7 @@ class ProviderRefusal:
         reason = f" ({self.reason})" if self.reason else ""
         return (
             f"the model provider refused this request{reason} and it never ran;"
-            f"{wait} send a NEW client_message_id once the provider will accept "
-            "one — this turn is settled and needs NO turn-resolve"
+            f"{wait} ask again as a new message once the provider will accept it"
         )
 
     def as_dict(self, *, now: float | None = None) -> dict[str, object]:

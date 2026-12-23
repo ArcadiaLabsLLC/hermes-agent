@@ -93,7 +93,6 @@ TOOLSET_PURPOSE = {
 #: door. Hand-kept, and cross-checked below against the Operate table so a verb
 #: that grows a tool (or loses its row) reds the gate.
 CLI_ONLY_VERBS = (
-    "mission-chat steer",
     "persona instance return-summary",
     "persona instance steer",
     "flow set",
@@ -109,6 +108,12 @@ MANUAL_NAME_EXEMPTIONS = frozenset(
         "mcp_launcher_qa_get_widget_state",
     }
 )
+
+#: The parsers' generated record (``scripts/dump_cli_contract.py``).
+CLI_CONTRACT = Path("tests/fixtures/hermes_cli_contract.json")
+#: A command as a skill writes one: after ``hermes`` or at the start of a code span.
+_COMMAND = re.compile(r"(?:hermes |hermes_cli\.main |`)harness ([a-z][a-z_-]*(?: [a-z][a-z_-]*)*)")
+_REMOVED_SECTION = re.compile(r"^## Removed\b.*?(?=^## |\Z)", re.MULTILINE | re.DOTALL)
 
 _TOOLISH = re.compile(r"`([a-z][a-z0-9_]{2,})`")
 
@@ -267,6 +272,31 @@ def splice_skill(root: Path, block: str) -> str:
     return head + block.rstrip("\n") + tail
 
 
+def _commands_that_do_not_exist(root: Path) -> list[str]:
+    """``harness`` commands a skill names in code that the parser does not have, as ``file: command``.
+
+    Its "Removed" section names commands to say they are gone, and FIELD-NOTES is a dated log."""
+
+    known = json.loads((REPO_ROOT / CLI_CONTRACT).read_text(encoding="utf-8"))["commands"]
+    paths = {" ".join(path.split()[1 : end + 1]) for path in known if path.startswith("harness ")
+             for end in range(1, len(path.split()))}
+    groups = {path.rsplit(" ", 1)[0] for path in paths if " " in path}
+    missing = []
+    for skill in sorted((root / SKILL_DIR.parent).rglob("*.md")):
+        if skill.name == "FIELD-NOTES.md":
+            continue
+        text = re.sub(r"\n[ \t]+", " ", _REMOVED_SECTION.sub("", skill.read_text(encoding="utf-8")))
+        for named in _COMMAND.findall(text):
+            words = named.split()
+            end = 1
+            while end < len(words) and " ".join(words[:end]) in groups:
+                end += 1
+            command = " ".join(words[:end])
+            if command not in paths:
+                missing.append(f"{skill.relative_to(root / SKILL_DIR.parent).as_posix()}: {command}")
+    return missing
+
+
 def cross_check(root: Path, inventory: dict[str, Any]) -> list[str]:
     """Manual-vs-registry checks that no rendering can perform for itself."""
 
@@ -307,6 +337,10 @@ def cross_check(root: Path, inventory: dict[str, Any]) -> list[str]:
                 f"`{verb}` is listed as CLI-only but has no Operate-table row — "
                 "either the row was deleted or the verb grew a tool."
             )
+
+    # (4) every harness command a shared skill names must exist.
+    for named in _commands_that_do_not_exist(root):
+        problems.append(f"{named} — no such `hermes harness` command.")
     return problems
 
 

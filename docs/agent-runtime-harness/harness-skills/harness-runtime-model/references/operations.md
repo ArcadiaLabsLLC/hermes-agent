@@ -16,18 +16,11 @@ Every one-off request — verification, MCP use, investigation, agent coordinati
 work: select a persona instance, open or continue a chat root, message it. Do not
 manufacture a heavier route; there isn't one.
 
-Three standing facts:
+Two standing facts:
 
 - **The roster is data — read it, never quote a count.** 19 persona-instance rows live
   2026-08-24; it was 15 on 2026-07-30. The authority is `harness query roster --json`
   (in-turn: the `harness_query` tool), not this file.
-- **`harness snapshot --json` is the parity anchor.** Contract **54** at
-  `.parity.contract_version` (measured live 2026-08-28; it was 45 on 2026-07-30), snapshot
-  envelope **schema 2** at top-level `.schema_version`. It carries no goal, stage, run,
-  proof, or incident sections — if you are looking for one, it is **gone, not missing**.
-  It is evidence capture, **never a lookup**: on 2026-10-01 three snapshot calls cost a
-  lookup turn 126 s of its 150 s and ~2.7 MB, to answer a question `harness_query
-  live_qa` answers by id in one call.
 - **Realms and workspaces survive** as the scoping/publishing substrate, and their list
   verbs answer under `.items` (see the table below).
 
@@ -37,7 +30,6 @@ In-flight architecture — check these brain notes before bridge/perf work
 - `mission-control-harness-serve.md` — the serve bridge (`harness serve --ndjson`),
   SHIPPED and live-verified 2026-07-08, plus the read-model cache slice and measured
   latency numbers. Read it before re-diagnosing chat/poll latency.
-- `mission-control-snapshot-architecture.md` — snapshot / stream architecture.
 - `mission-control-parity-audit.md` — dated defect/closeout log; check it before
   re-diagnosing a known divergence.
 - `mcp-lane-cold-root-cause-2026-08-26.md` — why the MCP lane read cold for weeks and what
@@ -48,12 +40,9 @@ In-flight architecture — check these brain notes before bridge/perf work
 - Harness repo: `X:\Eternia\hermes-agent`
 - Runtime root: `X:\Eternia\.hermes\agent-runtime` — the harness **store**: persona
   instances, offices, boards, flow graphs, event log. It is shared, and it is what
-  `persona list` / `snapshot` read.
+  `persona list` reads.
 - Operator-CLI profile home: `HERMES_HOME=X:\Eternia\.hermes\profiles\alice`. Use it for
-  CLI inspection, and know what it does and does not decide — see the caveat below. It
-  does NOT decide a chat send: `mission-chat message` runs in the live serve under the
-  serve's home; only `--in-process` (or no live serve) runs it under this shell's home and
-  credentials.
+  CLI inspection only. It does NOT decide a chat's turn: the serve runs that under its own home.
 
 **`base` vs `alice`: which home answers which question (measured 2026-08-28).**
 The launcher-spawned serve child does **not** run under alice. Mission Control spawns
@@ -64,15 +53,10 @@ binding then redirects `HERMES_HOME` **in-process for the duration of its turn**
 serve process serves N personas under N homes; there is no single home that is "the
 runtime's".
 
-What the home does **not** change: the store. Measured under both homes on 2026-08-28,
-`harness snapshot --json` returned the identical `.parity.runtime_root` fingerprint,
-identical contract 54, the same 19 persona-instance rows, and the same 50
-`persona_chat_history` sessions. Chat transcripts resolve through the pinned head home in
-`<store_root>\chat_head_home.json` (`X:\Eternia\.hermes\profiles\base`, source
-`env_head_home`, recorded 2026-07-27) whichever home you set — so alice's much larger
-`state.db` is history, not the live transcript authority.
+What the home does **not** change: the store. Every `harness query` answer names both in its
+`observer` (`store_root`, `hermes_home`).
 
-What the home **does** change: `.parity.profile`, and everything read out of that
+What the home **does** change: everything read out of that
 profile's `config.yaml` — the `mcp_servers:` declarations, provider/model bindings, auth.
 That is exactly the layer that governs whether a chat turn admits MCP and which model it
 runs. So: **roster/office/board/graph questions are home-independent; admission, model,
@@ -100,12 +84,12 @@ python -m hermes_cli.main harness query roster --json
 `alice` here is the operator-CLI profile home, not the runtime's. The store these commands
 read is shared, so the roster/office/board answers are the same either way; but the
 launcher's serve child runs under `profiles\base` (or the persona's own bound profile), so
-a profile-scoped answer — `.parity.profile`, MCP declarations, model/provider bindings —
+a profile-scoped answer — MCP declarations, model/provider bindings —
 is NOT the answer that serve turn saw. Re-run under `profiles\base` when the question is
 about a launcher-spawned turn. See "base vs alice" under Roots.
 
 Use `workdir="X:\Eternia\hermes-agent"` for Harness CLI commands. The `hermes` entry point
-(e.g. `hermes harness snapshot --json`) is equivalent to `python -m hermes_cli.main`.
+(e.g. `hermes harness status --json`) is equivalent to `python -m hermes_cli.main`.
 Always pass `--json`.
 
 If Launcher/Stage C proof will be captured, check for stale processes first:
@@ -119,8 +103,7 @@ as an excuse for unrelated test failures.
 
 ## Inspecting the runtime
 
-The base View table — status/doctor, persona list/show/tool-diff, chat history, flow,
-board, realm/workspace, snapshot, skills, and the two Stage C probes — is in this
+The base View table — status/health, persona tool-diff, flow, realm/workspace, skills, and the two Stage C probes — is in this
 package's `SKILL.md`, including its ruling that `status.agents` / `agent list` show
 configured agents and **never** which instances are placed on a level. These are the rows
 that table does not carry, plus the payload-shape gotchas that have actually cost time:
@@ -133,8 +116,7 @@ that table does not carry, plus the payload-shape gotchas that have actually cos
 | is there a live QA session | `harness query live_qa --json` — `live` = resident in the serve now, `resumable` = exists but not resident; quote the `session_id` you mean to use |
 | an instance's resolved/blocked tools, with the MCP lane | `harness persona-instance detail <instance_id> --json` · `harness persona tool-diff <persona_id> --explain-mcp --json` (the persona id is POSITIONAL and required; the text mode also prints which profile declared the toolsets) |
 | realms / workspaces | `harness realm list --json` · `harness workspace list --json` — **both answer under `.items`**, not `.realms`/`.workspaces` (verified live 2026-08-24) |
-| live hydrate + delta frames | `harness stream` (NDJSON; `--resync` re-baselines) |
-| offices and the actors an operator actually sees | `harness snapshot --json` → `.offices[<ws_id>].actors` (`office show --workspace <id>` returns `actors` as a COUNT, not a list) |
+| offices and the actors an operator actually sees | `harness office show --workspace <ws_id> --full --json` |
 
 ## Repo slots live on the workspace
 
@@ -162,20 +144,11 @@ credential is the launcher's); say so to the operator rather than retrying.
    instance's `default_chat_session_id` for a fresh unit of work — a long-lived root
    bloats every subsequent turn with stale context (a reused 08-04 root was hauling
    ~200k input tokens per turn by 08-09) and buries each task's receipts in an
-   unrelated transcript. `--new-session --title` on the message itself is the easy
-   one-call way; no separate mint step needed:
+   unrelated transcript. `agent_chat_send` without a
+   `session_id` opens a fresh one; `title` names it after the task.
 
-```powershell
-python -m hermes_cli.main harness mission-chat message `
-  --persona <persona_id> --persona-instance-id <instance> `
-  --new-session --title "<short task name>" `
-  --client-message-id <unique> --message "<text>" --json
-```
-
-   The payload's `session_id`/`root_chat_session_id` is the fresh root — capture it
-   for follow-ups. Reuse an EXISTING root (`--session-id <root>`) only for follow-up
-   turns on the SAME task, steering, or clarify replies; `--new-session` is ignored
-   when `--session-id` is given, so the two lanes cannot conflict.
+   The reply names its `session_id` — keep it, and pass it back only for follow-ups on the
+   SAME task, corrections, or an answer to the agent's question.
 
    **QA tasks go further: fresh INSTANCE per task (operator ruling, 2026-08-09).**
    Reusing the Launcher WINDOW is not reusing a QA session: a fresh QA instance needs
@@ -187,18 +160,11 @@ python -m hermes_cli.main harness mission-chat message `
 
 ```powershell
 # 1. Create + place (placement id mints the instance id: personainst_<placement_id>)
-#    No --message/--auto-run here — see step 2.
 python -m hermes_cli.main harness persona instance create `
   --persona qa --add-instance --placement-id qa_agent_<8-hex> `
   --workspace-id <ws_id> --realm-id <realm_id> `
   --display-name "QA - <task>" --title "<task>" --json
-# 2. Send the REAL ask via the canonical chat lane to the returned session_id
-#    (the create verb's --message/--auto-run is the legacy free-floating queue —
-#    verified live: it lands NO turn in the canonical chat root; do not rely on it)
-python -m hermes_cli.main harness mission-chat message `
-  --persona qa --persona-instance-id personainst_<placement_id> `
-  --session-id <session_id from create payload> `
-  --client-message-id <unique> --message "<the QA request>" --json
+# 2. In your turn: agent_chat_send(target="@personainst_<placement_id>", message="<the QA request>", title="<task>")
 # 3. Delete on task close — archives the row, chat history preserved
 python -m hermes_cli.main harness persona instance delete personainst_<placement_id> `
   --reason "<task> complete" --json
@@ -233,27 +199,10 @@ python -m hermes_cli.main harness persona instance delete personainst_<placement
      (`hermes_cli/harness_parts/parser/`) — both operator gestures, and there is deliberately no
      equivalent parameter on the RPC lane, because a wire parameter is not consent. A
      client that retries this spins forever; that was a live incident.
-3. **Messaging flags that matter on every send:**
-
-   `--client-message-id` is the dedup key: reuse it on retry, never on a new message.
-   `--persona` accepts a persona id, `profile:<name>`, or an instance id — the harness
-   canonicalizes at one chokepoint and is the single identity authority.
-4. **Pre-mint a root without sending** (rarely needed now — prefer the
-   `--new-session` message above):
-
-```powershell
-python -m hermes_cli.main harness persona instance open-chat `
-  --persona-instance-id <instance> --persona <persona_id> `
-  --new-session --idempotency-key <key> --json
-```
-
-   `--session-id` is required unless `--new-session` is given. Hermes
-   mints every root; a caller may use a local draft identity only while awaiting the result.
-5. **The rest of the verb surface** — `mission-chat steer`, `mission-chat queue-skill`,
-   `persona instance return-summary`, `persona instance steer` / `flow set` (re-wire the
-   picture, never the work — neither creates instances or dispatches anything), and
-   `board card add` (planning state only, and say so when you report it) — is spelled out
-   in this package's `SKILL.md` Operate table. Use it from there rather than from memory.
+3. **What the CLI still does here:** `persona instance return-summary`, `persona instance steer` /
+   `flow set` (re-wire the picture, never the work — neither creates instances or dispatches
+   anything). It sends, steers and opens no chat: that is `agent_chat_send` in your turn, and
+   Eternia's chat for a person.
 
 ## CLI verbs with no tool
 
@@ -263,12 +212,7 @@ so the CLI is the answer. Where a row names a tool in `SKILL.md`'s Operate table
 
 | Do | CLI |
 |---|---|
-| continue an existing chat root | `hermes harness persona instance open-chat --persona-instance-id <instance> --persona <id> --session-id <root> --json` (`--session-id` is required unless `--new-session`) |
-| create a new server-minted chat on an existing instance | `hermes harness persona instance open-chat --persona-instance-id <instance> --persona <id> --new-session --idempotency-key <key> --json` |
 | find the on-level chat instances an OPERATOR can message | `hermes harness persona list --json` → chat-mode `personainst_<role>_agent_<hash>` rows (cross-check Stage C `mission_control.agent` buttons) |
-| steer an in-flight streamed turn | `hermes harness mission-chat steer --session-id <root> --client-message-id <id> --message … --json` |
-| dismiss an interrupted turn's notice | `hermes harness mission-chat turn-resolve --session-id <root> --client-message-id <id> --action dismiss --json` |
-| load a skill on the next turn | `hermes harness mission-chat queue-skill --persona <id> --session-id <root> --skill <name> --json` |
 | re-route a steering edge in the agent graph | `hermes harness persona instance steer …` (supports multi-parent fan-in) |
 | replace a whole agent-graph document | `hermes harness flow set …` (reconciles `steered_by` for the instances it references; never creates instances) |
 | return a child's bounded summary to a parent chat | `hermes harness persona instance return-summary …` |
@@ -277,49 +221,31 @@ so the CLI is the answer. Where a row names a tool in `SKILL.md`'s Operate table
 
 Work the receipts, in this order. Do not code-spelunk first.
 
-1. **Read the returned payload.** A healthy turn reports `run_ids: []`, its
-   `client_message_id`/`turn_id`, `profile_timing` (including `mcp_admitted_servers`),
-   and the tool trace. A prose claim with no trace row is fabrication,
-   not a slow turn.
-2. **`chat_turn_may_have_run` — its id never runs again.** The payload carries
-   `provider_submitted`, `stopped` and `last_tool`; check what that tool left behind,
-   then send as a fresh turn with a new `client_message_id`. Dismissing only clears the notice:
-
-```powershell
-python -m hermes_cli.main harness mission-chat turn-resolve --session-id <root> `
-  --client-message-id <id> --action dismiss --json
-```
-
-3. **`unknown_chat_session` ("unknown explicit persona chat root")** — the roster pointer
-   went stale. Do not keep retrying. Mint a fresh root with `open-chat --new-session
-   --idempotency-key <key>` and message that.
-4. **`chat_turn_provider_refused`** — terminal, and there is no turn-resolve for
-   it either. The PROVIDER refused the request and it never ran: `status_code` 401 /
-   402 / 403 / 404 / 429, or a classified 400. The typed `provider_refusal` block on
-   the frame carries the provider's own `reason` (`usage_limit_reached`,
-   `insufficient_quota`, ...), its `message`, and `reset_at` /
-   `resets_in_seconds` when it named one. Branch on `reason`; never match the
-   message text. A 5xx, a timeout or a dropped stream is NOT this — those stay
-   `chat_turn_may_have_run`, because the model may really have run them.
-5. **`budget_exhausted`** — terminal, and there is no turn-resolve for it. The turn spent
-   its `--max-seconds` wall budget (default 240s, or the profile's
-   `agent_runtime.mission_chat.default_max_seconds`); the last max(60s, 15%) is reserved
-   for a final checkpoint reply. Raise the budget deliberately or split the ask.
+1. **Read what came back.** A finished request arrives as its own message: `Status`, the reply or
+   an `Error` text, and the thread to read (`agent_chat_open` with its `session_id`);
+   `agent_chat_dispatches` shows what still runs. A prose claim with no tool row behind it is
+   fabrication, not a slow turn.
+2. **It may have run** (`chat_turn_may_have_run`, or a request whose state is `unknown`) — check what
+   its last tool left behind, then ask again as a new message. There is nothing to dismiss.
+3. **The chat is not found** — do not keep retrying that `session_id`; send without one, and a new
+   chat opens.
+4. **The provider refused it** — it never ran: a used-up limit, a rejected credential, a model the
+   account cannot reach. Wait for the reset or have the credential fixed, then ask again. A 5xx, a
+   timeout or a dropped stream is NOT this: that one may have run.
+5. **The time budget ran out** — the turn spent its `max_seconds` (30 minutes for a request unless
+   you pass another). Raise it deliberately or split the ask.
 6. **Wrong root, or the right root and the wrong profile — two different faults.** An
-   EMPTY or unfamiliar roster is a ROOT fault: check `.parity.runtime_root` (a
+   EMPTY or unfamiliar roster is a ROOT fault: check `observer.store_root` (a
    `%LOCALAPPDATA%` shadow root is the classic). A roster that looks right while the turn
-   behaves wrong — no MCP, unexpected model — is a PROFILE fault: check `.parity.profile`
+   behaves wrong — no MCP, unexpected model — is a PROFILE fault: check `observer.hermes_home`
    and remember the launcher's serve child runs under `profiles\base` or the persona's own
    bound profile, not your CLI's `alice`. Switching `HERMES_HOME` will not change the
    roster (measured 2026-08-28); it changes which `config.yaml` answered.
-6. **Relay refusals** are typed and carry lineage: `relay_depth_limit`, `relay_cycle`,
+7. **Relay refusals** are typed and carry lineage: `relay_depth_limit`, `relay_cycle`,
    `relay_budget_exhausted`. Read the `relay_chain` on the refusal rather than guessing.
-7. **Transcript truth** lives in `harness persona chat history --session-id <root> --json`
-   and the snapshot's `persona_chat_history` / `persona_chat_trace` projections. If the
-   UI and those disagree, go to `debugging.md` and start from `.parity`.
-8. **Duplicate or vanished agent rows** — never add a dedup heuristic. Check the parity
-   warning `duplicate_persona_instance`, then repair with
-   `harness persona-instance reconcile [--dry-run] --json`.
+8. **Transcript truth** is the stored chat: `agent_chat_open` (tail, `before=`, `query=`).
+9. **Duplicate or vanished agent rows** — never add a dedup heuristic. Compare `harness query roster`
+   with what the screen shows and name both.
 
 Treat a stall as a Harness gap and name it: which command, which typed error, which
 receipt was missing. "It hung" is not a report.
@@ -340,15 +266,13 @@ hermes harness workspace list --json  # .items[].id  → ws_codex-test-workspace
    Either home answers these identically — realms, workspaces and the roster live in the
    shared store, not the profile (measured 2026-08-28; see "base vs alice" under Roots).
    The home matters from step 4 on, where the turn's profile decides MCP admission and
-   model: the send runs in the live serve (under `profiles\base` or the persona's own bound
-   profile), not under this shell's alice home unless you pass `--in-process`, so quote
-   the home with the receipt.
+   model: it runs in the live serve (under `profiles\base` or the persona's own bound
+   profile), not under this shell's alice home, so quote the home with the receipt.
 
    A workspace row also carries `agent_ids` / `live_scoped_agent_ids` — that is how you
    check an instance is actually ON the level rather than merely existing.
 
-2. **Create + place in one call. The payload hands you a messageable root — there is no
-   separate `open-chat` step.**
+2. **Create + place in one call. The answer names the instance to message.**
 
 ```powershell
 hermes harness persona instance create `
@@ -360,38 +284,14 @@ hermes harness persona instance create `
 ```
 
    `--placement-id` mints the instance id (`personainst_<placement_id>`), so the 8-hex
-   suffix is yours to choose and must be unique. Do NOT pass `--message`/`--auto-run`
-   here: that is the legacy free-floating queue and lands no turn in the canonical root.
+   suffix is yours to choose and must be unique.
 
-3. **Place it in the Mission Office — a SECOND, SEPARATE write.** `persona instance
-   create --add-instance` puts the instance on the workspace ROSTER only. The office is a
-   different document (`snapshot.offices[<ws_id>].actors`, one file per actor), and nothing
-   in the create path touches it. Skip this and the operator sees no agent, while every
-   roster query says it is there — verified live 2026-08-24.
-
-```powershell
-# actor.json: {persona_id, persona_instance_id?, backing_profile?, items:[...]}
-# items are the placed props: one `desk` and one `agent`, each with position + scale.
-# {"persona_id":"qa","persona_instance_id":"personainst_qa_agent_<8-hex>","items":[
-#   {"item_id":"desk-<slug>","kind":"desk","folder":"Desks","persona_id":"qa",
-#    "display_name":null,"pet_slug":null,"position":[-8.2,-5.4],"scale":1.0},
-#   {"item_id":"personainst_qa_agent_<8-hex>","kind":"agent","folder":"Agents",
-#    "persona_id":"qa","display_name":"QA - <task>","pet_slug":null,
-#    "position":[-8.05,-7.2],"scale":1.0}]}
-hermes harness office actor-upsert --workspace <ws_id> `
-  --actor-json <path-or-inline> --persona-instance-id personainst_qa_agent_<8-hex> `
-  --updated-by operator --json
-```
-
-   Read the existing placements first so you do not stack agents on one spot:
-   `hermes harness snapshot --json` → `.offices[<ws_id>].actors[].items[].position`.
-   The store mints `actor_key`. **One escape hatch:** `--resurrect` consents to raising a
-   DELETED key, clearing its tombstone. The sanctioned un-archive verb is
-   `harness office actor-restore`, and the flag is a last resort.
-   Other verbs: `office show --workspace <id>` (note: `--workspace`,
-   NOT `--workspace-id`, and it returns `actors` as a COUNT, not a list — use the snapshot
-   for the actors themselves), `actor-remove` / `actor-restore` (archive-never-delete),
-   `set-folders`, `resolve-conflict`.
+3. **It stands on the office level already.** `--add-instance` seats it, like the
+   `agent_add_instance` tool. To see who stands where:
+   `hermes harness office show --workspace <ws_id> --full --json`. To move a prop:
+   `office actor-upsert --workspace <ws_id> --actor-json <path-or-inline>`. **One escape hatch:**
+   `--resurrect` raises a DELETED key; the sanctioned verb is `harness office actor-restore`.
+   Others: `actor-remove` / `actor-restore` (archive-never-delete), `set-folders`, `resolve-conflict`.
 
    **`--expect-revision` is per-ACTOR, not per-surface.** Passing the surface revision for
    a NEW actor fails `stale_revision: expected 10, have None`. Omit it when creating.
@@ -404,37 +304,18 @@ hermes harness office actor-upsert --workspace <ws_id> `
    thing.** On 2026-08-24 the roster held three `qa` instances while the office rendered
    exactly one — a different one from the instance a chat turn had been sent to.
 
-4. **Send the real ask on the returned root**, then **delete** on close (step 3 of the
+4. **Send the real ask** (`agent_chat_send` to that instance), then **delete** on close (step 3 of the
    ruling above, and read the delete-lane notes there) — an accumulating roster is its own
-   collision surface. The delete archives the instance AND sweeps the office actor you
-   placed in step 3, so the operator's canvas clears with it.
+   collision surface. The delete archives the instance AND sweeps its
+   office actor, so the operator's canvas clears with it.
 
 ## MCP admission: read the receipt, never the agent's prose
 
 Three levels, never conflated: **configured** (declared in the profile's `mcp_servers:`),
 **admitted** (`harness query instance <id> --json` → `mcp.admitted`, resolved now under
-`observer.hermes_home` — a current resolution, not history), **exercised** (that turn's
-receipt below, or the `mcp__*` call's trace row). Zero calls does not disprove admission,
+`observer.hermes_home` — a current resolution, not history), **exercised** (the `mcp__*`
+call's trace row). Zero calls does not disprove admission,
 and admission does not prove a call. A claim of MCP access names the level and its id.
-
-`profile_timing` on every turn carries the only trustworthy account of what the turn
-could call:
-
-| field | means |
-|---|---|
-| `mcp_admitted_servers` | how many servers this turn can actually call. **0 means no MCP tools, whatever else anything says.** |
-| `mcp_admission_transport` | per server: `warm` = already connected **with a live session**; `cold` = everything else, including a parked/mid-reconnect server whose `session` is `None` |
-| `mcp_admission_cold_servers` | count of the above |
-| `mcp_admission_ms` | wall time of the admission. **Not a spawn discriminator — see below.** |
-
-**Do not use the clock to decide whether a server really spawned (corrected 2026-08-26).**
-An earlier revision of this text — and of `mcp_admission.py`'s own docstring — recorded
-"~3,200 ms = a real cold spawn", measured once against a different 60-tool server.
-`launcher_qa` is a compiled Dart exe and its real cold spawn measured **~100 ms**, so that
-rule of thumb reads a genuine spawn as a fast failure; it sent a whole investigation down
-the wrong branch. **The discriminator is `mcp_admitted_servers` being non-zero (equivalently,
-`registered_mcp_server_names()` non-empty) — never the elapsed time.** The clock only ever
-separated ~0 ms from "something happened".
 
 Typed refusals (`agent_runtime/mcp/admission/`): `mcp_admission_lane_busy` (another
 admission in flight; registration is process-global and serialized), `mcp_admission_timeout`
@@ -493,8 +374,8 @@ There is exactly **one** sanctioned visual-proof path: the Stage C MCP server
 Python capture path inside `agent_runtime`, do not shell a PS1 acceptance-matrix script as
 an agent, and do not substitute a generic desktop screenshot tool.
 
-- "Screenshot what's on screen now" → message this task's QA persona/session with
-  `mission-chat message` and have that admitted turn call `mcp_launcher_qa_screenshot_window`
+- "Screenshot what's on screen now" → message this task's QA instance
+  (`agent_chat_send`) and have that turn call `mcp_launcher_qa_screenshot_window`
   directly. It is a pure capture primitive: no launch, no attach, no login, no reap.
   (Which instance to message is the fresh-instance-per-task ruling above, not "whichever
   QA row is already on the level".)
@@ -509,38 +390,17 @@ hazards are listed in `proof.md`.
 
 ## Preserving runtime evidence
 
-- Archive-never-delete, **including the verb named `delete`**. `board card archive`/`restore`
-  and `persona instance delete` (alias of `retire`) all archive
-  and preserve chat history; `office actor-remove`/`actor-restore` does the same for
+- Archive-never-delete, **including the verb named `delete`**. `persona instance delete`
+  (alias of `retire`) archives and preserves chat history; `office actor-remove`/`actor-restore` does the same for
   placements. There is no hard-delete path you should be reaching for — see the delete-lane
   notes under the QA ruling for what a deleted actor's 4090 `actor_archived` obliges a
   client to do.
-- Orphan cleanup is explicit and bounded: `harness worktree reap --dry-run --json` then
-  without `--dry-run`; `harness doctor --fix --dry-run --yes`; `harness persona instance
-  sweep-orphans`. Preview first, every time.
-- **There is no read-model to rebuild.** `harness rebuild-read-model` and `harness read`
-  were unregistered on 2026-08-22 and `agent_runtime/read_model.py` + `projector.py` are
-  deleted (tombstones at `hermes_cli/harness_parts/parser/` and
-  `hermes_cli/harness_parts/runtime_commands.py:569`; the S46 removal gate that
-  pinned the absence was deleted with the other removal gates on 2026-09-24). The standing architecture is an
-  O(world) snapshot built per call by `build_snapshot()`, cached under
-  `<store_root>/serve_read_model/` by the serve process. Quoting the rebuild verb to an
-  operator is a reporting error.
-- **What actually preserves and re-reads evidence:** `harness snapshot --json` (the whole
-  world, redaction-safe, with its `.parity` envelope) for the frame; `harness persona chat history --session-id
-  <root> --json` for the transcript; the SessionDB behind the pinned chat head home
-  (`<store_root>/chat_head_home.json` → `profiles\base\state.db`) for durable turns; the
-  event log and its rotated slices under the runtime root
-  (`agent-runtime/events.jsonl`, `events_archive/`, `events_manifest.json`); and
-  `persona_instances_archive/` for retired rows. Capture the snapshot rather than
-  re-deriving it later — the world moves.
-- **"What did the turn actually see?" is answered by prompt observability**, not by
-  re-reading the transcript: durable per-turn context records under the runtime root at
-  `prompt_observability/` (with `prompt_observability_index.json`,
-  `prompt_observability_catalogs/` for content-hashed skills catalogs, and
-  `prompt_observability_archive/`), projected onto the snapshot by
-  `agent_runtime/prompt_observability.py`. Reach for it when a reply cites a field or skill
-  the transcript cannot account for — before blaming the persona.
+- **What preserves and re-reads evidence:** the stored chat (`agent_chat_open`, `session_search`); the
+  event log and its rotated slices under the runtime root (`agent-runtime/events.jsonl`,
+  `events_archive/`, `events_manifest.json`); and `persona_instances_archive/` for retired rows.
+- **"What did the turn actually see?"** is answered by `harness prompt-context show`, not by
+  re-reading the transcript. Reach for it when a reply cites a field or skill the transcript cannot
+  account for — before blaming the persona.
 - Keep the raw artifacts: chat payloads, tool traces, screenshot paths, generated backend
   `qa_artifacts` logs. A summary that discards the receipt is worth less than the receipt.
 
@@ -574,8 +434,7 @@ Use this when a chat turn needs another agent, a deep investigation, or a
 narrow side quest that should not bloat the parent context.
 
 1. Send exactly one agent request at a time — `agent_chat_send` from inside a
-   turn, or `mission-chat message` against that instance's chat root. There
-   is no assignment or dispatch surface; a message is the whole handoff.
+   turn. There is no assignment or dispatch surface; a message is the whole handoff.
 2. Give the target a narrow objective, an explicit stop condition, and the
    parent session id or return target.
 3. Let the target work in its own context. Do not copy the parent transcript

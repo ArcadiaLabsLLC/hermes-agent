@@ -90,7 +90,8 @@ def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, c
              (CONVERSATION + "list", {"install_id": chat["install_id"]}, "conversations"),
              ("runtime.media.index", {}, "artifacts")]
     for method, params, rows in lists:
-        assert len(_call(method, **params, client_scope=MINE)["result"][rows]) == 1, method
+        mine = _call(method, **params, client_scope=MINE)["result"][rows]
+        assert len([row for row in mine if row.get("kind") != "context_file"]) == 1, method  # its agent's files open too
         assert _call(method, **params, client_scope=OTHER)["result"][rows] == [], method
 
     # MUTATION: skip the holder check in ``exact_operator_target`` and the other agent is answered.
@@ -322,4 +323,5 @@ def test_a_new_chats_model_and_speed_are_the_ones_its_turns_run(
     shot.write_bytes(b"\x89PNG\r\n\x1a\n" + b"y" * 40)
     authority.turn(f"look at this\n@image:{shot}", session_id=chat["session_id"])
     # MUTATION: drop ``@image:`` from media_messages' marks and only the agent's own picture is listed.
-    assert len(_call("runtime.media.index", client_scope=MINE)["result"]["artifacts"]) == 2
+    listed = _call("runtime.media.index", client_scope=MINE)["result"]["artifacts"]
+    assert len([row for row in listed if row["kind"] == "image"]) == 2

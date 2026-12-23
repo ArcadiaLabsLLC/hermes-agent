@@ -202,7 +202,7 @@ def test_a_manual_that_names_an_unregistered_tool_reds(emitter, repo_copy, capsy
     text = path.read_text(encoding="utf-8")
     # A prose mention outside the generated block; if the manual is reworded,
     # repoint the anchor rather than letting this test pass on a no-op edit.
-    anchor = "and `agent_chat_send` (agent \u2192 agent)"
+    anchor = "message an agent: `agent_chat_send`"
     assert anchor in text, "the manual no longer carries the prose anchor this test renames"
     path.write_text(
         text.replace(anchor, anchor.replace("agent_chat_send", "agent_chat_holler"), 1),
@@ -220,15 +220,26 @@ def test_a_cli_only_verb_without_its_operate_row_reds(emitter, repo_copy, capsys
 
     path = repo_copy / emitter.SKILL_MD
     text = path.read_text(encoding="utf-8")
-    assert "mission-chat queue-skill" in text
+    assert "persona instance return-summary" in text
     path.write_text(
-        text.replace("mission-chat queue-skill", "mission-chat queue_skill"),
+        text.replace("persona instance return-summary", "persona instance return_summary"),
         encoding="utf-8",
         newline="",
     )
 
     assert emitter.main(["--check", "--root", str(repo_copy)]) == 1
     assert "CLI-only" in capsys.readouterr().err
+
+
+def test_a_command_the_parser_does_not_have_reds(emitter, repo_copy, capsys):
+    """Seen 2026-12-22: the manual told every agent to use chat commands that had been deleted."""
+
+    path = repo_copy / emitter.SKILL_DIR / "references" / "operations.md"
+    path.write_text("Run `hermes harness status --json`, then `hermes harness status-of nothing`.\n", encoding="utf-8")
+
+    assert emitter.main(["--check", "--root", str(repo_copy)]) == 1
+    err = capsys.readouterr().err
+    assert "operations.md: status-of" in err and "operations.md: status —" not in err
 
 
 def test_the_emitter_refuses_to_list_a_withheld_tool(emitter, monkeypatch):

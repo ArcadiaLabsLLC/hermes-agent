@@ -1,35 +1,12 @@
-# Debugging: Snapshot Parity, Mission Control UI, Payload Gaps
+# Debugging: what the screen shows and what the harness holds, payload gaps
 
-## Snapshot Parity / Observability (debug UI ⟷ harness divergence)
+## UI ⟷ harness divergence
 
-The snapshot is a lossy projection — built fresh per call over the whole world
-(`build_snapshot()`), not read out of a projected database. When the UI doesn't match
-harness truth, **start with the parity envelope — do not code-spelunk**:
-`hermes harness snapshot --json`, read the top-level `.parity` object (`contract_version`,
-`build_ms`, `runtime_root`, `profile`, watermark, per-projection
-`completeness {considered, included, dropped, reasons{}, truncated}`, bounded `drops[]`,
-`warnings[]` self-checks). It answers "what did the harness drop, and why."
-
-Two version numbers, measured live **2026-08-28** — read them, do not quote them:
-
-- `.parity.contract_version` = **54** (`SNAPSHOT_CONTRACT_VERSION`,
-  `agent_runtime/snapshot/context.py`). It is a cross-repo lockstep with the Launcher's
-  `kSupportedMissionContractVersion`, stated in exactly one test
-  (`test_snapshot_contract_version_authority.py` (deleted with the snapshot frame in `441d1294c5`)) with an AST gate failing any other test
-  that states it — so it moves only by deliberate review, and it moves.
-- top-level `.schema_version` = **2** — the version of the **snapshot envelope** itself.
-  It is *not* a "read-model version": there is no read model. `harness rebuild-read-model`
-  / `harness read` were unregistered 2026-08-22 and `agent_runtime/read_model.py` +
-  `projector.py` are deleted; the serve process caches built cores under
-  `<store_root>/serve_read_model/` instead. If a note, a consumer, or your own memory
-  talks about rebuilding or reading a projection, it is describing a retired lane.
-
-Primitives: `agent_runtime/store/event_watermark.py` (the event log's watermark).
-
-**Sections that no longer exist:** `goals`, `stage_verification`, `runs`, `proofs`,
-`incidents`, `mission_plan`, `agent_topology`, and `agent_instances.task_id` were removed
-on 2026-07-30. If a consumer is looking for one, that is a stale consumer, not a dropped
-projection — do not "restore" it.
+The aggregate `snapshot` and its `.parity` envelope are gone. Ask the harness for the one fact and
+compare it with the screen: `hermes harness query roster --json` (who exists), `query instance <id>`
+(one agent and its MCP), `query sessions <id>` (its chats, hot or cold), `office show --workspace <id>
+--full --json` (who stands where). Every `query` answer names its `observer`: another `store_root`
+than the app's is a root fault, not a missing row.
 
 Divergence classes that have actually bitten (history + closeouts in
 `Launcher_Brain/20 — Active Initiatives/mission-control-parity-audit.md`):
@@ -37,31 +14,14 @@ Divergence classes that have actually bitten (history + closeouts in
 - **Identity mismatch** — canonicalize persona identity with `persona_chat_history.vocabulary.canonical_chat_persona_id`
   (preserves `profile:alice`), NEVER `safe_assignment_token` (mangles →
   `profile_alice`). Mismatched keys silently orphan trace/history rows.
-- **Missing chat tool calls** — confirm `ChatProgressSink` emitted `run.tool.*` for the
-  session (grep the event log) AND `persona_chat_trace` projects a row for the instance.
-- **Slow** — `build_ms` is the truth. If it regresses, profile `build_snapshot` by
-  cumulative time; the hog has historically been repeated file parses (fixed 54s → ~10s
-  via `parse_cache.py` + `CachedEventLog`), not the work itself.
-- **Stale UI** — the bridge hydrates from `harness stream` (hydrate frame then deltas,
-  folded into `MissionReadModel`) and falls back to one-shot `harness snapshot --json`.
-  `stream` has no frame-count flag; `--resync` forces the first post-hydrate batch to a
-  full core for a reconnecting client. Since the serve bridge shipped (2026-07-08) polls
-  run through one warm `hermes harness serve --ndjson` child. Post-turn lag until the forced refresh (`forceFresh`) lands is the
-  remaining class. Harness edits are live on the next snapshot (editable venv
-  `X:\Eternia\.hermes\venvs\hermes-agent` serves the CHECKOUT — verify the branch);
-  launcher Dart edits need a rebuild.
 - **Displayed chat switched with no operator action** — bug by contract: every implicit
   console-selection transition flows through pure `MissionAgentSelectionPolicy` with
   typed, debug-logged reasons (`[MissionSelection] <reason>`). A silent switch means a
   write path bypassed the chokepoint; fix the chokepoint, don't patch the symptom.
 - **Duplicate agent cards / rows (or a card that vanished)** — retired class
   (2026-07-10, launcher `11a151a6f` + hermes `77410af53`). NEVER add a dedup
-  heuristic. Read two diagnostics first: (1) snapshot parity warning
-  `duplicate_persona_instance` — 2+ live persona-instance rows alias to one
-  canonical id (store drift) → repair with
-  `hermes harness persona-instance reconcile [--dry-run] [--json]` (archives
-  legacy rows, records `persona_instance_aliases.json`, idempotent);
-  (2) launcher `[MissionRoster]` debug log — every removed roster row is a
+  heuristic. Read the
+  launcher `[MissionRoster]` debug log — every removed roster row is a
   typed `MissionRosterDrop` with reason + kept id. Identity authorities:
   hermes `canonical_persona_instance_id()` (persona_assignments.py) and
   launcher `MissionAgentRosterPolicy` / `canonicalMissionInstanceId`
@@ -74,7 +34,7 @@ Divergence classes that have actually bitten (history + closeouts in
 
 ## Mission Control/UI Debugging checklist
 
-Start from the parity envelope above, then verify the bridge and UI with both code and
+Start from the questions above, then verify the bridge and UI with both code and
 runtime proof:
 
 - The CLI bridge maps the requested UI action to the correct Harness CLI command — and to
@@ -84,7 +44,7 @@ runtime proof:
   like `unknown_chat_session`, `relay_cycle`, `budget_exhausted` must surface as
   themselves, not as a generic error).
 - State refreshes after mutations.
-- Archived instances, chats, and board cards remain visible in archive/history —
+- Archived instances and chats remain visible in archive/history —
   archive-never-delete is the contract, and the operator-facing `persona instance delete`
   verb (alias of `retire`, 2026-08-27) does not change it.
 - **An agent that keeps coming back after a delete is a client bug, not a store bug.**
@@ -101,7 +61,7 @@ runtime proof:
 - Thinking summaries shown in UI must be redaction-safe summaries, not hidden provider
   chain-of-thought.
 - Operator chat renders the conversational reply (not raw decision JSON); the operator's
-  own message survives a snapshot refresh.
+  own message survives a refresh.
 - The Agent Console `Inspect ▾` menu is Context Inspector · Turn tool context ·
   Permissions · Skills Context. `Run detail` and `Assign Work` were removed with the
   mission lane — their absence is correct, not a regression.
