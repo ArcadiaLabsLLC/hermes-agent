@@ -51,7 +51,7 @@ class ChatNotFound(LookupError):
         self.reason = reason
 
 
-#: A root's mark that ``legacy_adoption`` settled an old engine's chat for the session owner: a model or a hide chosen
+#: A root's mark that ``old_chats`` settled an old engine's chat for the session owner: a model or a hide chosen
 #: since is the person's own.
 SETTLED_MARK = "old_engine_settled"
 
@@ -73,7 +73,7 @@ class ChatRecord:
 
     @property
     def settled(self) -> bool:
-        """Whether the chat is an old engine's, settled for the session owner (``legacy_adoption``)."""
+        """Whether the chat is an old engine's, settled for the session owner (``old_chats``)."""
         return bool(row_metadata(self.root).get(SETTLED_MARK))
 
     @property

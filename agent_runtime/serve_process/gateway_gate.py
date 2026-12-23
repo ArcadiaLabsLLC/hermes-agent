@@ -229,7 +229,8 @@ class DeviceGate:
         them made: the newest at each list until none is left, or ``chat`` alone when a device names one the profile
         does not hold yet, and why it could not be. One the profile holds, the owner settles itself as it opens."""
 
-        from agent_runtime.chats import adopt_legacy_chats, chat_session_db_path
+        from agent_runtime.chats import chat_session_db_path
+        from agent_runtime.old_chats import adopt_legacy_chats
 
         # MUTATION: skip this and test_a_device_opens_an_old_chat_first finds no chat.
         settled = adopt_legacy_chats(home, only=None if chat is None else [chat], limit=_AT_ONCE, wait_s=0.0)

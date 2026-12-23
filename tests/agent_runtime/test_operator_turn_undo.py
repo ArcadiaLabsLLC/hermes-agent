@@ -8,7 +8,7 @@ import pytest
 from tests._downstream.state_db_scope import open_test_store
 from persistence_assembly import open_persistence, profile_scope
 from agent.checkpoints.manager import CheckpointManager
-from agent_runtime.chats import TurnCheckpointRecorder
+from agent_runtime.workspace_checkpoints import TurnCheckpointRecorder
 from tests.agent_runtime.chat_seed import fixture, call
 
 

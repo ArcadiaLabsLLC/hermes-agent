@@ -294,7 +294,7 @@ def _own_config(params, session):
     """What a branch keeps of the chat's metadata. For a chat the session owner has opened, that is the model and effort
     picked for it as they are now; what the owner wrote there about its own runs stays behind."""
     from agent_runtime.chat_verbs import inspect_operator_settings
-    from agent_runtime.chats import unsettled_config
+    from agent_runtime.old_chats import unsettled_config
     from agent_runtime.upstream_doors import session_next_run
 
     config = json.loads(session.row.get("model_config") or "{}")

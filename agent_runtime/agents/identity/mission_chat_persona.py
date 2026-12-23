@@ -5,7 +5,8 @@ chat target alike.
 
 from __future__ import annotations
 
-from agent_runtime.agents import normalize_persona_or_template_id, persona_id_from_instance_id
+from agent_runtime.agents.identity.persona_assignments.lookups import (
+    normalize_persona_or_template_id, persona_id_from_instance_id)
 from agent_runtime.vocabulary import safe_assignment_token
 
 __layer__ = "stores"

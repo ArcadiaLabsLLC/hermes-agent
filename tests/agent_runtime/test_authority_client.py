@@ -308,7 +308,7 @@ def test_an_older_home_chat_is_taken_over_only_for_a_run_on_the_session_authorit
     monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", "1")
     client = AuthorityClient(authority.held["runner"], authority.loop)
     with persona_chat_root_lease(chat), pytest.MonkeyPatch.context() as patch, pytest.raises(WorkRefused) as busy:
-        patch.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
+        patch.setattr("agent_runtime.old_chats.legacy_adoption._WAIT_S", 0.0)
         turns.submit_message(client, agent, "water the plants", key="Daily", fire_id="daily:1", origin={})
     assert busy.value.reason is Reason.UNAVAILABLE and stored() == before  # the fire stays due
     run = turns.submit_message(client, agent, "water the plants", key="Daily", fire_id="daily:1", origin={})

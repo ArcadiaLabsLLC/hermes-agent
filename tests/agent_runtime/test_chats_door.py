@@ -22,10 +22,11 @@ def test_the_door_serves_public_specific_names_only_and_every_name_resolves():
         getattr(chats, name)
 
 
-def test_the_upstream_checkpoint_manager_reaches_chats_through_the_door():
+def test_the_upstream_checkpoint_manager_reaches_the_checkpoints_through_the_door():
     from agent.checkpoints import manager
+    from agent_runtime import workspace_checkpoints
 
     # MUTATION: rebind manager.py's `_agent_write_evidence` to a local lambda -> the identity assert reddens.
-    assert manager._agent_write_evidence is chats.agent_write_evidence
+    assert manager._agent_write_evidence is workspace_checkpoints.agent_write_evidence
     # MUTATION: drop ReviewedRestoreMixin from CheckpointManager's bases -> the subclass assert reddens.
-    assert issubclass(manager.CheckpointManager, chats.ReviewedRestoreMixin)
+    assert issubclass(manager.CheckpointManager, workspace_checkpoints.ReviewedRestoreMixin)

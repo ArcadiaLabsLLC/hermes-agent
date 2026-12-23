@@ -1868,7 +1868,7 @@
         "deleted_lines": 790,
         "heavy": 1
       },
-      "reason": "SessionControls.resume awaits agent_runtime.chats.settle_before_opening first: upstream rewrites an old engine's chat as it opens it, so its backup and its settling must come before, on every route in",
+      "reason": "SessionControls.resume awaits agent_runtime.old_chats.settle_before_opening first: upstream rewrites an old engine's chat as it opens it, so its backup and its settling must come before, on every route in",
       "owner_ruling": "2026-12-21, coordinator: 'Look first at settling inside the session owner, where a chat is resumed or first submitted to, so no route can get in front of it' (marked seam and ledger row approved with it); the owner's 2026-12-21 'come up with good reccomended decisions go with reccomended'"
     },
     {

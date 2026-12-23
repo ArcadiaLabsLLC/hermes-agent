@@ -1,12 +1,12 @@
-"""The persona chat's session row: owner, chat model override, effective model, native history tip.
+"""The persona chat's model: the chat model override in its session row, the effective model, and its native history tip.
 
-Separate because it is the one reader/writer of the session DB row a chat is
-bound to; the actor prewarm reads the same helpers so its signature matches.
+Separate because it is the one writer of the model choice in the session DB row a chat is bound to (``stored_chat_row``
+reads that row); the actor prewarm reads the same helpers so its signature matches.
 """
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import conversation_messages, session_next_run, session_record_row
+from agent_runtime.upstream_doors import conversation_messages, session_next_run
 from persistence.conversation.messages import ConversationRequest
 
 import hashlib
@@ -15,16 +15,15 @@ import logging
 
 from agent_runtime.agents import PersonaInstanceStore, effective_model_payload
 from agent_runtime.vocabulary import safe_assignment_text
-from agent_runtime.chats.sessions.chat_record import chat_holder
 from agent_runtime.chats.sessions.chat_model_override import safe_chat_model_override_value
 from agent_runtime.chats.sessions.conversation_owner import recorded_client_scope
+from agent_runtime.chats.sessions.stored_chat_row import stored_model_config, stored_session_row
 
 __layer__ = "stores"
 __all__ = [
     "MODEL_SELECTION_RECEIPT",
     "chat_model_override_from_config",
     "persona_chat_native_history",
-    "persona_chat_session_owner",
     "chat_session_model_config",
     "chat_model_source",
     "log_model_selection",
@@ -44,16 +43,6 @@ MODEL_SELECTION_RECEIPT = (
 
 
 _CHAT_MODEL_OVERRIDE_CONFIG_KEY = "mission_control_chat_model_override"
-
-
-def _session_row(session_db, session_id: str | None) -> dict[str, object]:
-    if session_db is None or not session_id:
-        return {}
-    try:
-        raw = session_record_row(session_db, session_id)
-    except Exception:
-        return {}
-    return dict(raw) if isinstance(raw, dict) else {}
 
 
 def chat_model_fingerprint(session_id, config):
@@ -83,29 +72,7 @@ def effective_chat_config(session_id, config):
 
 
 def chat_session_model_config(session_db, session_id: str | None) -> dict[str, object]:
-    return effective_chat_config(session_id, _stored_model_config(session_db, session_id))
-
-
-def _stored_model_config(session_db, session_id):
-    raw = _session_row(session_db, session_id)
-    model_config = raw.get("model_config")
-    if isinstance(model_config, dict):
-        return dict(model_config)
-    if isinstance(model_config, str) and model_config.strip():
-        try:
-            decoded = json.loads(model_config)
-        except Exception:
-            return {}
-        if isinstance(decoded, dict):
-            return decoded
-    return {}
-
-
-def persona_chat_session_owner(session_db, session_id: str | None) -> str | None:
-    """The instance that holds saved chat *session_id* in *session_db* (``chat_record.chat_holder``), else ``None``."""
-
-    raw = _session_row(session_db, session_id)
-    return chat_holder({**raw, "id": session_id}) if raw else None
+    return effective_chat_config(session_id, stored_model_config(session_db, session_id))
 
 
 def persist_chat_model_override(
@@ -115,7 +82,7 @@ def persist_chat_model_override(
     override: dict[str, object] | None,
 ) -> dict[str, object]:
     if session_db is None or not session_id:
-        return _apply_chat_model_override({}, override)
+        return apply_chat_model_override({}, override)
     from agent_runtime.store import chat_root_config_lock
     from persistence.conversation.sessions import ReplaceSessionConfig
 
@@ -124,15 +91,15 @@ def persist_chat_model_override(
     # MUTATION: drop this lock and test_a_model_select_racing_a_rule_set_keeps_both reddens.
     with chat_root_config_lock(session_id):
         # MUTATION: skip this and test_a_chat_that_does_not_read_stays_nobodys's pick writes the row anew.
-        recorded_client_scope(_session_row(session_db, session_id))  # one that does not read is not written anew
-        current = _apply_chat_model_override(chat_session_model_config(session_db, session_id), override)
+        recorded_client_scope(stored_session_row(session_db, session_id))  # one that does not read is not written anew
+        current = apply_chat_model_override(chat_session_model_config(session_db, session_id), override)
         session_db.sessions.replace_session_config(
             session_id, ReplaceSessionConfig(model_config=current, model=(override or {}).get("model") or None)
         )
     return current
 
 
-def _apply_chat_model_override(current: dict[str, object], override: dict[str, object] | None) -> dict[str, object]:
+def apply_chat_model_override(current: dict[str, object], override: dict[str, object] | None) -> dict[str, object]:
     if override is not None:
         if override.get("clear") is True:
             current.pop(_CHAT_MODEL_OVERRIDE_CONFIG_KEY, None)

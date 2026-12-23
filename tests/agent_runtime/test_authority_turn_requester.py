@@ -216,7 +216,7 @@ def test_a_goal_round_in_an_older_chat_is_held(persona_turns, older):  # noqa: F
     """What was written before the session authority names no sender, so a moved chat's rounds ask, and a branch's of
     it; the person's own terminal chat goes on as theirs. Mutations: drop the ``_older_words`` arm; drop the terminal
     exception."""
-    from agent_runtime.chats import adopt_chat
+    from agent_runtime.old_chats import adopt_chat
     from persistence.conversation.messages import NewMessage
     from persistence_assembly import open_persistence, profile_scope
     from tests.fixtures.storage_seed import seed_session

@@ -1,7 +1,7 @@
 """The checkpoint store's private helpers the fork's reviewed restore reuses: the store and its root, its git
 runner and timeout, a project's ref and index, the path-confinement check, the file hash and the agent-write ledger.
 
-Read by ``agent_runtime/chats/history/checkpoint_reviewed_restore.py`` (the mixin ``CheckpointManager`` inherits),
+Read by ``workspace_checkpoints/checkpoint_reviewed_restore.py`` (the mixin ``CheckpointManager`` inherits),
 so reviewed restore writes through the native store, lock and writer, never a second one.
 
 Hook-PR rows (each door goes when upstream publishes its name):

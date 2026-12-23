@@ -62,8 +62,9 @@ class Asker:
     def hear(self) -> list[dict]:
         """One pass of the serve, then every answer this agent's chat holds."""
         from agent_runtime.agent_requests import settle_requests
+        from agent_runtime.running_work import build_running_work
 
-        settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs))
+        settle_requests(lambda call, *args, **kwargs: call(*args, **kwargs), build_running_work)
         return [sent for sent in self.owner.sent if sent["submission_id"].startswith("delivery:")]
 
 

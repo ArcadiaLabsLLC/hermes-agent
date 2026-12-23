@@ -127,7 +127,7 @@ def test_an_asker_elsewhere_reads_that_the_answer_was_cut_at_the_limit_of_steps(
     from agent_runtime.running_work.dispatch.agent_chat_dispatch.remote import _as_result
 
     turn = {"turn_exit_reason": "max_iterations_reached(90/90)", "messages": [{"role": "assistant", "content": "Half of it."}]}
-    here = _as_result(_peer_turn_answer(result_of_turn("completed", turn), "chat"), {}, True)
+    here = _as_result(_peer_turn_answer(result_of_turn("completed", turn), "chat", dict), {}, True)
     # MUTATION: send no reason with an answer and half the work reads as all of it on the other computer.
     assert (here["state"], here["reply"]) == ("completed", "Half of it.") and "limit of steps" in here["error"]
     assert not _as_result({"ok": True, "reply": "Done."}, {}, True)["error"]  # nor from a peer that sends none

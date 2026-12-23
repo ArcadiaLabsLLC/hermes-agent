@@ -200,7 +200,7 @@ def _peer_agent_chat_execute(
     from agent_runtime.agent_requests import accept_peer_request
     from agent_runtime.chat_media import unmarked
     from agent_runtime.chat_turn import ChatTurnInvalid
-    from agent_runtime.running_work import SendRefused
+    from agent_runtime.running_work import SendRefused, build_running_work
     from agent_runtime.rpc_methods.chat_send_params import read_peer_chat_execute
 
     if context.emit is None:
@@ -210,7 +210,7 @@ def _peer_agent_chat_execute(
         send = read_peer_chat_execute(params, peer_install_id=peer_install_id)
         # Only a caller at this computer names a file of it in words.
         send = replace(send, message=unmarked(send.message))
-        accept_peer_request(send, context.emit, lambda ack: context.emit(ok(rid, ack)))
+        accept_peer_request(send, context.emit, lambda ack: context.emit(ok(rid, ack)), build_running_work)
     except (ChatTurnInvalid, SendRefused) as refused:
         return err(rid, ERR_INVALID_PARAMS, str(refused), {"reason": getattr(refused, "reason", None) or refused.kind})
     return DEFERRED  # acknowledged already, so that no line of the reply comes first
@@ -576,7 +576,7 @@ def _peer_roster_list(rid: Any, params: dict, context: RpcContext | None = None)
             {"reason": PEER_UNSUPPORTED_PERSONA_REASON},
         )
 
-    from agent_runtime.chat_turn import resolve_mission_chat_persona_id
+    from agent_runtime.agents import resolve_mission_chat_persona_id
 
     result = {**peer_roster(target, resolve_persona=resolve_mission_chat_persona_id), "peer": peer_install_id}
     if correlation_id is not None:

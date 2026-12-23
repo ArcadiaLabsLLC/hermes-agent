@@ -14,7 +14,7 @@ from agent.checkpoints.manager import (
     _project_meta_path, _ref_name, _resolve_checkpoint_base, _run_git, _store_has_head,
     _store_path,
 )
-from agent_runtime.chats import release_expired_restore_checkpoints
+from agent_runtime.workspace_checkpoints import release_expired_restore_checkpoints
 
 logger = logging.getLogger(__name__)
 

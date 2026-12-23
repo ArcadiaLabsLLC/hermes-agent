@@ -8,6 +8,7 @@
 - ``persona_instance_changes.py``: who hears that an agent's working state may have moved: a listener list the stores call down into.
 - ``persona_lifecycle.py``: the retired and disabled role vocabulary and which personas are independent agents, copies or runtime personas.
 - ``persona_runtime.py``: the persona runtime that runs one chat turn for an agent and settles it.
+- ``profile_owners.py``: which agents a profile's home belongs to, and who still names a chat of it.
 - ``mission_chat_turn_inputs.py``: the typed turn inputs, resolved lane and prompt one chat turn moves through.
 - ``progress.py``: the chat progress sink that turns a running turn's events into bounded, scrubbed progress rows.
 - ``progress_payload.py``: the progress payload sanitizer: one table of field rules that admits, scrubs or refuses each payload field.
@@ -31,6 +32,7 @@
   a borrowed chat.
 - ``install_fallback.py``: an agent whose profile names no fallback models has the ones saved at its install.
 - ``agent_store.py``: reads an agent record, laying a shipped agent's definition over it, and is its one writer.
+- ``mission_chat_persona.py``: which persona a mission-chat target names, for the peer roster and the chat target alike.
 - ``roster.py``: reads the persona roster: the persisted persona store merged over the config records, and each
   persona's skill sources.
 - ``docs/``: the design notes for the persona-instance orphan prune and for retired-id reuse.

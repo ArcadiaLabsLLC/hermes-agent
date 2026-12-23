@@ -193,7 +193,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "note_plan_call": "agent_runtime.chat_turn.engine.authority_turn_facts",
     "request_suggestion": "agent_runtime.chat_turn.engine.owner_suggestions",
     "resolve_affected_repo_workdir": "agent_runtime.chat_turn.engine.repo_context",
-    "resolve_mission_chat_persona_id": "agent_runtime.chat_turn.engine.mission_chat_persona",
     "resolve_mission_chat_workdir": "agent_runtime.chat_turn.engine.mission_chat_workdir",
     "resolve_turn_wall_budget": "agent_runtime.chat_turn.engine.turn_budget",
     "root_run_lock": "agent_runtime.chat_turn.engine.profile_runner.workdir",

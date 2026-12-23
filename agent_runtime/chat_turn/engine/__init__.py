@@ -43,7 +43,6 @@ budgets it, and pushes when it settles. Its modules:
 - ``mission_chat_clarify``: Non-blocking ``clarify`` bridge for the Mission Control operator/relay lane.
 - ``mission_chat_slots``: The composer of a turn's context resolvers the CLI binds, one per process.
 - ``mission_chat_outcome``: Mission-chat turn OUTCOME vocabulary — ``execution_state`` / ``error_kind``.
-- ``mission_chat_persona``: Which persona a mission-chat target names — the runtime's own resolver.
 - ``mission_chat_prompts``: The Mission Control chat lane's system-prompt text.
 - ``mission_chat_skill_preload``: The turn's skill preload: consume the queued skills, load the required and queued
   ones, wrap them in their envelope.

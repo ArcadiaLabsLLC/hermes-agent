@@ -84,6 +84,7 @@ order:
   - store
   - secret-files
   - observability
+  - workspace-checkpoints
   - chat-media
   - realm-kit
   - realm-git
@@ -107,6 +108,7 @@ order:
   - characters
   - agents
   - chats
+  - old-chats
   - agent-views
   - agent-edits
   - devices
@@ -485,6 +487,8 @@ features:
           - agent_runtime/agents/identity/persona_templates/
           - agent_runtime/agents/identity/persona_assignments/
           - agent_runtime/agents/identity/roster.py
+          - agent_runtime/agents/identity/profile_owners.py
+          - agent_runtime/agents/identity/mission_chat_persona.py
           - agent_runtime/agents/identity/persona_instance_prune_rules.py
           - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
           - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
@@ -677,16 +681,7 @@ features:
           - agent_runtime/chats/sessions/chat_list_moves.py
           - agent_runtime/chats/sessions/persona_chat_durability.py
           - agent_runtime/chats/sessions/persona_chat_session.py
-      # Final feature workspace-checkpoints (L2): home agent_runtime/workspace_checkpoints/, door
-      # agent_runtime/workspace_checkpoints/__init__.py with its door classes; slot: chat-history's slot, above
-      # chat-heads (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chats.workspace-checkpoints
-        name: Workspace file checkpoints
-        does: Takes a workspace's file checkpoint each turn so a reviewed restore can put the files back.
-        paths:
-          - agent_runtime/chats/history/checkpoint_config.py
-          - agent_runtime/chats/history/checkpoint_reviewed_restore.py
-          - agent_runtime/chats/history/turn_checkpoints.py
+          - agent_runtime/chats/sessions/stored_chat_row.py
       # Final feature chat-history (L2): home agent_runtime/chat_history/, door
       # agent_runtime/chat_history/__init__.py with its door classes; slot: TARGET_MAP's slot, above
       # workspace-checkpoints (MIDSIZE_UPPER). Its files have not moved yet.
@@ -757,6 +752,32 @@ features:
         paths:
           - agent_runtime/chats/sessions/chat_refusal_codes.py
           - agent_runtime/chats/sessions/staff.py
+  - id: old-chats
+    name: Chats from before the switch
+    does: >-
+      Moves a chat from before the switch onto the session owner: its backup, its parts, and the messages that still
+      waited.
+    layer: L2
+    home: agent_runtime/old_chats/
+    door: agent_runtime/old_chats/__init__.py
+    truth: upstream
+    extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
+    paths:
+      - agent_runtime/old_chats/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
+  - id: workspace-checkpoints
+    name: Workspace file checkpoints
+    does: Takes a workspace's file checkpoint each turn so a reviewed restore can put the files back.
+    layer: L2
+    home: agent_runtime/workspace_checkpoints/
+    door: agent_runtime/workspace_checkpoints/__init__.py
+    truth: upstream
+    extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
+    paths:
+      - agent_runtime/workspace_checkpoints/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
   - id: chat-turn
     name: What a chat turn was
     does: >-
@@ -769,7 +790,6 @@ features:
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     # Files the design sends to another current feature; the map keeps them here until the landing
     # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
-    #   agent_runtime/chat_turn/engine/mission_chat_persona.py -> agents
     #   agent_runtime/chat_turn/engine/voice_call_rules.py -> speech
     parts:
       - id: chat-turn.engine

@@ -232,6 +232,22 @@
     "runtime.persona.chat.history"
    ]
   },
+  "old-chats": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.old_chats",
+   "door": "agent_runtime/old_chats/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
+  "workspace-checkpoints": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.workspace_checkpoints",
+   "door": "agent_runtime/workspace_checkpoints/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "chat-turn": {
    "package": "agent_runtime",
    "module": "agent_runtime.chat_turn",

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.agents import PersonaInstanceStore
@@ -15,9 +16,13 @@ __all__ = ["make_current", "move_chat_rpc"]
 logger = logging.getLogger(__name__)
 
 
-def make_current(chat: Any) -> None:
+#: ``staff.reuse_or_place``: an idle copy of an agent, or one placed now, by its id, else why there is none.
+Placing = Callable[[str], tuple[str | None, Any]]
+
+
+def make_current(chat: Any, *, place: Placing) -> None:
     """Make ``chat`` (a ``ChatRecord``) its agent's current one, for the person's message in it. One held by an agent's
-    bare name moves onto a copy of that agent first (:func:`_move_onto_a_copy`). A chat that is current already costs
+    bare name moves onto the copy of that agent ``place`` answers first (:func:`_move_onto_a_copy`). A chat that is current already costs
     one small read, and nothing raises: the caller is the person's own turn, and their message goes first."""
 
     if chat is None or chat.instance_id is None:
@@ -30,22 +35,21 @@ def make_current(chat: Any) -> None:
         except FileNotFoundError:
             if (persona_id := store.hidden_copy_agent(chat.instance_id)) is None:
                 raise
-            return _move_onto_a_copy(store, root, persona_id)
+            return _move_onto_a_copy(store, root, persona_id, place)
         if agent.default_chat_session_id != root:
             bind_chat(store, persona_id=agent.persona_id, persona_instance_id=agent.id, session_id=root)
     except Exception:  # a removed agent's chat, a record that does not read
         logger.warning("chat %s was not made its agent's current one", chat.session_id, exc_info=True)
 
 
-def _move_onto_a_copy(store: PersonaInstanceStore, root: str, persona_id: str) -> None:
+def _move_onto_a_copy(store: PersonaInstanceStore, root: str, persona_id: str, place: Placing) -> None:
     """Chat *root*, held by the bare name of *persona_id*, becomes the chat of an idle copy of that agent in the Default
     workspace, in place of the one that copy had, else of a copy placed there (owner 2026-11-22)."""
 
     from agent_runtime.chats.sessions.chat_record import open_chat_writer
     from agent_runtime.chats.sessions.persona_chat_move import move_chat
-    from agent_runtime.chats.sessions.staff import reuse_or_place
 
-    placed, refusal = reuse_or_place(persona_id)
+    placed, refusal = place(persona_id)
     if placed is None:
         logger.warning("chat %s stays under %s's bare name: %s", root, persona_id, refusal)
         return
@@ -64,12 +68,12 @@ def move_chat_rpc(params: dict[str, Any], *, session_id: str | None = None, **_c
     (``client_scope`` null) any account's; another agent's copy or one that is gone; ``chat_busy`` while a reply runs in
     the chat; ``persona_instance_busy`` while the copy replies in another chat, which stays its current one."""
 
-    from agent_runtime.chats.sessions.authority_chat_owner import _named_account
+    from agent_runtime.chats.sessions.authority_chat_owner import named_account
     from agent_runtime.chats.sessions.chat_record import ChatNotFound, open_chat, open_chat_writer
     from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError
     from agent_runtime.chats.sessions.persona_chat_move import ChatMoveRefused, move_chat
 
-    scope, store = _named_account(params), PersonaInstanceStore()
+    scope, store = named_account(params), PersonaInstanceStore()
     try:
         with open_chat(str(session_id or "")) as (chat, _store):
             # MUTATION: drop it and test_a_chat_moves_for_its_own_account_alone moves the other account's chat.

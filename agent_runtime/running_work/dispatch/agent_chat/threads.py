@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
+from agent_runtime.agents import resolve_mission_chat_persona_id, workspace_scope
 from agent_runtime.install_roots import persona_instance_address_field
 
 from agent_runtime.running_work.dispatch.agent_chat.lane import _canonical_persona_token, _instance_handle, refusal_json, scope_off
@@ -43,11 +44,9 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
             return machine_threads(routed.install_id, persona_id=routed.target)
         persona_id = routed.name
 
-    from agent_runtime.agents import workspace_scope
     from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance, sender_scope_workspace_id
     from agent_runtime.vocabulary import canonical_persona_instance_id, safe_assignment_text
     from agent_runtime.chats import saved_chat_rows
-    from agent_runtime.chat_turn import resolve_mission_chat_persona_id
 
     # Optional filter → the canonical persona the caller means (accepts a handle).
     # A bare persona id lists ALL of that persona's instances; a personainst_*
@@ -153,10 +152,8 @@ def resolve_chat_lane_target(persona_id, *, requested_by_session=None, verb="age
     Returns ``(target, refusal_json)``; exactly one of the two is ``None``.
     """
 
-    from agent_runtime.agents import workspace_scope
     from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance, sender_scope_workspace_id
     from agent_runtime.vocabulary import canonical_chat_instance_id, safe_assignment_text
-    from agent_runtime.chat_turn import resolve_mission_chat_persona_id
 
     target = str(persona_id or "").strip()
     if not target:

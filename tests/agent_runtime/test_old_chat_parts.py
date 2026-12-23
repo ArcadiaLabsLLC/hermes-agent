@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chats import ChatNotAdopted, adopt_chat
+from agent_runtime.old_chats import ChatNotAdopted, adopt_chat
 from tests.agent_runtime.test_authority_chat_owner import seat  # noqa: F401 - fixture
 from tests.agent_runtime.test_authority_compressed_chat import FACTS, _ask, _shown
 from tests.agent_runtime.test_authority_turn_policy import persona_turns  # noqa: F401 - the real-authority fixture

@@ -1,5 +1,6 @@
-"""Keeps every agent's chats: which session a chat is, its history and search, checkpoints, moving a chat. What the operator sees of a chat, changes in it and undoes are
-``chat-views``, ``chat-verbs`` and ``chat-undo``; the chats shared into a workspace are ``shared-chats``.
+"""Keeps every agent's chats: which session a chat is, its history and search, moving a chat. What the operator sees of a chat, changes in it and undoes are
+``chat-views``, ``chat-verbs`` and ``chat-undo``; the chats shared into a workspace are ``shared-chats``,
+a chat from before the switch is ``old-chats``' and a workspace's file checkpoints are ``workspace-checkpoints``'.
 
 The door of the fork feature ``chats``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders and
@@ -8,8 +9,7 @@ modules:
 - ``sessions/``: which session a chat is: the chat history roster and transcript (``persona_chat_history/``), the chat
   continuity primitives (``persona_chat_continuity/``), the native conversations (``conversations/``) and the flat
   modules for the chat scope and writer, chat heads, ownership, opening, moving and the model catalog.
-- ``history/``: history previews and checkpoints: previews history changes, fences a recoverable one and restores
-  file checkpoints.
+- ``history/``: history previews: previews history changes and fences a recoverable one.
 - ``locations``: names where the chats feature keeps its files under the store root: chat mint receipts, each
   workspace's shared chat store, its export cursors and fold offsets, and the chat lease folder.
 
@@ -38,7 +38,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "add_approval_raised_listener": "agent_runtime.chats.sessions.session_controls",
     "add_chat_activity_listener": "agent_runtime.chats.sessions.chat_activity",
     "add_instance": "agent_runtime.chats.sessions.chat_bind",
-    "agent_write_evidence": "agent_runtime.chats.history.checkpoint_reviewed_restore",
     "announce_chat_deleted": "agent_runtime.chats.sessions.chat_list_moves",
     "announce_chat_list_move": "agent_runtime.chats.sessions.chat_list_moves",
     "announce_saved_chat_move": "agent_runtime.chats.sessions.chat_list_moves",
@@ -97,10 +96,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ChatSessionScope": "agent_runtime.chats.sessions.chat_scope_model",
     "ChatSessionWriterLease": "agent_runtime.chats.sessions.chat_session_writer",
     "checked_client_scope": "agent_runtime.chats.sessions.conversation_owner",
-    "checkpoint_configuration": "agent_runtime.chats.history.checkpoint_config",
-    "checkpoint_constructor_kwargs": "agent_runtime.chats.history.checkpoint_config",
-    "checkpoint_for_tree": "agent_runtime.chats.history.turn_checkpoints",
-    "checkpoint_reviewed_restore": "agent_runtime.chats.history.checkpoint_reviewed_restore",
     "child_model_config": "agent_runtime.chats.sessions.compression_metadata",
     "choices": "agent_runtime.chats.sessions.session_model_catalog",
     "clear_history_operation": "agent_runtime.chats.history.history_recovery",
@@ -195,7 +190,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_at_rest": "agent_runtime.chats.sessions.persona_chat_continuity.lease",
     "persona_chat_root_lease": "agent_runtime.chats.sessions.persona_chat_continuity.lease",
     "persona_chat_session": "agent_runtime.chats.sessions.persona_chat_session",
-    "persona_chat_session_owner": "agent_runtime.chats.sessions.persona_chat_session",
+    "persona_chat_session_owner": "agent_runtime.chats.sessions.stored_chat_row",
     "read_thread": "agent_runtime.chats.sessions.persona_chat_history.thread_reader",
     "PERSONA_CHAT_SESSION_SOURCE": "agent_runtime.chats.sessions.persona_chat_identity",
     "PERSONA_RUNTIME_NOTICE_KIND": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
@@ -211,7 +206,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_persona_chat": "agent_runtime.chats.sessions.instance_history",
     "chats_with": "agent_runtime.chats.sessions.instance_history",
     "newest_chat": "agent_runtime.chats.sessions.instance_history",
-    "read_turn_checkpoint": "agent_runtime.chats.history.turn_checkpoints",
     "readable_chat_ids": "agent_runtime.chats.sessions.chat_owners",
     "readable_chats_rpc": "agent_runtime.chats.sessions.authority_chat_owner",
     "agent_chat_rows": "agent_runtime.chats.sessions.agent_chat_list",
@@ -219,18 +213,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "agent_recall_store": "agent_runtime.chats.sessions.agent_recall",
     "recall_reader": "agent_runtime.chats.sessions.agent_recall",
     "recall_scope": "agent_runtime.chats.sessions.agent_recall",
-    "adopt_chat": "agent_runtime.chats.sessions.legacy_adoption",
-    "ChatNotAdopted": "agent_runtime.chats.sessions.switch_backup",
-    "adopt_legacy_chats": "agent_runtime.chats.sessions.legacy_adoption",
-    "adopt_legacy_chats_rpc": "agent_runtime.chats.sessions.legacy_adoption",
-    "settle_before_opening": "agent_runtime.chats.sessions.legacy_adoption",
-    "bind_old_chat_parts": "agent_runtime.chats.sessions.old_chat_parts",
-    "old_chat_first_part": "agent_runtime.chats.sessions.old_chat_parts",
-    "follow_old_chat_parts": "agent_runtime.chats.sessions.old_chat_parts",
-    "unsettled_config": "agent_runtime.chats.sessions.legacy_adoption",
-    "settled_effort": "agent_runtime.chats.sessions.legacy_adoption",
-    "waited_messages_rpc": "agent_runtime.chats.sessions.waited_messages",
-    "waited_shown_rpc": "agent_runtime.chats.sessions.waited_messages",
     "archived_chats_rpc": "agent_runtime.chats.sessions.authority_chat_owner",
     "account_reaches_helper": "agent_runtime.chats.sessions.authority_chat_owner",
     "readable_profile_chats": "agent_runtime.chats.sessions.authority_chat_owner",
@@ -240,10 +222,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "recorded_chat_head_home": "agent_runtime.chats.sessions.chat_head_records",
     "recorded_instance_chat_head": "agent_runtime.chats.sessions.chat_session_scope",
     "account_reads_chat": "agent_runtime.chats.sessions.chat_record",
+    "agent_chat_sql": "agent_runtime.chats.sessions.chat_record",
+    "apply_chat_model_override": "agent_runtime.chats.sessions.persona_chat_session",
+    "chat_holder": "agent_runtime.chats.sessions.chat_record",
     "redacted_chat_text": "agent_runtime.chats.sessions.persona_chat_continuity.bounds",
     "rejected_chat_skills": "agent_runtime.chats.sessions.queue_skill",
     "skills_refusal": "agent_runtime.chats.sessions.queue_skill",
-    "release_expired_restore_checkpoints": "agent_runtime.chats.history.checkpoint_reviewed_restore",
     "request_client_scope": "agent_runtime.chats.sessions.conversation_owner",
     "requested_chat_model_override": "agent_runtime.chats.sessions.chat_model_override",
     "require_loadable_turn_skills": "agent_runtime.chats.sessions.queue_skill",
@@ -258,11 +242,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_instance_chat_scope": "agent_runtime.chats.sessions.chat_session_scope",
     "resolve_process_chat_scope": "agent_runtime.chats.sessions.chat_session_scope",
     "resolved_session_controls": "agent_runtime.chats.sessions.session_controls",
-    "restore_revision": "agent_runtime.chats.history.checkpoint_reviewed_restore",
     "resume_tip": "agent_runtime.chats.sessions.session_store_reads",
     "RETIRED_SCRATCH_SOURCE": "agent_runtime.chats.sessions.session_extensions",
     "reuse_or_place": "agent_runtime.chats.sessions.staff",
-    "ReviewedRestoreMixin": "agent_runtime.chats.history.checkpoint_reviewed_restore",
     "Root": "agent_runtime.chats.sessions.mission_goals",
     "roots": "agent_runtime.chats.sessions.mission_goals",
     "running_group_chat_seats": "agent_runtime.chats.sessions.staff",
@@ -294,10 +276,16 @@ _LAZY_EXPORTS: dict[str, str] = {
     "TRIGGER_NAMES": "agent_runtime.chats.sessions.session_lineage_stamp",
     "turn_approval_policy": "agent_runtime.chats.sessions.session_controls",
     "turn_skill_names": "agent_runtime.chats.sessions.queue_skill",
-    "TurnCheckpointRecorder": "agent_runtime.chats.history.turn_checkpoints",
     "update_session_meta": "agent_runtime.chats.history.history_controls",
     "verified_turn_account": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "mission_as_read_by": "agent_runtime.chats.sessions.mission_goals",
+    "named_account": "agent_runtime.chats.sessions.authority_chat_owner",
+    "recorded_chat_holder": "agent_runtime.chats.sessions.chat_record",
+    "recorded_client_scope": "agent_runtime.chats.sessions.conversation_owner",
+    "row_metadata": "agent_runtime.chats.sessions.chat_record",
+    "SETTLED_MARK": "agent_runtime.chats.sessions.chat_record",
+    "stored_reasoning_effort": "agent_runtime.chats.sessions.persona_chat_session",
+    "UNSTAMPED": "agent_runtime.chats.sessions.conversation_owner",
     "visible_goal_ids": "agent_runtime.chats.sessions.mission_goals",
     "WIRE_BOUNDARY": "agent_runtime.chats.sessions.persona_chat_continuity.wire",
     "WireBoundaryRow": "agent_runtime.chats.sessions.persona_chat_continuity.wire",

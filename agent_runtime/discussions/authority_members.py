@@ -92,7 +92,7 @@ class AuthorityExecution:
     def _home(self, member):
         """The profile home the member's chat is in. One from before the cut-over may still lie in the chat head's
         store: it moves here with its words and its account when it is first used."""
-        from agent_runtime.chats import adopt_chat
+        from agent_runtime.old_chats import adopt_chat
 
         home = self.context.member_home(member)
         if _from_before(member) and member["session_id"] not in self._moved:

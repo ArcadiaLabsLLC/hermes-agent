@@ -34,7 +34,7 @@ from tests._downstream.split_package_source import patch_where_bound
 def _resolve_persona(persona_id, persona_instance_id):
     """The chat turn's target resolver, read on each call (so a test's patch applies), as the serve hands it in."""
 
-    from agent_runtime.chat_turn.engine import mission_chat_persona
+    from agent_runtime.agents.identity import mission_chat_persona
 
     return mission_chat_persona.resolve_mission_chat_persona_id(persona_id, persona_instance_id)
 
@@ -109,7 +109,7 @@ def test_the_roster_is_capped_and_says_truncated(monkeypatch):
         lambda instances, **kwargs: [_Instance(i) for i in range(ROSTER_ROW_CAP + 5)],
     )
     monkeypatch.setattr(
-        "agent_runtime.chat_turn.engine.mission_chat_persona.resolve_mission_chat_persona_id",
+        "agent_runtime.agents.identity.mission_chat_persona.resolve_mission_chat_persona_id",
         lambda a, b: "dev",
     )
 

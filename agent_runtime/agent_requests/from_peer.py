@@ -90,9 +90,10 @@ def _its_chat(send: PeerChatSend, peer: str) -> str | None:
 
 
 def accept_peer_request(send: PeerChatSend, emit: Callable[[dict[str, Any]], Any],
-                        acknowledge: Callable[[dict[str, Any]], Any]) -> None:
+                        acknowledge: Callable[[dict[str, Any]], Any], running_work: Callable[[], dict[str, Any]]) -> None:
     """``acknowledge`` the request install ``send.peer_install_id`` asked for, then run it on a thread of its own and
-    ``emit`` its reply. A repeat is acknowledged with the ``answer`` once there is one, and runs nothing."""
+    ``emit`` its reply. A repeat is acknowledged with the ``answer`` once there is one, and runs nothing.
+    ``running_work`` reads the list of what runs now, for the jobs its turn leaves behind."""
 
     from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
     from agent_runtime.chats import require_peer_chat
@@ -114,25 +115,25 @@ def accept_peer_request(send: PeerChatSend, emit: Callable[[dict[str, Any]], Any
             if result is None:
                 _wake(held)
             else:
-                ack.update(settled=True, answer=_peer_turn_answer(result, held[1].target_session_id))
+                ack.update(settled=True, answer=_peer_turn_answer(result, held[1].target_session_id, running_work))
         acknowledge(ack)
         return
     acknowledge({**ack, "idempotent_replay": False})
     context = contextvars.copy_context()  # who asks, as the connection proved it
-    threading.Thread(target=context.run, args=(_run_and_reply, send, submission_id, chat, stopped, ack["request_id"], emit),
-                     daemon=True, name=f"agent-request-from-{submission_id[-28:]}").start()
+    threading.Thread(target=context.run, args=(_run_and_reply, send, submission_id, chat, stopped, ack["request_id"], emit,
+                                               running_work), daemon=True, name=f"agent-request-from-{submission_id[-28:]}").start()
 
 
 def _run_and_reply(send: PeerChatSend, submission_id: str, chat: str | None, stopped: threading.Event, request_id: str,
-                   emit: Callable[[dict[str, Any]], Any]) -> None:
+                   emit: Callable[[dict[str, Any]], Any], running_work: Callable[[], dict[str, Any]]) -> None:
     from agent_runtime.chats import ConversationOwnerError, require_peer_chat
 
     try:
         try:
-            answer = _run_peer_turn(send, submission_id, chat, stopped)
+            answer = _run_peer_turn(send, submission_id, chat, stopped, running_work)
         except Exception as exc:  # the asker is told rather than left waiting
             logger.exception("the request %s of a paired install failed", submission_id)
-            answer = _peer_turn_answer({"state": "error", "error": f"{type(exc).__name__}: {exc}"}, chat)
+            answer = _peer_turn_answer({"state": "error", "error": f"{type(exc).__name__}: {exc}"}, chat, running_work)
         if answer.get("session_id"):
             # MUTATION: skip it and the chat that changed hands while its turn ran still sends the reply.
             require_peer_chat(answer["session_id"], send.peer_install_id)
@@ -148,7 +149,8 @@ def _run_and_reply(send: PeerChatSend, submission_id: str, chat: str | None, sto
             _RUNNING.pop(submission_id, None)
 
 
-def _run_peer_turn(send: PeerChatSend, submission_id: str, chat: str | None, stopped: threading.Event) -> dict[str, Any]:
+def _run_peer_turn(send: PeerChatSend, submission_id: str, chat: str | None, stopped: threading.Event,
+                   running_work: Callable[[], dict[str, Any]]) -> dict[str, Any]:
     """The turn, on its target's chat owner, waited out; the payload its caller reads."""
 
     from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, GatewayUnavailableError
@@ -173,12 +175,12 @@ def _run_peer_turn(send: PeerChatSend, submission_id: str, chat: str | None, sto
             chat = client.create_chat(home, target.instance_id, title=send.title or derive_dispatch_title(send.message),
                                       request_id=f"peer-open-{peer}-{asked}", peer_install_id=peer)
         if stopped.is_set():
-            return _peer_turn_answer({"state": "cancelled", "error": "the request was stopped before it ran"}, chat)
+            return _peer_turn_answer({"state": "cancelled", "error": "the request was stopped before it ran"}, chat, running_work)
         receipt = submit_lent_run(client, home, chat, send.message, subject=subject, submission_id=submission_id,
                                   turn_author=_author(peer, _install_name(peer)), max_wall_seconds=send.max_seconds,
                                   lead=f"install:{peer}")
     except (GatewayRPCError, GatewayUnavailableError, SendRefused) as refused:
-        return _peer_turn_answer({"state": "error", "error": f"{refused}; nothing ran."}, chat)
+        return _peer_turn_answer({"state": "error", "error": f"{refused}; nothing ran."}, chat, running_work)
     withdrawn = False
     while (answer := _standing(home, submission_id, subject)[1]) is None:
         time.sleep(1.0)
@@ -190,7 +192,7 @@ def _run_peer_turn(send: PeerChatSend, submission_id: str, chat: str | None, sto
                 client.receipt(home, chat, receipt["admission_id"])
         except (GatewayClientError, TimeoutError):  # asked again on a later round
             logger.info("the owner of chat %s does not answer yet", chat)
-    return _peer_turn_answer(answer, chat)
+    return _peer_turn_answer(answer, chat, running_work)
 
 
 def _wake(held: tuple[Path, Any]) -> None:
@@ -215,7 +217,8 @@ def _install_name(peer: str) -> str:
                  if row.record.peer_install_id == peer), "")
 
 
-def _peer_turn_answer(result: dict[str, Any], session_id: str | None) -> dict[str, Any]:
+def _peer_turn_answer(result: dict[str, Any], session_id: str | None,
+                      running_work: Callable[[], dict[str, Any]]) -> dict[str, Any]:
     from agent_runtime.agent_requests.ending import still_running
     from agent_runtime.chat_media import mint_reply_media
     from agent_runtime.chat_turn import ChatErrorKind, stamp_retry_answer
@@ -231,7 +234,7 @@ def _peer_turn_answer(result: dict[str, Any], session_id: str | None) -> dict[st
                # A turn that answered may still have stopped at its limit of steps.
                **({"error": clip_display_text(why, 600)} if (why := result.get("error")) else {}),
                **({} if ok else {"error_kind": kind, "stopped": result["state"] == "cancelled"})}
-    if jobs := still_running(result.get("started") or {}, {session_id, result.get("target_session_id")}):
+    if jobs := still_running(result.get("started") or {}, {session_id, result.get("target_session_id")}, running_work):
         payload["background_jobs"] = [{**job, "command": clip_display_text(job["command"], 160)} for job in jobs]
     stamp_retry_answer(payload)
     return payload

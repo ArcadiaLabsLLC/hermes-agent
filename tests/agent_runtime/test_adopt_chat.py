@@ -1,5 +1,5 @@
 """An agent's older chat, in the chat head's store, moves into its own profile's and runs on the session authority,
-its account and goal with it (``chats.adopt_chat``, ``plugin.eternia-harness.chat_owner.adopt``)."""
+its account and goal with it (``old_chats.adopt_chat``, ``plugin.eternia-harness.chat_owner.adopt``)."""
 
 from __future__ import annotations
 
@@ -47,7 +47,8 @@ def older(persona_turns, monkeypatch):  # noqa: F811
 @own_owner  # its older chats lie in the install's own store
 @pytest.mark.timeout(180)  # a real gateway start and three turns
 def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(persona_turns, older):  # noqa: F811
-    from agent_runtime.chats import PersonaChatBusyError, adopt_chat, persona_chat_root_lease
+    from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
+    from agent_runtime.old_chats import adopt_chat
     from gateway.owner_identity import host_owner_subject
     from hermes_cli.profiles import create_profile, get_profile_dir
     from lineage_adoption import adopt_session_lineage
@@ -64,7 +65,7 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
     # A turn of the chat holds its lease: nothing moves under it.
     with persona_chat_root_lease(retired):
         with pytest.raises(PersonaChatBusyError), pytest.MonkeyPatch.context() as patch:
-            patch.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
+            patch.setattr("agent_runtime.old_chats.legacy_adoption._WAIT_S", 0.0)
             adopt_chat(authority.home, retired)
 
     # A move cut short, then a message written to the head's copy: it comes over too.
@@ -114,7 +115,7 @@ def test_an_older_chat_moves_whole_while_its_owner_works_and_goes_on_there(perso
 def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_rule(tmp_path, monkeypatch):
     """Base names no model: its chats run the install's, except one a person picked a model for. An effort picked alone
     is kept, and leaves the chat following."""
-    from agent_runtime.chats import adopt_chat, settled_effort
+    from agent_runtime.old_chats import adopt_chat, settled_effort
     from gateway.owner_identity import host_owner_subject
     from hermes_cli.harness_parts.init_commands import init_harness_store
     from hermes_cli.profiles import get_profile_dir
@@ -193,7 +194,7 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
 
 
 def test_a_finished_chat_the_old_engine_left_hidden_is_shown_once(tmp_path, monkeypatch):
-    from agent_runtime.chats.sessions.legacy_adoption import adopt_legacy_chats_rpc
+    from agent_runtime.old_chats.legacy_adoption import adopt_legacy_chats_rpc
     from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
     from hermes_cli.harness_parts.init_commands import init_harness_store
     from hermes_cli.profiles import get_profile_dir
@@ -303,7 +304,7 @@ def test_a_chat_opened_before_anyone_listed_it_is_settled_by_its_owner(owner_her
 def test_turns_an_older_engine_wrote_after_the_move_come_over(owner_here, older):  # noqa: F811
     """A person went back to the older engine, which goes on writing where the agent's record says: the head."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import adopt_chat, adopt_legacy_chats
+    from agent_runtime.old_chats import adopt_chat, adopt_legacy_chats
     from persistence.conversation.messages import NewMessage
     from persistence_assembly import open_persistence, profile_scope
 
@@ -359,8 +360,9 @@ def test_the_first_settle_is_made_behind_one_whole_backup(two_stores):
     import stat
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.chats import adopt_legacy_chats, persona_chat_root_lease
-    from agent_runtime.chats.sessions import switch_backup
+    from agent_runtime.chats import persona_chat_root_lease
+    from agent_runtime.old_chats import adopt_legacy_chats
+    from agent_runtime.old_chats import switch_backup
 
     head, home, chats = two_stores
     seat = PersonaInstanceStore().list_all()[0]
@@ -376,7 +378,7 @@ def test_the_first_settle_is_made_behind_one_whole_backup(two_stores):
     answers = []
     with pytest.MonkeyPatch.context() as patch, persona_chat_root_lease(chats[2]):
         patch.setattr(switch_backup, "_copy_store", copy)
-        patch.setattr("agent_runtime.chats.sessions.legacy_adoption._WAIT_S", 0.0)
+        patch.setattr("agent_runtime.old_chats.legacy_adoption._WAIT_S", 0.0)
         callers = [threading.Thread(target=lambda: answers.append(adopt_legacy_chats(home))) for _ in range(2)]
         [caller.start() for caller in callers]
         [caller.join(60) for caller in callers]
@@ -401,8 +403,8 @@ def test_the_first_settle_is_made_behind_one_whole_backup(two_stores):
 
 @pytest.mark.parametrize("fault", ["backup_no_space", "backup_failed", "an empty copy", "backup_busy", "killed"])
 def test_a_backup_that_is_not_whole_settles_nothing(two_stores, monkeypatch, fault):
-    from agent_runtime.chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
-    from agent_runtime.chats.sessions import switch_backup
+    from agent_runtime.old_chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
+    from agent_runtime.old_chats import switch_backup
     from agent_runtime.vocabulary import hold_file_lock
     from persistence.sqlite.admin import _backup
 
@@ -467,9 +469,9 @@ def test_a_chat_that_does_not_read_stays_nobodys(two_stores, kind, place):
     and one whose metadata does not read is refused by name and left as it is."""
     import sqlite3
 
-    from agent_runtime.chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
+    from agent_runtime.old_chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
     from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
-    from agent_runtime.chats.sessions.legacy_adoption import _settle_before_opening
+    from agent_runtime.old_chats.legacy_adoption import _settle_before_opening
     from agent_runtime.chats.sessions.persona_chat_session import persist_chat_model_override
     from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.vocabulary import LENS_EPISODE_FINISH_REASON_PREFIX
@@ -533,7 +535,7 @@ def test_a_chat_that_does_not_read_stays_nobodys(two_stores, kind, place):
 @pytest.mark.parametrize("record", ["agents/mika.json", "persona_instances/personainst_mika_1.json"])
 def test_an_agent_record_that_does_not_read_holds_back_its_own_chats_alone(two_stores, record):
     from agent_runtime.agents import AgentStore, PersonaInstanceStore
-    from agent_runtime.chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
+    from agent_runtime.old_chats import ChatNotAdopted, adopt_chat, adopt_legacy_chats
     from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import AgentPersona
 
@@ -551,12 +553,12 @@ def test_an_agent_record_that_does_not_read_holds_back_its_own_chats_alone(two_s
 
 
 def test_the_newest_or_the_named_chats_are_settled_first(two_stores):
-    from agent_runtime.chats import adopt_legacy_chats
+    from agent_runtime.old_chats import adopt_legacy_chats
 
     _head, home, chats = two_stores
     assert adopt_legacy_chats(home, limit=1) == {"adopted": [chats[1]], "waiting": {}, "left": 2}
     with pytest.MonkeyPatch.context() as patch:  # one that is named is looked up alone, however many there are
-        patch.setattr("agent_runtime.chats.sessions.legacy_adoption._legacy_chats", None)
+        patch.setattr("agent_runtime.old_chats.legacy_adoption._legacy_chats", None)
         assert adopt_legacy_chats(home, only=[chats[2]]) == {"adopted": [], "waiting": {}}
     assert adopt_legacy_chats(home)["adopted"] == [chats[0]]
 
@@ -566,7 +568,7 @@ def test_the_newest_or_the_named_chats_are_settled_first(two_stores):
 def test_what_waited_is_shown_until_it_was(persona_turns, older):  # noqa: F811
     """Messages the old engine queued and never sent, in a chat the switch moved: its account alone is answered them,
     and what was not shown is answered again."""
-    from agent_runtime.chats import adopt_chat
+    from agent_runtime.old_chats import adopt_chat
     from agent_runtime.install_roots import roots
     from gateway.owner_identity import host_owner_subject
     from persistence.conversation.messages import NewMessage
@@ -629,14 +631,15 @@ def test_what_waited_is_shown_until_it_was(persona_turns, older):  # noqa: F811
 
 def test_a_page_of_old_chats_never_waits_for_a_running_one(two_stores, monkeypatch):
     """The page goes on to the chats behind it; opening the running one by name is refused soon."""
-    from agent_runtime.chats import PersonaChatBusyError, adopt_chat, persona_chat_root_lease
-    from agent_runtime.chats.sessions.legacy_adoption import adopt_legacy_chats_rpc
+    from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
+    from agent_runtime.old_chats import adopt_chat
+    from agent_runtime.old_chats.legacy_adoption import adopt_legacy_chats_rpc
 
     _head, home, chats = two_stores
     monkeypatch.setenv("HERMES_HOME", str(home))
     with persona_chat_root_lease(chats[1]):
         waited = [0.0]  # what the calls themselves wait, on a clock that only their waiting moves
-        monkeypatch.setattr("agent_runtime.chats.sessions.legacy_adoption.time", types.SimpleNamespace(
+        monkeypatch.setattr("agent_runtime.old_chats.legacy_adoption.time", types.SimpleNamespace(
             monotonic=lambda: waited[0], sleep=lambda seconds: waited.append(waited.pop() + seconds)))
         # MUTATION: count the busy one and the page moves nothing.
         assert adopt_legacy_chats_rpc({"limit": 1}) == {

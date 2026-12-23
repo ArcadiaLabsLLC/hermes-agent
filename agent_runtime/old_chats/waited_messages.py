@@ -17,8 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.chat_media import OPERATOR_FILES_DIRNAME
-from agent_runtime.chats.sessions.authority_chat_owner import _named_account, _profile_home, readable_profile_chats
-from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError
+from agent_runtime.chats import ConversationOwnerError, named_account, readable_profile_chats
 from agent_runtime.install_roots import roots, safe_path_token
 from agent_runtime.store import (
     CHAT_ROOT_SEND_QUEUE_DIRNAME, MISSION_CHAT_STEER_DIRNAME, TURN_JOURNAL_DIRNAME, chat_root_send_queue_lock)
@@ -81,12 +80,13 @@ def _chat(params: dict[str, Any], session_id: str | None) -> tuple[str, list[str
     """The chat's root and the ids of the messages said in it, oldest first, when the account may read it."""
 
     from agent_runtime.upstream_doors import transcript_rows
+    from hermes_constants import get_hermes_home
     from persistence.conversation.messages import TranscriptRead, TranscriptView
     from persistence_assembly import open_persistence_reader
 
-    home = _profile_home()
+    home = Path(get_hermes_home())
     # MUTATION: skip this and test_what_waited_is_shown_until_it_was's other account reads the words.
-    if not session_id or not readable_profile_chats(home, [session_id], client_scope=_named_account(params)):
+    if not session_id or not readable_profile_chats(home, [session_id], client_scope=named_account(params)):
         raise ConversationOwnerError("session_not_found")
     with open_persistence_reader(home) as db:
         root = next(iter(db.lineage.lineage(session_id)), session_id)

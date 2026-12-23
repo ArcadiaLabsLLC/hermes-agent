@@ -82,7 +82,7 @@ def bind_turn_rules(turn: OperatorTurn, agent: Any) -> None:
 
 def bind_chat_root(turn: OperatorTurn) -> None:
     request, agent = turn.request, turn.agent
-    from agent_runtime.chats import TurnCheckpointRecorder
+    from agent_runtime.workspace_checkpoints import TurnCheckpointRecorder
     manager = getattr(agent, "_checkpoint_mgr", None)
     if manager is not None:
         budget = turn.wall_checkpoint.budget

@@ -45,7 +45,7 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
 
     from agent_runtime.store import chat_root_config_lock
 
-    scope, home = _named_account(params), _profile_home()
+    scope, home = named_account(params), _profile_home()
     if agent is None:  # unknown, or another profile's agent, which has no chat here
         raise ConversationOwnerError("persona_instance_not_found")
     persona_id, instance_id = agent
@@ -104,7 +104,7 @@ def readable_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any
     ids = params.get("session_ids")
     if not isinstance(ids, list) or not all(isinstance(item, str) for item in ids):
         raise ValueError("chat_owner.readable names the chats it asks about: session_ids")
-    readable = readable_profile_chats(_profile_home(), ids, client_scope=_named_account(params))
+    readable = readable_profile_chats(_profile_home(), ids, client_scope=named_account(params))
     return {"session_ids": [item for item in ids if item in readable]}
 
 
@@ -116,7 +116,7 @@ def archived_chats_rpc(params: dict[str, Any], **_context: Any) -> dict[str, Any
     from persistence.conversation.sessions import INTERNAL_LISTING_SOURCES, SessionOrder, SessionQuery, SessionWindow
     from persistence_assembly import open_persistence_reader
 
-    scope = _named_account(params)
+    scope = named_account(params)
     limit, cursor = params.get("limit", 200), params.get("cursor")
     if type(limit) is not int or not 1 <= limit <= 200 or not (cursor is None or str(cursor).isdecimal()):
         raise ValueError("chat_owner.archived takes limit 1-200 and the cursor it answered")
@@ -202,7 +202,7 @@ def _parent_chat(db: Any, session_id: str) -> dict[str, Any] | None:
     return row if len(seen) > 1 else None
 
 
-def _named_account(params: dict[str, Any]) -> str | None:
+def named_account(params: dict[str, Any]) -> str | None:
     """``client_scope``, always sent: null says signed out, so a forgotten account is an error, not a public chat."""
 
     # MUTATION: read ``params.get`` and test_a_new_chat_is_stamped_once's call without an account passes.

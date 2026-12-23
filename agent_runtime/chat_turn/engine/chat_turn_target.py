@@ -37,9 +37,8 @@ from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceErr
 from agent_runtime.vocabulary import canonical_chat_instance_id
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, is_profile_persona, safe_assignment_text, safe_assignment_token
 
-from agent_runtime.agents import persona_by_id
+from agent_runtime.agents import persona_by_id, resolve_mission_chat_persona_id as _resolve_mission_chat_persona_id
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
-from agent_runtime.chat_turn.engine.mission_chat_persona import resolve_mission_chat_persona_id as _resolve_mission_chat_persona_id
 
 __layer__ = "lanes"
 __all__ = [
@@ -301,7 +300,7 @@ def _mission_chat_bare_persona_target(
 
 
 # ``_resolve_mission_chat_persona_id`` is the runtime's
-# ``agent_runtime.chat_turn.engine.mission_chat_persona.resolve_mission_chat_persona_id``, bound
+# ``agent_runtime.agents.resolve_mission_chat_persona_id``, bound
 # to its historical name in the import header (lane W3-B moved it down so the
 # runtime's peer roster stops reaching into this part).
 
