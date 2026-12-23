@@ -34,6 +34,7 @@ from .root_issues import (
     ISSUE_ROOT_TARGET_MISSING,
     ISSUE_UNBOUND_ROOT,
     PathTokenIssue,
+    set_root_command,
 )
 from .root_platforms import exe_suffix, normalize_platforms, platform_supported
 
@@ -271,7 +272,7 @@ def _resolve_root(
                     field=field,
                     summary=f"Machine root '{name}' is only a slot folder, and workspaces bind it to different "
                             f"folders{where}: {named}",
-                    fix_hint=f"hermes harness roots set {name} <absolute-local-path> --yes",
+                    fix_hint=set_root_command(name),
                 )
             )
             return None
@@ -284,7 +285,7 @@ def _resolve_root(
                 root_name=name,
                 field=field,
                 summary=f"Machine root '{name}' is not bound on this machine{where}. Bound roots: {known}",
-                fix_hint=f"hermes harness roots set {name} <absolute-local-path> --yes",
+                fix_hint=set_root_command(name),
             )
         )
         return None
@@ -296,7 +297,7 @@ def _resolve_root(
                 root_name=name,
                 field=field,
                 summary=f"Machine root '{name}' is bound to a path that does not exist: {bound}{where}",
-                fix_hint=f"hermes harness roots set {name} <absolute-local-path> --yes",
+                fix_hint=set_root_command(name),
             )
         )
         return None
