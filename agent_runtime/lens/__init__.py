@@ -149,7 +149,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "default_path": "agent_runtime.lens.store_values",
     "digest_value": "agent_runtime.lens.wire_value",
     "enum_value": "agent_runtime.lens.wire_value",
-    "episode_page": "agent_runtime.lens.calls",
     "EpisodeState": "agent_runtime.lens.episode",
     "filed_token": "agent_runtime.lens.recipe_shelf",
     "handle_lens_propose": "agent_runtime.lens.tool",
