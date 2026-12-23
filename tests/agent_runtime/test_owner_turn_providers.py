@@ -67,7 +67,7 @@ def two(persona_turns):  # noqa: F811
             _save(authority.home, profiles, how, "profiles-key")
 
     yield authority, installs, _asked(installs), _asked(profiles), save
-    profiles.server.shutdown()
+    profiles.close()
 
 
 # MUTATION: let the profile's entry win over the install's of the same name and every case asks the profile's address.
@@ -146,7 +146,7 @@ def failing(persona_turns):  # noqa: F811
         assert "'kind': 'fallback'" in str(turn.events)  # the chat says another model answered
 
     yield authority, spare, _asked(spare), fail
-    first.server.shutdown()
+    first.close()
 
 
 # MUTATION: do not call ``fall_back_as_the_install`` in the plugin and both cases fail.

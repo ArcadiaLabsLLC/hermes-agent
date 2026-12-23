@@ -82,6 +82,11 @@ class _Model:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.base_url = f"http://127.0.0.1:{self.server.server_port}/v1"
 
+    def close(self):
+        """Refuses from now on: only shut down, it still takes connections, and a late title waits 30 s on one."""
+        self.server.shutdown()
+        self.server.server_close()
+
     def tools(self, index=0):
         return {tool["function"]["name"] for tool in self.requests[index].get("tools") or ()}
 
@@ -276,7 +281,7 @@ def persona_turns(tmp_path, monkeypatch, request):
     authority = _Authority(home)
     yield authority, model, persona
     authority.close()
-    model.server.shutdown()
+    model.close()
 
 
 def test_a_persona_turn_runs_under_its_persona_and_profile(persona_turns):
@@ -336,7 +341,7 @@ def test_a_shipped_agent_that_names_no_model_answers_on_the_installs(tmp_path, m
         assert "No model is chosen for this chat" in str(refused.events) and len(model.requests) == asked
     finally:
         authority.close()
-        model.server.shutdown()
+        model.close()
 
 
 def test_a_plain_profile_takes_nothing_from_the_install(tmp_path, monkeypatch):

@@ -192,7 +192,7 @@ def test_an_older_chat_of_an_agent_that_names_no_model_goes_on_with_its_model_ru
             assert settled_effort(config) == {}
     finally:
         authority.close()
-        model.server.shutdown()
+        model.close()
 
 
 def test_a_finished_chat_the_old_engine_left_hidden_is_shown_once(tmp_path, monkeypatch):

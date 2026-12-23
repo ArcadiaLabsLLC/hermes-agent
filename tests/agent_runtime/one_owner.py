@@ -103,5 +103,5 @@ def persona_turns(shared_owner, tmp_path, monkeypatch, request):
         authority = shared_owner.serve(home)
         monkeypatch.setattr(run_api, "_ACTIVE_RUNNER", authority.held["runner"])
         yield authority, model, persona
-    model.server.shutdown()
+    model.close()
     shared_owner.put_back()

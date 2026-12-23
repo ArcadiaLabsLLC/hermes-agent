@@ -63,7 +63,7 @@ def local(persona_turns, tmp_path, monkeypatch):  # noqa: F811
         _choose(authority, model_id, paid)
         yield authority, model, manager, model_id, functools.partial(_choose, authority, paid=paid)
         assert paid.requests == []  # whatever happened to the local model, nothing went to a paid one
-        paid.server.shutdown()
+        paid.close()
 
 
 def _choose(authority, name, paid):
@@ -138,7 +138,7 @@ def test_a_local_model_that_cannot_be_lent_refuses_the_turn_in_words(local, monk
 def test_a_local_server_that_dies_fails_the_turn_and_no_paid_model_is_asked(local):
     """Mutation: drop the emptied fallback chain in ``_local_model``."""
     authority, model, manager, _model_id, _runs = local
-    model.server.shutdown()
+    model.close()
     model.server.server_close()
     assert authority.turn().outcome == "failed" and _held_by(manager, 0)
 

@@ -102,7 +102,7 @@ def test_the_agents_own_endpoint_can_be_picked(persona_turns, restarted, key):  
     run = _runs_on(model)
     assert run(authority, chat) == ("own-model", "Bearer own-key")
     assert run(restarted(authority), chat) == ("own-model", "Bearer own-key")
-    other.server.shutdown()
+    other.close()
 
 
 def _agent_on_the_installs_model(tmp_path, monkeypatch):
