@@ -31,10 +31,10 @@ from typing import Callable, Iterable, Mapping
 
 try:  # imported as ``scripts.god_file_inner_cycles`` (the gates)
     from scripts.fork_feature_deps import strong_components
-    from scripts.god_file_domain_layers import Home, Site, _file_of_deepest_module, run_imports
+    from scripts.god_file_domain_layers import Home, Site, _file_of_deepest_module
 except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
     from fork_feature_deps import strong_components
-    from god_file_domain_layers import Home, Site, _file_of_deepest_module, run_imports
+    from god_file_domain_layers import Home, Site, _file_of_deepest_module
 
 #: The fixture key this arm's baseline lives under.
 FIXTURE_KEY = "inner_cycles"
@@ -88,7 +88,7 @@ def door_owners(
 
 
 def _edges(
-    homes: Mapping[str, Home], scopes: frozenset[str], tree_of, module_name, resolve, owners, lazy_runs
+    homes: Mapping[str, Home], scopes: frozenset[str], imports_of, module_name, owners, lazy_runs
 ) -> dict[tuple[str, str], dict[tuple[str, str], list[Site]]]:
     """``{(scope, feature): {(module a, module b): [sites]}}`` for every same-feature import between two modules."""
     index = {module_name(p): p for p in homes if p.endswith(".py")}
@@ -100,11 +100,8 @@ def _edges(
             out.setdefault((scope, homes[source].feature), {}).setdefault((a, b), []).append(site)
 
     for path in sorted(index.values()):
-        tree = tree_of(path)
-        if tree is None:
-            continue
         mine = [s for s in scopes if path.startswith(s + "/")]
-        for dotted, line in run_imports(path, tree, resolve):
+        for dotted, line in imports_of(path):
             target = _file_of_deepest_module(dotted, index)
             if target is None:
                 continue
@@ -124,8 +121,8 @@ def _edges(
 
 
 def census(
-    homes: Mapping[str, Home], scopes: frozenset[str], tree_of: Callable[[str], ast.Module | None], module_name,
-    resolve, lazy: Mapping[str, Mapping[str, str]],
+    homes: Mapping[str, Home], scopes: frozenset[str], imports_of: Callable[[str], Iterable[tuple[str, int]]],
+    tree_of: Callable[[str], ast.Module | None], module_name, resolve, lazy: Mapping[str, Mapping[str, str]],
 ) -> dict[str, list[Site]]:
     """``{"package|module a|module b": [sites]}`` for every edge inside an import cycle of one feature's modules
     (``lazy``: door module -> its ``_LAZY_EXPORTS`` table)."""
@@ -139,7 +136,7 @@ def census(
             owners[door] = door_owners(door, tree_of(door), table, module_name, resolve, index)
             lazy_runs[door] = [owners[door][name] for name in sorted(table) if name in owners[door]]
     out: dict[str, list[Site]] = {}
-    walked = _edges(homes, scopes, tree_of, module_name, resolve, owners, lazy_runs)
+    walked = _edges(homes, scopes, imports_of, module_name, owners, lazy_runs)
     for (scope, _feature), edges in sorted(walked.items()):
         nodes = sorted({m for pair in edges for m in pair})
         for group in strong_components(nodes, edges):

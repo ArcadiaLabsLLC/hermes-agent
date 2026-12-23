@@ -62,7 +62,7 @@ from scripts.fork_feature_callers import CALLERS, ETERNIA_EXPORT, Callers, load_
 from scripts.fork_feature_homes import (door_list_problems, extraction_state, fixed_home_problems, load_fixed_homes,
                                         naming, specificity)
 from scripts.fork_feature_jobs import read_jobs
-from scripts.fork_feature_facts import Facts, KeptFacts, store_path
+from scripts.fork_feature_facts import Facts, kept_facts
 from scripts.fork_feature_deps import Deps, order_problems, strong_components, waves_of
 from scripts.god_file_feature_order import against
 from scripts.god_file_domain_layers import Home
@@ -385,7 +385,7 @@ def _imported_files(dotted: str, index: dict[str, str]) -> list[str]:
     return out
 
 
-def build_graph(tree: Tree, keep: frozenset[str], read: Callable[[str, str], Facts | None]) -> Graph:
+def build_graph(tree: Tree, keep: frozenset[str], read: Callable[[str, str], list | None]) -> Graph:
     """The import graph; the imports of the files in ``keep`` are kept for the feature edges."""
     index = _module_index(tree.text)
     edges: dict[str, set[str]] = defaultdict(set)
@@ -394,9 +394,10 @@ def build_graph(tree: Tree, keep: frozenset[str], read: Callable[[str, str], Fac
     imports: dict[str, list[tuple[str, int]]] = {}
     roots = {p for p in ENTRY_FILES if p in tree.text}
     for path, source in tree.text.items():
-        facts = read(path, source)
-        if facts is None:
+        row = read(path, source)
+        if row is None:
             continue
+        facts = Facts(*row)
         if path in keep:
             imports[path] = facts.imports
         named = [dotted for dotted, _line in facts.imports] + facts.literals
@@ -575,7 +576,7 @@ def build_deps(features: list[Feature], owner: dict[str, Owner], imports: dict[s
     layers = {f.id: f.layer for f in features if f.layer in domain.LAYERS}
     homes = with_doors({p: Home(o.feature, layers[o.feature]) for p, o in owner.items() if o.feature in layers},
                        features, root)
-    edges = domain.edges_from(homes, imports.get, module_name)
+    edges = domain.edges_from(homes, lambda p: imports.get(p, ()), module_name)
     nodes = sorted(layers)
     cuts = against(edges, list(order))
     waves = waves_of(nodes, [p for p in edges if p not in cuts])
@@ -594,7 +595,7 @@ def draw(root: Path = ROOT) -> Map:
     owner, owned_twice, used = assign(files, owners)
     problems += owned_twice + unowned(files, owner)
     problems += [f"{key.split('|')[0]}: path {key.split('|')[1]!r} owns no file" for key, n in used.items() if not n]
-    read = KeptFacts(store_path(root))
+    read = kept_facts(root)
     graph = build_graph(tree, frozenset(owner), read)
     read.save()
     registered = set(graph.methods)

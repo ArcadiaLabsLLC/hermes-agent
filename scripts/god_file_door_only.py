@@ -21,14 +21,13 @@ NEW, a higher count GREW, a lower count STALE until the same commit lowers its r
 
 from __future__ import annotations
 
-import ast
 from pathlib import Path
 from typing import Callable, Iterable, Mapping
 
 try:  # imported as ``scripts.god_file_door_only`` (the gates)
-    from scripts.god_file_domain_layers import Home, Site, _file_of_deepest_module, run_imports
+    from scripts.god_file_domain_layers import Home, Site, _file_of_deepest_module
 except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
-    from god_file_domain_layers import Home, Site, _file_of_deepest_module, run_imports
+    from god_file_domain_layers import Home, Site, _file_of_deepest_module
 
 #: The fixture key this arm's baseline lives under.
 FIXTURE_KEY = "door_only"
@@ -77,7 +76,7 @@ def _through_a_door(dotted: str, published: Mapping[str, frozenset[str]]) -> boo
 
 
 def inner_reaches(
-    homes: Mapping[str, Home], doors: frozenset[str], tree_of: Callable[[str], ast.Module | None], module_name, resolve,
+    homes: Mapping[str, Home], doors: frozenset[str], imports_of: Callable[[str], Iterable[tuple[str, int]]], module_name,
     published: Mapping[str, frozenset[str]] | None = None,
 ) -> dict[str, list[Site]]:
     """``{"importer feature|target feature": [sites]}`` for every import of another feature's file that is not one of
@@ -86,11 +85,8 @@ def inner_reaches(
     index = {module_name(p): p for p in homes if p.endswith(".py")}
     out: dict[str, list[Site]] = {}
     for path in sorted(index.values()):
-        tree = tree_of(path)
-        if tree is None:
-            continue
         source = homes[path].feature
-        for dotted, line in run_imports(path, tree, resolve):
+        for dotted, line in imports_of(path):
             target = _file_of_deepest_module(dotted, index)
             # MUTATION: drop ``or target in doors`` and test_the_door_only_arm_counts_an_inner_reach_and_not_a_door
             # reddens (the door import is counted).

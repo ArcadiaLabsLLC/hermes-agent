@@ -19,6 +19,7 @@ from scripts import fork_feature_homes as fhomes
 from scripts import fork_feature_map as fmap
 from scripts import fork_feature_render as frender
 from scripts import god_file_feature_order as forder
+from scripts import kept_facts
 
 pytestmark = pytest.mark.gate
 
@@ -65,23 +66,28 @@ def test_the_worse_kind_wins_and_dead_says_why():
 
 
 def test_a_kept_answer_is_never_given_for_an_edited_file(tmp_path, monkeypatch):
-    path, store = "pkg/a.py", tmp_path / "facts.json"
+    path = "pkg/a.py"
     old = 'from . import b\n\n@method("runtime.x")\ndef x():\n    import pkg.c\n    return "pkg.d:run"\n'
-    first = ffacts.KeptFacts(store)
-    assert first(path, old) == ([("pkg.c", 5), ("pkg.b", 1)], ["pkg.d", "runtime.x"], ["runtime.x"])
+    def kept():
+        return kept_facts.Kept(tmp_path, "facts", ffacts.read_facts, [ffacts.__file__])
+
+    first = kept()
+    held = [[["pkg.c", 5], ["pkg.b", 1]], ["pkg.d", "runtime.x"], ["runtime.x"]]
+    assert json.loads(json.dumps(first(path, old))) == held
     first.save()
 
-    again = ffacts.KeptFacts(store)
-    assert (again(path, old), again.read) == (first(path, old), 0)
-    assert again(path, old.replace("pkg.c", "pkg.e")).imports == [("pkg.e", 5), ("pkg.b", 1)]
-    assert again("top.py", old).imports[1] == (".b", 1)  # the same text elsewhere names another module
+    again = kept()
+    assert (again(path, old), again.fresh) == (held, 0)
+    assert again(path, old.replace("pkg.c", "pkg.e"))[0] == [("pkg.e", 5), ("pkg.b", 1)]
+    assert again("top.py", old)[0][1] == (".b", 1)  # the same text elsewhere names another module
     assert again(path, "def broken(") is None
 
-    monkeypatch.setattr(ffacts.sys, "version", "another Python")
-    other = ffacts.KeptFacts(store)
-    assert other(path, old) and other.read == 1
-    store.write_text("{", encoding="utf-8")
-    assert ffacts.KeptFacts(store)(path, old) == first(path, old)
+    monkeypatch.setattr(kept_facts.sys, "version", "another Python")
+    other = kept()
+    assert other(path, old) and other.fresh == 1
+    for store in tmp_path.glob("facts-*.json"):
+        store.write_text("{", encoding="utf-8")
+    assert kept()(path, old)
 
 
 @pytest.mark.timeout(300)  # draws the whole map: 3 s, but ~30 s when no file has been read before (a fresh clone)

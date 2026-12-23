@@ -467,40 +467,53 @@ def test_packages_under_scripts_and_downstream_are_walked_and_flat_files_are_not
     assert not [path for path in flat if path.startswith(tuple(roots))]
 
 
+RETIRED = ("hermes_state", "hermes_state_registry", "model_tools", "toolsets")
+
+
+def _retired_uses(name: str, source: str) -> list[tuple[str, int]]:
+    """``(module, line)`` for every import of a retired module in the file, by statement or by name."""
+    import ast
+
+    uses = []
+    for node in ast.walk(ast.parse(source, filename=name)):
+        if isinstance(node, ast.Import):
+            targets = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and not node.level:
+            targets = [node.module or ""]
+        elif (isinstance(node, ast.Call) and node.args
+              and getattr(node.func, "id", getattr(node.func, "attr", "")) in {"import_module", "__import__"}
+              and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
+            targets = [node.args[0].value]
+        else:
+            continue
+        uses += [(target, node.lineno) for target in targets if target.partition(".")[0] in RETIRED]
+    return uses
+
+
 def test_fork_uses_current_storage_and_tool_modules():
     """No fork code, including tests, may depend on upstream's temporary forwarders."""
-    import ast
     import subprocess
-    from pathlib import Path
 
-    root = Path(__file__).resolve().parents[2]
+    from scripts.kept_facts import Kept, shared_folder
+
+    assert _retired_uses("x.py", "import toolsets as t\nfrom model_tools import f\nimport_module('hermes_state.db')\n"
+                         "from . import toolsets\n") == [("toolsets", 1), ("model_tools", 2), ("hermes_state.db", 3)]
     names = subprocess.check_output(
         ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.py"],
-        cwd=root,
+        cwd=probe.ROOT,
     ).decode().split("\0")
-    retired = {"hermes_state", "hermes_state_registry", "model_tools", "toolsets"}
+    uses = Kept(shared_folder(probe.ROOT), "retired-modules", _retired_uses, [__file__])
+    words = [module.encode() for module in RETIRED]
     violations = []
     for name in filter(None, names):
-        path = root / name
+        path = probe.ROOT / name
         if not path.is_file():
             continue
         source = path.read_bytes()
-        if not any(module.encode() in source for module in retired):
-            continue
-        for node in ast.walk(ast.parse(source, filename=name)):
-            if isinstance(node, ast.Import):
-                targets = [alias.name for alias in node.names]
-            elif isinstance(node, ast.ImportFrom) and not node.level:
-                targets = [node.module or ""]
-            elif (isinstance(node, ast.Call) and node.args
-                  and getattr(node.func, "id", getattr(node.func, "attr", "")) in {"import_module", "__import__"}
-                  and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)):
-                targets = [node.args[0].value]
-            else:
-                continue
-            for target in targets:
-                if target.partition(".")[0] in retired and is_fork_authored(name, node.lineno):
-                    violations.append(f"{name} imports {target}")
+        if any(word in source for word in words):
+            violations += [f"{name} imports {target}" for target, line in uses(name, source.decode("utf-8-sig"))
+                           if is_fork_authored(name, line)]
+    uses.save()
     assert not violations, "\n".join(violations)
 
 
@@ -565,7 +578,7 @@ def test_the_door_only_arm_counts_an_inner_reach_and_not_a_door():
     doors = door_only.door_files({"agents": "rt/agents/__init__.py", "chats": "rt/chats/__init__.py"},
                                  {"rt/plugin_doors/harness.py"})
     published = {"rt.agents": frozenset({"PersonaStore", "roster"})}
-    reaches = door_only.inner_reaches(homes, doors, tree_of, module_name, resolve_from, published)
+    reaches = door_only.inner_reaches(homes, doors, domain.imports_in(tree_of, resolve_from), module_name, published)
     assert reaches == {"chats|agents": [("rt/chats/open.py", 5), ("rt/chats/open.py", 10)]}
     assert domain.compare(domain.counts(reaches), {}) == (["chats|agents"], [], [])
     assert domain.compare(domain.counts(reaches), {"chats|agents": 2}) == ([], [], [])
@@ -738,7 +751,8 @@ def test_the_inner_arm_counts_a_cycle_through_its_own_door():
     def sites_of(sources):
         trees = {path: ast.parse(sources[path]) for path in homes}
         scopes = inner.packages(homes, sources.__contains__)
-        return inner.census(homes, scopes, trees.get, probe.module_name, probe._resolve_from, lazy)
+        return inner.census(homes, scopes, domain.imports_in(trees.get, probe._resolve_from), trees.get,
+                            probe.module_name, probe._resolve_from, lazy)
 
     sites = sites_of(sources)
     assert sites == {

@@ -506,8 +506,30 @@ def private_upstream_attributes(
     for a name it defines. A NEGATIVE guarantee (no new site), so a source walk is
     the instrument; an instance (``db._read_all``) is not spellable and not counted.
     """
-    bindings = _import_aliases(path, tree)
+    return into_upstream(root, is_upstream, path, private_reaches(path, tree))
+
+
+def into_upstream(
+    root: Path, is_upstream: Callable[[str], bool], path: str, reaches: Iterable[Iterable[str]]
+) -> set[str]:
+    """The :func:`private_reaches` that end in an upstream module, as ``path|target|_name``."""
     found: set[str] = set()
+    for target, name in reaches:
+        parts = target.split(".")
+        owner = next((".".join(parts[:n]) for n in range(len(parts), 0, -1)
+                      if module_path(root, ".".join(parts[:n]))), None)
+        if owner is None or not is_upstream(owner):
+            continue  # the longest prefix that is a repo module must be an upstream one
+        if module_path(root, f"{target}.{name}"):
+            continue  # a submodule, not a private name
+        found.add(f"{path}|{target}|{name}")
+    return found
+
+
+def private_reaches(path: str, tree: ast.Module) -> list[tuple[str, str]]:
+    """``(target, _name)`` for every ``<alias>._name`` in the file, whatever module the alias binds."""
+    bindings = _import_aliases(path, tree)
+    found: dict[tuple[str, str], None] = {}
     for node in ast.walk(tree):
         if not (isinstance(node, ast.Attribute) and node.attr.startswith("_") and not node.attr.startswith("__")):
             continue
@@ -518,16 +540,8 @@ def private_upstream_attributes(
         bound = bindings.get(head)
         if bound is None:
             continue
-        target = f"{bound}.{rest}" if rest else bound
-        parts = target.split(".")
-        owner = next((".".join(parts[:n]) for n in range(len(parts), 0, -1)
-                      if module_path(root, ".".join(parts[:n]))), None)
-        if owner is None or not is_upstream(owner):
-            continue  # the longest prefix that is a repo module must be an upstream one
-        if module_path(root, f"{target}.{node.attr}"):
-            continue  # a submodule, not a private name
-        found.add(f"{path}|{target}|{node.attr}")
-    return found
+        found[f"{bound}.{rest}" if rest else bound, node.attr] = None
+    return list(found)
 
 
 def visible_vocabularies(root: Path, files: Iterable[str]) -> dict[str, frozenset[str]]:
