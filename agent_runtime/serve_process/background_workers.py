@@ -10,6 +10,7 @@ the next serve and the serve runs on (:func:`~agent_runtime.serve_process.boot_s
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 from typing import Any
@@ -72,6 +73,21 @@ class BackgroundWorkers:
             # Independent lifecycle: a failure in another delivery consumer does not disable room
             # execution, and the room reports accepting=False if its own worker could not start.
             start_or_warn(self.discussion_owner.start, "discussion worker did not start")
+
+    def _start_session_owner(self) -> None:
+        """The Eternia that started this serve asks for its chats' owner as soon as the serve answers, so it starts
+        beside the rest of this boot, after the sweeps it must not see half done. Only by the serve that holds its
+        root's socket lock: the loser's Eternia talks to the winner, and the namespace verbs hold that lock."""
+
+        # A loser keeps a lock it does not hold, and the engine inside the phone's app has a socket and no lock.
+        # MUTATION: drop any one and test_only_the_serve_eternia_chats_through_starts_the_owner reddens.
+        if None in (self.socket_lock, self.socket_server) or os.environ.get("HERMES_SESSION_OWNER_CHATS") != "1":
+            return
+        from hermes_constants import get_hermes_home
+
+        from agent_runtime.serve import start_session_owner
+
+        start_serve_thread(start_session_owner, args=(get_hermes_home(),), name="harness-serve-session-owner")
 
     def _start_owner_workers(self) -> None:
         """The workers only the store's owner runs, in order (the Work executor before the owed pass, whose

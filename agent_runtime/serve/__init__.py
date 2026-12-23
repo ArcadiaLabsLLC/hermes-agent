@@ -92,6 +92,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "owners_away": "agent_runtime.serve.lifecycle.owner_away",
     "owners_busy": "agent_runtime.serve.lifecycle.owner_away",
     "SessionOwnerUnavailable": "agent_runtime.serve.lifecycle.gateway_attach",
+    "start_session_owner": "agent_runtime.serve.lifecycle.gateway_attach",
     "refuse_door_line": "agent_runtime.serve.socket.serve_socket.server",
     "register_serve_instance": "agent_runtime.serve.registry.instance_row",
     "reject": "agent_runtime.serve.socket.serve_socket.handshake",

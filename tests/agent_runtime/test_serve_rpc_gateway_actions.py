@@ -24,15 +24,20 @@ from agent_runtime.devices.hello_address import hello_fields, install_address
 
 import argparse
 import json
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.serve.lifecycle import gateway_attach
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER, TIER_CONSOLE, TIER_READ, RpcCaller
 from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 from agent_runtime.serve_methods.serve_rpc import method_tier
+from tests._downstream.load_wait import wait_for
 
 PEER = "inst_aaaaaaaaaaaa"
 METHODS = (
@@ -253,6 +258,58 @@ def test_attach_with_no_owner_to_dial_is_a_conflict_naming_upstreams_verdict(mon
     error = _rpc("runtime.gateway.attach")["error"]
     assert error["code"] == serve_rpc.ERR_CONFLICT
     assert error["data"] == {"state": "inaccessible", "reason": "runtime_exited", "detail": "x"}
+
+
+def test_an_attach_says_what_the_start_under_way_says(monkeypatch, tmp_path):
+    """The serve starts the owner beside its own start. An attach meanwhile joins it: one start, one verdict; one after
+    a failed start asks anew."""
+    from hermes_cli import gateway_runtime
+    from hermes_cli.gateway_runtime import GatewayDiscovery
+
+    asked, over = [], threading.Event()
+
+    def ensure(home, **_how):
+        asked.append(home)
+        assert over.wait(10)
+        return GatewayDiscovery("inaccessible", reason_code="runtime_exited", detail=f"start {len(asked)}")
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setattr(gateway_runtime, "ensure_gateway_runtime", ensure)
+    with ThreadPoolExecutor(2) as pool:
+        start = pool.submit(gateway_attach.start_session_owner, tmp_path)
+        wait_for(lambda: asked, 10)
+        attach = pool.submit(_rpc, "runtime.gateway.attach")
+        over.wait(0.1)
+        over.set()
+        assert attach.result(10)["error"]["data"]["detail"] == "start 1" and start.result(10) is None
+    assert len(asked) == 1
+    assert _rpc("runtime.gateway.attach")["error"]["data"]["detail"] == "start 2"
+
+
+def test_the_serve_starts_no_owner_while_an_update_holds_the_install(monkeypatch, tmp_path):
+    from agent_runtime.serve import no_new_owner
+    from hermes_cli import gateway_runtime_start
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setattr(gateway_runtime_start, "spawn_unmanaged_gateway", lambda *a, **k: pytest.fail("an owner started"))
+    with no_new_owner(tmp_path):
+        gateway_attach.start_session_owner(tmp_path)
+        assert _rpc("runtime.gateway.attach")["error"]["data"]["reason"] == "update_paused"
+
+
+@pytest.mark.parametrize("lock, socket, chats, starts", [
+    (1, 1, "1", True), (1, None, "1", False), (None, 1, "1", False), (1, 1, "", False)])
+def test_only_the_serve_eternia_chats_through_starts_the_owner(monkeypatch, tmp_path, lock, socket, chats, starts):
+    """Not a serve that lost its root to another, not the engine inside the phone's app, not one Eternia's chats do not
+    use."""
+    from agent_runtime.serve_process.background_workers import BackgroundWorkers
+
+    started = threading.Event()
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setenv("HERMES_SESSION_OWNER_CHATS", chats)
+    monkeypatch.setattr(gateway_attach, "start_session_owner", lambda home: home == tmp_path and started.set())
+    BackgroundWorkers._start_session_owner(SimpleNamespace(socket_lock=lock, socket_server=socket))
+    assert started.wait(5 if starts else 0.05) is starts
 
 
 def test_the_manifest_publishes_them_with_their_tiers_and_params():

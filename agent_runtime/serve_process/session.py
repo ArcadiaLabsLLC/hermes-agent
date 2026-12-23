@@ -284,6 +284,7 @@ class ServeSession(
         self._boot_embedded_discussions()
         self._write_records()
         earned = run_boot_sweeps(self.timeline.mark)
+        self._start_session_owner()
         self._bind_subscription_lanes()
         self._start_pool()
         self._boot_gateway_lane()
