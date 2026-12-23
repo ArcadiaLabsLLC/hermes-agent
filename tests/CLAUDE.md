@@ -12,6 +12,13 @@ Fork-owned; `tests/AGENTS.md` is upstream's and is not read (owner 2026-10-16). 
 - Deleting a public name adds a row to `tests/agent_runtime/test_tombstone_registry.py`.
 - A gate test lands with its killing mutation named and its red recorded in the commit body.
 - Wait on events or `tests.waiting.wait_until`; never a wall-clock sleep.
+- **Only tests you really need** (owner 2026-12-22: "remember to only keep tests you really need", "anything
+  non consumption or secuirty should probably just go"). A test stays when it holds something a person, a device
+  or an agent gets, or access, accounts, approvals, secrets, money or lost messages. Any other is deleted when
+  met, with its fixtures and lists, and so is the weaker of two for one effect; say in one line what it checked
+  and what holds that now, or "nobody needs it". A rule of the second kind never loses its only test. Until the
+  module split is done the import and layer counts, the upstream-footprint ledger and what a landing or a
+  generated contract needs stay too. Upstream's own test files are not touched.
 - **Every test is checked for speed and optimised hard, new ones above all** (owner 2026-12-22:
   "all tests especially new need to be checked for optimization issues and be aggresively optimised").
   Before a new or changed test lands, time it (`--durations=10`) and look for the usual waste: set-up built

@@ -1,13 +1,11 @@
 """Revision 13, exercised at the public dispatcher and new-chat prompt boundary."""
 from agent_runtime.chats import add_instance, bind_chat
-import json
 
 import pytest
 
 from agent_runtime.agents import AgentStore, PersonaInstanceStore, mission_chat_surface_message
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
-from agent_runtime.prompt_observability import prompt_observability_dir
 from tests.agent_runtime.test_agent_duplicate_in_one_step import NEKO, shipped_neko
 from tests.agent_runtime.test_serve_rpc_context_file_write import WRITE, _call, _handle, _resource
 
@@ -55,11 +53,7 @@ def test_shipped_soul_is_authorized_inside_file_lock(shipped_neko):
     """Removing authorize_definition_file must let the first write through and fail this test."""
     path = shipped_neko / "SOUL.md"
     original = path.read_bytes()
-    frames = prompt_observability_dir()
-    frames.mkdir(parents=True, exist_ok=True)
-    (frames / "ctx_soul.json").write_text(json.dumps({
-        "context_id": "ctx_soul", "context_files": [{"path": str(path), "name": path.name, "included": True}],
-    }), encoding="utf-8")
+    _seat(1)  # the operator is offered each placed agent's files
     handle = _handle(original)
     body = dict(handle=handle, resource_id=_resource(handle), text="Proposed voice")
     assert reason(_call(WRITE, body)) == "review_required"

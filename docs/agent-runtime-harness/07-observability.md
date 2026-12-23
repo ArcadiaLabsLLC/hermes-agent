@@ -49,7 +49,7 @@ about the ones that are not.
 
 This is the canonical statement. Every timing surface in either repo inherits
 it; the launcher's `mission_boot_timeline.dart` is where it was first written
-down, and `agent_runtime/chat_turn/engine/mission_chat_phases.py:18-50` is the hermes copy that
+down, and `agent_runtime/chat_turn/engine/mission_chat_phases.py` is the hermes copy that
 the create receipt (`agent_create_phases.py:23-24`) then inherited verbatim.
 
 1. **Absent is never zero.** A phase that did not happen has no key — not `0`,
@@ -65,7 +65,7 @@ the create receipt (`agent_create_phases.py:23-24`) then inherited verbatim.
    (`core_cache/__init__.py`).
 2. **Monotonic only.** `time.monotonic` / `time.perf_counter` by construction,
    never a wall-clock delta: `BootTimeline` (`boot_timeline.py:16-17`),
-   `TurnPhaseMarks` (`mission_chat_phases.py:29-32`), `ProviderDispatchTiming`
+   `TurnPhaseMarks` (`mission_chat_phases.py`), `ProviderDispatchTiming`
    (`agent_runtime/observability/conversation.py::ProviderDispatchTiming`). A clamped `0` beats a nonsense `-3` where a
    span must still be emitted (`boot_timeline.py:181-184`) — clamping a measured
    span is not the same act as inventing an unmeasured one.
@@ -195,7 +195,7 @@ what the fixture mirror below enforces.
 | `stream_attach op=… purpose=… … pid=…` | `agent_runtime/stream/build_policy.py::log_stream_denied` | boot-investigation join (third `pid=`-bearing family) |
 | `stream_denied lane=… reason=… connection=… client=… transport=… tier=… pid=…` | `agent_runtime/stream/build_policy.py::log_stream_denied`, emitted from `serve.py::_deny_subscribe`  | the other half of `stream_attach`: WHICH of the six subscribe refusals closed a lane, and on which connection. Added because a cockpit's stream to a second machine died 7 ms after its subscribe on 2026-09-04 and neither machine held the reason (R-D26); `tests/agent_runtime/test_serve_socket_lane.py` |
 | `snapshot_core_cache …` / `snapshot_core_cache_write …` / `snapshot_core_shadow …` / `snapshot_core_cache_lane_closed …` | `agent_runtime/core_cache/` — see the channel table below | `agent_runtime/core_cache_census.py` via `scripts/core_cache_demote_census.py` |
-| `persona_prewarm done persona=… elapsed_ms=…` | const `PREWARM_DONE_RECEIPT` (`persona_prewarm.py:181`), emitted by `_worker` | pacing census; pinned at `tests/agent_runtime/test_persona_prewarm.py:471` |
+| `persona_prewarm done persona=… elapsed_ms=…` | const `PREWARM_DONE_RECEIPT` (`persona_prewarm.py`), emitted by `_worker` | pacing census; pinned at `tests/agent_runtime/test_persona_prewarm.py:471` |
 | `persona_chat_actor_prewarm root=… outcome=… elapsed_ms=…` | const `persona_chat_actor_prewarm.py` (`CHAT_ACTOR_PREWARM_DONE_RECEIPT`), emitted in `_drain` | did the chat's actor get built before its first message; format pinned at `tests/agent_runtime/test_persona_chat_actor_prewarm.py` (deleted with the old chat engine) |
 | `persona_chat_actor_prewarm pass candidates=… queued=… skipped=… elapsed_ms=…` | const `chat_actor_boot_pass.py` (`CHAT_ACTOR_PREWARM_PASS_RECEIPT`), emitted in `prewarm_chat_actors_on_boot` | one line per boot pass; the `candidates`/`queued` gap is `max_hot_sessions` doing its job |
 | `resident_signature_diff root=… components=…` | const `persona_chat_continuity.py` (`RESIDENT_SIGNATURE_DIFF_RECEIPT`), emitted in `PersonaChatRuntimeRegistry.acquire` | why a resident actor was NOT reused: the signature component NAMES that moved (never digests, never values — the components include prompt- and policy-adjacent material). Twin of the turn record's `resident_rebuild_component_<name>` flags; format pinned at `tests/agent_runtime/test_persona_chat_continuity.py` |
@@ -207,7 +207,7 @@ what the fixture mirror below enforces.
 | turn-record `phases` block (schema v3) | `agent_runtime/chat_turn/engine/mission_chat_phases.py`; the key lands via `_safe_journal_metadata` (`mission_chat_turns.py::_safe_journal_metadata`) → `mission_chat_phase_vocabulary.py::safe_turn_phases` | `tool/mission_chat_latency_audit.dart` |
 | `[MissionChatTiming]` / `[MissionChatOutcome]` / `[MissionDropTiming]` | launcher — see the launcher section below | `tool/mission_chat_latency_audit.dart`; drop line read by eye |
 | `[MissionAgentCreate] lane=… gesture=… correlation=… …` and `[MissionOfficeWrite] <ws> retire lane: …` | launcher — see the launcher section below | the placement verb's two lanes, read by eye; the ADOPT line is also read by `mission_office_placement_instance_key_test.dart` |
-| `prompt_observability` rows + `trace_events` | `agent_runtime/prompt_observability/mission_chat.py:62`, persisted by `persist_prompt_observability_context` (`agent_runtime/prompt_observability/catalog_store.py:71`) | `harness prompt-context show --context-id` (`prompt_context_commands.py::_cmd_prompt_context_show`) and the slimmed `chat.final` echo |
+| `prompt_observability` rows + `trace_events` | `agent_runtime/prompt_observability/mission_chat.py:62`, persisted by `persist_prompt_observability_context` (`agent_runtime/prompt_observability/catalog_store.py`) | `harness prompt-context show --context-id` (`prompt_context_commands.py::_cmd_prompt_context_show`) and the slimmed `chat.final` echo |
 
 ### The snapshot build family
 
@@ -362,7 +362,7 @@ The `agent_create_phases` LOG line still bills only `instance_ms` and its ten
 sub-spans, so a reader wanting the skills cost reads the ack, not the log.
 
 `persona_prewarm done` is the completion half of an otherwise unfalsifiable
-claim — "a start with no finish measures nothing" (`persona_prewarm.py:178-181`).
+claim — "a start with no finish measures nothing" (`persona_prewarm.py`).
 The clock starts AFTER the queue `get`, so an idle worker never reports a
 minute-long warm (`:298-302`); a warm that RAISED logs a WARNING carrying the
 same elapsed cost, because a census blind to the failures would under-count the
@@ -526,7 +526,7 @@ relative to `lib/features/mission_control/`.
 Per-turn prompt provenance, not timing: what the model was actually shown. Built
 by `mission_chat_prompt_observability` (`agent_runtime/prompt_observability/mission_chat.py:62`), turn
 results attached at `:649`, persisted through **one** chokepoint —
-`persist_prompt_observability_context` (`agent_runtime/prompt_observability/catalog_store.py:71`) — which ref-transforms the
+`persist_prompt_observability_context` (`agent_runtime/prompt_observability/catalog_store.py`) — which ref-transforms the
 skills catalogs, writes compactly, updates the latest-pointer index and applies
 retention. Layout: `<store>/prompt_observability/<context_id>.json`,
 `prompt_observability_catalogs/<hash>.json`, `prompt_observability_archive/`,
@@ -828,7 +828,7 @@ drift.
    `log_create_subphases` never raises and never measures
    (`agent_create_phases.py:230`).
 5. **Receipts carry timings and ids only.** Never a display name, never a
-   resolved toolset, never operator message text (`persona_prewarm.py:169-170`,
+   resolved toolset, never operator message text (`persona_prewarm.py`,
    `agent_create_phases.py:64-66`,
    `mission_agent_chat_runtime_controller.dart`).
 6. **Observability rides log receipts, never new keys on the parity envelope.**

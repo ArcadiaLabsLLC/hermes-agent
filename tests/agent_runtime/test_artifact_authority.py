@@ -26,6 +26,7 @@ from agent_runtime.serve.rpc.serve_rpc import caller_scope
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, AgentPersona, RpcCaller
+from hermes_cli.profiles import get_profile_dir
 from persistence.conversation.sessions import NewSession
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime import test_agent_files as project
@@ -46,6 +47,8 @@ def call(account, method, **params):
 @pytest.fixture
 def shared(tmp_path, monkeypatch):
     import hermes_constants
+
+    FRAMES.clear()
 
     home = tmp_path / "home"
     target = fixture(home, monkeypatch, "Shared")
@@ -71,9 +74,28 @@ def address(row):
     return {"handle": row["handle"], "resource_id": row["resource_id"]}
 
 
-def context(name, session, files, instance="personainst_builder"):
-    old_prompt_row(dict(context_id=name, session_id=session, persona_instance_id=instance, profile="default",
-                        context_files=[{"path": str(path), "included": True} for path in files]))
+#: Which files an agent of a chat loads, told by a test that is about the rules below that answer.
+FRAMES = []
+
+
+def context(session, files, instance="personainst_builder"):
+    FRAMES.append(dict(session_id=session, persona_instance_id=instance, profile="default",
+                       context_files=[{"path": str(path), "included": True} for path in files]))
+
+
+@pytest.fixture
+def told(monkeypatch):
+    monkeypatch.setattr(prompt_observability, "live_context_frames", lambda reader, readable: list(FRAMES))
+
+
+def agents_chat(tmp_path, instance, persona, account, profile="default"):
+    """A chat of *account* with that agent, its persona saved."""
+    chat = f"persona_chat_{instance}_123456abcdef"
+    AgentStore().save(AgentPersona(id=persona, display_name=persona, role=persona, hermes_profile=profile))
+    with closing(open_test_store(tmp_path / "home/state.db")) as db:
+        db.sessions.create(NewSession(session_id=chat, source="agent_runtime_persona_chat"))
+        session_store(db).sessions.patch_model_config(chat, {"client_scope": account})
+    return chat
 
 
 def patch(session, body=BODY):
@@ -139,27 +161,9 @@ def test_missing_untagged_corrupt_and_reassigned_evidence(shared, tmp_path):
     assert rows(B) == [row]
 
 
-def test_context_visibility_precedes_frame_cap_and_dedup(shared, tmp_path):
-    a, b, _ = shared
-    soul = tmp_path / "home/SOUL.md"
-    soul.write_bytes(b"private")
-    context("owned", a, [soul])
-    os.utime(prompt_observability.prompt_observability_dir() / "owned.json", (100, 100))
-    for i in range(53):
-        context(f"other{i}", b, [], instance=f"personainst_other{i}")
-    [row] = rows(A)
-    assert not row["writable"]
-    assert "result" in call(A, GET, **address(row))
-    assert not rows(B)
-    assert "error" in call(B, GET, handle=row["handle"])
-    for account in (A, B):
-        assert "error" in call(account, WRITE, **address(row), text="wrong")
-    assert soul.read_bytes() == b"private"
-
-
 def test_a_saved_capture_is_read_by_its_chats_account_alone(shared):
     a, _, _ = shared
-    context("private", a, [])
+    old_prompt_row(dict(context_id="private", session_id=a, persona_instance_id="personainst_builder"))
     show = "runtime.prompt_context.show"
     path = prompt_observability.prompt_observability_dir() / "private.json"
     archive = prompt_observability.prompt_observability_archive_dir()
@@ -196,7 +200,7 @@ def membership(shared, tmp_path, monkeypatch):
     return root, rights
 
 
-def test_membership_read_write_and_revocation(shared, membership):
+def test_membership_read_write_and_revocation(shared, membership, told):
     root, rights = membership
     target = {"persona_instance_id": project.INSTANCE}
     path = "app/first/AGENTS.md"
@@ -207,7 +211,7 @@ def test_membership_read_write_and_revocation(shared, membership):
         assert evidence in str(allowed["result"]), allowed
         assert evidence not in str(call(B, method, **target, **args))
     file = root / "first/AGENTS.md"
-    context("project", shared[0], [file], project.INSTANCE)
+    context(shared[0], [file], project.INSTANCE)
     [row] = rows(A)
     assert not row["writable"]
     assert "error" in call(A, WRITE, **address(row), text="forbidden")
@@ -221,11 +225,11 @@ def test_membership_read_write_and_revocation(shared, membership):
     assert file.read_bytes() == b"hello"
 
 
-def test_equal_content_is_not_a_write_address(shared, membership):
+def test_equal_content_is_not_a_write_address(shared, membership, told):
     root, rights = membership
     rights.add("publish")
     first, last = root / "first/AGENTS.md", root / "last/AGENTS.md"
-    context("both", shared[0], [first, last], project.INSTANCE)
+    context(shared[0], [first, last], project.INSTANCE)
     one, two = rows(A)
     assert one["handle"] == two["handle"] and one["resource_id"] != two["resource_id"]
     assert "error" in call(A, WRITE, handle=one["handle"], text="ambiguous")
@@ -235,13 +239,13 @@ def test_equal_content_is_not_a_write_address(shared, membership):
     assert first.read_bytes() == b"hello" and last.read_bytes() == b"updated"
 
 
-def test_shared_root_never_grants_another_chats_evidence(shared, membership, tmp_path):
+def test_shared_root_never_grants_another_chats_evidence(shared, membership, told, tmp_path):
     root, rights = membership
     rights.add("publish")
     patch(shared[0])
     first, last = root / "first/AGENTS.md", root / "last/AGENTS.md"
-    context("mine", shared[0], [first], project.INSTANCE)
-    context("other", shared[1], [last], project.INSTANCE)
+    context(shared[0], [first], project.INSTANCE)
+    context(shared[1], [last], project.INSTANCE)
     [mine] = [item for item in rows(A) if item["kind"] == "context_file"]
     credential = tmp_path / "bound.json"
     value = json.loads(credential.read_text(encoding="utf8"))
@@ -254,11 +258,11 @@ def test_shared_root_never_grants_another_chats_evidence(shared, membership, tmp
     assert first.read_bytes() == last.read_bytes() == b"hello"
 
 
-def test_save_rechecks_bytes_even_if_file_stats_are_unchanged(shared, membership):
+def test_save_rechecks_bytes_even_if_file_stats_are_unchanged(shared, membership, told):
     root, rights = membership
     rights.add("publish")
     path = root / "first/AGENTS.md"
-    context("mine", shared[0], [path], project.INSTANCE)
+    context(shared[0], [path], project.INSTANCE)
     [mine] = rows(A)
     stamp = path.stat().st_mtime_ns
     path.write_bytes(b"other")
@@ -295,7 +299,7 @@ def test_an_agents_prompt_and_skills_are_read_live_by_whoever_may_read_the_chat(
 
     MUTATION (``agent_section.prompt_observability_for_instance``): skip ``reader.admits`` and B reads A's chat; skip
     the agent's check and the builder answers for the reviewer's chat; answer the whole section and a device counts the
-    install's catalogs. MUTATION (``newest_chats``): drop the owner and the stranger's newest chat is B's.
+    install's catalogs. MUTATION (``instance_history._newest_chats``): drop the owner and the stranger's newest chat is B's.
     MUTATION (``own_chats_skills_catalog``): build every agent and the stranger reads the skill lists."""
     a, b, _ = shared
     store, stranger, other = PersonaInstanceStore(), "c" * 64, "persona_chat_personainst_reviewer_123456abcdef"
@@ -340,11 +344,7 @@ def test_an_account_put_out_of_the_workspace_reads_its_agents_prompt_and_skills_
     """Its own chat with the agent is not enough. MUTATION (``console_operations.skills_catalog``): call every agent
     readable and the skill list still answers."""
     _root, rights = membership
-    chat = f"persona_chat_{project.INSTANCE}_123456abcdef"
-    AgentStore().save(AgentPersona(id="dev", display_name="Dev", role="dev"))
-    with closing(open_test_store(tmp_path / "home/state.db")) as db:
-        db.sessions.create(NewSession(session_id=chat, source="agent_runtime_persona_chat"))
-        session_store(db).sessions.patch_model_config(chat, {"client_scope": A})
+    chat = agents_chat(tmp_path, project.INSTANCE, "dev", A)
 
     def read():
         return call(A, "runtime.prompt_observability.agent", instance_id=project.INSTANCE, session_id=chat)["result"]
@@ -356,13 +356,53 @@ def test_an_account_put_out_of_the_workspace_reads_its_agents_prompt_and_skills_
     assert not call(A, "runtime.skills.catalog", content_hash=digest)["result"]["found"]
 
 
-def test_unattributed_and_unrelated_profile_files_are_never_remote(shared, tmp_path):
+def test_an_agents_own_files_are_found_live_and_open_and_save_as_its_chat_allows(shared, membership, tmp_path):
+    """Nothing stores what a turn loaded: the agent's SOUL.md and its folder's AGENTS.md are what its next turn takes.
+
+    MUTATION (``agent_files.live_context_frames``): drop ``readable`` and the account put out of the workspace still
+    opens SOUL.md. MUTATION (``agent_section``): build the row without ``workspace_files`` and Details never names the
+    AGENTS.md."""
+    root, rights = membership
+    soul, rules = get_profile_dir("dev") / "SOUL.md", root / "AGENTS.md"
+    soul.parent.mkdir(parents=True)
+    soul.write_bytes(b"be kind")
+    rules.write_bytes(b"run the tests")
+    agents_chat(tmp_path, project.INSTANCE, "dev", A, profile="dev")
+
+    def found(account):
+        return {row["reference"]: row for row in rows(account)}
+
+    assert {path: row["writable"] for path, row in found(None).items()} == {str(soul): True, str(rules): True}
+    assert {path: row["writable"] for path, row in found(A).items()} == {str(soul): False, str(rules): False}
+    assert not rows(B)
+    own = found(A)
+    assert set(own) == {str(soul), str(rules)} and not rows(B)
+    for path, row in own.items():
+        assert base64.b64decode(call(A, GET, **address(row))["result"]["data"]) == Path(path).read_bytes()
+        assert "error" in call(B, GET, **address(row))
+        assert "error" in call(A, WRITE, **address(row), text="no")
+
+    [prompt] = call(A, "runtime.prompt_observability.agent", instance_id=project.INSTANCE)["result"]["chat_contexts"]
+    [listed] = [row for row in prompt["context_files"] if row["path"] == str(rules)]
+    assert listed["prompt_included"] and listed["prompt_chars"] > len(b"run the tests") and "preview" not in listed
+    assert [row["file"] for row in prompt["workspace_context_receipt"]["slots"] if row["included"]] == ["AGENTS.md"]
+    assert [row["source_path"] for row in prompt["prompt_layers"] if row["kind"] == "workspace_context"] == [str(rules)]
+
+    rights.add("publish")
+    assert "result" in call(A, WRITE, **address(own[str(rules)]), text="run them all")
+    assert "error" in call(A, WRITE, **address(own[str(soul)]), text="no")
+    assert rules.read_bytes() == b"run them all" and soul.read_bytes() == b"be kind"
+    rights.clear()
+    assert not rows(A) and "error" in call(A, GET, **address(own[str(soul)]))
+
+
+def test_unattributed_and_unrelated_profile_files_are_never_remote(shared, told, tmp_path):
     soul = tmp_path / "home/SOUL.md"
     soul.write_bytes(b"operator")
     impostor = tmp_path / "SOUL.md"
     impostor.write_bytes(b"different")
-    context("untagged", shared[2], [soul])
-    context("unrelated", shared[0], [impostor])
+    context(shared[2], [soul])
+    context(shared[0], [impostor])
     assert len(rows(None)) == 2
     assert not rows(A) and not rows(B)
     for row in rows(None):

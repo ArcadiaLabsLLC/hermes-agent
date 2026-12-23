@@ -334,9 +334,19 @@ def test_a_read_only_chat_is_offered_and_runs_no_writing_tool(persona_turns, tmp
     assert not (tmp_path / "made.txt").exists()
 
 
-def test_a_persona_turn_past_its_budget_or_wall_fails_and_a_lent_run_keeps_its_folder(persona_turns, tmp_path, caplog):
+def test_a_persona_turn_past_its_budget_or_wall_fails_and_a_lent_run_keeps_its_folder(persona_turns, tmp_path, caplog,
+                                                                                      monkeypatch):
     from agent_runtime.agents import AgentStore
     from agent_runtime.install_roots import roots
+    from gateway.run_turn import GatewayTurnMixin
+
+    cut_off, waited = [], GatewayTurnMixin._await_stream_task
+
+    async def noted(stream):
+        cut_off.append(not (await asyncio.wait({stream}, timeout=5))[0])  # nobody closed it: upstream ends it then
+        await waited(stream)
+
+    monkeypatch.setattr(GatewayTurnMixin, "_await_stream_task", staticmethod(noted))
 
     authority, model, persona = persona_turns
     records = roots.store_root() / "run_records"
@@ -348,8 +358,10 @@ def test_a_persona_turn_past_its_budget_or_wall_fails_and_a_lent_run_keeps_its_f
         return path
 
     AgentStore().save(dataclasses.replace(persona, max_api_calls=1))  # the post-run budget: one API call
-    model.script = [{"tool": "read_file", "args": {"path": str(tmp_path / "none.txt")}}, {"text": "read it"}]
-    assert authority.turn().outcome == "failed"
+    model.script = [{"text": "I look first.", "tool": "read_file", "args": {"path": str(tmp_path / "none.txt")}},
+                    {"text": "read it"}]
+    failed = authority.turn()
+    assert failed.outcome == "failed" and "I look first." in json.dumps(failed.events, default=str)
     AgentStore().save(persona)
     walled = lend("work:row:1", max_wall_seconds=2)
     model.script = [{"sleep": 5, "text": "late"}]
@@ -361,6 +373,7 @@ def test_a_persona_turn_past_its_budget_or_wall_fails_and_a_lent_run_keeps_its_f
     model.script = [{"tool": "read_file", "args": {"path": "marker.txt"}}]
     assert authority.turn(submission_id="work:row:2").outcome == "completed"
     assert "in the lent folder" in model.tool_results()[-1]
+    assert cut_off and not any(cut_off)
     assert "api_calls=2/1" in caplog.text and "wall_seconds=2" in caplog.text
 
 

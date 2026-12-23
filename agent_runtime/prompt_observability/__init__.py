@@ -36,6 +36,7 @@ Stores:
 
 Lanes:
 
+- ``agent_files``: Finds the files an agent's turns load, for a prompt's file list and for opening and saving one.
 - ``mission_chat``: Builds a mission-chat turn's observability row, one section at a time.
 - ``turn_resolvers``: Fills chat-turn's resolver seam with this package's context-file loader, bound from above.
 - ``agent_section``: Builds one agent's prompt-observability section on demand when an inspection panel opens.
@@ -48,13 +49,13 @@ module here imports a layer above its own (W0-G6).
 
 from __future__ import annotations
 
+from .agent_files import live_context_frames
 from .agent_section import (
     materialize_prompt_skills_catalogs, own_chats_skills_catalog, prompt_observability_for_instance)
 from .catalog_store import skills_catalog_by_hash
 from .context_budget import capture_answer
 from .context_store import (
     load_chat_latest_context_row,
-    load_latest_prompt_observability_contexts,
     load_persisted_context_row,
 )
 from .installed_skills import read_installed_skill, read_installed_skill_list
@@ -76,8 +77,8 @@ __all__ = [
     "_SkillObservabilityResolver",
     "capture_answer",
     "chat_turn_resolvers",
+    "live_context_frames",
     "load_chat_latest_context_row",
-    "load_latest_prompt_observability_contexts",
     "load_persisted_context_row",
     "load_workspace_agents_context",
     "materialize_prompt_skills_catalogs",

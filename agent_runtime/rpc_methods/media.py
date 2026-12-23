@@ -5,11 +5,13 @@ chunk frame they share with the peer lane.
 from __future__ import annotations
 
 import base64
+import logging
 from typing import Any
 
 from agent_runtime.serve import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 
+from agent_runtime.rpc_methods.account_fence import readable_agents
 from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
 from agent_runtime.serve import (
     DEFERRED,
@@ -28,6 +30,8 @@ from agent_runtime.serve import (
 )
 
 __layer__ = "lanes"
+
+logger = logging.getLogger(__name__)
 
 __all__ = [
     "CONTEXT_FILE_WRITE_METHOD",
@@ -61,14 +65,15 @@ __all__ = [
 # process constructs a ``Path``. See ``agent_runtime/device_media/media_handles/``.
 
 
-def _context_frames(reader) -> list[Any]:
-    """The prompt-context frames, newest first, for the agent files a device may open; none when unreadable."""
+def _context_frames(reader, readable) -> list[Any]:
+    """The files each of the asker's agents loads now, for the ones a device may open and save."""
 
-    from agent_runtime.prompt_observability import load_latest_prompt_observability_contexts
+    from agent_runtime.prompt_observability import live_context_frames
 
     try:
-        return list(load_latest_prompt_observability_contexts(admits=reader.admits))
-    except Exception:
+        return live_context_frames(reader, readable=readable)
+    except Exception:  # the chats' pictures and diffs are listed all the same
+        logger.warning("the agents' files do not read; none is offered", exc_info=True)
         return []
 
 
@@ -140,7 +145,7 @@ def _runtime_media_index(
     ``kind`` is ``image`` (a chat's declared picture), ``diff`` (a patch call's diff artifact) or
     ``context_file`` (SOUL, the instruction file or the skills snapshot a turn loaded) —
     RT-FU-A-DEVICE-DRIVING-THIS-ENGINE-OPENS-THE-DIFFS-AND-CONTEXT-FILES-ITS-AGENT-WROTE, enumerated
-    by ``agent_file_handles``; ``reference`` is the path the chat's trace or prompt-context frame
+    by ``agent_file_handles``; ``reference`` is the path the chat's trace or prompt details
     already shows, the join key, and ``config.yaml`` is never a row. All three kinds are served at
     this verb's ``console`` tier, the tier a chat's own history is read at.
 
@@ -175,7 +180,7 @@ def _index_answer(rid, params, context):
 
     chat_admits = _chat_admits(params)
     reader = artifact_reader(params, context)
-    scope = build_media_scope(agent_files=True, reader=reader, context_frames=_context_frames(reader),
+    scope = build_media_scope(agent_files=True, reader=reader, context_frames=_context_frames(reader, readable_agents(params, context)),
                               chat_admits=chat_admits, remote_completions=far_pictures())
     may_write = _caller_may_write_context_files(context)
     result: dict[str, Any] = {
@@ -312,14 +317,17 @@ def _runtime_media_get(
     """
 
     reader = artifact_reader(params, context)
+    # Bound here: the worker below gets no context, and no context reads as this install's own code.
+    # MUTATION: bind it in ``_get_answer`` and test_artifact_authority's account put out of the workspace opens SOUL.md.
+    readable = readable_agents(params, context)
     # A scoped context file may need a backend membership decision. Resolve
     # and fetch on the same worker, including any subsequent peer dial.
     if reader.scope:
-        return defer_or_inline(rid, "runtime.media.get", context, lambda: _get_answer(rid, params, reader, None))
-    return _get_answer(rid, params, reader, context)
+        return defer_or_inline(rid, "runtime.media.get", context, lambda: _get_answer(rid, params, reader, readable, None))
+    return _get_answer(rid, params, reader, readable, context)
 
 
-def _get_answer(rid, params, reader, context):
+def _get_answer(rid, params, reader, readable, context):
     from agent_runtime.chat_media import MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact
     from agent_runtime.chat_turn import far_pictures
     from agent_runtime.device_media import read_artifact_bytes, resolve_media_handle
@@ -335,7 +343,7 @@ def _get_answer(rid, params, reader, context):
         )
 
     chat_admits = _chat_admits(params)
-    resolved = resolve_media_handle(raw, reader=reader, context_frames=_context_frames(reader),
+    resolved = resolve_media_handle(raw, reader=reader, context_frames=_context_frames(reader, readable),
                                     resource_id=params.get("resource_id"), chat_admits=chat_admits,
                                     # MUTATION: leave it out and test_pictures_between_two_computers opens none.
                                     remote_completions=far_pictures())
@@ -402,7 +410,7 @@ def _context_file_write_answer(rid, params, context):
     from agent_runtime.agents import AgentEditRefused, authorize_definition_file
     try:
         saved = save_context_file(raw, text, resource_id=params.get("resource_id"), reader=reader,
-                                  context_frames=lambda: _context_frames(reader), params=params, authorize=authorize_definition_file,
+                                  context_frames=lambda: _context_frames(reader, readable_agents(params, context)), params=params, authorize=authorize_definition_file,
                                   authority=getattr(context, "authority", None))
     except AgentEditRefused as exc:
         return err(rid, exc.code, "Agent definition change refused.", exc.data)
