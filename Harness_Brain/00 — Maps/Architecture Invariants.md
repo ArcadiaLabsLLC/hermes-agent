@@ -6,30 +6,47 @@ aliases: [Invariants, Rules, Hard Rules]
 
 # Architecture Invariants
 
-Hard rules that hold across all fork work. Distilled from [`docs/downstream-development.md`](../../docs/downstream-development.md), the canon's [00-index rules](../../docs/agent-runtime-harness/00-index.md), [`CLAUDE.md`](../../CLAUDE.md) and the ADRs in `30 — Decisions/`. **Read those for full text** — this is the briefing card.
+What must not be broken, one line each, with where it is explained or checked. The full text is behind the links.
 
 ## Runtime
 
-1. **Resolve `get_hermes_home()` at CALL time, never at module scope.** Under pytest the profile override is gated off, modules import at collection, and the hermetic-home fixture moves `HERMES_HOME` afterwards — a frozen constant stays on the operator's live store while every caller believes it moved (it deposited fixture sessions into the live `state.db`). Gate: `tests/test_no_frozen_hermes_home.py`, a ledger that only shrinks. A frozen name is legal only as a LABEL (`display_hermes_home()`).
-2. **Chat is the only lane.** The goal/task mission lane (daemon, stage graph, proof gates, role gating) was removed 2026-07-30. Nothing new re-grows it. [[0008 — Chat is the only lane]].
-3. **Profile declaration is the SOLE MCP admission authority.** Role fields are reporting-only. [[0009 — Profile declaration is the sole MCP admission authority]].
-4. **The wire is additive-only.** Observability lands as log receipts, never as new keys on the parity envelope; byte-pinned goldens on BOTH repos enforce it (canon 03 + 07). A removed key in a contract dump is a launcher button that now exits 2 — read the diff before regenerating.
-5. **Every write lane rides the hermes method lane by manifest membership.** argv is a fallback marked for delete. [[0003 — RPC route first]].
-6. **We own the better PUSH, upstream owns the better CALL — build the union.** `agent_runtime` is not in upstream; the push lane is live-on-by-default. [[0001 — Fork boundary, PUSH vs RPC union]].
-7. **A domain doc states implemented, verified truth only**, with a code anchor. Unbuilt work lives in `planned/`, one file per plan, with its field-notes stub. No new root files in the canon. When code moves, the doc moves in the same change set.
+1. **A home is read when it is needed, never when a module loads.** Pytest imports before a test moves `HERMES_HOME`, so a
+   module-level `get_hermes_home()` writes test data into the real store. Checked by
+   `tests/test_no_frozen_hermes_home.py`, whose list only shrinks.
+2. **Every chat's turn runs on upstream's session owner**, one process per runtime root, and ours meets it at one door,
+   `agent_runtime/turn_run/authority_policy.py::authority_turn`. No second turn engine. [[Touching a chat turn]].
+3. **Chat is the only lane.** Work, a schedule, Lens and another agent all send one message to a chat.
+   [[0008 — Chat is the only lane]].
+4. **Nothing of ours keeps a state the turn or the store already records, and nothing of ours polls around a turn**
+   (owner 2026-12-20; the [owner's design rules](../../docs/agent-runtime-harness/reference/fork-extraction-runbook.md#the-owners-design-rules)).
+5. **The profile's declaration is the only authority for tool servers.**
+   [[0009 — Profile declaration is the sole MCP admission authority]].
+6. **One access rule**: who may read or change a workspace or a realm is asked of `agent_runtime/workspace_access/`, on
+   every surface.
+7. **A write is an RPC method**, and it declares the tier its caller needs; there is no default tier
+   (`agent_runtime/serve_methods/serve_rpc/registry.py::method`). A paired device has no other lane.
+   [[0003 — RPC route first]].
+8. **An answer Eternia reads only gains keys.** A receipt is a log line, never a new key. A removed command, flag or key is
+   an Eternia button that fails: read the contract dump's diff before you regenerate it
+   ([03](../../docs/agent-runtime-harness/03-transport-and-wire.md)).
+9. **One serve holds a runtime root.** A serve that lost the lock starts no session owner and no background work.
+   [[Touching serve and boot]].
+10. **The phone runs the same code in one process.** Never assume a second process, a program on PATH or a desktop module:
+    `agent_runtime/phone/` and `agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml` say what is not there.
 
 ## Repository
 
-8. **Upstream files are edited additively or not at all.** One import, one call, at a stable anchor. Replacing or deleting upstream lines is a permanent merge conflict. Refactor lanes never touch an upstream file (gate W0-G2). [[Fork Boundary Map]].
-9. **Upstream sync is a real, history-preserving merge, weekly, tested.** Per-file reconciliation is retired. [[0006 — Upstream sync is a real merge, per-file reconciliation retired]].
-10. **No push gates; checks are tests; never baseline to pass.** Pushes are instant. The gates exist and someone runs them; a ratchet list only shrinks. [[0002 — No push gates, checks are tests]] · [[0010 — Stale sweep and ratchets first, never baseline]].
-11. **`scripts/run_tests.sh`, never bare `pytest`, for anything wider than one file.** Updater tests inside the validated scope do `git branch -f main origin/main`; bare pytest in the primary checkout detached 11 unpushed commits (2026-08-01). The validated scope is exactly `tests/agent_runtime tests/hermes_cli tests/hermes_state`, 8 workers, ≥25 min.
-12. **A wait bound above 30 s declares its own `pytest.mark.timeout`.** `addopts` carry `--timeout=30`; a test whose bound exceeds it is killed before it can say what went wrong.
-13. **Concurrent sessions share ONE git index.** Stage and commit in one breath. Cut worktrees from a NEUTRAL cwd — a `fetch` + `worktree add` run inside the primary checkout yanked `main` back to its pre-merge tip once (2026-08-31), and both usual tells lied.
-14. **Every heavy command:** background, explicit timeout, log file, exit code captured unpiped, never polled, never piped through `tail`.
-15. **The 800-code-line ceiling is flat; MOVE and CHANGE never share a commit; one MOVE + one CHANGE per lane.** [[0007 — Flat 800-line ceiling and bulk mode]].
-16. **Fable plans, Opus builds; every lane writes its own field notes in the repo it stands in; the skill is written last.** [[0004 — Fable plans first, Opus builds, field notes per lane]].
-17. **A brief is a work order: ≤ 40 lines, one page to read, steps, capped report.** `docs/agent_context/BRIEFING_SUBAGENTS.md`.
+11. **An upstream file gets an added line or nothing.** [[Fork Boundary Map]].
+12. **A feature is one folder behind one door**; upstream and other features import the door, never a module behind it.
+    Checked by `tests/tooling/test_fork_import_layers.py`.
+13. **Upstream comes in as a real merge of a release tag.** [[Merging upstream]].
+14. **Nothing gates a push; the checks are commands someone runs**, and a red is never put on an allowlist to pass.
+    [[0002 — No push gates, checks are tests]], [[0010 — Stale sweep and ratchets first, never baseline]].
+15. **Never bare `pytest` over a directory, never the whole tree.** [[Running the tests]].
+16. **A MOVE and a CHANGE never share a commit; a file stays under 800 code lines.**
+    [[0007 — Flat 800-line ceiling and bulk mode]].
+17. **A domain doc says what is built and names the code.** What is not built is in `planned/`. When code moves, its doc moves
+    in the same change.
 
-> [!important] Run the thing before fixing it
-> A filed row is often right that something is wrong and wrong about why. Re-measure before you re-design (three of the placement-verb lane's rows were wrong about their own mechanism; the "pulled agent invisible" row had no pull at all).
+> [!important] Test a row's premise before you fix it
+> A filed row is often right that something is wrong and wrong about why.

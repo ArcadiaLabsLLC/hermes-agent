@@ -6,46 +6,49 @@ aliases: [Where does X live]
 
 # Codebase Map
 
-"Where does X live?" for the fork-only tree. Upstream's layout (agent loop, gateway platforms, tools, CLI) is `AGENTS.md` § Project Structure — not restated here. Ownership is per [[Fork Boundary Map]].
+"Where does X live?" for the fork's own code. For upstream's layout see `AGENTS.md`; for whose file it is,
+[[Fork Boundary Map]].
 
-## The runtime — `agent_runtime/`
+**The answer for any feature is the [fork feature map](../../docs/agent-runtime-harness/reference/fork-feature-map.md)**:
+one row per feature with what it does, its folder, its files, its calls and its commands. It is generated from the tree,
+so this page does not repeat it. A feature is one folder, `agent_runtime/<feature>/`, and its `__init__.py` is the door:
+read that docstring first, it names each module's job.
 
-| concern | modules | canon doc |
-|---|---|---|
-| entities + config | `config.py` (runtime config, authority), `store/` (`RealmStore`, `WorkspaceStore`), `persona_assignments.py` (`PersonaInstanceStore`), `persona_profile_binding.py`, `agent_create.py`, `agent_retire.py` | [01](../../docs/agent-runtime-harness/01-system-architecture.md) |
-| data + shapes | `snapshot.py` (the core), `core_cache.py` (fingerprint cache), `state_patches/`, `events.py`, `serde.py` (one authority for wire coercion + atomic JSON), `paths.py` | [02](../../docs/agent-runtime-harness/02-runtime-data-and-shapes.md) |
-| transport | `serve_rpc.py` (`_METHODS` registry, `method()` decorator, tiers), `serve_socket.py` (server / client / `SocketOwnerLock`), `stream.py` (frames, folds, Stage-5 demote deferral), `serve_registry.py`, `gateway_peers/`, `gateway_identity.py`, `gateway_tls.py`, `gateway_announce.py` | [03](../../docs/agent-runtime-harness/03-transport-and-wire.md), [09](../../docs/agent-runtime-harness/09-multi-device-runtime.md) |
-| boot | `boot_timeline.py`, `build_stamp.py`, `persona_prewarm.py`, `persona_chat_actor_prewarm.py`, `machine_roots.py`, `harness_doctor.py` | [04](../../docs/agent-runtime-harness/04-boot-and-lifecycle.md) |
-| chat turn | `mission_chat_turns/` (v3 ledger), `chat_turn.py`, `chat_turn_reservations.py`, `profile_runner.py` (`ProfileAgentRunner`), `mcp_admission.py`, `terminal_envelope.py`, `prompt_observability.py`, `runtime_hud.py`, `persona_chat_history.py`, `persona_chat_continuity.py`, `persona_open_chat.py`, `mission_chat_steer.py`, `operator_channels.py`, `running_work.py`, `dispatch_store/`, `dispatch_delivery.py` | [05](../../docs/agent-runtime-harness/05-chat-turn-lane.md) |
-| office + board | `office_store.py`, `office_layout_policy.py`, `board_store/`, `level_sync.py`, `flow_graph_sync.py` | [06](../../docs/agent-runtime-harness/06-office-and-board.md) |
-| observability | `prompt_observability.py`, `parity.py`, `tool_turn_history.py`, `progress.py` | [07](../../docs/agent-runtime-harness/07-observability.md) |
-| sync | `realm_sync.py` (publish / pull / skill inbox / git), `persona_instance_sync.py`, `persona_config_projection.py` / `persona_config_local.py` / `persona_config_pull.py`, `skills_inventory.py`, `skill_promotion.py` | [01](../../docs/agent-runtime-harness/01-system-architecture.md) § realm sync |
-| sub-packages | `discussions/` (definition/attempt/run stores, native), `local_llama_adapter/` (the launcher's `runtime.local_llama.*` verbs over upstream `hermes_cli/local_runtime` — receipts, turn lease, log cursor, knobs; `archive/local-llama-agent-console.md`, built), `blueprints/`, `docs/` (five fork notes incl. `upstream_sync_workflow.md`) | |
+## Where to start
 
-## The CLI — `hermes_cli/harness_parts/`
+| you want | start at |
+|---|---|
+| a chat turn | [[Touching a chat turn]]; `agent_runtime/turn_run/`, `turn_context/`, `turn_requests/` |
+| the serve, its boot, the session owner's start | [[Touching serve and boot]]; `agent_runtime/serve_process/`, `agent_runtime/serve/` |
+| an RPC call Eternia makes | `agent_runtime/rpc_methods/` (one thin module per family), registered in `agent_runtime/serve_methods/serve_rpc/registry.py` |
+| a call Eternia makes on the session owner | `plugins/eternia-harness/__init__.py` |
+| a `hermes harness` verb | [[Touching the harness CLI]]; `hermes_cli/harness_parts/` |
+| an agent: its template, instance, look, profile | `agent_runtime/agents/`; how it reads in Eternia: `agent_views/`; making or removing one: `agent_lifecycle/` |
+| saved chats | `agent_runtime/chats/` (where they are kept and whose), `chat_history/` (reading back), `chat_views/`, `chat_verbs/`, `chat_undo/` |
+| which tools a chat may run | `agent_runtime/chat_tools/`; what must never run: `tool_guards/`; tool servers: `mcp/` |
+| one agent asking another | `agent_runtime/agent_requests/`; the tool itself is `tools/agent_chat_tool.py` |
+| providers and sign-in | `agent_runtime/providers/`; the fork's own Gemini provider: `plugins/model-providers/gemini-api/` |
+| realms and their git copy | `agent_runtime/realms/`, `realm_sync/`, `realm_families/`, `realm_git/`, `realm_kit/` |
+| who may read or change a workspace | `agent_runtime/workspace_access/` |
+| paired computers and phones | `agent_runtime/devices/`; calling one: `peer_calls/` |
+| Hermes inside the phone app | `agent_runtime/phone/`, `agent_runtime/serve_process/embedded_authority.py` |
+| the Work board and scheduled work | `agent_runtime/work/`, `work_schedules/` |
+| Lens | `agent_runtime/lens/`, `plugins/eternia-lens/` |
+| where files live on this machine | `agent_runtime/install_roots/`; each feature's own files: its `locations.py`, where it has one |
+| a private upstream name | `agent_runtime/upstream_doors/`, nowhere else |
 
-`hermes harness <family> <verb>`. `build_parser` in `harness_parts/parser/` wires every family and `harness_parts/entry.py` is the plugin's parser setup; handlers live in `harness_parts/` — real modules since lane H1 (`runtime_commands`, `board`, `office`, `level`, `flow_commands`, `checkpoint_commands`) plus the `harness_parts/persona/` package (lane H3: seventeen modules, one verb family each; its `__init__.py` is the map), see [[Touching the harness CLI]] and `harness_parts/serve.py` (a real module: `serve_loop`, the process main loop) and `harness_parts/gateway_commands.py`. Registered into upstream's parser by `hermes_cli/_downstream_cli.py::build_downstream_parsers`. Profile selection before any import reads the filesystem: `hermes_cli/_profile_bootstrap.py`.
+## Outside `agent_runtime/`
 
-## Tools the agents call — `tools/`
-
-`agent_chat_tool.py` (send / threads / dispatch to a placed agent), `agent_chat_dispatch.py`, `agent_chat_remote.py` (cross-install), `board_tool.py`, `toolset_manifest.py` + `toolset_scan.py` + `downstream_schema.py` (the fork's tool inventory and schema gate — `scripts/emit_harness_tool_inventory.py`).
-
-## Character sheets — `agent/charsheet/`
-
-`pipeline.py` (run, validate, mirrored-art detection), `draft.py` (`CharacterDraft`: directions, rows, states, thumbs, compose), `palette.py`, `revisions.py`, `fake_draftsman.py`. The payload contract with the launcher: `hermes_cli/charsheet_payload_contract.py`, `scripts/dump_payload_contract.py`, `tests/fixtures/charsheet_payload_contract.json`. Program note: [[Charsheet]].
-
-## Skills — `docs/agent-runtime-harness/harness-skills/`
-
-Four canonical skills, installed into every profile by `install_harness_skills_at_boot` (serve boot) and the `.githooks/post-merge` hook: `harness-runtime-model` (the mental model + operating manual; over its 16,384-byte ceiling since 2026-09-03), `harness-dev-delivery`, `harness-qa-verdict`, `harness-charsheet-authoring`. Tests read the installed source; `scripts/verify_harness_skill_install.py` checks the install.
-
-## Tests, fixtures, gates — `tests/`, `scripts/`
-
-See [[Testing & Gates]]. Fixture contracts: `tests/fixtures/hermes_cli_contract.json` (argparse surface), `charsheet_payload_contract.json`, the stream/response fixtures generated by `scripts/generate_agent_runtime_*_fixtures.py`.
+- `hermes_cli/fork_install/`, `fork_postinstall/`, `fork_update/`: what upstream's `hermes` command needs from the fork at
+  start, after an install and at an update. `hermes_cli/namespace_cmd.py`: the `hermes namespace` command.
+- `scripts/`: [gate directory](../../docs/agent-runtime-harness/11-gate-directory.md) for the checks,
+  [[Build & Run]] for the generators.
+- `docs/agent-runtime-harness/harness-skills/`: the four canonical skills. `agent_runtime/skills/install.py` copies them to
+  the shared skills folder; a serve does it at boot, `.githooks/post-merge` after a merge.
+- `tests/agent_runtime/`, `tests/_downstream/` (the fork's test harness), `tests/fixtures/` (recorded contracts).
+- `crates/project_files_match/`: the file matcher built for the phone.
 
 ## Docs
 
-`docs/agent-runtime-harness/00-index.md` → nine domain docs → `planned/` (106 files: plans + their field notes) → `archive/` (shipped plans, pre-consolidation history). `docs/downstream-development.md` = the fork contract. `docs/agent-handoffs/`, `docs/downstream/` (updater history), `docs/architecture/mcp-expansion*` are small fork additions.
-
-## The live store (this workstation)
-
-`X:/Eternia/.hermes/` — `config.yaml`, `profiles/` (`base` is the launcher runtime's home; `alice`, `neko`, `qa`, `launcher-qa`, `launcher-qa-direct`, `launcher-dev`, `backend-dev`, `gpt-launcher`, `unbounded`, `aliceimagecron`), `agent-runtime/` (the store root: instances, chats, office, board, realms, `mission_chat_turns/`, `serve_instances/`). Every profile is its own `HERMES_HOME`; resolve it at CALL time ([[Architecture Invariants]] rule 1).
+`docs/agent-runtime-harness/00-index.md`, then the domain docs 01 to 09, the command directory (10) and the gate directory
+(11). `planned/` is not built, `archive/` is history. The fork's contract is `docs/downstream-development.md`.
