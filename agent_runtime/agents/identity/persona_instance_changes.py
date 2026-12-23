@@ -2,8 +2,8 @@
 
 The instance store (a write that moves ``state`` or the active-lane fields) and the chat-turn
 presence (a turn's start and end) call :func:`instance_may_have_changed`; they import nothing
-above them. ``agent_runtime/serve/socket/instance_push.py`` registers here and decides whether anything a
-connected Eternia watches actually moved (row
+above them. ``agent_runtime/serve/socket/instance_push.py`` registers here and tells
+the Eternias that watch the agent's workspace (row
 RT-FU-HERMES-SAYS-WHETHER-EACH-AGENT-IS-WORKING-AND-READY-AND-PUSHES-THE-CHANGE).
 
 One more fact rides the same kind of list, for the push that says a list moved

@@ -208,7 +208,7 @@ wiring and facts of the process stay write-once allowlist rows per the 12-20 rul
 | `messaging` | `platforms/serve_lane._current` |
 | `realms` | rekey slots `realm_rekey_triggers._SERVE_HOME`, `_serve_liveness` |
 | `workspaces` | `slots/git_host_account._connected`, `slots/workspace_slot_setup._IN_PROCESS_RUNS` |
-| `serve` | `socket/instance_push._ANNOUNCED`, `socket/list_changes._follower`, the RPC registry `_METHODS` / `_METHOD_TIERS` (filled at start-up by serve-process from the rpc-methods door, the registration cut) |
+| `serve` | `socket/list_changes._follower`, the RPC registry `_METHODS` / `_METHOD_TIERS` (filled at start-up by serve-process from the rpc-methods door, the registration cut) |
 
 The six feature buses (agents, chats, lens, office, peer-calls, and the realms/workspaces follower) move onto the
 serve-built bus after the store bus, as the 12-20 ruling orders. Each owner lands in its feature's final home, so

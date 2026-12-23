@@ -1,15 +1,13 @@
 """``runtime.persona.instance.changed``: the push that says an agent's working state moved.
 
 ``{workspace_id, persona_instance_id, state, working, status}`` (the agents feature's ``instance_change``) goes to
-the connections watching the agent's workspace (``serve_workspace_subscriptions``), once per distinct
-``working`` per agent. It runs on every ``instance_may_have_changed`` the agents feature fires (a
-turn's start and end, a store write that moved the agent); with no subscriber it reads nothing. The marks
-are what this serve process has pushed, so they live with its subscriptions, not in the agents feature.
+the connections watching the agent's workspace (``serve_workspace_subscriptions``) on every
+``instance_may_have_changed`` the agents feature fires (a turn's start and end); with no subscriber it reads nothing.
+It is never held back because the last push said the same: a watcher may have listed the agents since and seen
+otherwise, as in a short turn whose start is heard only when it is over.
 """
 
 from __future__ import annotations
-
-import threading
 
 from agent_runtime.agent_views import instance_change
 from agent_runtime.agents import add_instance_change_listener
@@ -19,13 +17,9 @@ __layer__ = "lanes"
 
 __all__ = ["publish_instance_change"]
 
-_LOCK = threading.Lock()
-#: persona instance id -> the ``working`` last pushed for it
-_ANNOUNCED: dict[str, bool] = {}
-
 
 def publish_instance_change(persona_instance_id: str) -> int:
-    """Push the agent's working state to the connections watching its workspace if it moved."""
+    """Push the agent's working state to the connections watching its workspace."""
 
     if not PERSONA_INSTANCE_SUBSCRIPTIONS.has_subscribers():
         return 0
@@ -33,11 +27,8 @@ def publish_instance_change(persona_instance_id: str) -> int:
     if change is None or not change["workspace_id"] or not PERSONA_INSTANCE_SUBSCRIPTIONS.watching(
             change["workspace_id"]):
         return 0
-    mark = change["working"]
-    with _LOCK:
-        if _ANNOUNCED.get(change["persona_instance_id"]) == mark:
-            return 0
-        _ANNOUNCED[change["persona_instance_id"]] = mark
+    # MUTATION: hold back a `working` equal to the last one pushed and test_persona_instance_working_push's short reply
+    # never ends for who saw it run.
     return PERSONA_INSTANCE_SUBSCRIPTIONS.publish(change["workspace_id"], change)
 
 

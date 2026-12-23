@@ -865,7 +865,7 @@ sorts:
   - paths:
       - agent_runtime/agent_views/instance_working.py
     kind: good
-    why: "Rebuilt from persona_instance_push.py: the agents feature reads one agent's working state; the serve owns the push and the marks of what it pushed, so agents no longer imports the serve."
+    why: "Rebuilt from persona_instance_push.py: the agents feature reads one agent's working state; the serve owns the push, so agents no longer imports the serve."
     by: w1127m-hmdoors-agents-4 slice 7c
   - paths:
       - agent_runtime/agent_readiness/__init__.py

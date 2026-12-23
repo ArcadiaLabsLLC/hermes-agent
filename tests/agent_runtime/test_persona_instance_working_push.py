@@ -11,7 +11,8 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.serve_methods import serve_rpc
-from agent_runtime.serve import PERSONA_INSTANCE_CHANGED_METHOD
+from agent_runtime.agents import instance_may_have_changed
+from agent_runtime.serve import PERSONA_INSTANCE_CHANGED_METHOD, PERSONA_INSTANCE_SUBSCRIPTIONS
 from tests.agent_runtime.chat_seed import chat_store, stored_chat
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace
@@ -123,6 +124,30 @@ def test_a_subscriber_hears_each_turn_start_and_end_once_and_another_workspace_h
          "working": False, "status": idle[0]},
     ]
     assert heard_elsewhere == []
+
+
+def test_a_short_reply_that_was_over_before_its_start_was_heard_still_ends_for_who_saw_it_run(two_agents):
+    """The start and the end of a short turn are often heard in one look at the event log, both with the agent idle again.
+    Whoever listed the agents in between saw it run, and stayed on "Computing" (seen live 2026-12-23).
+
+    MUTATION: push only a ``working`` that differs from the last one pushed -> nothing is said here, red."""
+    owner, chat, talker, _idler = two_agents
+    heard: list[dict] = []
+
+    def tell() -> list[bool]:
+        heard.clear()
+        instance_may_have_changed(talker)
+        return [frame["params"]["working"] for frame in heard]
+
+    PERSONA_INSTANCE_SUBSCRIPTIONS.register("watcher", heard.append, WORKSPACE)
+    try:
+        tell()  # an earlier reply's end
+        owner.start(chat)
+        assert _working()[talker] is True
+        owner.end(chat)
+        assert tell() == [False]
+    finally:
+        PERSONA_INSTANCE_SUBSCRIPTIONS.release("watcher")
 
 
 def test_a_caller_with_no_push_channel_is_refused(two_agents):

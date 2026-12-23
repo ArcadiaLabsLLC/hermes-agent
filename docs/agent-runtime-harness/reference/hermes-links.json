@@ -1340,7 +1340,9 @@
     "harness serve",
     "harness serve connect"
    ],
-   "pushes": []
+   "pushes": [
+    "runtime.characters"
+   ]
   },
   "test-quality": {
    "package": "tool",

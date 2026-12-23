@@ -323,8 +323,7 @@ Flagged so B's lane knows which of its files change soon after:
 3. `harness_parts/serve/queued_turns.py:138` builds the work engine: W1 keeps the constructor, so no edit.
 4. `harness_parts/serve/settle_push.py`, `settle_commands.py`, `serve/rpc/serve_rpc/settles.py`: the undecided T4.
    Move as is.
-5. `serve/socket/instance_push.py` `_ANNOUNCED` keeps `(state, working)` per agent and is never pruned; `state` is
-   the dead A5 field. Two lines, after B.
+5. `serve/socket/instance_push.py` `_ANNOUNCED`: gone since 2026-12-23, it swallowed a short reply's end.
 
 **The one ordering that matters: W1 before landing A**, because L1 moves `engine.py` into `work_runs/`.
 
