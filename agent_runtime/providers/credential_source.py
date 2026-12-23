@@ -302,13 +302,11 @@ def unsent_reason(exc: BaseException, provider: Optional[str]) -> Optional[tuple
     for any other failure. The sentence names the provider and nothing of *exc*, whose text may hold a path or address."""
     from hermes_cli.auth_constants import AuthError
 
-    from agent_runtime.providers.dependency_error import ProviderDependencyError
-    from agent_runtime.install_roots import engine_door
     from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError, refused_key_error
     from agent_runtime.providers.provider_refusal_verdict import PROVIDER_UNAVAILABLE_REASON
 
-    if isinstance(exc, ProviderDependencyError) and exc.reason.removeprefix("runtime_dependency_") in engine_door.LEFT_OUT:
-        return exc.reason, f"{exc.repair_hint} Nothing was sent."
+    if (left_out := getattr(exc, "left_out", None)) is not None:  # a ``ProviderDependencyError``'s
+        return left_out
     if isinstance(exc, NamedProviderNotConfiguredError) and exc.credentials_reason:  # its words are the chat's
         return exc.credentials_reason, str(exc)
     if (refused := refused_key_error(exc, provider)) is not None:

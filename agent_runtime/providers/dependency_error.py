@@ -1,6 +1,7 @@
 """The typed pre-token dependency refusal, below every layer that raises or reads it."""
 from __future__ import annotations
 
+from agent_runtime.install_roots import engine_door
 from agent_runtime.vocabulary import ModelChoice
 
 __layer__ = "models"
@@ -16,6 +17,14 @@ class ProviderDependencyError(ImportError):
         self.model = choice.model
         self.missing_packages = tuple(dict.fromkeys(issue["package"] for issue in issues))
         self.repair_hint = "\n".join(issue["summary"] for issue in issues)
+
+    @property
+    def left_out(self) -> tuple[str, str] | None:
+        """``(code, sentence for the chat)`` when the package is in an engine that is not used; None for one that is
+        not installed."""
+        if self.reason.removeprefix("runtime_dependency_") not in engine_door.LEFT_OUT:
+            return None
+        return self.reason, f"{self.repair_hint} Nothing was sent."
 
 
 #: The harness-authored refusal reason for a turn no tier names a model for.

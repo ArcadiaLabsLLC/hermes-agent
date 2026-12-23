@@ -120,7 +120,7 @@ def enter(site: str) -> str | None:
         if name not in _packs:
             pack = _packs[name] = _Pack(name, os.path.realpath(site))
             # MUTATION: hold nothing yet and test_a_started_process_holds_each_engine_it_was_handed lets it be removed.
-            pack.problem = _hold(pack, lock_calls)
+            pack.problem = _take_hold(pack, lock_calls)
         if _Finder not in sys.meta_path:
             sys.meta_path.append(_Finder)
             sys.path_hooks.insert(0, _own_bytecode)
@@ -160,7 +160,7 @@ def check(name: str) -> str | None:
             return pack.problem
         before = pack.problem
         try:
-            pack.problem = _hold(pack, lock_calls) or _unlike_the_catalog(pack, hashlib.file_digest)
+            pack.problem = _take_hold(pack, lock_calls) or _unlike_the_catalog(pack, hashlib.file_digest)
         except Exception as exc:  # a folder that does not read is not one that was checked
             pack.problem, why = DAMAGED, f" ({type(exc).__name__}: {exc})"
         if pack.problem is None:
@@ -209,7 +209,7 @@ def _known(name: str) -> str | None:
     calls, pack = _lock_calls(), _packs[name]
     with _lock:
         if pack.problem == HELD:
-            pack.problem = _hold(pack, calls)
+            pack.problem = _take_hold(pack, calls)
         return pack.problem
 
 
@@ -291,7 +291,7 @@ def _lock_calls():
     return fcntl
 
 
-def _hold(pack: _Pack, calls) -> str | None:
+def _take_hold(pack: _Pack, calls) -> str | None:
     """Take this process's shared hold on ``pack`` and keep it; one try, no waiting. Why not, else None."""
     path = lock_path(pack.root)
     if path in _holds:
