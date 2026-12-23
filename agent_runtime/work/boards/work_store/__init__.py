@@ -37,9 +37,6 @@ A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 - ``links``: the stored set of boards a workspace links, changed by compare-and-swap with a replay receipt in one
   transaction.
 - ``executor``: what a claimed row's turn is given (``Assignment``, ``GoalMode``) and its run's origin keys.
-- ``scheduler``: the SCHEDULER contract (dispatcher plan §2.3).
-- ``schedule_clock``: our own EVERY / CRON maths, the same on every platform (no upstream cron).
-- ``schedule_store``: armed schedules on disk, ``store/schedules/<key>.json`` (B4).
 - ``persona_turn``: ``PersonaTurnExecutor`` — a claimed row as one queued chat turn of the claiming agent.
 - ``until_done``: a claim's kept ``goal_mode``, and what "done" is judged against (the task's text and tests).
 - ``engine``: row turns — a claimed row's turn starts (``start_row_turn``, ``fire_row``) and the live runs read
