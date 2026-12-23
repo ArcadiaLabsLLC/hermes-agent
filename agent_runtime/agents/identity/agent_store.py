@@ -1,24 +1,21 @@
-"""The agent record's reader and its one writer, moved from the store so the store keeps only the file floor."""
+"""The agent record's one writer; how the records read is ``agent_records.py``'s."""
 
 from __future__ import annotations
 
 import json
 import logging
-import os
-from pathlib import Path
 
 from agent_runtime.agents.character_choice import (
     CharacterAssignmentChange,
     CharacterAssignmentReplication,
     preserve_character_assignment,
 )
-from agent_runtime.agents.create.bundled_agents.update import prepare_save
-from agent_runtime.agents.shipped_records import resolve_record
-from agent_runtime.agents.locations import agents_dir, agent_path
+from agent_runtime.agents.identity.agent_records import read_agent, read_agents
+from agent_runtime.agents.identity.shipped_update import prepare_save
+from agent_runtime.agents.shipped_records import _current, resolve_record, shipped_reference
+from agent_runtime.agents.locations import agent_path
 from agent_runtime.store import (
     EventLog,
-    _list_models,
-    _read_model,
     _write_model,
     agent_record_write_lock,
     emit_store_event,
@@ -97,54 +94,24 @@ class AgentStore:
         )
         return persona
 
-    # A record that references a shipped agent loads with the build's definition
-    # (``shipped_records``): the one read every roster consumer goes through.
     def get(self, persona_id: str) -> AgentPersona:
-        return resolve_record(_read_model(AgentPersona, agent_path(persona_id)))
+        return read_agent(persona_id)
 
     def list_all(self) -> list[AgentPersona]:
-        return [resolve_record(persona) for persona in _list_models(AgentPersona, agents_dir())]
+        return read_agents()
 
 
-def profile_personas(home: Path) -> list[AgentPersona]:
-    """The agent records whose own profile is the one at ``home``."""
+def sync_shipped_agents() -> list[str]:
+    """Persist the update's reset on every reference written under an older build."""
 
-    from agent_runtime.install_roots import resolve_persona_profile
-    from hermes_cli.profiles import get_profile_dir
-
-    here, profiles = home.resolve(), get_profile_dir("named").parent
-    return [persona for persona in AgentStore().list_all()
-            if persona.hermes_profile and _may_lie_at(here, profiles, persona.hermes_profile)
-            and (own := resolve_persona_profile(persona).profile_home) and own.resolve() == here]
-
-
-def _may_lie_at(here: Path, profiles: Path, profile: str) -> bool:
-    """False for a profile whose folder plainly is another than ``here``: named otherwise, and no link. A chat's owner
-    asks this of every agent some twenty times a message; the full look at a folder is some ninety questions to the disk."""
-
-    from hermes_cli.profiles import normalize_profile_name
-
-    name = normalize_profile_name(profile)
-    own = profiles / name
-    return (name == "default" or os.path.normcase(name) == os.path.normcase(here.name)
-            # MUTATION: leave the links out and test_an_agent_whose_profile_is_a_link_to_anothers_shares_it reddens.
-            or own.is_symlink() or own.is_junction())
-
-
-def agent_profile_config(home: Path | str, live: dict) -> dict:
-    """``live``, the current config of the profile at ``home``, as a chat on the session authority resolves from it: an
-    agent's profile takes the model and the provider entries it does not name from its install's, whoever started the
-    owner. A profile no agent record names, or whose records do not read, stays as it is."""
-
-    from agent_runtime.runtime_config import filled_from_the_install
-    from hermes_constants import get_default_hermes_root
-
-    install = Path(get_default_hermes_root(home=home))
-    try:
-        # MUTATION: drop the owner check and test_a_plain_profile_takes_nothing_from_the_install reddens.
-        if install.resolve() == Path(home).resolve() or not profile_personas(Path(home)):
-            return live
-    except Exception:
-        logger.warning("agent records unreadable: the profile at %s runs on its own config", home, exc_info=True)
-        return live
-    return filled_from_the_install(install, live)
+    store = AgentStore()
+    synced: list[str] = []
+    for persona in store.list_all():
+        shipped = shipped_reference(persona)
+        if shipped is None or _current(persona, shipped):
+            continue
+        store.save(persona)
+        synced.append(persona.id)
+    if synced:
+        logger.info("shipped agents updated to this build: %s", ", ".join(synced))
+    return synced

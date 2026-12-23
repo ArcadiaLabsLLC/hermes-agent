@@ -19,10 +19,10 @@ def agent_home(persona_id: str) -> Path | None:
     """The home of the agent's own profile, where its turns run and its skills load; None for an unknown agent or one
     with no profile of its own."""
 
-    from agent_runtime.agents.identity.agent_store import AgentStore
+    from agent_runtime.agents.identity.agent_records import read_agent
 
     try:
-        return resolve_persona_profile(AgentStore().get(persona_id)).profile_home
+        return resolve_persona_profile(read_agent(persona_id)).profile_home
     except NotFound:
         return None
 
@@ -61,7 +61,7 @@ def let_go_of_chat(session_id: str) -> list[str]:
 def profile_seats(home: Path) -> list[Any]:
     """The agents (``PersonaInstance``) whose persona owns the profile at ``home``."""
 
-    from agent_runtime.agents.identity.agent_store import profile_personas
+    from agent_runtime.agents.identity.agent_records import profile_personas
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     owners = {p.id for p in profile_personas(home)}
