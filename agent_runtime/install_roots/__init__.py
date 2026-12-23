@@ -228,6 +228,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ORIGIN_LAUNCHER_PROFILE": "agent_runtime.install_roots.namespace_layout",
     "PINNED_PATH_ENVS": "agent_runtime.install_roots.namespace_layout",
     "QA_PREFIX": "agent_runtime.install_roots.namespace_layout",
+    "CHOSEN_ROOT_BUDGET": "agent_runtime.install_roots.namespace_layout",
+    "PROGRAM_FOLDER_CHARS": "agent_runtime.install_roots.namespace_layout",
     "ROOT_BUDGET": "agent_runtime.install_roots.namespace_layout",
     "Reason": "agent_runtime.install_roots.namespace_layout",
     "SOURCE_ENV": "agent_runtime.install_roots.namespace_layout",
