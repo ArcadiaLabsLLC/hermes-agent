@@ -1,569 +1,522 @@
 # 05 — The chat turn lane: one turn, end to end
 
-Every chat's turn runs on upstream's session owner, one per profile home. Hermes adds its own rules to it at one
-seam: `gateway/run_turn_runner.py` enters `agent_runtime/turn_run/authority_policy.py::authority_turn`, which
-binds the persona's tools, MCP servers, approvals, prompt, folders and limits, or refuses the turn before a model call.
-What a turn leaves beside its history rows is one line of facts, `agent_runtime/turn_run/authority_turn_facts.py`.
+Every chat's turn runs on upstream's session owner (`gateway/`): one process per runtime root, serving every profile in
+it (`agent_runtime/serve/lifecycle/gateway_attach.py`). Hermes adds its own rules at one seam: `gateway/run_turn_runner.py::TurnRunner.run_sync` enters
+`agent_runtime/turn_run/authority_policy.py::authority_turn`, which binds the agent's tools, MCP servers, approvals,
+prompt, folder and limits, or refuses the turn before a model call. No rule is skipped with a warning.
 
-## Native result delivery
+The calls and events a client uses are in [03](03-transport-and-wire.md); starting and stopping the owner in
+[04](04-boot-and-lifecycle.md).
 
-`agent_runtime/chats/sessions/persona_chat_continuity/wire.py::native_wire_row` redacts native
-history without applying a second size ceiling to tool results, assistant/system
-content or tool-call arguments. Upstream sizes results through its own three
-layers (tool caps, spillover, aggregate budgets) and owns context compression. The
-fork's composed-envelope limits remain in
-`agent_runtime/chats/sessions/persona_chat_continuity/bounds.py::bound_composed_user_content`;
-the admitted operator message is preserved in full, with the remaining space
-shared by the runtime HUD and skill preload.
+## One turn, from the message to the reply
 
-`agent_runtime/chats/sessions/native_persistence.py::project_native_message` feeds the live
-message and the SQLite row, so both must preserve the upstream-selected result
-and canonical arguments. Spill paths retain upstream's cache lifecycle; they are
-not a durable recovery promise. The real flush/replay, spill, redaction and
-receipt controls live in `tests/agent_runtime/test_native_result_policy_downstream.py`.
-Launcher owns its generated reply-page target independently of these policies.
+1. **Accepted.** `prompt.submit` writes one row in the owner's queue table (`session_admissions`) under the sender's
+   `submission_id`. The same id sent again is the same admission; another text under it is refused
+   (`admission_conflict`). A sender that is no person goes through
+   `agent_runtime/turn_requests/authority_client.py::AuthorityClient`.
+2. **Queued.** A busy chat keeps the message in order. Waiting messages of one sender run as one turn
+   (`gateway/session_queue_batch.py`); one with a model of its own, a command, and one no person typed
+   (`authority_client.submit_alone`) run alone.
+3. **Checked.** The door refuses, with words the chat shows as a notice: a profile two agents share
+   (`profile_shared_by_agents`), a chat that records no agent or account under the Launcher (`chat_without_owner`),
+   settings that do not read (`chat_unreadable`), a removed agent copy (`retired_persona_instance`), no model
+   (`model_unset`), a local model that is not loaded, a used-up sign-in, and a profile whose `eternia-harness` tool
+   guard is not loaded. A plain profile no agent owns runs as upstream runs it, but not under the Launcher.
+4. **Prepared.** The person's own message makes this chat the agent's current one; another sender's does not. Then
+   the lane is composed: model, tools (§4), MCP servers (§5), folder, instructions, limits (§7).
+5. **Run.** The gateway's own agent answers. Tool calls pass the plugin's `pre_tool_call` guard, the terminal
+   envelope (§6) and upstream's approval gate.
+6. **Ended.** One facts line is written and sent, then upstream publishes `message.complete`.
 
-Native projection preserves upstream message fields, durable identities and all
-valid tool calls. `persona_chat_continuity/content.py` redacts readable content
-without flattening native blocks or scanning opaque media/signatures as text.
-SQLite still uses upstream's durable multimodal projection; preserving a live
-image does not promise that its bytes survive a restart. The native history
-loader requests upstream's replay repair so compression markers survive cold
-reads. These guarantees are exercised through the actual loader and SQLite flush
-in `tests/agent_runtime/test_native_representation_downstream.py`.
+### Who sent it
 
-## Operator text and full transcript reads
+The prefix of the submission id names the kind: `sched:`, `work:`, `lens:`, `dispatch:` (another agent's request),
+`delivery:` (its answer), `msg:` (a messaging app or an outside gateway), `run:`, `discussion:`. The one list is
+`agent_runtime/chat_turn/engine/turn_attendance.py::SUBMISSION_KINDS`; a new sender adds its row there, and until then
+its turns count as sent by no person. The prefix counts only as far as the admission's proven sender may use it: a paired
+device's message is a person's whatever its id says (`authority_turn_facts._origin`).
 
-### Mid-turn input
+A *lent* kind (all of these but `delivery:` and `discussion:`) writes a run record first
+(`agent_runtime/turn_requests/run_record.py::submit_lent_run`): its folder, skills, wall, and the chat its approvals
+follow. A lent turn without its record is refused.
 
-The steer buffer keeps the provenance of a `TimelineNotification` (`agent_runtime/upstream_doors/steering.py`), so a
-machine notice never gets the user-steer wrapper and never sets the user-intervention flag.
+What a turn's tools may do is decided by who started it. This computer's person acts for the account the chat records;
+a paired device for the account its pairing bound; anyone else for none (`authority_policy._turn_account`).
 
-An agent's waiting question (an open clarify ticket) is settled by the next turn
-in its chat. Controls are in `tests/agent_runtime/test_agent_list_pushes_waits_and_approvals.py`.
+### Approvals and questions
 
-`agent_runtime/chat_media/operator_message.py::normalize_operator_message` is the admission
-policy: nonempty text up to 64,000 Unicode characters, preserving whitespace. Oversize input receives a typed refusal
-before dispatch. `agent_runtime/chat_turn/engine/chat_text.py::redact_persona_chat_text` masks secrets and keeps the
-whole text.
+Both wait inside the turn, in the owner, and are answered with `approval.respond` and `clarify.respond`.
 
-The existing SQLite flush seam calls
-`agent_runtime/chats/sessions/native_persistence.py::project_native_sidecar` after upstream has
-assembled `api_content`, including synthesized sidecars. New native writes use
-the same redaction policy as live and cold replay; non-native persistence and opaque
-reasoning fields remain upstream-owned. This does not rewrite historical rows.
+- Nobody can answer a turn no person sent. There a dangerous call is decided at once, by `approvals.cron_mode` for a
+  schedule and `approvals.unattended_mode` for the rest; both deny by default. The Developer Edition does not hold such
+  calls (`turn_attendance.DEVELOPER_HOLDS_DANGEROUS_CALLS`).
+- A request another agent sent follows the approval mode and deny list of the chat it came from, and its wait has no
+  expiry. A paired install's request names no chat here, so it asks.
+- "In this chat" is offered only in a person's own chat with one agent and holds until that chat's mode is set again.
+  "Always" is not offered, and the profile's `command_allowlist` does not count
+  (`agent_runtime/chat_turn/engine/standing_answers.py`).
+- In a lent run `clarify` does not wait: it records the question and ends the turn with it
+  (`agent_runtime/turn_run/mission_chat_clarify.py`). The question stands on the facts line as `clarify_request` and
+  the chat's next message answers it. `turn_requests/clarify_waiting.py::open_clarify_tickets` lists every open question
+  of both kinds; one is closed when a turn runs in its chat or the person goes on with that agent elsewhere.
 
-### The session owner's queue table
+### Words added to a running turn, and Stop
 
-The owner's queue table (`session_admissions`) keeps each message as it was sent, because a queued one must run as
-typed. `agent_runtime/chats/sessions/settled_input_text.py` masks its text once its turn is over, whatever the end, and
-at the owner's start whatever the last one left. The digest stays, so a repeated send is still recognised. Left as
-sent: a queued, running or unknown message, a group chat's and the HTTP API's. The database file keeps no copy
-(`secure_delete`); its `-wal` file can hold one until later writes overwrite it or the owner closes the store.
-Control: `tests/agent_runtime/test_settled_input_text.py`.
+`session.steer` puts the text in the running agent's steer buffer; a turn that has no agent yet gets it when the agent
+is adopted. `agent_runtime/upstream_doors/steering.py::PendingSteer` keeps each part's origin, so a machine notice is
+never wrapped as the person's words. What nobody read, because the person stopped the turn or it ended before its first
+step, comes back on the facts line as `unread_steers`.
 
-### Native redaction boundary
+`session.interrupt` stops exactly the generation it names. With `hold_queue` the messages waiting behind it stay queued
+until the person resumes the queue or writes again (`gateway/session_queue_hold.py`); an owner restart lifts the hold. A
+Stop of a run's turn also clears the goal that run was sent for (`run_record.stop_run`). One tool call can be stopped or
+sent to the background without ending the turn (`turn_requests/owner_calls.py`).
 
-`persona_chat_continuity/wire.py::native_wire_row` owns native readable-content
-redaction for live messages and cold replay. It redacts `content` (text leaves
-and ordinary JSON credential values), `tool_calls[].function.arguments`, and
-metadata classified by `persona_chat_continuity/content.py::NATIVE_METADATA_REDACTORS`.
-That inventory is the authority for known metadata fields: readable strings
-are masked; provider carriers remain byte-exact, including signed thinking text
-paired with its signature. The upstream durable reasoning-field inventory is
-checked against it, so an upstream addition requires explicit classification.
+A turn whose owner died is `unknown` and is never run again. A person's message then waits for the person to resolve it;
+Eternia's own kinds settle as interrupted, except `run:` and `discussion:` (`agent_runtime/turn_run/lost_automation.py`).
 
-Unknown top-level extensions and extra tool-call/function metadata still pass
-through without a redaction guarantee. They remain live; only upstream's selected
-top-level fields and persisted nested structures reach SQLite. Opaque carriers
-can include readable text, so this boundary is not a guarantee that every secret
-is removed from provider state. Do not recursively scrub signed/encrypted/media
-payloads or drop unfamiliar provider keys. A newly introduced carrier needs a
-provider-aware review, not an inferred exemption for arbitrary readable text.
+### Helpers' and background results
 
-The final native sidecar seam deduplicates only after redaction; upstream
-non-native writes and distinct API text remain unchanged. Display curation owns
-message redaction and preview slicing. The operator history adapter preserves
-that text and its content reference without another sanitizer or whitespace
-rewrite. Full reads use the same curation; tool reads retain native redaction.
-Missing or malformed continuation revisions are invalid requests before storage
-is opened; a valid but stale revision remains `content_changed`.
+A helper's result, a background command's exit, a finished long call and an MCP job come back to their chat as an
+`automation:` admission of the owner's and are a turn of their own, watched or not. It has its own file changes and its
+own Branch here. Results that waited beside a person's message join that message's turn; the stored row shows the person
+only their own words (`authority_turn_facts.own_words`).
 
-## Discussion participants
+- `terminal(background=true)` reports its end unless the call says otherwise
+  (`agent_runtime/turn_run/background_completion.py`).
+- A call still running after 45 s, or 5 s for a tool declared long-running, moves to the background
+  (`agent_runtime/long_tool_calls/long_tool_calls.py`). A restart kills it; the owner's next start tells its agent it was
+  `lost` (`sweep_orphaned_rows`), and the same for an MCP job.
+- The session owner steers and stops a helper and shows its output. Hermes makes that reach every helper the chat's list
+  shows, also when the agent that started it has left memory (`agent_runtime/subagents/reach.py`).
+- `runtime.operator.conversation.subagents.settings` and `.settings.set {expected_generation, expected_revision,
+  changes}` read and write the profile's `delegation` keys (`subagents/settings.py::DELEGATION_FIELDS`). The value shown is
+  what the next helper gets; `null` deletes the key. Refusals: `subagent_setting_managed`, `subagent_reference_stale`.
+- A run upstream starts beside a chat (`/bg`, a preview restart) is refused in an agent's profile: it would not pass this
+  door (`agent_runtime/turn_run/side_runs.py`).
 
-A discussion runs in rooms of its own (`agent_runtime/discussions/`), apart from an agent's operator chat. An Intelligence conversation with one agent is that
-agent's operator chat (the shared Agent Console).
+### The facts line
+
+`agent_runtime/turn_run/authority_turn_facts.py` appends one line per turn to
+`<profile home>/turn_facts/<first chat id>.jsonl`, for a refused turn too, and sends it as
+`plugin.eternia-harness.turn.facts`. The RPC `plugin.eternia-harness.turn_facts` reads the lines back and adds one for
+each message that waits or runs. It holds who sent the turn (`origin`), what answered (`model`, `provider`,
+`reasoning_effort`), `usage` without prices, `run_budget`, `checkpoint`, `plan_progress`, `clarify_request`,
+`unread_steers`, `reply_added`, `notices`, and `turn_outcome`: tests run, commits made, files written. The module's
+docstring defines each field. Text a person or a command wrote is masked for secrets.
+
+It is a record, never state: no turn is decided by it. It goes when its chat is deleted, not when it is archived.
+
+In `turn_outcome` failed calls count too, a verdict comes from the exit code alone, `pushed` is `true` or `null`, never
+`false`, and files come from successful `write_file` and `patch` calls. Absent means "not recorded": a Codex app-server
+turn fires no `post_tool_call`.
+
+### What Eternia lends one message
+
+Skills picked in the composer, text an app surface adds (at most 4,000 characters) and a course grant are handed over
+first with `plugin.eternia-harness.submission.lend` and stay in the owner's memory until that message's turn takes them
+(`agent_runtime/turn_run/submission_lends.py`). They reach the model in the request and are never stored. A message lent
+skills or text has an id starting `lent:`; if what was lent is gone, the turn is refused.
+
+## 1. A request from an agent, a paired install or an outside gateway
+
+All run on the target chat's own owner and are found again by their submission id, so none runs twice.
+
+| Sender | Submission id | Code | What it may reach |
+|---|---|---|---|
+| an agent here | `dispatch:<id>`, answered by `delivery:<id>` | `agent_requests/on_owner.py` | chats of the target its own account may read, or a new one owned as the asking chat is |
+| an agent on a paired install | `dispatch:<install>:<request id>` | `agent_requests/from_peer.py` | only chats that install made, questions asked of it, and its own turns |
+| a messaging app | `msg:<platform>:<update id>` | `messaging/platforms/owner_turns.py` | the bound agent's home chat |
+| an outside gateway | `msg:channel:<id>` | `messaging/upstream_gateway/channel_turns.py` | its own conversations with the bound agent |
+
+An agent's request leaves one note until its answer is in the asker's chat, so a killed owner or serve loses none; the
+serve settles the notes about once a second (`on_owner.settle_requests`). Stopping the asking turn stops the request. A
+turn lost with its owner is told as "may have run" and never sent again.
+
+A messaging app's message is written down before it is sent and its note goes only when the reply is on the platform. An
+outside gateway cannot be pushed to: it asks again with the same `turn_request_id` and hears how the turn stands.
+
+A request to an agent here opens a new thread unless it names one, answers a question or says `new_session: false`
+(`agent_runtime.mission_chat.dispatch_session_policy`, `new_per_dispatch` as shipped). An agent names another by address, `machine:…/namespace:…/persona-instance:…`; a bare name reaches this machine only
+(`agent_requests/agent_request_route.py::route`).
+
+### Cross-install continuity
+
+- **The session id crosses.** It is the name the far install gave the thread and is needed to read it:
+  `agent_chat_open` on a far address without `session_id` is refused `remote_session_required` before any dial. A send
+  without one goes on in the newest thread this install made with that agent there, else opens one.
+- **A question's id crosses to the machine that asked.** It is the request's own submission id. Only an answer from the
+  install that sent the request is taken; an unknown id and another peer's both refuse `clarify_token_foreign`, so a peer
+  learns nothing of questions that are not its own.
+- **The far read is guarded like the local one.** `peer.thread.read` and `agent_chat_open` share
+  `agent_runtime/devices/peer_directory.py::read_chat_lane_tail`; a chat outside that agent's lane is `foreign_session`,
+  and an agent marked machine-local is not offered at all.
+
+A picture in a far reply stays on the far disk; its handles are kept beside the chat's facts
+(`authority_turn_facts.keep_far_pictures`).
+
+## 2. Text on its way to the store
+
+The owner's store is upstream's. Hermes changes three things on the way in.
+
+**Secrets are masked.** `agent/session_persistence.py` calls
+`agent_runtime/chats/sessions/native_persistence.py::project_native_message` for an agent's chat, which runs
+`persona_chat_continuity/wire.py::native_wire_row` and writes the result back into the live message, so the next request
+and the stored row are the same. It masks `content` and `tool_calls[].function.arguments`, and the metadata listed in
+`persona_chat_continuity/content.py::NATIVE_METADATA_REDACTORS`. `project_native_sidecar` does the same for `api_content`
+last.
+
+Signed or encrypted reasoning, media bytes and unknown provider keys pass unchanged. Do not scrub or drop them: a signed
+block that changes is refused by its provider. So this is no promise that no secret is ever in provider state; a new
+carrier needs its own entry in that list.
+
+**Nothing else is cut.** Upstream sizes tool results and compresses context. The one bound here is on a stored user row
+that carries envelopes (`bounds.py::bound_composed_user_content`): the person's text whole, then the runtime context up to
+32,000 characters, then the skills in what is left of 262,144.
+
+**The queue table is masked after the turn.** A queued message must run as typed, so
+`agent_runtime/chats/sessions/settled_input_text.py` masks its text once its turn is over, and at the owner's start what
+the last owner left. The digest stays, so a repeat is still recognised. Left as sent: a queued, running or unknown
+message, and those of a group chat and the HTTP API. `secure_delete` keeps no copy in the database file; its `-wal` file
+can hold one until it is overwritten.
+
+A paired install's message is at most 64,000 characters, counted as Unicode code points, and is refused above that, never
+cut (`agent_runtime/chat_media/operator_message.py::normalize_operator_message`). The method manifest advertises the
+number to composers.
 
 ## Existing operator conversations
 
-A child spawned inside a persona turn carries the binding: the child-env builder
-(`tools/environments/local.py::_apply_profile_home`) states the bound home as `HERMES_HOME`
-and, only when a home was bound, `HERMES_PROFILE_PINNED=1`, so a child `hermes` of a
-`default`-bound turn (whose home is the root) keeps it instead of following the sticky
-`active_profile` (`hermes_cli/main.py::_apply_profile_override`, receipt `binding_pinned`;
-[plan](planned/persona-binding-child-default-profile-2026-10-27.md)).
+A program an agent's turn starts gets the bound home as `HERMES_HOME`, with `HERMES_PROFILE_PINNED=1`
+(`terminal_backends/local.py::_apply_profile_home`), so a child `hermes` keeps that home instead of following the sticky
+`active_profile` (`hermes_cli/main.py::_apply_profile_override`).
 
-`runtime.operator.conversation.permissions` uses those same exact-target and
-owner checks, then resolves `permission_state` through
-`tool_permissions.permission_state_for_chat` inside the owning profile scope.
-It reports the selected native chat's effective mode, blocked tools, expiry and
-remaining turns. It neither activates the chat nor consumes a bounded grant;
-the existing permission writer remains the sole mutation path.
-`test_operator_session_permissions` covers two chats on one instance, foreign
-owner/install refusals, and unchanged grants, transcript and default pointer.
+`runtime.operator.conversation.permissions` reports a chat's mode, blocked tools, expiry and remaining turns. It neither
+activates the chat nor spends a bounded grant.
 
-Restored image turns can carry native image hints and screenshot markers after
-their injected envelopes. `chat_history.operator_envelopes` separates
-the suffix before applying the strict envelope readers. It uses Hermes's native
-image-note reader and the operator upload store's reference shape to project
-uploads as the same `MEDIA:` declarations written by the live mirror. The saved
-model history keeps its native representation.
-
-## 1. A request from a paired install
-
-`agent_runtime/agent_requests/from_peer.py` submits it to its target's owner. Its admission there
-(`dispatch:<install>:<request id>`, sent by that install) is what a repeat, a stop and the answer to a question are
-checked against.
+A group chat (`agent_runtime/discussions/`) runs in rooms of its own. Each member's turn is a turn of that agent's
+profile on its owner (`authority_members.py`), apart from the agent's own chats.
 
 ## 3. Model selection
 
-Four tiers, highest wins, resolved once in `agent_runtime/chat_settings/persona_chat_session.py::next_turn_model_selection`:
+A turn runs on what its chat's policy in the owner says. Highest first:
 
 ```
-chat-session override  >  instance override  >  persona default  >  config default
+picked for this one message  >  picked in the chat  >  the agent's profile  >  the install's default
 ```
 
-A thread made for an agent's request follows its agent's profile: it takes neither the instance's own model nor one
-picked in another chat of that agent (`agent_runtime/turn_requests/authority_client.py`, `create_chat`).
+- A pick in the chat is `session.mutate`'s; Hermes teaches it the install's providers, saved local models and "use the
+  agent's default" (`agent_runtime/chat_verbs/session_picks.py`).
+- A chat made with `follow_profile_config` reads the agent's model anew each turn. Eternia's chats and the threads an
+  agent's request opens are made so; such a thread takes no model picked in another chat.
+- An agent's profile takes the model, providers and fallback models it does not name from the install
+  (`agent_runtime/agents/identity/agent_records.py::agent_profile_config`, `install_fallback.py`).
 
-The chat-session override persists under `mission_control_chat_model_override`
-(`agent_runtime/chat_settings/persona_chat_session.py::persist_chat_model_override`), per chat, not per instance.
-`api_mode` is not a tier of its own: it belongs to the provider it was chosen with, so
-`effective_api_mode` is the agent tier's while the effective provider is the agent tier's, and a chat
-override onto another provider derives it from the selected provider by the `persona set-model` rule
-(`agent_runtime/providers/api_mode.py::turn_api_mode`). An Anthropic `api_mode` carried onto `openai-codex` POSTed to
-`…/codex/v1/messages` and met a Cloudflare 403 (2026-10-19). Chat-lane compaction has its own cap:
-`agent_runtime.mission_chat.compaction_threshold_tokens`, default **150,000**
-(`agent_runtime/runtime_config/runtime_config.py::MissionChatConfig.compaction_threshold_tokens`), applied so it can only make compaction fire *earlier* than
-the compressor's own `ratio × window` derivation.
+`agent_runtime/chat_settings/persona_chat_session.py::next_turn_model_selection` answers which model and effort the next
+turn uses and why; it writes nothing. It also knows an instance's own model, above the profile's. For a chat the owner has
+not opened yet it reads the older override in the chat's row (`mission_control_chat_model_override`).
 
-## 4. Tool access posture — unbounded by default, restriction by exception
+`api_mode` belongs to the provider it was chosen with: a pick onto another provider derives its own
+(`agent_runtime/providers/api_mode.py::turn_api_mode`).
 
-The 2026-08-09 ruling inverted this lane. The runtime answers two separate
-questions. **Standing posture**: `default_permission_mode()` (`agent_runtime/chat_tools/permission_default.py`) reads
-`agent_runtime.tool_permissions.default_mode` from the ROOT config, shipping as `unbounded`
-(`permission_default.py`). It loads through `load_root_runtime_config` so a sticky-active profile
-cannot widen the runtime, and any config fault resolves to the *bounded* fallback
-(`permission_default.py`) — the shipped default is wide, but nothing the runtime failed to read
-hands out capability. **Did the operator narrow THIS session?**: the `ChatToolPermissionStore`
-record (`agent_runtime/chat_tools/tool_permissions.py`), the RESTRICTION lane. A stored `profile_default` is the no-opinion sentinel the expiry writeback writes and is explicitly not read as a pin.
-An unrecognised stored
-mode clamps to `bounded`, not to the wide default.
+`agent_runtime.mission_chat.compaction_threshold_tokens` (150,000; `0` is no cap) can only make a chat compact earlier
+than its model's own threshold (`turn_run/profile_runner/chat_compaction_cap.py`).
 
-Every consumer reads one answer, from `permission_options_for_chat`. What unbounded
-does on the lane (`agent_runtime/chat_tools/chat_lane_scope.py`):
+## 4. Tool access: unbounded by default, narrowed by exception
 
-- `_blocked_tool_names_for_chat` returns `[]` outright, so the
-  `PERSONA_BLOCKED_TOOLS` set (`agent_runtime/chat_tools/personas.py::persona_blocked_tools`: `delegate_task`, `clarify`,
-  `memory`, `send_message`, `cronjob`, plus registry hygiene) does not apply to the default posture. Registry-hygiene names are still
-  unioned at agent construction on every lane — hygiene is junk removal, not a permission tier.
-- `_enabled_toolsets_for_chat` runs the DECLARATION (§4c) → chat capability augmentation →
-  the T3/T6a cost policy → the MCP admission scope, and `unbounded` bypasses the cost policy, never
-  the declaration. `file` / `terminal` / `code_execution` / `browser` / `vision` are
-  therefore present on a default turn because `harness_core` names them; a *bounded* persona
-  restores what the cost policy cut via
-  `agent_runtime.personas.<id>.chat_lane_restore_toolsets`.
-- The per-persona DEFER (`agent_runtime.personas.<id>.chat_lane_defer_tools`, root config,
-  `agent_runtime/chat_tools/chat_lane_defer.py`) is posture-independent: the listed tools leave the eager array
-  for the `tool_search` listing on every posture, `unbounded` included, and stay callable through
-  `tool_call` (the turn binds the list for the bridge's config reads,
-  `agent_runtime/chat_tools/turn_defer.py::scoped_turn_defer`). Deferring is never a grant.
-- The turn's tool form has ONE owner, `agent_runtime/chat_tools/chat_lane_tool_form.py::settle_turn_tool_form`
-  (plan `archive/tool-form-one-owner-2026-10-08.md`): at construction (`apply_chat_lane_defer`,
-  from the runner's factory, no pin) and in the eternia-harness `pre_llm_call` hook before the
-  turn's first request, it assembles the lane's raw definitions plus the constructor's post-build
-  extras with the persona's names deferred (upstream's `assemble_tool_defs`), re-deriving the
-  `tool_search` bridge from the current catalog. The raw read and the assembly are memoized per
-  process on CONTENT — `chat_lane_bundle.registry_content_revision`, `admitted_mcp_tools(agent)`
-  (this run's `mcp-*` scope by name, toolset and schema digest), the actor's toolsets, the
-  persona's names, the context window, the tool-search config, `config.yaml`'s signature and the
-  Launcher link scope — never `registry.generation`, which admission moves twice a turn. The form
-  is published only when its bytes moved (the run's block pruned in the same write), and only then
-  is the session pin re-written: the pin is the turn's pre-brief `request["tools"]`. One log line
-  per turn: `tool_form_receipt turn=… source=<unchanged|memo|rebuilt> publishes= pin_written=
-  names= json_bytes= admitted=`. The factory sets `agent._skip_mcp_refresh` on every actor it
-  builds, so upstream's between-turns MCP refresh does not run on this lane
-  (`adopt_late_connections` still does, ahead of that flag); upstream's turn-1
-  `persist_tools=True` write and the rebuilt actor's `restore_agent_tool_prefix` are left as they
-  are — the restore folds a rebuilt actor onto the wire form, which the owner then leaves alone.
-- `agent_chat`, `board` and `clarify` are unconditional chat capabilities
-  (`_CHAT_CAPABILITY_TOOLSETS`) regardless of the persona's configured list; `clarify` is
-  additionally un-blocked by name on the bounded lane, which has a clarify bridge.
-- The Launcher's app functions (`launcher_app_functions`, Stage 7) join the augmentation once a
-  Launcher has listed them; under `read_only` the same chokepoint blocks every entry the Launcher
-  marks `requires_confirmation` (`extra_blocked_tools_for_permission_mode`) beside `READ_ONLY_BLOCKS`.
+Two questions, answered together by `agent_runtime/chat_tools/tool_permissions.py::permission_options_for_chat`:
 
-The Launcher may mark an offered app-function entry `always_loaded: true`. Hermes keeps those
-entries visible through tool-search assembly, including a persona's defer extension; this is a
-discovery preference, not a grant. The bound connection's cached catalog owns the marks
-(`agent_runtime/app_functions/launcher_app_functions.py`), and the definitions memo includes that catalog's
-lifetime token and origin. Re-declaration replaces the token even when another connection already
-synced identical registry entries. An unlinked turn, a retired catalog, a different connection and
-an out-of-reach origin cannot inherit the promotion. Older Launchers omit the mark and retain deferred discovery.
+- **The standing mode** is `agent_runtime.tool_permissions.default_mode` in the ROOT config, shipped `unbounded`. A config
+  that does not load gives the bounded mode.
+- **What was set for this chat** is its record in `ChatToolPermissionStore`: `bounded`, `read_only` or `unbounded`, with an
+  optional number of replies or expiry. A stored `profile_default` is no opinion. An unknown stored mode reads as
+  `bounded`.
 
-With several Launchers attached, the registry holds the UNION of their catalogs and each turn sees
-only its bound link's entries, with that link's schema for a name two Launchers declare differently
-(`offered_to_bound_link`, `_bound_schema`); a switch between them moves no `registry.generation`.
-There is no per-connection registry scope: the profile-home scope stays.
+What the lane then ships (`agent_runtime/chat_tools/chat_lane_scope.py`):
 
-One door for a name the session already has (lane bridge-direct, 2026-10-08). A `tool_call`
-that names an in-scope eager tool is dispatched by name, not refused: upstream's "directly-listed
-tool, not a deferred one" correction cost a full provider round trip for an unambiguous call
-(`launcher_generated_list`, turn `agent-chat-send-db7a2d34`). `agent_runtime/chat_tools/bridge_rebinds.py`
-rebinds `resolve_underlying_call`, `scoped_deferrable_names` and `dispatch_tool_search` at
-`tool_search.py`'s fork seam: the bridge's scope is the session's own definitions, eager or
-deferred (one function read by both the dispatcher and the executor's unwrap), an unknown name
-keeps upstream's correction, and a search reports the eager tools that answer a query under
-`directly_available` beside the unchanged deferred `matches`. The describe `call_rule` says an
-eager tool is called by name. Nothing is granted that the session did not already offer.
+- **Toolsets** start from the declaration (§4c). `agent_chat`, `board` and `clarify` are always added, and the Launcher's
+  app functions once a Launcher has listed them. A bounded chat loses what the cost policy cuts;
+  `agent_runtime.personas.<id>.chat_lane_restore_toolsets` gives it back. `unbounded` skips the cost policy, never the
+  declaration. MCP toolsets the turn was not admitted are taken out last.
+- **Blocked tools** (`chat_tools/personas.py::persona_blocked_tools`) apply to a bounded chat only, `clarify` excepted.
+  The registry-hygiene names in it (kanban, feishu) are kept off every lane when the agent is built.
+- **`read_only`** also blocks `READ_ONLY_BLOCKS` and every app function the Launcher marks `read_only: false`; for one
+  without that mark, `requires_confirmation` counts.
+- **Deferred tools** (`agent_runtime.personas.<id>.chat_lane_defer_tools`, root config) leave the tool list for the
+  `tool_search` listing in every mode and stay callable. Deferring is never a grant.
+  `tools.tool_search.never_defer` keeps more names in the list; it cannot take out a built-in one and grants nothing
+  (`chat_tools/never_defer.py`): messages to agents, the board, schedules, the plan, `skill_search` and three
+  `launcher_qa` verbs, which an agent must see without a search.
+- On the bundled edition the toolsets the install withholds are disabled for every agent until granted
+  (`chat_tools/bundled_toolsets.py`).
 
-Launcher also owns the WHEN: an entry may carry a one-line `guidance`, and the
-`eternia-harness` tool-guidance prompt section renders it only while that tool is in the
-session's list (`agent_runtime.app_functions.launcher_app_functions.app_function_guidance_lines`), so the tool
-brief, the prompt line and any skill derive from one host-owned text (lane host-guidance,
-2026-10-08). Launcher owns the brief in each promoted entry's first sentence. The existing provider middleware
-(`agent_runtime/chat_tools/downstream_schema.py`) sends that brief and the input schema; `tool_describe` retains the
-full description, and `launcher.generated.list` returns the full component catalog and examples.
-Only `launcher.generated.list` and `launcher.generated.create` currently request this exposure.
-New component kinds belong in that catalog rather than growing the always-loaded tool schema.
-There is no additional prompt section or per-turn catalog fetch.
+A `tool_call` that names a tool already in the list runs it instead of being refused, and a search names such tools under
+`directly_available` (`chat_tools/bridge_rebinds.py`). Nothing the session did not already offer is reachable that way.
 
-`apply_chat_lane_tool_scope` is the display-parity door: it threads the REAL chat-lane
-resolution onto the operator preview, so `persona tool-diff` reports what the turn ships. It sets
-`configured_toolsets` from the same declaration on BOTH permission modes. It also carries the typed account of what the scoping removed
-(`chat_lane_capability_drops`) — survivors alone were never an account of removals.
+`hermes harness persona tool-diff <id>` shows what a turn ships and what was taken out
+(`apply_chat_lane_tool_scope`, `chat_lane_capability_drops`).
 
-### 4c. The declared toolset (S0a, 2026-09-03)
+### The tool list has one owner
 
-The harness lane admits by the persona's BOUND PROFILE `toolsets:` key, read by
-`agent_runtime/chat_tools/persona_profiles.py::declared_lane_toolsets` and handed to every caller through
-`agent_runtime/chat_tools/persona_profiles.py::effective_toolsets`. A profile that declares nothing — or only the upstream default
-`["hermes-cli"]` that `hermes_cli/config_defaults.py` writes for an unset key — resolves
-`agent_runtime/chat_tools/personas.py::HARNESS_LANE_DEFAULT_TOOLSETS` = `harness_core`, reported as
-`toolset_declaration.source: lane_default`; any other list is honored verbatim as `profile_config`;
-an unresolvable profile home resolves the same default as `profile_unresolved`. A YAML fault
-resolves narrow, never wide. `harness_core` (`agent_runtime/chat_tools/harness_toolset.py::HARNESS_CORE_INCLUDES`, registered into
-upstream's `TOOLSETS` by `ensure_harness_core`) is a composite of 17 member
-toolsets — `agent_chat`, `board`, `clarify`, `delegation`, `terminal`, `file`, `web`, `browser`,
-`browser-cdp`, `browser-use`, `skills`, `memory`, `todo`, `session_search`, `vision`, `code_execution`, `course` (the
-course persona tools, `agent_runtime/course/course_tool.py`) — expanded
-to those NAMES by `agent_runtime/chat_tools/toolset_names.py::expand_toolset_names` so the cost policy, which drops by name, still
-sees them. `model_tool_tokens` is measured from each registered schema as the wire carries it,
-chars/4 (`agent_runtime/chat_tools/tool_names.py::estimate_model_tool_tokens`). The per-persona `AgentPersona.toolsets` list is
-LEGACY DISPLAY: it is reported as `persona_toolsets` / `toolset_declaration.persona_list` with
-`persona_toolsets_in_force: false` and admits nothing.
+`agent_runtime/chat_tools/chat_lane_tool_form.py` assembles the agent's `tools` when the agent is built and again before
+each turn's first request. Both steps are memoized on content, never on `registry.generation`, which moves without the
+content. The list is published, and the session's pin rewritten, only when its bytes changed, so the provider's prompt
+cache holds. One log line per turn: `tool_form_receipt`. Upstream's MCP refresh between turns is off for these agents
+(`turn_run/operator_agent_build.py`).
 
-### 4a. One visibility resolve per turn (`agent_runtime/chat_tools/chat_lane_bundle.py`)
+Every tool goes out with a one-sentence description and shortened parameter texts; `tool_describe` returns the full text
+(`chat_tools/downstream_schema.py`).
 
-`chat_lane_bundle` resolves what a chat's turn may use ONCE and memoizes the **composition**, never the probes. The
-key is the lane's own identity: persona revision, chat root and a fresh permission fingerprint (mode, source, expiry,
-remaining turns, mode blocks), root and active `config.yaml` `(mtime_ns, size)`, runtime root, entry-point lane, and the
-**registry content** the composition reads (`chat_lane_bundle.registry_content_revision`: the `(tool, toolset)` pairs,
-the toolset aliases, and `tools.registry.check_fn_cache_epoch()`). Content, not `registry.generation`: MCP admission
-registers a run's tools and tears them down after it, so the generation moves while the content does not.
-Admission-scoped `mcp-*` registrations are left out of the content: they belong to whichever run admitted them. A down
-backend still loses its TOOLS at construction because `registry.get_definitions` re-probes on its own TTL; what can go
-stale is the toolset NAME in the lane's accounting until the key moves. `invalidate_chat_lane_bundles()` is the explicit
-hatch. A bundle whose best-effort components faulted is served to that turn and never stored.
+### The Launcher's app functions
 
-### 4d. Repo-slot context reaches the prompt once (D1.12, 2026-10-11)
+- Each Launcher connection lists its own functions once. The registry holds the union; a turn sees its own Launcher's
+  entries, with that Launcher's schema (`agent_runtime/app_functions/launcher_app_functions.py`).
+- `always_loaded: true` keeps an entry in the tool list past every defer. It is a discovery preference, not a grant, and
+  holds only for the connection and reach that declared it.
+- An entry's one-line `guidance` is in the prompt only while that tool is in the session's list. The Launcher owns when and
+  how a function is used; do not repeat it in a prompt or skill here.
 
-The turn's workdir is resolved ONCE, in `build_mission_chat_turn_context` (`_turn_workspace`).
-Under a slot assignment each assigned slot's declared `context.files` load, each as its own section
-(`agent_runtime/workspaces/slots/persona_slots.py::load_slot_context`); a declaration that names none loads ONE file —
-`AGENTS.md` when it has content of its own, else `CLAUDE.md`, never one that only points at the other
-(`persona_slots.default_context_choice`, owner ruling 2026-11-01; the loaded file's receipt carries
-`default_choice`, the other's `not_default` or `missing` with the reason; an agent's own per-slot pick —
-`CLAUDE.md` / `AGENTS.md` toggles plus one custom `.md`, `slots.set`'s `context_files` — outranks both,
-its receipts saying `override_choice: slot_override` or `override_off`, RT-SLOT-CONTEXT-FILE-PICKS; the turn's prompt-context row
-carries the whole workspace receipt, slot receipts included, as `workspace_context_receipt` — None off a
-turn — because under an assignment `context_files` has no workspace row, RT-SLOT-RECEIPTS-IN-PROMPT-CONTEXT). The sections ride the `context` tier of
-the system prompt — after the static-prefix cache breakpoint, before the end-of-system one — so on a
-five-turn, two-slot chat turns 2–5 read them from cache and a changed file re-writes only that turn's
-tail (`tests/agent_runtime/test_slot_context_cache_prefix.py`, RT-SLOT-CONTEXT-IN-CACHED-PREFIX). When the persona sets
-`include_core_context_files` AND the workdir is grounded, upstream's prompt builder also injects the
-cwd chain for that workdir, so `persona_slots.slot_context_for_prompt` drops every slot section whose
-content (BOM, newlines and outer whitespace normalised) the chain carries WHOLE — found through
-upstream's public `discover_context_files`, clean of the injection scan, inside the 20,000-char cap
-floor (per file and for the merged `AGENTS.md` chain). Every other section is kept: an
-`AGENTS.override.md` that replaced the slot's `AGENTS.md`, a non-primary slot, a config workdir
-elsewhere, an oversized or scan-blocked file. The workspace receipt carries
-`dedup = {"against": <cwd>, "dropped": [[slot, file], …]}`.
+### Blocked terminal results
 
-## 5. MCP admission — the profile declares the server
+A blocked terminal result carries `block_class` (`agent_runtime/tool_guards/terminal_block_class.py`), and the prompt says
+what each asks of the agent. The runtime never retries by itself.
 
-`agent_runtime/mcp/admission/` turns the lane's honest refusal into a per-run, per-persona
-admission. The invariants it holds:
+- `fixable`: the command named a folder through a variable the guard could not read. The agent spells it out, once, in the
+  same turn.
+- `unanswered`: nobody answered its approval. The command did not run and is not retried, reworded or replaced by another
+  that makes the same change; the rest of the task goes on, and what it would only have read may be read another way.
+- `final`: it stays blocked. The agent says what and why.
 
-1. **The lane blanket never flips.** `discover_mcp_tools()` is never called from here; admission is
-   `register_mcp_servers({name: cfg})` over an explicitly resolved subset.
-2. **The profile declaration is the admission authority.** `_requested_servers` =
-   `declared_mcp_server_names` ∪ `effective_required_mcp_servers`. **There is no role
-   lane.** The `role` on the decision record is REPORTING only.
-3. **`unbounded` never crosses the declared set.** `scope_toolsets_to_admission` runs AFTER
-   permission-mode resolution and strips every `mcp-*` toolset this run was not admitted, so the
-   property is true by construction rather than by the shape of today's declarations.
-4. **Single-flight and bounded in time.** An interleaved second admission is refused as
-   `mcp_admission_lane_busy`; an over-budget registration degrades to
-   `mcp_admission_timeout` and the turn continues without those tools.
+In a turn no person sent, a refusal tells the agent to report it, not to look for another way.
 
-Since D1.01 (owner ruling 2026-10-10) the admitted registry scope is RESIDENT
-(`agent_runtime/mcp/admission/resident.py`): it lives while the server's transport session, its listed tools and
-the admitted config are unchanged, and isolation is `scope_toolsets_to_admission`. `release_mcp_admission` keeps it at the end of every
-admitted run, so `registry.generation` does not move and a reused
-actor's `get_tool_definitions` hits upstream's memo. A release fault
-is a typed `mcp_admission_teardown_failed` row and never fails a finished turn. `read_only` admits from a
-**positive** allowlist — the `reviewer` row of the launcher's own per-profile allowlist, pinned as a
-26-tool snapshot (`agent_runtime/mcp/vocabulary.py::READ_ONLY_INCLUDED_TOOLS`) — so a tool the server grows later is denied by default rather than
-silently inherited; a server whose mutating tools cannot be named admits nothing
-(`mcp_read_only_subset_unknown`). A runtime with **no MCP client at all** —
-`tools/mcp_tool._MCP_AVAILABLE` false because the optional `mcp` pip extra is absent — is its
-own code, `mcp_sdk_unavailable` (`MCP_SDK_UNAVAILABLE`, read through
-`mcp_admission.mcp_sdk_available`), because every such turn used to land on
-`mcp_not_registered_on_lane`, whose hint sends the operator at the server and the command —
-the two halves that are already healthy (`harness-skills/harness-runtime-model/references/proof.md` lists it as
-the hazard to check FIRST). Its hint names the extra and the required runtime RESTART, because
-availability is read once at import. And the agent is told when it does not get what it declared:
-`render_mcp_admission_line` puts one compact line on the volatile tail, kept a SEPARATE
-voice from the capability block — its denials resolve at a different lifecycle point and it has its
-own kill switch, and folding them would give one fact two voices. `MCP_OPERATING_SKILLS`
-(`agent_runtime/mcp/vocabulary.py`) also names the surface's operating manuals —
-`launcher_qa`: `launcher-mcp-operations` and `eternia-level-editing` (RT-LEVEL-SKILL-PRELOAD) — which a
-run admitted the server AND granted the skill gets in its skill index (read on demand since L1.13), each
-named on the admission line when it is behind its shipped source (RT-SKILL-FRESHNESS-CHECK).
+### Generated-document paths in host file tools
+
+Eternia's generated documents have paths under `/doc`, `/runtime` and `/ref`. An agent that gives one to an ordinary file
+tool is told which Launcher tool to use; Hermes never calls it for the agent
+(`agent_runtime/chat_tools/generated_tree_teach.py`). A read or search is taught only after this computer said the path does
+not exist. A write or patch is blocked only when the file tools write to this computer and it has no such top-level folder.
+Both need the turn's own Launcher to offer the tool that would be named; else upstream's answer stands.
+
+### Context, memory and skills an agent starts with
+
+`runtime.persona.set_context` sets two switches of an agent, both off by default: `core_context_files` (the project's context
+files, a fixed cost on every turn) and `profile_memory` (its profile's `MEMORY.md` and `USER.md`). The reply states the cost
+of each that is on (`agent_runtime/agent_edits/settings.py`).
+
+An assigned skill whose own manifest does not list this lane's surface or mode is left out in every permission mode and named
+under `skills_dropped`, with the manifest key to change (`chat_lane_toolsets.py::chat_lane_skill_drops`).
+
+`runtime.operator.conversation.skills` with `operation: history` lists proven loads only: skills preloaded with a message and
+successful `skill_view` calls (`agent_runtime/skills/activity.py`). Its `list` marks the ones loaded every turn
+(`requiredEveryTurn`).
+
+### Which hand-off an agent picks
+
+An agent that has both `delegate_task` and `agent_chat_send` is told: a helper for a bounded side job whose result this turn
+needs, a message to a teammate who keeps their own context and answers later
+(`turn_context/prompt_guidance.py::DELEGATION_HANDOFF_GUIDANCE`). With only one of them the line is left out.
+
+### 4c. The declared toolset
+
+An agent's toolsets are the `toolsets:` list of its bound profile, read by
+`agent_runtime/chat_tools/persona_profiles.py::declared_lane_toolsets`. The answer carries its source:
+
+| Profile | Result | `source` |
+|---|---|---|
+| its own list | that list as written; unknown names are reported | `profile_config` |
+| none, or only upstream's default `["hermes-cli"]` | `harness_core` | `lane_default` |
+| a config that does not read | `harness_core` | `profile_config_unreadable` |
+| no resolvable home | `harness_core` | `profile_unresolved` |
+
+`harness_core`'s members are `agent_runtime/chat_tools/harness_toolset.py::HARNESS_CORE_INCLUDES`.
+
+### 4a. One visibility resolve per turn
+
+`agent_runtime/chat_tools/chat_lane_bundle.py` resolves what a chat may use once and keeps the answer until one of its
+inputs changes: the agent's record, the chat, its permission, the root and active `config.yaml`, the runtime root, the
+lane, and the registry's content. MCP tools admitted for a run are left out of that content. A down backend still loses
+its tools when the agent is built. `invalidate_chat_lane_bundles()` is the explicit reset. A result with a faulted part
+serves its one turn and is not kept.
+
+### 4d. Folder and instructions
+
+The turn's folder and files are resolved once (`agent_runtime/turn_context/mission_chat_workspace_context.py`). The folder
+is the one the person or a project chose for the chat, else the primary slot's, the agent's `repo_scope`, or the chat's
+own folder. A lent run's folder outranks all.
+
+Each assigned repo slot loads its files, each under its own heading (`workspaces/slots/persona_slots.py`): the agent's own
+pick (`CLAUDE.md`, `AGENTS.md`, one custom `.md`), else the slot's declared `context.files`, else ONE file, `AGENTS.md`
+when it has content of its own and otherwise `CLAUDE.md`. That one-file default is the owner's ruling.
+
+These sections are part of the system prompt. A chat keeps the prompt of its first turn; when a file changed since, it is
+rebuilt once (`turn_context/authority_given.py::refresh_changed_instructions`).
+
+When the agent also loads core context files, a slot section that upstream's own chain for the folder carries whole is
+dropped (`slot_context_for_prompt`). A file too long, blocked by the injection scan, or replaced by an
+`AGENTS.override.md` is kept.
+
+What belongs to the turn alone (skills to preload, the runtime situation, the limits) is a note beside the message, which
+the model reads and the person's stored words do not show.
+
+## 5. MCP admission: the profile declares the server
+
+`agent_runtime/mcp/admission/` admits servers per agent. It is off until `agent_runtime.mcp_admission.enabled` is set in
+the ROOT config.
+
+1. **The profile's declaration is the only authority**: the servers its profile configures and those it requires. A role
+   neither narrows nor widens it.
+2. **`unbounded` never crosses the declared set.** `scope_toolsets_to_admission` runs after the mode is resolved and takes
+   out every `mcp-*` toolset this turn was not admitted.
+3. **One admission at a time, and bounded.** The next one waits within its own budget (20 s by default), else
+   `mcp_admission_lane_busy`; a slow server is `mcp_admission_timeout`. Admission never fails a turn: it goes on without
+   those tools.
+4. **`read_only` admits a named list only** (`agent_runtime/mcp/vocabulary.py::READ_ONLY_INCLUDED_TOOLS`), so a tool the
+   server adds later stays out. A server with no such list admits nothing (`mcp_read_only_subset_unknown`).
+
+The owner starts every agent's servers beside its own start (`admission/start_search.py`). A person's turn waits for one
+until it has had 10 s from its own start, and at most 30 s; a turn nobody watches waits the whole 30 s. The chat says which
+servers it waits for, and Stop ends the wait.
+
+Admitted tools stay registered while the server's connection, its tool list and the admitted config are unchanged
+(`admission/resident.py`); isolation between agents is the scope in 2, not a teardown.
+
+The agent is told what it did not get, in one line of its turn note (`outcomes.py::render_mcp_admission_line`), and by a
+notice when that is known only after the note was made. `mcp_sdk_unavailable` means this runtime has no MCP client: install
+the `mcp` extra and restart Hermes, which looks for it once, at import (`tools/mcp/connection.py::_MCP_AVAILABLE`);
+nothing about the server needs changing.
+
+`MCP_OPERATING_SKILLS` names the manuals that belong to a server. An agent that was admitted the server and granted the
+skill has it in its skill index.
+
+**A stdio server's environment**, a later one winning (`tools/mcp/transport.py::_build_safe_env`): a safe baseline, values
+of an external secret source, `HERMES_HOME`, the server's `env` in the config, `HERMES_MCP_ENV_<SERVER>_<KEY>` of the
+process (server name in capitals, every other character run an `_`), and `--env KEY=VALUE` of `hermes mcp test`, which is
+never saved and of which only the key is printed.
 
 ### 5a. MCP progress
 
-Upstream's MCP handler sends
-`_meta.progressToken` and turns each `notifications/progress` into its own throttled `tool.progress`
-event (`tools/mcp/handlers.py`, `tools/context.py`). An MCP call is bounded by its configured timeout alone (no reset-on-progress).
+A server's `notifications/progress` becomes a `tool.progress` event (`tools/mcp/handlers.py`, `tools/context.py`).
 
 ### 5b. A provider retry wait
 
-A turn that sits out a provider retry (a 429 or another refusal, a 5xx, a dropped stream) tells its viewers once per
-wait, when the wait starts: the plugin event `plugin.eternia-harness.retry_wait` with `wait_seconds`, `attempt`,
-`max_attempts` and `code` (`agent_runtime/providers/retry_wait.py::emit_provider_retry_wait`, called from
-`agent/turn_api_error.py`).
+A turn that waits out a refused or failed provider call tells its viewers once per wait: `plugin.eternia-harness.retry_wait`
+with `wait_seconds`, `attempt`, `max_attempts` and `code`
+(`agent_runtime/providers/retry_wait.py::emit_provider_retry_wait`).
 
-**A reset no retry can reach ends the cycle instead** (row `RT-RETRY-AFTER-CAP-RETRIES-WEEK-LIMIT`):
-each wait is capped at `RETRY_AFTER_CAP_S` (600 s), so a 429 whose reset (the later of its uncapped
-`Retry-After` and its `reset_at`) lies beyond `600 s × (max_retries − retry_count)` is a wall every
-retry walks into — the Anthropic Account's used week limit slept 600 s three times into the same 429.
-`agent_runtime/providers/retry_wait.py::reset_outlasts_retries` (one seam `if` in the retry loop, beside the
-attended free tier's `free_tier_cooldown_ends_turn`) ends it: fallback first, else the terminal
-result whose `provider_error` settles as a typed refusal with `reset_at` / `resets_in_seconds`, and
-no wait is announced. A reset the remaining waits do reach is still waited out.
+Each wait is at most 600 s. When the provider's reset lies beyond all the waits left, the turn ends at once: the fallback
+first, else a refusal that names the reset (`reset_outlasts_retries`).
 
 ## 6. Terminal envelope grants
 
-`agent_runtime/tool_guards/terminal_envelope/` is the ONE deterministic answer to "may this command run on
-this lane?". It exists because the same lane behaved two opposite ways on 2026-07-26: fail-CLOSED for
-a profile-bound persona (the legacy envelope fires on the mere presence of
-`HERMES_AGENT_RUNTIME_ROOT`, with no channel to obtain the demanded approval) and fail-OPEN for one
-binding no profile (the variable never exported, the envelope inert, `git push origin main`
-ungated). A bound `TerminalEnvelopeScope` closes the fail-open branch.
+`agent_runtime/tool_guards/terminal_envelope/` decides whether a command may run in an agent's chat. Four classes are
+gated: `git_push`, `destructive_git`, `recursive_delete`, `network_egress`. Either of two grants lets one run:
 
-Four classes: `git_push`, `destructive_git`, `recursive_delete`, `network_egress`.
-**Two independent grant doors**: the **grants table**, deny-by-default, keyed
-`agent_runtime.terminal_envelope.grants.<role>.<lane>` and read from ROOT config so a
-profile cannot grant itself the right to push; and the **permission mode**, where
-`resolve` grants any class in `GRANTABLE_COMMAND_CLASSES` on `resolved.unbounded` alone, without
-consulting the table.
+- `agent_runtime.terminal_envelope.grants.<role>.<lane>` in the ROOT config, denied by default. A profile cannot grant
+  itself.
+- the chat's mode being `unbounded`, which grants all four. As that is the shipped default, every class runs unless
+  somebody narrowed the chat. The owner ruled this: a command is recorded instead of prevented.
 
-Ruling R-2 removed the last hard floors, so `GRANTABLE_COMMAND_CLASSES` **is** `COMMAND_CLASSES`
-(`:168`) and `hard_floor_command_classes()` returns empty. With `unbounded` shipping
-as the default, **every envelope class runs on a governed lane today with no stanza written
-anywhere.** That is deliberate: R-2 traded a preventive control for a detective one, and the
-compensating control is that a mode grant is receipted through `record_envelope_decision`
-(`:908-920`) with its provenance. `envelope_decision` returning `None` means "not governed, keep
-legacy behavior byte-for-byte" — callers must treat it as fall-through, never allow.
+So every decision must reach `record_envelope_decision`; a granted command without a receipt breaks the ruling.
+`envelope_decision` returning `None` means "not governed", never "allowed": the older block in
+`tool_guards/terminal_policy.py` then decides.
 
-## 7. Turn durability and the run budget
+## 7. Limits
 
-The transcript and the admission are upstream's: a message sent twice under one submission id runs once, a stop reaches
-the running turn through the owner, and a turn whose process died is upstream's to recover. A chat of before the session
-owner may still have a file `mission_chat_turns/<name>_<hash>.json`; `agent_runtime/store/chat_facts.py` reads from it
-when its agent was last used, and nothing writes one.
+A person's message has no wall clock unless its agent sets `max_wall_seconds`; the step cap, the stream's stall retries
+and Stop bound it. A lent run has one: what its sender named, else `agent_runtime.mission_chat.default_max_seconds`
+(240 s).
 
-**The run budget is an accounting seam, not a scheduler.** `agent_runtime/turn_run/run_budget.py` holds no
-policy, enforces nothing and never raises: each mechanism decides on its own terms and then declares itself. A budget
-trips the run (`RunBudgetExceeded`), lands the turn (a final checkpoint reply), or refuses one call and lets the turn
-go on. The block rides the turn's facts line as `run_budget` (`run_budget.py::safe_accounting_block`). A message a
-person sent has no wall clock: the step cap, the stream-stall retries and Stop bound it. A run somebody lent (a row, a
-schedule, an agent's request, Lens) has one, `agent_runtime.mission_chat.default_max_seconds` unless its sender names
-another (`agent_runtime/turn_requests/run_record.py`), and the last `max(60s, 15%)` of it is kept for the checkpoint.
+The last `max(60s, 15%)` of the wall is kept for a closing reply: the agent is told, its remaining steps are taken away and
+it writes one last answer (`turn_run/profile_runner/budget.py::WallBudgetCheckpoint`). The hard wall behind it ends the
+turn. An agent's `max_api_calls` and `max_total_tokens` are checked after the run and count one turn.
 
-**The volatile tail** is how the agent is told any of this. Contributors register by name with their
-own byte budget — `turn_budget` 1024, `capability` 4096, `mcp_admission` 2048
-(`mission_chat_tail_roster.py`). Per-contributor, not global, so a
-long capability account cannot squeeze out the countdown. Over-budget content states its shortfall
-twice: in band, so the agent reads it was not told everything, and as a typed accounting row, so no
-operator has to grep prose to learn a fact was clipped.
+`agent_runtime/turn_run/run_budget.py` only records what bounded the turn; it decides nothing.
 
-**What the turn left behind** rides the facts line as `turn_outcome`: the tests it ran, the commits it made and the
-files it wrote (`agent_runtime/chat_turn/record/turn_outcome.py`, fed by the eternia-harness plugin's `post_tool_call`
-hook in `turn_outcome_hook.py`). Failed calls are included, since a red test is what a turn left behind. The verdict
-comes from the exit code alone, `pushed` is `true` or `null` and never `false`, and files come from `write_file` and
-`patch` calls that succeeded. Absent means "not recorded": a Codex app-server turn fires no `post_tool_call`.
-
-### 7a. A long tool call lost to a restart (RT-LONG-CALL-WAKE-LOST-ON-RESTART, 2026-10-19)
-
-A call promoted to the background (`agent_runtime/long_tool_calls/long_tool_calls.py`) runs on a worker thread of the
-owner that promoted it, so a restart kills it with no finish. Each profile's owner closes that gap for its own home when
-it starts, in upstream's `restore_undelivered_completions`: a row whose process is gone becomes one `lost` finish, told
-to the agent like any other, and an MCP job whose process died is told the same way.
+The agent hears its limits, its capabilities and the MCP line in the part of the turn note that is written fresh every turn
+(`turn_context/mission_chat_tail_roster.py`), never in the part that may be sent as "unchanged".
 
 ## 8. Session scope and continuity
 
-`agent_runtime/chats/sessions/chat_session_scope.py` is the ONE authority for *which* chat `SessionDB` is
-operator-visible. It exists because the persona-instance store deliberately collapses per-profile
-homes onto the shared runtime root while the chat SessionDB did not — so a CLI-lane turn minted its
-transcript into `profiles/<active>/state.db` while writing the binding into the shared store, and
-the cockpit dropped the row as `session_not_in_db`. Ladder, highest first — six rungs:
+Each agent's chats are in the store of its profile home. `agent_runtime/chats/sessions/chat_session_scope.py` is the one
+authority for which `state.db` a chat id is read from. Highest first:
 
-| rung | source |
+| Source | What it is |
 | --- | --- |
-| `RELAY_CONTEXT` | the `_HERMES_HEAD_HOME` ContextVar — a nested relay turn cannot escape the operator that started it |
-| `ENV_HEAD_HOME` | `HERMES_HEAD_HOME`, what the Launcher supplies |
-| `INSTANCE_RECORDED` | `PersonaInstance.chat_head_home` — only when the caller names a `session_id`, because the chat head is a per-CONVERSATION fact |
-| `SHARED_ROOT_POINTER` | `<store_root>/chat_head_home.json`, published by an explicitly-headed process |
-| `CONFIG_DECLARED` | `agent_runtime.head_home` in `config.yaml`, written by the operator |
-| `AMBIENT_HOME` | degraded: `get_hermes_home()`. **NOT authoritative** |
+| an instance stamped `chat_head_kind == "per_profile"` | that agent's own profile home; if it is gone, `chat_head_missing` and no store is opened |
+| `RELAY_CONTEXT` | the head of the operator that started a nested turn; not where its target's chats are, so it stands below the row above |
+| `ENV_HEAD_HOME` | `HERMES_HEAD_HOME`, which the Launcher sets |
+| `INSTANCE_RECORDED` | the instance's `chat_head_home`, only for a named chat |
+| `SHARED_ROOT_POINTER` | `<store root>/chat_head_home.json`, written by a process with an explicit head |
+| `CONFIG_DECLARED` | `agent_runtime.head_home` in `config.yaml` |
+| `AMBIENT_HOME` | the current home: a guess, not authoritative |
 
-Env and relay context always win over the pointer, so a recorded head can only ever narrow the
-ambient fallback. One exception, since `RT-CHAT-HEAD-CH2-LADDER` (2026-10-27): a record
-stamped `PersonaInstance.chat_head_kind == "per_profile"` is the instance's own agent profile home
-and outranks `ENV_HEAD_HOME` for its conversation, with no `ChatScopeMismatch`; a `per_profile`
-home that is gone carries `refusal == "chat_head_missing"` and opens no store, never `base`.
-`resolve_instance_chat_scope(instance)` is the same answer for a caller holding the instance.
-Plan
-[chat-head-per-profile](planned/chat-head-per-profile-2026-10-26.md). Public surface: `resolve_chat_session_scope`
-and `publish_chat_head_home` here; its siblings hold the rest by job: `chat_scope_model.py` (the scope's
-types), `chat_head_records.py` (the pointer and `declared_chat_head_home`), `chat_session_db.py`
-(`open_chat_session_db`) and `chat_session_policy.py` (`is_canonical_session_persistence`, the predicate
-the unknown and foreign chat refusals gate on).
+An instance's first chat stamps it `per_profile`, unless its profile's home is the process's own or the process's store
+already holds a chat of it; then it stays with the process (`chat_binding/chat_heads.py::first_bind_chat_head`).
 
-`agent_runtime/chat_verbs/return_summary.py` is narrower than its name: `return_summary_to_parent_session`
-(`:21-60`) posts ONE bounded child summary (1,200 chars, ≤8 refs) into the parent's chat session as
-an assistant message — refs and a distillation, never the child transcript.
+Never fall back from a missing per-profile home to another store: that writes a chat where nobody reads it.
 
-### Cross-install continuity (S2b, R-IP10)
+However a chat is deleted or pruned, in the app or from the command line, no agent names it as its current chat any
+more, and its turn facts go with it (`plugins/eternia-harness/__init__.py::forget_deleted_chats`, on upstream's
+`on_session_delete`). An archive fires the same hook and changes nothing: the chat can come back.
 
-Everything above holds when the target is on another install, with exactly two
-differences and both are stated on the refusal that enforces them.
-
-**`session_id` crosses, and so does a clarify answer, to the machine that asked.**
-A session id is a name the far install minted and handed back on the reply, and it
-means the same thing on both machines. A clarify token is a ticket the FAR install
-minted when its agent asked a question in a turn this install sent. The far serve takes it only when its ticket's question was asked
-in a turn that same peer sent — the ticket records the turn's `requested_by`
-(`peer:<install id>`), and the caller's install id comes off the authenticated
-edge, never a param (`agent_runtime/agent_requests/from_peer.py`). The token is a 48-bit lookup
-key, not a secret, so it is the binding that grants the answer: an unknown token
-and another peer's both refuse `clarify_token_foreign`, one kind, so a peer learns
-nothing of tickets that are not its own; a peer reseeded since it asked has a new
-install id and is refused too (fail closed — answer by `session_id`). An accepted
-answer still passes the far serve's session guards and its own approval policy.
-
-**There is no shared default thread across installs.** Locally the default
-session is the one this pair has been using; on another install the default is
-that install's most recently established thread with anybody, which is almost
-never the one the caller means. So `agent_chat_open("@mac/dev")` with no
-`session_id` is refused `remote_session_required` — before any dial — and names
-the same source for the id.
-
-**The far read is a real read.** `agent_chat_open` with an `@install/` target
-calls `peer.thread.read`, which requires the `target` as well as the
-`session_id` and applies the SAME lane guard the local read applies
-(`chat_history.chat_in_lane`, through the shared
-`peer_directory.read_chat_lane_tail`). So a session id that is not part of that
-teammate's chat lane is `foreign_session` on either machine, and a paired
-install can spend a pointer it was given and discover nothing else.
+A chat from before the session owner may have a file in `mission_chat_turns/`; it is read for when its agent was last
+used, and nothing writes one.
 
 ## 9. The agent create path
 
-`runtime.agent.create` (`rpc_methods/agent.py::_runtime_agent_create`) performs roster row + chat root +
-office placement in ONE handler with one receipt per retry key
-(`agent_runtime/agent_lifecycle/agent_create_reservations.py`), replacing the launcher's
-two sequenced writes over two transports. The service (`agent_runtime/agent_lifecycle/perform.py::perform_agent_create`) runs
-with no `harness serve` because every lock in the path is a cross-process file lock. The argv
-`harness agent create` / `harness agent retire` doors were deleted 2026-10-02 (owner ruling: the
-launcher calls both only as methods). `runtime.agent.retire` is the same arrangement for the inverse
-(`agent_lifecycle/agent_retire.py::perform_agent_retire`), and `harness persona instance retire` is the argv door onto
-it; see [06 — The inverse](06-office-and-board.md#the-inverse--one-call-takes-an-agent-off-the-level-and-says-what-left).
-An unknown persona is refused with `persona_not_found` (`agents/create/agent_create` `PERSONA_NOT_FOUND_REASON`,
-message built by `persona_not_found_message`), kept a separate reason from
-`persona_roster_unavailable` because the two need opposite responses.
+`runtime.agent.create` makes the agent, its chat and, in a workspace, its desk in one call
+(`agent_runtime/agent_lifecycle/perform.py::perform_agent_create`). `runtime.agent.place` puts one more copy of an existing
+agent on a desk by the same steps. Every lock on the path is a file lock, so it is correct without a serve beside it.
+Retiring is [06 — The inverse](06-office-and-board.md#the-inverse--one-call-takes-an-agent-off-the-level-and-says-what-left).
 
-**One press makes one agent, and nothing is undone.** The receipt says what the key asked for, which
-chat its seat starts on, and then the answer. It does not say how far the create got: the stores do.
-In order, under the key's file lock (`agent_runtime/agent_lifecycle/perform.py`):
+**One press makes one agent, and nothing is undone.** In order:
 
-1. the same key with another request is refused (`idempotency_conflict`);
-2. a recorded answer is given again, with the desk re-read;
-3. the seat's own lock is taken, so two keys cannot make the same seat;
-4. whatever could be refused is asked first: access, a seat or agent that already stands
-   (`placement_conflict`), and the desk, by a dry run of the real write. A refusal here made nothing;
-5. the receipt is written, then the agent, its chat and its desk. Each is made only if it is missing.
+1. who calls, the request itself, the workspace and the right to add there are checked;
+2. under the key's lock, the same key with another request is refused (`idempotency_conflict`), and a recorded answer is
+   given again with the desk re-read;
+3. the seat's lock is taken, so two keys cannot make the same seat;
+4. whatever could still be refused is asked: a seat or agent that stands (`placement_conflict`), and the desk, by a dry run
+   of the real write. A refusal up to here made nothing and leaves no receipt;
+5. the receipt is written, then the agent, its chat and its desk, each only if missing.
 
-A create that was cut short is finished by the same press (same key). If the desk write itself fails
-after the agent was made, the agent stays, the refusal says `rolled_back: false`, and the same press
-gives it its desk. A refused create leaves no receipt behind, so the same key works once the cause is
-gone. A receipt of another shape is ignored; the seat it stood for is then refused in step 4, never
-made twice.
+A create that was cut short is finished by the same key. If the desk fails after the agent was made, the agent stays, the
+refusal says `rolled_back: false`, and the same key gives it its desk.
 
-**Create does not set skills.** A new agent follows its persona's skills; its own set is written
-afterwards with `update-profile`.
+**A new agent has its own identity and its own profile** (`agent_lifecycle/independent.py`), and needs a name
+(`agent_name_required`, `agent_name_taken`); the runtime never invents one. From its source agent it takes the prompt
+(`SOUL.md`), the skill list, the model and a named endpoint. No key, sign-in, chat, memory or folder comes along, and a source
+whose prompt holds something shaped like a credential is refused. Its ids come from the placement or the create key, so the
+same press finds the agent it already made. `runtime.agent.duplicate` copies memory and skill files too, never a sign-in
+(`agent_duplicate.py`). An unknown source agent is `persona_not_found`, kept apart from `persona_roster_unavailable`: one is
+the caller's mistake, the other passes.
 
-**`correlation_id` rides the create and echoes on its ack**: it is read from `params`, threaded into the
-placement write and copied onto the result, so one gesture's create is joinable with its patches. The
-retire reads and threads it too (06's inverse section). Nothing else on this lane mints or
-rewrites the token: it is the caller's, end to end.
+**What Hermes writes into an agent's `config.yaml`** (`agents/create/persona_seed_defaults.py`), when the profile is made
+and again at a start: the agent's own `HERMES_HOME` for each stdio MCP server, `least_used` for each provider with pooled
+sign-ins, and `agent.clarify_timeout: 0`, so a question waits until somebody answers. These only where the key is missing.
+It also adds the skills an agent chat cannot load to `skills.disabled`; `seed_receipt.json` beside the file remembers which
+names are ours, so a person's own entry stays and a skill that fits again comes back.
 
-**The create's cost is attributed.** `agent_runtime/agent_lifecycle/agent_create_phases.py` splits the single
-`phases.instance_ms` into named spans as an INFO log receipt rather than new wire fields — `phases`
-rides the RPC result and a launcher parser reads it. A key timed across more than one span
-**accumulates, never overwrites**. Instrumentation is free when nobody records
-— one `ContextVar` read, and only `perform_agent_create` installs a recorder. No test asserts a millisecond.
+`correlation_id` is the caller's: it is carried to the desk's event and echoed on the answer, never minted here.
+`agent_create_phases.py` logs where the time of `instance_ms` went (`agent_create_phases` in the log).
 
 ## Invariants
 
-1. **One id for the turn, minted by its sender**, equal at every hop. Nothing re-mints it; nothing joins on time.
-2. **The profile declaration is the sole MCP admission authority.** Role names neither narrow nor
-   widen it. **`unbounded` never crosses the declared set**, and the scope applies after permission-mode resolution.
-3. **A config fault narrows** — permission default and envelope grants alike — and every
-   harness-wide posture knob reads the ROOT config, never the active profile's.
-4. **The MCP admission line and the capability block stay two voices** — two budgets, two
-   independent failure modes.
-5. **The volatile tail is budgeted per contributor**; a shortfall is stated in band AND as a row.
-
-## Open rows
-
-- **Chat-lane context, memory and affordance gaps** — core-context/profile-memory knobs with no
-  operator surface, no shell hooks, no slash commands, no attachment *input*, no per-turn worktree
-  isolation, skill surface filter → [plan](planned/chat-lane-context-and-memory-gaps.md).
+1. **One id per message, chosen by its sender.** Nothing mints another; nothing joins on time.
+2. **The profile's declaration is the sole MCP admission authority**, and no mode crosses it.
+3. **A config fault narrows**, and every harness-wide setting is read from the ROOT config, never the active profile's.
+4. **Whatever cannot hold refuses the turn before the model is asked.**
+5. **The facts line records and never decides.**
 
 ## Opt-in follow-up drafts
 
-A draft is upstream's next-prompt prediction (`agent/prompt_suggestion.py::predict`): one text-only request
-on the chat's own model, with the finished turn's system prompt, tools and transcript, so it reads the turn's
-warm prompt cache (row `RT-PKG-FORK-JOBS-UPSTREAM-V1-NOW-DOES-ARE-BUILT-ON-UPSTREAMS`, owner 2026-12-19).
-Upstream's own `capture_after_turn` skips persona-chat turns (platform `tool`), so the Eternia Harness plugin's
-`post_llm_call` hook keeps a watched chat's turn with upstream's `capture_turn`
-(`agent_runtime/turn_run/owner_suggestions.py::keep_owner_capture`). There is no separate model route and no context window.
-`plugins.entries.eternia-harness.settings.console_suggestions_mode` defaults to off.
+After a turn the owner can suggest the person's next message: upstream's prediction (`agent/prompt_suggestion.py::predict`),
+one text-only request on the chat's own model with the finished turn's prompt, tools and transcript, so it reads the warm
+prompt cache. `agent_runtime/turn_run/owner_suggestions.py` holds it to Eternia's setting,
+`plugins.entries.eternia-harness.settings.console_suggestions_mode`:
 
-The service binds the head home for its settings and chat reads and never starts a persona to make a draft.
-The native owner/session reader decides eligibility: active root leases, uncommitted latest input, structured
-clarification and synthetic delivery origins are ineligible, and its bounded native revision fences a result.
-A draft is offered only for the turn that was kept; a newer turn or a turn nobody watched gives no draft.
+- `off` (the default): nothing is predicted, so nothing is spent;
+- `auto`: after a person's turn, unless the last one was asked for within `console_suggestions_cooldown_seconds`; it arrives as
+  `prompt.suggestion`;
+- `manual`: the turn is kept in memory until the person asks with `plugin.eternia-harness.suggestion.request`; asking again
+  gives the same answer.
+
+A turn no person sent, one that failed and an older turn get none. The last 32 chats' turns are kept.

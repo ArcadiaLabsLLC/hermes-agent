@@ -203,6 +203,7 @@
     "runtime.local_llama.status",
     "runtime.local_llama.stop",
     "runtime.local_llama.unload",
+    "runtime.local_models.readiness",
     "runtime.map.clear",
     "runtime.map.get",
     "runtime.map.list",

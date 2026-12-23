@@ -8,6 +8,7 @@ Upstream code, the serve's ``runtime.speech.*`` methods and every other fork fea
 - ``contract``: the wire's words: contract number, audio formats and limits, and the typed refusal.
 - ``models``: the two model slots: path resolution, status, load, unload and eviction under the admission authority.
 - ``inspection``: whether a named model can load, typed before any loader runs and with no network.
+- ``readiness``: whether this Hermes could run a speech model or voice, before it is downloaded.
 - ``recognition``: streaming recognition over pushed PCM: streams, partials and the final text.
 - ``synthesis``: text to speech on the loaded voice, pushed as PCM chunks.
 - ``spoken_reply``: visible chat text prepared for speech, independent of inference.
@@ -37,6 +38,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SpeechEngines": "agent_runtime.speech.engines",
     "SpeechRefused": "agent_runtime.speech.contract",
     "SpeechService": "agent_runtime.speech.service",
+    "speech_readiness": "agent_runtime.speech.readiness",
     "SpokenReply": "agent_runtime.speech.spoken_reply",
     "finish_spoken_turn": "agent_runtime.speech.spoken_turn",
     "hear_spoken_delta": "agent_runtime.speech.spoken_turn",
