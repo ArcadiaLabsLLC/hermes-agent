@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
-from agent_runtime.install_roots import roots as runtime_paths
+from agent_runtime.install_roots import get_shared_skills_dir, roots as runtime_paths
 from agent_runtime.realm_kit import realm_sync_clone_dir, office_baseline_path
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.realms.membership import realm_leave
@@ -203,6 +203,56 @@ def test_nothing_reaches_the_team_after_leaving_and_the_teams_copy_is_untouched(
     assert moved not in _git(realm_sync_clone_dir(local.id), "rev-list", "--all")
     # Another member still reads exactly what was published before the leave.
     assert _git(peer, "ls-tree", "-r", "HEAD") == team_tree
+
+
+@pytest.mark.parametrize("moves", [True, False])
+def test_what_was_never_published_of_a_shared_skill_is_kept_when_the_realm_leaves(tmp_path, monkeypatch, moves):
+    """Mutations: drop the ``_keep_unpublished`` call -> nothing is kept, red; ask git's working tree alone -> the
+    skill committed but never sent is lost, red; keep every skill -> the published one is kept too, red; remove
+    the clone although a skill could not be moved -> it is gone, red."""
+    bare = tmp_path / "team.git"
+    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True, capture_output=True)
+    realm = RealmStore().create(name="Team", server_id="srv_team", realm_id="realm_team")
+    clone = realm_sync_clone_dir(realm.id)
+    skills = clone / "realms" / realm.id / "skills"
+
+    def save(skill, text):
+        (skills / skill).mkdir(parents=True, exist_ok=True)
+        (skills / skill / "SKILL.md").write_text(text, encoding="utf-8")
+
+    def commit():
+        _git(clone, "add", "-A")
+        _git(clone, "commit", "-qm", "skills")
+
+    save("published", "team")
+    save("edited", "team")
+    subprocess.run(["git", "init", "-q", "-b", "main", str(clone)], check=True, capture_output=True)
+    _git(clone, "config", "user.email", "member@localhost")
+    _git(clone, "config", "user.name", "Member")
+    _git(clone, "remote", "add", "origin", str(bare))
+    commit()
+    _git(clone, "push", "-q", "-u", "origin", "HEAD")
+    save("not-sent", "mine")
+    commit()
+    save("edited", "mine")
+    save("notes/new", "mine")
+
+    if not moves:
+        def refuse(*_args):
+            raise PermissionError("held open")
+
+        monkeypatch.setattr("agent_runtime.skills.install.shutil.move", refuse)
+
+    shared = _rpc("runtime.realm.revoked", realm_id=realm.id, reason="membership_left")["result"]["shared_from"]
+
+    if not moves:
+        assert (shared["kept_skills"], _git(clone, "remote")) == ([], "")
+        assert (skills / "edited" / "SKILL.md").read_text(encoding="utf-8") == "mine"
+        return
+    assert not clone.exists()
+    kept = {row["skill"]: get_shared_skills_dir() / row["archived_to"] / "SKILL.md" for row in shared.get("kept_skills", [])}
+    assert {skill: file.read_text(encoding="utf-8") for skill, file in kept.items()} == {
+        "edited": "mine", "not-sent": "mine", "notes/new": "mine"}
 
 
 def test_archive_follows_the_local_rules_once_the_realm_is_local():

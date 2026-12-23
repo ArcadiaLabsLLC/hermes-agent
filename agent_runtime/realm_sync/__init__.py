@@ -149,6 +149,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "skill_store_drift_items": "agent_runtime.realm_sync.drift",
     "store_drift_family_counts": "agent_runtime.realm_sync.drift_counts",
     "store_drift_items": "agent_runtime.realm_sync.drift",
+    "unpublished_skill_places": "agent_runtime.realm_sync.drift",
     "StoreDriftItem": "agent_runtime.realm_sync.drift_items",
     "sync_artifacts_for_workspace_agent": "agent_runtime.realm_sync.artifacts",
     "text": "agent_runtime.realm_sync.realm_scope",

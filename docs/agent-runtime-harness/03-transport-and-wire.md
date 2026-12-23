@@ -825,7 +825,9 @@ refused: read again and let the person decide again. Realm calls run one at a ti
 on that the backend took this account's access away (`realm_kit/revocation.py`).
 
 - **A member reason** makes the realm local at once: it stays here with its data, unbound, with
-  `shared_from {server_id, server_name, reason, left_at}`. `occurred_at` is required for these and must carry
+  `shared_from {server_id, server_name, reason, left_at, kept_skills}`. Its clone goes; the shared skills changed here
+  and never published move to the shared skills folder's archive first, and `kept_skills` says where
+  (`[{skill, archived_to}]`, a path under that folder). `occurred_at` is required for these and must carry
   a time zone. A notice older than the present binding changes nothing (`stale: true`).
 - **A git-host reason** leaves the realm bound and marks it: calls that need the host answer `realm_revoked`
   until one arrives with a good credential.

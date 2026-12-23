@@ -289,13 +289,15 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     profile's config (``agent_runtime.namespace_admin.namespace_config_guard``), a Lens ``act`` turn's mutating call its monitor's rules
     did not allow (``agent_runtime.lens.act``), an agent's write to a skill set to manual
     (``agent_runtime.skill_review.skill_modes``), a host write to a generated-document
-    path (``agent_runtime.chat_tools.generated_tree_teach``), then a ``flutter build`` that collides with the live
+    path (``agent_runtime.chat_tools.generated_tree_teach``), then a call in a folder too deep for Windows
+    (``agent_runtime.tool_guards.long_folder``) and a ``flutter build`` that collides with the live
     Launcher (``agent_runtime.tool_guards.flutter_build_guard``); last, a remote requester's turn that
     manages agents or reads the serve's secrets is held for your approval (``agent_runtime.public_access.remote_turn_approval``).
-    One callback for all eight.
+    One callback for all nine.
     """
     from agent_runtime.plugin_doors.harness import (
-        agent_skill_write_refusal, flutter_build_refusal, gate_tool_call, profile_personas, side_run_refusal,
+        agent_skill_write_refusal, flutter_build_refusal, gate_tool_call, long_folder_refusal, profile_personas,
+        side_run_refusal,
     )
 
     # Again here: a ``pre_llm_call`` that fails or runs out of time lets the run go on, this hook does not.
@@ -319,7 +321,7 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     taught = _generated_tree_write(tool_name, args)
     if taught is not None:
         return taught
-    message = flutter_build_refusal(tool_name, args, task_id=task_id)
+    message = long_folder_refusal(tool_name, args, task_id) or flutter_build_refusal(tool_name, args, task_id=task_id)
     if message is not None:
         return {"action": "block", "message": message}
     from agent_runtime.plugin_doors.harness import remote_turn_approval
@@ -497,6 +499,16 @@ def turn_facts_rpc(params, *, session_id=None, **_context):
         if isinstance(line.get("usage"), dict):
             line["usage"]["cost"] = price_turn_usage(line["usage"])
     return {"facts": facts}
+
+
+def skip_question_rpc(params, *, session_id=None, **_context):
+    """``plugin.eternia-harness.question.skip {session_id, submission_id}`` -> ``{status}``: a person skips the question
+    an unwatched turn (a schedule, Work) left open. The gateway checked that the connection may control the chat."""
+    from agent_runtime.plugin_doors.harness import skip_question
+
+    if not session_id or not isinstance(params.get("submission_id"), str):
+        raise ValueError("a question is skipped in one chat, by the submission_id of the turn that asked it")
+    return skip_question(session_id, params["submission_id"])
 
 
 def request_suggestion_rpc(params, *, session_id=None, **_context):
@@ -759,6 +771,7 @@ def register(ctx) -> None:
     ctx.register_hook("on_session_delete", forget_deleted_chats)
     ctx.register_hook("post_compaction", mark_compaction)
     ctx.register_rpc("turn_facts", turn_facts_rpc)
+    ctx.register_rpc("question.skip", skip_question_rpc)
     ctx.register_rpc("chat_page", chat_page_rpc)
     ctx.register_rpc("running.turns", running_turns_rpc)
     ctx.register_rpc("running.stop_call", stop_call_rpc)

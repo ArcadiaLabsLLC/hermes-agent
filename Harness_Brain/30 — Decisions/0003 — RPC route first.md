@@ -13,16 +13,18 @@ tags: [adr, transport, mission-control]
 
 ## Context
 
-Console chat send / steer / new-chat were argv-only. The C5 field run (2026-09-06) had the Mac greet and then refuse a send because the launcher's own lowering hit an argv wall (`args_not_carried:workspace_name`). R-C8 answered with the method carrying the whole verb surface plus a manifest `params` block (the 18-key message, hermes `28e502e286`, launcher `bbb82393b`).
+Console chat send / steer / new-chat were argv-only, and a Mac's send was refused because the launcher's own lowering hit an argv wall: a parameter the argv template could not carry. The answer was a method carrying the whole verb surface plus a `params` block in the manifest.
 
 ## Decision
 
-A write verb is a `serve_rpc` method with a `params` block; the launcher lowers by manifest membership. New argv verbs are refused. Existing argv paths are deleted when the launcher no longer lowers them (the refactor plan's §4.2 census decides which).
+A write verb is a `serve_rpc` method with a `params` block; the launcher lowers by manifest membership. New argv verbs are refused. Existing argv paths are deleted when the launcher no longer lowers them (which ones is read from the launcher when the row is built).
 
 ## Consequences
 
-- The CLI contract fixture changes when an argv verb is deleted; the same wave re-vendors the launcher's copy.
-- `dispatch_argv` itself survives — the operator's own CLI is an argv caller.
+- The manifest (`agent_runtime/serve_methods/serve_rpc/method_manifest.py`) publishes `methods` and a `params` block for the methods that declare one; the recorded copy is `tests/agent_runtime/serve_rpc_manifest.expected.json`.
+- A paired device has only the method lane: the argv lane answers it `argv_lane_unavailable` (`agent_runtime/serve_process/request_dispatch.py`).
+- The CLI contract fixture changes when an argv verb is deleted; the same wave re-vendors the launcher's copy (`EterniaLauncher/test/features/mission_control/fixtures/hermes_cli_contract.json`).
+- The serve's argv lane itself survives (`agent_runtime/serve_process/argv_lane.py::ArgvLane`), and many write verbs still have an argv twin for the operator's own command line.
 
 ## Alternatives
 

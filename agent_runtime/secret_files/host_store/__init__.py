@@ -1,8 +1,8 @@
 """The host secure-store seam: credentials and chat history on a phone (embedded-hermes Stage 2).
 
 When the embedding host (the Launcher's in-process wire on a phone) binds a store,
-every credential store Hermes writes (the census:
-``docs/downstream/credential-store-census-2026-09-28.md``) lives in the host's secure
+every credential store Hermes writes (which file follows which home:
+``docs/agent-runtime-harness/09-multi-device-runtime.md``) lives in the host's secure
 store through three callbacks. Chat history is upstream's own files: on a phone the
 host puts the OS's file protection and a no-cloud-backup mark on the history folder
 through a fourth callback (``protect_history_dir``), which the embedded serve calls

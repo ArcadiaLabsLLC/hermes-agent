@@ -702,6 +702,75 @@ def test_skill_drift_reads_git(tmp_path):
         ("fresh", DRIFT_KIND_ADDED, ""), ("gone", DRIFT_KIND_REMOVED, ""), ("team-kit", DRIFT_KIND_CHANGED, "")]
 
 
+def test_a_skill_that_was_never_published_is_kept_when_it_is_reverted(tmp_path):
+    """Its folder leaves the realm's skills and the answer says where it went. KILLING MUTATION: remove the folder in
+    ``_apply_skill`` -> no place is answered, red."""
+    from agent_runtime.install_roots import get_shared_skills_dir
+    from agent_runtime.realms import local_review
+
+    realm_id, _repo, skills = _skill_repo(tmp_path)
+    _edit_the_realm_skills(skills)
+    revision = local_review("sync.status", realm_id)["sync_revision"]
+
+    answer = local_review("sync.revert", realm_id, items=["skill::fresh", "skill::team-kit"], dry_run=False, yes=True,
+                          expected_sync_revision=revision)
+
+    places = {row["item_key"]: row.get("archived_to") for row in answer["items"]}
+    assert not (skills / "fresh").exists() and places["team-kit"] is None
+    assert places["fresh"] and (get_shared_skills_dir() / places["fresh"] / "SKILL.md").read_text(
+        encoding="utf-8").endswith("# new\n")
+
+
+@pytest.mark.parametrize("moves", [True, False])
+def test_a_new_skill_that_was_committed_but_never_sent_is_kept_by_revert_all(tmp_path, monkeypatch, moves):
+    """Revert all drops the commits the team never took, and a new skill in one of them is moved first and named; one
+    that cannot be moved keeps them. KILLING MUTATION: reset without ``keep_unsent_skills`` -> no row names it, red."""
+    import subprocess
+
+    from agent_runtime.install_roots import get_shared_skills_dir
+    from agent_runtime.realms import local_review
+
+    realm_id, repo, skills = _skill_repo(tmp_path)
+
+    def git(*args):
+        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
+
+    subprocess.run(["git", "init", "-q", "--bare", str(tmp_path / "team.git")], check=True, capture_output=True)
+    git("remote", "add", "origin", str(tmp_path / "team.git"))
+    git("push", "-q", "-u", "origin", "HEAD")
+    (skills / "fresh").mkdir()
+    (skills / "fresh" / "SKILL.md").write_text("mine", encoding="utf-8")
+    (skills / "team-kit" / "SKILL.md").write_text("an edit", encoding="utf-8")
+    git("add", "-A")
+    git("commit", "-qm", "not sent")
+    if not moves:
+        def refuse(*_args):
+            raise PermissionError("held open")
+
+        monkeypatch.setattr("agent_runtime.skills.install.shutil.move", refuse)
+
+    def revert_all(**how):
+        revision = local_review("sync.status", realm_id)["sync_revision"]
+        answer = local_review("sync.revert", realm_id, all=True, expected_sync_revision=revision, **how)
+        return answer, {row["item_key"]: row for row in answer["items"] if row["family"] == SyncFamily.SKILL}
+
+    _preview, rows = revert_all(dry_run=True)
+    assert {key: (row["outcome"], row["archived_to"]) for key, row in rows.items()} == {
+        "fresh": (OUTCOME_ARCHIVED_LOCAL_ONLY, None)}
+    assert (skills / "fresh").is_dir()
+
+    answer, rows = revert_all(dry_run=False, yes=True)
+
+    assert list(rows) == ["fresh"]
+    if not moves:
+        assert (rows["fresh"]["outcome"], answer["clone_reset"]) == ("refused_store_error", None)
+        assert (skills / "fresh" / "SKILL.md").read_text(encoding="utf-8") == "mine"
+        return
+    assert not (skills / "fresh").exists() and answer["clone_reset"]["unpublished_commits"] == 1
+    assert (get_shared_skills_dir() / rows["fresh"]["archived_to"] / "SKILL.md").read_text(encoding="utf-8") == "mine"
+    assert (skills / "team-kit" / "SKILL.md").read_text(encoding="utf-8").endswith("# v1\n")
+
+
 def test_a_skill_reverts_to_the_clones_head(tmp_path):
     """Reverting a skill writes its folder back as the clone's ``HEAD`` holds it: an edit and a file added to it
     undone, a new skill folder removed, a deleted one restored. KILLING MUTATION: return from ``_apply_skill``
