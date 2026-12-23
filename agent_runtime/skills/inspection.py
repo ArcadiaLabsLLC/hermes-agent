@@ -85,12 +85,24 @@ def _inspection_entries():
     from agent_runtime.upstream_doors import skills_tool_inspection_doors
     from hermes_cli.plugins import get_plugin_manager
     _find_all_skills, _sort_skills = skills_tool_inspection_doors()[:2]
-    rows = _find_all_skills(skip_disabled=True)
+    rows = _with_shared(_find_all_skills(skip_disabled=True))
     # Only already-registered plugins: opening a browser never activates one.
     for row in get_plugin_manager().list_plugin_skill_metadata():
         if skill_matches_platform(row.get("frontmatter", {})):
             rows.append(dict(row))
     return _sort_skills(rows)
+
+
+def _with_shared(rows):
+    """``rows`` with the shared workspaces' skills the agent points at, each in the place of any other of its name."""
+    from agent_runtime.skills.frontmatter import cached_skill_frontmatter
+    from agent_runtime.skills.pointers import current_skill_pointers, pointed_skill_resolution
+
+    shared = {pointer.skill: found.candidate for pointer in current_skill_pointers() if pointer.realm_id is not None
+              if (found := pointed_skill_resolution(pointer.skill)) is not None and found.candidate is not None}
+    return [row for row in rows if row["name"] not in shared] + [
+        {"name": name, "description": str(cached_skill_frontmatter(found.skill_md).get("description") or "")}
+        for name, found in shared.items()]
 
 
 def _inspection_location(identifier):
