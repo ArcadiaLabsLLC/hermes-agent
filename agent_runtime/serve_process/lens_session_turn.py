@@ -64,7 +64,7 @@ def _episode_chat(client: AuthorityClient, persona_id: str, episode: Any, turn_i
     own or none: its permission is never set on another."""
 
     from agent_runtime.agents import AgentStore
-    from agent_runtime.chats import reuse_or_place
+    from agent_runtime.chat_start import reuse_or_place
     from agent_runtime.chat_history import episode_chat_matches
     from agent_runtime.old_chats import adopt_chat
     from agent_runtime.install_roots import resolve_persona_profile

@@ -378,7 +378,7 @@ def resolve_turn_instance(
     - an AGENT's send (it names its own chat root, or arrives on a relay chain) is refused
       ``no_instance_in_scope``, naming ``agent_add_instance``; an agent's send never places;
     - the OPERATOR's own send runs hermes's one "reuse idle, else place in the Default workspace"
-      rule (``chats.sessions.staff.reuse_or_place``). ``place=False`` is the read-only admission:
+      rule (``chat_start.staff.reuse_or_place``). ``place=False`` is the read-only admission:
       it answers an idle instance, or ``None`` for "the turn places one".
 
     A ``profile_<name>`` target keeps its profile channel (documented edge, not worked: a profile
@@ -435,7 +435,7 @@ def resolve_turn_instance(
             persona_id=normalized_persona, relay_chain=list(relay_chain or ()),
             next_expected="call agent_add_instance for this agent, then send to the instance it returns",
         )
-    from agent_runtime.chats import reuse_or_place
+    from agent_runtime.chat_start import reuse_or_place
 
     # MUTATION: answer the hidden copy here and test_an_operator_bare_send_places_in_the_default_workspace reddens.
     instance_id, refusal = reuse_or_place(normalized_persona, place=place)

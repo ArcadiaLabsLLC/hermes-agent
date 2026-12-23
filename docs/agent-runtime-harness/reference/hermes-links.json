@@ -259,6 +259,14 @@
     "runtime.chat.queue_skill"
    ]
   },
+  "chat-start": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.chat_start",
+   "door": "agent_runtime/chat_start/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "old-chats": {
    "package": "agent_runtime",
    "module": "agent_runtime.old_chats",

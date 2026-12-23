@@ -13,6 +13,11 @@
 
 sorts:
   - paths:
+      - agent_runtime/chat_start/__init__.py
+    kind: good
+    why: "New 2026-12-23 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of starting a chat, a lazy table and no behaviour."
+    by: lane w1237-hmreaches
+  - paths:
       - agent_runtime/chat_settings/__init__.py
     kind: good
     why: "New 2026-12-22 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of a chat's own settings, a lazy table and no behaviour."
@@ -914,7 +919,7 @@ sorts:
       - agent_runtime/agents/create/agent_create/phases.py
       - agent_runtime/agents/create/agent_create/placement_faults.py
       - agent_runtime/agents/create/agent_create/seat.py
-      - agent_runtime/chats/sessions/staff.py
+      - agent_runtime/chat_start/staff.py
       - agent_runtime/agents/agent_create_phases.py
       - agent_runtime/agents/create/agent_create_reservations.py
       - agent_runtime/agents/create/agent_duplicate.py

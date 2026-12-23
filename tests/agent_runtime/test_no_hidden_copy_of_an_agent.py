@@ -32,7 +32,7 @@ def _hidden_copies() -> list[str]:
 
 def test_the_first_new_chat_places_an_instance_in_the_default_workspace():
     """The operator's open of a bare agent places ``personainst_<persona>_agent_<hex>`` in ``ws_default``."""
-    from agent_runtime.chats import reuse_or_place
+    from agent_runtime.chat_start import reuse_or_place
 
     ensure_default_scope(boot=True)
     instance_id, refusal = reuse_or_place("dev")

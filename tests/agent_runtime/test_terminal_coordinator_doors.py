@@ -6,7 +6,7 @@ two seats by running ``hermes harness persona instance create --add-instance`` i
 nothing refused it and each seat read ``spawned_by: operator``. The CLI coordinator doors (create,
 open-chat, retire, steer, update-profile, set-model) now read the asker from the terminal's chat
 session (``terminal_request_actor``) and the scope only from the store and the settings
-(``chats.sessions.staff.coordinator_scope``, the add-instance tool's own); the five argv scope flags are
+(``chat_start.staff.coordinator_scope``, the add-instance tool's own); the five argv scope flags are
 gone. Every witness is the persona-instance store or the payload the door printed.
 """
 

@@ -118,6 +118,7 @@ order:
   - old-chats
   - agent-views
   - agent-edits
+  - chat-start
   - devices
   - device-media
   - console
@@ -682,16 +683,6 @@ features:
       # Final feature operator-turn (L2): home agent_runtime/operator_turn/, door
       # agent_runtime/operator_turn/__init__.py with its door classes; slot: below turn-engine (TARGET_MAP_REVIEW,
       # accepted). Its files have not moved yet.
-      # Final feature chat-start (L2): home agent_runtime/chat_start/, door agent_runtime/chat_start/__init__.py
-      # with its door classes; slot: chat-warmup and chat-open's slots, merged (TARGET_MAP_REVIEW, accepted). Its
-      # files have not moved yet.
-      - id: chats.chat-start
-        name: Starting a chat
-        does: >-
-          Starts a chat: opens it, warms its agent, sends its first message.
-        paths:
-          - agent_runtime/chats/sessions/chat_refusal_codes.py
-          - agent_runtime/chats/sessions/staff.py
   - id: chat-history
     name: Reading saved chats back
     does: >-
@@ -732,6 +723,19 @@ features:
     extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
     paths:
       - agent_runtime/chat_settings/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
+
+  - id: chat-start
+    name: Starting a chat
+    does: >-
+      Seats the instances of an agent a chat needs, idle ones first, and says why a chat verb was refused.
+    layer: L2
+    home: agent_runtime/chat_start/
+    door: agent_runtime/chat_start/__init__.py
+    truth: hermes
+    extraction: RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES
+    paths:
+      - agent_runtime/chat_start/
     rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: old-chats

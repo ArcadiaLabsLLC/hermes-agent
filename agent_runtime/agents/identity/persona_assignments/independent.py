@@ -309,7 +309,7 @@ def create_agent_template(
     names none (rows ``RT-FU-A-NEW-AGENT-MADE-WITH-NO-WORKSPACE-HAS-NO-INSTANCE-UNTIL-IT-IS-PLACED``,
     ``RT-FU-CREATE-INDEPENDENT-COPY-LEAVES-AN-INSTANCE-PLACED-NOWHERE``; owner
     2026-11-21: every live agent is a placed instance). Its first New chat places
-    one, as for any template (``chats.sessions.staff.reuse_or_place``).
+    one, as for any template (``chat_start.staff.reuse_or_place``).
 
     One identity per ``creation_key``: a retry of the same key returns the agent
     it already made before the name is asked, so it never meets its own name.

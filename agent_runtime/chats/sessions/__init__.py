@@ -33,11 +33,8 @@ One chat's session and settings:
 
 Opening, moving and listing chats:
 
-- ``chat_refusal_codes.py``: the wire code of a chat verb's refusal, by its reason.
 - ``chat_bind.py``: binds an instance to a durable chat (``bind_chat``), opens a titled operator chat, adds a placed
   instance with its chat and persists the chat root they bind.
-- ``staff.py``: staffs a workspace with N instances of an agent, reusing idle seated instances before placing new
-  ones.
 - ``chat_list_moves.py``: announces a listed chat's move (created, archived, renamed, deleted) once on the event
   log, from whichever process made it.
 - ``chat_activity.py``: tells in-process listeners when a chat's turn starts or ends or a question is asked or

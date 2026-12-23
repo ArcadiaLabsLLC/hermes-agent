@@ -151,7 +151,7 @@
   "agents|chat-turn": 1,
   "agents|chats": 20,
   "chat-turn|chats": 1,
-  "chats|agents": 24,
+  "chats|agents": 15,
   "chats|chat-turn": 1
  },
  "undeclared": []
