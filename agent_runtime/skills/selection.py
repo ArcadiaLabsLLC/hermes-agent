@@ -20,12 +20,11 @@ def bind_persona_skill_selection(agent: Any) -> None:
     """Resolve the turn's scope once and snapshot the package inputs on its actor."""
     pointers = current_skill_pointers()
     counts = Counter(pointer.skill for pointer in pointers)
-    registries = {}
     selection = []
     for pointer in pointers:
         if counts[pointer.skill] != 1:
             continue
-        candidate = resolve_skill_pointer(pointer, _root_registries=registries).candidate
+        candidate = resolve_skill_pointer(pointer, for_turn=True).candidate
         if candidate is not None:
             selection.append((pointer.skill, candidate.root, candidate.skill_md))
     agent._persona_skill_selection = tuple(sorted(selection))

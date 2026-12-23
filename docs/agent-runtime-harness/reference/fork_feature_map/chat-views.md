@@ -28,7 +28,6 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.operator.conversation.history.preview`: agent-chat.chat, hermes-connection.operator-conversation
 - `runtime.operator.conversation.history.status`: agent-chat.chat, hermes-connection.operator-conversation
 - `runtime.operator.conversation.list`: hermes-connection.agents, hermes-connection.operator-conversation, parked/lib/app
-- `runtime.operator.conversation.model.facts`: hermes-connection.operator-conversation
 - `runtime.operator.conversation.model.select`: agent-chat.model, hermes-connection.operator-conversation, hermes-connection.per-call-reads
 - `runtime.operator.conversation.models`: agent-chat.model, hermes-connection.operator-conversation, hermes-connection.per-call-reads, parked/lib/app
 - `runtime.operator.conversation.redo.apply`: hermes-connection.operator-conversation

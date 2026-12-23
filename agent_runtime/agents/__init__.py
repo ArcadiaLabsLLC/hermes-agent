@@ -186,7 +186,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "preserve_character_assignment": "agent_runtime.agents.character_choice",
     "ProfileAvatarRefused": "agent_runtime.agents.profiles.profile_avatar",
     "read_agent_portrait": "agent_runtime.agents.look.agent_portrait",
-    "read_character_assignment": "agent_runtime.agents.look.character_assignment_service",
     "read_retire_receipt": "agent_runtime.agents.identity.persona_assignments.retire_receipt",
     "reconcile_profile_personas": "agent_runtime.agents.profiles.profile_persona_discovery",
     "REFERENCE_BODY": "agent_runtime.agents.create.bundled_agents.realm",

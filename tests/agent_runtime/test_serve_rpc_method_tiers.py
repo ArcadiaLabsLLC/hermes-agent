@@ -70,11 +70,9 @@ def test_level_mutations_are_console_and_reads_are_read() -> None:
     assert tiers["runtime.agent.retire"] == TIER_CONSOLE
     assert tiers["runtime.office.upsert"] == TIER_CONSOLE
     assert tiers["runtime.office.remove"] == TIER_CONSOLE
-    assert tiers["runtime.office.surface.update"] == TIER_CONSOLE
     assert tiers["runtime.office.resolve_conflict"] == TIER_CONSOLE
     assert tiers["runtime.office.get"] == TIER_READ
     assert tiers["runtime.office.subscribe"] == TIER_READ
-    assert tiers["runtime.office.unsubscribe"] == TIER_READ
     # Gateway Stage 8, and the row worth arguing — the one where the
     # one-line rule does not decide it. Neither media verb mutates a level, so
     # the rule as stated would say ``read``; both say ``console``, because

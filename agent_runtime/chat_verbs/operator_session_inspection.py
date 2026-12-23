@@ -61,6 +61,7 @@ def inspect_operator_permissions(params: dict[str, Any]) -> dict[str, Any]:
 
 def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
     """The conversation's skills."""
+    from agent_runtime.skills import agent_skill_pointers, skill_pointer_scope
     from agent_runtime.subagents import SKILLS_OPERATIONS
 
     operation = params.get("operation")
@@ -74,7 +75,8 @@ def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
             persona = apply_instance_model_overrides(persona, instance)
             tip = persona_chat_native_tip(session.db, params["session_id"])
             current = session_record_row(session.db, tip) or session.row
-            data = _operator_skill_document(persona, params, cwd=current.get("cwd"))
+            with skill_pointer_scope(agent_skill_pointers(persona.skills, instance.workspace_id)):
+                data = _operator_skill_document(persona, params, cwd=current.get("cwd"))
         return {**inspection_identity(params, session.owner), **data}
 
 
@@ -123,41 +125,3 @@ def _operator_skill_history(db: Any, session_id: str) -> dict[str, Any]:
     return {"loaded": skill_load_history(history),
             "preloadHistoryIncluded": True,
             "historyComplete": not chat_may_be_busy(session_id)}
-
-
-_MEMORY_PENDING_KEYS = ("id", "action", "summary", "origin", "created_at")
-
-
-def inspect_operator_memory(params: dict[str, Any]) -> dict[str, Any]:
-    """What the conversation's persona remembers, read from its own profile home.
-
-    Read-only: no store mutation, no pending write applied or discarded. ``on_lane``
-    says whether this persona's turns load that memory at all
-    (``include_profile_memory``); the stores are read either way so a console can
-    show what a turn would see once it is switched on."""
-    with operator_session_read(params) as (instance, session):
-        persona = inspection_persona(instance, load_agent_runtime_config())
-        binding = resolve_persona_profile(persona)
-        if binding.readiness != "ready":
-            raise OperatorConversationRefused("profile_unavailable")
-        with persona_profile_context(binding, runtime_root=roots.store_root()):
-            document = _memory_document()
-        return {**inspection_identity(params, session.owner),
-                "memory": {"on_lane": bool(persona.include_profile_memory), **document}}
-
-
-def _memory_document() -> dict[str, Any]:
-    from approval import write_approval
-    from tools.memory_tool import ENTRY_DELIMITER, load_on_disk_store
-
-    store = load_on_disk_store()
-    stores = [{"target": target, "enabled": store.target_enabled(target), "entries": list(entries),
-               "char_count": len(ENTRY_DELIMITER.join(entries)),
-               "char_limit": limit}
-              for target, entries, limit in (("memory", store.memory_entries, store.memory_char_limit),
-                                             ("user", store.user_entries, store.user_char_limit))]
-    pending = [{**{key: record.get(key) for key in _MEMORY_PENDING_KEYS},
-                "target": (record.get("payload") or {}).get("target")}
-               for record in write_approval.list_pending(write_approval.MEMORY)]
-    return {"stores": stores, "write_approval": {
-        "enabled": write_approval.write_approval_enabled(write_approval.MEMORY), "pending": pending}}

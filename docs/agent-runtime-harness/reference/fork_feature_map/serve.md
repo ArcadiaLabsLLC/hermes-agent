@@ -15,7 +15,6 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.engines.in_use`: no Eternia caller
 - `runtime.events.after`: hermes-connection.event-plumbing
 - `runtime.gateway.attach`: no Eternia caller
-- `runtime.gateway.listen.get`: no Eternia caller
 - `runtime.gateway.listen.set`: device-pairing.allow-access
 - `runtime.gateway.listen.subscribe`: device-pairing.allow-access
 - `runtime.lists.subscribe`: hermes-connection, hermes-connection.per-call-reads
@@ -30,7 +29,7 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 - Waits on: agent-views, agents, build-identity, chat-binding, chat-views, chats, devices, discussions, install-roots, local-llm, mcp, providers, running-work, store, turn-run, upstream-doors, vocabulary.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.
 - Uses (links): vocabulary (39), devices (22), install-roots (11), chats (9), store (8), agents (5), providers (4), running-work (4), build-identity (3), chat-binding (3), agent-views (1), chat-views (1), discussions (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
-- Used by (links): serve-process (45), peer-calls (41), harness-cli (29), rpc-methods (26), public-access (2).
+- Used by (links): serve-process (45), peer-calls (41), harness-cli (29), rpc-methods (24), public-access (2).
 
 ### Upward edges it owns
 

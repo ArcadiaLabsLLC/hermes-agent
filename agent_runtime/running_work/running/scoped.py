@@ -26,8 +26,8 @@ reading from the big frame"). The call ``runtime.work.running.scoped`` answers w
   running row shows: the current tool's command, the tool card's clock and limit, Steer, a tool
   call's quiet time and last output line; row
   ``RT-PKG-THE-SCOPED-RUNNING-WORK-ROWS-CARRY-WHAT-ETERNIA-SHOWS-AT-A-GLANCE``).
-  The rest (plan, goal, pid, progress, any other kind's command and tail) is the
-  detail call's, ``runtime.work.running.peek`` by ``work_id``. Stop and promote are
+  The rest (plan, goal, pid, progress, any other kind's command and tail) is
+  ``harness work peek``'s, by ``work_id``. Stop and promote are
   ``runtime.work.cancel`` and ``runtime.work.background.promote``, unchanged.
 * **Followed by polling.** ``revision`` digests the answer's rows without their ticking keys
   (:data:`TICKING_KEYS`: ``elapsed_seconds``, a tool call's ``seconds_since_output`` and the

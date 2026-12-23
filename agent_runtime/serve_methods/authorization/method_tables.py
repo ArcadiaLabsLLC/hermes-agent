@@ -162,7 +162,6 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.workspace.slot.unbind",
         "runtime.workspace.slot.env.set",
         "runtime.workspace.slots.report",
-        "runtime.workspace.chat.fold",
         # Phase B (row H11): Clone and a recipe command step SPAWN on this machine.
         "runtime.workspace.slot.clone",
         "runtime.workspace.recipe.run_step",
@@ -183,7 +182,6 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.workspace.delete",
         # This machine's own LAN listen address and port: the desktop operator's network, never a
         # paired device's (the peer-directory verbs above are refused for the same reason).
-        "runtime.gateway.listen.get",
         "runtime.gateway.listen.set",
         "runtime.gateway.listen.subscribe",
         # "Allow access" (RT-ACCOUNT-ONLY-A-COMPUTER-WITH-ALLOW-ACCESS-OFF-…): whether your devices may use
@@ -206,7 +204,6 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.gateway.id",
         "runtime.gateway.introduce",
         "runtime.gateway.peers.join",
-        "runtime.gateway.peers.revoke",
         # Writes this machine's pet library from the network: the desktop operator's move, never a paired device's.
         "runtime.pets.install",
         # A desktop repair that rewrites this machine's installed skill copies, and the operator's own

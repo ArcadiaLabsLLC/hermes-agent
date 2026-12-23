@@ -96,9 +96,11 @@ def test_a_silent_tool_server_holds_up_no_chat(silent, persona_turns):  # noqa: 
     watches waits for it; and what the profile leaves out stays out of a server that came late."""
     authority, model, _persona = persona_turns
     chats = _Chats(authority, "neko")
+    before = time.monotonic()
     chats.ended("neko", chats.send("neko", "typed"))
     record, = (authority.home / "turn_facts").glob("*.jsonl")  # what the chat, and a run's own page, say of the turn
     said = record.read_text(encoding="utf-8")
+    assert time.monotonic() - before < 15  # its time ran from its own start, which upstream told of
     assert _offered(model.requests[0]) == set() and "files (mcp_admission_timeout)" in said and "still starting" in said
 
     unwatched = chats.send("neko", "delivery:1")
@@ -108,6 +110,48 @@ def test_a_silent_tool_server_holds_up_no_chat(silent, persona_turns):  # noqa: 
     chats.ended("neko", unwatched)
     chats.ended("neko", chats.send("neko", "typed-2"))
     assert [_offered(body) for body in model.requests[1:]] == [{"put"}] * 2
+
+
+@pytest.fixture
+def on_the_clock(monkeypatch, tmp_path):
+    """A search on a clock that runs only while a turn waits. ``at`` holds what happens when: at 3 s the processes of two
+    servers start, as behind another agent's in the queue; one needs 8 s, one 12 s. A third never gets its turn."""
+    now, there, hears = [0.0], set(), []
+    at = {3.0: lambda: [hears[0](name) for name in ("eight", "twelve")],
+          11.0: lambda: there.add("eight"), 15.0: lambda: there.add("twelve")}
+
+    class Ticks(threading.Event):
+        def wait(self, timeout=None):
+            now[0] = round(now[0] + timeout, 2)
+            if happens := at.pop(now[0], None):
+                happens()
+            return self.is_set()
+
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    begun, over = threading.Event(), threading.Event()
+    monkeypatch.setattr(start_search, "time", types.SimpleNamespace(monotonic=lambda: now[0]))
+    monkeypatch.setattr(start_search, "mcp_tell_starts", hears.append)
+    monkeypatch.setattr(start_search, "_not_there", lambda servers: frozenset(servers) - there)
+    monkeypatch.setattr(start_search, "threading", types.SimpleNamespace(**{**vars(threading), "Event": Ticks}))
+    from hermes_constants import hermes_home_key
+
+    START_SEARCHES.begin({hermes_home_key(): lambda: begun.set() or over.wait(20)})
+    assert begun.wait(20)
+    yield now, lambda *servers: START_SEARCHES.still_connecting(servers, watched=True)
+    over.set()
+    assert START_SEARCHES.ended(5)
+    START_SEARCHES.reset()
+
+
+def test_a_server_has_its_time_from_its_own_start(on_the_clock):
+    now, missing = on_the_clock
+    assert missing("eight", "twelve") == {"twelve"} and now == [13.0]
+    assert missing("twelve") == {"twelve"} and now == [13.0]  # the next message costs no wait
+
+
+def test_no_turn_waits_longer_than_half_a_minute(on_the_clock):
+    now, missing = on_the_clock
+    assert missing("never") == {"never"} and now == [30.0]
 
 
 def test_the_words_name_what_is_waited_for():

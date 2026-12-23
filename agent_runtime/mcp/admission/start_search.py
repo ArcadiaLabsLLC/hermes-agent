@@ -14,24 +14,27 @@ from contextvars import copy_context
 from agent_runtime.mcp.admission.resident import registered_tool_names
 from agent_runtime.mcp.admission.transport import _live_mcp_sessions
 from agent_runtime.mcp.vocabulary import logger
+from agent_runtime.upstream_doors import mcp_tell_starts
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
 
-#: A person's turn waits until a profile's servers have had this long to start: one of the usual kind needs 3 to 8 s.
-#: The next message has the tools of a slower one, and costs no wait.
+#: A person's turn waits for a server until that has had this long since its own process started, or its connection
+#: began: one of the usual kind needs 3 to 8 s. The next message has the tools of a slower one, and costs no wait.
 SERVERS_START_WITHIN_S = 10.0
-#: A turn nobody watches: nobody sees what was missing and sends it again.
-UNWATCHED_TURN_WAITS_S = 30.0
+#: And no turn waits longer than this, for a server that waits for its own start too. A turn nobody watches waits this
+#: long for each of them: nobody sees what was missing and sends it again.
+TURN_WAITS_S = 30.0
 _AT_ONCE = 3
 
 
 class _Search:
-    __slots__ = ("begun", "done", "look")
+    __slots__ = ("begun", "done", "look", "own_start")
 
     def __init__(self, look: Callable[[], object]) -> None:
         self.look, self.done = look, threading.Event()
-        self.begun: float | None = None
+        self.begun = False
+        self.own_start: dict[str, float] = {}  # its servers, by name
 
 
 class StartSearches:
@@ -62,16 +65,22 @@ class StartSearches:
             return frozenset()
         if self._claim(search):
             self._run_beside(self._look, search)
-        # MUTATION: wait alike and test_a_silent_tool_server_holds_up_no_chat's unattended run goes without its tool.
-        until = ((search.begun or time.monotonic()) + SERVERS_START_WITHIN_S if watched
-                 else time.monotonic() + UNWATCHED_TURN_WAITS_S)
-        if time.monotonic() >= until:
+        until = time.monotonic() + TURN_WAITS_S
+
+        def worth_a_wait() -> bool:
+            now = time.monotonic()
+            # MUTATION: wait alike and test_a_silent_tool_server_holds_up_no_chat's unattended run goes without its tool.
+            # MUTATION: count from the search's start and test_a_server_has_its_time_from_its_own_start loses the first.
+            return now < until and any(not watched or now < search.own_start.get(name, now) + SERVERS_START_WITHIN_S
+                                       for name in missing)
+
+        if not worth_a_wait():
             return missing
         tell = tell or (lambda _names: None)
         tell(missing)
         try:
             # MUTATION: leave the stop out and test_only_its_own_agent_waits_and_a_stop_ends_the_wait waits on.
-            while missing and time.monotonic() < until and not (stopped is not None and stopped()):
+            while worth_a_wait() and not (stopped is not None and stopped()):
                 if search.done.wait(0.05):
                     return frozenset()  # what is missing now is not connecting any more: the admission's own to try
                 missing = _not_there(servers)
@@ -91,11 +100,17 @@ class StartSearches:
             thread.join(max(0.0, until - time.monotonic()))
         return not any(thread.is_alive() for thread in self._threads)
 
+    def _heard(self, server: str) -> None:
+        """One of the current profile's servers starts. One that ended and is started again keeps its first time."""
+        from hermes_constants import hermes_home_key
+
+        if (search := self._searches.get(hermes_home_key())) is not None:
+            search.own_start.setdefault(server, time.monotonic())
+
     def _claim(self, search: _Search) -> bool:
         with self._lock:
-            mine = search.begun is None and not self._stopped
-            if mine:
-                search.begun = time.monotonic()
+            mine = not search.begun and not self._stopped
+            search.begun = search.begun or mine
         return mine
 
     def _one_after_another(self) -> None:
@@ -105,6 +120,7 @@ class StartSearches:
 
     def _look(self, search: _Search) -> None:
         try:
+            mcp_tell_starts(self._heard)
             search.look()
         except Exception as exc:
             logger.warning("a profile's tool servers were not all reached: %s", exc)

@@ -184,5 +184,4 @@ def test_a_large_catalog_never_hides_whether_the_pick_committed(placed_agent, ca
     monkeypatch.setattr(models, "operator_model_inventory", enlarged)
     assert choose(params)["error"]["data"]["reason"] == "response_too_large"
     # The write precedes the full projection. A refusal from the envelope is not a rollback.
-    current = inspect("model.facts", params)["result"]["facts"]
-    assert current["current_model_id"] == model_key(PROVIDER, "first")
+    assert models.inspect_operator_settings(params)["model"]["effective_model"] == "first"

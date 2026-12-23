@@ -14,11 +14,10 @@ Modules (verb families and their shared helpers):
   account that may not read that workspace, answering as if missing.
 - ``identity``: the shared reply for agent edits (create, duplicate, delete, portrait, character) that turns the
   ``agents`` door's refusals into error frames.
-- ``office_read``: ``runtime.office.get/subscribe/unsubscribe``: reads and watches a workspace's office, and logs
+- ``office_read``: ``runtime.office.get/subscribe``: reads and watches a workspace's office, and logs
   every office write.
 - ``office_actor_writes``: ``runtime.office.upsert/remove``: adds, changes or removes one actor row in the office.
-- ``office_surface_writes``: ``runtime.office.surface.update/resolve_conflict``: updates the office surface and
-  resolves a conflicting write.
+- ``office_surface_writes``: ``runtime.office.resolve_conflict``: resolves a conflicting office write.
 - ``level``: ``runtime.level.get/set/clear``: reads, saves and clears a workspace's level document.
 - ``map``: ``runtime.map.list/get/set/clear``: lists, reads, saves and clears map documents.
 - ``prefab``: ``runtime.prefab.*``: lists, reads, saves and clears a profile's prefab shelf.
@@ -78,7 +77,7 @@ Modules (verb families and their shared helpers):
   listen and access settings.
 - ``peer_roster``: asks a paired install who is on it, on this install's behalf, and caches the answer
   (``runtime.gateway.peers.roster``'s body).
-- ``gateway_actions``: ``runtime.gateway.id/introduce/peers.join/peers.revoke/devices.list``: this install's
+- ``gateway_actions``: ``runtime.gateway.id/introduce/peers.join/devices.list``: this install's
   identity, pairing and device list.
 - ``reverse_lane``: ``runtime.gateway.reverse.*`` and ``.call.*``: phone grants, offers and accepts, and dialing,
   listening for and hanging up device calls.
@@ -99,7 +98,6 @@ Modules (verb families and their shared helpers):
   local-model memory budget.
 - ``health``: ``runtime.health``: the same health block ``harness health`` prints.
 - ``build_status``: ``runtime.build.status``: whether this serve runs the code that is installed.
-- ``course``: ``runtime.course.checkout/commit/pull_request``: authors an agent on a git course.
 - ``characters``: ``runtime.characters.*``: lists and reads character sheets and runs their generation steps
   (compose, rows, turnaround, reroll, recolour).
 - ``character_assignment``: reads, sets and restores an agent's character, its appearance and portrait, with
@@ -166,7 +164,6 @@ from agent_runtime.rpc_methods import (
     chat_goal,
     schedule,
     realm,
-    course,
     client,
     characters,
     pets,

@@ -7,7 +7,6 @@ Real git, a bare repository on disk as the course's remote (never a network clon
 from __future__ import annotations
 
 import dataclasses
-import json
 import logging
 import subprocess
 from datetime import UTC, datetime
@@ -154,59 +153,6 @@ def test_a_clone_of_another_repo_refuses_url_mismatch(remote, tmp_path):
     assert caught.value.reason is CourseRefusal.URL_MISMATCH
 
 
-# ── the method lane ──────────────────────────────────────────────────────────
-
-
-def _rpc(method: str, params: dict) -> dict:
-    from agent_runtime.serve_methods import handle_request
-
-    return handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
-
-
-def _raw(git_url: str, realm_id: str = f"course:{COURSE}") -> dict:
-    return {"schema_version": 1, "realm_id": realm_id, "api_base": "https://api.test.invalid/api",
-            "api_token": "etk_course_bearer", "git_url": git_url, "git_authorization": SECRET,
-            "expires_at": "2999-01-01T00:00:00Z"}
-
-
-def test_runtime_course_checkout_answers_the_receipt(remote):
-    reply = _rpc("runtime.course.checkout", {"credential": _raw(_url(remote))})
-    assert reply["result"]["course"] == COURSE
-    assert reply["result"]["outcome"] == "added_fetched"
-
-
-def test_runtime_course_checkout_refuses_a_realm_credential_by_reason(remote):
-    reply = _rpc("runtime.course.checkout", {"credential": _raw(_url(remote), realm_id="local:r1")})
-    assert reply["error"]["data"]["reason"] == "credential_subject_mismatch"
-    reply = _rpc("runtime.course.checkout", {})
-    assert reply["error"]["data"]["reason"] == "invalid_request"
-
-
-def test_the_credential_reaches_no_receipt_log_reply_or_store_file(remote, caplog, tmp_path):
-    caplog.set_level(logging.DEBUG)
-    replies = [_rpc("runtime.course.checkout", {"credential": _raw(_url(remote))}),
-               _rpc("runtime.course.checkout", {"credential": _raw(_url(tmp_path / "missing.git"))})]
-    replies += _secret_free_extra_calls(remote)
-
-    assert any(record.getMessage().startswith("{") and "course." in record.getMessage()
-               for record in caplog.records), "no course receipt was logged"
-    assert SECRET not in caplog.text
-    assert "ghs_COURSE_SECRET" not in caplog.text
-    assert "ghs_COURSE_SECRET" not in json.dumps(replies)
-    leaked = [path for path in roots.store_root().rglob("*")
-              if path.is_file() and b"ghs_COURSE_SECRET" in path.read_bytes()]
-    assert leaked == []
-
-
-def _secret_free_extra_calls(remote: Path) -> list[dict]:
-    """The C2 verb's calls, a success and a refusal (the same secret grep covers them)."""
-
-    params = {"credential": _raw(_url(remote)), "persona_id": "p_ada", "persona_name": "Ada", "branch": "intro",
-              "message": "Add intro", "files": {"lessons/intro.md": "hello\n"}}
-    return [_rpc("runtime.course.commit", params),
-            _rpc("runtime.course.commit", {**params, "files": {"../escape.md": "x"}})]
-
-
 # ── C2: commit ───────────────────────────────────────────────────────────────
 
 
@@ -214,6 +160,24 @@ def _commit(credential, run=run_git, **overrides):
     kwargs = {"persona_id": "p_ada", "persona_name": "Ada Lovelace", "branch": "intro", "message": "Add intro",
               "files": {"lessons/intro.md": "hello\n"}, "run": run, **overrides}
     return course_authoring.commit(credential, **kwargs)
+
+
+def test_the_credential_reaches_no_receipt_log_refusal_or_store_file(remote, caplog, tmp_path):
+    caplog.set_level(logging.DEBUG)
+    credential = _credential(_url(remote))
+    said = [repr(course_authoring.checkout(credential)), repr(_commit(credential))]
+    for refused in (lambda: course_authoring.checkout(_credential(_url(tmp_path / "missing.git"))),
+                    lambda: _commit(credential, files={"../escape.md": "x"})):
+        with pytest.raises(CourseRefused) as caught:
+            refused()
+        said.append(f"{caught.value} {caught.value.detail}")
+
+    assert any(record.getMessage().startswith("{") and "course." in record.getMessage()
+               for record in caplog.records), "no course receipt was logged"
+    assert "ghs_COURSE_SECRET" not in caplog.text + "".join(said)
+    leaked = [path for path in roots.store_root().rglob("*")
+              if path.is_file() and b"ghs_COURSE_SECRET" in path.read_bytes()]
+    assert leaked == []
 
 
 def test_a_commit_lands_on_the_persona_branch_authored_by_the_persona_and_pushed(remote):
@@ -318,21 +282,6 @@ def test_commit_refuses_a_realm_credential_and_an_unchanged_tree(remote):
     assert caught.value.reason is CourseRefusal.NOTHING_TO_COMMIT
 
 
-def test_runtime_course_commit_answers_the_receipt_and_refuses_by_reason(remote):
-    raw = _raw(_url(remote))
-    _rpc("runtime.course.checkout", {"credential": raw})
-    params = {"credential": raw, "persona_id": "p_ada", "branch": "intro", "message": "Add intro",
-              "files": {"lessons/intro.md": "hello\n"}}
-    reply = _rpc("runtime.course.commit", params)
-    assert reply["result"]["branch"] == "agent/p_ada/intro"
-    assert reply["result"]["files"] == ["lessons/intro.md"]
-    assert _git("log", "-1", "--format=%an", "agent/p_ada/intro", cwd=remote) == "p_ada"
-    refused = _rpc("runtime.course.commit", {**params, "files": {"../x.md": "x"}})
-    assert refused["error"]["data"]["reason"] == "course_path_invalid"
-    refused = _rpc("runtime.course.commit", {**params, "files": ["not", "a", "map"]})
-    assert refused["error"]["data"]["reason"] == "invalid_request"
-
-
 # ── C3: pull request ─────────────────────────────────────────────────────────
 
 GITHUB_URL = "https://github.com/eternia-courses/crs-42.git"
@@ -395,23 +344,3 @@ def test_a_pull_request_refuses_another_host_and_another_subject_before_any_requ
         _pr(_credential(GITHUB_URL, realm_id="local:r1"), github)
     assert caught.value.reason is CourseRefusal.SUBJECT_MISMATCH
     assert github.calls == []
-
-
-def test_runtime_course_pull_request_answers_the_receipt_and_refuses_by_reason(monkeypatch):
-    from agent_runtime.work.boards.work_store import git_host_account
-
-    github = FakeGitHub()
-    monkeypatch.setattr(git_host_account, "github_request", github)
-    course_authoring.course_checkout_dir(COURSE)  # no clone: base must come from a checkout
-    params = {"credential": _raw(GITHUB_URL), "persona_id": "p_ada", "branch": "intro", "title": "Add the intro"}
-    refused = _rpc("runtime.course.pull_request", params)
-    assert refused["error"]["data"]["reason"] == "course_not_checked_out"
-    monkeypatch.setattr(course_authoring, "_origin_head", lambda _git, _repo: "main")
-    (course_authoring.course_checkout_dir(COURSE) / ".git").mkdir(parents=True)
-    reply = _rpc("runtime.course.pull_request", params)
-    assert reply["result"] == {"course": COURSE, "branch": "agent/p_ada/intro", "number": 7,
-                               "html_url": "https://github.com/eternia-courses/crs-42/pull/7", "existing": False}
-    github.post_status = 403
-    refused = _rpc("runtime.course.pull_request", {**params, "branch": "other"})
-    assert refused["error"]["data"]["reason"] == "pull_request_not_permitted"
-    assert SECRET not in json.dumps(refused)

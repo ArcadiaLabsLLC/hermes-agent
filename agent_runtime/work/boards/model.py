@@ -17,7 +17,8 @@ from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "models"
-__all__ = ["BOARD_KINDS", "KIND_AGENT", "KIND_PERSONAL", "KIND_WORKSPACE", "OPERATIONS", "READ_METHOD_PARAMS", "WorkScope", "text"]
+__all__ = ["BOARD_KINDS", "KIND_AGENT", "KIND_PERSONAL", "KIND_WORKSPACE", "OPERATIONS", "READ_METHOD_PARAMS",
+           "WorkScope", "refuse_a_board_it_may_not_read", "text"]
 
 #: The keys the three READ methods honour, published in the rpc manifest's ``params`` block so a passive
 #: reader sees ``observe`` in the greeting before its first call (RT-WORK-OBSERVE-MANIFEST-PARAMS: an older
@@ -101,3 +102,14 @@ class WorkScope:
 
 def binding(board):
     return fingerprint([str(board.checkout), board.clone_url, board.default_branch, board.brain_dir, board.is_default])
+
+
+def refuse_a_board_it_may_not_read(scope, reads):
+    """Refuses a board that is not there and, as one that is not there, a paired account's in a workspace it may not
+    read. ``reads``: a workspace id -> True, False, or None when it could not be checked; None for this computer."""
+    # MUTATION: leave out *reads* and test_a_paired_account_works_on_no_board_of_a_team_it_is_not_in lists its tasks.
+    told = scope is not None and (reads is None or scope.kind != KIND_WORKSPACE or reads(scope.workspace_id))
+    if told is None:
+        raise WorkRefused(Reason.UNAVAILABLE)
+    if not told:
+        raise WorkRefused(Reason.OWNER_CHANGED)

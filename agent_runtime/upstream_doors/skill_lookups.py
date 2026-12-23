@@ -6,6 +6,8 @@ Hook-PR rows (each door goes when upstream publishes its name):
 
 from __future__ import annotations
 
+import functools
+from collections.abc import Callable
 from pathlib import Path
 
 __layer__ = "models"
@@ -17,13 +19,29 @@ __all__ = [
 ]
 
 
-def skill_manage_target(name: str) -> Path | None:
+def skill_manage_target(name: str, pointed: Callable[[str], tuple[Path | None] | None]) -> Path | None:
     """The package directory ``skill_manage`` would write for ``name`` — upstream's own
     ``tools.skill_manager_tool._find_skill``, so a skill's mode
     (``agent_runtime.skill_review.skill_modes``) and the write it guards resolve one way. None when
-    nothing resolves (a create, or an unknown name)."""
+    nothing resolves (a create, or an unknown name).
+
+    Upstream's lookup knows no pointers, so from the first call it asks ``pointed`` first: ``(package or None,)`` for
+    a name the running agent points at, None for any other, which is upstream's to find."""
+    from tools import skill_manager_tool
     from tools.skill_manager_tool import _find_skill
 
+    if not getattr(_find_skill, "asks_the_pointers", False):
+        upstream = _find_skill
+
+        @functools.wraps(upstream)
+        def _find_skill(name: str):
+            # MUTATION: skip the answer and an agent's write to a shared skill edits a local one of the same name.
+            if (answer := pointed(name)) is not None:
+                return {"path": answer[0]} if answer[0] is not None else None
+            return upstream(name)
+
+        _find_skill.asks_the_pointers = True
+        setattr(skill_manager_tool, upstream.__name__, _find_skill)
     found = _find_skill(name)
     return found["path"] if found else None
 

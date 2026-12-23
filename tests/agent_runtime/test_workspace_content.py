@@ -17,8 +17,7 @@ from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.workspaces import workspace_slots_path
 from agent_runtime.chats import workspace_chat_store_path
-from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS
-from agent_runtime.shared_chats import ChatHome, register_chats_unshared_listener, share_workspace_chat
+from agent_runtime.shared_chats import ChatHome, fold_from_remote, register_chats_unshared_listener, share_workspace_chat
 from agent_runtime.shared_chats import shared_store_reader
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import CHATS_UNSHARED, bind, load_document
@@ -31,7 +30,7 @@ NEW = "2026-11-04T12:00:00+00:00"
 CLONED = {"name": "launcher", "repo": {"clone_url": "https://example.com/launcher.git"}}
 LOCAL = {"name": "notes", "repo": {"local": True}}
 CONTENT_VERBS = ("runtime.workspace.category.set", "runtime.workspace.guidance.set",
-                 "runtime.workspace.artifacts.list", "runtime.workspace.chat.share", "runtime.workspace.chat.fold")
+                 "runtime.workspace.artifacts.list", "runtime.workspace.chat.share")
 
 
 def _rpc(verb, **params):
@@ -219,8 +218,8 @@ def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(sh
     first = share_workspace_chat(home, "chat_1", True, session_db=chat)
     assert first["workspace_id"] == ws and first["exported"] == 1 and first["pushed"] is True
     assert _rpc("runtime.workspace.slots.show", workspace_id=ws)["result"]["shared_chats"] == ["chat_1"]
-    folded = _rpc("runtime.workspace.chat.fold", workspace_id=ws)["result"]
-    assert folded["workspace_id"] == ws and folded["inserted"] == 1 and folded["sessions"] == ["chat_1"]
+    folded = fold_from_remote(home)
+    assert folded["inserted"] == 1 and folded["sessions"] == ["chat_1"]
     assert workspace_chat_store_path(ws).is_file() and not (roots.store_root() / "project_chats").exists()
     with shared_store_reader(home) as db:
         assert [row.content for row in db.messages.read_transcript("chat_1")] == ["hello there"]
@@ -233,18 +232,16 @@ def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(sh
     assert not workspace_chat_store_path(ws).exists()
 
 
-def test_a_workspace_whose_chats_are_not_shared_refuses_the_share_and_the_fold(chat):
+def test_a_workspace_whose_chats_are_not_shared_refuses_the_share(chat):
     ws = _workspace()
     from agent_runtime.workspaces import SlotRefused
 
     with pytest.raises(SlotRefused) as refused:
         share_workspace_chat(ChatHome.workspace(ws), "chat_1", True, session_db=chat)
     assert refused.value.reason == "category_not_shared"
-    assert _rpc("runtime.workspace.chat.fold", workspace_id=ws)["error"]["data"]["reason"] == "category_not_shared"
 
 
-def test_the_content_verbs_are_console_verbs_in_the_manifest_and_the_fold_stays_on_this_machine():
+def test_the_content_verbs_are_console_verbs_in_the_manifest():
     manifest = serve_rpc.manifest()
     assert {method_tier(verb) for verb in CONTENT_VERBS} == {"console"}
     assert manifest["params"]["runtime.workspace.chat.share"] == ["workspace_id", "session_id", "shared", "credential", "client_scope"]
-    assert "runtime.workspace.chat.fold" in LOCAL_CONSOLE_METHODS

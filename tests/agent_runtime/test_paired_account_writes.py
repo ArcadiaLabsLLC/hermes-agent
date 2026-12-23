@@ -57,7 +57,6 @@ WRITES = {
     "runtime.workspace.skills.remove": W,
     "runtime.office.upsert": W,
     "runtime.office.remove": W,
-    "runtime.office.surface.update": W,
     "runtime.office.resolve_conflict": W,
     "runtime.level.set": W,
     "runtime.level.clear": W,
@@ -137,6 +136,26 @@ def test_no_other_spelling_reaches_it(world):  # noqa: F811
     # Naming no realm lands a new workspace in the default one.
     result(None, "runtime.realm.set_default", realm_id=world["realm"])
     assert _reason(call(STRANGER, "runtime.workspace.create", name="in", idempotency_key="k")) == "not_found"
+
+
+def test_a_realm_with_no_record_is_the_own_accounts_alone(world, monkeypatch):  # noqa: F811
+    """A realm's record that is gone: whose its workspaces were is known to nobody here."""
+    from agent_runtime.store import WorkspaceStore
+
+    kept = WorkspaceStore().get(TEAM)
+    kept.realm_id = "realm_with_no_record"
+    WorkspaceStore().save(kept)
+    for method, named in (("runtime.workspace.rename", {"workspace_id": TEAM, "name": "taken"}),
+                          ("runtime.agent.retire", {"persona_instance_id": world["team"]}),
+                          ("runtime.agent.place", {"workspace_id": TEAM, "persona_id": "dev", "idempotency_key": "k"}),
+                          ("runtime.workspace.move_realm", {"workspace_id": TEAM, "realm_id": world["realm"]}),
+                          ("runtime.level.get", {"workspace_id": TEAM})):
+        assert _reason(call(STRANGER, method, **named)) == "not_found", method
+    assert result(None, "runtime.workspace.rename", workspace_id=TEAM, name="Here")["name"] == "Here"
+    monkeypatch.setattr("agent_runtime.devices.on_own_account", lambda *_a, **_k: True)
+    assert result(MEMBER, "runtime.workspace.rename", workspace_id=TEAM, name="Mine")["name"] == "Mine"
+    assert result(MEMBER, "runtime.agent.place", workspace_id=TEAM, persona_id="dev",
+                  idempotency_key="k")["workspace_id"] == TEAM
 
 
 def test_a_credential_sent_with_the_call_proves_nothing(world, publishes):  # noqa: F811
