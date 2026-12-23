@@ -17,7 +17,9 @@ checkpointed. An image Lens takes itself exists for every call it lets run.
 Realm writes: no tool in the mutating set (``read_only``'s block list) writes a realm, so none can be an
 act action today; one added later is not in :data:`act.UNDOABLE_TOOLS` and so stays "cannot be undone".
 
-:func:`undo` restores the image (writes the bytes back, or removes a file the action created), writes an
+:func:`undo` refuses with ``action_file_changed`` when the file is not as the action left it: what a person
+or a later action wrote there since is never taken back with it. Otherwise it restores the image (writes the
+bytes back, or removes a file the action created), writes an
 undo receipt (``tool: undo``, ``decided_by: owner``, ``result: ran | failed``) and marks the action
 ``undone_by`` it. ``runtime.lens.undo {action_id}`` is its door.
 """
@@ -118,6 +120,14 @@ def keep_image(store: LensStore, action_id: str, image: BeforeImage) -> None:
                      (action_id, image.path, 1 if image.existed else 0, image.content))
 
 
+def _as_the_action_left_it(conn: Any, action_id: str, path: Path) -> bool:
+    """Whether the file still holds what the action wrote (its receipt's after digest). A file edited,
+    deleted or written by a later action since, or one whose digest was never taken, is not."""
+
+    [after] = conn.execute("SELECT after_digest FROM lens_actions WHERE action_id = ?", (action_id,)).fetchone()
+    return after is not None and file_digest(path) == after
+
+
 def undo(store: LensStore, action_id: str, *, now_ms: int) -> dict[str, Any]:
     """Restore ``action_id``'s before image once; ``{action, receipt}``."""
 
@@ -136,6 +146,9 @@ def undo(store: LensStore, action_id: str, *, now_ms: int) -> dict[str, Any]:
                              (action_id,)).fetchone()
         if image is None or found["result"] != ActionResult.RAN:
             raise LensStoreError(StoreRefusal.ACTION_CANNOT_BE_UNDONE)
+        path, existed, content = Path(path_here(image[0])), bool(image[1]), image[2]
+        if not _as_the_action_left_it(conn, action_id, path):
+            raise LensStoreError(StoreRefusal.ACTION_FILE_CHANGED)
         # Commit the claim and its running receipt together before touching the filesystem. If the
         # process dies mid-restore, the next caller cannot replay an effect of unknown outcome.
         conn.execute(
@@ -143,7 +156,6 @@ def undo(store: LensStore, action_id: str, *, now_ms: int) -> dict[str, Any]:
             "decided_by, result, why, undoable, created_ms) VALUES (?, ?, ?, ?, ?, ?, 'owner', ?, ?, 0, ?)",
             (receipt_id, found["episode_id"], found["monitor_id"], found["turn_id"], UNDO_TOOL,
              arguments_digest({"action_id": action_id}), ActionResult.RUNNING, WHY_UNDO, now_ms))
-    path, existed, content = Path(path_here(image[0])), bool(image[1]), image[2]
     try:
         if existed:
             path.parent.mkdir(parents=True, exist_ok=True)

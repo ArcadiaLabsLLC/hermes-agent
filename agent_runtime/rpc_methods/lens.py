@@ -116,7 +116,8 @@ undo                   {action_id} -> {action (now with undone_by), receipt} —
                        {kind: file, path, existed}; a created file is removed) and writes an undo
                        receipt (tool undo, decided_by owner, result ran|failed, why undo);
                        ``action_not_found``, ``action_cannot_be_undone`` (no image, or it never
-                       ran), ``action_already_undone`` (``lens/undo.py``)
+                       ran), ``action_already_undone``, ``action_file_changed`` (the file is not as
+                       the action left it) (``lens/undo.py``)
 artifact               {episode_id, name} -> {name, media_type, size_bytes, sha256, encoding, content}
                        (one file from the Episode's folder only; 1 MiB, text and images)
 ingress.register       {monitor_id, kind, mapping?, auth?} -> {route_id, url, secret, kind, mapping,
