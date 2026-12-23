@@ -270,8 +270,10 @@ def persist_pool_entries(
     """
     global_path = borrowed_pool_root(provider)
     # fork: no root rows to shadow and no refresh grant to fork: the rows (a pasted key) are this profile's own (RT-FU-A-QA-MARK-SPENT-OR-REFUSED-ON-AN-OWN-STORE-COPY-DOES-NOT-MOVE-READINESS)
+    # A sign-in keeps no grant in its row, and a row this pool read from the root was removed there: neither is a pasted key.
     if global_path is not None and not read_credential_pool(provider) and not any(
-            isinstance(row, dict) and row.get("refresh_token") for row in payloads):
+            isinstance(row, dict) and (row.get("refresh_token") or row.get("auth_type") == AUTH_TYPE_OAUTH
+                                       or row.get("id") in (token_bases or {})) for row in payloads):
         global_path = None
     if global_path is not None:
         try:
