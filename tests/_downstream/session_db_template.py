@@ -144,6 +144,9 @@ def _strip_fresh_open_marks(path: Path) -> None:
 
     conn = sqlite3.connect(str(path), isolation_level=None)
     try:
+        # No wait for the disk, as the stores themselves (``state_db_no_fsync``): with others writing to it this commit
+        # took 5 to 14 s, and a home whose config names its own model's port builds a template of its own.
+        conn.execute("PRAGMA synchronous=OFF")
         conn.execute("BEGIN")
         conn.execute("DELETE FROM schema_version")
         conn.execute("DELETE FROM state_meta")
