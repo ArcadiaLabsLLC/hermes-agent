@@ -1,4 +1,4 @@
-"""Reads saved chats back: what was said, the agent's answers about its own chats, and who may address one; and the list of missions.
+"""Reads saved chats back: what was said, an agent's answers about its own chats, who may address one, and the missions.
 
 The door of the fork feature ``chat-history``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Which store holds a chat
