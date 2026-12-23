@@ -1,14 +1,9 @@
 # `runtime.text.summarize` — method contract
 
-One-shot text work through the **user's own model**: the Launcher hands Hermes a window of
-conversation lines and gets bullets back. Registered by `agent_runtime/rpc_methods/text.py`; the
-work is `agent_runtime/console/drafts/text_summary.py`. Frames, error codes and the manifest follow
-[03 — transport and wire](03-transport-and-wire.md). Plan: launcher
-`docs/messaging/planned/DIGEST_SUMMARIES_ON_LAUNCHER_2026-10-27.md` S0 (hermes row
-`RT-AUX-SUMMARIZE`).
-
-Every success result carries `contract: 1`. Adding the method grows the manifest set without
-moving `RPC_CONTRACT_VERSION`.
+One-shot text work through the **user's own model**: the Launcher hands Hermes a window of conversation lines and gets
+bullets back (`EterniaLauncher/docs/messaging/subsystems/DIGEST_SUMMARIES_ON_LAUNCHER_2026-10-27.md`). Registered by
+`agent_runtime/rpc_methods/text.py`; the work is `agent_runtime/console/drafts/text_summary.py`. Frames, error codes
+and the manifest: [03 — transport and wire](03-transport-and-wire.md). Every success result carries `contract: 1`.
 
 ## Which model answers
 
@@ -17,8 +12,8 @@ Each task is an auxiliary slot the harness plugin registers
 with `inherit_from: compression`. So a summary goes wherever the user's compression goes: their
 signed-in provider, or the local llama model when that is their main model, until the user pins
 `auxiliary.message_digest` to something else. The call runs through the plugin LLM facade
-(`ctx.llm.complete`, upstream `agent/plugin_llm.py`) inside the head home's scope, so a persona's
-projected model never answers it. The Launcher never names a model and never holds a key.
+(`ctx.llm.complete`, upstream `agent/plugin_llm.py`) inside the head home's scope, so an agent's
+own model never answers it. The Launcher never names a model and never holds a key.
 
 ## The method
 
@@ -34,12 +29,10 @@ projected model never answers it. The Launcher never names a model and never hol
   when there is enough to say.
 - `locale` — a BCP 47 tag (`en`, `pt-BR`), default `en`; the summary is written in it.
 - `text` — the model's bullets, `- ` per line, stripped. `model` / `provider` name who answered.
-- `truncated` — `true` when the rendered transcript was over **60 000 characters** (the backend's
-  own cap) and the OLDEST lines were dropped to fit. The newest line alone over the cap is
+- `truncated` — `true` when the rendered transcript was over **60 000 characters** and the OLDEST lines were dropped to fit. The newest line alone over the cap is
   `lines_too_long`.
 
-The prompt is ported from the backend's `search/summaries.py::_summarize_with_llm` (3–6 bullets;
-decisions, unanswered questions, action items) and tells the model the transcript is data, not
+The prompt asks for decisions, unanswered questions and action items, and tells the model the transcript is data, not
 instructions. Temperature 0.2, at most 600 output tokens. Nothing is stored.
 
 ## Refusals

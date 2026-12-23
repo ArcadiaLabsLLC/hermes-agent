@@ -1,405 +1,324 @@
 # `runtime.provider.*` — method contract
 
-The serve RPC methods a client uses to list providers, sign in, refresh, read
-usage and sign out. Registered by `agent_runtime/rpc_methods/provider.py`; the
-work is `agent_runtime/providers/account.py` and `agent_runtime/providers/signin.py`.
-Every method wraps an existing implementation — none adds OAuth or usage logic.
-Frames, error codes and the manifest follow [03 — transport and wire](03-transport-and-wire.md).
+The serve's RPC methods to list providers, sign in, refresh, read usage, save a key and sign out. Every client
+(Eternia's Mission Control, Intelligence, Chat, the phone) asks them; none keeps a provider catalog, a credential or
+an OAuth flow of its own. The methods are `agent_runtime/rpc_methods/provider.py`; the work is
+`agent_runtime/providers/` (its door lists the modules). Sign-in, usage and the token stores are upstream's
+functions, called. Frames, error codes and the manifest: [03 — transport and wire](03-transport-and-wire.md).
 
-Every success result carries `contract: 1` (this family's own shape number,
-like `runtime.media.*`'s). Adding a method grows the manifest set without
-moving `RPC_CONTRACT_VERSION`.
+Every success result carries `contract: 1`, this family's own shape number.
 
 ## Methods
 
-| method | tier | params | wraps |
+| method | tier | params | does |
 |---|---|---|---|
-| `runtime.provider.list` | read | `persona_instance_id?` / `persona_id?` | `build_provider_visibility()` (`hermes harness providers --json`) |
-| `runtime.provider.models` | read | `catalog_ids` (list of models.dev provider ids, at most 64) | `agent/models_dev.py::fetch_models_dev()` — the engine's own models.dev cache (memory → disk cache under the home → network), called, not edited |
-| `runtime.provider.usage` | read | `provider`; `persona_instance_id?` / `persona_id?` | `agent.account_usage.fetch_account_usage`; Nous via `get_nous_portal_account_info` + `build_nous_credits_snapshot` |
-| `runtime.provider.signin.begin` | console | `provider`; `flow?`, `profile?` | one sign-in on a thread of the serve: `run_browser_login`, the `agent_runtime/providers/browser_login.py` driver table `hermes harness auth login <provider> --json` also runs |
-| `runtime.provider.signin.poll` | console | `login_id` | the session the driver's NDJSON events feed |
-| `runtime.provider.signin.complete` | console | `login_id`, `code` | hands `code` to the driver's pasted-line reader |
-| `runtime.provider.signin.cancel` | console | `login_id` | stops the driver's thread where it stands |
-| `runtime.provider.reset` | console | `provider`, optional `credential` id | Clear local status via the pool's `reset_status` or `reset_statuses` |
-| `runtime.provider.credential.remove` | console | `provider`, `credential` id | Remove one visible row and suppress re-seeding through upstream's `find_removal_step` |
-| `runtime.provider.refresh` | console | `provider`; `credential?` (index, id or label) | `hermes auth refresh` (`auth_refresh_command`) |
-| `runtime.provider.signout` | console | `provider` | `hermes auth logout` (`auth_logout_command`) |
-| `runtime.provider.key.set` | console | `provider`, `key`; `label?` | `agent_runtime/providers/auth_noninteractive.py::set_key` (what `hermes harness auth set-key --stdin` runs), called, not edited: the key variable through the credential choke point `credential_lifecycle.save_provider_env_credential`, or a manual pool entry for a `custom:` pool; for a phone, which has no process to spawn |
-| `runtime.provider.env_token.remove` | console | `provider`, `variable` | upstream's `env:*` removal (`remove_env_value` + pool `remove_index`), once per home whose `.env` sets it |
-| `runtime.provider.configure` | console | `provider`, `auth_mode`; `base_url?` | `agent_runtime/providers/account.py::provider_configure`: writes `model.provider`, `model.auth_mode` (and `model.base_url`) on the bound provider home's `config.yaml` through the round-trip YAML writer — only a provider `PROVIDER_AUTH_MODES` declares, only a declared mode, no secret (a `needs_key` mode is keyed through `auth set-key`); it selects the provider because the mode is read only for the selected one |
-| `runtime.provider.source.set` | console | `provider`, `source` | `agent_runtime/providers/account.py::provider_source_set`: writes `providers.<provider>.credential_source` on the bound provider home's `config.yaml` through the round-trip YAML writer — only a provider `PROVIDER_CREDENTIAL_SOURCES` declares, only a declared source with a credential stored; chooses which STORED credential turns spend (`agent_runtime/providers/credential_source.py`) and selects nothing else (not `model.provider`: that is `configure`) |
-| `runtime.provider.dependency.install` | console | `provider` | `agent_runtime/providers/dependencies.py`: `uv pip install` of the provider's one extra into this runtime's environment; `pm` sync (new generation) only on a resolver conflict |
-| `runtime.provider.pack.activate` | console | `site_packages` (absolute) | `agent_runtime/providers/packs.py`: `site.addsitedir` of an unpacked provider pack this bundle built (its `engine-pack.json` names a pack in `bundle-manifest.json` `packs`, same commit), so the SDK imports without a restart |
+| `runtime.provider.list` | read | `persona_instance_id?` / `persona_id?` | `visibility.py::build_provider_visibility`, what `hermes harness providers --json` prints |
+| `runtime.provider.models` | read | `catalog_ids` (models.dev provider ids, at most 64) | the asked entries of `agent/models_dev.py::fetch_models_dev` |
+| `runtime.provider.usage` | read | `provider?`; `persona_instance_id?` / `persona_id?` | one provider's usage lane, or with no `provider` every signed-in lane (`usage_lanes/fetch.py`) |
+| `runtime.provider.signin.begin` | console | `provider`; `flow?`, `profile?` | starts one sign-in on a thread of the serve (`signin.py`, drivers in `browser_login.py`) |
+| `runtime.provider.signin.poll` | console | `login_id` | reads the session |
+| `runtime.provider.signin.complete` | console | `login_id`, `code` | hands the pasted `code` to the driver |
+| `runtime.provider.signin.cancel` | console | `login_id` | stops the driver's thread |
+| `runtime.provider.reset` | console | `provider`; `credential?` | clears local cooldowns and refusals of the pool rows |
+| `runtime.provider.credential.remove` | console | `provider`, `credential` | removes one pool row and its source |
+| `runtime.provider.refresh` | console | `provider`; `credential?` | `hermes auth refresh`: rotates one pooled OAuth grant |
+| `runtime.provider.signout` | console | `provider` | `hermes auth logout`; for Anthropic also Hermes's own grant file |
+| `runtime.provider.key.set` | console | `provider`, `key`; `label?` | `auth_noninteractive.py::set_key`, as `hermes harness auth set-key --stdin` |
+| `runtime.provider.env_token.remove` | console | `provider`, `variable` | upstream's `remove_provider_env_credential`, once per home whose `.env` sets it |
+| `runtime.provider.configure` | console | `provider`, `auth_mode`; `base_url?` | writes `model.provider`, `model.auth_mode` and a given `model.base_url` |
+| `runtime.provider.source.set` | console | `provider`, `source` | writes `providers.<provider>.credential_source`: which STORED credential turns spend |
+| `runtime.provider.dependency.install` | console | `provider` | installs the provider's one missing extra into this environment (`dependencies.py`) |
+| `runtime.provider.pack.activate` | console | `site_packages` (absolute) | puts an unpacked engine pack on the import path without a restart (`packs.py`) |
 
-`provider` is lower-cased. Unknown params are ignored.
+`provider` is lower-cased. Unknown params are ignored, except by `reset` and `credential.remove`, which refuse them.
 
-Every method first applies the bound home `.env`'s change since its last look to the serve's environment
-(`agent_runtime/install_roots/home_env_freshness.py::refresh_home_env`), so a key `hermes harness auth set-key` or `auth remove`
-wrote from another process is answered at once, never after a restart; a key the serve was launched with and the
-file never named is kept.
+Every method first applies what changed in the home's `.env` since its last look
+(`agent_runtime/install_roots/home_env_freshness.py::refresh_home_env`), so a key another process saved or removed
+counts at once. A key the serve was started with and the file never named is kept.
 
-`list`, `models`, `usage`, `key.set`, `refresh` and `signout` run on the transport's worker lane
-when it has one (`RpcContext.spawn_reply`); the reply arrives on the same `id`.
+`signin.*`, `configure`, `source.set` and `pack.activate` answer inline. The others run on the transport's worker lane
+when it has one; the reply arrives on the same `id`.
 
 ## Reply budgets
 
-How long a client waits for each method's reply before it treats the call as
-lost. Each budget sits past the bound this runtime puts on the work, so a reply
-the runtime will still send is never given up on. A change to a bound in the
-middle column changes its budget in the same commit; the Launcher reads this
-table (`HermesProviderMethod.timeoutFor`).
+How long a client waits for each reply before it treats the call as lost. Whoever changes a bound changes its budget
+here and in Eternia's `HermesProviderMethod.timeoutFor`, which holds the same numbers. A lost reply leaves the outcome
+unknown.
 
 | method | bound on the work | budget |
 |---|---|---|
-| `runtime.provider.models` | memory or disk cache read; on a cold home with no cache, one models.dev fetch under `requests.get(…, timeout=(5, 10))` behind upstream's singleflight lock | 20 s |
-| `runtime.provider.usage` | every usage fetch in `agent/account_usage.py` is an HTTP call with `timeout=15.0`; Nous reads `hermes_cli/nous_account.py` with `timeout=8` | 20 s |
-| `runtime.provider.reset` | Clear local status under the auth store lock | 30 s |
-| `runtime.provider.credential.remove` | Source cleanup and a pool write under the auth store lock | 30 s |
-| `runtime.provider.refresh` | `hermes auth refresh`: token endpoint calls under upstream's HTTP timeouts; no single bound, and a lost reply leaves the outcome unknown | 30 s |
-| `runtime.provider.signout` | `hermes auth logout`: as refresh | 30 s |
+| `runtime.provider.models` | memory or disk cache; with neither, one models.dev download with a 15 s deadline | 20 s |
+| `runtime.provider.usage` | per HTTP call 15 s (Codex, Anthropic), 10 s (OpenRouter), 8 s (Nous); Codex repeats its call once after a 401 and OpenRouter makes two; with no `provider` one shared 20 s deadline, so a slow lane can outlast the budget | 20 s |
+| `runtime.provider.reset` | the auth store lock (15 s) and a local write | 30 s |
+| `runtime.provider.credential.remove` | the auth store lock (15 s), source cleanup and a pool write | 30 s |
+| `runtime.provider.refresh` | token endpoint calls under upstream's HTTP timeouts; no single bound | 30 s |
+| `runtime.provider.signout` | the auth store and local files | 30 s |
 | `runtime.provider.env_token.remove` | a few `.env` rewrites and pool loads, one per home | 30 s |
-| `runtime.provider.key.set` | one `.env` rewrite (or one pool save) and the config mirrors the choke point reconciles, all local; on a phone each is a host secure-store write | 15 s |
-| `runtime.provider.configure` | up to three round-trip YAML writes of one local file | 10 s |
-| `runtime.provider.source.set` | local credential-presence reads and one round-trip YAML write of one local file | 10 s |
-| `runtime.provider.signin.begin` | starts the sign-in thread and answers in state `starting` without waiting on it | 15 s |
-| `runtime.provider.list` | local files, plus — only for a credential in cooldown — upstream's throttled Codex quota probe (`_probe_codex_quota_restored`, `timeout=10.0`, after an expired-token refresh) | 30 s |
-| `runtime.provider.signin.poll` | in-memory session read | 10 s |
+| `runtime.provider.key.set` | local writes; the first key of an install that names no default model also picks one, which can read a provider's catalog | 15 s |
+| `runtime.provider.configure` | up to three writes of one local file | 10 s |
+| `runtime.provider.source.set` | local reads and one write of one local file | 10 s |
+| `runtime.provider.signin.begin` | starts the thread and answers `starting` | 15 s |
+| `runtime.provider.list` | local files; with a Codex login its live model list (5 s per address, kept 5 minutes on disk); for a credential in cooldown upstream's throttled Codex quota probe | 30 s |
+| `runtime.provider.signin.poll` | in-memory read | 10 s |
 | `runtime.provider.signin.complete` | one line handed to the driver | 10 s |
 | `runtime.provider.signin.cancel` | stops the driver's thread | 10 s |
-| `runtime.provider.dependency.install` | one `uv pip install` bounded at 300 s, re-run twice on `os error 32` (2 s, 5 s), or a `pm` sync | 960 s |
-| `runtime.provider.pack.activate` | two small file reads and one `site.addsitedir` | 10 s |
+| `runtime.provider.dependency.install` | one `uv pip install` of at most 300 s, run again after 2 s and 5 s on `os error 32`; on a resolver conflict a `pm` sync, which has no bound here | 960 s |
+| `runtime.provider.pack.activate` | small file reads and one `site.addsitedir` | 10 s |
 
 ## Results
 
-**list** — the `hermes.provider_visibility/v2` envelope
-`{contract, schema, providers: [{id, credentials: [{id, kind, index, label, auth_type,
-source, selected, health, token_preview}]}], environment?, api_keys?,
-auth_logins?, local_llama?, catalog?, dependencies?, lanes?, active_provider_id, access?, block_errors?}`. `catalog` rows are the
-real login catalog plus `browser_login: bool` and `browser_login_methods:
-[flow…]`. Every catalog row carries `sign_in_required: bool` — whether a turn on the
-provider needs a stored credential (true for anthropic, openai-codex and every keyed remote, OAuth or
-cloud-SDK provider; false for `moa`, `custom`, the managed `llamacpp` runtime and LM Studio, whose
-default endpoint is loopback and whose key is optional). Its one owner is
-`agent_runtime/providers/login_catalog.py::sign_in_required_for`; a client reads it, never derives it
-from `flows`/`key_var`. `token_preview` is at most the last four characters.
-An `env:*` credential whose token any profile under the namespace root recorded dead or
-`auth_failed` (401/403; a 429 does not count) reads `health: {state: "dead", reason:
-"login_expired", …}` in every profile: one `.env` token copied into several profiles is
-one credential (`refused_tokens` in `agent_runtime/providers/credential_health.py`,
-matched by a sha256 digest held in memory only). The `api_keys` Anthropic row carries
-`expired` from the same fold.
-Each `providers[]` row carries `credential_source`: for a provider
-`PROVIDER_CREDENTIAL_SOURCES` declares (today `anthropic`: `account` "Claude
-account", `api_key` "API key") `{chosen, effective, sources: [{id, label,
-present}]}`, else null. `chosen` is `providers.<id>.credential_source` (null =
-unset: the provider's own ladder, where an env `ANTHROPIC_API_KEY` wins);
-`effective` is the source a turn spends now (null with nothing stored) — the
-chosen one while it has a credential stored, else the other; `present` is
-"a credential of this family is stored". Read it instead of inferring from the
-pool rows: with the choice unset a stored key prunes the account rows, and
-with it set the unchosen family's rows stay listed but benched.
-`dependencies` (owner ruling 2026-10-15) is `{sdk_free, providers: [{provider,
-missing: [distribution…], extra, installable}]}` — only providers this
-interpreter cannot run for lack of their SDK. `extra: null` means no extra
-installs it (a core dependency: repair, not install). An SDK-free profile
-(`agent.provider_sdks: false`, the phone edition) answers `sdk_free: true` and
-no rows. Each row also carries `pack_available` and `pack`: in a bundle (the Eternia
-Harness) nothing is `installable` — the runtime never installs — and a provider whose
-extra a provider pack carries (`packaging.packs.provider-<extra>`) answers
-`pack_available: true, pack: {name, commit}`; the Launcher downloads that pack. Outside
-a bundle `pack` is null. Each row also carries `needed_when`: null for an SDK the
-provider cannot run without, or `{auth_mode}` for one it needs only in that mode
-(owner ruling 2026-10-16: `azure-foundry` reports `azure-identity` with
-`needed_when: {auth_mode: entra_id}`, offering the `provider-azure-identity` pack; an
-api-key Foundry turn is never refused for it). The mode table is
-`_PROVIDER_MODE_PACKAGE_REQUIREMENTS` in `agent_runtime/providers/runtime_environment.py`.
+**list** — `{contract, schema: "hermes.provider_visibility/v2", providers, environment, api_keys, auth_logins,
+local_llama, catalog, dependencies, active_provider_id, lanes, access, block_errors?}`. A block whose builder raised is
+absent and named in `block_errors` by exception class; the rest still answers.
 
-### Provider Connections (RPC revision 10)
+- `providers[]`: one per non-empty pool, `{id, credentials, credential_source, readiness}`. A credential is
+  `{id, kind, index, label, auth_type, source, selected, health, token_preview, removable}`. `token_preview` is the last
+  four characters, null for a value shorter than eight.
+- `health.state` is `healthy`, `auth_failed`, `rate_limited`, `exhausted` or `dead`. An `env:*` token that any profile
+  under the root recorded dead or refused (401/403, not 429) reads `dead` / `login_expired` in every profile: one token
+  copied into several `.env` files is one credential (`credential_health.py::refused_tokens`, compared by a digest held
+  in memory). The Anthropic row of `api_keys` carries `expired` by the same rule.
+- `catalog[]`: every provider that can be connected, `{id, name, flows, key_var, models_dev_id, docs_url,
+  disconnect_command, model_picker, auth_modes, sign_in_required, browser_login, browser_login_methods}`.
+  `sign_in_required` says whether a turn needs a stored credential; read it, never guess it from `flows` or `key_var`.
+  It is false for `moa`, `custom`, a keyless local runtime and LM Studio (`login_catalog.py::sign_in_required_for`).
+- `credential_source`: null unless the provider declares a choice (`PROVIDER_CREDENTIAL_SOURCES`, today `anthropic`:
+  `account`, `api_key`), else `{chosen, effective, sources: [{id, label, present}]}`. `chosen` null means upstream's own
+  order: an env account token, then the env API key, then the stored sign-in. `effective` is what a turn spends now: the
+  chosen one while it has something stored, else the other. The unchosen kind is benched, never spent on a refusal; a
+  chosen kind that cannot serve while the other is saved refuses the turn `chosen_credential_unusable`.
+- `dependencies`: `{sdk_free, providers: [{provider, missing, extra, installable, pack_available, pack, needed_when}]}`,
+  only providers whose SDK this interpreter lacks. `extra: null` means no extra installs it: repair, not install.
+  `needed_when` is `{auth_mode}` for an SDK one mode alone needs (Azure Foundry's `entra_id`), else null. In a bundle
+  nothing is `installable`; `pack: {name, commit}` names the pack to download. The phone (`agent.provider_sdks: false`)
+  answers `sdk_free: true` and no rows.
+- A provider switched off with `providers.<id>.enabled: false` is in no pool, login, catalog row or lane and cannot be
+  signed in to; both bundles switch `qwen-oauth` off.
 
-Use `lanes[]` for the visible roster, including login-only and unconfigured providers.
-`agent_runtime/providers/provider_lanes.py::provider_lanes` joins the same read by provider id.
-Keep the existing `block_errors` check for incomplete reads. Each lane carries
+### Provider Connections
 
-- `status` from readiness and the selected credential's health. Values are `connected`,
-  `no_models`, `not_connected`, `login_expired`, `key_hidden_character`, `sign_in_again`,
-  `rate_limited`, `usage_limit`, `out_of_usage` and `needs_attention`. A signed-in
-  unverified catalog keeps its specific `readiness`.
-- `kind` (`account`, `api_key` or `external`), `sign_in_methods` (flow ids for
-  `signin.begin`), `accepts_key`, `key_modes: [{id, label, needs_key}]`, `can_sign_out`
-  and nullable `account_available` for a singleton login.
-- `add_on` is null when nothing is missing. Otherwise it carries `kind` (`sdk` or
-  `pack`), `missing`, `extra`, `needed_when`, `installable`, `phase` (`needed` or
-  `unavailable`), `pack` and `size_bytes`. Pack size comes from the matching sealed
-  `engine-packs.json` beside the bundle. Missing or mismatched sizes are null and
-  make the pack unavailable. The install adapter owns download progress.
-- `spends` is null without an effective spending source. Otherwise
-  `{chosen_id, options: [{id, label}], can_add}` names the effective choice, stored
-  options for `source.set` and any missing family the user can add.
+`lanes[]` is the roster to show, each provider once: pools, then logins without a pool, then what the catalog alone
+names (`provider_lanes.py`). `claude-code` and `commandcode-anthropic` are never listed. Join `credentials[]`, health and
+catalog by `id`; `name` is for display. A lane carries
 
-Join `providers[].credentials[]` by provider id. Pass the credential's exact `id` to
-the two console methods below. Read `removable` before offering removal. A display index or label cannot identify a destructive
-write. Both methods act only on the serve's own pool. Omit all profile and agent
-selectors. Read `list` again after the reply.
+- `readiness`: `ready`, `signed_in_unverified`, `no_models`, `quota_exhausted`, `auth_failed`, `not_connected`; and
+  `status`, the same with the selected credential's health: `connected`, `no_models`, `not_connected`, `login_expired`,
+  `key_hidden_character`, `sign_in_again`, `rate_limited`, `usage_limit`, `out_of_usage`, `needs_attention`.
+- `issue` (`{state, message}` of the credential that blocks a turn, else null), `active` (turns run on it now),
+  `origin` (`credentials`, `login`, `catalog`).
+- `kind` (`account`, `api_key`, `external`), `sign_in_methods` (flows for `signin.begin`), `accepts_key`,
+  `key_modes: [{id, label, needs_key}]`, `can_sign_out`, and `account_available`, null where no login status is read.
+- `add_on`, null when nothing is missing, else `{kind: "sdk" | "pack", missing, extra, needed_when, installable,
+  phase: "needed" | "unavailable", pack, size_bytes}`. The size comes from the `engine-packs.json` beside the bundle and
+  only when it is of this very build; without it the pack is unavailable.
+- `spends`, null with nothing to spend, else `{chosen_id, options: [{id, label}], can_add}`: the effective source, the
+  stored ones `source.set` takes, and one missing kind the user can add.
 
-**reset** — `{contract, provider, credential, reset_count}`. Omitting `credential`
-clears local status across visible credentials. A supplied id limits the reset to
-one. This does not rotate a grant or guarantee a remote quota has reopened.
+`access` is the whole runtime's word: `ready` when some lane can take a turn, else `reauthentication_required`,
+`temporarily_unavailable`, `attention_required` or `sign_in_required`.
 
-**credential.remove** — `{contract, provider, credential, removed: true}`. Source
-cleanup follows the pool's registered removal step. Other credentials stay in place.
+**reset** — `{contract, provider, credential, reset_count}`; without `credential` every visible row. It spends no grant and
+does not say that a remote quota is open again.
 
-**dependency.install** — `{contract, provider, extra, outcome, environment,
-restart_required}`. `outcome` ∈ `installed`, `already_installed`;
-`environment` ∈ `existing` (in place: live for this runtime) or `new` (a new
-environment generation: `restart_required: true`).
+**credential.remove** — `{contract, provider, credential, removed: true}`. Pass the credential's exact `id`, never a label
+or index, and offer it only where `removable` is true. Both methods act on the serve's own pool only; read `list` again
+after them.
 
-**configure** — `{contract, provider, auth_mode, base_url, needs_key, written: [key…]}`; refusals
-`provider_required`, `auth_mode_required`, `auth_mode_unsupported` (the provider has one implicit
-mode), `auth_mode_unknown` (+ `auth_modes`), `base_url_invalid` (not http(s)), `configure_failed`
-(+ the exception class).
+**dependency.install** — `{contract, provider, extra, outcome, environment, restart_required}`. `outcome`: `installed` or
+`already_installed`. `environment`: `existing` (live now) or `new` (a new environment, `restart_required: true`).
 
-**source.set** — `{contract, provider, source, effective, sources: [{id, label, present}]}`
-(`effective` and `sources` as `list`'s `credential_source`); refusals `provider_required`,
-`source_required`, `source_unsupported` (the provider declares no sources), `source_unknown`
-(+ `sources`), `source_absent` (+ `source`: nothing of that family is stored — sign in or paste
-the key first), `source_failed` (+ the exception class).
+**configure** — `{contract, provider, auth_mode, base_url, needs_key, written: [key…]}`. It takes no key and selects the
+provider, because the mode is read only for the selected one. Only providers in `PROVIDER_AUTH_MODES` (`azure-foundry`:
+`api_key`, `entra_id`).
 
-**key.set** — `{contract, provider, label, key_var, home}`: names only, never the key
-(`key_var` is the variable written, null for a `custom:` pool, whose `label` is the pool entry's).
-The key travels only in this call's params — on a phone the in-process wire, never argv, a socket
-or a log — and no reply, refusal or failure frame carries it. On a phone (`sys.platform` android /
-ios) the home `.env` and `auth.json` are host secure-store slots and no plaintext file is written;
-with no host store bound the call refuses `conflict` / `host_store_unbound` rather than write one.
-Refusals: `provider_required`; `key_invalid` (absent, blank, over 4096 chars, or holding CR, LF or
-NUL; `data.max_chars`); `no_key_var` (`invalid_params`: an unknown provider, or one with no API-key
-variable — sign it in instead); anything else is `handler_failed` with the exception class only.
+**source.set** — `{contract, provider, source, effective, sources}`; a source with nothing stored is refused.
 
-**pack.activate** — `{contract, pack, site_packages, activated}`; `activated: false`
-when the pack was already on the import path. After `activated: true` the process the chats run in is looked at in the
-background: an idle one is replaced by one that has the pack, a busy one once its work is done.
+**key.set** — `{contract, provider, label, key_var, home, credential_source}`: names only. `key_var` is null for a `custom:`
+pool, whose `label` is the row's. White space around the key is trimmed; a hidden character inside is refused
+(`api_key_check.py`). The first key of a provider with a source choice records it: `account` when an account is stored,
+else `api_key`. On a phone the key goes to the host's secure store, and with none bound the call is refused.
 
-**models** — `{contract, catalog: {<catalog id>: <that id's models.dev entry>}}`, only
-the asked ids (never the whole registry). An id the registry lacks is absent, not an error;
-an empty registry (offline on a cold home) answers `{contract, catalog: {}}`. The entry is
-models.dev's own provider object (`id`, `name`, `models: {<model id>: {…}}`, …), the same
-bytes a desktop reads from the home's `models_dev_cache.json`, so a client keeps one parse.
-`catalog_ids` absent → `invalid_params` / `catalog_ids_required`; not a list of non-empty
-strings, or more than 64 → `invalid_params` / `catalog_ids_invalid` (`data.max_ids`).
+**pack.activate** — `{contract, pack, site_packages, activated}`; `activated: false` when it was on the import path already.
+After `true` the session owner, the process chats run in, is looked at: an idle one is replaced by one that has the pack,
+a busy one once its work is done. Copies of a pack:
+[04 — boot and lifecycle](04-boot-and-lifecycle.md#before-stage-1--the-bundled-desktop-build-what-the-interpreter-is-given).
 
-**usage** —
-`{contract, provider, available, source, title, plan, fetched_at,
-windows: [{label, used_percent, reset_at, detail, scope}], details: [str],
-unavailable_reason}`. Times are ISO-8601. With no usage source for the
-provider (or not signed in): `{contract, provider, available: false,
-unavailable_reason: "no_usage_source"}`. A Nous portal failure reads
-`available: false` with `unavailable_reason` = the exception class name.
-The upstream snapshot's `raw` body is never sent.
-Every view carries `credential_source` (`list`'s block; null off the table).
-While a provider's effective source is `api_key` (Anthropic), the view is
-`available: true`, `source: "api_key"`, `windows: []`, `unavailable_reason:
-null`, `details: ["Monthly API credits are spent by this key; the balance is
-not readable with an API key — see Console › Billing"]` (Anthropic exposes no
-credit balance to a user key), plus `plan_windows: [window…]` — the Account's
-plan windows read with the stored grant passed explicitly, `[]` when no grant
-is stored or the read failed; the Launcher shows them as "Plan limits — not
-spent while the API key is chosen". `plan_windows` is absent otherwise. The
-argv `hermes harness usage --json` lanes carry the same two keys
-(`agent_runtime/providers/usage_source.py` serves both doors).
+**models** — `{contract, catalog: {<id>: <models.dev's own entry>}}`, only the asked ids. An id models.dev lacks is absent;
+offline with no cache, `catalog` is `{}`.
+
+**usage** — with `provider`: `{contract, provider, display_name, active, available, account: {email, organisation, plan},
+title, plan, source, fetched_at, windows: [{label, used_percent, reset_at, detail, scope}], details: [str],
+unavailable_reason, credential_source}`.
+
+- Lanes exist for `openai-codex`, `anthropic`, `openrouter` and `nous` (`usage_lanes/table.py`). Any other provider, or
+  one not signed in, answers `unavailable_reason: "no_usage_source"`; a signed-in one whose read failed
+  `"usage_read_failed"`, with `failure` naming the exception class or HTTP status when it raised.
+- With no `provider`: `{contract, schema: "hermes.account_usage/v1", generated_at, active_provider, lanes: [view…]}`,
+  what `hermes harness usage --json` prints.
+- `account.email` goes to the machine's owner alone; every remote caller reads null.
+- While Anthropic's effective source is `api_key` the view is `source: "api_key"` with no windows and one `details` line:
+  Anthropic shows no balance to a key. `plan_windows` then holds the stored account's windows, `[]` when they cannot be
+  read. Show them as not spent.
 
 **signin.\*** — one session view:
 
 ```
 {contract, login_id, provider, flow, state, needs_code,
- started_at, updated_at,            # epoch seconds
- verification_uri?, user_code?,     # once the provider issued them
- error_code?,                       # on failed / cancelled
- code_refusal?}                     # awaiting_code again after a refused paste
+ started_at, updated_at,                       # epoch seconds
+ provider_started_at, provider_expires_at,     # the provider's own deadline, or null
+ verification_uri?, user_code?,                # once the provider issued them
+ error_code?,                                  # failed / cancelled
+ code_refusal?}                                # awaiting_code again after a refused paste
 ```
 
-`flow` is one of the catalog row's `browser_login_methods`: `device_code`,
-`browser` (Codex loopback PKCE) or `paste_code` (Anthropic PKCE). `begin`
-without `flow` picks `device_code` where offered, else the only method.
+`flow` is one of the lane's `sign_in_methods`; without it `device_code` where offered, else the only one.
+
+| provider | flows |
+|---|---|
+| `openai-codex` | `browser` (PKCE with a listener on this computer's port 1455), `device_code` |
+| `anthropic` | `paste_code` (PKCE) |
+| `nous`, `xai-oauth`, `minimax-oauth` | `device_code` |
 
 | state | meaning | client does |
 |---|---|---|
-| `starting` | driver running, no link yet | poll |
+| `starting` | no link yet | poll |
 | `awaiting_user` | open `verification_uri`, enter `user_code` (empty for `browser`) | poll |
-| `awaiting_code` (`needs_code: true`) | open `verification_uri`; the page shows a `code#state` string. With `code_refusal` ∈ `code_empty`, `code_mismatch`, the last paste was empty or its `#state` is not this link's — nothing was exchanged | `complete` with it (again) |
-| `completing` | code handed to the driver | poll |
-| `succeeded` | saved to this home's credential store | refresh `list` |
-| `failed` | `error_code` ∈ `expired`, `denied`, `browser_busy`, `unsupported_flow`, `unknown_provider`, `exchange_failed` (Anthropic refused or timed out the pasted code's exchange), `login_failed` | offer retry |
-| `cancelled` | `cancel` was called (`error_code: "cancelled"`) | — |
+| `awaiting_code` (`needs_code: true`) | open `verification_uri`, copy the `code#state` it shows. `code_refusal` `code_empty` or `code_mismatch`: the last paste was not this link's and nothing was exchanged | `complete` |
+| `completing` | code handed over | poll |
+| `succeeded` | saved | read `list` |
+| `failed` | `error_code`: `expired`, `denied`, `browser_busy`, `exchange_failed` (Anthropic did not exchange the code), `login_failed`, `unsupported_flow`, `unknown_provider` | offer another try |
+| `cancelled` | `error_code: "cancelled"` | — |
 
-A session unfinished after 15 minutes becomes `failed`/`expired` on its next
-poll. Finished sessions stay pollable for 10 minutes. One active session per
-provider. A failed session's closed `error_code`, and each `code_refusal`, is
-logged by the serve with its `login_id` — never the code or the driver's text.
+A session not done after 15 minutes is `failed` / `expired` at its next poll; a finished one can be polled for 10 more.
+One active session per provider. The serve logs a failure's code with its `login_id`, never the pasted code or the
+driver's text.
 
-**refresh** — `{contract, provider, credential, refreshed: true}`.
+**refresh** — `{contract, provider, credential, refreshed: true}`. With several rows `credential` is needed.
 
-**Sign-in runs inside the serve** (RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES):
-every profile's `signin.begin` starts the driver on a thread of the serve
-(`agent_runtime/providers/signin.py::_ThreadChild`), never a second Hermes, so no import wait
-precedes the link and the credential lands through the serve's own config. A `cancel` (or the
-15-minute expiry) raises `SignInCancelled` — a `KeyboardInterrupt`, how upstream's drivers are
-stopped at a terminal — in that thread: the driver's own handlers and `finally` blocks run, so
-the Codex browser flow closes its loopback listener (a retry finds port 1455 free) and a
-device-code poll never saves a grant after its cancel. The retired `prewarm_signin` list
-parameter is ignored.
+**signout** — `{contract, provider, was_signed_in, signed_in, env_tokens: [{variable, files}]}`. When the config had this
+provider selected, `model.provider` goes back to `auto`. `env_tokens` names what sign-out cannot clear: a variable some
+`.env` under the root still sets (files relative to the root), which fills the pool again at the next load.
 
-**signout** — `{contract, provider, was_signed_in, signed_in, env_tokens}` (booleans read
-from `get_auth_status` before and after). `env_tokens` is `[{variable, files}]`: each
-`env:<VAR>` entry still in the provider's pool after the logout, and the `.env` files under
-the namespace root (the root's and each profile's, paths relative to the root) that set it —
-a `.env` line re-seeds the pool on every load, so sign-out cannot clear it. Names only,
-never a value.
-
-**env_token.remove** — `{contract, provider, variable, removed_from, signed_in, env_tokens}`.
-`variable` must be one the signout answer reported (else `env_token_unknown`: the verb
-cannot erase an arbitrary setting). For each file sign-out
-named it deletes the `VAR=` lines under that file's home (and this process's environment)
-and removes the `env:VAR` pool entry, as `hermes auth remove` does for that source;
-`removed_from` lists the files done. A locked `.env` or a raise answers
-`env_token_remove_failed` with `removed_from` so far. Names only, never a value.
+**env_token.remove** — `{contract, provider, variable, removed_from, signed_in, env_tokens}`. `variable` must be one
+`signout` would report now, so the method cannot erase an arbitrary setting.
 
 ## Errors
 
-`error.data.reason` is the branch point.
+`error.data.reason` is the branch point; `message` only repeats it. An operation that failed for a known reason
+(`refresh_failed`, `install_failed`) answers 4090 like a conflict, not -32000
+(`provider_refusal.py::ProviderRefused`, `agent_runtime/vocabulary/errors.py::reason_code`).
 
 | code | reason | from |
 |---|---|---|
-| -32602 | `provider_required` | every method taking `provider` |
-| -32602 | `provider_unsupported` (+`provider`) | `signin.begin`: no sign-in driver |
-| -32602 | `flow_unsupported` (+`provider`, `flows`) | `signin.begin` |
-| -32602 | `login_id_required` | `signin.poll/complete/cancel` |
-| -32602 | `code_invalid` | `signin.complete`: missing, over 2048 chars, or holding CR/LF/NUL |
-| -32602 | `provider_unknown` (+`provider`) | `refresh`, `signout` |
-| -32602 | `source_required` / `source_unsupported` (+`provider`) / `source_unknown` (+`provider`, `sources`) | `source.set` |
-| 4090 | `source_absent` (+`provider`, `source`) | `source.set`: no credential of that family is stored |
-| -32000 | `source_failed` (+`provider`; `message` is the exception class) | `source.set` |
-| 4001 | `login_not_found` (+`login_id`) | `signin.poll/complete/cancel` |
-| 4090 | `login_in_progress` (+`login_id` of the live one) | `signin.begin` |
-| 4090 | `login_not_awaiting_code` (+`state`) | `signin.complete` |
-| 4090 | `service_unavailable` | `signin.*` called with no serve behind it (the sessions are the serve's own) |
-| -32000 | `refresh_refused` / `signout_refused` | upstream refused; `message` is its operator text |
-| -32000 | `refresh_failed` / `signout_failed` | upstream raised; `message` is the exception class |
-| -32602 | `provider_unknown`, `credential_required`, `scope_unsupported` | `reset` and `credential.remove` reject unknown or disabled pools, missing or malformed targets and extra parameters |
-| 4001 | `credential_unknown` | No visible credential with that id for this provider |
-| 4090 | `no_credential`, `credential_ambiguous`, `credential_scope_mismatch`, `credential_locked`, `credential_shared` | Empty reset, duplicate id, another credential owner, write-protected key or shared environment source |
-| -32000 | `credential_remove_failed` | The removed credential is still in the pool |
-| -32602 | `variable_required` | `env_token.remove` |
-| 4090 | `env_token_unknown` (+`provider`, `variable`) | `env_token.remove`: no `env:<variable>` entry in this provider's pool |
-| -32000 | `env_token_remove_failed` (+`provider`, `variable`, `removed_from`; `message` is the exception class) | `env_token.remove` |
-| -32000 | `sdk_free_edition` (+`provider`) | `dependency.install` on an SDK-free profile |
-| -32000 | `dependency_not_installable` (+`provider`, `missing`) | `dependency.install`: no single extra installs it, or the platform excludes it |
-| -32000 | `environment_busy` (+`provider`, `extra`) | `dependency.install`: still `os error 32` after the retries |
-| -32000 | `install_failed` (+`provider`, `extra`, `exit_code`) | `dependency.install`: uv failed for another reason |
-| -32000 | `pack_required` (+`provider`, `missing`, `pack`) | `dependency.install` in a bundle: the Launcher downloads `pack` instead |
-| -32602 | `site_packages_required` | `pack.activate` without `site_packages` |
-| -32000 | `not_a_bundle` | `pack.activate` outside a bundle (a checkout installs extras) |
-| -32000 | `pack_not_found` | `pack.activate`: not an absolute directory with an `engine-pack.json` one level up |
-| -32000 | `pack_unknown` (+`pack`) | `pack.activate`: a pack this bundle does not offer |
-| -32000 | `pack_mismatch` (+`pack`) | `pack.activate`: built from another commit than this bundle |
-| -32000 | `pack_copy_in_use` (+`pack`) | `pack.activate`: this process already has another folder of that pack; nothing changed, a restarted runtime takes the new one |
-| 4001 | `agent_unknown` (+`persona_instance_id` / `persona_id`) | `list`, `usage`: the named agent is not one this runtime knows (or the two ids disagree) |
-| 4090 | `agent_profile_unavailable` (+`persona_id`, `profile`) | `list`, `usage`: the agent's Hermes profile does not exist |
-| -32000 | `handler_failed` (+`method`, `error_class`) | anything else |
+| -32602 | `provider_required` | every method that needs `provider` |
+| -32602 | `provider_disabled`, `provider_unsupported` (no sign-in driver), `flow_unsupported` (+`flows`) | `signin.begin` |
+| -32602 | `login_id_required`; `code_invalid` (absent, over 2048 characters, or with CR, LF or NUL) | `signin.*` |
+| -32602 | `key_invalid` (absent or over `max_chars`, 4096), `api_key_control_character`, `no_key_var` (no API-key variable: sign in instead) | `key.set` |
+| -32602 | `auth_mode_required`, `auth_mode_unsupported`, `auth_mode_unknown` (+`auth_modes`), `base_url_invalid` | `configure` |
+| -32602 | `source_required`, `source_unsupported`, `source_unknown` (+`sources`) | `source.set` |
+| -32602 | `catalog_ids_required`, `catalog_ids_invalid` (+`max_ids`) | `models` |
+| -32602 | `provider_unknown` | `refresh`, `signout`, `env_token.remove`, `reset`, `credential.remove` |
+| -32602 | `credential_required`, `scope_unsupported` (any other parameter) | `reset`, `credential.remove` |
+| -32602 | `variable_required`; `site_packages_required` | `env_token.remove`; `pack.activate` |
+| 4001 | `login_not_found` | `signin.poll/complete/cancel` |
+| 4001 | `credential_unknown` | `reset`, `credential.remove` |
+| 4001 | `agent_unknown` (also when the two ids disagree) | `list`, `usage` |
+| 4001 | `pack_not_found`: no absolute folder with an `engine-pack.json` one level up | `pack.activate` |
+| 4090 | `login_in_progress` (+`login_id`), `login_not_awaiting_code` (+`state`), `service_unavailable` (no serve behind the call) | `signin.*` |
+| 4090 | `host_store_unbound` | `key.set` on a phone |
+| 4090 | `configure_failed` | `configure` |
+| 4090 | `source_absent`, `source_failed` | `source.set` |
+| 4090 | `no_credential`, `credential_ambiguous`, `credential_scope_mismatch` (another home's), `credential_locked` (a write-protected variable), `credential_shared` (another provider's pool reads the same variable), `credential_remove_failed` | `reset`, `credential.remove` |
+| 4090 | `refresh_refused`, `refresh_failed`, `signout_refused`, `signout_failed` (`refused`: upstream said no; `failed`: it raised) | `refresh`, `signout` |
+| 4090 | `env_token_unknown`, `env_token_remove_failed` (+`removed_from` so far) | `env_token.remove` |
+| 4090 | `sdk_free_edition`, `dependency_not_installable` (+`missing`), `pack_required` (+`missing`, `pack`: download it instead), `environment_busy`, `install_failed` (+`extra`, `error_class`) | `dependency.install` |
+| 4090 | `not_a_bundle`, `pack_unknown`, `pack_mismatch` (another commit's), `pack_copy_in_use` | `pack.activate` |
+| 4090 | `agent_profile_unavailable` (+`persona_id`, `profile`) | `list`, `usage` |
+| -32000 | `handler_failed` (+`method`, `error_class`) | anything else; the serve logs its frames without the message |
 
 ## Credentials
 
-No token, refresh token, API key or provider response body is in any result,
-error or log line: results are catalog rows, session state, booleans and
-usage windows; failures carry a closed reason or an exception class name,
-never `str(exc)`. Tokens exist only inside the driver's call and the store
-upstream's save path writes. The driver's context is silenced for its own prints
-and root-handled log records (`quiet_current_thread`), its events carry no
-exception text, and the session reads only those events.
+No token, key or provider response body is in any result, error or log line: failures carry a reason or an exception
+class, never `str(exc)`. The key and the pasted code travel only in their call's params. A driver's prints and log records
+are dropped in its own context (`browser_login.py::quiet_current_thread`).
 
-`signin.complete`'s `code` is the one-time authorization code; it is written
-to the driver's pasted-line reader and never echoed or stored. `verification_uri` and
-`user_code` are what the operator must see and are not credentials.
+In a process Eternia started, no provider borrows another program's login on this computer: Claude Code's, the Qwen CLI's
+and the Copilot CLI's never count as signed in and are never spent (`credential_source.py::BORROWED_LOGINS`).
 
-## Anthropic (`paste_code`)
+## Sign-in runs inside the serve
 
-The driver runs upstream's `hermes auth add anthropic --type oauth`
-(`run_hermes_oauth_login_pure` → the credential pool) unchanged. Its terminal
-is routed by context (`providers/browser_login.py`, `_SIGN_IN`): the process
-streams are routed once, so only this sign-in's prints (the authorize link),
-`input()` (the pasted code) and browser call reach it; every other caller, on
-any thread, gets the real streams. No upstream module attribute is replaced.
-PKCE, the CSRF state check, the token exchange and the pool write are upstream's.
+`signin.begin` runs the driver on a thread of the serve (`signin.py::_ThreadChild`), never in a second Hermes. A cancel
+or the 15-minute end raises `SignInCancelled`, a `KeyboardInterrupt`, in that thread, so upstream's own handlers run: the
+Codex listener frees its port and a cancelled device-code sign-in saves nothing.
 
-A serve, and a sign-in child, never opens a browser on its own machine, for any
-provider: `never_open_a_browser_here` registers a preferred `webbrowser`
-controller (the stdlib registry) that launches nothing and hands the URL to the
-running sign-in. The client opens `verification_uri`.
+A sign-in saves the grant without choosing the provider (`set_active=False`). Two things may still set the model: an
+install that names no default gets the provider's recommended one after `signin.*` or `key.set`
+(`default_model.py::seed_default_model_after_signin`), and a Nous sign-in from the free tier moves a config off the free
+tier's address or model.
+
+`hermes harness auth login <provider> --json [--flow …] [--profile …]` runs the same drivers for a terminal: events
+`expiry`, `code`, `pending`, `code_rejected`, then one `done` or `error`, each with `home`. It picks no default model.
+
+A serve and that command never open a browser: `never_open_a_browser_here` registers a preferred `webbrowser` controller
+that launches nothing. The client opens `verification_uri`.
+
+Anthropic's driver is upstream's `hermes auth add anthropic --type oauth`; PKCE, state check, exchange and pool write are
+upstream's. Its prints, `input()` and browser call are routed to the sign-in by context (`_SIGN_IN`), so no upstream name
+is replaced and every other thread keeps the real streams.
+
+## Google Gemini
+
+`gemini-api` is the fork's own provider (`plugins/model-providers/gemini-api/`): an API key from Google AI Studio over
+Google's OpenAI-style address. There is no Google sign-in; the key is saved with `key.set` as `GEMINI_API_KEY`
+(`GOOGLE_API_KEY` is read too). Both bundles carry it, and it needs no SDK of Google's.
+
+- `gemini` is another id: upstream's `google` plugin. Both can be installed; the catalog then names them "built in" and
+  "plugin".
+- `agent_runtime/provider_connections/gemini_wire.py` mends what Google's answers do differently: refusals wrapped in a
+  list, thoughts sent as answer text, and tool calls without a signature (another model's), which Google refuses. The
+  plugin reaches it through `agent_runtime/plugin_doors/gemini_api.py` alone.
+- It asks how hard to think, never for the thoughts: Google can send them unmarked, and they would land in replies.
+- A used-up daily limit answers `google_free_limit_used` (free key) or `quota_exceeded`, with the reset at midnight Pacific
+  time; a refused key says so in words. Neither is tried again.
+- The model list is the key's own, chat models only; `_MODELS` in the plugin stands in until it was read.
 
 ## Profiles
 
-`signin.begin`'s `profile` is resolved as `hermes harness auth login --profile`
-resolves it (`resolve_target_home`) and bound to the driver's thread only; otherwise the
-driver runs under the serve's `HERMES_HOME`. The other methods act on the serve's own home, except that `list`
-and `usage` given an agent (`persona_instance_id`, or `persona_id`) answer under
-that agent's profile: the read runs inside the same `resolve_persona_profile` +
-`persona_profile_context` binding a turn of that agent runs in
-(`agent_runtime/providers/agent_scope.py`), so it sees the accounts that turn
-spends, and the result gains `agent: {persona_id, persona_instance_id, profile}`
-(`profile` is the bound Hermes profile, or the serve's own for an agent that
-binds none). Without either id the result is unchanged and has no `agent` key.
+- `signin.begin`'s `profile` names the profile home the driver runs under, as `auth login --profile` does
+  (`auth_noninteractive.py::resolve_target_home`); without it, or with `current`, the serve's own. A profile that does not
+  exist is not refused. A bound auth home (`HERMES_AUTH_HOME`) still decides which `auth.json` is written.
+- `list` and `usage` with an agent run inside the binding that agent's turn runs in
+  (`agent_runtime/rpc_methods/provider_agent_scope.py`) and add `agent: {persona_id, persona_instance_id, profile}`. That
+  binding keeps the agent's own home and spends the serve home's sign-ins.
+- Every other method acts on the serve's home.
+- **An agent asks the provider saved at the install.** In an agent's profile, `providers`, `custom_providers` and
+  `model_catalog` are the install's, also over an entry of the same name; the model and the fallback models are the
+  install's only when the profile names none (`agent_runtime/runtime_config/loader.py::filled_from_the_install`). The
+  chat and the checks before it use this one rule, so what is checked is what is asked. It is a read view: nothing is
+  written to the profile. A profile no agent record names keeps its own.
 
 ## `runtime.default_model.set` — the runtime default pair
 
-Tier `console`. Params: `provider`, `model` (required), `requested_by`
-(optional label). Writes the SERVE profile's `model.default` / `model.provider`
-— the bottom tier of the model cascade every agent without a persona default or
-instance override resolves. The pick is validated by upstream `switch_model`
-(`is_global=True`, the `/model … --global` pipeline), shaped by
-`apply_model_selection` and written by `save_config`; nothing is re-derived.
-Owner: `agent_runtime/providers/default_model.py`.
+Tier `console`. Params: `provider`, `model`; `requested_by?`, a label. Writes `model.default` / `model.provider` of the
+serve's profile, which every agent without a model of its own follows. Upstream's `switch_model` judges the pick and
+`save_config` writes it (`agent_runtime/providers/default_model.py`).
 
-Result: `{contract: 1, ok, changed, profile, provider, model, api_mode,
-previous: {provider, model}, warning}`. A pick equal to the stored pair answers
-`changed: false` and appends nothing; a moving write appends
-`runtime.default_model.set` (an uncovered event: its batch ships a full core).
+Result: `{contract: 1, ok, changed, profile, provider, model, api_mode, previous: {provider, model}, warning}`. The stored
+pair again answers `changed: false`; a write that moves it appends the event `runtime.default_model.set`.
 
-Refusals (`data.reason`): `provider_required`, `model_required`,
-`model_rejected` (upstream's text in `message`) → invalid params;
-`config_managed`, `config_unreadable`, `shadowed_by_runtime_override` (with
-`pins`: an `agent_runtime.default_*` pin would keep the write from taking
-effect) → conflict; `config_write_failed` (class name only) → handler failed.
-
-The snapshot's `parity.profile` names both profiles: `name` (the one serve runs,
-which this method writes) and `cli_active_profile` (the CLI's sticky profile,
-which a bare `hermes model` in a terminal writes), with
-`cli_active_profile_differs` when they are not the same profile.
+Refusals: `provider_required`, `model_required`, `model_rejected` (-32602); `config_managed`, `config_unreadable`,
+`shadowed_by_runtime_override` (+`pins`: an `agent_runtime.default_*` setting would win) (4090); `config_write_failed`
+(+`error_class`) (-32000).
 
 ## `runtime.default_model.get` — read the runtime default pair
 
-Tier `read`, no params, answered on the read lane; read-only (no write, no
-event, no catalog fetch). It reads the same SERVE profile `set` writes.
-Result: `{contract: 1, ok: true, profile, model, provider, api_mode,
-model_source, provider_source}` — the snapshot frame's `runtime_default` block,
-key for key (one builder, `agent_runtime.providers.runtime_default_summary`), plus
-`set`'s `contract` / `ok` / `profile` stamps. `model` / `provider` are null
-when none is set or the stored id is not a safe label; `*_source` is
-`model.default` / `model.provider`, `agent_runtime.default_*` when a pin wins,
-or `unset`. A failed config read is `handler_failed` with `error_class` only.
-A client detects the method by its name in the serve manifest (`methods`,
-tier `read` under `tiers`) that rides `ready` / `hello_ok` / `version`.
-Owner: `agent_runtime/providers/default_model.py::read_runtime_default_model`.
+Tier `read`, no params, on the read lane; it writes nothing and fetches no catalog. Result: `{contract: 1, ok: true,
+profile, model, provider, api_mode, model_source, provider_source}`. `model` and `provider` are null when unset or not a
+safe label; a `*_source` is `model.default` / `model.provider`, `agent_runtime.default_*` or `unset`.
 
 ## `runtime.profile.identity.get` — read the serve and terminal profiles
 
-Tier `read`, no params, answered on the read lane; read-only (no write, no
-event). Result: `{contract: 1, ok: true, name, cli_active_profile,
-cli_active_profile_differs}` — the snapshot frame's `parity.profile` block, key
-for key. `name` is the profile this serve runs (the one `runtime.default_model.set`
-writes); `cli_active_profile` is the CLI's sticky profile, the one a bare
-`hermes model` in a terminal writes; `cli_active_profile_differs` is true when
-they are not the same profile. A name that is not a safe label reads as
-`default`. The sticky profile is read at call time, so a `hermes profile use`
-in a terminal shows on the next call. A client detects the method by its name
-in the serve manifest (`methods`, tier `read` under `tiers`). Owner:
-`agent_runtime/install_roots/profile_identity.py::runtime_profile_identity`, which the frame's
-envelope also calls; the method is `agent_runtime/rpc_methods/profile_identity.py`.
+Tier `read`, no params, on the read lane. Result: `{contract: 1, ok: true, name, cli_active_profile,
+cli_active_profile_differs}`. `name` is the profile this serve runs, the one `runtime.default_model.set` writes;
+`cli_active_profile` is the CLI's sticky profile, the one a bare `hermes model` in a terminal writes, read at call time. A
+name that is not a safe label reads `default` (`agent_runtime/install_roots/profile_identity.py`).
