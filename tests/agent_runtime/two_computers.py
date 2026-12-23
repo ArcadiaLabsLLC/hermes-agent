@@ -107,14 +107,26 @@ class _Pair:
         together(*(lambda on=on: on.python(_END_OWNER) for on in self.computers))
         self.model.server.shutdown()
 
+    def owner_logs(self) -> str:
+        """The last lines each computer's chat owner wrote: an owner that died says why only there."""
+        told = []
+        for name, computer in self.agents.items():
+            home = computer.base / "home"
+            for log in sorted([*home.glob("logs/gateway*.log"), *home.glob("profiles/*/logs/gateway*.log")]):
+                lines = log.read_text(encoding="utf-8", errors="replace").splitlines()[-40:]
+                told.append("\n".join([f"--- {name}: {log.relative_to(home)}", *lines]))
+        return "\n".join(told) or "no owner wrote a log"
+
 
 @pytest.fixture
 def two_computers(request, tmp_path_factory):
     """``(a, b, script, there)``. The pair boots inside the first test that asks, whose environment holds no credential of
-    this machine's, and ends with the file."""
+    this machine's, and ends with the file. The owners' last lines are printed after each test: pytest shows them
+    only beside a failure."""
 
     file = request.node.getparent(pytest.Module)
     if (pair := getattr(file, "two_computers", None)) is None:
         pair = file.two_computers = _Pair(tmp_path_factory.mktemp("pair"))
         file.addfinalizer(pair.end)
-    return *pair.computers, pair.new_script(), pair.there
+    yield *pair.computers, pair.new_script(), pair.there
+    print(pair.owner_logs())

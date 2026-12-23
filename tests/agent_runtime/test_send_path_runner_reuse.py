@@ -63,7 +63,6 @@ def test_editing_config_yaml_invalidates_the_memo(tmp_path, monkeypatch):
     request = _request()
 
     before = _runtime_resolve_cache_key(request)
-    time.sleep(0.01)
     config.write_text("model:\n  default: bb\n", encoding="utf-8")
 
     assert _runtime_resolve_cache_key(request) != before

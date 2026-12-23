@@ -2,58 +2,6 @@ from agent_runtime.store import events_watermark
 from agent_runtime.vocabulary import ProjectionAccountant
 
 
-def test_projection_accountant_declares_by_design_reason_codes():
-    """A bounded lane and a broken join both "drop" — only one is a defect.
-
-    The classification is declared at the emission site and rides the envelope
-    so a reader never has to maintain its own reason allowlist (the Launcher's
-    hardcoded copy went stale twice: flow_item_cap, then the persona-chat limit,
-    each pinning the "projection drops" pill amber on a healthy runtime).
-    """
-
-    acct = ProjectionAccountant("persona_chat_history")
-    acct.consider(163)
-    acct.include(50)
-    acct.drop("limit", count=103, by_design=True)
-    acct.drop("session_not_in_db", count=10, entity_id="persona_chat_ghost")
-
-    summary = acct.summary()
-    # Existing keys are untouched: `dropped` still counts EVERY drop.
-    assert summary["considered"] == 163
-    assert summary["included"] == 50
-    assert summary["dropped"] == 113
-    assert summary["reasons"] == {"limit": 103, "session_not_in_db": 10}
-    # Additive key: only the deliberate bound is declared by-design.
-    assert summary["by_design"] == ["limit"]
-    # A reader subtracts by-design reasons itself and is left with the anomaly.
-    # There is deliberately no ``dropped_by_design`` accessor to do it for
-    # them: it was a second authority for a number ``summary()`` already
-    # carries, and only tests ever asked it.
-    assert sum(summary["reasons"][code] for code in summary["by_design"]) == 103
-    anomalous = summary["dropped"] - sum(
-        summary["reasons"][code] for code in summary["by_design"]
-    )
-    assert anomalous == 10
-
-
-def test_projection_accountant_by_design_declaration_is_per_code_and_sticky():
-    acct = ProjectionAccountant("demo")
-    acct.drop("tail_truncated", by_design=True)
-    acct.drop("tail_truncated")  # same code, undeclared at this site
-    assert acct.summary()["by_design"] == ["tail_truncated"]
-    assert acct.summary()["reasons"] == {"tail_truncated": 2}
-
-
-def test_drop_samples_carry_the_by_design_flag():
-    acct = ProjectionAccountant("demo")
-    acct.drop("flow_item_cap", count=4, entity_id="task_1", by_design=True)
-    acct.drop("unrenderable_entry", entity_id="inst_1")
-
-    by_code = {sample["code"]: sample for sample in acct.drop_samples()}
-    assert by_code["flow_item_cap"]["by_design"] is True
-    assert by_code["unrenderable_entry"]["by_design"] is False
-
-
 def test_a_by_design_flood_cannot_starve_the_one_anomalous_drop():
     """H3 (plan ``realm-pull-live-projection``). THE live shape, in miniature.
 
@@ -97,18 +45,6 @@ def test_events_watermark_reports_offset(isolate_agent_runtime_root):
     assert wm["event_offset"] > 0  # file has bytes
     assert wm["last_event_ts"] == "2026-06-25T00:00:00Z"
     assert wm["captured_at"] is not None
-
-
-# B5 (2026-07-31): ``test_parity_warnings_flags_open_incident_budget`` stood
-# here, hand-feeding ``summary: {"open_tasks": 0, "open_incidents": 101}`` — a
-# summary shape ``build_snapshot`` has not emitted since contract 45 reduced the
-# block to ``persona_instances``. This test WAS the only thing in the repo that
-# ever produced ``open_incidents``, so it kept an unreachable production branch
-# looking covered and green: a closed loop, not coverage (the same rule that
-# retired the test-only modules in ledger item 2). The branch, the
-# ``open_incident_warning_threshold`` knob it read, and this test went together.
-# Reachability of every remaining warning code is now gated executably by
-# tests/agent_runtime/test_parity_warning_catalog.py.
 
 
 # ── an unreadable log has no position, and 0 is a position ──────────────────

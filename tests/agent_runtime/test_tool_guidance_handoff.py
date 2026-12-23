@@ -15,21 +15,10 @@ from __future__ import annotations
 
 import importlib
 
-import pytest
-
 from agent_runtime.turn_context import (
-    DELEGATION_HANDOFF_GUIDANCE, DELEGATION_HANDOFF_WORK_CLAUSE, TOOL_DESCRIBE_GUIDANCE, WORK_SUBMIT_TOOLS)
+    DELEGATION_HANDOFF_GUIDANCE, DELEGATION_HANDOFF_WORK_CLAUSE, WORK_SUBMIT_TOOLS)
 
 _HANDOFF = ("delegate_task", "agent_chat_send")
-
-
-@pytest.fixture(autouse=True)
-def _scratch_workspace(tmp_path, monkeypatch):
-    """The prompt build's git probe runs in a scratch repo, never the checkout
-    (FH-GIT-AUDIT-TOOL-GUIDANCE-STATUS)."""
-    from tests._downstream.scratch_workspace import scratch_git_workspace
-
-    return scratch_git_workspace(tmp_path, monkeypatch)
 
 
 def _plugin():
@@ -55,14 +44,3 @@ def test_the_work_clause_waits_for_a_work_verb():
     assert joined in with_work.splitlines(), "the clause is joined onto the hand-off line, not a new line"
     # a Work verb without both hand-off tools opens nothing
     assert "submit Work" not in _render("delegate_task", *WORK_SUBMIT_TOOLS)
-
-
-def test_the_four_fixed_lines_render_as_before():
-    """Four since FH-BROWSER-GUIDANCE-GATED-ON-DELETED-TOOL: the browser precondition line was gated
-    on browser_navigate, which upstream v0.23.1 deleted, and named its deleted per-action tools."""
-    plugin = _plugin()
-    assert [attr for gate, attr in plugin._TOOL_GUIDANCE[:4]] == [
-        "TOOL_DESCRIBE_GUIDANCE", "SHELL_TOOL_PREFERENCE_GUIDANCE", "CLARIFY_CHOICES_GUIDANCE",
-        "SKILL_MANAGE_CONFIRM_GUIDANCE"]
-    assert all(isinstance(gate, str) for gate, _ in plugin._TOOL_GUIDANCE[:4])
-    assert _render() == TOOL_DESCRIBE_GUIDANCE

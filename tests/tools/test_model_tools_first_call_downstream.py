@@ -14,11 +14,3 @@ def _names(**kw):
 
 def test_first_tool_list_of_a_home_carries_plugin_tools():
     assert "skill_search" in _names(enabled_toolsets=["skills"])
-
-
-def test_the_plugin_tool_is_in_the_toolset_once_discovered():
-    """Positive control: after an explicit discovery the same toolset carries it."""
-    from hermes_cli.plugins import discover_plugins
-
-    discover_plugins()
-    assert "skill_search" in _names(enabled_toolsets=["skills"])

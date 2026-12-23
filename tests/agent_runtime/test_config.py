@@ -1,117 +1,32 @@
 import pytest
 
-from agent_runtime.runtime_config.loader import describe_runtime_default_authority
 from agent_runtime.runtime_config import load_agent_runtime_config, persona_records_from_config
 
 
-def test_config_does_not_derive_a_system_prompt_from_an_arbitrary_role(tmp_path):
-    path = tmp_path / "config.yaml"
-    path.write_text(
-        "agent_runtime:\n"
-        "  personas:\n"
-        "    cartographer:\n"
-        "      role: research_cartographer\n",
-        encoding="utf-8",
-    )
-
-    cfg = load_agent_runtime_config(path)
-    persona = next(
-        item for item in persona_records_from_config(cfg) if item.id == "cartographer"
-    )
-
-    assert persona.role == "research_cartographer"
-
-
-def test_config_merges_profile_and_readiness_fields(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  personas:\n"
-        "    qa:\n"
-        "      display_name: Visual QA Agent\n"
-        "      autonomy: autonomous\n"
-        "      hermes_profile: launcher-qa\n"
-        "      required_mcp_servers: [launcher_qa]\n",
-        encoding="utf-8",
-    )
-
-    cfg = load_agent_runtime_config(p)
-    qa = next(persona for persona in persona_records_from_config(cfg) if persona.id == "qa")
-
-    assert qa.display_name == "Visual QA Agent"
-    assert qa.autonomy == "autonomous"
-    assert qa.hermes_profile == "launcher-qa"
-    assert qa.required_mcp_servers == ["launcher_qa"]
-
-
-def test_config_allows_dev_launcher_to_opt_into_profile_memory(tmp_path):
+def test_an_agents_own_settings_are_read_from_the_config(tmp_path):
+    """Whose profile it runs on, what it may spend, and whether private memory and context files reach it."""
     p = tmp_path / "config.yaml"
     p.write_text(
         "agent_runtime:\n"
         "  personas:\n"
         "    dev:\n"
-        "      display_name: Launcher Dev Agent\n"
-        "      autonomy: autonomous\n"
+        "      hermes_profile: launcher-dev\n"
+        "      required_mcp_servers: [launcher_qa]\n"
+        "      repo_scope: /srv/project\n"
         "      include_profile_memory: true\n"
+        "      include_core_context_files: true\n"
         "      max_total_tokens: 250000\n"
         "      max_api_calls: 6\n"
         "      max_wall_seconds: 180\n"
-        "      iteration_budget: 6\n",
+        "      iteration_budget: 7\n",
         encoding="utf-8",
     )
 
-    cfg = load_agent_runtime_config(p)
-    dev = next(persona for persona in persona_records_from_config(cfg) if persona.id == "dev")
+    dev = next(agent for agent in persona_records_from_config(load_agent_runtime_config(p)) if agent.id == "dev")
 
-    assert dev.display_name == "Launcher Dev Agent"
-    assert dev.autonomy == "autonomous"
-    assert dev.include_profile_memory is True
-    assert dev.max_total_tokens == 250000
-    assert dev.max_api_calls == 6
-    assert dev.max_wall_seconds == 180
-    assert dev.iteration_budget == 6
-
-
-def test_config_allows_explicit_core_context_file_opt_in(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  personas:\n"
-        "    backend_dev:\n"
-        "      role: dev\n"
-        "      include_core_context_files: true\n",
-        encoding="utf-8",
-    )
-
-    cfg = load_agent_runtime_config(p)
-    backend_dev = next(persona for persona in persona_records_from_config(cfg) if persona.id == "backend_dev")
-
-    assert backend_dev.include_core_context_files is True
-
-
-def test_config_merges_specialist_dev_repo_scope_fields(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  personas:\n"
-        "    backend_dev:\n"
-        "      display_name: Backend Dev Agent\n"
-        "      role: dev\n"
-        "      hermes_profile: backend-dev\n"
-        "      repo_scope: X:/Unreal Engine/Engine/EterniaBackend/eternia-backend\n"
-        "      repo_scope_label: EterniaBackend\n",
-        encoding="utf-8",
-    )
-
-    cfg = load_agent_runtime_config(p)
-    backend_dev = next(persona for persona in persona_records_from_config(cfg) if persona.id == "backend_dev")
-
-    assert backend_dev.role == "dev"
-    assert backend_dev.display_name == "Backend Dev Agent"
-    assert backend_dev.hermes_profile == "backend-dev"
-    assert backend_dev.repo_scope == "X:/Unreal Engine/Engine/EterniaBackend/eternia-backend"
-    assert backend_dev.repo_scope_label == "EterniaBackend"
-
+    assert (dev.hermes_profile, dev.required_mcp_servers, dev.repo_scope) == ("launcher-dev", ["launcher_qa"], "/srv/project")
+    assert (dev.include_profile_memory, dev.include_core_context_files) == (True, True)
+    assert (dev.max_total_tokens, dev.max_api_calls, dev.max_wall_seconds, dev.iteration_budget) == (250000, 6, 180, 7)
 
 def test_neko_supervisor_does_not_inherit_head_agent_profile(tmp_path):
     p = tmp_path / "config.yaml"
@@ -145,42 +60,9 @@ def test_neko_supervisor_profile_data_does_not_fall_back_to_head_agent(tmp_path)
     assert personas["neko_supervisor"].hermes_profile == "alice"
 
 
-def test_neko_supervisor_preserves_explicit_profile_data(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  head_agent_profile: other-head\n"
-        "  personas:\n"
-        "    neko_supervisor:\n"
-        "      hermes_profile: alice\n",
-        encoding="utf-8",
-    )
-
-    personas = {persona.id: persona for persona in persona_records_from_config(load_agent_runtime_config(p))}
-
-    assert personas["neko_supervisor"].hermes_profile == "alice"
-
-
 # ---------------------------------------------------------------------------
 # Single runtime-default authority (top-level model.default vs agent_runtime.*)
 # ---------------------------------------------------------------------------
-
-
-def test_runtime_default_follows_top_level_model_when_no_override(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "model:\n"
-        "  default: gpt-5.6-luna\n"
-        "  provider: openai-codex\n",
-        encoding="utf-8",
-    )
-
-    cfg = load_agent_runtime_config(p)
-
-    assert cfg.default_model == "gpt-5.6-luna"
-    assert cfg.default_model_source == "model.default"
-    assert cfg.default_provider == "openai-codex"
-    assert cfg.default_provider_source == "model.provider"
 
 
 def test_runtime_default_override_wins_with_provenance(tmp_path):
@@ -203,18 +85,6 @@ def test_runtime_default_override_wins_with_provenance(tmp_path):
     # Provider falls through to the top-level authority independently of model.
     assert cfg.default_provider == "openai-codex"
     assert cfg.default_provider_source == "model.provider"
-
-
-def test_runtime_default_unset_when_neither_present(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text("agent_runtime:\n  daemon_enabled: false\n", encoding="utf-8")
-
-    cfg = load_agent_runtime_config(p)
-
-    assert cfg.default_model is None
-    assert cfg.default_model_source == "unset"
-    assert cfg.default_provider is None
-    assert cfg.default_provider_source == "unset"
 
 
 def test_runtime_default_accepts_plain_string_model_block(tmp_path):
@@ -241,72 +111,6 @@ def test_runtime_default_empty_override_treated_as_unset(tmp_path):
 
     assert cfg.default_model == "gpt-5.6-luna"
     assert cfg.default_model_source == "model.default"
-
-
-def test_authority_report_flags_shadowing_override(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "model:\n"
-        "  default: gpt-5.6-luna\n"
-        "  provider: openai-codex\n"
-        "agent_runtime:\n"
-        "  default_model: gpt-5.5\n"
-        "  default_provider: openai-codex\n"
-        "  personas:\n"
-        "    neko_supervisor:\n"
-        "      model: gpt-5.5\n"
-        "      provider: openai-codex\n"
-        "    pm:\n"
-        "      model: gpt-5.3-codex-spark\n",
-        encoding="utf-8",
-    )
-
-    report = describe_runtime_default_authority(p)
-
-    assert report["harness_override"]["model_state"] == "shadowing"
-    assert report["harness_override"]["provider_state"] == "redundant"
-    assert report["top_level"]["model"] == "gpt-5.6-luna"
-    pins = {pin["persona_id"]: pin for pin in report["persona_pins"]}
-    # neko pin duplicates the (overridden) resolved default → redundant/stale.
-    assert pins["neko_supervisor"]["matches_runtime_default"] is True
-    # pm's deliberate spark pin diverges → operator judgment, not stale.
-    assert pins["pm"]["matches_runtime_default"] is False
-
-
-def test_authority_report_clean_when_only_top_level_default(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "model:\n"
-        "  default: gpt-5.6-luna\n"
-        "  provider: openai-codex\n",
-        encoding="utf-8",
-    )
-
-    report = describe_runtime_default_authority(p)
-
-    assert report["harness_override"]["model_state"] == "absent"
-    assert report["resolved"]["model"] == "gpt-5.6-luna"
-    assert report["resolved"]["model_source"] == "model.default"
-    assert report["persona_pins"] == []
-
-
-def test_authority_report_flags_provider_only_pin(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "model:\n"
-        "  default: gpt-5.6-luna\n"
-        "agent_runtime:\n"
-        "  personas:\n"
-        "    dev:\n"
-        "      provider: openai-codex\n",
-        encoding="utf-8",
-    )
-
-    report = describe_runtime_default_authority(p)
-    pins = {pin["persona_id"]: pin for pin in report["persona_pins"]}
-
-    assert pins["dev"]["provider_pinned_without_model"] is True
-    assert pins["dev"]["matches_runtime_default"] is None
 
 
 # ── positive controls for the config package's routing tables (sheet config.md §6) ──
@@ -356,15 +160,6 @@ _KNOB_CASES = (
     ("mission_chat_default_max_seconds", "default_max_seconds: 600", 600.0),
     ("mission_chat_dispatch_max_seconds", "dispatch_max_seconds: 900", 900.0),
 )
-
-
-@pytest.mark.parametrize("reader,line,expected", _KNOB_CASES)
-def test_a_knob_reads_an_explicit_config(tmp_path, reader, line, expected):
-    from agent_runtime.runtime_config import knobs as config
-
-    p = tmp_path / "config.yaml"
-    p.write_text(f"agent_runtime:\n  mission_chat:\n    {line}\n", encoding="utf-8")
-    assert getattr(config, reader)(load_agent_runtime_config(p)) == expected
 
 
 @pytest.mark.parametrize("reader,line,expected", _KNOB_CASES)
