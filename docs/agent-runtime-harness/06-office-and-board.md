@@ -46,7 +46,8 @@ number none of its seats wears in any workspace (`display_name.py::numbered_inst
 
 **A workspace nobody opened yet** can take its first agent: the workspace's record is what is asked, and the
 placement creates the surface. A workspace with no record refuses `workspace_not_found` before anything is
-written. (`runtime.office.upsert` and `remove` do need a surface.)
+written. The `runtime.office.*` writes do need a surface and refuse `workspace_not_found` without one, so a
+mistyped id never makes a map.
 
 **Delete a copy** (`agent_lifecycle/agent_copy_delete.py`) works on an agent you made, never on a shipped
 one. Its seats are retired, its definition is archived, its own profile is archived unless another agent
@@ -67,6 +68,7 @@ A removal writes two things: an archived copy of the actor, and its key in the s
 - A workspace keeps its 20 newest archived copies (`ARCHIVED_ACTOR_FILES_RETAIN`); the ledger still refuses
   an older key, but `actor-restore` cannot bring it back.
 - The answer's `revision` is the one after the archive: the number a later write on that key must present.
+  Removing an archived actor again answers its archived row and writes nothing.
 
 ### The pull's adopt arms
 
@@ -93,7 +95,8 @@ resolved by it.
 `resolve_conflict` and `harness office resolve-conflict` need the hold's `review_version`
 (`harness office show --full` prints it); a hold that changed since refuses `stale_review_version`.
 `take=local` keeps this machine's desk, `take=remote` the team's; where the team removed it the answer is
-`state: archived` with no `revision`. The answered key is the one the store wrote. A later pull that finds
+`state: archived` with no `revision`. A conflict already settled refuses `4090 sync_conflict`: read the map
+again. The answered key is the one the store wrote. A later pull that finds
 no conflict any more clears the hold (`holds_retired`); one that cannot write a hold says so
 (`holds_failed`).
 
@@ -109,7 +112,8 @@ stale token is still refused. A write equal to an ARCHIVED row is a re-add and d
 `runtime.office.upsert` and `harness office actor-upsert` are two doors onto
 `OfficeStore.upsert_actor`, and every guard lives there, under `office_lock`: the held conflict
 (`_guard_no_conflict`), the tombstone (`_guard_archived_actor`, only when no live row exists), then
-`check_revision`. A door only translates the refusal; never copy a guard into one.
+`check_revision`. A door only translates the refusal; never copy a guard into one. `expect_revision` guards
+only a live row: with none, any value is stale, so place something new without it.
 
 - **The tombstone.** Adding an archived key back refuses `4090 actor_archived` and leaves the ledger and
   the copy alone. The cure is to drop it locally: placing it again is a new create with a new id. Only
@@ -134,7 +138,8 @@ to the next column after `ROWS_PER_COLUMN` (8). An aim is written as sent; a mal
 `tests/fixtures/office_layout/cases.json`, so read that folder's README before you change a constant.
 
 **The slot is chosen inside the lock that writes it.** The store hands the policy the live actors
-(`position_policy`), so two creates at once never take one slot. An actor file that will not decode can cost
+(`position_policy`), so two creates at once never take one slot; the one being placed is left out, or each
+retry would move it a slot. An actor file that will not decode can cost
 one overlap; it does not stop the add. A payload with several items is refused, since one point cannot
 answer for them.
 

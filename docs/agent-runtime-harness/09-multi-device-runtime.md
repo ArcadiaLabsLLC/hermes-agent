@@ -22,7 +22,7 @@ agent names its target by address ([05](05-chat-turn-lane.md)).
 
 | tier | what it means | state |
 |---|---|---|
-| **1 — replication** | a realm pull that delivers a desk delivers a working agent with the same id | in the code ([01](01-system-architecture.md) § The instance-replication lane) |
+| **1 — replication** | a realm pull that delivers a desk delivers a working agent with the same id | in the code ([01](01-system-architecture.md#what-travels-of-an-agent)) |
 | **2 — communication** | devices and installs pair with separate credentials; agents, people and media cross | in the code, below |
 | **3 — between accounts** | pairing or messaging between different accounts | not designed; every mechanism below assumes one account |
 
@@ -32,8 +32,7 @@ install's agents on another beyond a chat turn.
 **Bundled Hermes and the phone.** A runtime may be the wheel shipped inside Eternia, run under a profile
 that enables a subset (`install_roots/bundle_profiles/bundled-desktop.yaml`, `bundled-phone.yaml`). It is
 the same code and an ordinary install: its own store, its own identity. It never takes over another
-install's sign-ins on the same machine (`auth.adopt_external_logins: false`;
-[census](../downstream/credential-store-census-2026-09-28.md)). The program is
+program's sign-ins on the same machine ([Where sign-ins live](#where-sign-ins-live)). The program is
 `EterniaLauncher/docs/embedded_hermes/subsystems/README.md`.
 
 ## The entities a runtime holds
@@ -58,6 +57,21 @@ install's sign-ins on the same machine (`auth.adopt_external_logins: false`;
 - **A phone's grant** — a row of `gateway/reverse_grants.json` on the phone (`peer_calls/grants.py`): the
   computer it lets use its agents.
 - **Realm, workspace, persona instance** — the identity these machines share, owned by 01.
+
+### Where sign-ins live
+
+- **Provider sign-ins** (`auth.json`, `credential_rotation.json`, `.anthropic_oauth.json`) are in the bound auth home,
+  `HERMES_AUTH_HOME` or its context override, else in the profile's `HERMES_HOME`
+  (`providers/credentials.py::provider_credential_file`). While one is bound, provider keys come from its `.env` too, and a
+  missing key there is the answer: never borrow the profile's.
+- **`mcp-tokens/`, messaging pairings, `webhook_subscriptions.json`** and a profile's own `.env` always follow
+  `HERMES_HOME`.
+- **The shared Nous login** is in `HERMES_SHARED_AUTH_DIR`, else `<Hermes root>/shared/`.
+- A profile with no bound home falls back to the root's `auth.json`, and a rotated grant is written back there. So an install
+  that must stay apart needs a Hermes root of its own, not a profile.
+- **Claude Code's and Codex's own logins** are good for one refresh: whoever refreshes first signs the other out.
+  `auth.adopt_external_logins: false` (both bundled profiles) or a bound OS secret store keeps Hermes off them
+  (`agent/credential_sources.py`).
 
 ## The lanes, runtime side
 
@@ -129,8 +143,8 @@ its server-realm half (`rpc_methods/account_fence.py::changes`).
 ### Channel credentials: the owner's own external gateways
 
 A device row of `kind: channel` belongs to the owner's own bot process, in any language, that relays a
-platform's messages here and keeps its own bot token
-([plan](planned/external-gateway-namespace-access-2026-11-05.md)).
+platform's messages here. It keeps its own bot token, never in a Hermes profile, and never gets this
+store's token, which is the machine's owner.
 `harness gateway pair --kind channel --instance <id> --client-scope <account>` makes it. The instances it
 may reach are written then, never by a hello.
 
@@ -145,6 +159,17 @@ may reach are written then, never by a hello.
   bound instance (the first by default). The turn runs on the session owner; the same call again with the
   same `turn_request_id` answers how it stands (`channel_turns.py`). `attachments` refuses
   `channel_attachments_unsupported`.
+- **The gateway asks; nothing is pushed to it.** While `ask_again_after_ms` is set it sends the same call
+  again. The answer is read from the chat's own store, so a restart changes none.
+  - `state` is `working`, `waiting_for_approval` (the owner answers in Eternia), `answered` or `failed`;
+    `reply` is null until the turn ended.
+  - `later` lists in order what the agent said since about work left in the background; `later_expected`
+    says more may come.
+  - Another text under a used `turn_request_id` refuses `turn_request_conflict`. An error with
+    `retryable: true` may be repeated and sends nothing twice. A message whose chat was deleted refuses
+    `conversation_deleted`; the next new one starts a new chat.
+- **Who the turn runs as.** The gateway's own subject, never the machine's owner; commands that manage
+  agents or read secrets are held for the owner's approval.
 
 ### Pairing without a code: introduce, and the account's grant
 
@@ -180,8 +205,7 @@ other side is told by `peer.announce` (`revoked_you`).
   Mac, "no route" to an address of its own network is `local_policy`: the Local Network permission, not
   the network.
 - **Measured.** `reached_at` on `hello_ok` and on the join answer is the address the accepting socket was
-  really reached at. Eternia does not read it (2026-12-23;
-  [plan](planned/d12-reached-at-measured-address.md)).
+  really reached at. Eternia does not read it (2026-12-23).
 
 ### The one call between two devices
 
@@ -234,19 +258,35 @@ realm sync. `install_roots/module_presence.py::runs_here` is how shared code ask
 use it, never a platform check. The modules in `agent_runtime/phone/` stand in for upstream modules a
 phone does not ship.
 
-**The grant.** A paired computer uses a phone's agents only after the phone turns it on:
+**The grant.** A paired computer uses a phone's agents only after the phone turns it on
+(`runtime.gateway.reverse.*`, `rpc_methods/reverse_lane.py`):
 
-1. The phone's Eternia calls `runtime.gateway.reverse.grant`. Its engine makes the credential and offers it
-   once over its own connection to the computer; an offer that does not land deletes the grant.
-2. The computer's Eternia takes the offer by itself (`runtime.gateway.reverse.accept`), because both are on
-   one account. The offer is held in memory for 15 minutes.
+1. The phone's Eternia calls `grant` with the way to the computer (`computer_install_id`, `host`, `port`,
+   `cert_fingerprint`), the phone's credential there (`device_id`, `token`), `level` and the computer's
+   `machine_id`, without which it is refused. Its engine makes the credential and offers it once (`offer`)
+   over its own connection; an offer that does not land deletes the grant. The answer never holds the token.
+2. The computer's Eternia takes the offer by itself (`accept {device_id}`), because both are on one account,
+   and gets the token once. An offer lives 15 minutes, in memory only; the accept is written down without
+   the token. `decline {device_id}` drops either.
 3. While its Eternia is in front and signed in, the phone also listens (`runtime.gateway.call.listen`), and
    that door admits one hello: a computer holding its grant, as a call.
+
+| Later | Called on | Does |
+|---|---|---|
+| `reoffer` (params as `grant`) | the phone | asks the computer `held`, and grants again only when neither answer names the present grant: `state` `held` or `offered`. Refuses `no_grant` when there is none: it never makes a first one |
+| `held` | the computer, by the phone | `{accepted, offered}`: the grant id of its accept and of its live offer, each or null |
+| `revoke {computer_install_id}` | the phone | deletes the grant and closes the computer's line at once, then tells the computer once (`withdraw`), if this run of its Hermes knows the way there |
+| `withdraw {computer_ids}` | the computer, by the phone | forgets that phone's accept or offer, only if it names one of these grant ids |
+| `lanes` | either | offers held, accepts and grants, without a token |
+
+`offer`, `held` and `withdraw` answer only a paired device, about itself (`not_a_device`), and work while the
+access switch is off; the others answer only the device's own Eternia.
 
 There is one level, `account`. A grant is tied to the phone's signed-in account, the computer's machine and
 the pairing it was made under. A new pairing or a revoke ends it and closes the computer's lines; signing
 out or another account stops it. Every request checks the live grant and the live account, and a phone
-with no verified account neither grants nor answers. The computer chats through the same relay as any paired device
+with no verified account neither grants nor answers: the host app hands `EmbeddedServe` that account as
+`phone_account_scope`, which must say `None` after a sign-out. The computer chats through the same relay as any paired device
 and is held to the same verbs. A refused dial never ends a grant; only a new pairing does.
 
 ### The runtime outlives the launcher
@@ -266,12 +306,15 @@ How it ends and what it writes is [04](04-boot-and-lifecycle.md)'s.
 |---|---|---|
 | gone after `quitting`, or still there 30 awake seconds later | drains, `launcher_quit` | records it |
 | crashed, supervised | relaunches Eternia | relaunches Eternia |
-| no beat for 45 awake seconds while `running`, supervised | kills that one process, relaunches | same |
+| no beat for 45 awake seconds while `running`, supervised | kills that one process, if its creation time still matches, and relaunches | same |
 | gone, not supervised, or closed for a game nobody watches | drains, `parent_exited` | records it |
 | only the connection dropped | nothing | nothing |
 
 - **Relaunch** starts the last beat's `executable` with `--harness-relaunch=<crashed|hung|game_ended>`,
-  hidden if it was hidden, outside this process tree and without `HERMES_*` variables. The beat's
+  hidden if it was hidden, outside this process tree, with the environment of the Eternia it replaces minus
+  every `HERMES_*` variable. If that could not be read, the runtime uses its own only when that Eternia
+  is its `--parent-pid` or it runs as `--service`; else it starts nothing (`relaunch_no_environment`),
+  because several Eternias can share one runtime. The beat's
   `executable` must be the file its process runs, or the beat is ignored: otherwise a local caller could
   have us start any program. Waits are 2, 10 and 30 seconds; three per ten minutes, kept across restarts;
   a relaunch with no beat in 60 seconds counts again; the next one drains `launcher_restart_limit`.
@@ -282,8 +325,6 @@ How it ends and what it writes is [04](04-boot-and-lifecycle.md)'s.
 - **Play sessions.** `play_sessions_pending` answers every watched game's record and deletes nothing;
   `play_sessions_ack {session_ids}` deletes ended ones. At most 64 are kept, for 30 days. Hermes computes
   no play time.
-
-Decisions and frames: [plan](planned/launcher-mutual-supervision-2026-10-27.md).
 
 **Started by the OS.** Templates, not an installer: [Task Scheduler](reference/service/windows-task.xml),
 [`systemd --user`](reference/service/hermes-serve.service),
@@ -328,4 +369,4 @@ line, `.git/config`, a receipt or a log.
 
 - **A→B→A across two installs is not seen as a cycle.** The relay chain does not travel, so a request
   that comes back starts a fresh chain (`agent_requests/agent_chat_dispatch/remote.py`). No queue row.
-- **Nobody uses `reached_at` yet**: [plan](planned/d12-reached-at-measured-address.md). No queue row.
+- **Nobody uses `reached_at` yet.** No queue row.

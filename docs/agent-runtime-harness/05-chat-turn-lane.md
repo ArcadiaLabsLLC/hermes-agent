@@ -1,7 +1,7 @@
 # 05 — The chat turn lane: one turn, end to end
 
-Every chat's turn runs on upstream's session owner (`gateway/`), one per profile home. Hermes adds its own rules at
-one seam: `gateway/run_turn_runner.py::TurnRunner.run_sync` enters
+Every chat's turn runs on upstream's session owner (`gateway/`): one process per runtime root, serving every profile in
+it (`agent_runtime/serve/lifecycle/gateway_attach.py`). Hermes adds its own rules at one seam: `gateway/run_turn_runner.py::TurnRunner.run_sync` enters
 `agent_runtime/turn_run/authority_policy.py::authority_turn`, which binds the agent's tools, MCP servers, approvals,
 prompt, folder and limits, or refuses the turn before a model call. No rule is skipped with a warning.
 
@@ -87,6 +87,11 @@ only their own words (`authority_turn_facts.own_words`).
 - A call still running after 45 s, or 5 s for a tool declared long-running, moves to the background
   (`agent_runtime/long_tool_calls/long_tool_calls.py`). A restart kills it; the owner's next start tells its agent it was
   `lost` (`sweep_orphaned_rows`), and the same for an MCP job.
+- The session owner steers and stops a helper and shows its output. Hermes makes that reach every helper the chat's list
+  shows, also when the agent that started it has left memory (`agent_runtime/subagents/reach.py`).
+- `runtime.operator.conversation.subagents.settings` and `.settings.set {expected_generation, expected_revision,
+  changes}` read and write the profile's `delegation` keys (`subagents/settings.py::DELEGATION_FIELDS`). The value shown is
+  what the next helper gets; `null` deletes the key. Refusals: `subagent_setting_managed`, `subagent_reference_stale`.
 - A run upstream starts beside a chat (`/bg`, a preview restart) is refused in an agent's profile: it would not pass this
   door (`agent_runtime/turn_run/side_runs.py`).
 
@@ -238,6 +243,8 @@ What the lane then ships (`agent_runtime/chat_tools/chat_lane_scope.py`):
   without that mark, `requires_confirmation` counts.
 - **Deferred tools** (`agent_runtime.personas.<id>.chat_lane_defer_tools`, root config) leave the tool list for the
   `tool_search` listing in every mode and stay callable. Deferring is never a grant.
+  `tools.tool_search.never_defer` keeps more names in the list; it cannot take out a built-in one and grants nothing
+  (`chat_tools/never_defer.py`).
 - On the bundled edition the toolsets the install withholds are disabled for every agent until granted
   (`chat_tools/bundled_toolsets.py`).
 
@@ -266,6 +273,46 @@ Every tool goes out with a one-sentence description and shortened parameter text
   holds only for the connection and reach that declared it.
 - An entry's one-line `guidance` is in the prompt only while that tool is in the session's list. The Launcher owns when and
   how a function is used; do not repeat it in a prompt or skill here.
+
+### Blocked terminal results
+
+A blocked terminal result carries `block_class` (`agent_runtime/tool_guards/terminal_block_class.py`), and the prompt says
+what each asks of the agent. The runtime never retries by itself.
+
+- `fixable`: the command named a folder through a variable the guard could not read. The agent spells it out, once, in the
+  same turn.
+- `unanswered`: nobody answered its approval. The command did not run and is not retried, reworded or replaced by another
+  that makes the same change; the rest of the task goes on, and what it would only have read may be read another way.
+- `final`: it stays blocked. The agent says what and why.
+
+In a turn no person sent, a refusal tells the agent to report it, not to look for another way.
+
+### Generated-document paths in host file tools
+
+Eternia's generated documents have paths under `/doc`, `/runtime` and `/ref`. An agent that gives one to an ordinary file
+tool is told which Launcher tool to use; Hermes never calls it for the agent
+(`agent_runtime/chat_tools/generated_tree_teach.py`). A read or search is taught only after this computer said the path does
+not exist. A write or patch is blocked only when the file tools write to this computer and it has no such top-level folder.
+Both need the turn's own Launcher to offer the tool that would be named; else upstream's answer stands.
+
+### Context, memory and skills an agent starts with
+
+`runtime.persona.set_context` sets two switches of an agent, both off by default: `core_context_files` (the project's context
+files, a fixed cost on every turn) and `profile_memory` (its profile's `MEMORY.md` and `USER.md`). The reply states the cost
+of each that is on (`agent_runtime/agent_edits/settings.py`).
+
+An assigned skill whose own manifest does not list this lane's surface or mode is left out in every permission mode and named
+under `skills_dropped`, with the manifest key to change (`chat_lane_toolsets.py::chat_lane_skill_drops`).
+
+`runtime.operator.conversation.skills` with `operation: history` lists proven loads only: skills preloaded with a message and
+successful `skill_view` calls (`agent_runtime/skills/activity.py`). Its `list` marks the ones loaded every turn
+(`requiredEveryTurn`).
+
+### Which hand-off an agent picks
+
+An agent that has both `delegate_task` and `agent_chat_send` is told: a helper for a bounded side job whose result this turn
+needs, a message to a teammate who keeps their own context and answers later
+(`turn_context/prompt_guidance.py::DELEGATION_HANDOFF_GUIDANCE`). With only one of them the line is left out.
 
 ### 4c. The declared toolset
 
@@ -333,10 +380,16 @@ Admitted tools stay registered while the server's connection, its tool list and 
 
 The agent is told what it did not get, in one line of its turn note (`outcomes.py::render_mcp_admission_line`), and by a
 notice when that is known only after the note was made. `mcp_sdk_unavailable` means this runtime has no MCP client: install
-the `mcp` extra and restart Hermes; nothing about the server needs changing.
+the `mcp` extra and restart Hermes, which looks for it once, at import (`tools/mcp/connection.py::_MCP_AVAILABLE`);
+nothing about the server needs changing.
 
 `MCP_OPERATING_SKILLS` names the manuals that belong to a server. An agent that was admitted the server and granted the
 skill has it in its skill index.
+
+**A stdio server's environment**, a later one winning (`tools/mcp/transport.py::_build_safe_env`): a safe baseline, values
+of an external secret source, `HERMES_HOME`, the server's `env` in the config, `HERMES_MCP_ENV_<SERVER>_<KEY>` of the
+process (server name in capitals, every other character run an `_`), and `--env KEY=VALUE` of `hermes mcp test`, which is
+never saved and of which only the key is printed.
 
 ### 5a. MCP progress
 
@@ -380,7 +433,7 @@ turn. An agent's `max_api_calls` and `max_total_tokens` are checked after the ru
 The agent hears its limits, its capabilities and the MCP line in the part of the turn note that is written fresh every turn
 (`turn_context/mission_chat_tail_roster.py`), never in the part that may be sent as "unchanged".
 
-## 8. Which chat store
+## 8. Session scope and continuity
 
 Each agent's chats are in the store of its profile home. `agent_runtime/chats/sessions/chat_session_scope.py` is the one
 authority for which `state.db` a chat id is read from. Highest first:
@@ -388,12 +441,15 @@ authority for which `state.db` a chat id is read from. Highest first:
 | Source | What it is |
 | --- | --- |
 | an instance stamped `chat_head_kind == "per_profile"` | that agent's own profile home; if it is gone, `chat_head_missing` and no store is opened |
-| `RELAY_CONTEXT` | the head of the operator that started a nested turn |
+| `RELAY_CONTEXT` | the head of the operator that started a nested turn; not where its target's chats are, so it stands below the row above |
 | `ENV_HEAD_HOME` | `HERMES_HEAD_HOME`, which the Launcher sets |
 | `INSTANCE_RECORDED` | the instance's `chat_head_home`, only for a named chat |
 | `SHARED_ROOT_POINTER` | `<store root>/chat_head_home.json`, written by a process with an explicit head |
 | `CONFIG_DECLARED` | `agent_runtime.head_home` in `config.yaml` |
 | `AMBIENT_HOME` | the current home: a guess, not authoritative |
+
+An instance's first chat stamps it `per_profile`, unless its profile's home is the process's own or the process's store
+already holds a chat of it; then it stays with the process (`chat_binding/chat_heads.py::first_bind_chat_head`).
 
 Never fall back from a missing per-profile home to another store: that writes a chat where nobody reads it.
 
@@ -420,8 +476,12 @@ Retiring is [06 — The inverse](06-office-and-board.md#the-inverse--one-call-ta
 A create that was cut short is finished by the same key. If the desk fails after the agent was made, the agent stays, the
 refusal says `rolled_back: false`, and the same key gives it its desk.
 
-A new agent needs a name (`agent_name_required`, `agent_name_taken`); the runtime never invents one. It starts with its
-source agent's skills. An unknown source agent is `persona_not_found`, kept apart from `persona_roster_unavailable`: one is
+**A new agent has its own identity and its own profile** (`agent_lifecycle/independent.py`), and needs a name
+(`agent_name_required`, `agent_name_taken`); the runtime never invents one. From its source agent it takes the prompt
+(`SOUL.md`), the skill list, the model and a named endpoint. No key, sign-in, chat, memory or folder comes along, and a source
+whose prompt holds something shaped like a credential is refused. Its ids come from the placement or the create key, so the
+same press finds the agent it already made. `runtime.agent.duplicate` copies memory and skill files too, never a sign-in
+(`agent_duplicate.py`). An unknown source agent is `persona_not_found`, kept apart from `persona_roster_unavailable`: one is
 the caller's mistake, the other passes.
 
 `correlation_id` is the caller's: it is carried to the desk's event and echoed on the answer, never minted here.
