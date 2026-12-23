@@ -218,6 +218,9 @@ class BinarySyncGit:
     def reset_hard(self, ref: str) -> None:
         self._step("reset", "-q", "--hard", ref)
 
+    def uncommit(self, ref: str | None) -> None:
+        self._step(*(("reset", "-q", "--soft", ref) if ref else ("update-ref", "-d", "HEAD")))
+
     # -- the network -------------------------------------------------------------------------
     def fetch(self, auth: RealmSyncCredential | None, *, branch: str | None = None) -> FetchOutcome:
         extra = _credential_git_config(auth)

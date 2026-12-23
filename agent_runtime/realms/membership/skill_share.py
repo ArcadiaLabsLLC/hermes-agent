@@ -24,6 +24,8 @@ from agent_runtime.skills import resolve_skill_pointer, skill_pointer_folder
 from agent_runtime.skills import share_refusal
 from agent_runtime.skills import SkillGrantReason, SkillGrantRefused
 from agent_runtime.skills import iter_skill_packages
+from agent_runtime.realm_git import skill_folder_content
+from agent_runtime.realm_kit import note_person_saved
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.vocabulary import NotFound, Realm, SkillPointer, SkillPointerError, skill_pointer_row
 
@@ -185,6 +187,7 @@ def share_skill_into_realm(pointer: SkillPointer, realm_id: str, *, repoint_agen
         agents = repoint_agents(pointer, new)
         if (agents, workspaces) != expected_counts:
             raise ValueError("The reviewed references changed")
+    note_person_saved(realm_id, destination.name, skill_folder_content(destination))
     return SkillShared(pointer, new, agents, workspaces)
 
 

@@ -156,6 +156,8 @@ class SyncGit(Protocol):
     def commit(self, message: str, trailers: Sequence[str] = (), *, paths: Sequence[str] = ()) -> None:
         """Commit the index (only ``paths``, when given) as ``SYNC_IDENTITY``; each trailer is its own paragraph."""
     def reset_hard(self, ref: str) -> None: ...
+    def uncommit(self, ref: str | None) -> None:
+        """The branch goes back to ``ref`` (None: to before its first commit); the index and the files stay as they are (``git reset --soft``)."""
 
     # -- the network -------------------------------------------------------------------------
     def fetch(self, auth: RealmSyncCredential | None, *, branch: str | None = None) -> FetchOutcome:

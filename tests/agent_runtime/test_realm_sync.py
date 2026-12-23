@@ -68,6 +68,12 @@ def _realm_with_remote(tmp_path: Path, name: str = "Remote Realm"):
     return realm, repo
 
 
+def publish_shown(realm_id: str):
+    """The person was shown every changed skill as it is and publishes them too."""
+    shown = {row["skill"]: row["content"] for row in realm_sync_status(realm_id)["agent_skills"]}
+    return publish_realm_sync(realm_id, agent_skills=shown)
+
+
 def _test_credential(realm_id: str = "realm_test", *, expires_at: str = "2999-01-01T00:00:00Z"):
     from agent_runtime.realm_membership import RealmSyncCredential
 
@@ -1078,15 +1084,15 @@ def test_a_skill_edited_in_the_realm_folder_is_committed_by_the_next_publish(iso
     skills = repo / "realms" / realm.id / "skills"
     (skills / "team-kit").mkdir(parents=True)
     (skills / "team-kit" / "SKILL.md").write_text("---\nname: team-kit\n---\n# v1\n", encoding="utf-8")
-    assert "skills/team-kit/SKILL.md" in publish_realm_sync(realm.id)["changed_paths"]
+    assert "skills/team-kit/SKILL.md" in publish_shown(realm.id)["changed_paths"]
 
     (skills / "team-kit" / "SKILL.md").write_text("---\nname: team-kit\n---\n# v2\n", encoding="utf-8")
-    edited = publish_realm_sync(realm.id)
+    edited = publish_shown(realm.id)
     assert edited["changed"] is True and edited["changed_paths"] == ["skills/team-kit/SKILL.md"]
     assert _git_in(repo, "show", f"HEAD:realms/{realm.id}/skills/team-kit/SKILL.md").stdout.endswith("# v2\n")
 
     shutil.rmtree(skills / "team-kit")
-    deleted = publish_realm_sync(realm.id)
+    deleted = publish_shown(realm.id)
     assert deleted["changed"] is True and deleted["changed_paths"] == ["skills/team-kit/SKILL.md"]
     assert _git_in(repo, "ls-tree", "-r", "--name-only", "HEAD", "--", f"realms/{realm.id}/skills").stdout == ""
     assert _git_in(repo, "status", "--porcelain").stdout == ""
@@ -1105,7 +1111,7 @@ def test_junk_in_a_realm_skills_folder_is_never_published_nor_drift(isolate_agen
         (kit / rel).parent.mkdir(parents=True, exist_ok=True)
         (kit / rel).write_text("---\nname: team-kit\n---\n# v1\n" if rel == "SKILL.md" else "junk\n", encoding="utf-8")
 
-    published = publish_realm_sync(realm.id)["changed_paths"]
+    published = publish_shown(realm.id)["changed_paths"]
     assert [path for path in published if path.startswith("skills/")] == ["skills/team-kit/SKILL.md"]
     committed = _git_in(repo, "ls-tree", "-r", "--name-only", "HEAD", "--", f"realms/{realm.id}/skills").stdout
     assert committed.split() == [f"realms/{realm.id}/skills/team-kit/SKILL.md"]
@@ -1122,7 +1128,7 @@ def test_a_skill_a_teammate_changed_is_changed_in_the_realm_folder_after_the_pul
     skill = repo / "realms" / realm.id / "skills" / "team-kit" / "SKILL.md"
     skill.parent.mkdir(parents=True)
     skill.write_text("---\nname: team-kit\n---\n# v1\n", encoding="utf-8")
-    publish_realm_sync(realm.id)
+    publish_shown(realm.id)
     teammate = tmp_path / "teammate"
     subprocess.run(["git", "clone", "-q", str(tmp_path / "origin.git"), str(teammate)], check=True, capture_output=True)
     _git_in(teammate, "config", "user.email", "teammate@localhost")
@@ -1136,6 +1142,7 @@ def test_a_skill_a_teammate_changed_is_changed_in_the_realm_folder_after_the_pul
 
     assert result["state"] == "pulled"
     assert skill.read_text(encoding="utf-8").endswith("# v2\n")
+    assert realm_sync_status(realm.id)["agent_skills"] == []  # the team's version is nobody's change here
 
 
 # ── held profile files: the operator resolution path ───────────────────────

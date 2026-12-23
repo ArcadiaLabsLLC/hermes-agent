@@ -62,7 +62,7 @@ Lanes (the verbs):
 - ``pull_receipt``: the install-private, tamper-stamped record of the last pull taken, kept pending while one runs.
 - ``holds``: lists the live conflicts a pull parked and settles one by taking the local or the team's value.
 - ``pull``: ``pull_realm_sync``: brings the team's commits in and runs each family's applier in order.
-- ``agent_skills``: the shared skills an agent changed, which only a publish that names them takes along.
+- ``agent_skills``: the changed shared skills not known to be the person's, which only a publish that names what was shown takes along.
 - ``publish``: ``publish_realm_sync``: commits and pushes this machine's realm data and updates the baselines.
 - ``status``: ``realm_sync_status``: the realm's sync state: ahead, behind, unpublished changes and conflicts.
 - ``history``: the realm's published versions, read-only from ``git log`` over the realm subtree.
