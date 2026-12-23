@@ -6,7 +6,7 @@ delete of the old chat engine ("H6") removes. **Recounted on `4023c1c7beb` with 
 lists; the table's line and reader numbers are still the first measurement).
 
 **Is the target broken up enough? The old one was not.** agents, agent-lifecycle, chat-turn, chats, chat-tools, providers, devices, serve and
-install-roots each held two or more jobs. The new target has 84 features with code. In the simulation no import runs against
+install-roots each held two or more jobs. The new target has 85 features with code. In the simulation no import runs against
 the order and no feature loop is left (main today: 147 and 398, down from 196 and 707). It assumes the cuts inside files listed below. The import
 loops inside one feature stand at 183 sites, all of them in agents; the moves leave about 20, which need cuts of their own ("The loops inside agents").
 
@@ -64,46 +64,47 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 | 43 | **agent-views** | Builds an agent's rows as Eternia reads them | 1.9 | rpc-methods 13, harness-cli 6, device-media 2, agent-edits 1 +5 | pieces 8, 12 |
 | 44 | **agent-lifecycle** | Changes which agents exist | 5.8 | agent-edits 9, harness-cli 9, rpc-methods 5, agent-requests 3 +3 | piece 13 |
 | 45 | **agent-edits** | Applies a reviewed change to an agent | 1.7 | rpc-methods 4, harness-cli 4 | piece 1 |
-| 46 | devices | Pairs your devices with this one | 9.0 | peer-calls 65, harness-cli 39, rpc-methods 29, agent-requests 23 +6 | as it is |
-| 47 | **device-media** | Fetches chat media from a paired device | 1.0 | rpc-methods 7 | landed |
-| 48 | console | Drafts a short text with your own model | 1.0 | rpc-methods 4, serve-process 1 | as it is |
-| 49 | speech | Turns speech into text and back | 2.5 | rpc-methods 2, serve-process 1 | piece 17 |
-| 50 | **turn-context** | Builds what the model is told for one turn | 3.0 | turn-run 14, prompt-observability 9, harness-cli 4, running-work 1 | piece 14 |
-| 51 | **turn-run** | Runs one agent turn on upstream's engine | 8.5 | rpc-methods 6, serve-process 5, agent-requests 4, chat-views 3 +6 | piece 14 |
-| 52 | agent-requests | Sends an agent's request to another agent's chat | 4.9 | running-work 8, rpc-methods 5, harness-cli 3 | piece 10 |
-| 53 | running-work | Shows what is running now | 4.5 | rpc-methods 9, harness-cli 6, serve 4, chat-views 2 +3 | as it is |
-| 54 | chat-views | Builds what Eternia shows of a chat | 2.7 | rpc-methods 4, serve-methods 1, serve 1, serve-process 1 +2 | slice 3 |
-| 55 | chat-verbs | Applies a change to one open chat | 1.0 | rpc-methods 12, discussions 4, chat-undo 2, messaging 1 +1 | piece 9 |
-| 56 | chat-undo | Undoes turns of a chat | 1.5 | rpc-methods 19 | piece 15 |
-| 57 | discussions | Lets several agents talk a topic through | 4.8 | rpc-methods 9, serve-methods 4, serve 1, serve-process 1 | as it is |
-| 58 | launcher-supervision | Keeps Eternia running | 1.4 | serve-process 6 | as it is |
-| 59 | lens | Watches what you point it at | 11.2 | rpc-methods 81, realm-sync 13, serve-process 9, plugin-doors 7 +3 | as it is |
-| 60 | work | Keeps the Work board | 11.0 | work-schedules 24, rpc-methods 12, messaging 10, serve-process 8 +8 | as it is |
-| 61 | shared-chats | Commits a chat's turns to its workspace | 1.1 | rpc-methods 3, serve-process 2, workspace-admin 2, realm-sync 1 +1 | as it is |
-| 62 | course | Lets an agent write a git course | 0.7 | rpc-methods 9 | as it is |
-| 63 | work-schedules | Fires scheduled board work | 0.7 | rpc-methods 3, serve-process 2 | as it is |
-| 64 | workspace-admin | Manages your list of realms and workspaces | 2.1 | rpc-methods 21, harness-cli 15, realm-sync 2, realms 1 | as it is |
-| 65 | messaging | Lets agents talk on chat platforms | 3.4 | rpc-methods 8, hermes-install 3, harness-cli 2, peer-calls 1 +2 | as it is |
-| 66 | phone | Lets Hermes run inside the phone app | 1.9 | serve-process 9, serve-methods 1 | as it is |
-| 67 | realm-families | Translates each synced family to its realm form | 6.1 | realm-sync 78, realm-revert 40, rpc-methods 12, realm-rekey 4 +1 | as it is |
-| 68 | realm-sync | Keeps a realm's clone in step with your stores | 7.0 | realms 28, realm-revert 24, harness-cli 7, prompt-observability 2 +2 | as it is |
-| 69 | realm-rekey | Gives a realm turned local its own keys | 1.5 | realms 12, serve-process 4, rpc-methods 2, harness-cli 1 | as it is |
-| 70 | realm-revert | Puts changes back to the realm's version | 1.6 | realms 2, harness-cli 1 | as it is |
-| 71 | realm-publishing | Puts a folder on the web | 0.5 | realms 2 | as it is |
-| 72 | realms | Keeps your membership of a realm | 1.4 | harness-cli 5, serve-methods 3, rpc-methods 2 | as it is |
-| 73 | prompt-observability | Shows what a turn sent the model | 5.0 | rpc-methods 15, harness-cli 6, serve-process 2 | as it is |
-| 74 | **serve-methods** | Decides which call runs, for whom | 3.7 | rpc-methods 410, serve-process 28, harness-cli 4, peer-calls 1 +1 | piece 11 |
-| 75 | serve | Carries Eternia's calls over its socket | 8.1 | serve-process 43, peer-calls 40, harness-cli 23, rpc-methods 21 +1 | piece 4 |
-| 76 | rpc-methods | Answers each Eternia call | 11.7 | serve-process 1 | as it is |
-| 77 | public-access | Holds a turn started by someone else to its limits | 0.2 | upstream or the command line | as it is |
-| 78 | peer-calls | Keeps the call between two devices' engines | 3.8 | serve-process 5, harness-cli 1 | as it is |
-| 79 | command-start | Prepares the hermes command before it runs | 2.5 | serve-process 1, harness-cli 1 | as it is |
-| 80 | hermes-install | Installs Hermes on this machine | 1.3 | upstream or the command line | as it is |
-| 81 | hermes-update | Checks an update | 0.4 | upstream or the command line | as it is |
-| 82 | serve-process | Runs one serve process from boot to exit | 8.7 | harness-cli 8 | as it is |
-| 83 | plugin-doors | Publishes the fork plugins' API | 0.3 | harness-cli 127 | as it is |
-| 84 | harness-cli | Runs the hermes harness commands | 10.6 | upstream or the command line | as it is |
-| 85 | test-quality | Holds the test gate's exemptions | 0.0 | upstream or the command line | as it is |
+| 46 | **chat-start** | Seats the agents a chat needs, idle ones first | 0.4 | rpc-methods 3, agent-requests 2, harness-cli 2, serve-process 1 | landed |
+| 47 | devices | Pairs your devices with this one | 9.0 | peer-calls 65, harness-cli 39, rpc-methods 29, agent-requests 23 +6 | as it is |
+| 48 | **device-media** | Fetches chat media from a paired device | 1.0 | rpc-methods 7 | landed |
+| 49 | console | Drafts a short text with your own model | 1.0 | rpc-methods 4, serve-process 1 | as it is |
+| 50 | speech | Turns speech into text and back | 2.5 | rpc-methods 2, serve-process 1 | piece 17 |
+| 51 | **turn-context** | Builds what the model is told for one turn | 3.0 | turn-run 14, prompt-observability 9, harness-cli 4, running-work 1 | piece 14 |
+| 52 | **turn-run** | Runs one agent turn on upstream's engine | 8.5 | rpc-methods 6, serve-process 5, agent-requests 4, chat-views 3 +6 | piece 14 |
+| 53 | agent-requests | Sends an agent's request to another agent's chat | 4.9 | running-work 8, rpc-methods 5, harness-cli 3 | piece 10 |
+| 54 | running-work | Shows what is running now | 4.5 | rpc-methods 9, harness-cli 6, serve 4, chat-views 2 +3 | as it is |
+| 55 | chat-views | Builds what Eternia shows of a chat | 2.7 | rpc-methods 4, serve-methods 1, serve 1, serve-process 1 +2 | slice 3 |
+| 56 | chat-verbs | Applies a change to one open chat | 1.0 | rpc-methods 12, discussions 4, chat-undo 2, messaging 1 +1 | piece 9 |
+| 57 | chat-undo | Undoes turns of a chat | 1.5 | rpc-methods 19 | piece 15 |
+| 58 | discussions | Lets several agents talk a topic through | 4.8 | rpc-methods 9, serve-methods 4, serve 1, serve-process 1 | as it is |
+| 59 | launcher-supervision | Keeps Eternia running | 1.4 | serve-process 6 | as it is |
+| 60 | lens | Watches what you point it at | 11.2 | rpc-methods 81, realm-sync 13, serve-process 9, plugin-doors 7 +3 | as it is |
+| 61 | work | Keeps the Work board | 11.0 | work-schedules 24, rpc-methods 12, messaging 10, serve-process 8 +8 | as it is |
+| 62 | shared-chats | Commits a chat's turns to its workspace | 1.1 | rpc-methods 3, serve-process 2, workspace-admin 2, realm-sync 1 +1 | as it is |
+| 63 | course | Lets an agent write a git course | 0.7 | rpc-methods 9 | as it is |
+| 64 | work-schedules | Fires scheduled board work | 0.7 | rpc-methods 3, serve-process 2 | as it is |
+| 65 | workspace-admin | Manages your list of realms and workspaces | 2.1 | rpc-methods 21, harness-cli 15, realm-sync 2, realms 1 | as it is |
+| 66 | messaging | Lets agents talk on chat platforms | 3.4 | rpc-methods 8, hermes-install 3, harness-cli 2, peer-calls 1 +2 | as it is |
+| 67 | phone | Lets Hermes run inside the phone app | 1.9 | serve-process 9, serve-methods 1 | as it is |
+| 68 | realm-families | Translates each synced family to its realm form | 6.1 | realm-sync 78, realm-revert 40, rpc-methods 12, realm-rekey 4 +1 | as it is |
+| 69 | realm-sync | Keeps a realm's clone in step with your stores | 7.0 | realms 28, realm-revert 24, harness-cli 7, prompt-observability 2 +2 | as it is |
+| 70 | realm-rekey | Gives a realm turned local its own keys | 1.5 | realms 12, serve-process 4, rpc-methods 2, harness-cli 1 | as it is |
+| 71 | realm-revert | Puts changes back to the realm's version | 1.6 | realms 2, harness-cli 1 | as it is |
+| 72 | realm-publishing | Puts a folder on the web | 0.5 | realms 2 | as it is |
+| 73 | realms | Keeps your membership of a realm | 1.4 | harness-cli 5, serve-methods 3, rpc-methods 2 | as it is |
+| 74 | prompt-observability | Shows what a turn sent the model | 5.0 | rpc-methods 15, harness-cli 6, serve-process 2 | as it is |
+| 75 | **serve-methods** | Decides which call runs, for whom | 3.7 | rpc-methods 410, serve-process 28, harness-cli 4, peer-calls 1 +1 | piece 11 |
+| 76 | serve | Carries Eternia's calls over its socket | 8.1 | serve-process 43, peer-calls 40, harness-cli 23, rpc-methods 21 +1 | piece 4 |
+| 77 | rpc-methods | Answers each Eternia call | 11.7 | serve-process 1 | as it is |
+| 78 | public-access | Holds a turn started by someone else to its limits | 0.2 | upstream or the command line | as it is |
+| 79 | peer-calls | Keeps the call between two devices' engines | 3.8 | serve-process 5, harness-cli 1 | as it is |
+| 80 | command-start | Prepares the hermes command before it runs | 2.5 | serve-process 1, harness-cli 1 | as it is |
+| 81 | hermes-install | Installs Hermes on this machine | 1.3 | upstream or the command line | as it is |
+| 82 | hermes-update | Checks an update | 0.4 | upstream or the command line | as it is |
+| 83 | serve-process | Runs one serve process from boot to exit | 8.7 | harness-cli 8 | as it is |
+| 84 | plugin-doors | Publishes the fork plugins' API | 0.3 | harness-cli 127 | as it is |
+| 85 | harness-cli | Runs the hermes harness commands | 10.6 | upstream or the command line | as it is |
+| 86 | test-quality | Holds the test gate's exemptions | 0.0 | upstream or the command line | as it is |
 
 `test-quality` keeps its slot last and holds no Python.
 
@@ -127,13 +128,15 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 - **chat-verbs, chat-undo:** one is read by the inspection calls, discussions and messaging, the other only by the history calls.
 - **workspace-checkpoints:** the turn takes one, undo restores it. In either home it would make a loop.
 - **turn-context:** prompt-observability reads the prompts without running a turn.
+- **chat-start:** agent-requests, the serve and the RPC methods seat an agent for a chat; it needs chats, agents and agent-lifecycle, so it lies above
+  them. It also holds the wire codes of a refused chat verb (37 lines).
 - **old-chats** has an end. It goes whole when (1) a new agent's first chat is made ready for the session owner, since today that chat is still an
   old-style root; (2) a full adoption pass finds nothing left on every install in use; (3) no install still holds unshown waited messages. The
   backup folder is the owner's to delete.
 - **public-access:** kept apart by the owner's ruling of 2026-12-20. **realm-publishing, skill-review, hermes-update:** already moved, one job each;
   folding them would be a move for its own sake.
 - **Folded, not created:** chat-wire (into chats: same callers), chat-lists (into chat-history), chat-goals (into chat-settings and chat-history),
-  chat-heads and chat-mint (into chat-binding), live-turn (into chat-turn), chat-start and turn-engine (H6 deletes most of both), dispatch
+  chat-heads and chat-mint (into chat-binding), live-turn (into chat-turn), turn-engine (H6 deletes most of it), dispatch
   (into agent-requests: the same job), the HUD (from console into turn-context).
 
 ## The cuts
@@ -219,7 +222,7 @@ Each row is one landing of two hours or less and stands on the rows above it. No
 | 14e | turn-run: `E/{operator_turn_agent, operator_turn_bounds, operator_turn_policy, operator_turn_runtime, owner_suggestions, persona_turn_binding, reply_cut_off, side_runs}`, `E/profile_runner/{mcp_lane, progress, status, tool_payloads, workdir}`. **Needs cut 18 first**, else it closes a loop of 170 sites | 13 | 136 | 43 | 82 |
 | 14f | turn-run, the rest, with the doors of `engine/` and `profile_runner/`; turn-context: `E/surface_prompt_note`, `console/hud/fields` | 13 | 134 | 41 | 82 |
 | 12 | agent-views, second half, with cut 9 | 6 | 117 | 31 | 70 |
-| 13a | agent-lifecycle, with its two doors: `create/{__init__, agent_copy_delete, agent_retire, fresh_install_seed}`, `create/agent_create/{__init__, gates, mint, perform, resume}`, `CS/staff` | 10 | 105 | 28 | 49 |
+| 13a | agent-lifecycle, with its two doors: `create/{__init__, agent_copy_delete, agent_retire, fresh_install_seed}`, `create/agent_create/{__init__, gates, mint, perform, resume}` | 9 | 105 | 28 | 49 |
 | 13b | agent-actions, whole | 5 | 100 | 23 | 32 |
 | 13c | agent-lifecycle, the rest | 13 | 91 | 14 | 21 |
 | 15a | chat-history: `harness_query/` (whole), `CS/{agent_chat_list, agent_recall, compaction_marks, conversation_access, instance_history, mission_goals}`, `CS/persona_chat_history/{history_rows, media_messages, summary, thread_reader}`; `CS/persona_chat_history/vocabulary` to chat-turn, in the same landing | 13 | 73 | 8 | 21 |
@@ -265,7 +268,8 @@ Files not named stay in their feature. `CS` = `chats/sessions`, `E` = `chat_turn
 - **workspace-checkpoints** (3): chats/history/{checkpoint_config, checkpoint_reviewed_restore, turn_checkpoints}
 - **agent-actions** (5): agents/identity/{actions, impact}; agents/identity/edits/{placement_check, profile}; agents/create/agent_delete_plan
 - **agent-views** (13): agents/files/ (whole); agents/identity/{instance_catalog, instance_working, target_replies}; PA/{detail, roster, summary}; agents/identity/persona_templates/ (whole); agents/profiles/agent_settings_summary
-- **agent-lifecycle** (23): agents/agent_create_phases; agents/create/{__init__, agent_copy_delete, agent_create_reservations, agent_duplicate, agent_profile_create, agent_retire, fresh_install_seed}; agents/create/agent_create/{__init__, attempt, finish, gates, mint, perform, phases, placement_faults, recovery, resume, seat}; agents/create/bundled_agents/sort_existing; agents/identity/seat_follow; PA/independent; CS/staff
+- **chat-start** (1): CS/staff
+- **agent-lifecycle** (22): agents/agent_create_phases; agents/create/{__init__, agent_copy_delete, agent_create_reservations, agent_duplicate, agent_profile_create, agent_retire, fresh_install_seed}; agents/create/agent_create/{__init__, attempt, finish, gates, mint, perform, phases, placement_faults, recovery, resume, seat}; agents/create/bundled_agents/sort_existing; agents/identity/seat_follow; PA/independent
   The place's request parser stays in agents (`agent_create/{display_name, placement_id, request}`, beside `outcome` and `roster`): the placement check reads it
   from below agent-lifecycle. `agents/{character_choice, shipped_records}` and `identity/actor_words` stay in agents too
 - **agent-edits** (6): agents/identity/edits/{admission, apply, copy, settings}; agents/profiles/{persona_profile_binding, profile_rebind_report}
