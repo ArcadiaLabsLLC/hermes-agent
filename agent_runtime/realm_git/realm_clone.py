@@ -7,6 +7,8 @@ preview runs in (``realm_sync.preview``): one ContextVar, read here, set there.
 
 from __future__ import annotations
 
+import hashlib
+import os
 from collections.abc import Sequence
 from contextvars import ContextVar
 from pathlib import Path
@@ -23,6 +25,7 @@ __all__ = [
     "is_skill_folder_junk",
     "realm_has_clone",
     "realm_skills_dir",
+    "skill_folder_content",
     "sync_repo_path",
 ]
 
@@ -71,3 +74,30 @@ def is_skill_folder_junk(rel_parts: Sequence[str]) -> bool:
     from agent.skill_utils import EXCLUDED_SKILL_DIRS
 
     return any(part.startswith(".") or part in EXCLUDED_SKILL_DIRS for part in rel_parts)
+
+
+def skill_folder_content(folder: Path) -> str | None:
+    """What a skill's folder holds, as one digest: every file that can publish, its bytes, a link's target and whether
+    it runs. An absent folder has one too (a deleted skill); None when something in it does not read."""
+
+    def give_up(error: OSError) -> None:
+        raise error
+
+    rows = []
+    try:
+        for parent, folders, files in os.walk(folder, onerror=give_up) if folder.is_dir() else ():
+            # A linked folder is walked as the link it is.
+            for name in files + [name for name in folders if os.path.islink(os.path.join(parent, name))]:
+                path = Path(parent, name)
+                rel = path.relative_to(folder)
+                if is_skill_folder_junk(rel.parts):
+                    continue
+                if path.is_symlink():
+                    rows.append(f"{rel.as_posix()}\0link\0{os.readlink(path)}")
+                    continue
+                with path.open("rb") as file:
+                    held = hashlib.file_digest(file, "sha256").hexdigest()
+                rows.append(f"{rel.as_posix()}\0{'x' if path.stat().st_mode & 0o100 else '-'}\0{held}")
+    except OSError:
+        return None
+    return hashlib.sha256("\n".join(sorted(rows)).encode("utf-8", "surrogateescape")).hexdigest()

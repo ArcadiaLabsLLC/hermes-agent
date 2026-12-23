@@ -298,16 +298,21 @@ Each skill is `auto` or `manual`, in its `SKILL.md` as `edit:` (`skill_review/sk
 `skill_manage` write to a `manual` skill is refused. Without the key a skill is `manual`, unless an agent made it on
 this computer.
 
-### A shared skill an agent changed waits
+### A shared skill somebody changed waits
 
-When an agent's `skill_manage`, `write_file` or `patch` changes a realm's skill, the change works on this computer at
-once and is marked **before** it is written (`realm_kit/agent_skill_marks.py`). Every publish leaves a marked skill
-out, takes everything else and names it in `held_agent_skills`. It goes out only with a publish that asks for it:
-`agent_skills: true`, or `harness realm sync publish --agent-skills`. That is the person's yes, so set it only after
-they saw the change; status shows who, when and the diff (`agent_skills`).
+A change to a realm's skill works on this computer at once. It leaves with an ordinary publish only when it is known to
+be the person's: what they shared, restored, or switched the mode of through Eternia (`realm_kit/skill_change_record.py`).
+Every other changed skill, whoever or whatever changed it, a terminal command too, stays here; the publish takes the
+rest and names it in `held_agent_skills`.
 
-- A mark that cannot be written blocks the change. A mark that cannot be read still counts.
-- Deleting a shared skill, and any change by the background review after a turn, is refused.
+Status lists each such skill with its diff and its `content` (`agent_skills`). It goes out with a publish that names
+the skill **and that content**: `agent_skills: {skill: content}`, or `harness realm sync publish --agent-skill
+SKILL=CONTENT`. That is the person's yes to what they saw, so a skill that changed since stays, and one that changes
+while the publish runs stops it (`sync_skill_changed`).
+
+- `by_agent` and the agent's name are there only when an agent's `skill_manage`, `write_file` or `patch` made the last
+  change. The note is made before the write; if it cannot be made, the write is refused.
+- An agent cannot delete a shared skill, and the review after a turn cannot change one (`skill_review/skill_modes.py`).
 
 ### The skills Hermes ships
 

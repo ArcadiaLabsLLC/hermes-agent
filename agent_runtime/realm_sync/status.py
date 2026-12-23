@@ -288,7 +288,7 @@ def _behind_until_adopted(state: str, workspace_statuses: list[dict]) -> tuple[s
 
 def _unpublished_facts(realm: Realm, repo: Path, adopted: bool, drift_items: list[StoreDriftItem],
                        rows: tuple[dict, ...], *changes: Any) -> dict[str, Any]:
-    """``unpublished_changes``, the shared skills an agent changed (``agent_skills``), and whether a publish that does
+    """``unpublished_changes``, the changed shared skills to ask about (``agent_skills``), and whether a publish that does
     not name them has something to carry (``unpublished_without_agent_skills``)."""
 
     agent_skills = agent_skill_rows(realm.id, repo, drift_items)

@@ -796,8 +796,10 @@ refused: read again and let the person decide again. Realm calls run one at a ti
   (`realm_sync/status.py`). `store_adopted: false` means the clone holds commits this store has not taken:
   the state then reads `behind`, and a publish is refused `sync_not_adopted` until a pull. `workspace_changes`
   and `publish_changes` list what the next publish would move; `incoming_artifact_counts` counts what a pull
-  would. A skill an agent changed is held back (`agent_skills`, `held_agent_skills`) until a publish is sent
-  with `agent_skills: true`.
+  would. A changed skill that is not known to be the person's is listed in `agent_skills` (`skill`, `content`, the
+  diff, `by_agent`) and stays out of every publish, named in `held_agent_skills`, until one is sent with
+  `agent_skills: {skill: content}`, the content the person was shown
+  ([why](01-system-architecture.md#a-shared-skill-somebody-changed-waits)).
 - **`.pull`, `.publish`, `.revert`** take `expected_sync_revision` and `dry_run`. Publish, revert and resolve
   act only with `yes: true`. A revert names `all: true` or 1–200 items. A publish says whether it was
   previewed, unchanged, committed here or pushed; only pushed is shared.

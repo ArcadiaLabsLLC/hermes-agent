@@ -143,7 +143,7 @@ class BinarySyncGit:
         return self._out("merge-base", a, b) or None
 
     def tree_paths(self, ref: str) -> frozenset[str]:
-        return frozenset(line for line in self._out("ls-tree", "-r", "--name-only", ref).splitlines() if line)
+        return frozenset(path for path in self._step("ls-tree", "-r", "--name-only", "-z", ref, check=False).split("\0") if path)
 
     def changed_between(self, old: str, new: str, subtree: str) -> tuple[str, ...]:
         if not (self.resolve(old) and self.resolve(new)):
@@ -166,7 +166,7 @@ class BinarySyncGit:
         return bool(self._out("ls-files", "--", path))
 
     def state(self) -> RepoState:
-        conflicts = tuple(line.strip() for line in self._step("diff", "--name-only", "--diff-filter=U", check=False).splitlines() if line.strip())
+        conflicts = tuple(path for path in self._step("diff", "--name-only", "--diff-filter=U", "-z", check=False).split("\0") if path)
         ahead = behind = 0
         if self.upstream():
             counts = self._step("rev-list", "--left-right", "--count", "HEAD...@{u}", check=False).split()
@@ -180,13 +180,24 @@ class BinarySyncGit:
         return RepoState(ahead=ahead, behind=behind, conflicts=conflicts, dirty=dirty)
 
     def changed(self, paths: Sequence[str] = (), *, untracked_all: bool = False) -> tuple[ChangedPath, ...]:
-        args = ["status", "--porcelain"]
+        # -z: without it git quotes a name with a space or another letter and writes the letter as numbers.
+        # MUTATION: drop -z and test_names_with_other_letters_and_spaces_are_answered_as_they_are reddens.
+        args = ["status", "--porcelain", "-z"]
         if untracked_all:
             args.append("--untracked-files=all")
         if paths:
             args.extend(["--", *paths])
-        lines = [line for line in self._step(*args).splitlines() if line.strip()]
-        return tuple(ChangedPath(path=line[3:].strip(), untracked=line.startswith("??")) for line in lines)
+        records = iter(self._step(*args).split("\0"))
+        rows = []
+        for record in records:
+            if not record:
+                continue
+            rows.append(ChangedPath(path=record[3:], untracked=record.startswith("??")))
+            if "R" in record[:2]:  # a rename's old name follows, and is gone; a copy's is still there
+                rows.append(ChangedPath(path=next(records), untracked=False))
+            elif "C" in record[:2]:
+                next(records)
+        return tuple(rows)
 
     def _head_blob(self, path: str) -> bytes | None:
         """``HEAD``'s blob at ``path`` as bytes, or None (no commit, no such path, or a folder there)."""
@@ -217,6 +228,9 @@ class BinarySyncGit:
 
     def reset_hard(self, ref: str) -> None:
         self._step("reset", "-q", "--hard", ref)
+
+    def uncommit(self, ref: str | None) -> None:
+        self._step(*(("reset", "-q", "--soft", ref) if ref else ("update-ref", "-d", "HEAD")))
 
     # -- the network -------------------------------------------------------------------------
     def fetch(self, auth: RealmSyncCredential | None, *, branch: str | None = None) -> FetchOutcome:
