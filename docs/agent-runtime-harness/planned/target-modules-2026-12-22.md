@@ -143,7 +143,7 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 | 2 | `hud/capability.py`: `resolve_capability_block` with its helpers to `chat_tools/capability_block.py` (pure), `capability_account.py` (reads stores) to chat-tools; the two render functions stay with the HUD | landed |
 | 3 | `chat_tools/turn_grant.py` whole to tool-guards: `hold_turn_grant` sets the one context variable `ended_grant` reads | 17 |
 | 4 | `devices/gateway_endpoints/candidates.py`: the socket owner is handed in; then the four `install_roots/serve_*` files go to serve | landed |
-| 5 | `persona_runtime.py`: `agent_home`, `profile_agent`, `profile_seats` to agents | 14 |
+| 5 | `persona_runtime.py`: `agent_home`, `profile_agent`, `profile_seats` to agents | 19 |
 | 6 | `running/rows.py`: `bounded_operator_text` to vocabulary (`redaction.py`): it only masks and shortens text | landed |
 | 7 | not needed: H6 slice 3 deletes `operator_channels/` | gone |
 | 8 | `agent_requests/ending.py`: the list of running work is handed in | 5 |
@@ -156,15 +156,15 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 | 15 | `persona_chat_history/messages.py`: `chat_owner_refusal` to chats, whole, with its tests | 15 |
 | 16 | `chat_moves.py`: its folder name moves with it to chats | 16 |
 | 17 | `current_chat.py`: the placing of a copy is handed in by its callers, as a required argument | 5 |
-| 18 | `mission_chat_turns/journal_metadata.py` reads its field words from providers, turn-run, chats and chat-binding (9 sites): the words and their readers go to chat-turn, or are handed in | 14 |
-| 19 | `mission_chat_turns/storage.py`: whether the chat is busy (`chat_root_is_busy`) is handed in | 14 |
+| 18 | `mission_chat_turns/journal_metadata.py` reads its field words from providers, turn-run, chats and chat-binding (9 sites): the words and their readers go to chat-turn, or are handed in | 19 |
+| 19 | `mission_chat_turns/storage.py`: whether the chat is busy (`chat_root_is_busy`) is handed in | 19 |
 | 20 | `agents/locations.py`: `persona_chat_moves_path` goes to chats with `chat_moves.py` | 16 |
-| 21 | `agent_store.py` and `persona_assignments/store.py` ask `edits/receipts.py` for `check_preimage` (2 sites, holding 22): the check gets a file of its own that imports nothing of agents | 2 |
+| 21 | `agent_store.py` and `persona_assignments/store.py` ask `edits/receipts.py` for `check_preimage` (2 sites, holding 22): the check gets a file of its own that imports nothing of agents | landed |
 
 Two doors also stop naming files that leave: `persona_assignments/__init__.py` (the tool half) and `persona_chat_continuity/__init__.py` (the lease).
 
 ## The loops inside agents
-183 sites, and every one of them is in agents. Two sites hold 22 of them (cut 21). After all moves about 20 are left, on these edges:
+141 sites once slice 3, the toolset files and pieces 2 to 5 are in, every one of them in agents. After all moves about 20 are left, on these edges:
 - `agent_store.py` saves a shipped agent through `create/bundled_agents/update.py`, which resets that agent's seats through the instance store (one import
   holds 7). It moves beside the instance store, once `persona_assignments/store.py` no longer reads the roster.
 - `agent_duplicate.py` and `independent.py` import each other (3). The name check and the carried model config get a file of their own.
@@ -172,62 +172,67 @@ Two doors also stop naming files that leave: `persona_assignments/__init__.py` (
   folder in their new feature.
 
 ## The order of landings
-Recounted 2026-12-22 on `4023c1c7beb`. "Counted" is what the gate reads; "simulated" is the same edge table with files given their new feature (it gives
-the gate's sideways and order numbers exactly on main and on both running branches; the inner number can be up to 6 low). "Running" is H6
-slice 3 (`lane/w1222z-hmchatid-h6s3`), hmagents2's create (`-create-3`) and toolset files (`-toolsets-3`).
+Measured 2026-12-22 on `4d06311b7c8`, the branch that stacks H6 slice 3 (with piece 7), the toolset files and pieces 2, 3, 4 and 5; the gate there reads
+306 sideways, 84 against the order, 141 inside agents. Everything below is **simulated** from that branch, not built: files are given their new feature in
+the gate's own edge table. The simulation repeats the gate's first two numbers exactly; its inside number reads 6 lower (135 for 141). "Against" is
+with `order:` rewritten in each landing toward the slots above. **To be counted once more when slice 3 and pieces 1, 3 and 5 are on main.**
 
 | State | Sideways | Against the order | Inside agents |
 |---|---:|---:|---:|
-| before | 707 | 196 | 272 |
-| main today (counted) | 398 | 147 | 183 |
-| slice 3's branch (counted) | 336 | 98 | 183 |
-| the toolset files' branch (counted) | 392 | 136 | 163 |
+| before the end state work | 707 | 196 | 272 |
+| main, `4023c1c7beb` (counted) | 398 | 147 | 183 |
+| slice 3 with the toolset files and pieces 2 to 5 (counted) | 306 | 84 | 141 |
 
-### Can be built now
-None of these edits a file that slice 3, create or the toolset files change, except for the lines named under "Shared lines": those are single import or door lines
-that the later landing re-applies.
+Landed: 4, and the first half of 6. Built and waiting for slice 3: 1, 3, 5 (then the second half of 6). Piece 7 goes with slice 3.
 
-| Piece | What | Files | Alone, from 398 / 147 / 183 | Shared lines | Hours (estimate) |
-|---|---|---|---|---|---:|
-| 1 | **agent-edits** out of agents (new feature, above chats) | the 6 of its list below | 393 / 142 / 152 | `agents/__init__`; one import each in `rpc_methods/{console_operations, media}` | 2 |
-| 2 | cut 21: the pre-image check in a file of its own | `identity/agent_store`, `persona_assignments/store`, `edits/receipts`, one new file | 398 / 147 / 161 | none | 1 |
-| 3 | **old-chats** and **workspace-checkpoints** out of chats, `mission_chat_persona` to agents | 4 + 3 + 1 | 392 / 147 / 183 | `chats/__init__`, `chat_turn/__init__`; one import each in `chat_turn_target`, `operator_turn_agent`, `chat_undo/turn_changes` | 2 |
-| 4 | cut 4: the four `serve_*` files to serve | `devices/gateway_endpoints/candidates` and the 4 | 398 / 147 / 183 (no gain; empties install-roots of serve's files) | none | landed |
-| 5 | cuts 8, 14 and 17, which make later pieces plain moves | `agent_requests/ending`, `persona_chat_session`, `current_chat` and their callers | no change | `chats/__init__` | 2 |
-| 6 | names nobody reads go (scan by name over the whole tree; each to be checked first) | about 70 files, about 800 lines | no change | some doors | 2 |
+### After slice 3 and piece 1: four lanes side by side
+| Lane | Pieces, one after the other | Files |
+|---|---|---:|
+| A | 8, then 9, then 12 | 7, 3, 6 |
+| B | 10 | 23 |
+| C | 19, then 14a to 14f; 14b waits until 10 is on main | 13, 14, 11, 4, 13, 13 |
+| D | 11 | 25 |
 
-Pieces 1, 2 and 3 together: 387 / 142 / about 134. Pieces 1 and 2 share no file and can run side by side, as can 3, 4 and 6. Piece 5 shares `chats/__init__` with 3: one lane, one
-after the other. Every landing rewrites the gate's fixture and the feature map, so a second landing redraws them; that is the only clash.
+No lane moves a file that another lane edits, with two exceptions: 14b moves files whose importers piece 10 moves, so it follows 10; and 9 moves
+`operator_session_inspection.py`, one import line of which 14b changes. What they share is import and door lines: `agents/__init__` (8, 9, 12, 14a), `chat_turn/__init__` (10 and 14), some
+`rpc_methods` imports (11 with 8, 9, 10, 12 and 14), `serve_process/gateway_gate` (11 and 14), `persona/lifecycle_commands` (10, 11, 14b). The second to land
+redoes those lines, the fixture and the map. Land 11 either first or last of the four: it touches the most importers.
 
-### Waits for slice 3
-In this order. Numbers are simulated on slice 3 with pieces 1 to 3 in (325 / 93 / about 134), each row on top of the one before.
+### Every landing, with the totals after it
+Each row is one landing of two hours or less and stands on the rows above it. No total rises between two rows.
 
-| Piece | What | After it | Hours (estimate) |
-|---|---|---|---:|
-| 7 | the dead chat opener goes: `open_chat.py` but for `instance_session_db`, `persona_chat_root_mint.py`, `persona_chat_mints.py`, `superseded_session_id`, `reuse_idle_or_place`, their tests (about 1,200 lines; no caller left on main or on slice 3) | 310 / 90 / 134 | 1 |
-| 8 | **agent-views**, first half: `files/`, `detail`, `target_replies`, `instance_catalog`, `instance_working` (one site is re-keyed to agent-views, chat-turn) | 301 / 85 / about 105 | 2 |
-| 9 | the last three files of chat-verbs | 295 / 79 / 105 | 1 |
-| 10 | **agent-requests**: `running_work/dispatch/` and `chat_turn_target`, with cut 8; the feature goes below running-work in `order:` | 241 / 71 / 105 | 2 |
-| 11 | **serve-methods** (needs `worker_skills.py` gone, else it closes a loop) | no change | 2 |
+| Landing | What moves | Files | Sideways | Against | Inside |
+|---|---|---:|---:|---:|---:|
+| 1 | agent-edits | 6 | 301 | 79 | 110 |
+| 8 | agent-views, first half: `agents/files/` (whole), `identity/{instance_catalog, instance_working, target_replies}`, `PA/detail` | 7 | 292 | 74 | 82 |
+| 9 | chat-verbs: `agents/subagents/{operator, return_summary}`, `chat_views/operator_session_inspection` | 3 | 286 | 68 | 82 |
+| 10 | agent-requests: `running_work/dispatch/` (whole, with both folders under it), `E/chat_turn_target`, `tools/agent_chat_tool`; and `dispatch/relay_policy` to chat-turn **in the same landing** (it imports nothing; left behind, the order count rises by 3) | 23 | 204 | 63 | 82 |
+| 11 | serve-methods, its list below | 25 | 204 | 63 | 82 |
+| 19 | cuts 5, 18 and 19, no file moves | 0 | 201 | 63 | 82 |
+| 14a | turn-run: `identity/{mission_chat_turn_inputs, persona_runtime}`, `E/{agent_commit_attribution, authority_policy, authority_text, authority_turn_facts, background_completion, chat_sends, local_compression, mission_chat_clarify}`, `E/profile_runner/runner`; turn-context: `E/{authority_given, mission_chat_prompts}` | 13 | 180 | 55 | 82 |
+| 14b | turn-requests: `E/{authority_client, chat_busy, clarify_waiting, mission_chat_outcome, owner_calls}`; turn-run: `E/gateway/` (whole), `E/{lost_automation, operator_agent_build, operator_turn_conversation, operator_turn_scopes}` | 14 | 177 | 55 | 82 |
+| 14c | turn-requests: `E/{chat_verb_names, run_record}`; turn-context: `E/{mission_chat_skill_preload, mission_chat_slots, mission_chat_tail_roster, mission_chat_turn_context, mission_chat_workspace_context, prompt_guidance, repo_context}`, `console/hud/{__init__, capability}` | 11 | 171 | 55 | 82 |
+| 14d | turn-requests: `E/left_in_background`; turn-context: `E/mission_chat_turn_resolvers`, `console/hud/{ambient, hud}` | 4 | 144 | 51 | 82 |
+| 14e | turn-run: `E/{operator_turn_agent, operator_turn_bounds, operator_turn_policy, operator_turn_runtime, owner_suggestions, persona_turn_binding, reply_cut_off, side_runs}`, `E/profile_runner/{mcp_lane, progress, status, tool_payloads, workdir}`. **Needs cut 18 first**, else it closes a loop of 170 sites | 13 | 136 | 43 | 82 |
+| 14f | turn-run, the rest, with the doors of `engine/` and `profile_runner/`; turn-context: `E/surface_prompt_note`, `console/hud/fields` | 13 | 134 | 41 | 82 |
+| 12 | agent-views, second half, with cut 9 | 6 | 117 | 31 | 70 |
+| 13a | agent-lifecycle, with its two doors: `create/{__init__, agent_copy_delete, agent_retire, fresh_install_seed}`, `create/agent_create/{__init__, gates, mint, perform, resume}`, `CS/staff` | 10 | 105 | 28 | 49 |
+| 13b | agent-actions, whole | 5 | 100 | 23 | 32 |
+| 13c | agent-lifecycle, the rest | 13 | 91 | 14 | 21 |
+| 15a | chat-history: `harness_query/` (whole), `CS/{agent_chat_list, agent_recall, compaction_marks, conversation_access, instance_history, mission_goals}`, `CS/persona_chat_history/{history_rows, media_messages, summary, thread_reader}`; `CS/persona_chat_history/vocabulary` to chat-turn, in the same landing | 13 | 73 | 8 | 21 |
+| 15b | chat-history, the rest with its door, and chat-undo, with cut 15 | 8 | 66 | 8 | 21 |
+| 16a | chat-settings: `E/chat_goal`, `CS/{chat_standing_rule, queue_skill, session_control_store, session_controls, session_model_catalog}` | 6 | 27 | 4 | 21 |
+| 16b | chat-binding: all but `chat_heads` and `chat_list_moves` | 8 | 14 | 4 | 21 |
+| 16c | the rest of chat-settings, chat-binding and chats, with cuts 16 and 20 | 6 | 0 | 0 | 21 |
+| 17 | chat-media, speech, the subagents door, tool-guards (cut 3), agent-readiness | 27 | 0 | 0 | 21 |
+| 18 | the last loops inside agents | | 0 | 0 | 0 |
 
-Piece 11 can run beside 7 to 10; 8 beside 9 only in one lane (both edit the agents door); 7 before 10.
-
-### Waits for create and the toolset files too
-Simulated on slice 3 and the toolset files merged, "against" with `order:` rewritten to the slots above.
-
-| Piece | What | After it | Hours (estimate) |
-|---|---|---|---:|
-| 12 | agent-views, second half, with cut 9 | with 7 to 10: 218 / 66 / 94 | 2 |
-| 13 | **agent-lifecycle** and **agent-actions**, one landing | 188 / 50 / 21 | 3 |
-| 14 | **turn-run**, **turn-context**, **turn-requests**, one landing, with cuts 5, 18 and 19 | 121 / 22 / 21 | 3 |
-| 15 | **chat-history**, the last files of chat-undo, and the two word files of chat-turn, with cut 15 | 66 / 8 / 21 | 3 |
-| 16 | **chat-settings**, **chat-binding**, the last files of chats, with cuts 14, 16, 17 and 20 | 0 / 0 / 21 | 3 |
-| 17 | chat-media, speech, tool-guards (cut 3), agent-readiness | 0 / 0 / 21 | 2 |
-| 18 | the last loops inside agents | 0 / 0 / 0 | 2 |
-
-12 to 16 run one after the other: each edits the doors of agents, chats or chat_turn. Done alone, agent-lifecycle, agent-actions, chat-history or chat-binding raise
-the sideways count, because a loop inside a feature becomes one between two; the rows above are the groups where no total rises. tool-guards
-and agent-readiness wait for 16 for the same reason (tried by hmagents2 on `lane/w1226-hmagents2-tools`).
+- **What waits for hmagents2's create** (`-create-3`, not landed): only 13, and with it 15 and 16. Create deletes four files of `create/agent_create/` (`attempt`, `placement_faults`, `recovery`, `resume`),
+  so 13 is 24 files then, not 28. Pieces 8, 9, 10, 11, 12, 14 and 19 do not need it. Before 13, chat-history and chat-binding raise the sideways count.
+- **A door that leaves before its last file** (13a, and `console/hud/` in 14c): the files that stay keep an `__init__.py` with no names in it until the later landing.
+- **13b is one landing**: `actions` and `placement_check` are permission checks. They move whole, with their tests, and are still called directly.
+- 14d is the smallest with the largest gain (27). 14a to 14f may be fewer landings; not more, and not in another order without a new count.
+- tool-guards and agent-readiness stay for 17: before chats and chat-turn lie below them they join the loop (tried by hmagents2 on `lane/w1226-hmagents2-tools`).
 
 Each landing: deletes first, then moves, every importer fixed, tests cut to consumer and security ones, the security checks with their tests moved
 whole. Eternia's capability map gets its map-only commit after each.
@@ -238,7 +243,7 @@ Files not named stay in their feature. `CS` = `chats/sessions`, `E` = `chat_turn
 
 - **namespace-admin** (7): install_roots/{namespace_admin, namespace_config_guard}; install_roots/namespace_seed/ (whole). `namespace_manifest.py` stays in install-roots:
   Eternia's bundle packager (`scripts/ci/bundled_hermes/store_epoch.py`) runs it by that path, and build-identity reads it too
-- **chat-media** (1): E/operator_message (slice 3 deletes `operator_files` and `operator_images`)
+- **chat-media** (1): E/operator_message
 - **chat-turn** (2): CS/persona_chat_history/vocabulary; running_work/dispatch/relay_policy
 - **provider-connections** (14): providers/{anthropic_keepalive, cache_routing, connection_target, idle_connection, keep_warm, pool_verify, preconnect, stream_reuse}; providers/sdk_free/ (whole)
 - **chats** (2): PA/chat_moves; E/chat_text
@@ -250,8 +255,7 @@ Files not named stay in their feature. `CS` = `chats/sessions`, `E` = `chat_turn
 - **app-functions** (5): chat_tools/app_functions/ (whole)
 - **chat-tools** (5): agents/identity/personas; agents/profiles/persona_profiles; vocabulary/{harness_toolset, toolset_manifest, toolset_names}
 - **turn-requests** (8): E/{authority_client, chat_busy, chat_verb_names, clarify_waiting, left_in_background, mission_chat_outcome, owner_calls, run_record}
-- **chat-binding** (11): CS/{acting_account, authority_chat_owner, auxiliary_chat, chat_bind, chat_heads, chat_list_moves, current_chat, open_chat, owner_chat_moves, persona_chat_durability, persona_chat_move}
-  (`open_chat` is only `instance_session_db` after piece 7)
+- **chat-binding** (10): CS/{acting_account, authority_chat_owner, auxiliary_chat, chat_bind, chat_heads, chat_list_moves, current_chat, owner_chat_moves, persona_chat_durability, persona_chat_move}
 - **chat-settings** (8): E/chat_goal; CS/{chat_model_override, chat_standing_rule, persona_chat_session, queue_skill, session_control_store, session_controls, session_model_catalog}
 - **chat-history** (17): agents/identity/harness_query/ (whole); CS/{agent_chat_list, agent_recall, compaction_marks, conversation_access, instance_history, mission_goals, operator_session_access}; CS/persona_chat_history/{__init__, history_rows, media_messages, messages, operator_envelopes, summary, text, thread_reader}
 - **old-chats** (4): CS/{legacy_adoption, old_chat_parts, switch_backup, waited_messages}
