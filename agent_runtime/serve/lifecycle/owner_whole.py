@@ -18,6 +18,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.providers import tell_engine_changes
 from agent_runtime.vocabulary import when_whole
 
 __layer__ = "lanes"
@@ -46,6 +47,7 @@ def put_on_the_owner(changes: Callable[[], None]) -> None:
         try:
             changes()
             _tell_it_is_whole()
+            tell_engine_changes()
             _lacks[0] = None
         except Exception as exc:  # said by the attach; raised here it would end whatever imports the gateway
             _lacks[0] = f"{type(exc).__name__}: {exc}"

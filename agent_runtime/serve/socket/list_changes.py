@@ -42,6 +42,10 @@ build          (none)                                          the checkout's ``
                                                                names moved (an update, an edition
                                                                switch, a hand ``git pull``);
                                                                ``runtime.build.status``
+engines        (none)                                          a process of this computer left an engine
+                                                               out at its first use, for another reason,
+                                                               or uses it after all;
+                                                               ``runtime.engines.in_use``
 =============  ==============================================  =======================================
 
 A call's change is published here by the peer calls themselves (``peer_calls.pair_call.changes``), and a
@@ -85,6 +89,7 @@ from typing import Any
 
 from agent_runtime.agents import add_listing_listener
 from agent_runtime.chats import add_chat_activity_listener
+from agent_runtime.providers import ENGINES_CHANGED, tell_engine_changes
 from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
 from agent_runtime.serve.socket.owner_activity import OwnerActivity
 from agent_runtime.serve.socket.serve_workspace_subscriptions import (
@@ -110,6 +115,7 @@ class ListKind(StrEnum):
     FLOW = "flow_graph.changed"
     CALLS = "calls"
     BUILD = "build"
+    ENGINES = "engines"
 
 
 #: A store event's type prefix -> the list it moves.
@@ -192,6 +198,7 @@ def follow_chat_moves() -> None:
     global _follower
     from agent_runtime.store import event_rotation
 
+    tell_engine_changes()  # the serve's own; the chats' process tells its own from its start
     with _FOLLOW_LOCK:
         if _follower is not None:
             return
@@ -218,6 +225,8 @@ def _follow(offset: int) -> None:
             for offset, event in EventLog().iter_from_offset(offset):
                 if event is not None and event.type == ListKind.FLOW:
                     publish_list_change(ListKind.FLOW, event.payload)
+                elif event is not None and event.type == ENGINES_CHANGED:
+                    publish_list_change(ListKind.ENGINES, {})
                 if (move := _chat_move(event)) is not None:
                     publish_chat_change(*move)
                     _holders.pop(move[1], None)

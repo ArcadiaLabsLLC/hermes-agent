@@ -145,3 +145,29 @@ def test_an_error_in_the_door_never_stops_python(engines, tmp_path):  # noqa: F8
     process = _python_starts(engines, engines.install("speech", {"w_engine.py": ""}), app=tmp_path / "app")
     # MUTATION: let the line raise and Python prints it into every program's errors.
     assert process.communicate("") == ("[] [] []\n", "") and process.returncode == 0
+
+
+def test_a_subscriber_hears_once_that_an_engine_was_left_out(engines, monkeypatch):  # noqa: F811
+    """At its first use, whichever process found it; and once more when Eternia has let go of one."""
+    import threading
+
+    from agent_runtime.serve.socket import list_changes
+    from agent_runtime.store import event_rotation
+
+    monkeypatch.setattr(engine_door, "listeners", [])
+    list_changes.tell_engine_changes()
+    published, start = [], event_rotation.log_end_offset()
+    bedrock = engines.install("provider-bedrock", {"boto3/__init__.py": ""})
+    speech = engines.install("speech", {"piper.py": ""})
+    (bedrock / "boto3" / "__init__.py").write_text("changed", encoding="utf-8")
+    _alone, eternia = alone(speech)
+    _hand_in(monkeypatch, bedrock, speech)
+    for _ in range(2):
+        assert (engine_door.check("provider-bedrock"), engine_door.check("speech")) == ("damaged", "held")
+    eternia.communicate("")
+    assert engine_door.there("piper") and engine_door.check("speech") is None
+    monkeypatch.setattr(list_changes, "publish_list_change", lambda kind, facts, **kw: published.append((kind, facts)))
+    monkeypatch.setattr(list_changes.LIST_SUBSCRIPTIONS, "has_subscribers", lambda: False)
+    monkeypatch.setattr(list_changes, "_follower", threading.Thread())
+    list_changes._follow(start)
+    assert published == [("engines", {})] * 2

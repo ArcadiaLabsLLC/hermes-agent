@@ -22,7 +22,7 @@ from _thread import RLock
 
 __layer__ = "models"
 __all__ = ["BUNDLE_RECORD", "CATALOG", "ENGINE_PACKS_ENV", "LEFT_OUT", "PACK_RECORD", "catalog", "check", "enter", "folders",
-           "forget", "holder_of", "listed", "open_door", "problems", "refusal", "there"]
+           "forget", "holder_of", "listed", "listeners", "open_door", "problems", "refusal", "there"]
 
 #: The packs' ``site-packages`` folders, joined by ``os.pathsep``.
 ENGINE_PACKS_ENV = "HERMES_ENGINE_PACKS"
@@ -61,6 +61,9 @@ _lock = RLock()
 _packs: dict[str, _Pack] = {}
 #: ``{lock file: open file}``. One open each: on Linux and macOS a second open and close drops the first one's lock.
 _holds: dict[str, object] = {}
+#: Called, with nothing held, each time what :func:`problems` answers has changed: a pack is checked at its first use,
+#: which may be long after somebody asked.
+listeners: list = []
 
 
 class _Pack:
@@ -172,6 +175,7 @@ def check(name: str) -> str | None:
         log.info("engine pack %s: held, checked and on the import path", name)
     elif pack.problem != before:
         log.error("engine pack %s is left out: %s%s", name, pack.problem, why)
+    _tell(before, pack.problem)
     return pack.problem
 
 
@@ -208,9 +212,18 @@ def _known(name: str) -> str | None:
     """What is known of the pack; a hold that was refused is tried again, or nothing would ever ask for it."""
     calls, pack = _lock_calls(), _packs[name]
     with _lock:
-        if pack.problem == HELD:
+        if (before := pack.problem) == HELD:
             pack.problem = _take_hold(pack, calls)
-        return pack.problem
+        problem = pack.problem
+    _tell(before, problem)
+    return problem
+
+
+def _tell(before: str | None, problem: str | None) -> None:
+    # MUTATION: tell each time and test_a_subscriber_hears_once_that_an_engine_was_left_out hears it again at every use.
+    if problem != before:
+        for listener in listeners:
+            listener()
 
 
 def catalog() -> dict | None:

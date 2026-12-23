@@ -1078,6 +1078,7 @@ features:
           - agent_runtime/providers/runtime_environment.py
           - agent_runtime/providers/extra_install.py
           - agent_runtime/providers/dependency_error.py
+          - agent_runtime/providers/engine_changes.py
           - agent_runtime/providers/failure.py
           - agent_runtime/providers/health.py
           - agent_runtime/providers/login_catalog.py
