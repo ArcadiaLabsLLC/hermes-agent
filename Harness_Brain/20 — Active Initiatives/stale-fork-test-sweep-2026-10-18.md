@@ -58,7 +58,7 @@ was green alone (box under five test processes); not filed.
 | hunks | 15 fork hunks inside upstream functions v0.22.2 rewrote (`agent/agent_init.py::init_agent`, `tools/tool_search.py` ×3, `tools/connectors/search.py` ×3, `tui_gateway/*` ×5, `hermes_cli/runtime_provider_custom.py`, `pm/environment.py`, `tools/environments/local.py`) | re-read by lane w2-seams: 15 still correct, 0 re-seat, 0 delete (below) |
 | twins | 2 identical bodies: `agent_runtime/file_locks.py::unlock_fd` = upstream `hermes_cli/local_runtime/bootstrap.py::_unlock_boot_fd`; `agent_runtime/skill_resolution.py::_is_package_owned_markdown` = `tools/skills_tool.py::_is_package_owned_markdown` | kept: both upstream twins are `_private` (the layers gate bans the import); adopt only through a widening |
 | carried | 0: no carried-PR hunk is contained in the tag | — |
-| (g) test-only production functions | not re-censused here: the deletions above freed no production symbol (the stubs asserted absences), and the reach census (`dead-code-burn-down-queue.md`) owns the population | — |
+| (g) test-only production functions | not re-censused here: the deletions above freed no production symbol (the stubs asserted absences), and the reach census (`dead-code-burn-down-queue-2026-11.md`) owns the population | — |
 
 Found by a `git log -G` variant of arm imports and dropped by the shipped one: `hermes_cli/gateway.py`
 re-exports `_detect_venv_dir` from `hermes_cli/gateway_downstream.py`, a name upstream retired

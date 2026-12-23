@@ -288,7 +288,7 @@ def _note_and_text(repo: Path, args: argparse.Namespace) -> tuple[Path, str]:
             home = _note_with_heading(notes, args.under, home)
         if home is None and not args.note and len(notes) > 1:
             # RT-WORK-ROW-APPEND-UNDER-PICKS-ANOTHER-QUEUE (two sightings 2026-11-12): the first note found was taken,
-            # which put rows in fork-hygiene-queue.md and dead-code-burn-down-queue.md. A row with no home is placed
+            # which put rows in the wrong queue. A row with no home is placed
             # where the filer says, never where the glob happens to start.
             # MUTATION: drop this refusal and test_append_without_a_home_note_refuses_instead_of_taking_the_first
             # reddens (RT-LOST lands in a.md).

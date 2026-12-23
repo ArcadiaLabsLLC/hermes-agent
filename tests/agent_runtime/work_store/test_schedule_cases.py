@@ -22,7 +22,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.work import schedule_store
+from agent_runtime.work_schedules import schedule_store
 from agent_runtime.work_schedules import schedule_ops
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work_schedules import ServeTickScheduler

@@ -187,7 +187,7 @@ def test_harness_verify_live_mode_compares_against_this_machines_default_root(tm
     monkeypatch.setattr(verify_commands, "_live_store_root", lambda: native / "agent-runtime")
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(native / "agent-runtime"))
-    args = parser().parse_args(["harness", "verify", "--mode", "live-tony", "--skip-tests", "--json"])
+    args = parser().parse_args(["harness", "verify", "--mode", "live", "--skip-tests", "--json"])
     assert args.func(args) == 0
     assert "issues" not in json.loads(capsys.readouterr().out)
 

@@ -1,8 +1,7 @@
 """Test seams: helpers only tests call, moved out of production.
 
 Each one was a production function with no production caller (the dead-code
-queue's TEST SEAM class, ``Harness_Brain/20 — Active Initiatives/
-dead-code-burn-down-queue.md``). It reaches into the module it serves and does
+register's TEST SEAM class). It reaches into the module it serves and does
 exactly what the production copy did; the tombstone registry keeps the
 production name from growing back.
 """
