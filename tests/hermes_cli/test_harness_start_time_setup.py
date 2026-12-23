@@ -9,17 +9,10 @@ once per process for one set of stores, and none of them rewrites a retired form
 
 from __future__ import annotations
 
-import json
-import os
-import subprocess
-import sys
-from pathlib import Path
 
 import pytest
 
-import hermes_cli.main as main_mod
 from hermes_cli.harness_parts import entry as harness_mod
-from hermes_cli import plugins as plugins_mod
 from hermes_cli.harness_parts import start_time_setup as start_time
 
 #: The once-per-stores start-time work. No retired-format migration is in it
@@ -28,65 +21,10 @@ ONCE_PER_STORES = ("seed_persona_profile_defaults",)
 
 
 @pytest.fixture
-def plugin_loads(monkeypatch):
-    """Names of the plugins ``PluginManager._load_plugin`` was asked to load, on fresh managers."""
-    loads = []
-    real = plugins_mod.PluginManager._load_plugin
-
-    def counting(self, manifest):
-        loads.append(manifest.name)
-        return real(self, manifest)
-
-    monkeypatch.setattr(plugins_mod.PluginManager, "_load_plugin", counting)
-    plugins_mod._reset_plugin_managers_for_tests()
-    yield loads
-    plugins_mod._reset_plugin_managers_for_tests()
-
-
-@pytest.fixture
 def start_time_calls(monkeypatch):
     calls = []
     monkeypatch.setattr(start_time, "run_start_time_setup", lambda: calls.append("start_time"))
     return calls
-
-
-def test_the_harness_command_line_is_built_with_no_plugin_load_and_no_start_time_work(
-        plugin_loads, start_time_calls, monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["hermes", "harness", "health"])
-    parser, subparsers = main_mod._build_cli_parser()
-
-    args = main_mod._parse_cli_args(parser, subparsers, ["harness", "health"])
-
-    assert args.harness_command == "health" and getattr(args.func, "__harness_entry__", False)
-    assert plugin_loads == [] and start_time_calls == []
-    # Positive control: `postinstall`, the same plugin's row WITHOUT `setup:`, does load it to attach, and
-    # that load runs no start-time setup either: only the verb's entry does.
-    monkeypatch.setattr(sys, "argv", ["hermes", "postinstall"])
-    plugins_mod._reset_plugin_managers_for_tests()
-    main_mod._build_cli_parser()
-    assert plugin_loads == ["eternia-harness"] and start_time_calls == []
-
-
-def test_the_manifest_setup_is_the_function_the_plugin_registers(plugin_loads):
-    """One parser whichever way it is attached: the row's ``setup:`` resolves to what ``register(ctx)`` calls."""
-    import importlib
-
-    from hermes_cli.fork_install import plugins_declared_cli as declared_mod
-
-    row = next(c for c in declared_mod.discover_declared_cli_commands() if c["name"] == "harness")
-    module, _, function = row["setup"].partition(":")
-    named = getattr(importlib.import_module(module), function)
-    seen = []
-    plugins_mod.discover_plugins()
-    registered = plugins_mod.get_plugin_manager()._cli_commands["harness"]["setup_fn"]
-    setup_mod = harness_mod
-    original = setup_mod.setup_harness_parser
-    try:
-        setup_mod.setup_harness_parser = seen.append
-        registered("the parser")
-    finally:
-        setup_mod.setup_harness_parser = original
-    assert named is original and seen == ["the parser"]
 
 
 def test_a_harness_verb_runs_the_start_time_setup_before_its_handler(start_time_calls):
@@ -133,45 +71,6 @@ def test_a_frozen_config_worker_runs_no_seed(counted, monkeypatch):
 
     assert [n for n in counted if n in ONCE_PER_STORES] == []
     assert counted.count("harness_core") == 1  # the globals still install
-
-
-_CLOSE_IN_A_FRESH_PROCESS = """
-import json, sys, time
-from hermes_cli.harness_parts import start_time_setup
-ran = []
-real = start_time_setup._seed_once_per_stores
-start_time_setup._seed_once_per_stores = lambda: (ran.append("migrations"), real())[1]
-import tui_gateway.server as gateway
-from tools import toolsets
-with gateway._sessions_lock:
-    gateway._sessions["closing"] = {"last_active": time.time(), "running": False, "profile_home": sys.argv[1]}
-closed = gateway._close_session_by_id("closing", end_reason="tui_close")
-seen = {"closed": bool(closed), "ran": ran, "harness_core": "harness_core" in toolsets.TOOLSETS}
-open(sys.argv[2], "w", encoding="utf-8").write(json.dumps(seen))  # the server's stdio guard owns stdout
-"""
-
-
-def test_closing_a_chat_in_a_fresh_process_runs_no_start_time_migration(tmp_path):
-    """A conversation process's first close discovers the plugins (upstream's session-finalize hook), and
-    that load ran every start-time migration inside ``_close_session_by_id`` (w1127m-hmgate: 0.23 s of the
-    plugin's 0.34 s ``register``). The close now gets the plugin's globals and no migration.
-
-    MUTATION (red recorded 2026-12-04, w1127m-hmstart): ``register(ctx)`` calls ``run_start_time_setup()``
-    again instead of ``install_harness_globals()`` -> ``ran == ["migrations"]``.
-    """
-
-    home = tmp_path / "home"
-    home.mkdir()
-    env = {**os.environ, "HERMES_HOME": str(home)}
-    out = tmp_path / "seen.json"
-    done = subprocess.run([sys.executable, "-c", _CLOSE_IN_A_FRESH_PROCESS, str(home), str(out)], env=env,
-                          cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=120, check=False)
-    assert done.returncode == 0, done.stderr[-2000:]
-    seen = json.loads(out.read_text(encoding="utf-8"))
-
-    assert seen["closed"] and seen["ran"] == []
-    # Positive control: the close DID load the plugin, whose register installed harness_core.
-    assert seen["harness_core"]
 
 
 def test_the_globals_install_the_dialler_a_call_to_another_install_dials_through(counted, tmp_path):

@@ -25,8 +25,7 @@ Two independent mechanisms live here. Neither weakens an assertion.
    probe-backed form (see ``tests/_env_gap_fence`` for the full contract). A
    row names a mechanism and carries a live probe; when the probe says the gap
    is present on this host the test is really SKIPPED, with the mechanism as
-   the reason. When the probe says otherwise the test runs, and
-   ``tests/test_env_gap_registry.py`` fails on the stale row.
+   the reason. When the probe says otherwise the test runs.
 
    The older mark-only form (``_ENV_GAPS``, which left the tests failing) was
    emptied here by the 2026-08-10 audit — twenty of its twenty-four rows were

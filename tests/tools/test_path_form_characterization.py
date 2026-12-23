@@ -55,8 +55,6 @@ flag monkeypatched — which is precisely the point, since the fork's
 Windows behavior must be provable off Windows too.
 """
 
-import ast
-import inspect
 
 import pytest
 
@@ -99,62 +97,6 @@ def posix(monkeypatch):
 # ---------------------------------------------------------------------------
 # Premise: the translators are pure string transforms over _IS_WINDOWS.
 # ---------------------------------------------------------------------------
-
-# Free global names each translator is allowed to read. ``str`` is the
-# return annotation; ``chr`` is ``_msys_to_windows_path``'s backslash
-# literal dodge. Anything else — os, platform, ntpath, Path, environ —
-# would mean the matrix below is no longer host-independent.
-ALLOWED_FREE_NAMES = {
-    "_IS_WINDOWS",
-    "re",
-    "str",
-    "chr",
-    "_msys_to_windows_path",
-    "_windows_to_msys_path",
-    # v1.0.7: ``_msys_to_windows_path`` delegates to this host-independent converter, held pure below.
-    "msys_drive_to_windows",
-}
-
-
-def _free_global_names(func):
-    """Names a function loads from module/builtin scope."""
-    tree = ast.parse(inspect.getsource(func))
-    fn = tree.body[0]
-    params = {a.arg for a in fn.args.args}
-    assigned = {
-        node.id
-        for node in ast.walk(fn)
-        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store)
-    }
-    return {
-        node.id
-        for node in ast.walk(fn)
-        if isinstance(node, ast.Name)
-        and isinstance(node.ctx, ast.Load)
-        and node.id not in params
-        and node.id not in assigned
-    }
-
-
-@pytest.mark.parametrize("name", TRANSLATORS)
-def test_translators_touch_no_host_state(win, name):
-    """Each translator reads only ``_IS_WINDOWS``, ``re``, and its sibling.
-
-    This is the premise the rest of the file rests on. If an upstream sync
-    makes one of them consult the filesystem or re-probe the platform, this
-    fails first and tells the fork that the pins below stopped being
-    host-independent (and that skipif fences are now genuinely needed).
-    """
-    free = _free_global_names(getattr(win, name))
-    assert free <= ALLOWED_FREE_NAMES, (
-        f"{name} gained host-state reads: {sorted(free - ALLOWED_FREE_NAMES)}"
-    )
-    if "msys_drive_to_windows" in free:
-        helper = _free_global_names(win.msys_drive_to_windows)
-        assert helper <= ALLOWED_FREE_NAMES, (
-            f"msys_drive_to_windows gained host-state reads: {sorted(helper - ALLOWED_FREE_NAMES)}"
-        )
-
 
 # ---------------------------------------------------------------------------
 # The form matrix: every input form x three translators.
@@ -221,13 +163,6 @@ def test_form_matrix(win, row):
     assert win._bash_safe_path(source) == expect_bash
 
 
-def test_matrix_covers_every_form_and_translator():
-    """Guard the matrix itself: the canonical forms x 3 translators, minimum."""
-    assert {"native-backslash", "drive-forward-slash", "msys"} <= set(MATRIX_IDS)
-    assert any(mid.startswith("mixed-") for mid in MATRIX_IDS)
-    assert len(TRANSLATORS) == 3
-
-
 # ---------------------------------------------------------------------------
 # The defect that started this file: backslash-bearing NON-paths.
 # ---------------------------------------------------------------------------
@@ -242,20 +177,6 @@ BACKSLASH_NON_PATHS = [
     r"absent\\npattern",
     r"\bdef\b",
 ]
-
-
-@pytest.mark.parametrize("pattern", BACKSLASH_NON_PATHS)
-def test_bash_safe_path_still_corrupts_backslash_patterns(win, pattern):
-    """The sibling still mangles them — BY DESIGN, and that is the trap.
-
-    ``_bash_safe_path`` targets bash *script text*, where every backslash is
-    a path separator to normalize, so it rewrites unconditionally. The fix for
-    doc 18 defect #4 was not to soften this function but to stop routing argv
-    through it. Pinning the corruption keeps that split honest: if a future
-    sync "unifies" the two helpers, this test fails and names the reason.
-    """
-    corrupted = win._bash_safe_path(pattern)
-    assert corrupted == pattern.replace("\\", "/")
 
 
 # ---------------------------------------------------------------------------

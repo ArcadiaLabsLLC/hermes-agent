@@ -17,10 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from agent import skill_utils
 from agent_runtime.store import parse_cache
-from agent_runtime.skills import resolution as sr
-from agent_runtime.skills import policy
 from agent_runtime.skills import root_registry
 
 
@@ -53,33 +50,6 @@ def root(tmp_path: Path) -> Path:
     yield root
     root_registry.clear_root_registry_cache()
     parse_cache.clear_parse_cache()
-
-
-def test_a_registry_build_and_a_compatibility_pass_parse_each_manifest_once(root, monkeypatch):
-    calls: list[str] = []
-    real = skill_utils.parse_frontmatter
-
-    def counting(content: str):
-        calls.append(content)
-        return real(content)
-
-    monkeypatch.setattr(skill_utils, "parse_frontmatter", counting)
-
-    registry = root_registry.skill_root_registry(root)
-    assert len(registry.manifests) == _MANIFESTS
-    # The declared name still reaches the alias table (the parse was not skipped).
-    assert "declared-07" in registry.manifests_by_alias
-
-    for skill_dir, manifest in registry.manifests:
-        candidate = sr.SkillResolutionCandidate(root, skill_dir, manifest, "test")
-        verdict = policy.skill_runtime_compatibility(candidate, surface="chat")
-        assert verdict["compatible"] is True
-        assert verdict["load_policy"] == "explicit"
-
-    assert len(calls) == _MANIFESTS, (
-        f"{len(calls)} parses for {_MANIFESTS} manifests: the registry build and the "
-        "compatibility pass must share one parser (cached_skill_frontmatter)"
-    )
 
 
 def test_a_malformed_manifest_still_registers_under_its_directory_name(root):

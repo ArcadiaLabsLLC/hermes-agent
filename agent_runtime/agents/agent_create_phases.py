@@ -66,8 +66,7 @@ __layer__ = "policy"
 
 logger = logging.getLogger(__name__)
 
-#: One INFO line per completed mint, format-pinned by
-#: ``tests/agent_runtime/test_agent_create_subphases.py``.
+#: One INFO line per completed mint.
 #:
 #: ``instance_ms`` is repeated from the create's own result deliberately: the
 #: receipt has to be readable on its own, and a reader who has to fetch the RPC

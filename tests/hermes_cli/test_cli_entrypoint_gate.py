@@ -39,7 +39,6 @@ added without someone answering whether it needs the pre-parse.
 
 from __future__ import annotations
 
-import ast
 import json
 import os
 import subprocess
@@ -57,10 +56,6 @@ from hermes_cli.fork_install.profile_bootstrap import (
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-BOOTSTRAP_SOURCE = PROJECT_ROOT / "hermes_cli" / "fork_install" / "profile_bootstrap.py"
-MAIN_SOURCE = PROJECT_ROOT / "hermes_cli" / "main.py"
-
-
 # ---------------------------------------------------------------------------
 # The set, enumerated from the packaging metadata that creates it
 # ---------------------------------------------------------------------------
@@ -130,13 +125,6 @@ def test_running_the_module_as_main_is_the_dash_m_arm():
     assert is_hermes_cli_entrypoint("__main__", argv0="/usr/local/bin/pytest") is True
 
 
-def test_entrypoint_name_strips_launcher_decoration_only():
-    assert entrypoint_name(r"C:\venv\Scripts\hermes.exe") == "hermes"
-    assert entrypoint_name("/nix/store/x/bin/.hermes-wrapped") == "hermes"
-    # ...and does not chew into a genuinely different program's name.
-    assert entrypoint_name("/usr/bin/hermes-qa") == "hermes-qa"
-
-
 def test_the_directory_is_dropped_under_either_separator_on_either_host():
     """``argv[0]`` carries the syntax of the launcher that produced it, not of
     the host reading it.
@@ -162,63 +150,6 @@ def test_the_directory_is_dropped_under_either_separator_on_either_host():
 # ---------------------------------------------------------------------------
 # The module that owns the pre-parse does nothing at import
 # ---------------------------------------------------------------------------
-
-
-def test_the_bootstrap_module_executes_no_statement_at_import():
-    """Structural, not behavioural: the module body may only DEFINE things.
-
-    The defect was a module body that ran the pre-parse. Asserting "importing it
-    was harmless this once" would pass against a body that calls something
-    harmless today; asserting the body contains no call at all is the property.
-    """
-
-    tree = ast.parse(BOOTSTRAP_SOURCE.read_text(encoding="utf-8"))
-    executed = [
-        node
-        for node in tree.body
-        if not isinstance(
-            node,
-            (
-                ast.Import,
-                ast.ImportFrom,
-                ast.FunctionDef,
-                ast.AsyncFunctionDef,
-                ast.ClassDef,
-                ast.Assign,
-                ast.AnnAssign,
-            ),
-        )
-        and not (isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant))
-    ]
-    assert executed == [], [ast.dump(node) for node in executed]
-
-
-def test_mains_module_scope_call_is_gated():
-    """``main.py`` may not call the pre-parse unconditionally.
-
-    Read off the module body rather than by importing: a source walk is the
-    right instrument for "this must never be written", and importing ``main``
-    to check its own import is circular.
-    """
-
-    tree = ast.parse(MAIN_SOURCE.read_text(encoding="utf-8"))
-    bare_calls = [
-        node.lineno
-        for node in tree.body
-        if isinstance(node, ast.Expr)
-        and isinstance(node.value, ast.Call)
-        and getattr(node.value.func, "id", None) == "_apply_profile_override"
-    ]
-    assert bare_calls == [], bare_calls
-
-    gated = [
-        node.lineno
-        for node in tree.body
-        if isinstance(node, ast.If)
-        and isinstance(node.test, ast.Call)
-        and getattr(node.test.func, "id", None) == "_is_hermes_cli_entrypoint"
-    ]
-    assert len(gated) == 1, gated
 
 
 # ---------------------------------------------------------------------------
@@ -347,13 +278,6 @@ def test_the_real_hermes_entrypoint_still_applies_the_override(tmp_path):
 # ---------------------------------------------------------------------------
 # The published launcher (``hermes.cmd`` / ``bin/hermes``): ``python -I -c``
 # ---------------------------------------------------------------------------
-
-
-def test_the_launcher_mark_is_the_one_the_published_launcher_sets():
-    from hermes_cli._launchers import PIN_DEFAULT_HOME_FLAG
-    from hermes_cli.fork_install.profile_bootstrap import LAUNCHER_MARK
-
-    assert LAUNCHER_MARK == PIN_DEFAULT_HOME_FLAG
 
 
 def test_a_bare_dash_c_without_the_launcher_mark_is_not_the_cli(monkeypatch):

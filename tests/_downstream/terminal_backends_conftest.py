@@ -4,8 +4,7 @@ Upstream v0.23.6 moved these test files out of ``tests/tools/`` (``tests/termina
 ``tests/_downstream/tools_conftest.py`` held for them reached nothing: a registry owns only its own
 directory (``tests/_env_gap_fence.py``, the ownership block). The rows moved here unchanged, with
 the probes they already used (read from the tools fence, which keeps them). Attached by the root
-``conftest.py`` when pytest registers ``tests/terminal_backends/conftest.py``; ``tests/test_env_gap_registry.py``
-judges this registry like the others.
+``conftest.py`` when pytest registers ``tests/terminal_backends/conftest.py``.
 """
 
 from __future__ import annotations

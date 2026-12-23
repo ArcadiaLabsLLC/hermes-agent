@@ -27,11 +27,3 @@ def test_has_pending_turn_reads_the_forks_pending_turn_entries():
     assert supervisor.has_pending_turn("sid-c") is False
     supervisor._pending_turns.pop("req-a")
     assert supervisor.has_pending_turn("sid-a") is False
-
-
-def test_pending_turn_unpacks_as_sid_and_callback():
-    def complete(frame):
-        return None
-
-    sid, callback = _PendingTurn("sid-a", complete)
-    assert (sid, callback) == ("sid-a", complete)

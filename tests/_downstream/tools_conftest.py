@@ -83,9 +83,7 @@ from __future__ import annotations
 # What is left below is genuine and probe-backed. Each probe MEASURES its
 # mechanism — a chmod round trip, a real spawn — rather than testing the
 # platform name, so the row becomes a real skip here and runs normally
-# anywhere the mechanism is absent. tests/test_env_gap_registry.py fails the
-# run if a probe stops reporting a gap, if a row names a deleted test, or if
-# anything is added back to the mark-only lane.
+# anywhere the mechanism is absent.
 #
 # ── NOT registered, deliberately, and therefore still RED ───────────────────
 #
@@ -160,8 +158,7 @@ def _no_process_groups() -> bool:
     return not hasattr(os, "getpgid")
 
 
-# The mark-only lane (_ENV_GAPS) is deleted fork-wide (lane B5, Q30);
-# tests/test_env_gap_registry.py still refuses it if it comes back.
+# The mark-only lane (_ENV_GAPS) is deleted fork-wide (lane B5, Q30).
 
 _ENV_GAP_SKIPS: EnvGapSkipRegistry = {
     # ── Shell premise (class U3, triage-561; lane h12-fix 2026-09-29) ───────

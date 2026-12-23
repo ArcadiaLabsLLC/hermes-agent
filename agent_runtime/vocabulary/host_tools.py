@@ -24,8 +24,7 @@ dozen modules, a ``shutil.which("git")`` beside them, and the git door's own pre
   the test seal points at its sandbox.
 
 Lookup never installs, downloads, or starts anything (``hermes_platform/AGENTS.md``); PATH lookups go
-through ``hermes_platform.resolver.locate_command``. ``tests/agent_runtime/test_host_tools_resolution.py``
-refuses a bare tool lookup anywhere else in the fork's own modules (a shrink-only baseline).
+through ``hermes_platform.resolver.locate_command``. No other fork module looks a tool up by itself.
 """
 
 from __future__ import annotations

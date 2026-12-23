@@ -4,8 +4,7 @@ WHY THIS FILE EXISTS
 ====================
 
 The fork carries structural gates upstream does not have: bans written as AST
-walks over a whole directory (``test_no_midtest_monkeypatch_undo.py`` over
-``tests/``, ``test_flag_binding_boundary.py`` over ``hermes_cli/``). They were
+walks over a whole directory (``tests/``, ``hermes_cli/``). They were
 written against fork-authored code and they encode fork rulings.
 
 A walk over a directory does not know who wrote what. The 2026-09-21

@@ -31,13 +31,7 @@ was protecting. So:
 - **The candidate count is printed on every run and never asserted.** It is the
   most useful number in the report; it is not a verdict.
 - **CI** passes `--wall-budget-seconds 600` in the `mutation-claims` job, with
-  the reason written in the comment beside the call site. That one line is
-  PINNED: `tests/scripts/test_mutation_cap_matches_workflow.py` parses the
-  number out of the workflow's own step and out of this bullet and fails when
-  they disagree. It hand-types neither, so changing CI's budget reds the pin
-  until this line is updated — the mechanism the paragraph above was asking for
-  after being wrong twice. Keep the bullet's shape (**CI**, the job id, and the
-  flag on one line); that is what the test reads.
+  the reason written in the comment beside the call site.
 - **A long multi-stage LANDING run passes its own budget**, the same way and
   for the same reason: splitting the diff is not available to a landing whose
   whole point is that its stages land together.

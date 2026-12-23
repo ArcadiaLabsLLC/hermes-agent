@@ -58,9 +58,8 @@ class SyncStatusWriter:
 
 @pytest.fixture(autouse=True)
 def sync_runtime_status_writer(monkeypatch: pytest.MonkeyPatch) -> SyncStatusWriter:
-    """Every messaging test writes runtime status through :class:`SyncStatusWriter`. KILLING MUTATION: drop this
-    fixture and ``test_live_telegram_check_on_the_stand_in.py`` leaves ``gateway-runtime-status-writer`` running
-    (the seal's ``leftover`` line, and ``test_status_writes_leave_no_writer_thread``, red)."""
+    """Every messaging test writes runtime status through :class:`SyncStatusWriter`. Without it a test leaves
+    ``gateway-runtime-status-writer`` running."""
 
     writer = SyncStatusWriter()
     monkeypatch.setattr(status, "_runtime_status_writer", writer)

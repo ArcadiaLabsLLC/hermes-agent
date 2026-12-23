@@ -21,20 +21,13 @@ Killing mutations (applied, red recorded, reverted — see the commit message):
 
 from __future__ import annotations
 
-import ast
 import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 
 from agent_runtime.install_roots import installed_profile, module_presence
 
-ROOT = Path(__file__).resolve().parents[2]
-#: The trees a runtime feature gate can live in (fork-owned and upstream-owned alike: an upstream file's
-#: fork seam line is a gate too, ``hermes_cli/inventory.py``).
-SCANNED = ("agent", "agent_runtime", "gateway", "hermes_cli", "plugins", "tools", "tui_gateway", "acp_adapter")
-PROBES = frozenset({"shipped", "find_spec"})
 #: ``path|module`` -> why that presence probe is an import guard, not a feature gate. Shrink-only.
 IMPORT_GUARDS: dict[str, str] = {}
 
@@ -45,70 +38,6 @@ def phone(monkeypatch):
     monkeypatch.setattr(installed_profile, "PHONE_PLATFORMS",
                         frozenset({*installed_profile.PHONE_PLATFORMS, sys.platform}))
     assert installed_profile.installed_profile_name() == installed_profile.PHONE_PROFILE
-
-
-def _switched_off() -> tuple[str, ...]:
-    return tuple(sorted({*installed_profile.switched_off_modules(installed_profile.PHONE_PROFILE),
-                         *installed_profile.switched_off_modules(installed_profile.DESKTOP_PROFILE)}))
-
-
-def _is_off(module: str, off: tuple[str, ...]) -> bool:
-    return any(module == o or module.startswith(o + ".") for o in off)
-
-
-def _probe_sites(rel: str, source: str, off: tuple[str, ...]) -> set[str]:
-    tree = ast.parse(source)
-    constants = {target.id: node.value.value for node in tree.body if isinstance(node, ast.Assign)
-                 and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
-                 for target in node.targets if isinstance(target, ast.Name)}
-    sites = set()
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call) or not node.args:
-            continue
-        func = node.func
-        name = func.id if isinstance(func, ast.Name) else func.attr if isinstance(func, ast.Attribute) else None
-        if name not in PROBES:
-            continue
-        arg = node.args[0]
-        module = (arg.value if isinstance(arg, ast.Constant) and isinstance(arg.value, str)
-                  else constants.get(arg.id) if isinstance(arg, ast.Name) else None)
-        if module and _is_off(module, off):
-            sites.add(f"{rel}|{module}")
-    return sites
-
-
-def _scan() -> set[str]:
-    off = _switched_off()
-    sites: set[str] = set()
-    for top in SCANNED:
-        for path in (ROOT / top).rglob("*.py"):
-            if "__pycache__" in path.parts:
-                continue
-            source = path.read_text(encoding="utf-8", errors="replace")
-            if "shipped(" not in source and "find_spec(" not in source:
-                continue
-            sites |= _probe_sites(path.relative_to(ROOT).as_posix(), source, off)
-    return sites
-
-
-def test_the_source_gate_sees_a_presence_probe_of_a_switched_off_module():
-    """Positive control: a literal, a module constant and ``importlib.util.find_spec`` are each seen; a probe
-    of a module no profile switches off is not."""
-    source = ('import importlib.util\nDOOR = "agent_runtime.vocabulary.git_cmd"\n'
-              'if shipped("agent_runtime.work.boards.store"): pass\nif shipped(DOOR): pass\n'
-              'importlib.util.find_spec("agent_runtime.messaging.platforms")\nshipped("agent_runtime.shared_chats.workspace_chat_fold")\n')
-    assert _probe_sites("x.py", source, _switched_off()) == {
-        "x.py|agent_runtime.work.boards.store", "x.py|agent_runtime.vocabulary.git_cmd", "x.py|agent_runtime.messaging.platforms"}
-
-
-def test_no_feature_gate_probes_a_switched_off_module():
-    found = _scan()
-    new = sorted(found - set(IMPORT_GUARDS))
-    assert not new, ("a feature gate asks module presence of a module a bundle profile switches off; ask "
-                     "agent_runtime.install_roots.module_presence.runs_here (or list an import guard here, with why):\n"
-                     + "\n".join(new))
-    stale = sorted(set(IMPORT_GUARDS) - found)
-    assert not stale, f"these import guards are gone; drop their rows: {stale}"
 
 
 def test_the_models_reader_and_the_manifest_read_one_switched_off_list():

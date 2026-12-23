@@ -29,7 +29,6 @@ Fork vocabulary. Upstream terms (session, gateway platform, tool, skill, profile
 | **Install / runtime / paired device / peer** | The multi-device entities (canon 09): one runtime per machine, paired by account grant, dialable addresses, cross-install chat. |
 | **Receipt** | A log line or file that PROVES a stage happened (boot timeline, `ready` frame, `[MissionChatTiming]`). Observability contract: receipts, never new envelope keys. |
 | **Honesty pair** | An outcome code plus the evidence that backs it; a claim without its receipt is unverified. |
-| **Tombstone** | A registry row recording a deleted symbol so it cannot silently return (`test_tombstone_registry.py`). Census: 703+ entries, loops expand literals — never grep-count. |
 | **Ratchet** | A baseline list that may only shrink (frozen-home ledger, duplicate-body `_GRANDFATHERED`, size-ceiling grandfather list). Never baseline to pass. |
 | **Positive control** | Before a gate or a CHANGE lands, the defect is planted on a throwaway copy and the red is pasted; a control never run is a belief. |
 | **Killing mutation** | The specific edit a gate is proven to catch, recorded via `scripts/changed_line_mutation_check.py`. |

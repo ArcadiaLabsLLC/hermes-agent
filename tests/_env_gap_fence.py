@@ -38,9 +38,8 @@ The probe is the honesty mechanism. It is evaluated at collection:
 
   * probe TRUE  -> the test is really skipped, with the mechanism as the reason,
     so a plain run is GREEN and the gap is visible as a named skip;
-  * probe FALSE -> the row does not apply on this host, the test RUNS, and if
-    it now passes ``tests/test_env_gap_registry.py`` fails the run and tells
-    you to delete the row.
+  * probe FALSE -> the row does not apply on this host, the test RUNS; if
+    it now passes, delete the row.
 
 That inverts the failure mode. Under the mark-only design a row went stale
 silently and a stale row fences nothing while still reading like a fence. Under
@@ -163,7 +162,7 @@ def describes_host(host_check: Callable[[], bool]) -> Callable[[Callable[[], boo
     "is this a host these rows describe at all" from a fact the gap does not
     change (the System32 WSL launcher exists; a bash resolves), so
     :func:`stale_skip_rows` judges the row only where it holds. Unscoped probes
-    keep the fleet-wide reading in ``tests/test_env_gap_registry.py``.
+    keep the fleet-wide reading.
     """
 
     def _scope(probe: Callable[[], bool]) -> Callable[[], bool]:
@@ -291,8 +290,7 @@ def _owner_prefix(registry_location: str) -> str:
 # ``probe`` is a zero-argument callable returning True when the gap is present
 # on THIS host. See the "PROBE-BACKED SKIPS" section of the module docstring:
 # the probe is what keeps the row honest, because a row whose probe has gone
-# False lets its test run again and ``tests/test_env_gap_registry.py`` fails on
-# it.
+# False lets its test run again.
 EnvGapSkipRegistry = dict[str, list[tuple["Callable[[], bool]", str, set[str]]]]
 
 
@@ -321,10 +319,6 @@ def apply_skips(items, registry: EnvGapSkipRegistry, *, owner_dir) -> None:
 
 def stale_skip_rows(registry: EnvGapSkipRegistry) -> list[str]:
     """Return ``file::node`` ids whose probe no longer reports a gap.
-
-    Used by ``tests/test_env_gap_registry.py`` to fail the run on a row that
-    has stopped describing anything — the enforcement the print-only stale
-    tracker never had.
 
     A verdict about THIS HOST, and only meaningful on a host the registry
     describes. See :func:`firing_skip_rows` for the scope, and the ledger test

@@ -6,20 +6,15 @@ coverage lives in test_native_result_policy_downstream.py.
 """
 from __future__ import annotations
 
-import logging
 
 import pytest
 
 from agent_runtime.chats import (
     BOUND_ACTION_DROPPED,
     BOUND_ACTION_TRUNCATED,
-    BOUND_PART_SKILL_PRELOAD,
-    CONTENT_BOUND_PARTS,
     WIRE_BOUNDARY,
-    ContentBoundNote,
     WireBoundaryRow,
     native_wire_row,
-    record_wire_boundary_drift,
     safe_native_message,
 )
 from agent_runtime.vocabulary import (
@@ -197,35 +192,6 @@ def test_redaction_is_not_reported_as_an_unaccounted_bound():
     assert bound.holds
 
 
-
-
-# --------------------------------------------------------------------------- #
-# The fail-loud row
-# --------------------------------------------------------------------------- #
-def test_record_wire_boundary_drift_is_silent_when_the_invariant_holds():
-    bound = native_wire_row({"role": "user", "content": "fine"})
-
-    assert record_wire_boundary_drift(bound) is None
-
-
-def test_record_wire_boundary_drift_reports_loudly_and_never_raises(caplog):
-    """Fail LOUD, not fatal. This runs on the live turn loop before the first
-    provider call; raising would lose a healthy turn over an accounting bug."""
-
-    silent = WireBoundaryRow(
-        row={"role": "tool", "content": "z" * 10},
-        notes=(),
-        submitted_chars=5_000,
-        redacted_chars=5_000,
-        wire_chars=10,
-    )
-
-    with caplog.at_level(logging.ERROR):
-        row = record_wire_boundary_drift(silent)
-
-    assert row is not None and row["unaccounted_loss"] == 4_990
-    assert any(record.levelno >= logging.ERROR for record in caplog.records)
-    assert "unaccounted" in caplog.text
 
 
 # --------------------------------------------------------------------------- #

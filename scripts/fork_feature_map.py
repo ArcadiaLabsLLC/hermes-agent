@@ -281,7 +281,6 @@ def assign(paths: Iterable[str], owners: list[Owner]) -> tuple[dict[str, Owner],
 def unowned(files: Iterable[str], owner: dict[str, Owner]) -> list[str]:
     """A mapped fork file no feature or part owns (owner 2026-12-19: "shouldnt that be sorted or deleted now"; row
     RT-PKG-EVERY-MAPPED-FORK-FILE-HAS-AN-OWNING-PART): a new file names its part in the same slice."""
-    # MUTATION: return [] and test_fork_feature_map's "a fork file no part owns is a problem" goes red
     return [f"{path}: a fork file no feature or part owns" for path in files if path not in owner]
 
 
@@ -306,8 +305,6 @@ def claim_calls(methods: Iterable[str], owners: list[Owner]) -> tuple[dict[str, 
         if best:
             claimed[method] = best[0][1]
         else:
-            # MUTATION: drop this append and test_fork_feature_map's "an unowned call or command is a problem"
-            # reddens.
             problems.append(f"{method}: no feature's calls: claims it")
     for owner in owners:
         for pattern in owner.calls:

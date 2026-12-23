@@ -168,10 +168,7 @@ def square_image(direction, *, size_px: int = SQUARE_PX, glyph_px: int = SQUARE_
 # The three anchors this module reads out of a built prompt. They are regexes
 # against prose, which is a coupling worth naming rather than hiding: the
 # alternative is a second copy of the sheet spec travelling beside every call,
-# and the call signature is the pipeline's documented test seam. A prompt
-# re-wording breaks
-# `test_charsheet_fake_draftsman.py::test_the_anchors_read_the_prompts_this_repository_builds`
-# first, which is a red on a fixture rather than a batch that half-draws.
+# and the call signature is the pipeline's documented test seam.
 
 #: ``1. Pose 1 (leftmost is pose 1), direction S: …`` — turnaround, in order.
 _TURNAROUND_SLOT = re.compile(r"^\d+\. Pose \d+ \(leftmost is pose 1\), direction ([A-Z]{1,2}):", re.MULTILINE)

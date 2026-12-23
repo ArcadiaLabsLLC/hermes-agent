@@ -270,7 +270,7 @@ READ_ONLY_EXCLUDED_TOOLS: Mapping[str, tuple[str, ...]] = {
 #: ``launcher_qa`` manual: the level-editing app functions an admitted run reaches
 #: through ``mcp_launcher_qa_call_app_function``. Their ids are deliberately not
 #: spelled here: hermes learns entry ids only from the Launcher's own app-function
-#: list (one-action-layer R10, ``tests/tooling/test_no_launcher_entry_id_literals.py``),
+#: list (one-action-layer R10),
 #: so naming them would be a second, unlisted copy of its catalog. Authored in the
 #: launcher checkout like the first, so the same two gates and the same freshness
 #: check (``agent_runtime.skills.freshness``) hold it.

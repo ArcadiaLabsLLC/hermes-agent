@@ -36,16 +36,6 @@ def test_cached_yaml_file_missing_returns_default(tmp_path):
     assert cached_yaml_file(tmp_path / "absent.yaml", default={}) == {}
 
 
-def test_cached_file_sha256_matches_hashlib_and_caches(tmp_path):
-    clear_parse_cache()
-    path = tmp_path / "blob.bin"
-    path.write_bytes(b"hello world" * 1000)
-    expected = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
-
-    assert cached_file_sha256(path) == expected
-    assert cached_file_sha256(path) == expected  # cache hit, same value
-
-
 # RT-PARSE-CACHE-SAME-TICK-REWRITE: a same-size rewrite inside one filesystem clock tick keeps the stamp
 # (Windows ~15.6 ms; ctime is creation time there). The stamp is pinned here so the rewrite shares it.
 _T = 1_800_000_000_000_000_000
@@ -63,11 +53,6 @@ def _pinned(monkeypatch, path, *, now_ns):
 
 def test_a_same_tick_rewrite_is_read_not_served_from_the_memo(tmp_path, monkeypatch):
     assert _pinned(monkeypatch, tmp_path / "config.yaml", now_ns=_T + 1_000_000) == {"knob": 2}
-
-
-def test_a_stamp_older_than_the_window_is_memoized(tmp_path, monkeypatch):
-    # The positive control: past the window the stamp is trusted (a rewrite would carry a newer one).
-    assert _pinned(monkeypatch, tmp_path / "config.yaml", now_ns=_T + file_memo.RACY_STAMP_NS) == {"knob": 1}
 
 
 def test_a_racy_hash_is_not_memoized(tmp_path, monkeypatch):

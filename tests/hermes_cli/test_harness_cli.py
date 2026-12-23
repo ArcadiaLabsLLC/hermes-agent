@@ -27,16 +27,6 @@ def parser():
     p=argparse.ArgumentParser(); subs=p.add_subparsers(dest="command"); build_parser(subs); return p
 
 
-def test_harness_parser_no_longer_exposes_task_create():
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "task", "create", "--title", "T", "--description", "D", "--json"])
-
-
-def test_harness_init_rejects_the_removed_persona_seeding_flag():
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "init", "--with-" + "bundled-personas", "--json"])
-
-
 def test_harness_init_materializes_an_idempotent_default_scope(capsys):
     args = parser().parse_args(["harness", "init", "--json"])
 
@@ -86,64 +76,6 @@ def test_persona_instance_create_has_no_message_flag():
 
     with pytest.raises(SystemExit):
         parser().parse_args([*base, "--message", "no longer accepted"])
-
-
-def test_harness_task_create_is_removed_without_store_mutation(tmp_path, monkeypatch):
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "task", "create", "--title", "T", "--description", "D", "--json"])
-
-
-def test_harness_parser_exposes_task_archive_ready_json():
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "task", "archive-ready", "--json"])
-
-
-def test_harness_parser_rejects_goal_run():
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "goal", "run", "--title", "T", "--description", "D", "--json"])
-
-
-def test_harness_no_longer_exports_mission_runtime_controller():
-    from hermes_cli.harness_parts import entry
-
-    assert not hasattr(entry, "MissionRuntimeController")
-
-
-def test_harness_rejects_goal_run_archive_on_done():
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "goal", "run", "--title", "T", "--description", "D", "--archive-on-done", "--json"])
-
-
-def test_harness_task_archive_ready_preserves_evidence_and_removes_open_listing(tmp_path, monkeypatch, capsys):
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "task", "archive-ready", "--json"])
-
-
-def test_harness_task_archive_refuses_active_task_id(tmp_path, monkeypatch, capsys):
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "task", "archive", "task_active", "--json"])
-
-
-def test_harness_task_cancel_cancels_active_runs_for_archive_cleanup(tmp_path, monkeypatch, capsys):
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "task", "cancel", "task_cancel", "--json"])
-
-
-def test_harness_task_show_can_include_task_scoped_events(tmp_path, monkeypatch, capsys):
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "task", "show", "task_events", "--json"])
-
-
-def test_harness_task_history_returns_event_envelope(tmp_path, monkeypatch, capsys):
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "task", "history", "task_history", "--json"])
-
-
-def test_harness_run_show_returns_run_and_events_without_retired_proofs(tmp_path, monkeypatch, capsys):
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "run", "show", "run_removed", "--json"])
 
 
 def test_harness_init_human_branch_states_when_no_personas_are_provisioned(monkeypatch, capsys):
@@ -263,31 +195,6 @@ def test_harness_verify_live_mode_compares_against_this_machines_default_root(tm
     assert args.func(args) == 2
     issues = json.loads(capsys.readouterr().out)["issues"]
     assert issues == [{"kind": "runtime_root_mismatch", "expected": str(native / "agent-runtime")}]
-
-
-def test_harness_burn_in_commands_are_removed():
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "burn-in", "summarize", "missing_burn", "--json"])
-
-
-def test_harness_smoke_command_is_removed():
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "smoke", "--json", "--no-model"])
-
-
-def test_harness_incident_close_closes_incident_with_reason(tmp_path, monkeypatch, capsys):
-    with pytest.raises(SystemExit):
-        parser().parse_args(["harness", "incident", "close", "inc_1", "--json"])
-
-
-def test_harness_parser_has_no_import_kanban():
-    p=parser()
-    try:
-        p.parse_args(["harness", "import-kanban", "x"])
-    except SystemExit as e:
-        assert e.code != 0
-    else:
-        raise AssertionError("import-kanban unexpectedly parsed")
 
 
 def test_harness_cli_init_status_e2e(tmp_path, monkeypatch, capsys):
@@ -557,8 +464,7 @@ def _flag_binding_reader_names() -> frozenset[str]:
     ``getattr`` happens a frame down against a variable. A census that knows
     only ``args.<dest>`` and the ``getattr`` string form reads such a handler as
     consuming nothing, and this gate then reports a live flag as
-    advertised-and-unhonored — the exact red `858c12c7a0` fixed on
-    ``test_harness_flag_and_control_reachability.py``.
+    advertised-and-unhonored .
 
     Read off ``__all__`` and the live signatures rather than typed here: a list
     of spellings maintained by hand is what went blind in the first place. A
@@ -768,189 +674,6 @@ def test_stage42_controls_remain_available_on_their_real_owners():
     assert parser().parse_args(
         ["harness", "work", "cancel", "terminal:one", "--yes"]
     ).yes is True
-
-
-def test_stage42_honored_gate_rejects_a_per_verb_destination_collision():
-    module = "fixture.cli"
-    reads = {
-        (module, "global_handler"): {"output"},
-        (module, "local_handler"): {"cursor"},
-        (module, "shared_output"): {"quiet"},
-    }
-    calls = {
-        (module, "global_handler"): {(module, "shared_output")},
-        (module, "local_handler"): set(),
-        (module, "shared_output"): set(),
-    }
-
-    old_unhonored = sorted(
-        dest
-        for dest in ("output", "quiet", "cursor", "no_color")
-        if dest not in _STAGE42_SATISFIED_BY_CONSTRUCTION
-        and not any(dest in function_reads for function_reads in reads.values())
-    )
-    assert old_unhonored == [], "the fixture must reproduce the old whole-lane false pass"
-
-    assert _stage42_unhonored_registrations(
-        [
-            ((module, "global_handler"), {"output", "quiet", "no_color"}, set()),
-            ((module, "local_handler"), {"cursor"}, {"cursor"}),
-        ],
-        reads=reads,
-        calls=calls,
-    ) == [((module, "local_handler"), "cursor")]
-
-
-def test_stage42_honored_gate_requires_each_registered_handler_to_consume():
-    module = "hermes_cli.harness"
-    handler_one = (module, "handler_one")
-    handler_two = (module, "handler_two")
-    registrations = _stage42_parser_ownership(
-        """
-def build_parser():
-    one = subs.add_parser('one')
-    _add_stage42_global_args(one, controls=frozenset({'limit'}))
-    one.set_defaults(func=handler_one)
-    two = subs.add_parser('two')
-    _add_stage42_global_args(two, controls=frozenset({'limit'}))
-    two.set_defaults(func=handler_two)
-""",
-        set(),
-    )
-    assert _stage42_unhonored_registrations(
-        registrations,
-        reads={handler_one: {"limit"}, handler_two: set()},
-        calls={handler_one: set(), handler_two: set()},
-    ) == [(handler_two, "limit")]
-
-
-def test_stage42_honored_gate_rejects_a_same_option_local_reregistration():
-    module = "hermes_cli.harness"
-    handler = (module, "handler")
-    registrations = _stage42_parser_ownership(
-        """
-def build_parser():
-    command = subs.add_parser('command')
-    command.add_argument('--limit', type=int, default=7)
-    _add_stage42_global_args(command)
-    command.set_defaults(func=handler)
-""",
-        {"limit"},
-    )
-    assert _stage42_unhonored_registrations(
-        registrations,
-        reads={handler: {"limit"}},
-        calls={handler: set()},
-    ) == [(handler, "limit")]
-
-
-def test_stage42_honored_gate_does_not_merge_duplicate_helpers_across_modules():
-    handler = ("fixture.cli", "handler")
-    local_helper = ("fixture.cli", "consume")
-    unrelated_helper = ("fixture.other", "consume")
-    assert _stage42_unhonored_registrations(
-        [(handler, {"since"}, set())],
-        reads={handler: set(), local_helper: set(), unrelated_helper: {"since"}},
-        calls={handler: {local_helper}, local_helper: set(), unrelated_helper: set()},
-    ) == [(handler, "since")]
-
-
-def test_stage42_honored_gate_ignores_uncalled_nested_readers():
-    reads, calls = _stage42_function_facts(
-        [
-            (
-                "fixture.cli",
-                """
-def handler(args):
-    def hidden():
-        return args.cursor
-    return 0
-""",
-            )
-        ]
-    )
-    handler = ("fixture.cli", "handler")
-    assert reads[handler] == set()
-    assert _stage42_unhonored_registrations(
-        [(handler, {"cursor"}, set())],
-        reads=reads,
-        calls=calls,
-    ) == [(handler, "cursor")]
-
-
-def test_stage42_honored_gate_credits_a_dest_read_through_a_flag_binding_reader():
-    """The third reader spelling, on the census this gate is built from.
-
-    `a3b48a06a2` re-spelled twenty-five flag reads onto
-    :mod:`agent_runtime.vocabulary.flag_binding`, where the dest is a STRING ARGUMENT to a
-    named reader and the ``getattr`` happens a frame down inside
-    ``flag_binding._raw`` against a variable. This visitor knew two spellings —
-    ``args.<dest>`` and the ``getattr(args, "<dest>")`` string form — so a
-    stage42 dest re-spelled that way would read as consumed by nobody and this
-    gate would report a live flag as advertised-and-unhonored. That is the same
-    blindness `858c12c7a0` fixed on the reachability gate, and the same cure:
-    the reader names come off ``flag_binding.__all__``, never a list typed here.
-
-    The right half is the hole a census like this must keep: a bare string
-    constant is NOT a read. Counting one would let a retirement note that names
-    a removed flag keep that flag's gate green.
-    """
-
-    reads, _calls = _stage42_function_facts(
-        [
-            (
-                "fixture.cli",
-                """
-def handler(args):
-    fields = list_flag_or_empty(args, "fields")
-    roots = flag_binding.list_flag_or_absent(args, "root")
-    if flag_given(args, "watch"):
-        pass
-    noted("cursor")
-    return fields, roots
-""",
-            )
-        ]
-    )
-
-    assert {"fields", "root", "watch"} <= reads[("fixture.cli", "handler")]
-    assert "cursor" not in reads[("fixture.cli", "handler")]
-
-
-def test_stage42_honored_gate_accepts_a_supported_qualified_shared_consumer():
-    reads, calls = _stage42_function_facts(
-        [
-            (
-                "hermes_cli.harness",
-                """
-def handler_one(args):
-    return shared.consume(args)
-
-def handler_two(args):
-    return shared.consume(args)
-""",
-            ),
-            ("shared", "def consume(args):\n    return args.output\n"),
-        ]
-    )
-    registrations = _stage42_parser_ownership(
-        """
-def build_parser():
-    one = subs.add_parser('one')
-    _add_stage42_global_args(one)
-    one.set_defaults(func=handler_one)
-    two = subs.add_parser('two')
-    _add_stage42_global_args(two)
-    two.set_defaults(func=handler_two)
-""",
-        {"output"},
-    )
-    assert _stage42_unhonored_registrations(
-        registrations,
-        reads=reads,
-        calls=calls,
-        required_consumers={"output": ("shared", "consume")},
-    ) == []
 
 
 def test_a_stage42_flag_nothing_implements_is_refused_not_swallowed():

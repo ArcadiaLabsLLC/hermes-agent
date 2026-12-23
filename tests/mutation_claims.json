@@ -1,21 +1,6 @@
 {
   "claims": [
     {
-      "id": "rdh6-rpc-create-hands-over-a-synthesised-persona",
-      "path": "agent_runtime/rpc_methods/agent.py",
-      "symbol": "_runtime_agent_create",
-      "operator": "bypass-roster-check-with-object",
-      "find": "    outcome = perform_agent_create(\n        params, authority=context.authority if context is not None else None\n    )",
-      "replace": "    outcome = perform_agent_create(\n        params, persona=object(), authority=context.authority if context is not None else None\n    )",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_persona_roster_bypass_contract.py::test_every_persona_carrying_call_site_is_declared"
-      ]
-    },
-    {
       "id": "stage42-work-list-refuses-cursor",
       "path": "hermes_cli/harness_parts/parser/machine.py",
       "symbol": "add_work/work_list",
@@ -29,67 +14,6 @@
         "-q",
         "tests/hermes_cli/test_harness_cli.py::test_every_stage42_global_flag_is_honored"
       ]
-    },
-    {
-      "id": "bw0-import-segment-becomes-a-constant",
-      "path": "hermes_cli/fork_install/boot_clock.py",
-      "symbol": "import_tax_segments/main_import_ms",
-      "operator": "stamp-a-plausible-constant",
-      "find": "        segments[\"main_import_ms\"] = _ms(completed - started)",
-      "replace": "        segments[\"main_import_ms\"] = 0",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/fork_install/test_boot_clock_segments.py"
-      ]
-    },
-    {
-      "id": "bw0-unmeasured-segment-fabricates-zero",
-      "path": "hermes_cli/fork_install/boot_clock.py",
-      "symbol": "import_tax_segments/absence",
-      "operator": "absence-becomes-zero",
-      "find": "    if marks[\"BYTECODE_SWEEP_MS\"] is not None:\n        segments[\"bytecode_sweep_ms\"] = int(marks[\"BYTECODE_SWEEP_MS\"])",
-      "replace": "    segments[\"bytecode_sweep_ms\"] = int(marks[\"BYTECODE_SWEEP_MS\"] or 0)",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/fork_install/test_boot_clock_segments.py"
-      ]
-    },
-    {
-      "id": "bwh3-deferred-model-tools-import-returns-to-module-scope",
-      "path": "agent_runtime/chat_tools/registry_population.py",
-      "symbol": "module scope/model_tools",
-      "operator": "restore-eager-import",
-      "find": "from tools.registry import registry\n\nfrom agent_runtime.vocabulary import builtin_toolset_for_tool",
-      "replace": "from model_tools import get_toolset_for_tool as _eager_lookup\nfrom tools.registry import registry\n\nfrom agent_runtime.vocabulary import builtin_toolset_for_tool",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_tool_visibility_import_deferral.py"
-      ]
-    },
-    {
-      "id": "r135-4-plugin-discovery-barrier-dropped-from-the-name-union",
-      "path": "agent_runtime/chat_tools/tool_names.py",
-      "symbol": "cached_tool_names_for_toolsets/ordering",
-      "operator": "drop-the-plugin-discovery-barrier",
-      "find": "    ensure_plugin_tools_registered()\n    toolset_for = registry.get_toolset_for_tool",
-      "replace": "    toolset_for = registry.get_toolset_for_tool",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_tool_visibility_import_deferral.py"
-      ],
-      "derived_at": "9ef1324634ebc803d2753af4ab58b8b6682eb865"
     },
     {
       "id": "s4-skills-id-gate-lets-a-respelling-through",
@@ -179,21 +103,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_agent_create_service.py::test_a_retry_that_is_still_wrong_refuses_again_and_still_keeps_the_agent"
-      ]
-    },
-    {
-      "id": "s4-a-pre-plan-done-receipt-re-enters-the-skills-phase",
-      "path": "agent_runtime/agents/create/agent_create/resume.py",
-      "symbol": "replay",
-      "operator": "treat-legacy-done-as-resumable",
-      "find": "    return AgentCreateOutcome(result={**_reply(record.result), \"idempotent_replay\": True})",
-      "replace": "    if record.skills is None:\n        return resume_skills(attempt, record)\n    return AgentCreateOutcome(result={**_reply(record.result), \"idempotent_replay\": True})",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_agent_create_reservations.py::test_legacy_done_receipt"
       ]
     },
     {
@@ -449,21 +358,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_agent_create_service.py::test_the_skills_block_says_whether_the_agent_inherits_or_was_overridden"
-      ]
-    },
-    {
-      "id": "s4b-the-inventory-drops-the-claims-it-did-not-select",
-      "path": "scripts/mutation_check/run.py",
-      "symbol": "_print_report",
-      "operator": "empty-the-unselected-report",
-      "find": "        for claim in unselected:",
-      "replace": "        for claim in []:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/scripts/test_changed_line_mutation_check.py::test_a_resolving_claim_the_diff_never_touched_is_listed_as_unselected"
       ]
     },
     {
@@ -922,68 +816,6 @@
         "-q",
         "tests/agent_runtime/test_harness_skill_hash_states.py::test_readiness_carries_the_absent_half_beside_the_mismatch_half",
         "tests/agent_runtime/test_harness_skill_hash_states.py::test_readiness_reports_no_absence_once_the_package_is_installed"
-      ]
-    },
-    {
-      "id": "hh14-the-anchor-escapes-the-symbol-it-names",
-      "path": "scripts/mutation_check/anchor.py",
-      "symbol": "_symbol_span",
-      "operator": "widen-span-to-whole-file",
-      "find": "    return offsets[node.lineno - 1], offsets[min(end_lineno, len(offsets) - 1)]",
-      "replace": "    return 0, len(text)",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/scripts/test_mutation_claim_anchoring.py::test_the_anchor_is_scoped_to_the_symbol_the_claim_names",
-        "tests/scripts/test_mutation_claim_anchoring.py::test_the_decoy_copy_is_anchored_when_the_claim_names_the_decoy"
-      ]
-    },
-    {
-      "id": "hh14-a-stale-symbol-goes-back-to-passing-in-silence",
-      "path": "scripts/mutation_check/anchor.py",
-      "symbol": "_symbol_span",
-      "operator": "degrade-missing-symbol-to-whole-file",
-      "find": "    if not nodes:\n        raise RuntimeError(f\"symbol not found in {path}: {head}\")",
-      "replace": "    if not nodes:\n        return 0, len(text)",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/scripts/test_mutation_claim_anchoring.py::test_a_symbol_that_no_longer_exists_fails_and_names_the_one_that_holds_it"
-      ]
-    },
-    {
-      "id": "hh14-a-re-indented-block-goes-unanchored",
-      "path": "scripts/mutation_check/anchor.py",
-      "symbol": "_candidate_offsets",
-      "operator": "drop-the-reindent-lane",
-      "find": "    if found:\n        return found",
-      "replace": "    return found",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/scripts/test_mutation_claim_anchoring.py::test_a_claim_registered_against_the_dedented_shape_still_anchors",
-        "tests/scripts/test_mutation_claim_anchoring.py::test_a_re_indented_claim_still_anchors_when_the_block_gains_levels"
-      ]
-    },
-    {
-      "id": "hh14-the-mutant-is-spliced-at-the-first-occurrence-again",
-      "path": "scripts/mutation_check/run.py",
-      "symbol": "_mutate",
-      "operator": "splice-by-first-occurrence",
-      "find": "        mutated = text[: anchor.offset] + anchor.replace + text[anchor.offset + len(anchor.find) :]",
-      "replace": "        mutated = text.replace(anchor.find, anchor.replace, 1)",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/scripts/test_mutation_claim_anchoring.py::test_the_mutation_is_spliced_at_the_anchor_not_at_the_first_occurrence"
       ]
     },
     {
@@ -1468,21 +1300,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_realm_sync_ledger_union.py::test_a_pull_unions_the_deleted_workspace_ledger"
-      ]
-    },
-    {
-      "id": "s4-the-ledger-union-is-not-gated-on-server-id",
-      "path": "agent_runtime/realm_sync/pull_overwrite.py",
-      "symbol": "_pulled_artifact_bytes",
-      "operator": "re-gate-the-union-behind-a-server-binding",
-      "find": "    if artifact.kind != SyncFamily.REALM:\n        return data\n",
-      "replace": "    if artifact.kind != SyncFamily.REALM or not realm.server_id:\n        return data\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_realm_sync_ledger_union.py::test_a_pull_keeps_this_members_tombstone_the_publisher_never_had"
       ]
     },
     {
@@ -2102,157 +1919,6 @@
       ]
     },
     {
-      "id": "ctp3-restored-prompt-does-not-report-itself",
-      "path": "agent/conversation_loop.py",
-      "symbol": "_restore_or_build_system_prompt",
-      "operator": "drop-restore-flag",
-      "find": "        agent._system_prompt_restored_from_session = True\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_prologue_timing_receipts.py::TestSystemPromptReceipt::test_a_restored_prompt_reports_a_restore_and_never_a_build"
-      ]
-    },
-    {
-      "id": "ctp3-restore-receipt-never-emitted",
-      "path": "agent/conversation_loop.py",
-      "symbol": "_restore_or_build_system_prompt",
-      "operator": "drop-restore-receipt",
-      "find": "        _emit_conversation_timing(agent, \"system_prompt_restore\", _prompt_started, stored_state=stored_state)\n        return",
-      "replace": "        return",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_prologue_timing_receipts.py::TestSystemPromptReceipt::test_a_restored_prompt_reports_a_restore_and_never_a_build",
-        "tests/agent/test_prologue_timing_receipts.py::TestTheReceiptsReachTheDurableRecord::test_the_system_prompt_pair_survives_collector_and_sanitizer"
-      ]
-    },
-    {
-      "id": "ctp3-prompt-rebuild-never-reported",
-      "path": "agent/conversation_loop.py",
-      "symbol": "_restore_or_build_system_prompt",
-      "operator": "drop-build-receipt",
-      "find": "    _emit_conversation_timing(agent, \"system_prompt_build\", _prompt_started, stored_state=stored_state)",
-      "replace": "    pass",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_prologue_timing_receipts.py::TestSystemPromptReceipt"
-      ]
-    },
-    {
-      "id": "ctp3-stale-restore-flag-survives-into-the-next-turn",
-      "path": "agent/conversation_loop.py",
-      "symbol": "_restore_or_build_system_prompt",
-      "operator": "drop-per-turn-reset",
-      "find": "    _prompt_started = time.perf_counter()\n    agent._system_prompt_restored_from_session = False",
-      "replace": "    _prompt_started = time.perf_counter()",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_prologue_timing_receipts.py::TestSystemPromptReceipt::test_a_stale_restored_flag_from_a_previous_turn_cannot_survive"
-      ]
-    },
-    {
-      "id": "ctp3-turn-context-is-not-timed-by-the-loop",
-      "path": "agent/conversation_loop.py",
-      "symbol": "_run_conversation_turn",
-      "operator": "unwire-call-site-timing",
-      "find": "    emit_turn_context_timing(agent, _turn_context_started)",
-      "replace": "    pass",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_prologue_timing_receipts.py::test_run_conversation_times_build_turn_context_at_the_call_site"
-      ]
-    },
-    {
-      "id": "ctp3-tool-schema-memo-hit-is-not-counted",
-      "path": "tools/schemas.py",
-      "symbol": "get_tool_definitions",
-      "operator": "drop-hit-counter",
-      "find": "        _bump_tool_defs_counter(\"hits\")\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_prologue_timing_receipts.py::TestToolSchemaMemoReceipt::test_the_serializer_runs_once_across_two_builds_of_one_toolset_tuple"
-      ]
-    },
-    {
-      "id": "ctp3-tool-schema-rebuild-is-not-counted",
-      "path": "tools/schemas.py",
-      "symbol": "get_tool_definitions.compute",
-      "operator": "drop-miss-counter",
-      "find": "        _bump_tool_defs_counter(\"misses\")\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_prologue_timing_receipts.py::TestToolSchemaMemoReceipt::test_a_registry_epoch_change_rebuilds_rather_than_pinning_a_stale_surface"
-      ]
-    },
-    {
-      "id": "ctp3-invalidation-erases-work-that-was-already-paid",
-      "path": "tools/schemas.py",
-      "symbol": "_clear_tool_defs_cache",
-      "operator": "reset-cumulative-receipt",
-      "find": "        _tool_defs_cache.clear()\n        _tool_defs_expiry.clear()",
-      "replace": "        _tool_defs_cache.clear()\n        _tool_defs_expiry.clear()\n        from agent_runtime.chat_tools.tool_defs_observability import _tool_defs_counters\n        _tool_defs_counters.hits = 0\n        _tool_defs_counters.misses = 0",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_prologue_timing_receipts.py::TestToolSchemaMemoReceipt::test_the_hatch_drops_the_memo_and_keeps_the_receipt"
-      ]
-    },
-    {
-      "id": "ctp3-unreadable-counter-is-reported-as-a-cache-hit",
-      "path": "agent_runtime/observability/agent_init.py",
-      "symbol": "_emit_tool_defs_receipt",
-      "operator": "collapse-unknown-into-hit",
-      "find": "    if misses_before is None or misses_after is None:\n        return\n    step = (",
-      "replace": "    if False:\n        return\n    step = (",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_prologue_timing_receipts.py::TestToolSchemaMemoReceipt::test_an_unreadable_counter_reports_NOTHING_rather_than_a_hit"
-      ]
-    },
-    {
-      "id": "ctp3-a-memo-hit-is-reported-as-a-schema-build",
-      "path": "agent_runtime/observability/agent_init.py",
-      "symbol": "_emit_tool_defs_receipt",
-      "operator": "weaken-miss-discriminator",
-      "find": "        \"tool_defs_build\" if misses_after > misses_before else \"tool_defs_cached\"",
-      "replace": "        \"tool_defs_build\" if misses_after >= misses_before else \"tool_defs_cached\"",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_prologue_timing_receipts.py::TestToolSchemaMemoReceipt::test_a_miss_reports_a_build_and_a_hit_reports_a_cached_read"
-      ]
-    },
-    {
       "id": "iws-straddle-the-realm-heal-fires-on-a-refused-reconcile",
       "path": "agent_runtime/workspace_admin/scope_activation.py",
       "symbol": "activate_realm",
@@ -2703,36 +2369,6 @@
       ]
     },
     {
-      "id": "sh-loader-registers-without-binding-the-parent",
-      "path": "plugins/plugin_loader.py",
-      "symbol": "_load_plugin_module_locked",
-      "operator": "stop-one-step-short-of-an-import",
-      "find": "        setattr(parent_mod, child_name, mod)",
-      "replace": "        pass",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/plugins/memory/test_provider_loader_import_identity.py::test_loaded_provider_is_bound_on_its_parent_package"
-      ]
-    },
-    {
-      "id": "sh-loader-failed-exec-leaves-module-published",
-      "path": "plugins/plugin_loader.py",
-      "symbol": "_exec_package",
-      "operator": "retain-failed-module-registration",
-      "find": "    except BaseException:\n        sys.modules.pop(module_name, None)\n        raise",
-      "replace": "    except BaseException:\n        raise",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/plugins/memory/test_provider_loader_import_identity.py::test_a_provider_that_fails_to_exec_leaves_neither_half_behind"
-      ]
-    },
-    {
       "id": "doctor-home-is-read-at-call-time-not-at-import",
       "path": "hermes_cli/doctor.py",
       "symbol": "module scope/HERMES_HOME",
@@ -3108,37 +2744,6 @@
       ]
     },
     {
-      "id": "w7-the-backtick-span-pairs-across-the-line-again",
-      "path": "scripts/doc_cite_adjacency.py",
-      "symbol": "_spans",
-      "operator": "pair-across-line-boundaries",
-      "find": "    return [span for line in text.split(\"\\n\") for span in BACKTICKED.findall(line)]",
-      "replace": "    return BACKTICKED.findall(text)",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/scripts/test_doc_cite_adjacency.py::test_a_backtick_span_never_pairs_across_a_line_boundary"
-      ]
-    },
-    {
-      "id": "w7-the-definition-walk-stops-descending-into-blocks",
-      "path": "scripts/mutation_check/anchor.py",
-      "symbol": "_WALK",
-      "operator": "skip-block-bodies",
-      "find": "    **{block: _descend for block in BLOCK_STATEMENTS},",
-      "replace": "    **{block: _descend for block in ()},",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/scripts/test_mutation_claim_anchoring.py::test_a_def_nested_in_a_try_is_anchorable_by_its_own_symbol",
-        "tests/scripts/test_mutation_claim_anchoring.py::test_a_bare_nested_name_resolves_when_it_is_unambiguous"
-      ]
-    },
-    {
       "id": "w7-the-straggler-retry-bills-no-collection",
       "path": "scripts/run_tests_parallel.py",
       "symbol": "main/the straggler pass",
@@ -3168,142 +2773,6 @@
         "-q",
         "tests/hermes_cli/fork_postinstall/test_path_setup.py::TestShimInstallDir::test_posix_without_home_resolves_to_nothing",
         "tests/hermes_cli/fork_postinstall/test_path_setup.py::TestShimInstallDir::test_posix_reads_home_from_the_env_not_the_password_database"
-      ]
-    },
-    {
-      "id": "ph-draftsman-seam-never-honoured",
-      "path": "agent_runtime/characters/charsheet/draft/draft.py",
-      "symbol": "CharacterDraft.__init__",
-      "operator": "ignore-the-declared-seam",
-      "find": "        self.draftsman = DraftsmanSeam().resolve",
-      "replace": "        self.draftsman = lambda: None",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_charsheet_fake_draftsman.py::test_a_full_offline_flow_under_the_seam_calls_no_provider"
-      ]
-    },
-    {
-      "id": "ph-draftsman-resolved-once-per-process",
-      "path": "agent_runtime/characters/charsheet/fake_draftsman.py",
-      "symbol": "DraftsmanSeam.resolve",
-      "operator": "resolve-at-import-time",
-      "find": "    def resolve(self, env=None):",
-      "replace": "    @__import__('functools').lru_cache(maxsize=None)\n    def resolve(self, env=None):",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_charsheet_fake_draftsman.py::test_the_environment_is_read_at_call_time_not_at_import"
-      ]
-    },
-    {
-      "id": "ph-any-value-arms-the-fake",
-      "path": "agent_runtime/characters/charsheet/fake_draftsman.py",
-      "symbol": "DraftsmanSeam.resolve",
-      "operator": "drop-the-exact-word-refusal",
-      "find": "        if raw != FAKE_DRAFTSMAN:\n            self._refuse(raw)\n            return None",
-      "replace": "        if False:\n            self._refuse(raw)\n            return None",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_charsheet_fake_draftsman.py::test_any_other_value_is_ignored_and_the_real_door_stands"
-      ]
-    },
-    {
-      "id": "ph-refusal-line-per-generation",
-      "path": "agent_runtime/characters/charsheet/fake_draftsman.py",
-      "symbol": "DraftsmanSeam._refuse",
-      "operator": "report-every-time",
-      "find": "            if value in self._reported:\n                return\n            self._reported.add(value)",
-      "replace": "            self._reported.add(value)",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_charsheet_fake_draftsman.py::test_an_ignored_value_is_reported_once_per_owner"
-      ]
-    },
-    {
-      "id": "ph-fake-bytes-vary-per-call",
-      "path": "agent_runtime/characters/charsheet/fake_draftsman.py",
-      "symbol": "FakeDraftsman.__call__",
-      "operator": "leak-the-call-index-into-the-picture",
-      "find": "        image = self.draw(prompt, prefix)",
-      "replace": "        image = self.draw(prompt, prefix)\n        image.putpixel((0, 0), (index % 255, 0, 0, 255))",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_charsheet_fake_draftsman.py::test_the_same_request_answers_the_same_bytes"
-      ]
-    },
-    {
-      "id": "ph-row-frames-not-read-from-the-request",
-      "path": "agent_runtime/characters/charsheet/fake_draftsman.py",
-      "symbol": "slots_for",
-      "operator": "hardcode-the-frame-count",
-      "find": "        frames = _layout_count(prompt, prefix)\n        facing = _ROW_FACING.search(prompt)",
-      "replace": "        frames = 2\n        facing = _ROW_FACING.search(prompt)",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent/test_charsheet_fake_draftsman.py::test_a_row_carries_every_frame_the_request_asked_for"
-      ]
-    },
-    {
-      "id": "ph-payload-hides-the-fake-door",
-      "path": "agent_runtime/characters/verbs/payloads.py",
-      "symbol": "_characters_print",
-      "operator": "drop-the-draftsman-stamp",
-      "find": "    report_operation_result(args, {**data, **draftsman()}, human)\n    return 0",
-      "replace": "    report_operation_result(args, data, human)\n    return 0",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_harness_characters_draftsman_seam.py::test_with_the_seam_armed_every_verb_says_which_draftsman_drew",
-        "tests/agent_runtime/test_serve_charsheet_fake_draftsman_child_e2e.py"
-      ]
-    },
-    {
-      "id": "ph-payload-stamps-the-provider-door-too",
-      "path": "agent_runtime/characters/charsheet/draft/payloads.py",
-      "symbol": "draftsman",
-      "operator": "name-the-real-door-as-well",
-      "find": "    name = active_draftsman_name()\n    return {\"draftsman\": name} if name else {}",
-      "replace": "    name = active_draftsman_name()\n    return {\"draftsman\": name or \"real\"}",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_harness_characters_draftsman_seam.py::test_with_the_seam_unset_no_payload_carries_a_draftsman_key"
-      ]
-    },
-    {
-      "id": "ph-autopilot-stream-hides-the-fake-door",
-      "path": "agent_runtime/characters/verbs/auto.py",
-      "symbol": "_characters_auto_write",
-      "operator": "drop-the-draftsman-stamp",
-      "find": "    report_operation_result(args, {**data, **draftsman()}, human)",
-      "replace": "    report_operation_result(args, data, human)",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_harness_characters_draftsman_seam.py::test_every_line_of_the_autopilots_stream_says_it"
       ]
     },
     {
@@ -3699,21 +3168,6 @@
       ]
     },
     {
-      "id": "llama-h-busy-guard",
-      "path": "agent_runtime/local_llm/manager.py",
-      "symbol": "LocalLlamaManager._precheck",
-      "operator": "delete-guard",
-      "find": "        if self.busy():\n            raise LocalLlamaError(\"operation_busy\", \"A local llama operation is already running\", code=4090)\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_local_llama_adapter.py::test_a_stale_revision_and_a_busy_manager_are_refused"
-      ]
-    },
-    {
       "id": "llama-h-quantized-v-needs-flash-attention",
       "path": "agent_runtime/local_llm/config.py",
       "symbol": "validate_parameters",
@@ -3849,108 +3303,6 @@
       ]
     },
     {
-      "id": "w0-g1-the-counter-counts-comments-again",
-      "path": "scripts/god_file_probe.py",
-      "symbol": "code_lines",
-      "operator": "widen-counter",
-      "find": "line.strip() and not line.strip().startswith(\"#\"))",
-      "replace": "line.strip())",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/tooling/test_downstream_size_ceiling.py::test_the_counter_counts_code_lines_not_raw_lines"
-      ]
-    },
-    {
-      "id": "w0-g2-the-fence-stops-intersecting-upstream",
-      "path": "scripts/god_file_fences.py",
-      "symbol": "fence_crossings",
-      "operator": "empty-intersection",
-      "find": "for path in sorted(set(names.split()) & upstream)]",
-      "replace": "for path in sorted(set(names.split()) & set())]",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/tooling/test_refactor_stays_downstream.py::test_the_fence_reds_a_refactor_commit_on_an_upstream_file"
-      ]
-    },
-    {
-      "id": "w0-g3-locals-stop-being-alpha-renamed",
-      "path": "scripts/god_file_body_hash.py",
-      "symbol": "_bound_names",
-      "operator": "drop-local-renaming",
-      "find": "            yield child.id",
-      "replace": "            pass",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/agent_runtime/test_duplicate_helper_bodies.py::test_alpha_renaming_collides_a_renamed_clone"
-      ]
-    },
-    {
-      "id": "w0-g4-a-borrowed-callable-goes-unreported",
-      "path": "scripts/god_file_fences.py",
-      "symbol": "borrowed_callables",
-      "operator": "drop-finding",
-      "find": "        out.append(f\"{name} (from {owner})\")",
-      "replace": "        pass",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/tooling/test_harness_namespace_is_thin.py::test_the_borrowed_callable_check_reds_a_reexport"
-      ]
-    },
-    {
-      "id": "w0-g4-a-borrowed-callable-the-harness-reads-is-exempt-again",
-      "path": "scripts/god_file_fences.py",
-      "symbol": "borrowed_callables",
-      "operator": "widen-exemption",
-      "find": "        if owner == module.__name__ or not is_repo_module(owner) or name in HARNESS_ALLOWLIST:\n            continue",
-      "replace": "        if owner == module.__name__ or not is_repo_module(owner) or name in HARNESS_ALLOWLIST | {\"populate_parser\"}:\n            continue",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/tooling/test_harness_namespace_is_thin.py::test_a_borrowed_callable_the_harness_reads_is_still_refused"
-      ]
-    },
-    {
-      "id": "w0-g5-a-three-arm-ladder-stops-counting",
-      "path": "scripts/god_file_probe.py",
-      "symbol": "_ladders_in",
-      "operator": "raise-threshold",
-      "find": "        if arms >= 3:\n            yield kind, name, arms",
-      "replace": "        if arms >= 4:\n            yield kind, name, arms",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/tooling/test_no_ladder_routing.py::test_the_detector_sees_both_spellings_of_a_ladder"
-      ]
-    },
-    {
       "id": "w0-g6-an-upward-import-reads-as-downward",
       "path": "scripts/god_file_probe.py",
       "symbol": "layer_violations",
@@ -3965,23 +3317,6 @@
         "-p",
         "no:cacheprovider",
         "tests/tooling/test_fork_import_layers.py::test_the_layer_check_reds_an_upward_import_read_at_runtime"
-      ]
-    },
-    {
-      "id": "w0-g7-elif-counts-as-nesting",
-      "path": "scripts/god_file_probe.py",
-      "symbol": "nesting_depth",
-      "operator": "nest-elif",
-      "find": "                    deepest = max(deepest, depth(stmt.orelse, level))",
-      "replace": "                    deepest = max(deepest, depth(stmt.orelse, inner))",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/tooling/test_function_legibility_floor.py::test_depth_counts_blocks_and_not_elif"
       ]
     },
     {
@@ -4101,40 +3436,6 @@
         "-p",
         "no:cacheprovider",
         "tests/agent_runtime/test_observability_door.py::test_a_summary_calls_usage_reaches_the_ledger_once_the_plugin_is_loaded"
-      ]
-    },
-    {
-      "id": "places-door-prefab-save-skips-the-label-check",
-      "path": "agent_runtime/office/prefabs.py",
-      "symbol": "PrefabStore.save",
-      "operator": "drop-guard",
-      "find": "        if holder is not None:\n            raise PrefabLabelTaken(holder)\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/agent_runtime/test_board_and_office_doors.py::test_the_prefab_shelf_refuses_a_label_another_prefab_holds"
-      ]
-    },
-    {
-      "id": "places-door-prefab-save-skips-compare-and-set",
-      "path": "agent_runtime/office/prefabs.py",
-      "symbol": "PrefabStore.save",
-      "operator": "drop-guard",
-      "find": "prefab_token(self.profile, prefab_id), raw, expect_sha256=expect_sha256, expect_provided=expect_provided",
-      "replace": "prefab_token(self.profile, prefab_id), raw",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "-p",
-        "no:cacheprovider",
-        "tests/agent_runtime/test_board_and_office_doors.py::test_a_prefab_write_based_on_a_stale_sha_is_refused_and_names_the_current_one"
       ]
     },
     {

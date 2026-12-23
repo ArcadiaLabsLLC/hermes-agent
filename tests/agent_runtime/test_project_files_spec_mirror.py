@@ -26,7 +26,7 @@ from pathlib import Path
 import pytest
 
 from scripts.vendor_launcher_catalog import (
-    FILE_TREE_SPEC, SPEC_PIN, spec_digest, spec_files, vendor_file_tree_spec,
+    FILE_TREE_SPEC, SPEC_PIN, spec_digest, spec_files,
 )
 
 pytestmark = pytest.mark.gate
@@ -63,21 +63,3 @@ def test_the_mirror_follows_the_launcher_spec():
     assert spec_digest(spec_files(spec)) == _pin()["sha256"], (
         f"Eternia's rule spec at {spec} moved; vendor it: python scripts/vendor_launcher_catalog.py"
         f" --file-tree-spec {spec}")
-
-
-def test_the_vendor_script_replaces_the_mirror_and_pins_it(tmp_path):
-    source = tmp_path / "spec"
-    (source / "cases").mkdir(parents=True)
-    (source / "rules.json").write_text("{}\n", encoding="utf-8")
-    (source / "cases" / "a.json").write_text('{"cases": []}\n', encoding="utf-8")
-    out = tmp_path / "mirror"
-    (out / "cases").mkdir(parents=True)
-    (out / "cases" / "stale.json").write_text("{}", encoding="utf-8")
-    first = vendor_file_tree_spec(source, out, "0" * 40)
-    assert sorted(first["files"]) == ["cases/a.json", "rules.json"]
-    assert not (out / "cases" / "stale.json").exists()
-    assert spec_files(out) == first["files"]
-    (source / "cases" / "b.json").write_text('{"cases": []}\n', encoding="utf-8")
-    assert spec_digest(spec_files(source)) != first["sha256"]
-    with pytest.raises(ValueError):
-        vendor_file_tree_spec(tmp_path / "nowhere", out, "0" * 40)

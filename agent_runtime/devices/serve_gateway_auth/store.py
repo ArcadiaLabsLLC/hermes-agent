@@ -148,8 +148,7 @@ def write_pairing(store_root: Path | str, state: dict[str, Any]) -> None:
 # narrowing, including the "this IS the transport slice that introduces the
 # exposure" rationale that used to sit on the ACL helper here. Stage 6's
 # ``gateway_peers`` is the second importer and is why the last four moved: two
-# credential stores in one directory that each restated the same write is the
-# exact group ``test_duplicate_helper_bodies`` would have named next.
+# credential stores in one directory each restated the same write.
 # ``read_pairing`` / ``write_pairing`` / ``store_lock`` are PUBLIC since the
 # gateway_peers split (layout sheet §3): ``gateway_peers.ceremony`` spends all
 # three, and a private name read from another module is a door nobody owns.

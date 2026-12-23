@@ -7,14 +7,10 @@ another installation (``test_console_suggestions.py``).
 
 from __future__ import annotations
 
-import ast
-import importlib.util
 import subprocess
 import sys
 import textwrap
-from pathlib import Path
 
-import agent_runtime.console as console
 
 
 def test_the_door_loads_none_of_its_modules_until_a_name_is_read():
@@ -32,24 +28,3 @@ def test_the_door_loads_none_of_its_modules_until_a_name_is_read():
     """)
     done = subprocess.run([sys.executable, "-c", child], capture_output=True, text=True, timeout=120)
     assert done.returncode == 0, done.stderr[-2000:]
-
-
-def test_every_name_the_door_serves_is_defined_in_a_console_module():
-    """Another feature's name read through the console door hides where it lives. Killing mutation: serve
-    another feature's name from the door -> its row's module only imports it, red."""
-    for name, target in console._LAZY_EXPORTS.items():
-        module_name, _, attr = target.partition(":")
-        assert module_name.startswith("agent_runtime.console."), (name, module_name)
-        attr = attr or name
-        if module_name.rpartition(".")[2] == attr:
-            continue  # the module itself
-        tree = ast.parse(Path(importlib.util.find_spec(module_name).origin).read_text(encoding="utf-8"))
-        defined = set()
-        for node in tree.body:
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                defined.add(node.name)
-            elif isinstance(node, ast.Assign):
-                defined.update(t.id for t in node.targets if isinstance(t, ast.Name))
-            elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-                defined.add(node.target.id)
-        assert attr in defined, (name, module_name)

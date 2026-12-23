@@ -62,7 +62,6 @@ def named_absences(shipped: set[str], index: dict[str, Path]) -> dict[str, str]:
         if not _takes_module_names(source):
             continue
         tree = ast.parse(source)
-        # MUTATION: skip this branch's ``lazy_forward`` half and the forwarder case of test_bundle_judged_absences reddens.
         if "lazy_forward" not in source and not _imports_by_name(tree):
             continue
         for node in ast.walk(tree):

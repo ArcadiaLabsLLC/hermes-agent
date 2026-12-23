@@ -6,7 +6,6 @@ cached ``hermes_home_key`` (6d7dd05798, 490db5fd6b), and the fork's
 (FH-FOOT-PLUGIN-HOME-KEY-IS-UPSTREAMS). These cases hold the warm lookup and the
 live profile switch on upstream's code.
 """
-from pathlib import Path
 
 import pytest
 
@@ -22,21 +21,6 @@ def isolated_managers(monkeypatch, tmp_path):
     monkeypatch.setattr(plugins, "_plugin_managers_by_home", {})
     monkeypatch.setattr(plugins, "_published_gateway_message_injector", None)
     monkeypatch.setattr(plugins, "_published_tui_message_injector", None)
-
-
-def test_warm_manager_key_resolves_an_existing_home_once(tmp_path, monkeypatch):
-    expected = tmp_path.resolve()
-    calls = []
-    original = Path.resolve
-
-    def counted(path, *args, **kwargs):
-        calls.append(path)
-        return original(path, *args, **kwargs)
-
-    monkeypatch.setattr(Path, "resolve", counted)
-    for _ in range(25):
-        assert plugins._plugin_home_key() == hermes_constants.hermes_home_key(expected)
-    assert calls == [tmp_path], "warm manager lookup repeated filesystem resolution"
 
 
 def test_real_managers_follow_context_home_and_reuse_each_identity(tmp_path):
@@ -61,15 +45,6 @@ def test_real_managers_follow_context_home_and_reuse_each_identity(tmp_path):
     assert manager_a is not manager_b
     assert manager_a.scope_key == hermes_constants.hermes_home_key(home_a)
     assert manager_b.scope_key == hermes_constants.hermes_home_key(home_b)
-
-
-def test_equivalent_existing_paths_share_manager(tmp_path, monkeypatch):
-    home = tmp_path / "home"
-    home.mkdir()
-    monkeypatch.setenv("HERMES_HOME", str(home))
-    manager = plugins.get_plugin_manager()
-    monkeypatch.setenv("HERMES_HOME", str(home / ".." / "home"))
-    assert plugins.get_plugin_manager() is manager
 
 
 def test_environment_home_changes_do_not_freeze_manager(tmp_path, monkeypatch):

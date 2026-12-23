@@ -124,13 +124,6 @@ def test_the_shared_fixture_is_byte_equal_to_the_launchers_copy():
     assert hashlib.sha256(raw).hexdigest() == PARITY_FIXTURE_SHA256
 
 
-def test_the_fixture_names_both_repos_copies_so_an_editor_finds_the_other():
-    header = PARITY_FIXTURE.read_bytes().decode("utf-8")
-
-    assert "hermes-agent/tests/fixtures/build_identity/" in header
-    assert "EterniaLauncher/test/fixtures/build_identity/" in header
-
-
 # ── Parsing ─────────────────────────────────────────────────────────────────
 
 

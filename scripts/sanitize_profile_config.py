@@ -2,8 +2,7 @@
 """Cut a sanitized, live-shape copy of profile configs for the test fixtures (D3.05).
 
 A config-reading change is tested against a root shaped like the operator's:
-``tests/agent_runtime/test_live_shape_profile_roots.py`` loads these copies
-through the snapshot producer. The copy keeps every key and every value's TYPE
+tests load these copies through the snapshot producer. The copy keeps every key and every value's TYPE
 and keeps the values the producer branches on — persona ids, toolset and model
 names, mode enumerations, booleans, numbers. It never keeps a secret, a path, a
 URL, an address or free text (owner ruling D3.05, 2026-10-10: persona/toolset/

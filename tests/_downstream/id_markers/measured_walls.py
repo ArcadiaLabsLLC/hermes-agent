@@ -20,9 +20,8 @@ __layer__ = "models"
 # for files measured past 40 s).
 # Each row is (wall, upstream blob): the file's blob at the upstream base the wall was measured
 # against -- the upstream manifest's `# base` (tests/fixtures/upstream_manifest.txt), which every
-# release merge re-bases. These are upstream-owned files, so a merge that brings a new version of
-# one turns tests/tooling/test_measured_e2e_limits_track_upstream.py red until its wall is
-# re-measured and its blob moved (owner 2026-11-21: "a don't forget to track upstream code";
+# release merge re-bases. These are upstream-owned files, so after a merge that brings a new version of
+# one its wall is re-measured and its blob moved (owner 2026-11-21: "a don't forget to track upstream code";
 # Harness_Brain/50 — Agent Handoffs/Merging upstream.md, step 5e).
 # The first measurement (2026-11-21) was on base 3b42157858 (v0.23.1).
 # The five files v1.0.7 split off measured rows (…_restart, …_rotate, …_stop_live, …_lossy, …_discard)

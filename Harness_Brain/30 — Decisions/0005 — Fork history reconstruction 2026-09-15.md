@@ -21,7 +21,7 @@ The pre-reconstruction history carried thousands of commits across the fork's ow
 
 ## Consequences
 
-- Any doc or session note citing a pre-09-15 SHA cites a commit that is not in `main`'s history. `tests/test_docket_stage_claims.py` already reds `duplicate-implementation-retirement.md` for exactly this (row in [[fork-hygiene-queue]]). Session memory SHAs from before 09-15 are provenance, not `git show` targets.
+- Any doc or session note citing a pre-09-15 SHA cites a commit that is not in `main`'s history. Session memory SHAs from before 09-15 are provenance, not `git show` targets.
 - Upstream merges after the reconstruction are ordinary: `c62bd9f207` (2026-09-18) merged cleanly by hand; the merge base with upstream is the last such merge.
 
 ## Alternatives

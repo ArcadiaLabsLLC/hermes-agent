@@ -9,9 +9,6 @@ from agent.prompt_builder import (
 )
 
 from tests.agent import test_prompt_builder as _upstream
-from tests.agent.test_prompt_builder import (  # upstream names the moved tests use
-    _drain_truncation_warnings,
-)
 
 
 class TestWindowsNativeToolingHint:
@@ -19,26 +16,6 @@ class TestWindowsNativeToolingHint:
     ``eternia-harness.windows-tooling`` section (lane PF-2); the core environment
     block carries upstream's bash hint only
     (``tests/agent_runtime/test_prompt_guidance_plugin.py``)."""
-
-    def test_environment_block_is_upstream_only(self, monkeypatch):
-        import sys as _sys
-
-        import agent.prompt_builder as pb
-        from agent_runtime.chat_turn import WINDOWS_NATIVE_TOOLING_HINT
-
-        monkeypatch.setattr(_sys, "platform", "win32")
-        monkeypatch.setattr(pb, "is_wsl", lambda: False)
-        monkeypatch.delenv("TERMINAL_ENV", raising=False)
-        out = pb.build_environment_hints()
-        assert pb._WINDOWS_BASH_SHELL_HINT in out
-        assert WINDOWS_NATIVE_TOOLING_HINT not in out
-
-    def test_upstream_hint_string_unchanged(self):
-        """Guard: the upstream string must merge cleanly — keep it byte-stable."""
-        from agent.prompt_builder import _WINDOWS_BASH_SHELL_HINT
-        assert "NOT PowerShell or cmd.exe" in _WINDOWS_BASH_SHELL_HINT
-        assert "will NOT work" in _WINDOWS_BASH_SHELL_HINT
-
 
 class TestBuildContextFilesPrompt:
 

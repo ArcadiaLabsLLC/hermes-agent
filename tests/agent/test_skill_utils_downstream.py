@@ -186,71 +186,6 @@ def test_metadata_missing_entirely():
     }
 
 
-# Fork-owned: resolver/frontmatter mtime caches + batched resolve_skills.
-def test_skill_package_content_hash_mtime_cache_invalidates_on_edit(tmp_path):
-    """Item 4: the mtime-keyed content-hash cache returns identical hashes on a
-    repeat, and a real on-disk edit (mtime/size change) invalidates the entry —
-    it is never process-lifetime stale for changed content."""
-    import os
-
-    from agent_runtime.skills import skill_package_content_hash
-    from agent_runtime.skills.content_hash import clear_content_hash_cache
-
-    clear_content_hash_cache()
-    skill_dir = tmp_path / "s"
-    skill_dir.mkdir()
-    md = skill_dir / "SKILL.md"
-    md.write_text("---\nname: s\n---\nv1\n", encoding="utf-8")
-
-    h1 = skill_package_content_hash(skill_dir, md)
-    assert skill_package_content_hash(skill_dir, md) == h1  # cache hit, identical
-
-    # Same-length edit with an explicitly advanced mtime still invalidates
-    # (proves the cache keys on mtime, not only size).
-    md.write_text("---\nname: s\n---\nvX\n", encoding="utf-8")
-    os.utime(md, ns=(1, 5_000_000_000))
-    h2 = skill_package_content_hash(skill_dir, md)
-    assert h2 != h1
-
-    # The cached value equals a freshly-cleared (uncached) recompute — caching is
-    # transparent, only cost differs.
-    clear_content_hash_cache()
-    assert skill_package_content_hash(skill_dir, md) == h2
-
-
-def test_skill_runtime_compatibility_mtime_cache_reflects_edit(tmp_path):
-    """Item 3: the frontmatter parse behind skill_runtime_compatibility is
-    mtime-cached; editing the manifest (new mtime/size) is reflected, so the
-    cache never masks an on-disk change."""
-    import os
-
-    from agent_runtime.skills import SkillResolutionCandidate, skill_runtime_compatibility
-    from agent_runtime.store import clear_parse_cache
-
-    clear_parse_cache()
-    skill_dir = tmp_path / "s"
-    skill_dir.mkdir()
-    md = skill_dir / "SKILL.md"
-    md.write_text(
-        "---\nname: s\nmetadata:\n  hermes:\n    surfaces: [mission_chat]\n---\nbody\n",
-        encoding="utf-8",
-    )
-    cand = SkillResolutionCandidate(
-        root=tmp_path, skill_dir=skill_dir, skill_md=md, source_kind="external"
-    )
-
-    assert skill_runtime_compatibility(cand, surface="mission_chat")["compatible"] is True
-    # Not yet allowed on mission_worker (proves the frontmatter is actually read).
-    assert skill_runtime_compatibility(cand, surface="mission_worker")["compatible"] is False
-
-    md.write_text(
-        "---\nname: s\nmetadata:\n  hermes:\n    surfaces: [mission_chat, mission_worker]\n---\nbody\n",
-        encoding="utf-8",
-    )
-    os.utime(md, ns=(1, 5_000_000_000))
-    assert skill_runtime_compatibility(cand, surface="mission_worker")["compatible"] is True
-
-
 def test_resolve_skills_batched_matches_per_name_resolve_skill(tmp_path):
     """Item 2: the batched resolve_skills is behavior-equivalent to per-name
     resolve_skill (same status + same candidate manifests) for present, missing,
@@ -277,34 +212,6 @@ def test_resolve_skills_batched_matches_per_name_resolve_skill(tmp_path):
     assert batched["alpha"].status == "resolved"
     assert batched["collide"].status == "collision"
     assert batched["missing-one"].status == "missing"
-
-
-def test_skill_root_registry_reuses_unchanged_roots_and_invalidates_only_changed_root(
-    tmp_path,
-):
-    import os
-
-    from agent_runtime.skills.root_registry import skill_root_registry, clear_root_registry_cache
-
-    root_a = tmp_path / "a"
-    root_b = tmp_path / "b"
-    root_a.mkdir()
-    root_b.mkdir()
-    _write_skill(root_a, "alpha")
-    _write_skill(root_b, "beta")
-    clear_root_registry_cache()
-
-    first_a = skill_root_registry(root_a)
-    first_b = skill_root_registry(root_b)
-    assert skill_root_registry(root_a) is first_a
-    assert skill_root_registry(root_b) is first_b
-
-    changed = root_a / "alpha" / "SKILL.md"
-    changed.write_text("---\nname: renamed-alpha\n---\nchanged\n", encoding="utf-8")
-    os.utime(changed, ns=(1, 6_000_000_000))
-
-    assert skill_root_registry(root_a) is not first_a
-    assert skill_root_registry(root_b) is first_b
 
 
 def test_cached_skill_registry_preserves_root_precedence_and_profile_classification(

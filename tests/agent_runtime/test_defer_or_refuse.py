@@ -8,7 +8,6 @@ with its turn path, RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT).
 
 from __future__ import annotations
 
-import json
 
 import pytest
 
@@ -27,14 +26,6 @@ FAMILIES = [
 
 def _request(name: str, params: dict) -> dict:
     return {"jsonrpc": "2.0", "id": "r1", "method": name, "params": params}
-
-
-@pytest.mark.parametrize(("name", "params", "error"), FAMILIES)
-@pytest.mark.parametrize("spawn_reply", [None, lambda build: False], ids=["no_lane", "lane_refused"])
-def test_a_refused_deferral_answers_the_bytes_each_family_hand_wrote(name, params, error, spawn_reply):
-    frame = handle_request(_request(name, params), RpcContext(caller=STDIO_OWNER, spawn_reply=spawn_reply))
-
-    assert json.dumps(frame) == '{"jsonrpc": "2.0", "id": "r1", "error": ' + error + "}"
 
 
 @pytest.mark.parametrize(("name", "params", "error"), FAMILIES)

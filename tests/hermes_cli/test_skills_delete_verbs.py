@@ -126,7 +126,7 @@ def test_delete_archives_the_package(capsys):
     assert (kept / "SKILL.md").is_file()
     # Root observability: a delete resolved against the WRONG shared root finds
     # nothing and reports a well-formed "already gone". The envelope says which
-    # root answered (the gate in test_harness_json_root_observability.py).
+    # root answered.
     assert envelope["resolution"]
 
 

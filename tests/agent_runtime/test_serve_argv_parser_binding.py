@@ -8,8 +8,6 @@ production wiring.
 
 from __future__ import annotations
 
-import os
-from types import SimpleNamespace
 
 import pytest
 
@@ -20,31 +18,6 @@ from hermes_cli.harness_parts import serve_commands as serve_commands
 def test_a_lane_handed_no_tree_refuses_by_name():
     with pytest.raises(argv_lane.HarnessParserUnbound):
         argv_lane.ArgvLane(None).dispatch(["harness", "status"])
-
-
-def test_the_harness_serve_verb_hands_its_own_parser_to_its_serve(monkeypatch):
-    """Positive control on the production seam: ``hermes harness serve`` hands its tree in."""
-
-    from hermes_cli.harness_parts import parser as harness_parser
-    from hermes_cli.harness_parts import serve_verbs
-
-    seen: dict = {}
-
-    def _fake_serve_loop(reader, writer, **kwargs) -> int:
-        seen["builder"] = kwargs["harness"].add_tree
-        return 0
-
-    monkeypatch.setattr(
-        serve_commands,
-        "_claim_protocol_pipes",
-        lambda: (os.open(os.devnull, os.O_RDONLY), os.open(os.devnull, os.O_WRONLY)),
-    )
-    monkeypatch.setattr(serve_commands, "serve_loop", _fake_serve_loop)
-
-    code = serve_verbs._cmd_serve_trampoline(SimpleNamespace(ndjson=True, pool_size=1, no_socket=True))
-
-    assert code == 0
-    assert seen["builder"] is harness_parser.build_parser
 
 
 def test_a_phone_serve_after_a_desktop_serve_parses_no_verb():

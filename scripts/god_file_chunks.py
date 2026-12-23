@@ -1,7 +1,6 @@
 """The census's per-chunk worker functions: what ``scripts/census_pool.py`` maps (FH-PREPUSH-CAP-TIGHT).
 
-Each is a pure function of the tree on disk for one contiguous run of files, so the name census
-gates (``tests/tooling/test_no_ladder_routing.py``, ``tests/agent_runtime/test_duplicate_helper_bodies.py``)
+Each is a pure function of the tree on disk for one contiguous run of files, so the name censuses
 split their whole-tree walks over worker processes and merge the chunks in file order:
 
 * :func:`vocabulary_chunk`, :func:`declared_chunk`, :func:`ladder_chunk` — W0-G5 (``god_file_probe.vocabulary``
@@ -9,7 +8,7 @@ split their whole-tree walks over worker processes and merge the chunks in file 
 * :func:`duplicate_chunk` — W0-G3 fork-wide (``god_file_probe.duplicate_census``);
 * :func:`signature_hash_chunk` — W0-G3's agent_runtime arm, the test's ``_GRANDFATHERED`` rows:
   module-level functions only, the signature normalized and the other locals left alone;
-* :func:`emitter_census_chunk` — S55's emitter gate (``tests/agent_runtime/test_s55_registered_events_have_emitters.py``):
+* :func:`emitter_census_chunk` — the event-emitter census:
   each file's module string constants and its functions' calls, as plain data the resolver re-reads
   (FH-PREPUSH-TOUCHED-OVER-BUDGET-ON-THE-REGISTERED-EVENTS-EMITTER-FILE: one process parsed and indexed the
   whole production tree, 103.9 s as a touched file under load).

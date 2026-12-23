@@ -215,7 +215,7 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "the fork's tests/_downstream/ (id marks, conftest plugin) and "
             "tests/tooling/ (fork gates) mirror no source package and upstream's "
             "_NON_MIRROR_DIRS cannot name them; fork half: "
-            "tests/test_tests_tree_layout_downstream.py"
+            "none kept (2026-12-22)"
         )),
     ),
     "tests/hermes_cli/test_dashboard_tui_backcompat.py::"
@@ -614,7 +614,7 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/hermes_cli/test_version_info_startup_git.py::test_startup_checkout_sha_read_is_one_rev_parse": (
         _fork_replaces(
             "hermes_cli.fork_install.version_info_cache.memoize_run_git (rev-parse HEAD read from the git files)",
-            "tests/hermes_cli/test_version_info_startup_git_downstream.py",
+            "none kept: speed only (2026-12-22)",
         ),
     ),
     # v0.23.1: upstream's BRIDGE counts tool_describe, which the fork's standalone tool_describe
@@ -662,7 +662,7 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "tests/hermes_cli/test_plugins.py::TestPluginHooks::test_request_hooks_are_invokeable": (
         _fork_replaces(
             "eternia-harness post_api_request hook (plugins/eternia-harness, usage ledger)",
-            "tests/hermes_cli/test_plugins_downstream.py",
+            "none kept (2026-12-22)",
         ),
     ),
     # Upstream v0.23.1's conversation_id probe reads its event list off the FIRST pre_tool_call
@@ -688,7 +688,7 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         f"tests/hermes_cli/test_shared_metrics_signals.py::{name}": (
             _fork_replaces(
                 "agent_runtime.chat_tools.bridge_rebinds.admit_direct_in_scope (eager in-session names are in scope)",
-                "tests/hermes_cli/test_shared_metrics_signals_downstream.py",
+                "none kept (2026-12-22)",
             ),
         )
         for name in (
@@ -758,7 +758,7 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "test_python_candidate_preserves_the_advertised_patch_and_build[linux-x64-x86_64-unknown-linux-gnu]": (
         _fork_replaces(
             "hermes_cli.fork_postinstall.python_flavor.pbs_flavor (linux-x64 fetches the install_only_stripped flavor)",
-            "tests/pm/test_python_release_identity_downstream.py",
+            "none kept (2026-12-22)",
         ),
     ),
     **{"tests/agent/test_ssl_verify.py::" + name: (_fork_replaces(
@@ -864,14 +864,12 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         )
     },
     # Upstream's whole-tests/ shadow walk parses ~7,000 files (33.4 s alone, over the 30 s
-    # cap under load); the fork half runs the same check through the shared parse.
+    # cap under load); a style check, not run in the fork.
     "tests/test_no_shadowed_test_definitions.py::test_no_shadowed_definitions_in_test_modules": (
-        pytest.mark.skip(reason="run by tests/test_no_shadowed_test_definitions_downstream.py "
-                                "(upstream's _duplicates_in, the shared parse, a def-name pre-filter)"),
+        pytest.mark.skip(reason="a style walk over ~7,000 test files, over the 30 s cap"),
     ),
     # Upstream test files the gate directory lists (its lint checkers): an upstream file
-    # takes no edit, so its file-level ``gate`` mark is applied here
-    # (tests/tooling/test_gate_directory_current.py reads it through ``ids_marked``).
+    # takes no edit, so its file-level ``gate`` mark is applied here.
     **{
         path: (_GATE,)
         for path in (

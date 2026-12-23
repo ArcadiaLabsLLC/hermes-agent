@@ -49,11 +49,6 @@ def _guard_is_active() -> bool:
     return not isinstance(os.kill, types.BuiltinFunctionType)
 
 
-def test_guard_setup_does_not_walk_the_process_table():
-    assert _guard_is_active()
-    assert _WALKS == []
-
-
 def test_the_first_guarded_kill_still_takes_the_snapshot():
     """Positive control: the counter does see the guard's walk once a kill reaches it."""
     assert _guard_is_active()

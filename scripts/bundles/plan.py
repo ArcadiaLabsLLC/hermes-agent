@@ -242,7 +242,6 @@ def make_plan(manifest, site: Path, target: str, python_version: str,
     the core's answer from a :func:`distribution_plans` run over ``site``, when the caller has one."""
     # The code as THIS target runs it, as the distributions are planned: read as Windows, a Linux bundle
     # left out ``persistence.sqlite._dashboard_procs`` and ``hermes_cli.pty_bridge``.
-    # MUTATION: drop ``walking_for`` and test_bundle_judged_absences's per-target case reddens.
     with walking_for([target], {target: marker_env(target, python_version)}):
         first_party, loaded, _ = first_party_plan(manifest, index)
     needed, refused = distributions or distribution_plan(manifest.profile, [site], target, python_version)

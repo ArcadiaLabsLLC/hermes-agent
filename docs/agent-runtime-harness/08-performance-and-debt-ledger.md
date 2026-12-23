@@ -397,8 +397,7 @@ plan at the canon fold; lane shipped as `45abf82803` + `32f41be19f` +
   CR-carrying blobs were normalized in one commit and **there are no deliberate
   keepers** — that is the finding, not an omission. Every one was a minority
   outlier in its own directory, and every Windows-only script (`*.ps1`,
-  `*.cmd`) was already LF. The enforcement is `tests/test_line_endings.py`, not
-  `.gitattributes`: attributes govern conversion, and say nothing about blobs
+  `*.cmd`) was already LF. `.gitattributes` does not enforce it: attributes govern conversion, and say nothing about blobs
   already committed. A deliberate CRLF file is declarable — a `-text` rule plus
   a row in that gate's keeper set, with the reason; the set is empty on
   purpose. (Unrelated to the `_ensure_repo_gitattributes` row above, which is
@@ -455,8 +454,8 @@ plan at the canon fold; lane shipped as `45abf82803` + `32f41be19f` +
   (`agent_runtime/providers/usage_lanes/fetch.py`); RD-H6 — item 1 is moot (`read_model.enabled`
   is readerless, `agent_runtime/runtime_config/runtime_config.py::ReadModelConfig`), item 2's CLI and
   RPC lanes share one `persona_roster_unavailable` refusal
-  (`agent_runtime/agents/create/agent_create/roster.py`), and item 3's bypass is fenced by
-  `tests/agent_runtime/test_persona_roster_bypass_contract.py`.
+  (`agent_runtime/agents/create/agent_create/roster.py`), and item 3's refusal is held by
+  `tests/hermes_cli/test_persona_instance_roster_fence.py`.
 
 **From the seam Stage 1 proof (2026-09-23):**
 

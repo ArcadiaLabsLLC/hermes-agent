@@ -20,7 +20,7 @@ compiled its whole import graph every time: 5.0-5.7 s against 2.0-2.1 s once wri
 w2-speed-b, 2026-10-18, ``RT-TEST-VENV-PURE-YAML``).
 
 Nothing here imports production code; a process that never spawns a child pays two env writes.
-Pinned by ``tests/test_child_startup_downstream.py`` and the chain contract
+Pinned by the chain contract
 ``tests/tooling/test_session_chain_contract.py``.
 """
 

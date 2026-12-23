@@ -50,9 +50,8 @@ block (`agent_runtime/runtime_config/persona_records.py::persona_records_from_co
 merged with persisted store rows (`agent_runtime/agents/identity/roster.py::ensure_persisted_personas`, over
 `agent_runtime/store/base.py::AgentStore`). Nothing in code declares them — S11 left
 `DEFAULT_PERSONA_IDS`, `BASE_PERSONA_ID`, `DEFAULT_SUPERVISOR_PERSONA_ID`,
-`ALLOWED_TOOLSETS_BY_ROLE` and `PER_ROLE_TOOL_DENIES` as scoped tombstone rows
-against `agent_runtime.agents.identity.personas` (`tests/agent_runtime/test_tombstone_registry.py`,
-s11 rows). A definition can be withheld without being deleted:
+`ALLOWED_TOOLSETS_BY_ROLE` and `PER_ROLE_TOOL_DENIES` retired from
+`agent_runtime.agents.identity.personas`. A definition can be withheld without being deleted:
 `persona_lifecycle.py`'s `DISABLED_ROLE_TOKENS` / `MOTHBALLED_*` keep it in the
 administrative catalog but never let it acquire a live instance
 (`is_runtime_persona`). Since S0a (2026-09-03) the persona's `toolsets` field is
@@ -975,10 +974,7 @@ task records and their stores; the dispatch loop and worker execution
 the proof and gate machinery (`proof_gates`, `gates`, `final_gate`, `promotion_gates`,
 `proof_runner`, `burn_in`, `smoke`, `replay_scenarios`); the stage graph
 (`mission_plan`, `default_plan`, `state_machine`); and role gating of tools and
-MCP admission. The receipt is data-driven and enforced:
-`tests/agent_runtime/test_tombstone_registry.py` holds one row per banned name,
-scanned against AST-reparsed source so a retirement comment can never satisfy
-its own gate.
+MCP admission. 
 
 **Why**, in the words of the archived docs that argued it: the controlling
 principle carried forward from the root-node design is *no judgment in Python;

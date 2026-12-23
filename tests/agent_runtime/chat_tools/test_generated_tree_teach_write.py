@@ -86,9 +86,9 @@ def test_no_link_a_sandbox_or_a_relative_path_keeps_upstream():
 def test_the_plugin_blocks_on_the_pre_tool_call_dispatch(monkeypatch):
     """End to end: upstream's ``pre_tool_call`` dispatcher -> the plugin's one callback."""
     from hermes_cli import plugins
-    from tests.agent_runtime.test_codex_stream_receipt import _plugin_hooks
+    from tests.agent_runtime.chat_tools.harness_plugin_hooks import plugin_hooks
 
-    _plugin, hooks = _plugin_hooks()
+    _plugin, hooks = plugin_hooks()
     monkeypatch.setattr(plugins, "invoke_hook", lambda name, **kw: [cb(**kw) for cb in hooks.get(name, ())])
     monkeypatch.delenv("TERMINAL_ENV", raising=False)
     with _linked():

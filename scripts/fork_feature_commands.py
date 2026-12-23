@@ -82,8 +82,6 @@ def claim_commands(commands: Iterable[str], owners: list[Owning]) -> tuple[dict[
         if best:
             claimed[command] = best[0][1]
         else:
-            # MUTATION: drop this append and test_fork_feature_map's "an unowned call or command is a problem"
-            # reddens.
             problems.append(f"command {command!r}: no feature's commands: claims it")
     for owner in owners:
         for pattern in owner.commands:

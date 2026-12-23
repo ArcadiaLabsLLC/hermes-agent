@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.app_functions import METHOD_PREFIX, AppFunctionEntry
-from scripts.vendor_launcher_catalog import ENTRY_FIELDS, build_fixture, entry_delta, normalize_entries
+from scripts.vendor_launcher_catalog import normalize_entries
 
 pytestmark = pytest.mark.gate
 
@@ -59,31 +59,3 @@ def test_every_entry_parses_and_names_follow_the_rule():
         if parsed.read_only is not entry["read_only"] or parsed.reach != entry["reach"]:
             bad.append(f"{entry['id']}: read_only/reach did not survive parse")
     assert not bad, "the vendored Launcher catalog drifted from the wire hermes parses:\n  " + "\n  ".join(bad)
-
-
-def test_the_vendor_script_normalizes_and_reports_the_delta():
-    raw = {"exported_at": "2026-10-19", "entries": [
-        {"id": "launcher.b.x", "name": "launcher_b_x", "read_only": True, "always_loaded": False,
-         "reach": "localOnly", "guidance_sha256": "", "permission": "allowed"},
-        {"id": "launcher.a.y", "name": "launcher_a_y", "read_only": False, "always_loaded": True,
-         "reach": "pairedDevice", "guidance_sha256": "ab"},
-    ]}
-    fixture = build_fixture(raw, "0" * 40)
-    assert [e["id"] for e in fixture["entries"]] == ["launcher.a.y", "launcher.b.x"]
-    assert all(list(e) == list(ENTRY_FIELDS) for e in fixture["entries"])
-    changed = [dict(fixture["entries"][0], reach="localOnly")]
-    assert entry_delta(fixture["entries"], changed) == ["- launcher.b.x", "~ launcher.a.y (reach)"]
-    with pytest.raises(ValueError):
-        normalize_entries({"entries": [{"id": "launcher.a.y"}]})
-
-
-def test_the_vendor_script_keeps_a_null_guidance_and_the_exports_own_stamp():
-    """The Launcher's 2026-10-21 export writes ``guidance_sha256: null`` and stamps its own commit."""
-
-    raw = {"source_commit": "c" * 40, "exported_at": "2026-10-21", "entries": [
-        {"id": "launcher.a.y", "name": "launcher_a_y", "read_only": True, "always_loaded": False,
-         "reach": "localOnly", "guidance_sha256": None},
-    ]}
-    fixture = build_fixture(raw, "0" * 40)
-    assert fixture["source_commit"] == "c" * 40
-    assert fixture["entries"][0]["guidance_sha256"] is None

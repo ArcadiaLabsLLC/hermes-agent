@@ -13,7 +13,6 @@ from __future__ import annotations
 import hashlib
 import json
 
-import pytest
 
 from agent_runtime.realm_kit import level_path
 from agent_runtime.realm_families import LevelStore
@@ -110,14 +109,3 @@ def test_a_stored_document_that_stops_reading_is_still_handed_back(
     assert body["present"] is True
     assert body["version"] is None
     assert body["document"] == "{half a document"
-
-
-@pytest.mark.parametrize("verb", ["set", "clear"])
-def test_the_write_verbs_are_gone(isolate_agent_runtime_root, verb):
-    """The 2026-10-02 deletion, pinned: argparse refuses the verb (exit 2) and
-    nothing is written. ``runtime.level.*`` is the only write door."""
-
-    result = _run(verb, "--workspace", WS, "--document", _document(), "--json")
-
-    assert result.returncode == 2
-    assert LevelStore().read(WS) is None

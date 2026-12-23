@@ -32,12 +32,6 @@ def build_turn_state(turn: OperatorTurn) -> None:
     echo = turn.reply_echo
     turn.turn_state = {
         "status_callback": _profile_status_callback(request, turn.timing),
-        # Kept on ONE line each, exactly as in the construction call this
-        # was lifted out of: ``test_s55_registered_events_have_emitters``
-        # witnesses that these two event labels are supplied by the RUNNER
-        # rather than written at the sink, and it witnesses that by
-        # matching the call's SOURCE TEXT — so a purely cosmetic wrap here
-        # reads to that gate as "the runner stopped naming the label".
         "tool_progress_callback": _progress_adapter(request.progress_callback, "run.progress", guard=budget_guard, join=tool_finish_join, echo=echo),
         "tool_start_callback": _progress_adapter(request.progress_callback, "run.tool.started", guard=budget_guard, observe=partial(observe_tool_started, turn), echo=echo),
         "tool_complete_callback": _progress_adapter(

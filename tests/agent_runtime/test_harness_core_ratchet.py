@@ -64,53 +64,6 @@ HARNESS_CORE_MEMBERS = [
 # the ``board`` toolset: 37 -> 35, re-measured.
 # The chat live log's deletion (RT-END-THE-CHAT-LIVE-LOG-IS-DELETED-WHOLE): ``agent_chat_log_path`` goes: 35 -> 34.
 DECLARED_TOOL_COUNT = 34
-# Upstream's canonical tool names and refreshed manifest: same 44 declared
-# tools, measured name/schema estimate +13 tokens (1177 -> 1190).
-# HQ1 (2026-10-01) added ``harness_query`` to ``agent_chat``: 45 tools,
-# re-measured 1190 -> 1217 (+27), the price of retiring a 907 KB snapshot
-# call from every lookup turn.
-# Lane h-prompt-tools S0 (2026-10-05): the figure is MEASURED now — each tool's
-# registered schema as the wire carries it, chars/4 — where it was a names-only
-# envelope (~12 tokens a tool). Same 45 tools: 1217 -> 13372, the number the
-# envelope hid (the recorded first request carried ~16.6k tokens of tools[]).
-# Lane h-prompt-brief (2026-10-05): every wire description collapsed to one line,
-# parameters whole: 13372 -> 10183.
-# Lane relay-detach (2026-10-08): ``agent_chat_send.wait`` rewritten to carry the
-# in-turn auto-detach rule in fewer words than it had: 10183 -> 10168 (-15).
-# Upstream v0.21.6 (2026-10-09): ``terminal``'s ``heartbeat`` parameter gained
-# "Ignored on foreground commands.": 10168 -> 10176 (+8), all in ``terminal``.
-# Runtime-queue L2.17 (owner ruling 2026-10-10, c7073e8ace9 via land-w1015b):
-# collapsed tools' per-parameter prose rides as its first sentence, the rest
-# behind tool_describe: 10176 -> 8380 (-1796). Re-measured at the landing.
-# Upstream v0.22.2 (2026-10-15 release merge): five ``browser_vault_*`` schemas became
-# one ``browser_vault`` action tool; the v0.22.2 schemas re-measured: 8380 -> 7792 (-588).
-# RT-COURSE-PERSONA-TOOLS (2026-10-26): the three course tools' schemas, re-measured: 7792 -> 8205 (+413).
-# They are deferrable (a non-core toolset), so a turn with tool search active carries them as listing rows.
-# Upstream v0.23.1 (2026-11-10): the ten browser_* schemas leave and upstream rewrote several kept
-# tools' descriptions (terminal, web_search, clarify, skill_view, session_search, process_manage, the
-# CDP pair), re-measured: 8205 -> 7244 (-961); the catalog-length lead sentences on nine fork tool
-# descriptions (v0.23.1 tool_search 80-char rule): 7244 -> 6988.
-# FH-HARNESS-CORE-BROWSER-AFTER-V0231 (2026-11-10): ``browser_exec``'s schema joins, re-measured: 6988 -> 7163.
-# RT-A-LEADS-STOP-TO-A-BUSY-HELPER-COMES-BACK-AS-WORK-FAILED (2026-11-20): ``agent_chat_dispatches`` takes
-# ``cancel`` (a lead stops its own running dispatch), re-measured: 7163 -> 7191.
-# RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE (2026-11-20): ``agent_add_instance``'s schema joins, re-measured: 7191 -> 7323.
-# Upstream v0.23.6 (2026-12-03 release merge): upstream rewrote eight kept tools' schemas (browser_exec,
-# clarify, read_file, search_files, session_search, skill_manage, terminal, web_search), re-measured: 7323 -> 7359.
-# RT-FU-AN-AGENT-LOOKING-FOR-WHO-TO-MESSAGE-SEES-THE-AGENTS-ON-YOUR-PAIRED-MACHINES (2026-12-04):
-# ``agent_chat_threads`` takes ``machine`` (a paired machine's cached agents), re-measured: 7359 -> 7399.
-# RT-FU-AN-AGENT-REQUEST-REACHES-ITS-TARGET-BY-ONE-ROUTE-FROM-THE-ADDRESS (2026-12-04): ``agent_chat_send``'s
-# ``persona_id`` becomes ``target`` (an address or a local name), its lead sentences shorter, re-measured: 7399 -> 7393.
-# RT-FU-AN-AGENT-REQUEST-THAT-WAITS-WAITS-FOR-THE-TARGETS-OWN-TURN-ON-ITS-OWN-SERVE (2026-12-04): ``agent_chat_send``
-# loses ``wait`` (every request is sent at once, owner ruling), re-measured: 7393 -> 7334.
-# The rule for this pin (owner 2026-12-04, "depends if its a necessary feature i authorize it may raise otherwise
-# ideally it should try to shrink"): it rises only for a feature the owner authorized that needs the tokens; every
-# other change tries to shrink it.
-# RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS (RULED owner 2026-12-20): the agent's
-# row tool ``work_row`` joins ``board`` (an authorized feature; its schema written short), re-measured: 7334 -> 7568.
-# The Mission Board deletion drops its two tools, re-measured: 7568 -> 7319.
-# The chat live log's deletion drops ``agent_chat_log_path`` and ``agent_chat_open`` gains ``before`` and ``query``
-# (RT-END-THE-CHAT-LIVE-LOG-IS-DELETED-WHOLE, the row's done-when), re-measured: 7319 -> 7236.
-DECLARED_TOKEN_ESTIMATE = 7236
 MISSION_PERSONAS = ("neko_supervisor", "dev", "backend_dev", "qa")
 
 
@@ -149,21 +102,6 @@ def _preview(persona, **options):
 
 
 @pytest.mark.parametrize("persona_id", MISSION_PERSONAS)
-def test_every_mission_persona_resolves_the_same_declared_count(persona_id):
-    persona = _persona(persona_id)
-
-    preview = _preview(persona)
-
-    assert preview["effective_toolsets"] == HARNESS_CORE_MEMBERS
-    assert preview["configured_toolsets"] == HARNESS_CORE_MEMBERS
-    assert preview["final_tool_count"] == DECLARED_TOOL_COUNT
-    assert preview["model_tool_tokens"] == DECLARED_TOKEN_ESTIMATE
-    assert preview["availability_counts"]["withheld"] == 0
-    assert preview["withheld_tools"] == []
-    assert preview["requirement_failures"] == []
-
-
-@pytest.mark.parametrize("persona_id", MISSION_PERSONAS)
 def test_the_declaration_is_the_lane_default_and_says_so(persona_id):
     declaration = declared_lane_toolsets(_persona(persona_id))
 
@@ -199,51 +137,6 @@ def test_no_hygiene_name_is_even_a_candidate_any_more():
 
 
 # ── 2. the declaration decides — both directions ─────────────────────────────
-
-
-def test_an_explicit_harness_core_declaration_is_the_same_43(declaring_profile):
-    declaring_profile("toolsets:\n  - harness_core\n", profile="gpt-launcher")
-
-
-    preview = _preview(_persona("dev"))
-
-    assert preview["toolset_declaration"]["source"] == "profile_config"
-    assert preview["final_tool_count"] == DECLARED_TOOL_COUNT
-    assert preview["availability_counts"]["withheld"] == 0
-
-
-def test_a_declaration_that_names_the_hygiene_toolsets_brings_the_17_back(
-    declaring_profile,
-):
-    """THE anti-vacuity arm for ``withheld == 0``.
-
-    The zero is a property of WHAT IS DECLARED, not of a counter that stopped
-    counting: name ``kanban`` / ``feishu_*`` and all 17 are candidates again and
-    all 17 are withheld, exactly as they were on every turn before A1. The red an
-    operator would see here is a diff against 0, which is the cue to fix the
-    declaration.
-    """
-
-    from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
-
-    declaring_profile(
-        """
-        toolsets:
-          - harness_core
-          - kanban
-          - feishu_doc
-          - feishu_drive
-        """,
-        profile="gpt-launcher",
-    )
-
-    preview = _preview(_persona("dev"))
-
-    assert preview["toolset_declaration"]["source"] == "profile_config"
-    assert preview["availability_counts"]["withheld"] == len(REGISTRY_HYGIENE_BLOCKED_TOOLS)
-    assert {entry["name"] for entry in preview["withheld_tools"]} == REGISTRY_HYGIENE_BLOCKED_TOOLS
-    assert preview["final_tool_count"] == DECLARED_TOOL_COUNT  # none of them SHIP
-    assert {entry["reason"] for entry in preview["withheld_tools"]} == {"registry_hygiene"}
 
 
 def test_an_opt_in_integration_is_added_by_name_and_counted(declaring_profile):

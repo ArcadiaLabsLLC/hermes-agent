@@ -9,8 +9,7 @@ exception escaping a handler). The unwrapped tree, for the contract dump and tes
 ``hermes_cli.harness_parts.parser.build_parser``.
 
 The tree is imported inside :func:`setup_harness_parser`, so the boot clock's ``harness_parser_ms`` counts its
-import and its build, and nothing here binds another module's callable (W0-G4,
-``tests/tooling/test_harness_namespace_is_thin.py``). No other part imports this module (W0-G6).
+import and its build, and nothing here binds another module's callable (W0-G4). No other part imports this module (W0-G6).
 """
 
 from __future__ import annotations

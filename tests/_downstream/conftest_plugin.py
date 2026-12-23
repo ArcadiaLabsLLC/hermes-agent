@@ -430,23 +430,9 @@ def _downstream_behavioral_vars_scrubbed(monkeypatch):
 # sat at revision 67 in X:/Eternia/.hermes and climbed once per suite run, and
 # a persona-chat root lease file was taken out there.
 #
-# TWO WITNESSES, DIFFERENT MECHANISMS. This fixture is the BEHAVIOURAL one:
-#
-#   1. structural — ``tests/agent_runtime/test_no_midtest_monkeypatch_undo.py``
-#      AST-walks the whole tree and reddens in review, naming file and line. It
-#      sees only the spellings a walker can resolve.
-#   2. behavioural — this fixture. It watches a sentinel minted per test and
-#      never handed to the body, so an unwind reddens the exact test that
-#      performed it, whatever spelling it used: an alias, a callback, a
-#      ``getattr``.
-#
-# Witness 2 used to live in ``tests/agent_runtime/conftest.py`` and covered
-# that package alone while witness 1 covered the tree — a gap that file stated
-# rather than closed (ML-4). It is closed here, by hoisting the tripwire to
-# where the pins it protects actually live. The package-local copy is RETIRED
-# rather than kept alongside: it watched the same event through the same
-# mechanism, so two copies produce two teardown errors for one defect, not two
-# facts.
+# This fixture watches a sentinel minted per test and never handed to the body,
+# so an unwind reddens the exact test that performed it, whatever spelling it
+# used: an alias, a callback, a ``getattr``.
 #
 # WHY A SENTINEL AND NOT A PROBE OF THE PINS THEMSELVES. Comparing
 # ``os.environ["HERMES_HOME"]`` against the tempdir at teardown — the obvious
@@ -993,8 +979,7 @@ def pytest_sessionstart(session):  # pytest hook
 
     At session start, not in ``pytest_configure``: the census is a session's
     plugin (its hooks are per-test and session-finish), and ``pytest_configure``
-    is also driven by the marker-registry gates with a bare stand-in config
-    (``tests/test_id_markers_downstream.py``) that has no plugin registry.
+    is also driven with a bare stand-in config that has no plugin registry.
     """
     from tests._downstream import fresh_db_census
 
@@ -1033,8 +1018,7 @@ def pytest_configure(config):  # pytest hook
     )
     config.addinivalue_line(
         "markers",
-        "gate: a file the gate directory (docs/agent-runtime-harness/11-gate-directory.md) lists; "
-        "tests/tooling/test_gate_directory_current.py enumerates every file that carries it",
+        "gate: a file the gate directory (docs/agent-runtime-harness/11-gate-directory.md) lists",
     )
     config.addinivalue_line(
         "markers",

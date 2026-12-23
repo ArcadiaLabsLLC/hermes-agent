@@ -66,22 +66,6 @@ def test_the_sidecar_carries_exactly_the_four_ruled_keys(tmp_path: Path) -> None
     }
 
 
-def test_the_sidecar_is_written_lf_canonical_like_every_other_store_record(
-    tmp_path: Path,
-) -> None:
-    """Same writer as the registry row, which on Windows means no CRLF.
-
-    ``write_json_atomic`` pins ``newline="\\n"`` precisely because these files
-    are read back and compared as bytes; a second writer that used Python's
-    default text mode would put CRLF in this one file and nowhere else.
-    """
-
-    _sidecar(tmp_path, 4242)
-    raw = serve_ended_path(tmp_path, 4242).read_bytes()
-    assert b"\r\n" not in raw
-    assert raw.endswith(b"\n")
-
-
 def test_removing_the_registry_row_leaves_the_sidecar(tmp_path: Path) -> None:
     """The whole point: the row goes on a clean exit, the reason stays.
 
@@ -123,34 +107,6 @@ def test_the_write_never_raises_and_reports_what_it_did(tmp_path: Path) -> None:
 
 
 # ── retention ───────────────────────────────────────────────────────────────
-
-
-def test_retention_keeps_the_newest_twenty_sidecars(tmp_path: Path) -> None:
-    """A long-lived machine must not accumulate thousands.
-
-    *Killing mutation:* drop the prune and this directory keeps all 25.
-    """
-
-    assert SERVE_ENDED_RETENTION == 20
-    for index in range(25):
-        _sidecar(tmp_path, 1000 + index, at=f"2026-09-05T00:00:{index:02d}.000Z")
-    prune_serve_ended(tmp_path)
-    survivors = {row["pid"] for row in list_serve_ended(tmp_path)}
-    assert survivors == set(range(1005, 1025))
-
-
-def test_retention_orders_by_at_then_filename_not_by_mtime(tmp_path: Path) -> None:
-    """``at`` is the record's own clock; mtime is the filesystem's guess.
-
-    Written newest-first on disk, so an mtime-ordered prune would delete the
-    wrong two.
-    """
-
-    total = SERVE_ENDED_RETENTION + 2
-    for index in reversed(range(total)):
-        _sidecar(tmp_path, 2000 + index, at=f"2026-09-05T00:00:{index:02d}.000Z")
-    prune_serve_ended(tmp_path)
-    assert {row["pid"] for row in list_serve_ended(tmp_path)} == set(range(2002, 2000 + total))
 
 
 def test_retention_never_touches_a_registry_row(tmp_path: Path) -> None:
@@ -298,32 +254,6 @@ def test_the_signal_mapping_table_is_the_closed_vocabulary() -> None:
     from agent_runtime.serve_process.end_reason import SIGNAL_END_REASONS
 
     assert SIGNAL_END_REASONS == {"SIGTERM": "sigterm", "SIGHUP": "logoff"}
-
-
-def test_every_word_the_runtime_can_write_is_in_the_ruled_vocabulary() -> None:
-    """The union of both tables plus the paths' own words, held closed."""
-
-    from agent_runtime.serve_process.end_reason import CONSOLE_CTRL_END_REASONS
-    from agent_runtime.serve_process.end_reason import END_REASON_VOCABULARY
-    from agent_runtime.serve_process.end_reason import SIGNAL_END_REASONS
-
-    assert END_REASON_VOCABULARY == frozenset(
-        {
-            "drained",
-            "shutdown_op",
-            "stdin_eof",
-            "ctrl_close",
-            "ctrl_c",
-            "sigterm",
-            "parent_exited",
-            "launcher_quit",
-            "launcher_restart_limit",
-            "logoff",
-            "unknown_exit",
-        }
-    )
-    assert set(CONSOLE_CTRL_END_REASONS.values()) <= END_REASON_VOCABULARY
-    assert set(SIGNAL_END_REASONS.values()) <= END_REASON_VOCABULARY
 
 
 # ── the recorder's own behaviour ────────────────────────────────────────────

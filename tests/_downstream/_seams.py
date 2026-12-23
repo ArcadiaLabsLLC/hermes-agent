@@ -37,8 +37,6 @@ __all__ = [
 #: private, a worse seam than the one that exists. ``path::Name`` (or
 #: ``path::Class.method``): the spelling ``scripts/refactor_census.py`` reads
 #: (by AST, never by import) to stop offering them as test-only DECIDE rows.
-#: ``tests/scripts/test_refactor_census_downstream.py`` resolves every entry
-#: against the live module, so a stale one is a red.
 IN_MODULE_SEAMS = (
     "agent_runtime/store/cached_event_log.py::_event_view_cache_clear",
     "agent_runtime/vocabulary/client_requests.py::ClientRequests.open_count",

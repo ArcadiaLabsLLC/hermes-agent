@@ -8,21 +8,10 @@ event-coupled mutations at the store chokepoint, the blueprint-save event, the
 stream fingerprint backstop, and contract-validated appends.
 """
 
-import importlib.util
 from types import SimpleNamespace
 
 from agent_runtime.store import events_path
 from agent_runtime.store import EventLog
-
-
-def test_blueprint_save_command_is_removed_with_stage_graph():
-    from hermes_cli.harness_parts import parser as harness_tree
-
-    assert not hasattr(harness_tree, "_cmd_blueprint_save")
-
-
-def test_blueprint_catalog_store_is_removed_with_stage_graph():
-    assert importlib.util.find_spec("agent_runtime.blueprints") is None
 
 
 # ── Slice B1: emission lives at the STORE chokepoint, not the CLI verb ──────

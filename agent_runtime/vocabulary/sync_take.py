@@ -1,7 +1,7 @@
 """Which side wins a held sync conflict — the ``take`` every resolve verb reads.
 
 One vocabulary, so a verb parses ``take`` through :class:`SyncTake` instead of re-spelling
-``{"local", "remote"}`` (``tests/tooling/test_no_ladder_routing.py``).
+``{"local", "remote"}``.
 """
 
 from __future__ import annotations

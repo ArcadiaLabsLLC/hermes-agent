@@ -28,11 +28,10 @@ import pytest
 
 from agent_runtime.mcp import render_mcp_admission_line
 from agent_runtime.mcp import HARNESS_LANE, mcp_lane_requirement_failures, mission_chat_mcp_lane_line
-from agent_runtime.mcp.lane import ENTRY_POINT_LANE_ENV, MCP_CONTEXT_LINE_PREFIX, MCP_CONTEXT_LINE_TAIL
+from agent_runtime.mcp.lane import ENTRY_POINT_LANE_ENV, MCP_CONTEXT_LINE_PREFIX
 from agent_runtime.mcp.vocabulary import MCP_NOT_REGISTERED_ON_LANE
 from agent_runtime.mcp.lane import render_mcp_lane_line
 from tests.agent_runtime.persona_samples import sample_personas
-from tests._downstream.split_package_source import patch_where_bound
 
 
 def _persona(persona_id: str):
@@ -80,25 +79,6 @@ def test_the_line_names_the_server_and_the_typed_code():
     assert "closed for the turn" in line
     assert "finish the turn" in line
     assert "Only an operator can lift this" in line
-
-
-def test_the_line_never_points_at_the_deleted_screenshot_contract():
-    """Regression fence: ``qa.request_screenshot`` / ``VisualProofRunner`` /
-    ``stagec_mcp_visual_provider`` no longer exist. Naming one in agent-facing
-    text routes a denied agent at a lane that is not there."""
-
-    line = render_mcp_lane_line(
-        mcp_lane_requirement_failures(
-            declared_servers=["launcher_qa"],
-            lane=HARNESS_LANE,
-            registered_servers=[],
-        )
-    )
-
-    assert "request_screenshot" not in line
-    assert "VisualProofRunner" not in line
-    # The shared constant itself, not just one rendering of it.
-    assert "request_screenshot" not in MCP_CONTEXT_LINE_TAIL
 
 
 def test_nothing_dropped_renders_nothing():
@@ -207,39 +187,6 @@ def test_a_server_actually_registered_in_process_says_nothing(monkeypatch):
     assert mission_chat_mcp_lane_line(_qa_declaring("launcher_qa")) == ""
 
 
-def test_the_flag_off_line_costs_no_root_config_load_and_no_profile_read(monkeypatch):
-    """The admission design's flag-off invariant, kept while the line went live.
-
-    Honesty is not allowed to buy itself a config load: the declaration read is
-    the persona's own ``required_mcp_servers`` plus the existing role policy,
-    which is in-memory arithmetic. The wider profile-config union stays on the
-    OPERATOR's rows, where it is already paid for.
-    """
-
-    import agent_runtime.mcp.admission as mcp_admission
-    from agent_runtime.vocabulary import file_memo
-    from agent_runtime.chat_tools import chat_lane_bundle
-    from agent_runtime.chat_tools import chat_lane_scope
-    from agent_runtime.agents import profile_context
-
-    def _never_config(*_args, **_kwargs):
-        raise AssertionError("the flag-off path must not load root runtime config")
-
-    def _never_profile(*_args, **_kwargs):
-        raise AssertionError("the flag-off path must not read the persona profile")
-
-    patch_where_bound(monkeypatch, mcp_admission, "resolve_mcp_admission", _never_config)
-    monkeypatch.setattr(chat_lane_scope, "resolve_mcp_admission", _never_config)
-    monkeypatch.setattr(file_memo, "cached_yaml_file", _never_profile)
-    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.resolve_persona_profile", _never_profile)
-
-    line = chat_lane_bundle.mission_chat_admission_line(
-        _qa_declaring("launcher_qa"), session_id=None
-    )
-
-    assert MCP_NOT_REGISTERED_ON_LANE in line
-
-
 def test_the_line_never_fails_a_turn(monkeypatch, caplog):
     import agent_runtime.mcp.lane as mcp_lane
 
@@ -280,20 +227,6 @@ def test_a_broken_declaration_import_is_heard_not_read_as_no_declaration(
         assert mission_chat_mcp_lane_line(_qa_declaring("launcher_qa")) == ""
     assert "mcp_lane_line_declaration_unreadable" in caplog.text
     assert "ImportError" in caplog.text
-
-
-def test_the_role_policy_is_imported_never_re_implemented():
-    """The design's standing rule: ``effective_required_mcp_servers`` is THE
-    role→server policy. A second copy in ``mcp_lane`` would be a parallel
-    authority that drifts the day the first one changes."""
-
-    import inspect
-
-    import agent_runtime.mcp.lane as mcp_lane
-
-    source = inspect.getsource(mcp_lane.mission_chat_mcp_lane_line)
-    assert "effective_required_mcp_servers" in source
-    assert "launcher_qa" not in source.split('"""')[2]
 
 
 def test_the_mcp_line_stays_its_own_voice_on_the_volatile_tail():

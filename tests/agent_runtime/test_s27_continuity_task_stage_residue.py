@@ -19,16 +19,8 @@ reads.
 
 from __future__ import annotations
 
-import inspect
 
 from agent_runtime.agents.subagents import return_summary as continuity
-
-
-def test_the_continuity_return_no_longer_declares_task_or_stage():
-    parameters = inspect.signature(continuity.return_summary_to_parent_session).parameters
-    assert "task_id" not in parameters
-    assert "stage_id" not in parameters
-
 
 
 def test_proof_refs_remain_live_in_the_parent_message():

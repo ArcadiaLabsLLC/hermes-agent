@@ -112,10 +112,8 @@ That four-directory scope is **the 4 directories R3 was proven on**,
 deliberately not a whole-tree run (nothing runs the whole tree, ADR 0016): a whole-tree run on a green
 `main` reads ~142 failed, every one triaged environmental or pre-existing (see
 [`archive/hermes-suite-perf.md`](agent-runtime-harness/archive/hermes-suite-perf.md)
-§Follow-ups). Two things sit OUTSIDE it and are named nowhere in it:
-`tests/test_coverage_claims_resolve.py` and all of `tests/scripts/`. They are
-section 3 of the unattended report below — the only lane that runs them
-without someone typing them.
+§Follow-ups). `tests/scripts/` sits OUTSIDE it: section 3 of the
+unattended report below runs it.
 
 Run these through `scripts/run_tests.sh`, never `pytest` directly. That is not
 style: the updater tests inside that scope do `git branch -f main origin/main`,
@@ -207,10 +205,8 @@ each command beside it:
    mutating section of that script runs), so this is safe to run unattended
    and on any schedule without the `.mutation_gate.lock` concerns a real
    mutating run has.
-3. `scripts/run_tests.sh tests/test_coverage_claims_resolve.py tests/scripts`
-   — the two scopes that sit OUTSIDE the four directories in 1 and are
-   therefore run by nobody. Added 2026-09-04 after the coverage-claim gate
-   went red on `main` by five S2-wave citations with no lane reporting it.
+3. `scripts/run_tests.sh tests/scripts` — the scope that sits OUTSIDE the four
+   directories in 1.
    Its own section and not extra roots on 1: 1's scope is the RULED one, and
    widening it quietly would make "the validated suite" mean something the
    ruling does not cover.
@@ -312,8 +308,7 @@ for a worse one unless the test also carries `@pytest.mark.timeout(N)` with
 `pytestmark = pytest.mark.timeout(N)`). Worked examples in the tree:
 `tests/hermes_cli/test_active_sessions.py` and
 `tests/hermes_cli/test_relay_shared_metrics.py`, both repaired this way in
-`99c8fa5725`, and `tests/scripts/test_doc_cite_report.py`, which carries the
-marker with the measurement that sized it written beside the constant.
+`99c8fa5725`.
 
 There is deliberately NO gate for this, and the reason is worth knowing before
 someone writes one: a scan for numeric wait bounds over `tests/` flags 51

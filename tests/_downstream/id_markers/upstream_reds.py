@@ -320,7 +320,7 @@ _WINDOWS_REDS = {
     },
     **{
         f"tests/gateway/test_runtime_footer.py::{test}": (
-            _up_red(f"{why}; twin: tests/gateway/test_runtime_footer_downstream.py"),
+            _up_red(why),
         )
         for test, why in (
             ("test_home_relative_cwd_collapses_home", "HOME patched, USERPROFILE not (class c-C, #121222)"),

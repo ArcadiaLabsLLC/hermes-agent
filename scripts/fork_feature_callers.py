@@ -64,8 +64,6 @@ def load_callers(text: str) -> tuple[Callers | None, list[str]]:
             if not METHOD.match(method) or method.endswith(".*") != pattern:
                 problems.append(f"{CALLERS}: {key} names {method!r}, not a runtime.* / peer.* "
                                 f"{'head ending .*' if pattern else 'method'}")
-            # MUTATION: accept an empty id list and test_fork_feature_map's "a malformed eternia callers copy is a
-            # problem" reddens.
             if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i for i in ids):
                 problems.append(f"{CALLERS}: {method!r} lists no Eternia entry ids")
         out[key] = block
@@ -85,7 +83,6 @@ def load_callers(text: str) -> tuple[Callers | None, list[str]]:
 
 def stale_callers(copy: str, source: str) -> list[str]:
     """The problem when the committed copy differs from the export in an Eternia checkout."""
-    # MUTATION: return [] here and test_fork_feature_map's "check flags a stale eternia callers copy" reddens.
     if json.loads(copy) == json.loads(source):
         return []
     return [f"{CALLERS}: stale against the Eternia checkout's {ETERNIA_EXPORT}; "

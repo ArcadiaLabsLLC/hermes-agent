@@ -13,8 +13,7 @@ The operator-summary row and its formatter branch go WITH the registration, not
 because history stopped mattering but because the branch becomes unreachable by
 construction: ``operator_event_summary`` early-returns ``None`` for any type
 outside ``OPERATOR_SUMMARY_EVENT_TYPES``, and that frozenset may not name a
-de-registered type (events.py's own invariant, pinned by
-``test_s21_hollow_seam_ring``). Keeping the ``run.opened`` arm would leave dead
+de-registered type (events.py's own invariant). Keeping the ``run.opened`` arm would leave dead
 code that looks like history support.
 
 Historical rows are unaffected. ``ALLOWED_EVENT_TYPES`` is enforced on WRITE
@@ -35,7 +34,6 @@ from agent_runtime.store import (
     ALLOWED_EVENT_TYPES,
     OPERATOR_SUMMARY_EVENT_TYPES,
     EventLog,
-    operator_event_summary,
 )
 from agent_runtime.vocabulary import to_jsonable
 
@@ -44,12 +42,6 @@ RETIRED = "run.opened"
 
 
 
-
-
-def test_the_operator_summary_row_and_its_formatter_went_with_the_contract():
-    assert RETIRED not in OPERATOR_SUMMARY_EVENT_TYPES
-    evt = Event(ts=now(), type=RETIRED, task_id=None, run_id="run_1", persona_id="dev", payload={"stage_id": "s1"})
-    assert operator_event_summary(evt) is None
 
 
 def test_historical_run_closed_rendering_is_not_collateral():

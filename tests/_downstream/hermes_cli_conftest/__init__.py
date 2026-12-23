@@ -10,8 +10,7 @@ and its hooks are registered as a fixture-free plugin; the upstream conftest car
 ``docs/agent-runtime-harness/archive/god-file-layout-sheets/hermes_cli_conftest.md``).
 This package IS the object the root ``conftest.py`` registers (by the module name
 ``tests._downstream.hermes_cli_conftest``), so it BINDS every autouse fixture and every
-``pytest_*`` hook by name below. Imports are ABSOLUTE: ``tests/test_env_gap_registry.py``
-execs this file under a synthetic module name, where a relative import has no parent::
+``pytest_*`` hook by name below. Imports are ABSOLUTE::
 
     tests/_downstream/hermes_cli_conftest/
       __init__.py     wiring   this map; ``import dotenv`` FIRST; binds the fixtures and every pinned name;
@@ -178,8 +177,7 @@ def pytest_terminal_summary(terminalreporter):  # pytest hook
 # the Linux CI") did not survive being checked: of the 82 rows that reached
 # this audit, fifty were stale tests or defects in our own code. The no-skip
 # design that left them failing is retired; genuine rows now carry a live probe
-# and become real skips (`_ENV_GAP_SKIPS`), and `tests/test_env_gap_registry.py`
-# fails when a probe stops describing anything. The paragraphs below are kept
+# and become real skips (`_ENV_GAP_SKIPS`). The paragraphs below are kept
 # because their toolchain/hang notes are still accurate and still load-bearing.
 #
 # Two marks, by cause:

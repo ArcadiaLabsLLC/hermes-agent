@@ -28,8 +28,7 @@ name: Fork CI red notifier
 # on `workflow_run`, so it reads the failed job names from the run's own jobs
 # list instead of ci.yaml's `all-checks-pass` needs-json. It watches "Fork
 # gates" (fork-gates.yml), not upstream's "CI": CI is disabled on the fork
-# since 2026-09-26, and a notifier on it fired on nothing
-# (tests/ci/test_fork_ci_red_notifier_target.py).
+# since 2026-09-26, and a notifier on it fired on nothing.
 
 on:
   workflow_run:

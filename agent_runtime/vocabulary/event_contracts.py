@@ -88,7 +88,7 @@ def contract_hash() -> str:
 # S66 removed ``verify_registry``. It was the report body of the retired
 # ``hermes harness contracts verify`` lane; S65 took the last production entry
 # point with the decision-contract island, leaving one test caller
-# (``test_s15_event_contract_pruning``) asserting ``event_count`` — a fact the
+# asserting ``event_count`` — a fact the
 # line above it already asserted directly off ``event_catalog()``. That is the
 # ledger's settled closed-loop rule (item 2): a symbol whose whole importer set
 # is the test written to exercise it is not covered code. ``contract_manifest``
@@ -144,8 +144,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # was the only writer that ever produced the type. It compared the public
     # and execution decision types for the deterministic executor deleted in S5.
     # Unlike run.opened / repo_bundle.delivered there is no operator-summary row
-    # or formatter arm to retire with it. See
-    # tests/agent_runtime/test_s32_decision_contract_parity_retirement.py.
+    # or formatter arm to retire with it.
     # NOT the same thing: agent_runtime/vocabulary/projection_accountant.py is the read-model
     # ProjectionAccountant and never emitted this (or any) event type.
     # S44 de-registered the six role_envelope.* / role_checklist.* contracts that

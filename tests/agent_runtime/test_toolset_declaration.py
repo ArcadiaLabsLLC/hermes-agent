@@ -280,8 +280,7 @@ def test_the_declaration_read_never_imports_model_tools(tmp_path):
 
     ``import tools.schemas`` runs ``discover_builtin_tools()`` over every module
     under ``tools/`` (1.6-2.6 s cold on the 2026-09-03 box). The create path's
-    toolset NAMES no longer need it; its tool NAMES still do. Same shape as
-    ``tests/agent_runtime/test_tool_visibility_import_deferral.py``.
+    toolset NAMES no longer need it; its tool NAMES still do.
     """
 
     home = tmp_path / "hermes-home"

@@ -12,10 +12,53 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from tests.agent_runtime.chat_tools.test_chat_lane_defer import NEKO_DEFER
-from tests.agent_runtime.chat_tools.test_tool_surface import ENABLED, harness_lane  # fixture
+import pytest
 
+from tests.agent_runtime.chat_tools.test_chat_lane_defer import _BUILTINS, _MCP_VERBS, NEKO_DEFER, _names
+from tests.agent_runtime.chat_tools.test_tool_search_downstream import _launcher_qa_registration
+from tests.tools.test_tool_search import _td
+
+#: The fork's harness tools, by the toolset each registers into (``agent_runtime/vocabulary/toolset_manifest.json``).
+HARNESS_TOOLS = {
+    "agent_chat_open": "agent_chat", "agent_chat_threads": "agent_chat",
+    "agent_chat_installs": "agent_chat",
+    "harness_query": "agent_chat",
+}
+ENABLED = ["harness_core", "mcp-launcher_qa"]
 _BLOCK = ("skill_manage",)
+
+
+@pytest.fixture
+def harness_lane(monkeypatch):
+    """``SimpleNamespace(raw, build_agent, registry)``: the recorded lane as the factory reads it."""
+
+    import tools.schemas
+    import tools.deferral as ts
+    from agent_runtime.chat_tools.chat_lane_tool_form import clear_tool_form_memo
+
+    with _launcher_qa_registration() as (registry, registered):
+        for name, toolset in HARNESS_TOOLS.items():
+            registry.register(name=name, toolset=toolset, schema={"name": name, "description": name},
+                              handler=lambda args, **kw: "{}")
+        mcp = [_td(name, f"launcher_qa {name}.") for name in registered
+               if any(name.endswith(f"__{verb}") for verb in _MCP_VERBS)]
+        raw = [_td(name, f"{name} does its job.") for name in (*_BUILTINS, *HARNESS_TOOLS)] + mcp
+        monkeypatch.setattr(tools.schemas, "get_tool_definitions", lambda **_kw: list(raw))
+        monkeypatch.setattr(ts, "load_config", lambda: ts.ToolSearchConfig.from_raw(None))
+        monkeypatch.setattr(ts, "_profile_config_readonly", lambda: ts.ToolSearchConfig.from_raw(None))
+        clear_tool_form_memo()
+
+        def build_agent():
+            """The constructor's form: the profile-wide assembly, as upstream builds it."""
+            tools = ts.assemble_tool_defs(list(raw), context_length=272_000,
+                                          config=ts.ToolSearchConfig.from_raw(None)).tool_defs
+            return SimpleNamespace(
+                tools=tools, valid_tool_names=_names(tools), enabled_toolsets=list(ENABLED),
+                disabled_toolsets=None, context_compressor=SimpleNamespace(context_length=272_000),
+            )
+
+        yield SimpleNamespace(raw=raw, build_agent=build_agent, registry=registry)
+        clear_tool_form_memo()
 
 
 def test_the_preview_and_the_factory_agree_on_one_input(harness_lane, monkeypatch):

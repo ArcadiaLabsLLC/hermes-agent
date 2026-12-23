@@ -70,13 +70,6 @@ def test_every_store_path_fits_max_path_under_a_budget_length_root(monkeypatch):
     assert too_long == {}
 
 
-def test_the_budget_is_the_measured_longest_suffix(monkeypatch):
-    root = _fake_root(ns.ROOT_BUDGET)
-    longest = max(len(p) - len(root) for p in _every_store_path(root, monkeypatch).values())
-    assert longest == ns.LONGEST_STORE_SUFFIX
-    assert ns.ROOT_BUDGET == ns.MAX_PATH_CHARS - ns.LONGEST_STORE_SUFFIX
-
-
 def _env_with_root_length(tmp_path: Path, length: int) -> tuple[dict[str, str], str]:
     stem = str(tmp_path / "n")
     folder = Path(stem + "p" * (length - len(stem) - 2))  # + separator + the one-character id

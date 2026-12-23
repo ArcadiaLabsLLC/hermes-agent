@@ -10,22 +10,10 @@ guard, and runs the rest of itself against the OPERATOR's live root. That is the
 2026-08-17 leak (EG-0.1): ``ws_office_patch_test`` reached revision 67 in
 X:/Eternia/.hermes and a persona-chat root lease was taken out there.
 
-Two witnesses fence it, and they are NOT redundant:
-
-* the **structural** one — ``tests/agent_runtime/test_no_midtest_monkeypatch_undo.py``
-  AST-walks all of ``tests/`` and reddens in review, naming file and line. It can
-  only see what a walker can resolve;
-* the **behavioural** one — ``tests/conftest.py``'s autouse
-  ``_shared_monkeypatch_pin_tripwire``, which this file gates. It watches a
-  sentinel minted per test and never handed to the body, so it reddens the exact
-  test whatever spelling the unwind used.
-
-WHY THE SPELLINGS BELOW ARE THE POINT. Each inner body reaches ``undo`` in a way
-the AST walker cannot flag: through an alias, through ``getattr`` with a
-computed name, through a callback invoked by something else. If the tripwire
-worked only for the literal ``monkeypatch.undo()`` the structural gate already
-catches, it would be paying a teardown assertion on every test in the tree to
-duplicate a gate that runs once. It does not, and these prove it.
+``tests/conftest.py``'s autouse ``_shared_monkeypatch_pin_tripwire``, which this
+file gates, watches a sentinel minted per test and never handed to the body, so
+it reddens the exact test whatever spelling the unwind used: an alias,
+``getattr`` with a computed name, a callback invoked by something else.
 
 The inner runs happen under ``pytester`` because the claim is about a TEARDOWN
 assertion reddening the test that caused it — an outcome only a real pytest run

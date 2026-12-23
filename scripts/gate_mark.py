@@ -4,8 +4,8 @@ A fork gate is a test file whose module-level ``pytestmark`` names
 ``pytest.mark.gate``, alone or in a list. Two consumers ask this module, and no
 other scanner answers the question:
 
-* the gate directory (``tests/tooling/test_gate_directory_current.py``), which
-  enumerates every gate the page must list;
+* the gate directory page, which
+  lists every gate;
 * the bundled scope (``scripts/run_tests_bundled_scope.py::select_scope``), which
   keeps every fork-owned gate selected while a session-chain change samples, as it
   keeps the chain's contract (fork-hygiene FH-SCOPE-FORK-DROPS-SOURCE-GATES:

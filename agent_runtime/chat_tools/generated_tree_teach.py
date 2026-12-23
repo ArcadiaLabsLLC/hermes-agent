@@ -20,9 +20,8 @@ A call is a generated-tree call only when all three hold (plan §1 Q1):
 The hook never calls a Launcher verb itself. The offered check, the host probe and the
 backend test are parameters the plugin binds, so the policy is a pure function under test.
 
-The verb names below are the one place hermes spells Launcher tool names for this teach;
-``tests/tooling/test_no_launcher_tool_name_literals.py`` allows exactly these tokens in this
-file, and the clause-3 check means a renamed or withdrawn verb disables the teach rather
+The verb names below are the one place hermes spells Launcher tool names for this teach,
+and the clause-3 check means a renamed or withdrawn verb disables the teach rather
 than naming a tool the turn does not have.
 """
 

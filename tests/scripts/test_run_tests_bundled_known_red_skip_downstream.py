@@ -177,7 +177,7 @@ def test_killed():
 @pytest.mark.timeout(150)
 def test_a_process_killed_mid_file_leaves_a_partial_record_the_red_key_uses(repo, tmp_path):
     """A timeout kills the process before its ``deps`` line: the collection-time
-    ``partial`` line is then the record (gate e2e, test_changed_line_mutation_check)."""
+    ``partial`` line is then the record (gate e2e)."""
 
     import os
     import sys

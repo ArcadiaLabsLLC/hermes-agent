@@ -219,9 +219,7 @@ that moved no runtime file keeps its bytecode, and the sweep is timed on every p
 `main_web_build._sweep_stale_bytecode_if_checkout_changed` in one fork line); two processes sweeping
 at once each purge, which costs time, never correctness. **`harness_parser_ms`** — the
 `hermes_cli.harness` import used to drag a full plugin-discovery walk in through
-`tool_visibility` → `model_tools`; it is now function-local (`agent_runtime/chat_tools/registry_population.py::ensure_tool_registry_populated`), guarded
-by `tests/agent_runtime/test_tool_visibility_import_deferral.py`, which drives the real chain
-through subprocesses after recording that the originally specified assertion was vacuous.
+`tool_visibility` → `model_tools`; it is now function-local (`agent_runtime/chat_tools/registry_population.py::ensure_tool_registry_populated`).
 
 **The declared-command scan** (`RT-HARNESS-ARGV-MANIFEST-SCAN`, 2026-10-19). Every `hermes harness …`
 process — each CLI call, each serve boot, each test child — runs

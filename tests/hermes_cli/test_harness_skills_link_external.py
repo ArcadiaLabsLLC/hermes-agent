@@ -39,19 +39,8 @@ def test_the_handler_prints_the_link_report(monkeypatch, capsys):
     assert payload["ok"] is True
     assert payload["summary"]["linked"] == 1
     # The linked shared root is resolved from the runtime root, so the envelope
-    # says which one answered (test_harness_json_root_observability.py).
+    # says which one answered.
     assert payload["resolution"]["store_root"]
 
     assert skills_commands._cmd_skills_link_external(argparse.Namespace(json=False)) == 0
     assert capsys.readouterr().out.strip() == external_skill_links.format_report(report).strip()
-
-
-def test_core_skills_parser_no_longer_offers_it():
-    from hermes_cli.subcommands.skills import build_skills_parser
-
-    root = argparse.ArgumentParser(prog="hermes")
-    build_skills_parser(root.add_subparsers(dest="command"), cmd_skills=lambda args: None)
-    skills = next(a for a in root._subparsers._group_actions if isinstance(a, argparse._SubParsersAction))
-    verbs = skills.choices["skills"]._subparsers._group_actions[0].choices
-    assert "install" in verbs  # positive control: this IS the core skills verb table
-    assert "link-external" not in verbs

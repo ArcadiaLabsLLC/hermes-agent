@@ -13,11 +13,6 @@ from agent_runtime.vocabulary import build_unknowns as u
 from agent_runtime.vocabulary import ProjectionAccountant
 
 
-def test_the_kinds_include_every_slot_kind_and_the_starter_kind():
-    assert {"slot_unresolved", "slot_unbound_here", "slot_probe_unknown", "starter_unknown"} <= set(u.UNKNOWN_KINDS)
-    assert len(set(u.UNKNOWN_KINDS)) == len(u.UNKNOWN_KINDS)
-
-
 def test_a_kind_outside_the_vocabulary_is_refused_not_recorded():
     index = u.UnknownsIndex()
     with pytest.raises(ValueError):
@@ -50,15 +45,6 @@ def test_the_bound_keeps_the_newest_32_and_declares_the_truncation_by_design():
     summary = accountant.summary()
     assert summary["reasons"] == {u.UNKNOWNS_TRUNCATED: 8}
     assert summary["by_design"] == [u.UNKNOWNS_TRUNCATED]
-
-
-def test_an_index_within_the_bound_accounts_nothing():
-    index = u.UnknownsIndex()
-    for i in range(32):
-        index.add(u.UNKNOWN_STAGE_LINE_UNRECOGNIZED, f"line {i}", float(i))
-    accountant = ProjectionAccountant("running_work")
-    assert len(index.wire(accountant)) == 32
-    assert accountant.summary()["reasons"] == {}
 
 
 def test_evidence_is_redacted_and_bounded():

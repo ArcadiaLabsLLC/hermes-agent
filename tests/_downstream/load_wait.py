@@ -17,8 +17,7 @@ deadline passes, so a spike mid-wait still counts. The stretch is capped at :dat
 the budget: a real hang still fails, naming what never happened, the budget, the factor and the load.
 A fast run returns in milliseconds whatever the budget.
 
-``tests/agent_runtime/test_bare_deadline_lint.py`` refuses a new bare ``monotonic() + N`` deadline in
-the fork's own tests (FH-BARE-DEADLINE-LINT); this is what they use instead.
+The fork's own tests use this instead of a bare ``monotonic() + N`` deadline.
 """
 
 from __future__ import annotations

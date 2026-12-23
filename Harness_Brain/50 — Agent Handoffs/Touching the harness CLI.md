@@ -9,7 +9,7 @@ tags: [handoff, program/downstream-refactor, program/agent-runtime-harness]
 For any change under `hermes_cli/harness_parts/` (the entry is `harness_parts/entry.py`). Reach for this before adding a verb, moving a handler, or repointing a test patch.
 
 > [!important] The parts are real modules (lane H1, 2026-09-24)
-> The parser tree (`harness_parts/parser/`) wires each handler through its part module (`inspect_commands._cmd_persona_list`, from `harness_parts/persona/`) and execs nothing. A name resolves in the globals of the module whose code reads it, so a test patches it THERE: `monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", …)`, not `harness.`. W0-G4 (`tests/tooling/test_harness_namespace_is_thin.py`) reds a re-export shim on the entry. A name several persona modules read is patched in each module that reads it.
+> The parser tree (`harness_parts/parser/`) wires each handler through its part module (`inspect_commands._cmd_persona_list`, from `harness_parts/persona/`) and execs nothing. A name resolves in the globals of the module whose code reads it, so a test patches it THERE: `monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", …)`, not `harness.`. The entry carries no re-export shim (W0-G4). A name several persona modules read is patched in each module that reads it.
 
 ## Read order
 
@@ -23,7 +23,7 @@ For any change under `hermes_cli/harness_parts/` (the entry is `harness_parts/en
 - A part never imports the entry, `hermes_cli.harness_parts.entry` (cycle); the refusals live in `harness_parts/errors.py` (a leaf).
 - Any argparse change: `python scripts/dump_cli_contract.py --check`, and READ the diff before `--write`. A removed command or flag is a launcher button that exits 2; re-vendor the launcher's `tool/hermes_cli_contract/` in the same wave.
 - New write verbs are RPC methods, not argv ([[0003 — RPC route first]]).
-- A change to how a profile or root config is READ runs `tests/agent_runtime/test_live_shape_profile_roots.py`: sanitized copies of the operator's four config shapes through the snapshot producer (D3.05; re-cut at each release merge, `Merging upstream.md` 5c).
+- A change to how a profile or root config is READ runs `tests/agent_runtime/test_root_only_knob_issues.py`.
 - `hermes harness` handlers resolve `HERMES_HOME` at call time ([[Architecture Invariants]] rule 1); `_apply_profile_override()` has run before any handler in a CLI process, and has NOT under pytest.
 
 ## Surface map

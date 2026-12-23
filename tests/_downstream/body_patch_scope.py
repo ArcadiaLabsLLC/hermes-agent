@@ -14,8 +14,8 @@ when ``HERMES_TEST_BODY_PATCH_UNDO=on`` or the test carries ``pytest.mark.body_p
 wins). Default OFF until stage S-A3.
 
 The ``scoped_monkeypatch_undo`` narrowing (lane CARRY3) moved here unchanged from ``conftest_plugin``.
-Pinned by ``tests/tooling/test_session_chain_contract.py`` (the three ``body_patch`` promises),
-``tests/test_conftest_pin_tripwire.py`` and ``tests/agent_runtime/test_no_midtest_monkeypatch_undo.py``.
+Pinned by ``tests/tooling/test_session_chain_contract.py`` (the three ``body_patch`` promises)
+and ``tests/test_conftest_pin_tripwire.py``.
 """
 
 from __future__ import annotations

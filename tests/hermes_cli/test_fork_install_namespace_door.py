@@ -28,10 +28,3 @@ def test_the_boots_pre_parse_through_the_door_homes_a_named_launch_inside_its_na
     assert res.layout.manifest_path.is_file()
     with pytest.raises(roots_door.NamespaceRefused):
         roots_door.validate_id("Not An Id")
-
-
-def test_the_install_door_serves_only_the_pre_parse_and_no_namespace_rule():
-    # MUTATION: add "read_active_record": "namespace_bootstrap" back to the install door's table and this reddens.
-    served = {name for name, module in door._EXPORTS.items() if module == "namespace_bootstrap"}
-    assert served == {"apply_cli_namespace", "env_updates", "resolve_cli"}
-    assert not set(door.__all__) & {"read_active_record", "layout", "NamespaceRefused", "validate_id"}

@@ -51,7 +51,6 @@ class KeptImports:
         source = path.read_bytes()
         # The switches matter only to a file that asks them, so a profile's new switch re-reads those few and not the tree.
         about = json.dumps([module, is_pkg, env, list(switched_off) if b"runs_here" in source else []]).encode()
-        # MUTATION: leave the content out of the key and test_bundle_absence_check's edited-file case reddens.
         key = hashlib.sha256(about + source).hexdigest()[:32]
         rows = self._kept.get(key)
         if rows is None:

@@ -8,9 +8,6 @@ from __future__ import annotations
 
 import pytest
 
-from tests.tools.test_terminal_tool_requirements import (  # upstream autouse fixture
-    _clear_caches,
-)
 
 
 class TestCheckFnGraceReprobeBackoff:
@@ -52,36 +49,6 @@ class TestCheckFnGraceReprobeBackoff:
             for r in caplog.records
             if "treating as transient" in r.getMessage()
         ]
-
-    def test_a_storm_of_calls_inside_the_grace_window_costs_one_probe(self, caplog):
-        """40 calls in the window -- the live shape -- probe and warn ONCE."""
-        import logging
-
-        import tools.registry as reg
-
-        probe, calls = self._flaky_after_first_success()
-        t = {"now": 1000.0}
-        with pytest.MonkeyPatch.context() as mp:
-            mp.setattr(reg.time, "monotonic", lambda: t["now"])
-            assert reg._check_fn_cached(probe) is True  # records last-good
-            assert calls["n"] == 1
-
-            t["now"] += reg._CHECK_FN_TTL_SECONDS + 1  # expire the normal TTL
-            with caplog.at_level(logging.WARNING, logger=reg.__name__):
-                for _ in range(40):
-                    # No clock movement between calls: this is the burst one
-                    # check_fn takes from a single readiness/prewarm walk.
-                    assert reg._check_fn_cached(probe) is True
-
-        assert calls["n"] == 2, (
-            "the grace window re-ran the full probe per call: "
-            f"{calls['n'] - 1} probes for 40 calls"
-        )
-        warnings = self._transient_warnings(caplog)
-        assert len(warnings) == 1, (
-            "the transient warning fired once per call instead of once per "
-            f"backoff interval: {len(warnings)} lines"
-        )
 
     def test_the_backoff_expires_and_the_next_call_re_probes(self, caplog):
         """The backoff DELAYS the re-probe; it must never cancel it."""

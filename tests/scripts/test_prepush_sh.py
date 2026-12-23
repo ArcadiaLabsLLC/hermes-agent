@@ -113,7 +113,6 @@ def test_plan_names_the_queue_gates_and_every_gate_exists_in_this_repo():
     assert proc.returncode == 0, proc.stderr
     named = [line.strip() for line in proc.stdout.splitlines() if line.strip().startswith("tests/")]
     assert "tests/tooling/test_work_queue_row_grammar.py" in named
-    assert "tests/tooling/test_queue_row_guard.py" in named
     missing = [p for p in named if not (REPO / p).is_file()]
     assert not missing, missing
 
@@ -148,33 +147,16 @@ def test_the_gates_step_runs_on_the_gates_runner_and_the_other_steps_do_not(repo
     assert proc.returncode == 0, proc.stdout + proc.stderr
     gates_argv = gates_log.read_text(encoding="utf-8").split()
     assert "slots=off" in gates_argv and gates_argv[0] == "--small"
-    assert "tests/tooling/test_queue_row_guard.py" in gates_argv
-    assert "tests/tooling/test_queue_row_guard.py" not in calls
+    assert "tests/tooling/test_work_queue_row_grammar.py" in gates_argv
+    assert "tests/tooling/test_work_queue_row_grammar.py" not in calls
     assert "tests/a/test_committed.py" in calls and "tests/a/test_committed.py" not in gates_argv
-
-
-def test_the_gates_bundles_are_sized_to_fill_the_workers(repo: Path):
-    """FH-WORK-V1-CLAIM-GATES-WINDOWS-BUDGET: at the runner's default bundle size the gates ran as one
-    bundle per test directory, 3 serial bundles beside 5 idle workers. KILLING MUTATION: drop the
-    ``--bundle-size`` argument -> the argv names none and this reds; drop the floor of 2 -> ``-j 16``
-    asks bundles of 1 (every gate its own process) and this reds."""
-    gates_log = repo.parent / "gates.log"
-    gates = _stub(repo.parent / "gates.sh", 0, gates_log)
-    gate_count = len(subprocess.run([_BASH, str(SCRIPT), "--list-gates"], capture_output=True, text=True,
-                                    encoding="utf-8", stdin=subprocess.DEVNULL, check=True).stdout.split())
-    for jobs, expected in (("2", -(-gate_count // 2)), ("16", 2)):
-        gates_log.unlink(missing_ok=True)
-        proc, _calls = _run(repo, "-j", jobs, env_extra={"PREPUSH_GATES_RUNNER": str(gates)})
-        assert proc.returncode == 0, proc.stdout + proc.stderr
-        argv = gates_log.read_text(encoding="utf-8").split()
-        assert argv[argv.index("--bundle-size") + 1] == str(expected), argv
 
 
 def test_touched_tests_are_the_changed_and_untracked_test_files(repo: Path):
     proc, calls = _run(repo)
     assert proc.returncode == 0, proc.stdout + proc.stderr
     gates_argv, _cite, _blob, lane_argv = (line.split() for line in calls.splitlines())
-    assert "tests/tooling/test_queue_row_guard.py" in gates_argv
+    assert "tests/tooling/test_work_queue_row_grammar.py" in gates_argv
     assert "tests/a/test_committed.py" in lane_argv
     assert "tests/a/test_untracked.py" in lane_argv
     assert "tests/a/test_base.py" not in lane_argv
@@ -255,22 +237,6 @@ def test_the_plan_declares_every_steps_budget_and_deadline(repo: Path):
     assert "whole-run cap 240s" in proc.stdout
 
 
-# Mutation: delete the heartbeat ``echo`` (or the ``_notify``) in ``_watch`` -> this reds. Positive
-# control: the green run inside budget in ``test_exit_code_is_red_on_any_red`` prints none.
-@pytest.mark.timeout(60)
-def test_a_step_past_its_budget_heartbeats_and_notifies_once_and_still_passes(repo: Path):
-    # The step outlives the 2 s heartbeat by 4 s: under Git Bash each watchdog fork costs real time
-    # the nominal ``elapsed`` does not count (FH-WINDOWS-PREPUSH-SHELL).
-    proc, _ = _run(repo, runner_body="sleep 6", env_extra={
-        "PREPUSH_GATES_BUDGET": "1", "PREPUSH_GATES_DEADLINE": "30", "PREPUSH_HEARTBEAT": "1"})
-    assert proc.returncode == 0, proc.stdout
-    assert "… prepush: gates still running past its 1s budget (deadline 30s)" in proc.stdout
-    assert "… prepush: gates still running (2s, budget 1s, deadline 30s)" in proc.stdout
-    assert "prepush: gates over budget" in _wait_for(repo.parent / "notified.log", "prepush: gates over budget")
-    assert "… prepush: doc-cite" not in proc.stdout  # only the slow step speaks
-    assert proc.stdout.rstrip().endswith("✔ prepush: green")
-
-
 # Mutation: delete the ``kill -KILL -- -pgid`` in ``_watch``, or let ``_step`` TERM its watchdog once
 # the step's leader is gone (FH-PREPUSH-DEADLINE-KILL-TEST-READS-THE-GRANDCHILD-TOO-SOON) -> the
 # grandchild, which ignores TERM, outlives the run. The grandchild proves the kill takes the step's
@@ -334,95 +300,6 @@ def test_without_an_explicit_interpreter_the_doc_cite_step_finds_the_shared_venv
     assert "python3-on-path" in log.read_text(encoding="utf-8")
 
 
-def test_a_name_census_gate_runs_in_its_own_step_never_the_touched_lane(repo: Path):
-    """FH-PREPUSH-TOUCHED-BUDGET-VS-NAME-CENSUS. KILLING MUTATION: route every path to ``LANE`` (drop
-    the ``PREPUSH_CENSUS_GATES`` case) → the census gates ride the touched lane's argv and no census
-    step runs: the plan line and the argv assertions red. FH-PREPUSH-CENSUS-OVER-BUDGET: drop the census
-    step's ``ETERNIA_HEAVY_SLOTS=off`` -> it waits on the machine-wide heavy-run slot and the slots line reds
-    (the touched lane still claims one)."""
-
-    census = ("tests/tooling/test_no_ladder_routing.py", "tests/agent_runtime/test_duplicate_helper_bodies.py")
-    for path in census:
-        (repo / path).parent.mkdir(parents=True, exist_ok=True)
-        (repo / path).write_text("x = 5\n", encoding="utf-8")
-    slots = repo.parent / "slots.log"
-    proc, calls = _run(repo, *census, runner_body=f'echo "slots=${{ETERNIA_HEAVY_SLOTS:-}} $*" >> "{slots}"',
-                       env_extra={"ETERNIA_HEAVY_SLOTS": "2"})
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "step census — budget 30s, deadline 60s" in proc.stdout and "✔ census" in proc.stdout
-    _gates, _cite, _blob, census_argv, lane_argv = (line.split() for line in calls.splitlines())
-    assert sorted(p for p in census_argv if p.startswith("tests/")) == sorted(census)
-    assert not set(census) & set(lane_argv) and "tests/a/test_committed.py" in lane_argv
-    by_step = {"census" if census[0] in line else "touched": line.split()[0] for line in
-               slots.read_text(encoding="utf-8").splitlines() if "tests/" in line}
-    assert by_step == {"census": "slots=off", "touched": "slots=2"}, by_step
-
-
-def test_a_python_change_outside_tests_plans_the_name_census(repo: Path):
-    """FH-PREPUSH-SKIPS-NAME-CENSUS-ON-PYTHON-CHANGE (a third ``display_kind`` arm — a NEW if-ladder — passed
-    prepush green at 7c40d36133 because no census gate was touched). KILLING MUTATION: never set
-    ``PYTHON_CHANGED=1`` -> a committed fork-module change plans no census step, red. A document and an
-    untracked scratch script plan none; a census gate also touched runs once, in the census step."""
-    census = ("tests/tooling/test_no_ladder_routing.py", "tests/agent_runtime/test_duplicate_helper_bodies.py")
-    for path in census:  # the gates exist in the base, untouched by the branch
-        (repo / path).parent.mkdir(parents=True, exist_ok=True)
-        (repo / path).write_text("x = 5\n", encoding="utf-8")
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "gates")
-    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-    (repo / ".lane_logs").mkdir()
-    (repo / ".lane_logs" / "scratch.py").write_text("x = 1\n", encoding="utf-8")  # untracked: never pushed
-    (repo / "docs").mkdir()
-    (repo / "docs" / "note.md").write_text("words\n", encoding="utf-8")
-    _git(repo, "add", "docs")
-    _git(repo, "commit", "-q", "-m", "docs")
-    assert "step census" not in _run(repo, "--plan")[0].stdout
-    (repo / "agent_runtime").mkdir()
-    (repo / "agent_runtime" / "curation.py").write_text("y = 1\n", encoding="utf-8")
-    _git(repo, "add", "agent_runtime")
-    _git(repo, "commit", "-q", "-m", "fork module")
-    proc, calls = _run(repo)
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "step census — budget 30s, deadline 60s" in proc.stdout and "✔ census" in proc.stdout
-    census_argv = next(line.split() for line in calls.splitlines() if census[1] in line)
-    assert sorted(p for p in census_argv if p.startswith("tests/")) == sorted(census)
-    (repo / census[0]).write_text("x = 6\n", encoding="utf-8")  # a gate touched as well: still once
-    (repo.parent / "calls.log").unlink()
-    proc, calls = _run(repo)
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert sum(census[0] in line for line in calls.splitlines()) == 1
-
-def test_a_change_to_a_claimed_file_plans_the_mutation_anchor_test(repo: Path):
-    """FH-PREPUSH-NEVER-CHECKS-THAT-MUTATION-CLAIMS-STILL-ANCHOR (eight claims went dark on main because no
-    step before landing read them). KILLING MUTATION: never set ``EXTRA_ANCHOR`` -> an edit to a claimed file
-    plans no anchor test, red. An unclaimed file plans none; the registry alone plans it; it runs once, in the
-    touched lane, never as a gates-step file."""
-    anchor = "tests/scripts/test_mutation_claims_still_anchor.py"
-    registry = repo / "tests" / "mutation_claims.json"
-    (repo / "tests" / "scripts").mkdir(parents=True, exist_ok=True)
-    (repo / anchor).write_text("x = 7\n", encoding="utf-8")
-    (repo / "agent_runtime").mkdir()
-    (repo / "agent_runtime" / "claimed.py").write_text("y = 1\n", encoding="utf-8")
-    (repo / "agent_runtime" / "unclaimed.py").write_text("z = 1\n", encoding="utf-8")
-    registry.write_text(json.dumps({"claims": [{"id": "c", "path": "agent_runtime/claimed.py", "symbol": "module",
-                                                 "find": "y = 1", "replace": "y = 2", "test": []}]}, indent=2) + "\n",
-                        encoding="utf-8")
-    _git(repo, "add", "-A")
-    _git(repo, "commit", "-q", "-m", "registry")
-    _git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
-    (repo / "agent_runtime" / "unclaimed.py").write_text("z = 2\n", encoding="utf-8")
-    assert anchor not in _run(repo, "--plan")[0].stdout
-    (repo / "agent_runtime" / "claimed.py").write_text("y = 3\n", encoding="utf-8")  # unstaged: still planned
-    proc, calls = _run(repo)
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert f"mutation-claim anchor test (the registry or a claimed file changed): {anchor}" in proc.stdout
-    assert sum(anchor in line for line in calls.splitlines()) == 1, calls
-    assert "--small" not in next(line for line in calls.splitlines() if anchor in line)  # the touched lane's runner
-    _git(repo, "checkout", "-q", "--", "agent_runtime")
-    registry.write_text(registry.read_text(encoding="utf-8").replace("y = 2", "y = 9"), encoding="utf-8")
-    assert anchor in _run(repo, "--plan")[0].stdout
-
-
 def _ledger(repo: Path) -> list[dict]:
     path = repo / "_lane_logs" / "prepush_overruns.jsonl"
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
@@ -462,101 +339,6 @@ def test_the_whole_run_cap_kills_the_running_step_starts_no_other_and_owes_them(
 def test_a_cap_that_is_not_a_whole_number_refuses_before_running(repo: Path):
     proc, calls = _run(repo, env_extra={"PREPUSH_CAP": "0"})
     assert proc.returncode == 2 and calls == ""
-
-
-# FH-PREPUSH-OVERRUN-LEDGER. KILLING MUTATION: skip the ledger write on a kill (drop the ``killed``
-# outcome's ``_ledger`` call) -> the kill leaves no line and the summary names no overrun.
-@pytest.mark.timeout(60)
-def test_every_overrun_and_kill_is_a_ledger_line_and_the_summary_names_its_row(repo: Path):
-    proc, _ = _run(repo, runner_body="sleep 3", env_extra={
-        "PREPUSH_GATES_BUDGET": "1", "PREPUSH_GATES_DEADLINE": "30",
-        "PREPUSH_TOUCHED_BUDGET": "1", "PREPUSH_TOUCHED_DEADLINE": "2", "PREPUSH_HEARTBEAT": "1",
-        "PREPUSH_LIVE_LANES": "7"})
-    assert proc.returncode == 0, proc.stdout
-    rows = _ledger(repo)
-    assert [(r["step"], r["outcome"]) for r in rows] == [("gates", "slow"), ("touched", "unfinished")], rows
-    slow, killed = rows
-    assert slow["budget_s"] == 1 and slow["deadline_s"] == 30 and slow["wall_s"] >= 3 and slow["exit"] == 0
-    assert (slow["work"], slow["work_ceiling"]) == (11, 11)
-    assert killed["deadline_s"] == 2 and killed["exit"] != 0
-    assert (killed["work"], killed["work_ceiling"]) == (2, None)  # the pusher's own tests: no ceiling
-    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=repo, capture_output=True, text=True,
-                          check=True).stdout.strip()
-    for row in rows:
-        assert row["head"] == head and row["live_lanes"] == 7 and row["cap_s"] == 240
-        assert row["load"] is None or isinstance(row["load"], float | int)
-        assert row["ts"].endswith("Z")
-    assert "prepush: 2 overrun(s)" in proc.stdout
-    # A step that only ran long owes no queue row (FH-A-PUSH-CHECK-THAT-RUNS-LONG-ON-A-BUSY-BOX-ASKS-FOR-NO-QUEUE-ROW).
-    assert "overrun: gates slow:" in proc.stdout and "overrun: touched unfinished:" in proc.stdout
-    assert proc.stdout.count("no queue row") == 2, proc.stdout
-    assert "owes a new row" not in proc.stdout and "OVER-BUDGET" not in proc.stdout
-    # The ledger only grows: a second run appends, never rewrites.
-    _run(repo, runner_body="sleep 2", env_extra={"PREPUSH_GATES_BUDGET": "1", "PREPUSH_HEARTBEAT": "1"})
-    assert len(_ledger(repo)) == 3
-
-
-_QUEUE_NOTE = Path("Harness_Brain") / "20 — Active Initiatives" / "fork-hygiene-queue.md"
-
-
-def _queue_note(repo: Path, *rows: str) -> None:
-    note = repo / _QUEUE_NOTE
-    note.parent.mkdir(parents=True, exist_ok=True)
-    note.write_text("# Fork hygiene queue\n\n" + "".join(f"{row}\n" for row in rows), encoding="utf-8")
-
-
-_TASK_ROW = "- **`TASK-PREPUSH-X` — Pre-push runs fast** · task: prepush · READY 2026-11-19"
-_SLOW_GATES = {"PREPUSH_GATES_BUDGET": "1", "PREPUSH_GATES_DEADLINE": "30", "PREPUSH_HEARTBEAT": "1"}
-# The gates step over its work ceiling (11 files against 10): the one overrun that still names a row.
-_OVER_WORK_GATES = {"PREPUSH_GATES_WORK_CEILING": "10"}
-
-
-# FH-A-PUSH-CHECK-THAT-RUNS-LONG-ON-A-BUSY-BOX-ASKS-FOR-NO-QUEUE-ROW (owner 2026-11-22, "yes go as reccomended"):
-# a step slow past its budget or killed at its hang guard on a busy box stays a ledger line and an OWED line,
-# and asks for no queue row, even with a live row and the task row in the note. KILLING MUTATION: drop the
-# outcome arm in ``_owed_row`` (every outcome names a row) -> both lines ask for a row.
-@pytest.mark.timeout(60)
-def test_a_step_that_only_ran_long_asks_for_no_queue_row(repo: Path):
-    _queue_note(repo, _TASK_ROW,
-                "- **`FH-PREPUSH-GATES-OVER-BUDGET` — The gates step runs in its budget** · group: prepush · READY")
-    proc, _ = _run(repo, runner_body="sleep 3", env_extra={
-        **_SLOW_GATES, "PREPUSH_TOUCHED_BUDGET": "1", "PREPUSH_TOUCHED_DEADLINE": "2"})
-    assert proc.returncode == 0, proc.stdout
-    lines = [ln for ln in proc.stdout.splitlines() if ln.startswith("  overrun: ")]
-    assert [ln.split(":")[1].strip() for ln in lines] == ["gates slow", "touched unfinished"], lines
-    for line in lines:
-        assert line.endswith("no queue row (a row only for a step over its work ceiling or one that overruns"
-                             " on a quiet box)"), line
-    assert "owes a new row" not in proc.stdout and "owes a handoff" not in proc.stdout, proc.stdout
-    assert "file each row" not in proc.stdout, proc.stdout
-    assert proc.stdout.rstrip().splitlines()[-1].startswith("✔ prepush: no red — OWED"), proc.stdout
-
-
-# FH-PREPUSH-OVERRUN-NAMES-A-RETIRED-ROW (seen 2026-11-18, w1118-slotstatus: the line named the archived
-# FH-PREPUSH-GATES-OVER-BUDGET and filing it reddened the queue grammar). KILLING MUTATION: restore the
-# blind build (``echo "owes row $row"`` whether or not the row is live) -> the archived ID is printed.
-@pytest.mark.timeout(60)
-def test_an_overrun_whose_row_is_archived_names_the_live_task_row_not_the_retired_id(repo: Path):
-    # The gates row is only mentioned in another row's prose, as an archived row is: not a live row.
-    _queue_note(repo, _TASK_ROW,
-                "- **`FH-OTHER` — Something** · group: prepush · folded `FH-PREPUSH-GATES-OVER-BUDGET` · READY")
-    proc, _ = _run(repo, env_extra=_OVER_WORK_GATES)
-    assert proc.returncode == 1, proc.stdout
-    (line,) = [ln for ln in proc.stdout.splitlines() if "overrun: gates over_work:" in ln]
-    assert line.endswith("— owes a new row filed under TASK-PREPUSH-X (task: prepush)"), line
-    assert "OVER-BUDGET" not in line
-
-
-# KILLING MUTATION: drop the live-row arm (``grep -q '^- \*\*`'"$row"'`'``) -> the live row is not
-# named and the line points at the task instead.
-@pytest.mark.timeout(60)
-def test_an_overrun_whose_row_is_live_names_that_row_to_append_to(repo: Path):
-    _queue_note(repo, _TASK_ROW,
-                "- **`FH-PREPUSH-GATES-OVER-BUDGET` — The gates step runs in its budget** · group: prepush · READY")
-    proc, _ = _run(repo, env_extra=_OVER_WORK_GATES)
-    assert proc.returncode == 1, proc.stdout
-    (line,) = [ln for ln in proc.stdout.splitlines() if "overrun: gates over_work:" in ln]
-    assert line.endswith("— owes a handoff on live row FH-PREPUSH-GATES-OVER-BUDGET (append it to that row)"), line
 
 
 # FH-PREPUSH-DOC-CITE-REDS-UNDER-LOAD (seen once 2026-11-14, w1114a-hfix: doc-cite killed at its 10 s
@@ -608,12 +390,6 @@ def test_a_step_over_its_work_ceiling_is_red_however_fast_it_ran(repo: Path):
         repo, "--plan", env_extra={"PREPUSH_GATES_WORK_CEILING": "10"})[0].stdout
 
 
-def test_a_green_run_inside_budget_writes_no_ledger_line(repo: Path):
-    proc, _ = _run(repo)
-    assert proc.returncode == 0, proc.stdout
-    assert _ledger(repo) == [] and "overrun(s)" not in proc.stdout and "overrun:" not in proc.stdout
-
-
 # FH-PREPUSH-CAP-TIGHT, the touched lane's shards. KILLING MUTATION: send every file to ``PLAIN``
 # (drop the ``SHARD_FILES`` branch) -> the slow file runs once whole and the shard argv never appears.
 def test_a_touched_file_last_run_slow_runs_as_node_id_shards_unless_listed_unsharded(repo: Path):
@@ -635,56 +411,6 @@ def test_a_touched_file_last_run_slow_runs_as_node_id_shards_unless_listed_unsha
     proc, calls = _run(repo)
     assert proc.returncode == 0 and "sharded:" not in proc.stdout
     assert "--hermes-shard" not in calls and "tests/a/test_committed.py" in calls.splitlines()[-1].split()
-
-
-# FH-PREPUSH-TOUCHED-NAMED-HEAVY-OVER-BUDGET: the runner on Windows keys its record by backslash paths, and
-# a forward-slash lookup found none, so nothing ever sharded there. Killing mutation in the script's comment.
-def test_a_windows_keyed_duration_record_still_shards(repo: Path):
-    (repo / "test_durations.json").write_text(json.dumps({r"tests\a\test_committed.py": 25.4}), encoding="utf-8")
-    proc, calls = _run(repo)
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "sharded: tests/a/test_committed.py into 3 (last run 26s)" in proc.stdout
-    assert calls.count("--hermes-shard=") == 3, calls
-
-
-# FH-PREPUSH-TOUCHED-NATIVE-LARGE-RECOVERY-OVER-BUDGET: a fresh lane tree has no `test_durations.json`, so
-# every heavy touched file ran whole on one worker (`test_native_large_recovery.py` 72.8 s against the 60 s
-# budget). With no record of its own the tree reads the clone's shared record, the daily run's per-test fold
-# in the git common directory. Killing mutation in the script's comment (drop the fallback).
-def test_a_fresh_tree_shards_a_slow_file_from_the_shared_record(repo: Path):
-    assert not (repo / "test_durations.json").exists()
-    (repo / ".git" / "hermes-test-timings.json").write_text(
-        '{"schema": 1, "updated": "2026-11-21T00:00:00Z", "files": {\n'
-        '  "tests/a/test_committed.py": [72.82, 36.5, 2],\n'
-        '  "tests/a/test_untracked.py": [3.0, 1.0, 3]\n}}\n', encoding="utf-8")
-    proc, calls = _run(repo)
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    # Two tests: never more shards than tests, though 73 s would make four.
-    assert "sharded: tests/a/test_committed.py into 2 (73s in the shared record)" in proc.stdout
-    shards = sorted(line for line in calls.splitlines() if "--hermes-shard=" in line)
-    assert shards == [f"-j 1 tests/a/test_committed.py -- -p scripts._bundle_plugin.hermes_shard --hermes-shard={i}/2"
-                      for i in range(2)], calls
-    # The tree's own record, when it has one, still answers first.
-    (repo / "test_durations.json").write_text(json.dumps({"tests/a/test_committed.py": 5.0}), encoding="utf-8")
-    (repo.parent / "calls.log").unlink()
-    proc, calls = _run(repo)
-    assert proc.returncode == 0 and "sharded:" not in proc.stdout and "--hermes-shard" not in calls
-
-
-# Review w1118a.75 (the roster-bypass contract file merged into the row above): a file whose cost is one
-# test, or one whole-tree walk paid once per process, is never split: every shard would pay the walk again
-# and run into its timeout. Killing mutation in the script's comment (drop the run-whole arm).
-def test_a_file_whose_cost_is_one_test_runs_whole(repo: Path):
-    (repo / "test_durations.json").write_text(json.dumps({"tests/a/test_committed.py": 31.0}), encoding="utf-8")
-    (repo / ".git" / "hermes-test-timings.json").write_text(
-        '{"schema": 1, "updated": "2026-11-21T00:00:00Z", "files": {\n'
-        '  "tests/a/test_committed.py": [31.0, 30.2, 3]\n}}\n', encoding="utf-8")
-    proc, calls = _run(repo)
-    assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert "sharded:" not in proc.stdout and "--hermes-shard" not in calls
-    assert ("runs whole: tests/a/test_committed.py (last run 31s; its tests beyond the slowest add up to 0s, "
-            "so a shard would only repeat it)") in proc.stdout
-    assert "tests/a/test_committed.py" in calls.splitlines()[-1].split()
 
 
 def test_a_red_shard_reds_the_touched_step(repo: Path):

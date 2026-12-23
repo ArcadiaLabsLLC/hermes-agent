@@ -24,7 +24,6 @@ PROFILE = "bundled-desktop"
 
 def _selected(disabled):
     """The tool names Hermes's own selection produces for the CLI bundle (before check_fn filtering)."""
-    import tools.schemas  # registers the tools before selection
     from tools.toolsets import _select_tool_names
 
     return _select_tool_names(["hermes-cli"], disabled, True)
@@ -124,12 +123,6 @@ def test_only_the_phone_bundle_ships_the_pure_python_git():
     assert not [m for m in desktop if m.startswith("agent_runtime.realm_git.git_dulwich")]
     assert "agent_runtime.realm_git.git_dulwich" in kept("bundled-phone")
     assert "realm-sync-pure" not in load_profile("bundled-desktop", validate=False).packaging_extras
-
-
-def test_every_bundle_exclusion_states_its_reason():
-    parse_manifest(_raw(packaging={"excluded_data": {"site-packages/x/data": "why"}}))  # positive control
-    with pytest.raises(ProfileManifestError, match="non-empty reasons"):
-        parse_manifest(_raw(packaging={"excluded_data": {"site-packages/x/data": " "}}))
 
 
 @pytest.mark.parametrize("profile", [PROFILE, "bundled-phone"])

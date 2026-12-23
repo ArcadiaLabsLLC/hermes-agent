@@ -1,8 +1,7 @@
 """The TABLES: the probe-backed env-gap registry, the web-build prerequisite files, the known defects.
 
 A table module (floor-exempt) -- the file a lane edits to add a row. Every
-``_ENV_GAP_SKIPS`` row names a live probe from ``probes``; ``tests/test_env_gap_registry.py``
-fails a row whose probe stops describing a gap. The map is
+``_ENV_GAP_SKIPS`` row names a live probe from ``probes``. The map is
 ``tests/_downstream/hermes_cli_conftest/__init__.py``.
 """
 

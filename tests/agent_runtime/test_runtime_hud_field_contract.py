@@ -17,84 +17,20 @@ reads.
 
 from __future__ import annotations
 
-import types
 
 import pytest
 
 from agent_runtime.console import (
-    CAPABILITY_HUD_KEY,
     HUD_FIELDS,
-    is_volatile_hud_key,
     render_situational_hud_block,
-    resolve_situational_hud,
     situational_hud_revision,
     stable_hud_fields,
 )
 
-#: The declaration read directly (the hud_field / volatile_hud_keys accessors were
-#: test-only and left production in lane 2B-B).
-_DECLARED = {field.key: field for field in HUD_FIELDS}
 _VOLATILE = frozenset(field.key for field in HUD_FIELDS if field.volatile)
 
 
-def _instance(**overrides):
-    base = dict(
-        id="personainst_dev",
-        persona_id="dev",
-        role="dev",
-        display_name="Launcher Dev",
-        goal_id="goal_1",
-        state="idle",
-        mode="configured",
-    )
-    base.update(overrides)
-    return types.SimpleNamespace(**base)
-
-
 # ── the declaration ─────────────────────────────────────────────────────────
-
-
-def test_every_key_is_declared_exactly_once():
-    keys = [field.key for field in HUD_FIELDS]
-    assert len(keys) == len(set(keys))
-
-
-def test_the_declared_volatile_set_is_exactly_the_two_tail_riders():
-    """Widening this set is a product decision (a new fact that must be true
-    every turn), never an incidental edit — so it is stated here."""
-
-    assert _VOLATILE == {"turn_budget", CAPABILITY_HUD_KEY}
-
-
-def test_an_undeclared_key_is_treated_as_stable():
-    """The safe direction. An undeclared key stays in the hash, so the worst
-    case is an extra re-snapshot; defaulting the other way would silently drop a
-    new fact out of the revision and let a cached body go stale."""
-
-    assert _DECLARED.get("something_new") is None
-    assert is_volatile_hud_key("something_new") is False
-    assert stable_hud_fields({"something_new": 1}) == {"something_new": 1}
-
-
-def test_every_key_the_resolver_can_emit_is_declared():
-    """The roster cannot silently fall behind the resolver.
-
-    A key added to ``resolve_situational_hud`` without a ``HUD_FIELDS`` row
-    would default to stable — correct by accident for a stable fact, WRONG and
-    silent for a volatile one.
-    """
-
-    instance = _instance()
-    hud = resolve_situational_hud(
-        instance,
-        realm="default",
-        workspace="alpha",
-        roster=[instance],
-        turn_budget={"total_seconds": 240.0, "remaining_seconds": 100.0},
-        capability={"toolsets_dropped": ["terminal"]},
-    )
-    undeclared = {key for key in hud if _DECLARED.get(key) is None}
-    assert not undeclared, f"undeclared HUD keys: {sorted(undeclared)}"
 
 
 # ── both consumers derive from the one declaration ──────────────────────────

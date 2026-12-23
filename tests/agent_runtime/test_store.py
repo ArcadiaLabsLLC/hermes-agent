@@ -1,10 +1,8 @@
-import json
 
 
-import agent_runtime.store as store_module
 from hermes_time import now
 
-from agent_runtime.vocabulary import AgentPersona, Event
+from agent_runtime.vocabulary import AgentPersona
 from types import SimpleNamespace
 
 Task = SimpleNamespace
@@ -36,10 +34,6 @@ def test_agent_store_save_get_and_list():
 
     assert store.get("pm") == persona
     assert store.list_all() == [persona]
-
-
-def test_mission_proof_store_is_removed():
-    assert not hasattr(store_module, "ProofStore")
 
 
 def test_set_active_refuses_a_superseded_intent_and_a_duplicate_one():

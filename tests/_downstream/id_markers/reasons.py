@@ -68,7 +68,7 @@ GIT_OPTIONAL_LOCKS_ON_MARK = "git_optional_locks_on"
 #: assistant row's ``api_content`` sidecar, which the fork writes for a person-stopped turn (c1500e565b).
 ASSISTANT_API_CONTENT_IDENTITY_MARK = "assistant_api_content_identity"
 #: Upstream's own mark (read by ``tests/conftest.py``'s live-system guard, used by
-#: upstream tests); nobody registers it -- see tests/test_id_markers_downstream.py.
+#: upstream tests); nobody registers it.
 SPAWNS_GATEWAY_LOOKALIKE_MARK = "spawns_gateway_lookalike"
 #: A live-machine premise, not a platform one: the test reads the REAL fleet
 #: process table and needs it to hold no hermes gateway (``pytest_runtest_setup``).

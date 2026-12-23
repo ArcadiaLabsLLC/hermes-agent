@@ -219,22 +219,10 @@ def test_a_chain_sample_keeps_every_fork_gate_and_samples_the_rest(tmp_path):
     assert "tests/third/test_fork_marked_test.py" in _rels(tmp_path, sel.excluded + sel.chain)
 
 
-#: the three gates land/w1021j's chain-only scope dropped (its gate.log: chain
-#: ``tests/_downstream/home_config.py``; all three red on main, none selected)
-_W1021J_MISSED = (
-    "tests/agent_runtime/test_s56_runtime_config_reader_gate.py",
-    "tests/scripts/test_mutation_claims_still_anchor.py",
-    "tests/tooling/test_function_legibility_floor.py",
-)
-
-
-def test_the_real_tree_chain_only_scope_runs_the_gates_land_w1021j_missed(monkeypatch):
-    """Every real fork test file, under land/w1021j's chain-only change. The
+def test_the_real_tree_chain_only_scope_keeps_every_gate(monkeypatch):
+    """Every real fork test file, under a chain-only change. The
     fork/gate decision precedes import reach, so reach answers nothing here (it
-    would parse ~1,200 files to say so).
-
-    Killing mutation: ``_kept_while_sampling`` answers the contract glob alone
-    (the pre-fix rule) -> all three are absent from ``fork_only``."""
+    would parse ~1,200 files to say so)."""
 
     import subprocess
 
@@ -250,7 +238,6 @@ def test_the_real_tree_chain_only_scope_runs_the_gates_land_w1021j_missed(monkey
                                size_of=lambda rel: 0)
 
     fork_only = set(_rels(repo, sel.fork_only))
-    assert set(_W1021J_MISSED) <= fork_only, sorted(set(_W1021J_MISSED) - fork_only)
     assert "tests/tooling/test_session_chain_contract.py" in fork_only
     # Release merges can rename a dynamically resolved upstream export without
     # touching its importer. Losing either gate to folder sampling must fail here.

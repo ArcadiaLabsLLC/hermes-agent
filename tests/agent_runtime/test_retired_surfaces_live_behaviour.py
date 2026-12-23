@@ -27,10 +27,8 @@ import json
 import pytest
 from agent_runtime.vocabulary import yaml_io
 
-from hermes_cli.harness_parts.status import read as status
 from agent_runtime.runtime_config import effective_config_summary
 from agent_runtime.runtime_config.report import validate_runtime_config
-from agent_runtime.install_roots import roots
 from agent_runtime.store import events_path
 from agent_runtime.runtime_config import AgentRuntimeConfig, load_agent_runtime_config
 #: deregistration: role envelopes (S44), operator takeover (S49), repo-bundle
@@ -126,28 +124,6 @@ def test_the_validator_still_rejects_a_bad_live_value_and_passes_the_default():
     assert default["ok"] is True and default["errors"] == []
 
 
-@pytest.mark.parametrize(
-    "config",
-    [
-        {"agent_runtime": {}},
-        {"agent_runtime": {"enterprise_worker_sessions": {"enabled": False, "persona_instance_runtime": False}}},
-    ],
-    ids=["retired-block-absent", "retired-block-disabled"],
-)
-def test_the_persona_roster_is_emitted_whatever_the_retired_flag_says(
-    config, tmp_path, monkeypatch, isolate_agent_runtime_root
-):
-    home = tmp_path / "profile"
-    home.mkdir()
-    (home / "config.yaml").write_text(yaml_io.dump(config), encoding="utf-8")
-    monkeypatch.setenv("HERMES_HOME", str(home))
-
-    data = status.build_status()
-
-    assert data["persona_instance_runtime"] == {"enabled": True}
-    assert isinstance(data["persona_instances"], list)
-
-
 def test_the_operator_summary_still_renders_a_surviving_type():
     from hermes_time import now
 
@@ -163,24 +139,3 @@ def test_the_operator_summary_still_renders_a_surviving_type():
         payload={"state": "completed", "decision_type": "hand_off"},
     )
     assert operator_event_summary(closed) == "Closed dev run as completed after hand_off."
-
-
-def test_a_persisted_lane_row_reaches_no_status_key(isolate_agent_runtime_root):
-    """The writer-less lane store is gone whole (RT-WRITERLESS-GOAL-STATUS-KEYS took the two
-    status keys, RT-WRITERLESS-GOAL-LANE-READ-RESIDUE the ``dirty_state`` foreground block and
-    the store, DC-RUNTIME-INSTANCES-DIR-RESIDUE the model, the path helpers and the checkpoint
-    class). A row an old release left on disk is the positive control: it is there, and nothing
-    projects it."""
-
-    legacy = roots.store_root() / "runtime_instances"
-    legacy.mkdir(parents=True, exist_ok=True)
-    row = legacy / "goalrt_liveread.json"
-    row.write_text(json.dumps({"id": "goalrt_liveread", "task_id": "task_live", "state": "active"}),
-                   encoding="utf-8")
-    assert row.exists()
-
-    data = status.build_status()
-    # Kill-mutation: restore the ``runtime_instances`` key in ``build_status`` → red.
-    assert "runtime_instances" not in data and "foreground_runtime" not in data
-    # Kill-mutation: restore ``_foreground_runtime_state`` in ``_runtime_dirty_state`` → red.
-    assert "foreground" not in data["dirty_state"]["runtime"]

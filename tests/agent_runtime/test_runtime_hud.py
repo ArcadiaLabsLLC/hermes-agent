@@ -62,19 +62,6 @@ def test_resolve_situational_hud_bound_lane_carries_goal_and_thread_count():
     assert hud["mission"]["thread_count"] == 2
 
 
-def test_resolve_situational_hud_no_longer_carries_a_stage_qa_gate_slice():
-    """Retargeted in S19 (was ``..._reuses_mission_hud_preview``).
-
-    The slice reused retired task-store projections. The current HUD reads only
-    the instance's persisted goal id and addressable roster, so a current-task
-    pointer alone cannot manufacture mission context.
-    """
-
-    hud = resolve_situational_hud(_instance(current_task_id="task_stage"))
-    assert "mission_hud" not in hud
-    assert "mission" not in hud
-
-
 def test_resolve_situational_hud_missing_daemon_and_scope_degrade_cleanly():
     hud = resolve_situational_hud(_instance(), realm=None, workspace=None, roster=[])
     assert "runtime" not in hud

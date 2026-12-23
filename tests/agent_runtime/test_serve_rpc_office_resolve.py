@@ -30,9 +30,7 @@ What a RESOLVE has to prove that neither actor verb does:
    the actor, the sidecar, or both unchanged. A typed refusal in front of a
    store that adopted the peer anyway is the worst outcome available.
 
-5. **The gesture token, on this verb.** EG-2.3's ``correlation_id`` is pinned per
-   verb in ``test_correlation_id.py``, but that suite's "every write verb" group
-   predates this one and names three — upsert, remove, surface.update. Resolve
+5. **The gesture token, on this verb.** Resolve
    was the fourth write verb to reach the wire and arrived after it, so its
    accept/carry/echo lived undefended in the canonical suite (ML-1). The group at
    the end of this file closes that: the echo (both arms, since the tombstone

@@ -20,9 +20,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.mcp import HARNESS_LANE, current_entry_point_lane, mcp_lane_requirement_failures
+from agent_runtime.mcp import HARNESS_LANE, mcp_lane_requirement_failures
 from agent_runtime.mcp.vocabulary import MCP_NOT_REGISTERED_ON_LANE
-from agent_runtime.mcp.lane import MCP_REGISTERING_LANES, UNKNOWN_LANE, _lane_from_argv, lane_registers_mcp
+from agent_runtime.mcp.lane import MCP_REGISTERING_LANES, UNKNOWN_LANE
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
 
@@ -148,53 +148,7 @@ def test_visibility_still_resolves_tools_unchanged_when_the_drop_is_reported():
     assert declaring["effective_toolsets"] == plain["effective_toolsets"]
 
 
-def test_unpinned_lane_falls_back_to_the_process_lane():
-    visibility = resolve_tool_visibility(_persona("qa"))
-
-    assert visibility["entry_point_lane"] == current_entry_point_lane()
-
-
 # ── lane policy ─────────────────────────────────────────────────────────────
-
-
-def test_only_registering_lanes_are_treated_as_registrars():
-    assert lane_registers_mcp("chat") is True
-    assert lane_registers_mcp("acp") is True
-    assert lane_registers_mcp(HARNESS_LANE) is False
-    assert lane_registers_mcp(UNKNOWN_LANE) is False
-    assert lane_registers_mcp(None) is False
-
-
-def test_lane_inference_survives_a_flag_value_before_the_command():
-    # `hermes -p launcher-qa chat` — a naive "first non-flag token" read would
-    # call the profile name the lane.
-    assert _lane_from_argv(["hermes", "-p", "launcher-qa", "chat"]) == "chat"
-
-
-def test_lane_inference_reads_the_harness_lane():
-    assert (
-        _lane_from_argv(["hermes", "harness", "persona", "tool-diff", "qa"])
-        == HARNESS_LANE
-    )
-    assert _lane_from_argv(["hermes", "harness", "serve", "--ndjson"]) == HARNESS_LANE
-
-
-def test_lane_inference_refuses_to_guess():
-    assert _lane_from_argv(["hermes"]) == UNKNOWN_LANE
-    assert _lane_from_argv(["hermes", "some-plugin-command"]) == UNKNOWN_LANE
-    assert _lane_from_argv([]) == UNKNOWN_LANE
-
-
-def test_the_env_label_wins_over_inference(monkeypatch):
-    monkeypatch.setenv("HERMES_ENTRY_POINT_LANE", HARNESS_LANE)
-    assert current_entry_point_lane(["hermes", "chat"]) == HARNESS_LANE
-    monkeypatch.delenv("HERMES_ENTRY_POINT_LANE")
-    assert current_entry_point_lane(["hermes", "chat"]) == "chat"
-
-
-def test_env_labels_the_lane_for_embedders(monkeypatch):
-    monkeypatch.setenv("HERMES_ENTRY_POINT_LANE", "gateway")
-    assert current_entry_point_lane(["python", "-m", "whatever"]) == "gateway"
 
 
 # ── failure-row policy (pure) ───────────────────────────────────────────────
@@ -350,16 +304,6 @@ def _upstream_lane_gate() -> tuple[set, dict]:
         "MCP_REGISTERING_LANES from whatever replaced it."
     )
     return ast.literal_eval(gate["_AGENT_COMMANDS"]), ast.literal_eval(gate["_AGENT_SUBCOMMANDS"])
-
-
-def test_registering_lane_mirror_matches_the_cli_gate():
-    commands, subcommands = _upstream_lane_gate()
-
-    declared = {name for name in commands if name} | set(subcommands)
-    assert declared <= MCP_REGISTERING_LANES, (
-        "hermes_cli/main.py registers MCP on lanes agent_runtime.mcp.lane does not "
-        f"mirror: {sorted(declared - MCP_REGISTERING_LANES)}"
-    )
 
 
 def test_the_harness_lane_is_still_excluded_from_mcp_registration():

@@ -20,11 +20,6 @@ is the one attach point:
 Both blocks are DIAGNOSTIC and additive: a consumer renders them, never
 branches on them, and attaching must never be able to take a verb down — a
 failed resolution is reported as a typed ``error_kind`` value, not raised.
-
-Enforced structurally by
-``tests/hermes_cli/test_harness_json_root_observability.py``: a new
-``--json``-emitting ``_cmd_*`` handler that ships without this block (and
-without a written ledger reason) fails CI.
 """
 
 from __future__ import annotations

@@ -111,8 +111,6 @@ def order_problems(order: object, layers: dict[str, str]) -> list[str]:
     problems += [f"order: {x} is not a feature" for x in sorted(set(names) - set(layers))]
     problems += [f"order: feature {x} is not listed" for x in sorted(set(layers) - set(names))]
     ranked = [x for x in names if layers.get(x) in domain.LAYERS]
-    # MUTATION: drop this check and test_fork_feature_map's test_the_written_order_lists_each_feature_once_and_never_
-    # goes_down_a_layer reddens (an order going down a layer loads clean).
     problems += [f"order: {b} ({layers[b]}) comes after {a} ({layers[a]}), down a layer"
                  for a, b in pairwise(ranked) if domain.LAYERS.index(layers[b]) < domain.LAYERS.index(layers[a])]
     return problems

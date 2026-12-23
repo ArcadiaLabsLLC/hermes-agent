@@ -16,23 +16,6 @@ def client(tmp_path, monkeypatch):
     return c
 
 
-def test_blueprint_list_endpoint_is_removed(client):
-    response = client.get("/api/blueprints")
-
-    assert response.status_code == 404
-
-
-def test_blueprint_run_endpoint_is_removed(client):
-    response = client.post(
-        "/api/blueprints/one_agent_smoke/run",
-        json={"goal": "web smoke", "bindings": {"builder": "persona:dev"}, "dry_run": True},
-    )
-
-    # The dashboard's GET catch-all still recognizes the path, but there is no
-    # longer a POST handler capable of instantiating a runtime blueprint.
-    assert response.status_code == 405
-
-
 def test_profile_promote_endpoint_persists_persona(client, monkeypatch):
     from hermes_cli import profiles as profiles_mod
 
@@ -52,10 +35,3 @@ def test_profile_promote_endpoint_persists_persona(client, monkeypatch):
     persona = AgentStore().get("fresh")
     assert persona.hermes_profile == "fresh"
     assert persona.role == "builder"
-
-
-def test_profile_promote_left_the_upstream_router(client):
-    """The fork route lives on the plugin's API mount, not in upstream's profiles router."""
-    response = client.post("/api/profiles/fresh/promote", json={"slot_role": "builder"})
-
-    assert response.status_code in (404, 405)

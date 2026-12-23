@@ -344,8 +344,7 @@ def test_a_request_with_no_target_refuses_before_the_store():
 def _payloads(event_type: str) -> list[dict]:
     """Every payload of one event type in the isolated log, oldest first.
 
-    Through a fresh ``EventLog`` rather than a store handle, for the reason
-    ``test_correlation_id`` states: the service constructs its own stores, so a
+    Through a fresh ``EventLog`` rather than a store handle: the service constructs its own stores, so a
     fixture's handle names a different reader of the same file and would only
     happen to agree.
     """
@@ -404,8 +403,7 @@ def test_a_retire_with_no_token_leaves_the_wire_exactly_as_it_was(
     qa_persona, seeded_workspace
 ):
     """The additive fence. A producer that stamped a token unconditionally — or
-    minted one when the caller sent none — would red here, and it is the same
-    fence ``test_correlation_id``'s CI-0 golden keeps for the office writes:
+    minted one when the caller sent none — would red here:
     ``None`` in, ``None`` out, so every payload without a gesture behind it is
     byte-identical to before this key existed.
 

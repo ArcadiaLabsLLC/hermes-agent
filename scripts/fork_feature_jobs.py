@@ -86,7 +86,6 @@ def read_jobs(features: list[Feature], owner: dict[str, Owner], read: Callable[[
         for package in packages:
             if package != home and package not in jobs:
                 problems.append(f"{package}: a part folder its parent's docstring gives no job line")
-        # MUTATION: drop this loop and test_fork_feature_map's "a module with no job line is a problem" reddens.
         for path in mine.get(feature.id, []):
             if path not in jobs:
                 where = feature.door if not path.startswith(home) else _nearest_init(path, home, tracked)

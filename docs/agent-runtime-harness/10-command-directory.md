@@ -250,11 +250,9 @@ From the repository root:
 ```text
 python scripts/emit_harness_command_directory.py --write
 python scripts/emit_harness_command_directory.py --check
-python -m pytest -q -p no:cacheprovider tests/scripts/test_emit_harness_command_directory.py
 ```
 
 Parser changes regenerate the reference in the same commit. Generation only
-constructs parsers; it never executes the documented writes. Tests validate
-example syntax, not credentials, resource existence or operational success.
+constructs parsers; it never executes the documented writes.
 The generated reference is a browsable CLI catalogue, not a new runtime/RPC
 registry or a shipped Launcher command palette.

@@ -187,9 +187,8 @@ payload is still `StaleRevision`; a payload equal to an ARCHIVED copy is the
 re-add and writes. The serve child's `office_write` line on both verbs carries
 `noop=1` (wrote nothing; `revision` is the live one) or `noop=0` — always
 known, never `-`. Pinned by `tests/agent_runtime/test_office_noop_actor_write.py`,
-`test_office_noop_surface_write.py` and the replay gate
-`test_serve_rpc_office_page_open_replay.py` (three content-equal page opens:
-+0 revisions, +0 office events, twelve `noop=1` lines). Built from
+and
+`test_office_noop_surface_write.py`. Built from
 [planned/office-page-open-write-storm.md](planned/office-page-open-write-storm.md).
 
 ### The fences a placement write passes
@@ -660,10 +659,7 @@ phase, and readiness carries the standing truth. Every payload site including th
 refusals goes through `attach_root_observability` (`9c79143346`): a
 `persona_not_found` answered out of the WRONG runtime root refuses exactly as
 plausibly as one out of the right one, and this verb writes the template every
-later placement inherits. `persona set-model` is in
-`test_harness_json_root_observability`'s LEDGER, but that LEDGER maps to
-`_BACKLOG_REASON` — a debt list, not a justification — so a NEW verb attaches
-rather than joining it.
+later placement inherits.
 
 **The launcher half puts the choice on screen at the moment of the write.**
 Capability `persona.set_skills` is `persona.set_model`'s twin in
@@ -1253,9 +1249,8 @@ third was an observability artifact over a real 24 s window.
   passed to the alert from that same file).
 - **`parity warnings N`** was a live-store pollution alarm with a smoking gun: a
   test called `monkeypatch.undo()` mid-body, which unwound the package's autouse
-  root pin and let the next line write the operator's real store. Both halves
-  landed — a structural gate (`tests/agent_runtime/test_no_midtest_monkeypatch_undo.py`)
-  and a teardown tripwire, hoisted 2026-08-18 to `tests/conftest.py::_shared_monkeypatch_pin_tripwire`
+  root pin and let the next line write the operator's real store. What
+  holds it is a teardown tripwire, hoisted 2026-08-18 to `tests/conftest.py::_shared_monkeypatch_pin_tripwire`
   (the incident narrative stays in
   `tests/agent_runtime/conftest.py`'s docstring) — plus a
   first-class `archive_orphaned_surface` verb so the operator can clear the

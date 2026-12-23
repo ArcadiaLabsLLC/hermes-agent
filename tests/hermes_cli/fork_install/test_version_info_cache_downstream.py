@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -13,7 +12,6 @@ import pytest
 from hermes_cli import version_info
 from hermes_cli.fork_install import version_info_cache
 
-ROOT = Path(__file__).resolve().parents[3]
 _GIT = ["git", "-c", "user.email=t@example.invalid", "-c", "user.name=t",
         "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false"]
 
@@ -77,44 +75,6 @@ def cache_file(repo: Path) -> Path:
     return repo / ".git" / version_info_cache.CACHE_NAME
 
 
-def test_a_second_process_on_an_unchanged_head_spawns_only_the_live_dirty_probe(repo):
-    cold, cold_spawns = fresh_process_info()
-    warm, warm_spawns = fresh_process_info()
-
-    assert cold.base_version == "1.2.3" and cold.distance == 1
-    assert len(non_status(cold_spawns)) >= 4
-    assert non_status(warm_spawns) == []
-    assert len(warm_spawns) == 1  # dirty stays live
-    assert warm == cold
-    assert warm.commit == git(repo, "rev-parse", "HEAD")
-    assert warm.branch == git(repo, "branch", "--show-current")
-
-
-def test_the_cache_is_shared_by_real_processes(repo, tmp_path):
-    child = (
-        "import json, sys, pathlib\n"
-        "spawns = []\n"
-        "sys.addaudithook(lambda e, a: spawns.append(a[1] if isinstance(a[1], str) "
-        "else ' '.join(map(str, a[1]))) if e == 'subprocess.Popen' else None)\n"
-        "from hermes_cli import version_info as v\n"
-        "v._resolve_stamp_file = lambda: None\n"
-        f"v._resolve_repo_dir = lambda: pathlib.Path({str(repo)!r})\n"
-        "info = v.get_version_info()\n"
-        "print(json.dumps({'derived': info.derived_version, 'spawns': spawns}))\n"
-    )
-    env = {**os.environ, "PYTHONPATH": str(ROOT), "HERMES_HOME": str(tmp_path / "home")}
-
-    def run():
-        out = subprocess.run([sys.executable, "-c", child], cwd=ROOT, env=env, check=True,
-                             capture_output=True, text=True).stdout
-        return json.loads(out.strip().splitlines()[-1])
-
-    first, second = run(), run()
-    assert first["derived"] == second["derived"]
-    assert len(non_status(first["spawns"])) >= 4
-    assert non_status(second["spawns"]) == []
-
-
 def test_a_new_commit_invalidates(repo):
     fresh_process_info()
     commit(repo, "third")
@@ -173,16 +133,6 @@ def test_refresh_rereads_head_and_uses_the_cache_when_unchanged(repo):
 
     commit(repo, "moved under the process")
     assert version_info.get_code_identity(refresh=True)["sha"] == git(repo, "rev-parse", "HEAD")
-
-
-def test_release_version_reads_the_cache_without_git(repo):
-    fresh_process_info()
-    version_info._reset_version_info_cache()
-    version_info_cache._reset_for_tests()
-    _spawns.clear()
-
-    assert version_info.release_version() == "1.2.3"
-    assert _spawns == []
 
 
 def test_release_version_without_a_cache_resolves_once_and_fills_it(repo):

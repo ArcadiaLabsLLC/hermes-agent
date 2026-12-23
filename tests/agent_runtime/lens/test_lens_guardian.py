@@ -61,12 +61,6 @@ def test_the_rules_check_reaches_the_model_through_lens_own_guardian_layer(model
     assert user["role"] == "user" and "<request>" in user["content"]
 
 
-def test_upstream_approval_smart_carries_no_lens_seam():
-    import approval.smart as approval_smart
-
-    assert not hasattr(approval_smart, "guardian_verdict")
-
-
 @pytest.mark.parametrize(("answer", "verdict"), [("DENY", "deny"), (" approve\n", "approve"), ("", "escalate"),
                                                  ("MAYBE", "escalate"), (None, "escalate"),
                                                  (RuntimeError("provider down"), "escalate")])

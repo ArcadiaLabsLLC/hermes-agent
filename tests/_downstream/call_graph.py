@@ -16,8 +16,7 @@ cycle terminates. A symbol a module re-exports (``from Y import name`` at its
 top) is followed to ``Y``. Parsing is on demand and bounded to the module
 prefixes in ``limit_to``.
 
-Pure functions over ``ast``; tested on the fixture modules under
-``tests/fixtures/call_graph/`` (``tests/_downstream/test_call_graph.py``).
+Pure functions over ``ast``.
 """
 
 from __future__ import annotations

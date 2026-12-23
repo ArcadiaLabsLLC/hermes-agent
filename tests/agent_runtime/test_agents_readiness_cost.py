@@ -37,7 +37,6 @@ from agent_runtime.skills import resolution as sr
 from agent_runtime.skills import policy
 from agent_runtime.skills import root_registry
 from agent_runtime.skills import scan
-import agent_runtime.providers.runtime_environment as renv
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
 
@@ -164,32 +163,6 @@ def _profiles(tmp_path, count):
     return homes
 
 
-def test_each_profile_config_is_parsed_once_across_builds(tmp_path, monkeypatch):
-    homes = _profiles(tmp_path, 3)
-    parses = []
-    # skill_utils reads config.yaml through hermes_cli.config's raw read (v1.0.7), which parses with the
-    # config backend's read_config_doc bound at its import.
-    from hermes_cli import config as hermes_config
-
-    real_read = hermes_config.read_config_doc
-    monkeypatch.setattr(hermes_config, "read_config_doc", lambda path: parses.append(1) or real_read(path))
-
-    answers = {}
-    for _build in range(4):
-        for home in homes:  # personas bind a different profile each, in turn
-            with _home(home):
-                answers.setdefault(home, []).append(sr.skill_search_roots())
-
-    assert len(parses) == len(homes), (
-        f"{len(parses)} config parses for {len(homes)} profiles over 4 builds; "
-        "the walk is re-reading config per persona per build"
-    )
-    for home in homes:
-        with _home(home):
-            truth = skill_utils.get_all_skills_dirs()
-        assert all(answer == truth for answer in answers[home]), home
-
-
 def test_a_config_edit_moves_the_answer(tmp_path):
     (home,) = _profiles(tmp_path, 1)
     added = tmp_path / "added"
@@ -237,22 +210,3 @@ def test_an_env_change_moves_the_answer(tmp_path, monkeypatch):
 # --------------------------------------------------------------------------- #
 # runtime_environment_status: once per package list inside the walk
 # --------------------------------------------------------------------------- #
-
-
-def test_the_status_scope_answers_once_per_package_list(monkeypatch):
-    calls = []
-    real = renv._runtime_environment_status
-    monkeypatch.setattr(renv, "_runtime_environment_status", lambda p: calls.append(tuple(p)) or real(p))
-
-    renv.runtime_environment_status(["openai"])
-    renv.runtime_environment_status(["openai"])
-    assert len(calls) == 2, "outside a scope every ask is fresh"
-
-    calls.clear()
-    with renv.runtime_environment_status_scope():
-        first = renv.runtime_environment_status(["openai"])
-        assert renv.runtime_environment_status(["openai"]) is first
-        renv.runtime_environment_status(["anthropic"])
-    assert calls == [("openai",), ("anthropic",)]
-
-

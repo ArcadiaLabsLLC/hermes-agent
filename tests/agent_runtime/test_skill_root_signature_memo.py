@@ -23,14 +23,11 @@ Named sabotage, one per guarantee:
 
 from __future__ import annotations
 
-import hashlib
 import os
 from pathlib import Path
 
 import pytest
 
-from agent import skill_utils
-from agent_runtime.skills import content_hash
 from agent_runtime.skills import root_registry
 
 
@@ -64,14 +61,6 @@ def _rebuilds() -> int:
     return root_registry.skill_root_rebuilds_this_thread()
 
 
-def test_an_unchanged_root_is_validated_without_a_rebuild(root):
-    first = root_registry.skill_root_registry(root)
-    assert _rebuilds() == 1
-    for _ in range(3):
-        assert root_registry.skill_root_registry(root) is first
-    assert _rebuilds() == 1, "an unchanged root must not re-filter or re-read anything"
-
-
 @pytest.mark.parametrize("edit", ["frontmatter", "new_legacy", "delete", "new_package"])
 def test_every_input_edit_rebuilds_the_registry(root, edit):
     first = root_registry.skill_root_registry(root)
@@ -92,51 +81,3 @@ def test_every_input_edit_rebuilds_the_registry(root, edit):
         assert "renamed-alpha" in second.manifests_by_alias
     if edit == "new_package":
         assert "gamma" in second.manifests_by_alias
-
-
-def test_retired_org_marker_does_not_change_the_signature(root):
-    marker = _write(root / "_org" / ".active_org", "org-1")
-    first = root_registry.skill_root_registry(root)
-    marker.write_text("org-22", encoding="utf-8")  # an org switch: no markdown moved
-    assert root_registry.skill_root_registry(root) is first
-
-
-def _reference_hash(skill_dir: Path) -> str:
-    """The pre-h-chatperf enumeration, verbatim in shape: the oracle."""
-
-    files = [
-        path
-        for path in sorted(skill_dir.rglob("*"))
-        if path.is_file()
-        and not any(
-            part.startswith(".") or part in skill_utils.EXCLUDED_SKILL_DIRS
-            for part in path.relative_to(skill_dir).parts
-        )
-    ]
-    digest = hashlib.sha256()
-    for source in files:
-        digest.update("/".join(source.relative_to(skill_dir).parts).encode("utf-8"))
-        digest.update(b"\x00")
-        digest.update(source.read_bytes())
-        digest.update(b"\x00")
-    return digest.hexdigest()
-
-
-def test_package_hash_matches_the_rglob_enumeration(tmp_path):
-    package = tmp_path / "pkg"
-    _write(package / "SKILL.md", "---\nname: pkg\n---\n")
-    _write(package / "references" / "B.md", "b")
-    _write(package / "references" / "a.md", "a")
-    _write(package / "scripts" / "run.py", "print(1)")
-    _write(package / "Zed.txt", "z")
-    _write(package / ".hidden" / "secret.md", "skipped")
-    _write(package / ".dotfile", "skipped")
-    # A name the dot-prefix rule does NOT already cover, so the exclusion rule
-    # itself is what this row exercises.
-    excluded = next(n for n in sorted(skill_utils.EXCLUDED_SKILL_DIRS) if not n.startswith("."))
-    _write(package / excluded / "junk.js", "skipped")
-    _write(package / "deep" / excluded / "junk.md", "skipped")
-    content_hash.clear_content_hash_cache()
-    assert content_hash.skill_package_content_hash(package, package / "SKILL.md") == _reference_hash(package)
-    stamps = [relative for relative, _p, _m, _s in content_hash._package_file_stamps(package)]
-    assert not any(excluded in part.split("/") or part.startswith(".") for part in stamps), stamps

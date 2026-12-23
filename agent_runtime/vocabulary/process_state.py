@@ -11,9 +11,7 @@ back the way a fresh import left it, at import, next to the global:
 :func:`reset_all_process_state` runs every declared reset. One test fixture calls
 it before each test, so a leak is retired by a declaration in the owning module,
 never by one more line in a fixture somewhere else. ``holds`` names the module
-globals the reset covers; the census gate
-(``tests/tooling/test_process_globals_declared.py``) reads it at runtime to
-tell a declared global from one nobody owns.
+globals the reset covers.
 
 ``models`` layer, no imports: every layer may declare.
 """

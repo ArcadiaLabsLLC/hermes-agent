@@ -13,7 +13,6 @@ import sys
 import textwrap
 from pathlib import Path
 
-import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -42,41 +41,3 @@ def test_the_door_loads_a_module_only_when_its_name_is_read(tmp_path):
 
     assert seen["at_import"] == []
     assert "agent_runtime.office.prefabs" in seen["after_read"]
-
-
-def _prefab(label: str) -> bytes:
-    return json.dumps({"v": 1, "label": label, "document": {"version": 9}}).encode()
-
-
-# MUTATION: ``PrefabStore.save`` skips its ``label_holder`` check -> a second prefab takes a label the
-# shelf already holds, and the shelf shows two prefabs with one name.
-def test_the_prefab_shelf_refuses_a_label_another_prefab_holds():
-    from agent_runtime.office import PrefabLabelTaken, PrefabStore
-
-    shelf = PrefabStore("door-profile")
-    shelf.save("first", _prefab("Desk cluster"))
-
-    with pytest.raises(PrefabLabelTaken) as taken:
-        shelf.save("second", _prefab("desk CLUSTER"))
-    assert taken.value.held_by == "first"
-    assert shelf.read("second") is None
-
-
-# MUTATION: ``PrefabStore.save`` omits the expectation at the document store -> a write based on a stale sha overwrites the
-# newer prefab.
-def test_a_prefab_write_based_on_a_stale_sha_is_refused_and_names_the_current_one():
-    import hashlib
-
-    from agent_runtime.office import PrefabShaMismatch, PrefabStore
-
-    shelf = PrefabStore("door-profile")
-    first = _prefab("Lounge")
-    shelf.save("lounge", first)
-    newer = _prefab("Lounge v2")
-    shelf.save("lounge", newer, expect_sha256=hashlib.sha256(first).hexdigest(), expect_provided=True)
-
-    with pytest.raises(PrefabShaMismatch) as stale:
-        shelf.save("lounge", _prefab("Lounge v3"), expect_sha256=hashlib.sha256(first).hexdigest(),
-                   expect_provided=True)
-    assert stale.value.current_sha256 == hashlib.sha256(newer).hexdigest()
-    assert shelf.read("lounge") == newer

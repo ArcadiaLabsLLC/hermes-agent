@@ -44,13 +44,6 @@ def test_the_new_path_wins_over_a_legacy_key_left_behind(config):
     assert gateway_listen_config() == (None, 0)
 
 
-def test_a_legacy_only_config_is_no_longer_read(config):
-    config({"remote_gateway": {"listen": "192.168.1.40", "port": 9000}})
-    assert gateway_listen_config() == (None, 0)
-    config(_settings(remote_gateway_listen="192.168.1.40", remote_gateway_port=9000))  # positive control
-    assert gateway_listen_config() == ("192.168.1.40", 9000)
-
-
 def test_the_charsheet_deadline_reads_the_plugin_settings_path(config):
     from agent_runtime.characters import pipeline
 

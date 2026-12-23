@@ -15,7 +15,7 @@ Each entry is a measured incident, its mechanism, and the rule that retires it. 
 | **Bare `pytest` in the primary checkout detaches commits** (2026-08-01, 11 commits) | updater tests run `git branch -f main origin/main` | `scripts/run_tests.sh` for anything wider than one file |
 | **`fetch` + `worktree add` inside the primary checkout moved `main`** (2026-08-31, W1-H1 landing) | a read-shaped setup step rewrote the ref; reflog and `push` both said "up-to-date" | cut worktrees from a NEUTRAL cwd; merge and push in one breath; no setup steps in that window |
 | **Two sessions, one index** | concurrent sessions share the clone's index; a staged file lands in someone else's commit (measured `cf69a0d842`) | stage and commit in one breath, by pathspec |
-| **A pre-09-15 SHA is not in `main`'s history** | the 2026-09-15 reconstruction ([[0005 — Fork history reconstruction 2026-09-15]]) | cite the reconstruction checkpoint or the archived branch; `test_docket_stage_claims` reds a plan that claims a foreign SHA |
+| **A pre-09-15 SHA is not in `main`'s history** | the 2026-09-15 reconstruction ([[0005 — Fork history reconstruction 2026-09-15]]) | cite the reconstruction checkpoint or the archived branch |
 | **The fork's CI looks green because it never ran** | workflows inert on the fork; no `main` run since 2026-09-07 | assume nothing ran that you did not run ([[Testing & Gates]]) |
 | **An upstream file edited by replacement conflicts forever** | `hermes_cli/main.py`'s 200-line block replaced by imports | additive seams only ([[Fork Boundary Map]]) |
 

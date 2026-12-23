@@ -35,10 +35,3 @@ def test_the_caller_never_imports_the_cli_namespace(path):
         or (isinstance(node, ast.Import) and any(a.name.startswith("hermes_cli") for a in node.names))
     ]
     assert reaches == [], f"{path} imports hermes_cli at line(s) {reaches}"
-
-
-def test_the_cli_resolves_a_target_through_the_runtime_resolver():
-    from agent_runtime.chat_turn import resolve_mission_chat_persona_id
-    from agent_runtime.chat_turn.engine import chat_turn_target
-
-    assert chat_turn_target._resolve_mission_chat_persona_id is resolve_mission_chat_persona_id

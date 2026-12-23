@@ -95,9 +95,9 @@ def test_the_plugin_hook_refuses_on_the_model_dispatch_path(tmp_path, monkeypatc
     """End to end: ``tools.calls.handle_function_call`` -> the plugin's registered
     ``transform_tool_result`` callback. Positive control: the declared surface serves."""
     import tools.calls
-    from tests.agent_runtime.test_codex_stream_receipt import _plugin_hooks
+    from tests.agent_runtime.chat_tools.harness_plugin_hooks import plugin_hooks
 
-    _plugin, hooks = _plugin_hooks()
+    _plugin, hooks = plugin_hooks()
     monkeypatch.setattr("hermes_cli.plugins.has_hook", lambda name: name in hooks)
     monkeypatch.setattr("hermes_cli.plugins.invoke_hook",
                         lambda name, **kw: [cb(**kw) for cb in hooks.get(name, ())])

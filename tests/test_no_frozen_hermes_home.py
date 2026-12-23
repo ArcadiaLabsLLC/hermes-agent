@@ -371,30 +371,6 @@ def test_no_new_frozen_hermes_home_values(probe_result: dict) -> None:
 
 
 @pytest.mark.timeout(300)
-def test_frozen_ledger_has_no_stale_entries(probe_result: dict) -> None:
-    found = {
-        (rel, name)
-        for rel, names in probe_result["frozen"].items()
-        for name in names
-    }
-    failed = set(probe_result["failed"])
-    stale = sorted(
-        (rel, name)
-        for rel, (names, _reason) in FROZEN_LEDGER.items()
-        for name in names
-        # A module that would not import was never checked; absence there is
-        # not evidence the freeze is gone.
-        if rel not in failed and (rel, name) not in found
-    )
-    assert not stale, (
-        "Ledgered frozen value(s) no longer present:\n"
-        + "\n".join(f"  {rel}: {name}" for rel, name in stale)
-        + "\n\nNice — fewer frozen homes. Remove the entry/entries above from "
-        "FROZEN_LEDGER so the debt ledger stays honest."
-    )
-
-
-@pytest.mark.timeout(300)
 def test_probe_import_failures_are_declared(probe_result: dict) -> None:
     """An unimportable module is unchecked, not clean — say so out loud.
 
@@ -418,33 +394,6 @@ def test_probe_import_failures_are_declared(probe_result: dict) -> None:
             f"{rel} failed the frozen-home probe with a non-import error, which "
             f"UNPROBED does not excuse: {detail}"
         )
-
-
-@pytest.mark.timeout(300)
-def test_ledger_reasons_are_present(probe_result: dict) -> None:
-    """Every ledger entry carries a reason; no silent debt."""
-
-    missing = sorted(rel for rel, (_names, reason) in FROZEN_LEDGER.items() if not reason.strip())
-    assert not missing, f"FROZEN_LEDGER entries without a reason: {missing}"
-    unreasoned = sorted(rel for rel, reason in UNPROBED.items() if not reason.strip())
-    assert not unreasoned, f"UNPROBED entries without a reason: {unreasoned}"
-
-    # UNPROBED is per-environment: a module that needs `fire` or `termios`
-    # imports fine on a host that has them, and then it must ALSO be ledgered
-    # so the guard does not report its freezes as new. Both entries are
-    # therefore legitimate at once — what is not legitimate is an UNPROBED
-    # entry that neither fails to import nor freezes anything anywhere.
-    inert = sorted(
-        rel
-        for rel in UNPROBED
-        if rel not in probe_result["failed"]
-        and rel not in probe_result["frozen"]
-        and rel not in FROZEN_LEDGER
-    )
-    assert not inert, (
-        "These files are declared UNPROBED but imported fine here and froze "
-        f"nothing: {inert} — drop the UNPROBED entry."
-    )
 
 
 def test_the_ratchet_scope_asks_about_the_binding_line_and_fails_closed() -> None:

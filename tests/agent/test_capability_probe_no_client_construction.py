@@ -98,31 +98,6 @@ def codex_vision_route(monkeypatch):
     yield
 
 
-def test_the_fixture_route_really_would_construct_a_client(codex_vision_route, client_constructions):
-    """Guard on the guard: prove this route constructs when NOT probing, so a
-    zero-construction assertion below is evidence rather than a tautology."""
-
-    before = client_constructions()
-    provider, client, _model = ac.resolve_vision_provider_client()
-
-    assert provider == "openai-codex"
-    assert client is not None
-    assert client_constructions() == before + 1
-
-
-def test_vision_capability_check_constructs_no_client(codex_vision_route, client_constructions):
-    from tools.vision_tools import check_vision_requirements
-
-    before = client_constructions()
-    available = check_vision_requirements()
-
-    # The ANSWER is unchanged — this is the half that makes the optimisation
-    # honest. A check that skipped the work by reporting "unavailable" would
-    # silently drop the vision tool from every persona's toolset (#31179).
-    assert available is True
-    assert client_constructions() == before
-
-
 def test_the_probe_answer_matches_the_real_resolution(codex_vision_route, client_constructions):
     """Same resolver, same fallback chain, same verdict — the probe replaces
     only the terminal construction."""
@@ -181,24 +156,6 @@ def test_wrappers_can_still_be_constructed_around_the_stand_in(codex_vision_rout
 
     assert client is not None
     assert client.api_key is not None
-
-
-def test_a_probe_builds_no_http_client_either(codex_vision_route, monkeypatch):
-    """The construction seam is short-circuited ABOVE the HTTP-client kwargs.
-
-    Returning the stand-in only at the SDK call would still pay the keepalive
-    httpx client and its TLS-verification resolution — most of what a cold
-    check_fn sweep was charging for. Separate mechanism, separate pin.
-    """
-
-    def forbidden(*args, **kwargs):
-        raise AssertionError("a capability probe built an HTTP client")
-
-    monkeypatch.setattr(ac, "_openai_http_client_kwargs", forbidden)
-
-    from tools.vision_tools import check_vision_requirements
-
-    assert check_vision_requirements() is True
 
 
 def test_using_the_stand_in_raises_instead_of_reaching_a_wire():

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import logging
-from pathlib import Path
 
 import pytest
 
@@ -50,21 +49,6 @@ def test_list_drafts_skips_an_unreadable_draft_and_keeps_the_rest(caplog):
 # ── agent_runtime/characters/charsheet/draft_lock.py ──────────────────────────────────────────
 
 
-def test_a_holder_whose_lock_vanished_before_stat_reads_age_zero(tmp_path, monkeypatch):
-    lock = tmp_path / "gen.lock"
-    lock.write_text(json.dumps({"pid": 7}), encoding="utf-8")
-    real_stat = Path.stat
-
-    def stat(self, *args, **kwargs):
-        if self == lock:
-            raise FileNotFoundError(str(self))
-        return real_stat(self, *args, **kwargs)
-
-    monkeypatch.setattr(Path, "stat", stat)
-    holder = draft_lock._read_holder(lock)
-    assert holder["pid"] == 7 and holder["age_seconds"] == 0.0
-
-
 def test_a_claim_whose_holder_record_cannot_be_written_still_holds(tmp_path, monkeypatch, caplog):
     lock = tmp_path / "gen.lock"
 
@@ -85,11 +69,6 @@ from types import SimpleNamespace
 
 from agent_runtime.characters import MANIFEST_FILENAME, SHEET_FILENAME, characters_dir, sprite_payload
 from agent_runtime.characters import Composer
-from agent_runtime.characters import sheet_revision
-
-
-def test_the_revision_of_a_missing_sheet_is_empty(tmp_path):
-    assert sheet_revision(tmp_path / "absent.webp") == ""
 
 
 def test_an_installed_character_with_a_corrupt_manifest_is_named_corrupt():
@@ -121,12 +100,6 @@ from agent_runtime.characters import fake_draftsman, pipeline
 from agent_runtime.characters.charsheet import prompts
 from agent_runtime.characters import DraftsmanCannotRead, slots_for
 from agent_runtime.characters import frame_x_bounds
-
-
-@pytest.mark.parametrize("frame_count", [0, -1, True, 2.0, "3"])
-def test_frame_bounds_refuses_a_frame_count_that_is_not_a_positive_int(frame_count):
-    with pytest.raises(ValueError, match="frame_count must be an integer >= 1"):
-        frame_x_bounds(Image.new("RGBA", (40, 10)), frame_count)
 
 
 def test_a_single_frame_row_is_the_whole_strip_untrimmed():

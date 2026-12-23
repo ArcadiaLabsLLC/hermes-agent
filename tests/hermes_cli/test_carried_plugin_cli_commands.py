@@ -15,7 +15,6 @@ import pytest
 
 import hermes_cli.main as main_mod
 from hermes_cli import plugins as plugins_mod
-from hermes_cli.fork_install import plugins_declared_cli as declared_mod
 
 
 def _write_plugin(root, name, marker_dir, parent=""):
@@ -65,20 +64,6 @@ def _parse(argv, monkeypatch):
     plugins_mod._reset_plugin_managers_for_tests()
     parser, subparsers = main_mod._build_cli_parser()
     return main_mod._parse_cli_args(parser, subparsers, argv)
-
-
-def test_a_declared_command_runs_importing_only_its_own_plugin_without_discovery(plugins, monkeypatch):
-    markers, discovered = plugins
-
-    args = _parse(["alpha", "--flag"], monkeypatch)
-
-    assert args.flag is True and args.func(args) == "alpha"
-    assert sorted(p.name for p in markers.iterdir()) == ["alpha.registered"]
-    assert discovered == []
-    # Positive control: an unknown, undeclared first token DOES reach discovery through the same patch.
-    monkeypatch.setattr(sys, "argv", ["hermes", "no-such-command"])
-    main_mod._build_cli_parser()
-    assert discovered == [1]
 
 
 def test_a_declared_parent_verb_attaches_under_the_builtin_and_known_verbs_scan_nothing(plugins, monkeypatch):

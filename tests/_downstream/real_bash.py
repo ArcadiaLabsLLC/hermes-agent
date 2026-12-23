@@ -6,9 +6,8 @@ the argv) or the MSIX copy under ``WindowsApps`` (WinError 5 outside its package
 runs the repo's scripts; Git for Windows' bash does. Elsewhere the PATH bash is real.
 
 Fork-owned tests ask :func:`resolve_real_bash` (or :func:`real_bash_or_skip`) instead of
-growing a private resolver or spawning a bare ``bash``;
-``tests/tooling/test_fork_tests_spawn_no_bare_bash.py`` refuses a bare ``bash`` argv in a
-fork-owned test. Upstream's own resolvers (``tests/conftest.py::real_bash``,
+growing a private resolver or spawning a bare ``bash``.
+Upstream's own resolvers (``tests/conftest.py::real_bash``,
 ``tests/pm/activation_support.py::bash``) are upstream's files and keep their bodies; this
 rule is theirs, so the two agree.
 """

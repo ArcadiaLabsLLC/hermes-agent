@@ -97,8 +97,7 @@ def test_live_operator_root_is_not_what_the_suite_reads():
 
     # tests/conftest.py records the pre-sandbox value at import time. Its
     # sys.modules key depends on rootdir/importmode, so scan for the ATTRIBUTE
-    # rather than guessing the key — the same reason
-    # test_launcher_qa_template_drift.py does.
+    # rather than guessing the key.
     ambient = ""
     for name, module in list(sys.modules.items()):
         if "conftest" not in name:

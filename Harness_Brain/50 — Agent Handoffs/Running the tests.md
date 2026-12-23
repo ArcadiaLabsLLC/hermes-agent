@@ -38,7 +38,7 @@ change can break, and nothing more. Nothing runs the whole tree.
 |---|---|---|---|
 | While writing code | a lane | `scripts/run_tests.sh <file>` | the one file; no cache |
 | While writing code (fast loop) | a lane or the owner | `scripts/run_tests_bundled.sh --affected` | the tests your edits can break; never a gate |
-| End of a lane | a lane | one `python -m pytest -q -p no:cacheprovider <files>` run over only the test files importing what it touched, plus the two name census gates when it touched Python | its blast radius and its own new names; no other gates, no scopes |
+| End of a lane | a lane | one `python -m pytest -q -p no:cacheprovider <files>` run over only the test files importing what it touched | its blast radius; no other gates, no scopes |
 | Landing a batch | the landing session, once per batch, peers frozen | `scripts/run_tests_bundled.sh tests` (`--scope fork`) | fork files + the upstream files the change reaches, minus the skip list (unused features included, even when reached); cached greens skipped; a session-chain edit runs contract + sample |
 | Release merge | the release lane | `scripts/run_tests_bundled.sh --since-merge <sha> tests` | the same, over what the merge produced (a chain edit: contract + sample) |
 | Judging a red | anyone, quiet box | `scripts/run_tests_bundled.sh --confirm-red <file>` | that file alone on HEAD and on `origin/main` |
@@ -58,7 +58,7 @@ against HEAD plus untracked files (`--since REF` adds `REF...HEAD`). It runs: ea
 file whose latest record names a changed path — a module its process imported AND its own static imports
 reach within two hops (a recorded module set is the whole process's: 4,847 of 6,733 records named
 `agent_runtime/locks.py`), a non-`.py` file it opened itself, a non-session directory it listed that a path
-joined or left (a path inside a whole new directory joins every ancestor that directory joined: a lane's new package reaches `test_duplicate_helper_bodies`, which lists `agent_runtime/`, `FH-GATE-CACHE-WHOLE-TREE-FALSE-GREEN`); for a changed path no record names, the `--scope fork` reach rules; the chain's contract
+joined or left (a path inside a whole new directory joins every ancestor that directory joined, `FH-GATE-CACHE-WHOLE-TREE-FALSE-GREEN`); for a changed path no record names, the `--scope fork` reach rules; the chain's contract
 when a chain path changed. An ALL-sentinel file (it spawned an unrecorded program) runs only when a code
 path changed and its imports reach it. A file tied only by a `.py` it opened (a whole-tree source walker) is counted in the header, never run. The skip and idle-box lists win; nothing is cached, sampled or
 audited; `--cache-dry-run` lists without running; `--fail-fast` runs edited → direct importers → the rest
@@ -320,17 +320,7 @@ five habits cost about 390 minutes a day.
   wants parallelism names `scripts/run_tests.sh -j N <files>` (file paths only — a node id among
   its arguments runs nothing for the other files). A lane never runs the landing gate, the tooling
   gates, the docs gates or the contract dumps; those are the landing's job, once.
-- **One exception: a lane that touched Python adds the two name census gates to that same run** —
-  `tests/agent_runtime/test_duplicate_helper_bodies.py` and `tests/tooling/test_no_ladder_routing.py`
-  (~7 s and ~14 s at load ~23 since their walks run in chunks over worker processes,
-  `scripts/census_pool.py`; 44 s and 62 s before, FH-PREPUSH-CAP-TIGHT). They walk the whole fork, so no importer `grep` and no `--affected` run reaches
-  them from a new module, and only the lane can cheaply rename its own new names: two landings
-  (f9ef5d33aa; hermes 76a5a16158, land/w1020-estore) found a lane's NEW `_read` /
-  `_namespace_manifest` duplicate or NEW ladder only at the landing gate, each a fix-and-regate
-  cycle (`FH-LANE-RUNS-NEW-NAME-GATES`). `scripts/prepush.sh` plans them itself in its census step
-  whenever a `.py` outside `tests/` differs from the merge-base (`FH-PREPUSH-SKIPS-NAME-CENSUS-ON-PYTHON-CHANGE`). A red there that `main` shares is compared by its `NEW` /
-  `GREW` lines, as § Calling a red pre-existing says, never fixed in passing.
-- **A lane that touched an upstream-owned file adds the footprint gate to that same run** —
+- **One exception: a lane that touched an upstream-owned file adds the footprint gate to that same run** —
   `tests/scripts/test_upstream_footprint.py`. It reads the diff against upstream, not imports, so
   no importer `grep` reaches it and `scripts/run_tests.sh tests/tooling` does not run it; an edit
   that raised the footprint passed the tooling lane and landed red on `main` (`74e5ad1125`, repaired
@@ -362,7 +352,6 @@ twice the step's measured wall under that load; one whole-run cap bounds the run
 | gates | 4.9 s (load 31) | 4.6 s (load 22), 6.1 s (load 16) | 10 s | 20 s (was 120) |
 | doc-cite | 2.1 s (load 31) | 1.7–1.9 s | 4 s | 10 s (was 60) |
 | contracts (only when runtime or CLI source changed) | — (not run) | 1.6 s + 0.5 s alone (load ~50, 2026-11-12) | 6 s | 20 s |
-| census (both name census gates) | 62.9 s (load 29); 33–59 s again (load 28–60, 2026-11-14) | 13.2 s (load 16); 9.1–17.2 s (load 34–50, 2026-11-14) | 30 s (was 75) | 60 s (was 600) |
 | touched (`test_prepush_sh.py`) | 21.9 s, 14 tests (load 29) | 27.9 s, 20 tests in 4 shards (load 16) | 60 s | 120 s (was 900) |
 | **whole run** | — | — | — | **cap 240 s** (none before: up to ~28 min) |
 
@@ -372,8 +361,8 @@ twice the step's measured wall under that load; one whole-run cap bounds the run
   guard — are UNFINISHED and owed: exit 0 with `✔ prepush: no red — OWED …` as the last line, which
   the landing note carries; until then the cap exited 3 and a deadline kill 1. A red (a failing step,
   or a step whose work is over its ceiling) exits 1; usage 2.
-- **Work ceilings** (same row): each step's work is the count it runs — gates 11 files, doc-cite 1
-  walker, contracts 2 checks, census 2 gates — and over its ceiling (`PREPUSH_<STEP>_WORK_CEILING`,
+- **Work ceilings** (same row): each step's work is the count it runs — gates 4 files, doc-cite 1
+  walker, contracts 2 checks — and over its ceiling (`PREPUSH_<STEP>_WORK_CEILING`,
   today's count, shrink-only) is red however fast it ran. Wall and load are printed beside it. The
   touched step is the pusher's own tests and has no ceiling. The Windows box and the teammate push
   with the same script, so these exit semantics are theirs too.
@@ -388,15 +377,6 @@ twice the step's measured wall under that load; one whole-run cap bounds the run
   passed prepush because only the six tests that read it would have said so, and the lane had named none.
 - **A named file that is not `test_*.py`** (a fixture, a conftest, a helper) is skipped with one line naming
   it, never run as a test (RT-PREPUSH-RUNS-A-NAMED-FIXTURE-AS-A-TEST); a named directory still runs.
-- **The census** is fast because its walks are chunked over worker processes
-  (`scripts/census_pool.py`, `HERMES_CENSUS_JOBS`, default 8; `1` = serial), never cached:
-  `god_file_scope.module_bindings` is order-independent, so a chunk reads what the serial walk reads.
-  The first pass also hands every worker the BINDING SKELETON of each module the census reaches (its
-  string assignments, Enum classes and imports, `god_file_scope.binding_skeleton`; ~2,300 modules,
-  ~3 MB pickled once): the ladder workers had re-parsed every module their chunks import, ~14,000
-  parses for 1,414 files, and the ladder pass took 12.6 s of the step at load ~55 (2.2 s after). The step
-  also skips the heavy-run slot, as the gates step does: it once waited 80 s+ behind a lane's full tier
-  (FH-PREPUSH-CENSUS-OVER-BUDGET, 2026-11-14).
 - **The touched lane shards**: a file this tree last ran in `PREPUSH_SHARD_MIN` (20) s or more runs as
   `ceil(last / 10)` node-id shards (at most 4) side by side, by `scripts/_bundle_plugin/hermes_shard.py`,
   unless `scripts/test_files_unsharded.txt` lists it. The record is the runner's own
@@ -425,13 +405,13 @@ twice the step's measured wall under that load; one whole-run cap bounds the run
 
 `bash scripts/daily_full_run.sh --out=<dir>` (FH-DAILY-FULL-RUN, owner 2026-11-08) is the once-a-day
 breadth run; Eternia's daily run (`tool/daily/full_run.dart`, row `QA-DAILY-RUN-HERMES-STEPS`) calls it.
-Steps: `suite` (`scripts/run_tests.sh`, every file once, minus the skip list: `scripts/daily_suite_files.py` writes the runner's own discovery less every skip-list file row to `<dir>/suite.files` for `--files-from`, and a `--deselect` per node row; a list it cannot build reds the step, never falls back to every file — the bare runner ran all 902 listed files on 2026-11-08, P0 freeze files among them, and reported 12 red), `gates` and `census` (the lists
-`scripts/prepush.sh --list-gates` / `--list-census` print, so a push and the daily run hold the same
+Steps: `suite` (`scripts/run_tests.sh`, every file once, minus the skip list: `scripts/daily_suite_files.py` writes the runner's own discovery less every skip-list file row to `<dir>/suite.files` for `--files-from`, and a `--deselect` per node row; a list it cannot build reds the step, never falls back to every file — the bare runner ran all 902 listed files on 2026-11-08, P0 freeze files among them, and reported 12 red), `gates` (the list
+`scripts/prepush.sh --list-gates` prints, so a push and the daily run hold the same
 gates), `doc-cite`, `tooling` (`tests/tooling`). Each writes `<dir>/<step>.log` ending `EXIT=<code>`
 under its own timeout (`DAILY_<STEP>_TIMEOUT`); every step runs after a red; `<dir>/summary.txt`
 names each red, the red files its log names, and the row it owes. Every red is filed and fixed the
 same day, on `main` already or not. `--dry-run` prints the plan; `--only=<step>,…` runs a subset.
-Every pytest step (`suite`, `gates`, `census`, `tooling`) also times each test (`FH-DAILY-RUN-TIMES-EVERY-TEST`,
+Every pytest step (`suite`, `gates`, `tooling`) also times each test (`FH-DAILY-RUN-TIMES-EVERY-TEST`,
 owner 2026-11-20: a timing log for every test, to catch what hangs or runs long): the run passes
 `-- -p scripts.daily_test_timings --daily-test-timings=<dir>/<step>.timings.d`, so every pytest process
 appends a start and an end line per test, and `scripts/daily_test_timings.py` folds them into
@@ -450,9 +430,9 @@ touches nothing the running batch touches.
 **Gate once, at the end, with main still** (owner 2026-10-16: "best to only run it at the end"). Start the gate only when every lane of the batch is merged; send peer sessions "freeze" first so `main` cannot move under it; merge `main` once, gate once, push, "main open". A peer batch that lands mid-gate never restarts the gate: the next batch picks it up. Phase B (2026-10-16) paid three ~75-minute passes on one batch by gating before its last lane and re-gating after each peer landing; a batch that edits hub files (`tools/registry.py`, `hermes_state.py`, `tui_gateway/server.py`) selects ~2,600 files, so each wasted pass is over an hour.
 
 Concurrently: (a) the landing gate `scripts/run_tests_bundled.sh tests` in the one heavy slot;
-(b) the tooling gates — `test_no_frozen_hermes_home`, `test_tombstone_registry`,
-`test_duplicate_helper_bodies`, `test_cli_contract_dump`, `test_payload_contract_dump`, the
-legibility floor, the upstream footprint and the namespace gates (they are fork files, so the
+(b) the tooling gates — `test_no_frozen_hermes_home`,
+`test_cli_contract_dump`, `test_payload_contract_dump`, the
+upstream footprint and the namespace gates (they are fork files, so the
 landing gate already runs them; run them alone after a re-merge); (c) `changed_line_mutation_check.py` for any new
 gate; (d) the docs gates. For the launcher half, `flutter test` on the `*_test.dart` files that
 import a touched file. After a re-merge, only (b) re-runs; the gate runs again only if an incoming
@@ -522,8 +502,7 @@ the bundle or the box, never the branch). By hand, for a launcher file:
    primary checkout.
 2. Run the SAME failing files there (`flutter test <files>`).
 3. Compare test node by test node. A node red only on the branch is the branch's.
-4. **For the drift gates, compare the violation lists, not the verdict.** The legibility floor,
-   duplicate helpers, doc-cite adjacency, the upstream footprint and the method-lane chokepoint are
+4. **For the drift gates, compare the violation lists, not the verdict.** Doc-cite adjacency, the upstream footprint and the method-lane chokepoint may be
    red on `main` already, so a branch can add violations inside a test that was red anyway. Diff
    their `NEW` / `GREW` / cite / file lines between the two logs; landing h-turn1 found three of its
    own violations that way inside tests `main` also failed (`cd2ed22ea8`).
@@ -536,8 +515,7 @@ baselined; if it is not already a row, file it in `fork-hygiene-queue.md`.
 There is no pre-push hook (deleted 2026-09-03, `504953f6ad`); nothing gates a push, and every check
 above is something someone runs. `main` went red unreported twice because nobody did (`6979bad59`;
 2026-09-04). Fork CI is running again: [main run 38312372163](https://github.com/ArcadiaLabsLLC/hermes-agent/actions/runs/38312372163)
-passed on 2026-10-12. `fork-gates.yml` checks selected mutation claims, the tombstone registry and
-docket stage claims; it does not run the bundled landing suite. The upstream `ci.yaml` workflow
+passed on 2026-10-12. `fork-gates.yml` checks selected mutation claims; it does not run the bundled landing suite. The upstream `ci.yaml` workflow
 is ACTIVE on `main` and has not finished green once since 2026-09-26 (checked 2026-10-21, lane
 w1021h-tooling): its Python tests (now two slices, not eight), JS, Rust and Windows jobs ask for
 `ubuntu-latest-32-core` / `windows-latest-32-core` / `windows-latest-32-arm-core`, which the fork's

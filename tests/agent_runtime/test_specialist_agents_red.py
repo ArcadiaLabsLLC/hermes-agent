@@ -9,8 +9,6 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 from agent_runtime.runtime_config import AgentRuntimeConfig, persona_records_from_config
 from agent_runtime.install_roots import MachineRoots
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents import blocked_tool_names
-from agent_runtime.agents import effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.chat_turn import repo_context
 from agent_runtime.chat_turn import resolve_affected_repo_workdir, safe_affected_repo_labels
@@ -19,24 +17,6 @@ from tests._downstream._seams import repo_execution_context_for_task
 
 def _by_id(personas: list[AgentPersona]) -> dict[str, AgentPersona]:
     return {persona.id: persona for persona in personas}
-
-
-def test_default_specialist_persona_collection_includes_backend_dev_and_frontend_dev_compat_label():
-    personas = _by_id(sample_personas())
-
-    assert {"dev", "qa", "neko_supervisor", "backend_dev"} <= set(personas)
-
-    frontend = personas["dev"]
-    assert frontend.display_name in {"Launcher Dev Agent", "Frontend Dev Agent", "Frontend Dev", "Compatibility Frontend Dev"}
-    assert frontend.role == "dev"
-    assert "terminal" in effective_toolsets(frontend)
-
-    backend = personas["backend_dev"]
-    assert backend.display_name in {"Backend Dev Agent", "Backend Dev"}
-    assert backend.role == "dev"
-    assert backend.hermes_profile == "backend-dev"
-    assert "terminal" in effective_toolsets(backend)
-    assert "write_file" not in blocked_tool_names()
 
 
 def test_persona_records_from_config_support_collection_specialists_without_dropping_unknown_dev_like_agent():

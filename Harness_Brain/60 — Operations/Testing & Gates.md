@@ -5,7 +5,7 @@ tags: [operations, testing, gates]
 
 # Testing & Gates
 
-Which checks exist and what each guarantees is the canon's [gate directory](../../docs/agent-runtime-harness/11-gate-directory.md) (kept current by `tests/tooling/test_gate_directory_current.py`). There is no push gate ([[0002 — No push gates, checks are tests]]) — a check is only real when someone runs it. How and when to run them: [[Running the tests]]. This note keeps the operational side: the unattended run, CI, and positive controls.
+Which checks exist and what each guarantees is the canon's [gate directory](../../docs/agent-runtime-harness/11-gate-directory.md). There is no push gate ([[0002 — No push gates, checks are tests]]) — a check is only real when someone runs it. How and when to run them: [[Running the tests]]. This note keeps the operational side: the unattended run, CI, and positive controls.
 
 ## Unattended
 

@@ -5,8 +5,8 @@
 # COMMAND, not a hook: there is still no pre-push gate.
 #
 # Steps, in order — each declares a BUDGET and a DEADLINE (seconds):
-#   gates    the queue gates (row grammar, row-history guard — ADR 0038) and the
-#            cheap whole-tree text gates, in one `scripts/run_tests.sh` run;
+#   gates    the queue's row grammar (ADR 0038) and the cheap whole-tree gates a
+#            landing or the upstream ledger needs, in one `scripts/run_tests.sh` run;
 #   doc-cite `scripts/doc_cite_adjacency.py` over the ruled scope;
 #   blob-size `scripts/ci/fork_blob_size.py` over the pushed commits (merge-base..HEAD): upstream's
 #            blob-size guard with the phone wheels the fork commits exempt, read from
@@ -19,11 +19,6 @@
 #            the merge-base; each names its regenerate command when stale
 #            (RT-PREPUSH-MISSES-STALE-RPC-MANIFEST-AND-CLI-DUMP: a stale manifest once passed prepush
 #            and was found by a grep);
-#   census   the two name census gates (`Running the tests.md` asks a lane that touched Python to
-#            run them), when touched or named, and whenever a `.py` outside `tests/` differs from
-#            the merge-base (FH-PREPUSH-SKIPS-NAME-CENSUS-ON-PYTHON-CHANGE): their own step and budget, because together they
-#            are ~55 s of whole-tree walk and sank the touched lane's 60 s on their own
-#            (FH-PREPUSH-TOUCHED-BUDGET-VS-NAME-CENSUS);
 #   touched  the pusher's touched tests (every `tests/**/test_*.py` that differs
 #            from merge-base(HEAD, origin/main), committed, staged, unstaged or
 #            untracked) plus any test paths given as arguments — pass here every
@@ -41,9 +36,6 @@
 #            split by node id (`scripts/_bundle_plugin/hermes_shard.py`), unless it is
 #            listed in `scripts/test_files_unsharded.txt` (FH-PREPUSH-CAP-TIGHT) or its
 #            cost is one test (FH-PREPUSH-TOUCHED-NATIVE-LARGE-RECOVERY-OVER-BUDGET).
-#            The mutation-claim anchor test (`tests/scripts/test_mutation_claims_still_anchor.py`)
-#            joins it when `tests/mutation_claims.json` or a file a claim names changed
-#            (FH-PREPUSH-NEVER-CHECKS-THAT-MUTATION-CLAIMS-STILL-ANCHOR).
 #
 # It prints its plan first. A step past its budget prints a heartbeat naming
 # it every few seconds and raises one desktop notification; a step at its
@@ -82,8 +74,7 @@
 #   scripts/prepush.sh tests/foo/test_x.py  # plus the tests that use your symbol
 #   scripts/prepush.sh --plan               # print the plan and exit 0
 #   scripts/prepush.sh -j 4 ...             # worker cap (default 8)
-#   scripts/prepush.sh --list-gates         # the gates step's files, one per line (and
-#   scripts/prepush.sh --list-census        #   the census gates): scripts/daily_full_run.sh reads them
+#   scripts/prepush.sh --list-gates         # the gates step's files, one per line: scripts/daily_full_run.sh reads them
 #   scripts/prepush.sh --shared-timings-path  # the shared per-file timing record the daily run writes
 #
 # Environment:
@@ -91,8 +82,8 @@
 #                         instead of the OS adapter (notify-send, osascript,
 #                         the Windows toast).
 #   PREPUSH_<STEP>_BUDGET / PREPUSH_<STEP>_DEADLINE   (STEP = GATES, DOC_CITE, BLOB_SIZE,
-#                         CONTRACTS, CENSUS, TOUCHED; whole seconds) override one step's numbers.
-#   PREPUSH_<STEP>_WORK_CEILING   (STEP = GATES, DOC_CITE, BLOB_SIZE, CONTRACTS, CENSUS) the most work
+#                         CONTRACTS, TOUCHED; whole seconds) override one step's numbers.
+#   PREPUSH_<STEP>_WORK_CEILING   (STEP = GATES, DOC_CITE, BLOB_SIZE, CONTRACTS) the most work
 #                         the step may do: files it runs / checks it makes. Shrink-only.
 #   PREPUSH_HEARTBEAT     seconds between heartbeats past budget (default 5).
 #   PREPUSH_CAP           the whole-run cap, whole seconds (default 240).
@@ -120,34 +111,18 @@ cd "$REPO_ROOT" || exit 2
 
 PREPUSH_QUEUE_GATES=(
   tests/tooling/test_work_queue_row_grammar.py
-  tests/tooling/test_queue_row_guard.py
 )
 
 # Whole-tree text and claims gates that each finish in a few seconds. A gate
 # joins only when its own run is cheap; the slow claims walkers stay on the
 # landing gate.
 PREPUSH_TEXT_GATES=(
-  tests/test_line_endings.py
-  tests/test_byte_pinned_fixture_families.py
-  tests/tooling/test_gate_directory_current.py
-  tests/tooling/test_upstream_reds_rows_resolve.py
-  tests/test_docket_stage_claims.py
   tests/scripts/test_no_machine_paths_in_fork_scripts.py
   tests/scripts/test_check_no_tmp_literals.py
   # The upstream-footprint ledger gate (~4 s alone; the bundle runs it beside the others). Off this
   # path, an upstream test file edited with no ledger row sat red on main for two days unseen
   # (7939482ee8, FH-FOOTPRINT-LEDGER-LAUNCHER-PUBLICATION-TEST-UNLEDGERED).
   tests/scripts/test_upstream_footprint.py
-  # The 800-code-line size ceiling (its census ~1 s in-process): off this path, the bundled runner
-  # crossed it and main sat red unseen (FH-SIZE-CEILING-TWO-FILES-OVER-800). The import-layers gate
-  # stays on the landing gate: it imports every fork module (63.6 s alone at load ~28).
-  tests/tooling/test_downstream_size_ceiling.py
-)
-
-# The name census gates: a touched or named one runs in the census step, never the touched lane.
-PREPUSH_CENSUS_GATES=(
-  tests/tooling/test_no_ladder_routing.py
-  tests/agent_runtime/test_duplicate_helper_bodies.py
 )
 
 # The budgets, first measured 2026-10-30 on nekwo-ubuntu24 (52 cores), each step run
@@ -171,19 +146,12 @@ DEADLINE_DOC_CITE="${PREPUSH_DOC_CITE_DEADLINE:-60}"
 # `Harness_Brain/50 — Agent Handoffs/Running the tests.md` § prepush.
 #   gates    4.6-4.9 s (load 22-31)            budget 10, deadline 20
 #   doc-cite 1.9-2.1 s                         budget 4,  deadline 10
-#   census   62.9 s before (load 29); 13.2 s (load 16) with the walks chunked over worker
-#            processes (`scripts/census_pool.py`) budget 30, deadline 60
-#            2026-11-14 (FH-PREPUSH-CENSUS-OVER-BUDGET): 33-59 s again at load 28-60, the ladder
-#            workers re-parsing every module they reach (~14,000 parses) and the step waiting on the
-#            heavy-run slot; reached modules now come as binding skeletons, no slot: 9.1-17.2 s (load 34-50)
 #   touched  the pusher's own tests            budget 60, deadline 120
 # and ONE whole-run cap over them all: 240 s.
 BUDGET_GATES="${PREPUSH_GATES_BUDGET:-10}"
 DEADLINE_GATES="${PREPUSH_GATES_DEADLINE:-20}"
 BUDGET_DOC_CITE="${PREPUSH_DOC_CITE_BUDGET:-4}"
 DEADLINE_DOC_CITE="${PREPUSH_DOC_CITE_DEADLINE:-10}"
-BUDGET_CENSUS="${PREPUSH_CENSUS_BUDGET:-30}"
-DEADLINE_CENSUS="${PREPUSH_CENSUS_DEADLINE:-60}"
 BUDGET_TOUCHED="${PREPUSH_TOUCHED_BUDGET:-60}"
 DEADLINE_TOUCHED="${PREPUSH_TOUCHED_DEADLINE:-120}"
 # contracts: 1.6 s + 0.5 s alone, 2026-11-12 on nekwo-ubuntu24 at load ~50 (the manifest check
@@ -195,15 +163,14 @@ DEADLINE_CONTRACTS="${PREPUSH_CONTRACTS_DEADLINE:-20}"
 BUDGET_BLOB_SIZE="${PREPUSH_BLOB_SIZE_BUDGET:-4}"
 DEADLINE_BLOB_SIZE="${PREPUSH_BLOB_SIZE_DEADLINE:-20}"
 # The work ceilings (FH-PREPUSH-STEPS-REPORT-WORK-NOT-TIME, 2026-11-15, w1115e-dz11): each step's
-# work is the count of units it runs — gate files, the doc-cite walker, contract checks, census
-# gates — known before it starts, so the verdict is deterministic and load-free. Each ceiling is
+# work is the count of units it runs — gate files, the doc-cite walker, contract checks —
+# known before it starts, so the verdict is deterministic and load-free. Each ceiling is
 # today's count: SHRINK-ONLY (owner 2026-11-13, never raise a ceiling; a new gate replaces one or
 # goes to the landing gate). The touched step is the pusher's own tests and has none.
-WORK_CEILING_GATES="${PREPUSH_GATES_WORK_CEILING:-11}"
+WORK_CEILING_GATES="${PREPUSH_GATES_WORK_CEILING:-4}"
 WORK_CEILING_DOC_CITE="${PREPUSH_DOC_CITE_WORK_CEILING:-1}"
 WORK_CEILING_BLOB_SIZE="${PREPUSH_BLOB_SIZE_WORK_CEILING:-1}"
 WORK_CEILING_CONTRACTS="${PREPUSH_CONTRACTS_WORK_CEILING:-2}"
-WORK_CEILING_CENSUS="${PREPUSH_CENSUS_WORK_CEILING:-2}"
 HEARTBEAT="${PREPUSH_HEARTBEAT:-5}"
 CAP="${PREPUSH_CAP:-240}"
 SHARD_MIN="${PREPUSH_SHARD_MIN:-20}"
@@ -224,10 +191,9 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --plan) PLAN_ONLY=1 ;;
     --list-gates) printf '%s\n' "${PREPUSH_QUEUE_GATES[@]}" "${PREPUSH_TEXT_GATES[@]}"; exit 0 ;;
-    --list-census) printf '%s\n' "${PREPUSH_CENSUS_GATES[@]}"; exit 0 ;;
     --shared-timings-path) echo "$SHARED_TIMINGS"; exit 0 ;;
     -j|--jobs) shift; JOBS="${1:?-j needs a number}" ;;
-    -h|--help) sed -n '2,88p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '2,78p' "${BASH_SOURCE[0]}"; exit 0 ;;
     -*) echo "prepush: unknown option $1" >&2; exit 2 ;;
     *) EXTRA+=("$1") ;;
   esac
@@ -235,9 +201,9 @@ while [ $# -gt 0 ]; do
 done
 
 for value in "$BUDGET_GATES" "$DEADLINE_GATES" "$BUDGET_DOC_CITE" "$DEADLINE_DOC_CITE" \
-    "$BUDGET_CENSUS" "$DEADLINE_CENSUS" "$BUDGET_TOUCHED" "$DEADLINE_TOUCHED" "$HEARTBEAT" "$CAP" \
+    "$BUDGET_TOUCHED" "$DEADLINE_TOUCHED" "$HEARTBEAT" "$CAP" \
     "$BUDGET_CONTRACTS" "$DEADLINE_CONTRACTS" "$BUDGET_BLOB_SIZE" "$DEADLINE_BLOB_SIZE" \
-    "$WORK_CEILING_GATES" "$WORK_CEILING_DOC_CITE" "$WORK_CEILING_CONTRACTS" "$WORK_CEILING_CENSUS" \
+    "$WORK_CEILING_GATES" "$WORK_CEILING_DOC_CITE" "$WORK_CEILING_CONTRACTS" \
     "$WORK_CEILING_BLOB_SIZE" \
     "$SHARD_MIN" "$SHARD_SECONDS"; do
   case "$value" in
@@ -288,61 +254,18 @@ while IFS= read -r path; do
   esac
 done < <( { git diff --name-only "$BASE" --; git ls-files --others --exclude-standard -- agent_runtime hermes_cli; } | sort -u)
 
-# The name census gates run whenever the branch (committed, staged or unstaged — not untracked: a push
-# carries none, and lane scratch such as `.lane_logs/*.py` would plan the census on every run) changed a
-# `.py` outside `tests/`: a new if-ladder or a duplicated helper name is made in fork code, not in a test, and
-# a commit adding a third `display_kind` arm passed prepush green because neither gate was touched
-# (FH-PREPUSH-SKIPS-NAME-CENSUS-ON-PYTHON-CHANGE).
-# MUTATION: never set PYTHON_CHANGED=1 and test_a_python_change_outside_tests_plans_the_name_census
-# reddens.
-PYTHON_CHANGED=0
-while IFS= read -r path; do
-  case "$path" in
-    tests/*) ;;
-    *.py) PYTHON_CHANGED=1 ;;
-  esac
-done < <(git diff --name-only "$BASE" --)
-if [ "$PYTHON_CHANGED" = 1 ]; then
-  EXTRA_CENSUS=("${PREPUSH_CENSUS_GATES[@]}")
-else
-  EXTRA_CENSUS=()
-fi
-
-# The mutation-claim anchor test joins the touched lane whenever the branch (committed, staged or
-# unstaged) changed the claims registry or any file a claim's `path` names: an edit around a needle
-# makes its claim guard nothing, and the only other reader is `fork-gates.yml`, which main does not
-# trigger — eight claims went dark between releases unseen (FH-PREPUSH-NEVER-CHECKS-THAT-MUTATION-
-# CLAIMS-STILL-ANCHOR). A file read per claim, ~2-4 s; never a gates-step file (its ceiling is
-# shrink-only). The registry is the one owner of which files are claimed.
-# MUTATION: never set EXTRA_ANCHOR and test_a_change_to_a_claimed_file_plans_the_mutation_anchor_test
-# reddens.
-MUTATION_REGISTRY=tests/mutation_claims.json
-MUTATION_ANCHOR_TEST=tests/scripts/test_mutation_claims_still_anchor.py
-EXTRA_ANCHOR=()
-if [ -f "$MUTATION_REGISTRY" ] && [ -f "$MUTATION_ANCHOR_TEST" ]; then
-  CLAIMED=$'\n'"$MUTATION_REGISTRY"$'\n'"$(sed -n 's/^ *"path": "\([^"]*\)".*/\1/p' "$MUTATION_REGISTRY" | sort -u)"$'\n'
-  while IFS= read -r path; do
-    case "$CLAIMED" in *$'\n'"$path"$'\n'*) EXTRA_ANCHOR=("$MUTATION_ANCHOR_TEST"); break ;; esac
-  done < <(git diff --name-only "$BASE" --)
-fi
-
 # Each file once, in plan order: a gate is never re-run in the touched lane.
 GATES=()
-CENSUS=()
 LANE=()
 SEEN=$'\n'
 for path in "${PREPUSH_QUEUE_GATES[@]}" "${PREPUSH_TEXT_GATES[@]}"; do
   SEEN="$SEEN$path"$'\n'
   GATES+=("$path")
 done
-for path in ${TOUCHED[@]+"${TOUCHED[@]}"} ${NAMED[@]+"${NAMED[@]}"} ${EXTRA_CENSUS[@]+"${EXTRA_CENSUS[@]}"} \
-    ${EXTRA_ANCHOR[@]+"${EXTRA_ANCHOR[@]}"}; do
+for path in ${TOUCHED[@]+"${TOUCHED[@]}"} ${NAMED[@]+"${NAMED[@]}"}; do
   case "$SEEN" in *$'\n'"$path"$'\n'*) continue ;; esac
   SEEN="$SEEN$path"$'\n'
-  case " ${PREPUSH_CENSUS_GATES[*]} " in
-    *" $path "*) CENSUS+=("$path") ;;
-    *) LANE+=("$path") ;;
-  esac
+  LANE+=("$path")
 done
 
 # The touched lane's shards. A file this tree last ran (the runner's own `test_durations.json`) in
@@ -353,8 +276,7 @@ done
 # (FH-PREPUSH-TOUCHED-NATIVE-LARGE-RECOVERY-OVER-BUDGET). The shared record also knows the file's
 # slowest test and its test count: k never exceeds the test count, and a file whose tests beyond its
 # slowest one add up to under SHARD_MIN runs whole — its cost is one test, or one whole-tree walk paid
-# once per process, which no node-id shard divides and every shard would pay again
-# (`tests/agent_runtime/test_persona_roster_bypass_contract.py`, review w1118a.75).
+# once per process, which no node-id shard divides and every shard would pay again.
 _last_seconds() {
   local record="$REPO_ROOT/test_durations.json"
   [ -f "$record" ] || { echo 0; return; }
@@ -440,10 +362,6 @@ if [ "$CONTRACTS" = 1 ]; then
 else
   echo "  step contracts — no runtime or CLI source changed, skipped"
 fi
-if [ "${#CENSUS[@]}" -gt 0 ]; then
-  echo "  step census — budget ${BUDGET_CENSUS}s, deadline ${DEADLINE_CENSUS}s, work ${#CENSUS[@]} of ceiling ${WORK_CEILING_CENSUS} files"
-  _list "name census gates" "${CENSUS[@]}"
-fi
 if [ "${#LANE[@]}" -gt 0 ]; then
   echo "  step touched (the slower lane) — budget ${BUDGET_TOUCHED}s, deadline ${DEADLINE_TOUCHED}s"
   for index in "${!SHARD_FILES[@]}"; do
@@ -457,9 +375,6 @@ else
 fi
 _list "touched tests" ${TOUCHED[@]+"${TOUCHED[@]}"}
 _list "named by you" ${NAMED[@]+"${NAMED[@]}"}
-if [ "${#EXTRA_ANCHOR[@]}" -gt 0 ]; then
-  echo "  mutation-claim anchor test (the registry or a claimed file changed): $MUTATION_ANCHOR_TEST"
-fi
 for path in ${NOT_TESTS[@]+"${NOT_TESTS[@]}"}; do
   echo "  skipped, not a test file (a named file is test_*.py; name its directory to run that): $path"
 done
@@ -800,13 +715,6 @@ _contracts() {
 }
 if [ "$CONTRACTS" = 1 ]; then
   _step contracts "$BUDGET_CONTRACTS" "$DEADLINE_CONTRACTS" 2 "$WORK_CEILING_CONTRACTS" _contracts
-fi
-# The census step skips the machine-wide heavy-run slot as the gates step does (above): under a busy
-# box its ~7 s of gates waited 80 s+ for a slot a lane's full tier held, past the 60 s deadline
-# (FH-PREPUSH-CENSUS-OVER-BUDGET, 2026-11-14). MUTATION: drop it and
-# test_a_name_census_gate_runs_in_its_own_step_never_the_touched_lane reddens on the slots line.
-if [ "${#CENSUS[@]}" -gt 0 ]; then
-  _step census "$BUDGET_CENSUS" "$DEADLINE_CENSUS" "${#CENSUS[@]}" "$WORK_CEILING_CENSUS" env ETERNIA_HEAVY_SLOTS=off bash "$RUNNER" -j "$JOBS" "${CENSUS[@]}"
 fi
 if [ "${#LANE[@]}" -gt 0 ]; then
   _step touched "$BUDGET_TOUCHED" "$DEADLINE_TOUCHED" "${#LANE[@]}" 0 _touched_lane

@@ -1201,7 +1201,7 @@ minus the ended turn's own runtime notices (`leftover_steer._next_turn_text`: th
 speaks to the turn it was steered into), and a hand-back holding nothing else queues no turn. The door also redacts a steer before the agent takes it
 (`redacted_chat_text`, idempotent): a steer row is the one row sent BEFORE its first flush, and the flush's wire
 boundary rewrites the live row, so an unredacted steer was sent in two forms and broke the cached
-prefix from that row on (`tests/agent_runtime/test_steer_redacted_at_the_door.py`). Pins: `tests/agent_runtime/test_cut_off_turn_marker_after_tool_step.py` (deleted with the old chat engine),
+prefix from that row on. Pins: `tests/agent_runtime/test_cut_off_turn_marker_after_tool_step.py` (deleted with the old chat engine),
 `tests/agent_runtime/test_steer_survives_a_failed_turn.py` (deleted with the old chat engine).
 
 **The run budget is an accounting seam, not a scheduler.** `agent_runtime/chat_turn/engine/run_budget.py` holds no
@@ -1420,7 +1420,7 @@ over-counts, and that is the correct trade (`:40-52`). Instrumentation is free w
 — one `ContextVar` read, and only `perform_agent_create` installs a recorder.
 
 **The verdict the split produced is not the suspect it opened with.** Measured in a hermetic home
-with the `check_fn` cache holed (`tests/agent_runtime/test_agent_create_subphases.py:1-34`): an
+with the `check_fn` cache holed: an
 unwarmed create bills `instance_ms` 2,781 ms, of which `chat_lane_scope_ms` alone is **2,421** —
 `apply_chat_lane_tool_scope`, not `resolve_tool_visibility`, which measures **0** because the scope
 application already filled every shared cache it would have reached. The same create after

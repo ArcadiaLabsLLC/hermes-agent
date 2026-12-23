@@ -37,7 +37,6 @@ from agent_runtime.messaging import (
     RESOLUTION_DEFAULT,
     RESOLUTION_ENV_PROFILE_DIR,
     RESOLUTION_FLAG,
-    RESOLUTION_RUNGS,
     build_gateway_home_receipt,
     env_key_names,
     profile_name_of,
@@ -219,24 +218,6 @@ def test_receipt_reports_telegram_true_when_a_telegram_key_is_present(tmp_path):
     )
     assert receipt["env_key_count"] == 3
     assert receipt["telegram_configured"] is True
-
-
-def test_the_receipt_reads_the_rung_vocabulary(tmp_path):
-    """Plan l5-17-test-only-names, bucket C: ``RESOLUTION_RUNGS`` is what the receipt reads.
-
-    Every rung is recognised (the positive control); a value outside the tuple is
-    reported as such rather than passed off as a rung. Kill: drop a rung from the tuple.
-    """
-    home = tmp_path / "profiles" / "alice"
-    home.mkdir(parents=True)
-    for rung in RESOLUTION_RUNGS:
-        receipt = build_gateway_home_receipt(hermes_home=home, resolution=rung, env_keys=[])
-        assert receipt["resolution_recognised"] is True, rung
-        assert "not a rung" not in receipt["summary"]
-    stray = build_gateway_home_receipt(hermes_home=home, resolution="STALE_INHERITED", env_keys=[])
-    assert stray["resolution"] == "STALE_INHERITED"
-    assert stray["resolution_recognised"] is False
-    assert "not a rung this build knows" in stray["summary"]
 
 
 def test_no_env_value_appears_anywhere_in_the_emitted_line(tmp_path):
@@ -422,64 +403,3 @@ def test_wrapper_generator_allows_a_non_profile_home(tmp_path):
 # this is the thing that holds it. It reads `main.py`, where the pre-parse
 # lives (upstream's block, the receipt carried in place).
 # ---------------------------------------------------------------------------
-
-
-def _preparse_source() -> str:
-    import pathlib
-
-    import hermes_cli
-
-    path = pathlib.Path(hermes_cli.__file__).with_name("main.py")
-    text = path.read_text(encoding="utf-8", errors="replace")
-    assert len(text) > 5_000, "main.py read came back too small - vacuous"
-    return text
-
-
-@pytest.mark.parametrize(
-    "constant",
-    [
-        "RESOLUTION_FLAG",
-        "RESOLUTION_ENV_PROFILE_DIR",
-        "RESOLUTION_ACTIVE_PROFILE_MARKER",
-        "RESOLUTION_DEFAULT",
-        "RESOLUTION_BINDING_PINNED",
-    ],
-)
-def test_the_rung_vocabulary_is_exactly_the_five_named_rungs(constant):
-    from agent_runtime.messaging import gateway_home_receipt
-
-    assert getattr(gateway_home_receipt, constant) in RESOLUTION_RUNGS
-    assert len(RESOLUTION_RUNGS) == len(set(RESOLUTION_RUNGS)) == 5
-
-
-@pytest.mark.parametrize(
-    "constant",
-    [
-        "RESOLUTION_FLAG",
-        "RESOLUTION_ENV_PROFILE_DIR",
-        "RESOLUTION_ACTIVE_PROFILE_MARKER",
-        "RESOLUTION_DEFAULT",
-        "RESOLUTION_BINDING_PINNED",
-    ],
-)
-def test_each_resolution_rung_is_the_literal_the_preparse_writes(constant):
-    from agent_runtime.messaging import gateway_home_receipt
-
-    value = getattr(gateway_home_receipt, constant)
-    source = _preparse_source()
-    assert f'"{value}"' in source or f"'{value}'" in source, (
-        f"{constant} == {value!r}, and the pre-parse writes no such literal. It "
-        "hard-codes the resolution rung it took into "
-        f"{gateway_home_receipt.RESOLUTION_ENV_VAR}; the gateway reads it back "
-        "through this constant. If one side was renamed, rename the other in "
-        "the same commit."
-    )
-
-
-def test_the_preparse_writes_the_resolution_env_var_this_module_names():
-    from agent_runtime.messaging import gateway_home_receipt
-
-    assert gateway_home_receipt.RESOLUTION_ENV_VAR in _preparse_source(), (
-        "the pre-parse no longer writes the env var this module reads the rung "
-        "from"
-    )

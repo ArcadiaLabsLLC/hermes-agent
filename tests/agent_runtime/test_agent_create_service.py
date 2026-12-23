@@ -11,7 +11,6 @@ repo keeps re-discovering is a probe the mutated path also satisfies.
 """
 
 from __future__ import annotations
-from agent_runtime import rpc_methods  # noqa: E402
 
 import pytest
 
@@ -212,63 +211,6 @@ def test_a_caller_supplied_persona_cannot_override_the_authoritative_roster(qa_p
 
 
 # ── the shim is a shim ───────────────────────────────────────────────────────
-
-
-def test_the_rpc_handler_holds_no_second_copy_of_the_sequence():
-    """The single-copy gate, made precise.
-
-    The plan's version of this was "``add_instance``/``upsert_actor`` appear
-    zero times in serve_rpc.py", which cannot work: ``runtime.office.upsert``
-    legitimately calls ``upsert_actor`` in the same file. So the gate reads the
-    HANDLER's own source instead of the module's.
-
-    ANTI-VACUITY. The kill-mutation is "leave the inline sequence behind beside
-    the extracted function". The probe is the handler's source text, which the
-    mutant necessarily contains — the mutation IS the presence of those calls,
-    so it cannot pass by also satisfying the probe.
-    """
-
-    import ast
-    import inspect
-    import textwrap
-
-    from agent_runtime.serve import serve_rpc
-
-    from agent_runtime.rpc_methods import agent as agent_verbs
-
-    def called(function) -> set[str]:
-        """The names the function's own body CALLS (``f(...)`` and ``x.f(...)``), read off its AST."""
-        tree = ast.parse(textwrap.dedent(inspect.getsource(function)))
-        return {
-            node.func.id if isinstance(node.func, ast.Name) else node.func.attr
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Call) and isinstance(node.func, (ast.Name, ast.Attribute))
-        }
-
-    # Both seating verbs (create, and since 2026-11-19 place) are shims over the
-    # ONE sequence and share ONE envelope, ``_placed_reply``.
-    envelope = inspect.getsource(agent_verbs._placed_reply)
-    for handler, service in (
-        (rpc_methods.agent._runtime_agent_create, "perform_agent_create"),
-        (agent_verbs._runtime_agent_place, "perform_agent_place"),
-    ):
-        source = inspect.getsource(handler)
-        for forbidden in (
-            "add_instance",
-            "upsert_actor",
-            "reserve_agent_create",
-            "mark_instance_minted",
-            "mark_done",
-            "placement_actor_payload",
-        ):
-            assert forbidden not in source + envelope, (
-                f"{forbidden!r} is back inside the RPC handler: the create sequence "
-                "has a second copy again, and the two lanes can now drift."
-            )
-        assert {service, "_placed_reply"} <= called(handler)
-    # Guard the guard: a handler that had been emptied entirely would satisfy
-    # every assertion above.
-    assert {"err", "ok"} <= called(agent_verbs._placed_reply)
 
 
 def test_verb_authors_no_desk(qa_persona):

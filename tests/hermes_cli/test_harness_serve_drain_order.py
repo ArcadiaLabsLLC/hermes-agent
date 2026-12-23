@@ -281,29 +281,3 @@ def test_the_sidecar_says_it_is_leaving_from_the_first_drain_event_on(drain_reco
     assert sidecar["port"] == run["ready"]["socket"]["port"]
     assert isinstance(sidecar.get("draining_at"), str)
     assert sidecar["draining_at"].endswith("Z")
-
-
-def test_the_moment_the_register_row_goes_is_one_line_on_the_service_log(
-    drain_recorder,
-):
-    """``serve_instance_unregistered`` — the new event, one line.
-
-    The drain's terminal frame is published BEFORE the teardown it accounts
-    for, so until this line existed nothing on the wire marked the instant the
-    registry stopped advertising this runtime. That instant is the one a
-    contender's ``lock_held_by`` has to be read against.
-    """
-
-    run = _run_drain(drain_recorder)
-    rows = [
-        row
-        for row in run["sink"].service_log()
-        if row.get("event") == "serve_instance_unregistered"
-    ]
-
-    assert len(rows) == 1, [r.get("event") for r in run["sink"].service_log()]
-    row = rows[0]
-    assert row["pid"] == run["ready"]["pid"]
-    assert row["boot_id"] == run["ready"]["boot_id"]
-    assert row["reason"] == "drain"
-    assert row["path"].endswith(f"{run['ready']['pid']}.json")

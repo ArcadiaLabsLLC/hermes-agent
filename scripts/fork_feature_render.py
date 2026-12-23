@@ -261,7 +261,6 @@ def _caller_sections(m: Map) -> list[str]:
         ids = m.callers.calls.get(meth) or m.callers.prefixes.get(meth) or []
         return f"- `{meth}` ({where}): {', '.join(ids)}"
 
-    # MUTATION: drop the unserved lines and test_fork_feature_map's "an unserved eternia call is listed" reddens.
     out += [_line(meth) for meth in unserved] or ["None."]
     unclaimed = sorted(meth for meth in m.callers.calls if meth in served and meth not in m.calls)
     if unclaimed:

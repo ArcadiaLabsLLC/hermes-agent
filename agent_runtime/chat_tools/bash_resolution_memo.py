@@ -10,8 +10,7 @@ on what the resolution reads from the process -- the resolver function itself, `
 ``HERMES_GIT_BASH_PATH`` and the pm root variables -- and every hit re-checks that the path is
 still a file. A bash installed later under the same key is picked up by the next process.
 The memo belongs to the wrapper :func:`memoize_find_bash` returns and lives as long as it does;
-its ``cache_clear()`` drops it (the test chain calls it per test). Pinned by
-``tests/agent_runtime/chat_tools/test_bash_resolution_memo.py``.
+its ``cache_clear()`` drops it (the test chain calls it per test).
 """
 
 from __future__ import annotations

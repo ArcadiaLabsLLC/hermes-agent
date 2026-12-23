@@ -10,7 +10,7 @@ release merge re-bases, so the scan follows the merge with no edit of its own.
 Four arms (row "Stale fork tests", ``fork-hygiene-queue.md``, 2026-10-18):
 
   imports    fork imports and patch targets of upstream modules and names that the
-             tag does not have (gated: ``tests/tooling/test_upstream_retirement_scan.py``)
+             tag does not have
   hunks      fork hunks in upstream files whose enclosing upstream function the tag
              rewrote or removed since the previous merged release
   twins      fork functions whose body matches an upstream function added since the

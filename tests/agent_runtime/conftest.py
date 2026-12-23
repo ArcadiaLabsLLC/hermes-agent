@@ -225,8 +225,7 @@ def isolate_agent_runtime_root(tmp_path, monkeypatch):
     root conftest's ``_shared_monkeypatch_pin_tripwire``, which watches a
     per-test sentinel on the same shared instance and therefore reddens an
     unwind of THESE pins too (see the note at the top of this file for the
-    2026-08-18 hoist, and ``test_no_midtest_monkeypatch_undo.py`` for the
-    second, structural witness).
+    2026-08-18 hoist).
     """
 
     root = tmp_path / "agent-runtime"
@@ -290,9 +289,7 @@ def assert_root_config_resolution_is_hermetic(tmp_path, _hermetic_environment):
     dependency is real and stating it removes any question of which runs first.
 
     SETUP ONLY, deliberately. Tests that must read the live tree opt out of the
-    sandbox INSIDE their own body — ``test_launcher_qa_template_drift.py``
-    restores the pre-sandbox ``HERMES_HOME`` on purpose to check the real
-    profile tree — and a teardown assertion would punish exactly that legitimate
+    sandbox INSIDE their own body, and a teardown assertion would punish exactly that legitimate
     pattern for doing the honest thing.
     """
 

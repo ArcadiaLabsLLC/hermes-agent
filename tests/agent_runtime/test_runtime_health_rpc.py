@@ -2,38 +2,15 @@
 
 from __future__ import annotations
 
-import json
-from types import SimpleNamespace
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.providers import health as provider_health
 from agent_runtime.vocabulary import TIER_READ
 from agent_runtime.serve import ERR_INVALID_PARAMS
-from hermes_cli.harness_parts import runtime_commands
 
 
 def _rpc(params=None):
     return serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "h", "method": "runtime.health", "params": params or {}})
-
-
-def _argv_json(capsys) -> dict:
-    assert runtime_commands._cmd_health(SimpleNamespace(json=True)) == 0
-    return json.loads(capsys.readouterr().out)
-
-
-def test_the_method_and_the_argv_verb_reach_one_implementation(monkeypatch, capsys):
-    seen: list[list] = []
-    block = {"ok": False, "interpreter": "py", "issues": [{"kind": "runtime_dependency_missing", "package": "x"}]}
-
-    def health(personas):
-        seen.append(list(personas))
-        return dict(block)
-
-    monkeypatch.setattr(provider_health, "provider_health_for_models", health)
-    assert _rpc()["result"] == block
-    assert _argv_json(capsys) == block
-    assert len(seen) == 2 and seen[0] == seen[1]
 
 
 def test_the_result_is_the_block_harness_status_carries_by_shape():

@@ -60,8 +60,7 @@ def fork_importers_of(name: str) -> frozenset[str]:
     Walked with ``god_file_scope.imports_of`` over the fork population
     (``god_file_probe.fork_production_files``); only files whose text names
     *name* are parsed. An aliased import (``import … as other``) binds another
-    local name and is not a module-global ``name`` — the silent-patch gate
-    (``tests/tooling/test_no_silent_package_patches.py``) owns that case.
+    local name and is not a module-global ``name``.
     """
     from scripts import god_file_scope as scope
 

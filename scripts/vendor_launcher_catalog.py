@@ -14,9 +14,8 @@ changed::
     python scripts/vendor_launcher_catalog.py <launcher>/docs/embedded_hermes/generated/app_function_catalog.json
 
 ``--launcher <checkout>`` names the Launcher checkout whose ``HEAD`` is stamped when the
-export does not sit inside it. The pinning tests are
-``tests/agent_runtime/test_launcher_catalog_fixture_parses.py`` and
-``tests/tooling/test_no_launcher_tool_name_literals.py``.
+export does not sit inside it. The pinning test is
+``tests/agent_runtime/test_launcher_catalog_fixture_parses.py``.
 
 The project-folder rule spec (Eternia ``packages/eternia_file_tree_spec/spec/``, row
 ``MC-PHONE-FILES-BOTH-LOCAL-READERS-FOLLOW-ONE-RULE-SPEC``) is vendored the same way, as a

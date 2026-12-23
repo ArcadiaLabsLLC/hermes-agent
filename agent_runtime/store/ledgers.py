@@ -127,8 +127,7 @@ def ledger_time(value: Any) -> datetime | None:
 
     The ONE authority for reading a ledger stamp. ``realm_sync`` carried a
     byte-identical copy of this body under the name ``_ledger_time`` until
-    2026-09-06, when ``test_duplicate_helper_bodies`` finally ran on CI and
-    named the pair; ``realm_sync`` already imports from this module, so the
+    2026-09-06; ``realm_sync`` already imports from this module, so the
     lower layer is where the body belongs and the name went public with it.
 
     Deliberately tolerant, and deliberately NOT ``serde.from_jsonable``: at pull

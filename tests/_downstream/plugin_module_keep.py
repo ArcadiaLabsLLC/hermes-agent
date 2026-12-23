@@ -7,8 +7,7 @@ package is executed once per process; every later load hands the kept module bac
 module: only the import is skipped.
 
 A kept module is re-used only when nothing a cold import would have seen differently has changed.
-Otherwise the load is cold (a real import), and the cold result is what is kept next. The checks, each
-a contract test in ``tests/test_plugin_module_keep_downstream.py``:
+Otherwise the load is cold (a real import), and the cold result is what is kept next. The checks:
 
 1. **Rebound globals** — every global of the package and of the submodules its import pulled in is
    restored to the binding the import left (a ``register()`` that rebinds ``_STATE = ...`` is undone).

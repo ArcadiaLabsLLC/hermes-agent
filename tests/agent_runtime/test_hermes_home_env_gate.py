@@ -184,6 +184,8 @@ def _gated_env_access(tree: ast.AST) -> list[int]:
 def scanned() -> dict[str, list[int]]:
     found: dict[str, list[int]] = {}
     for path in _python_files():
+        if not any(name.encode() in path.read_bytes() for name in GATED_NAMES):
+            continue  # only a file that names a root can read one
         try:
             tree = _tree_index.parsed(str(path))
         except (SyntaxError, UnicodeDecodeError):  # pragma: no cover - defensive

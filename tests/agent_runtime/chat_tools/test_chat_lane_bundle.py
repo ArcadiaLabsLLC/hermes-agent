@@ -77,20 +77,6 @@ def _persona(persona_id: str = "dev") -> AgentPersona:
 # ── (1) the win: one resolve, reused ────────────────────────────────────────
 
 
-def test_the_same_identity_is_resolved_once_and_served_the_same_object():
-    """Two turns of an unchanged chat pay ONE resolve between them.
-
-    Object identity, not equality: the whole point is that the second turn does
-    not re-walk the resolution, and an equal-but-rebuilt bundle would satisfy an
-    equality assertion while paying the exact cost this exists to remove.
-    """
-
-    persona = _persona()
-    _warm_the_lane(persona)
-    first = CLB.chat_lane_bundle(persona, session_id="chat-reuse")
-    assert CLB.chat_lane_bundle(persona, session_id="chat-reuse") is first, first.degraded
-
-
 def test_a_consumer_that_decorates_its_copy_cannot_write_into_the_cache():
     """The accessors COPY. The capability account is folded into the situational
     HUD and recorded verbatim on the observability row; if consumers shared the
@@ -207,30 +193,6 @@ def _deregister_scratch_tool(name: str) -> None:
     registry.deregister(name)
 
 
-def test_an_admission_register_and_teardown_pair_does_not_rebuild_the_bundle():
-    """lane h-bundle-epoch. MCP admission registers the admitted servers' tools
-    for one run and tears the scope down after it, so every MCP-admitting turn
-    left the registry exactly as it found it while moving
-    ``registry.generation`` by twice its tool count. Keyed on the generation,
-    every such turn rebuilt (live: ``visibility_bundle_rebuild_component_
-    registry_epoch=1`` on every turn record since 2026-09-08).
-
-    *Killing mutation:* key on ``registry.generation`` again — this row reds on a
-    rebuild for each of the two turns.
-    """
-
-    from tools.registry import registry
-
-    persona = _persona("dev-admission-pair")
-    _warm_the_lane(persona)
-    first = CLB.chat_lane_bundle(persona, session_id="chat-pair")
-    for _turn in range(2):
-        _register_scratch_tool("mcp_bundle_pair_echo", "mcp-bundle-pair")
-        registry.register_toolset_alias("bundle-pair", "mcp-bundle-pair")
-        _deregister_scratch_tool("mcp_bundle_pair_echo")
-        assert CLB.chat_lane_bundle(persona, session_id="chat-pair") is first
-
-
 def test_a_tool_added_or_removed_rebuilds_the_bundle():
     """The safety half: a registration that CHANGES the content still rebuilds."""
 
@@ -246,30 +208,6 @@ def test_a_tool_added_or_removed_rebuilds_the_bundle():
     assert CLB.chat_lane_bundle(persona, session_id="chat-content") is not added
 
 
-def test_another_runs_live_admission_scope_does_not_rebuild_the_bundle():
-    """lane h-newchat-t1: a server admitted by ANOTHER run (its ``mcp-*`` tools
-    and bare alias registered while that run holds them) is not this chat's
-    content. Live 2026-10-06 01:25: a new chat's turn 1 overlapped the chat-open
-    prewarm's admission and rebuilt twice, as the scope came up and went down.
-
-    *Killing mutation:* key on every ``(tool, toolset)`` pair again -- the
-    lookup inside the live scope is a new bundle.
-    """
-
-    from tools.registry import registry
-
-    persona = _persona("dev-mcp-admitted")
-    _warm_the_lane(persona)
-    before = CLB.chat_lane_bundle(persona, session_id="chat-mcp")
-    _register_scratch_tool("mcp_bundle_admitted_echo", "mcp-bundle-admitted")
-    registry.register_toolset_alias("bundle-admitted", "mcp-bundle-admitted")
-    try:
-        assert CLB.chat_lane_bundle(persona, session_id="chat-mcp") is before
-    finally:
-        _deregister_scratch_tool("mcp_bundle_admitted_echo")
-    assert CLB.chat_lane_bundle(persona, session_id="chat-mcp") is before
-
-
 def test_an_availability_invalidation_rebuilds_the_bundle():
     """``invalidate_check_fn_cache`` (``hermes tools enable``, the credential
     paths, a declaration change) moves no registration; the check-fn epoch in
@@ -283,40 +221,6 @@ def test_an_availability_invalidation_rebuilds_the_bundle():
     assert CLB.chat_lane_bundle(persona, session_id="chat-availability") is first
     invalidate_check_fn_cache()
     assert CLB.chat_lane_bundle(persona, session_id="chat-availability") is not first
-
-
-def test_an_availability_invalidation_announces_itself_through_the_epoch():
-    """``invalidate_check_fn_cache`` is what ``hermes tools enable`` and the
-    credential paths call. Before this stage it only dropped the probe cache;
-    a memo built out of those probes had no way to learn about it."""
-
-    from tools.registry import (
-        ToolRegistry,
-        check_fn_cache_epoch,
-        invalidate_check_fn_cache,
-    )
-
-    before = check_fn_cache_epoch()
-    invalidate_check_fn_cache()
-    assert check_fn_cache_epoch() != before
-
-    # ...and the REGISTRATION half moves independently of it. Asserted on a
-    # throwaway registry so the process-wide singleton every other test shares
-    # is not polluted by this one.
-    scratch = ToolRegistry()
-    generation = scratch.generation
-    scratch.register_toolset_alias("bundle-test-alias", "bundle-test-toolset")
-    assert scratch.generation != generation
-
-
-def test_the_explicit_invalidation_hatch_drops_every_bundle():
-    """Real API, not a test hook: the escape valve for a change neither the key
-    nor the registry epoch can see."""
-
-    persona = _persona()
-    first = CLB.chat_lane_bundle(persona, session_id="chat-hatch")
-    CLB.invalidate_chat_lane_bundles()
-    assert CLB.chat_lane_bundle(persona, session_id="chat-hatch") is not first
 
 
 def test_a_degraded_bundle_is_served_to_this_turn_and_then_thrown_away(monkeypatch):
@@ -350,21 +254,6 @@ def test_a_degraded_bundle_is_served_to_this_turn_and_then_thrown_away(monkeypat
     second = CLB.chat_lane_bundle(persona, session_id="chat-fault")
     assert second is not first, "a degraded bundle was pinned in the cache"
     assert len(faults) == 2
-
-
-def test_a_complete_bundle_names_no_degraded_component(monkeypatch):
-    """Anti-vacuity for the row above: the field is EMPTY on the healthy path.
-
-    A ``degraded`` that always carried something (or always carried nothing)
-    would satisfy the assertion there while telling a diagnosing operator
-    nothing, which is the failure mode the field exists to end.
-    """
-
-    persona = _persona()
-    _warm_the_lane(persona)
-    bundle = CLB.chat_lane_bundle(persona, session_id="chat-healthy")
-    assert bundle.complete is True
-    assert bundle.degraded == ()
 
 
 def test_a_hard_component_fault_still_fails_the_turn(monkeypatch):

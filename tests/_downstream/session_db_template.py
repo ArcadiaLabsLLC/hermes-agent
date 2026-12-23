@@ -17,8 +17,7 @@ production ``_open_writer`` that follows takes the fresh-store branch itself: it
 schema version and mints the store's own ``store_instance_id``, ``store_created_at_utc``,
 backfill marker, file generation and ``application_id``. The seeded store is the fresh
 store: same ``sqlite_master``, same pragmas, same ``state_meta`` keys, same sidecar files,
-its own identity (``test_session_db_template.py`` pins the comparison against a store the
-production code built from nothing). A READ open of an absent store is untouched.
+its own identity. A READ open of an absent store is untouched.
 
 Exactness, per open (not per module): the template is keyed by what can change a fresh
 build: the identity of every attribute of every loaded ``persistence.sqlite*`` module and of

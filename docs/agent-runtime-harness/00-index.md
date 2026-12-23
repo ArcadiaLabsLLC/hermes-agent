@@ -22,8 +22,7 @@ and diagnose the runtime. Its [complete command reference](reference/harness-com
 is generated from the live argparse tree, not a second handwritten registry.
 
 [11 — Gate directory](11-gate-directory.md) lists every check the repository has,
-what it guarantees and what runs it; `tests/tooling/test_gate_directory_current.py`
-keeps it current.
+what it guarantees and what runs it.
 
 The [fork feature map](reference/fork-feature-map.md) says what each fork feature does, where it will live
 and how each of its files is sorted; the [fork extraction runbook](reference/fork-extraction-runbook.md) says

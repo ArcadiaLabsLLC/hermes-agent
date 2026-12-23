@@ -19,8 +19,7 @@ this the same file", and on this tree it was wrong four times in one night:
 So the technique gets one home — ``agent_runtime/chat_tools/path_identity.py`` — and this gate
 stops the next guard from re-deriving it. It is an **AST** gate: it resolves the
 producing call and follows the value, rather than grepping for prose. Source-grep
-assertions are a retired class here (see ``tests/test_no_source_grep_assertions.py``
-and the ``getsource`` ledger) and this file must not reintroduce one.
+assertions are a retired class here and this file must not reintroduce one.
 
 What is flagged
 ---------------

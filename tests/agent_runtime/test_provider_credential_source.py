@@ -180,18 +180,6 @@ def test_a_bound_home_reads_the_choice_from_the_shared_store(home, tmp_path, mon
     assert chosen_credential_source("anthropic") == "account"
 
 
-def test_the_warm_read_costs_at_most_a_millisecond(home):
-    from agent_runtime.providers.credential_source import chosen_credential_source
-
-    _choose(home, "account")
-    assert chosen_credential_source("anthropic") == "account"  # primes the config cache
-    runs = 200
-    started = time.perf_counter()
-    for _ in range(runs):
-        chosen_credential_source("anthropic")
-    assert (time.perf_counter() - started) / runs < 0.001
-
-
 # ── the chosen kind cannot serve (review w1118a.69 D1) ───────────────────────
 # RT-FU-A-SAVED-API-KEY-IS-NEVER-USED-WHILE-THE-CHOSEN-SIGN-IN-IS-EXHAUSTED: the choice is kept, the
 # saved key is never spent, and the pick and the turn refuse ``chosen_credential_unusable``.

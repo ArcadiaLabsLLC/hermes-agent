@@ -9,7 +9,6 @@ Fork-owned; `tests/AGENTS.md` is upstream's and is not read (owner 2026-10-16). 
   (`fork_marks.py`, `posix_marks.py`, or the release's `upstream_reds_v*.py`).
 - `tests/_downstream/` loads in every test process: an edit there is a session-chain edit
   (`Running the tests.md` says when it lands).
-- Deleting a public name adds a row to `tests/agent_runtime/test_tombstone_registry.py`.
 - A gate test lands with its killing mutation named and its red recorded in the commit body.
 - Wait on events or `tests.waiting.wait_until`; never a wall-clock sleep.
 - **Only tests you really need** (owner 2026-12-22: "remember to only keep tests you really need", "anything

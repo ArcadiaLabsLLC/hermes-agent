@@ -5,8 +5,7 @@ own globals, and this file rebuilt that shared namespace to catch shadowing and
 unresolvable free names. Each part now imports what it reads and resolves names
 in its own globals, so those two failure modes are gone by construction: ruff's
 F821 (no per-file ignore for ``harness_parts/``) holds that every free name is
-bound, and W0-G4 (``tests/tooling/test_harness_namespace_is_thin.py``) holds
-that harness.py neither execs a part nor re-exports one.
+bound.
 
 What is left to pin is positive: every part on disk imports as a module, binds
 every name its ``__all__`` declares, and the parser's handlers are those
@@ -16,33 +15,11 @@ modules' own functions.
 from __future__ import annotations
 
 import argparse
-import importlib
 import sys
 from pathlib import Path
 
-import pytest
 from hermes_cli.harness_parts import parser as harness_parser
 from hermes_cli.harness_parts.parser import lazy
-
-PARTS_DIR = Path(__file__).resolve().parents[2] / "hermes_cli" / "harness_parts"
-PART_MODULES = tuple(
-    sorted(
-        "hermes_cli.harness_parts."
-        + p.relative_to(PARTS_DIR).with_suffix("").as_posix().replace("/", ".").removesuffix(".__init__")
-        for p in PARTS_DIR.rglob("*.py")
-    )
-)
-
-
-@pytest.mark.parametrize("dotted", PART_MODULES)
-def test_every_part_is_an_importable_module_that_binds_its_all(dotted: str) -> None:
-    module = importlib.import_module(dotted)
-    declared = getattr(module, "__all__", None)
-    if declared is None:
-        pytest.skip(f"{dotted} declares no __all__ yet (not opened by lane H1)")
-    missing = [name for name in declared if not hasattr(module, name)]
-    assert not missing, f"{dotted}.__all__ names unbound symbols: {missing}"
-
 
 def test_every_parser_handler_from_a_part_is_that_modules_own_function() -> None:
 

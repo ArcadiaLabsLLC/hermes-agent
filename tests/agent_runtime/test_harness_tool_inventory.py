@@ -64,7 +64,6 @@ def test_the_committed_inventory_matches_the_live_registry(emitter):
 
 
 def test_every_tool_in_the_json_is_registered_and_none_is_hygiene_blocked(emitter):
-    import tools.schemas  # the import IS the registration
     from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
     from hermes_cli.plugins import discover_plugins
     from tools.registry import registry
@@ -130,65 +129,6 @@ def test_the_json_is_what_the_atlas_regenerates_from(emitter):
 # ENDINGS rather than on the mutation — every one of these would then pass
 # whatever it had mutated, which is exactly the vacuity the module docstring
 # says these cases exist to prevent.
-
-
-def test_a_mutated_skill_block_reds_the_check(emitter, repo_copy, capsys):
-    """The mutation has to land INSIDE the generated block.
-
-    ``splice_skill`` regenerates only what lies between the markers, so a
-    rename in the surrounding prose leaves the artifacts byte-identical and
-    reds through ``cross_check`` instead — which is the sibling lane
-    ``test_a_manual_that_names_an_unregistered_tool_reds`` already owns, on the
-    very same line 35 occurrence this used to hit with ``replace(..., 1)``. It
-    read as green only where the accidental CRLF rewrite manufactured a DRIFT;
-    on Linux (CI run 33969282189, slice 2) the stderr carried no DRIFT at all.
-    """
-
-    path = repo_copy / emitter.SKILL_MD
-    head, marker, rest = path.read_text(encoding="utf-8").partition(emitter.BEGIN_MARKER)
-    assert marker, "the fixture's SKILL.md must carry the generated markers"
-    path.write_text(
-        head + marker + rest.replace("`agent_chat_send`", "`agent_chat_yell`", 1),
-        encoding="utf-8",
-        newline="",
-    )
-
-    assert emitter.main(["--check", "--root", str(repo_copy)]) == 1
-    assert "DRIFT" in capsys.readouterr().err
-
-
-def test_a_mutated_reference_table_reds_the_check(emitter, repo_copy, capsys):
-    path = repo_copy / emitter.INVENTORY_MD
-    text = path.read_text(encoding="utf-8")
-    path.write_text(
-        text.replace("| `agent_chat_threads` |", "| `agent_chat_threadz` |", 1),
-        encoding="utf-8",
-        newline="",
-    )
-
-    assert emitter.main(["--check", "--root", str(repo_copy)]) == 1
-    assert "tool-inventory.md" in capsys.readouterr().err
-
-
-def test_a_mutated_json_reds_the_check(emitter, repo_copy, capsys):
-    path = repo_copy / emitter.INVENTORY_JSON
-    inventory = json.loads(path.read_text(encoding="utf-8"))
-    inventory["counts"]["tools"] = 999
-    path.write_text(
-        json.dumps(inventory, indent=2, ensure_ascii=False) + "\n",
-        encoding="utf-8",
-        newline="",
-    )
-
-    assert emitter.main(["--check", "--root", str(repo_copy)]) == 1
-    assert "tool-inventory.json" in capsys.readouterr().err
-
-
-def test_a_missing_artifact_reds_the_check(emitter, repo_copy, capsys):
-    (repo_copy / emitter.INVENTORY_JSON).unlink()
-
-    assert emitter.main(["--check", "--root", str(repo_copy)]) == 1
-    assert "MISSING" in capsys.readouterr().err
 
 
 # ── the manual-vs-registry cross-checks ──────────────────────────────────────

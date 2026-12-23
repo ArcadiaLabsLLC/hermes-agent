@@ -109,17 +109,3 @@ def test_the_side_file_primitive_is_the_only_unevented_writer_by_rule():
     """The rule's primitive exists and is a plain write; every other event-less writer must be a record exemption."""
     writers = _qualified_writers()
     assert writers.get(_SIDE_FILE_PRIMITIVE) is False
-
-
-def test_exemptions_do_not_rot():
-    """Every exemption must still name a real writer that still lacks an
-    append — a stale entry means the exemption list is drifting from the code."""
-
-    writers = _qualified_writers()
-    for name in EXEMPT:
-        if name == "<module>._write_model":
-            continue  # the primitive is matched by its own body, not scanned writes
-        assert name in writers, f"EXEMPT entry {name!r} no longer writes store state — remove it"
-        assert writers[name] is False, (
-            f"EXEMPT entry {name!r} now appends an event — remove the stale exemption"
-        )

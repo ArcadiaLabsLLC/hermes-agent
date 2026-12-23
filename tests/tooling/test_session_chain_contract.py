@@ -331,7 +331,7 @@ def test_a_store_through_the_wal_door_commits_without_fsync(tmp_path):
 
 def test_a_fresh_session_db_is_seeded_from_the_template(tmp_path):
     """``tests/_downstream/session_db_template.py``: a writer open of an absent ``state.db`` is
-    seeded from the stripped template (its pins: ``tests/agent_runtime/test_session_db_template.py``).
+    seeded from the stripped template.
     Mutation: drop the ``session_db_from_template`` re-export from ``conftest_plugin``."""
     from persistence.sqlite._holder import StoreHolder
     from persistence_assembly import open_persistence, profile_scope
@@ -380,7 +380,7 @@ def test_a_bash_that_started_is_not_probed_again():
 def test_a_spawned_child_gets_the_start_up_shortcut():
     """``tests/_downstream/child_startup.py``: the environment every test child inherits carries the
     child-side shortcut (``child_site/sitecustomize``: no git version lookup, no bundled-manifest
-    re-parse, no background update check; ``tests/test_child_startup_downstream.py`` proves those).
+    re-parse, no background update check).
     Mutation: drop ``child_startup.install()`` from ``conftest_plugin``."""
 
     import subprocess

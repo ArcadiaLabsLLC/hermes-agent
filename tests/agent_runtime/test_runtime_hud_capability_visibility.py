@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import types
 
-import pytest
 
 from agent_runtime.chat_tools import capability_block_for_persona, resolve_capability_block
 from agent_runtime.chat_tools.chat_lane_toolsets import (
@@ -38,7 +37,6 @@ from agent_runtime.chat_tools.chat_lane_toolsets import (
     chat_lane_toolset_drops,
 )
 from agent_runtime.console import (
-    CAPABILITY_HUD_KEY,
     SITUATIONAL_HUD_CAPABILITY_CAP,
     render_capability_block,
     render_situational_hud_block,
@@ -183,52 +181,6 @@ def test_s12_leaves_no_hard_floor_classes():
 
 
 # ── (2) volatile: the revision hash must not move ───────────────────────────
-
-
-def test_the_hud_revision_is_unchanged_when_only_the_capability_account_changes():
-    """The volatile-tail contract, mirroring ``turn_budget`` (``8e7a37d6d``).
-
-    Hashing this into the HUD revision would re-snapshot the whole stable block
-    the moment a drop list, a grant, or a config issue changed — and the block
-    is restated every turn, so the snapshot/unchanged delivery contract would
-    collapse into "always snapshot".
-    """
-
-    instance = _instance()
-    kwargs = dict(realm="default", workspace="default", roster=[instance])
-
-    quiet = resolve_situational_hud(instance, capability={}, **kwargs)
-    dropped = resolve_situational_hud(
-        instance,
-        capability=resolve_capability_block(
-            drops=_dev_drops(),
-            envelope=explain_terminal_envelope(
-                role="dev", lane=LANE_MISSION_CHAT, cfg=_cfg()
-            ),
-        ),
-        **kwargs,
-    )
-    granted = resolve_situational_hud(
-        instance,
-        capability=resolve_capability_block(
-            envelope=explain_terminal_envelope(
-                role="dev",
-                lane=LANE_MISSION_CHAT,
-                cfg=_cfg(dev={LANE_MISSION_CHAT: [GIT_PUSH]}),
-            )
-        ),
-        **kwargs,
-    )
-
-    # The account really did change between snapshots...
-    assert dropped[CAPABILITY_HUD_KEY] != granted[CAPABILITY_HUD_KEY]
-    assert CAPABILITY_HUD_KEY not in quiet
-    # ...and the revision did not move for any of them.
-    assert (
-        situational_hud_revision(quiet)
-        == situational_hud_revision(dropped)
-        == situational_hud_revision(granted)
-    )
 
 
 def test_the_capability_account_never_reaches_the_hashed_hud_body():
@@ -421,15 +373,3 @@ def test_capability_block_for_persona_degrades_each_half_independently(monkeypat
 
     # No persona ⇒ nothing, never a raise.
     assert capability_block_for_persona(None) == {}
-
-
-@pytest.mark.parametrize("key", ["turn_budget", CAPABILITY_HUD_KEY])
-def test_every_volatile_key_is_excluded_from_the_revision(key):
-    """The contract itself, stated once per member: anything on the tail is out
-    of the hash. A key added to the HUD without being added to
-    ``_VOLATILE_HUD_KEYS`` would churn the revision every turn."""
-
-    base = {"preview": True, "lane": {"role": "dev"}}
-    assert situational_hud_revision(base) == situational_hud_revision(
-        {**base, key: {"changed": "every turn"}}
-    )

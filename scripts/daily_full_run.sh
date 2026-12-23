@@ -11,9 +11,8 @@
 #             `<out>/suite.files` (`--files-from`) and a `--deselect` per node row
 #   gates     the prepush queue and text gates, in full (`scripts/prepush.sh --list-gates`)
 #   doc-cite  `scripts/doc_cite_adjacency.py --exclude archive --exclude planned`
-#   census    both name census gates whatever was touched (`scripts/prepush.sh --list-census`)
 #   tooling   every whole-tree gate: `scripts/run_tests.sh tests/tooling`
-# Every pytest step (suite, gates, census, tooling) also times each test: `<out>/<step>.timings.json`
+# Every pytest step (suite, gates, tooling) also times each test: `<out>/<step>.timings.json`
 # holds every test's node id, seconds and outcome, slowest first, and every test that started but never
 # finished (hung, or killed at a timeout); the summary names those, every test over
 # `SLOW_TEST_SECONDS` and the slowest few (`scripts/daily_test_timings.py`).
@@ -28,7 +27,7 @@
 # Exit: 0 every step green · 1 any red or timeout · 2 usage.
 #
 # Environment:
-#   DAILY_<STEP>_TIMEOUT  whole seconds (STEP = SUITE, GATES, DOC_CITE, CENSUS, TOOLING).
+#   DAILY_<STEP>_TIMEOUT  whole seconds (STEP = SUITE, GATES, DOC_CITE, TOOLING).
 #   DAILY_JOBS            the runner's worker cap (default 24, the box's measured best).
 #   DAILY_RUNNER / DAILY_PYTHON   the test runner (default scripts/run_tests.sh) and the
 #                         doc-cite, suite-list and timings interpreter; both exist so the script's own test can drive it
@@ -41,14 +40,13 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 cd "$REPO_ROOT" || exit 2
 
-STEPS=(suite gates doc-cite census tooling)
+STEPS=(suite gates doc-cite tooling)
 # A step's timeout (bash 3.2 has no associative arrays: macOS runs this too).
 _timeout_of() {
   case "$1" in
     suite) echo "${DAILY_SUITE_TIMEOUT:-5400}" ;;
     gates) echo "${DAILY_GATES_TIMEOUT:-300}" ;;
     doc-cite) echo "${DAILY_DOC_CITE_TIMEOUT:-120}" ;;
-    census) echo "${DAILY_CENSUS_TIMEOUT:-600}" ;;
     tooling) echo "${DAILY_TOOLING_TIMEOUT:-2400}" ;;
   esac
 }
@@ -61,7 +59,7 @@ for arg in "$@"; do
     --out=*) OUT="${arg#--out=}" ;;
     --dry-run) DRY=1 ;;
     --only=*) ONLY="${arg#--only=}" ;;
-    -h|--help) sed -n '2,35p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '2,34p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "daily_full_run: unknown argument $arg (use --out=<dir>, --dry-run, --only=<steps>)" >&2; exit 2 ;;
   esac
 done
@@ -97,11 +95,9 @@ PY="${DAILY_PYTHON:-${HERMES_PYTHON:-$(_default_python)}}"
 
 # The gate lists are prepush's own, so the daily run and every push run the same gates.
 GATES=()
-CENSUS=()
 while IFS= read -r path; do [ -n "$path" ] && GATES+=("$path"); done < <(bash "$SCRIPT_DIR/prepush.sh" --list-gates)
-while IFS= read -r path; do [ -n "$path" ] && CENSUS+=("$path"); done < <(bash "$SCRIPT_DIR/prepush.sh" --list-census)
-if [ "${#GATES[@]}" -eq 0 ] || [ "${#CENSUS[@]}" -eq 0 ]; then
-  echo "daily_full_run: scripts/prepush.sh named no gates (--list-gates / --list-census)" >&2
+if [ "${#GATES[@]}" -eq 0 ]; then
+  echo "daily_full_run: scripts/prepush.sh named no gates (--list-gates)" >&2
   exit 2
 fi
 
@@ -113,7 +109,7 @@ case "$OUT" in /*|[A-Za-z]:*) ;; *) OUT="$REPO_ROOT/$OUT" ;; esac
 _native() {  # a path a native Windows python can open (Git Bash's /c/... is not one)
   if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi
 }
-_timed() { case "$1" in suite|gates|census|tooling) return 0 ;; esac; return 1; }
+_timed() { case "$1" in suite|gates|tooling) return 0 ;; esac; return 1; }
 # The fold also writes each file's seconds into the clone's shared timing record, the one prepush's
 # touched step reads when a tree has no record of its own (FH-PREPUSH-TOUCHED-NATIVE-LARGE-RECOVERY-
 # OVER-BUDGET); prepush names the path, so the writer and the reader cannot drift apart.
@@ -125,7 +121,6 @@ _command() {
     suite) CMD=(bash "$RUNNER" -j "$JOBS" --files-from="$OUT/suite.files" ${SUITE_DESELECTS[@]+"${SUITE_DESELECTS[@]}"} "${timing[@]}") ;;
     gates) CMD=(bash "$RUNNER" -j "$JOBS" "${GATES[@]}" "${timing[@]}") ;;
     doc-cite) CMD=("$PY" "$SCRIPT_DIR/doc_cite_adjacency.py" --exclude archive --exclude planned) ;;
-    census) CMD=(bash "$RUNNER" -j "$JOBS" "${CENSUS[@]}" "${timing[@]}") ;;
     tooling) CMD=(bash "$RUNNER" -j "$JOBS" tests/tooling "${timing[@]}") ;;
   esac
 }

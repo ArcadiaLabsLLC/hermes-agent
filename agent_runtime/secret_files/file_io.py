@@ -2,7 +2,7 @@
 
 Three helpers that four store-file modules (``serve_auth``,
 ``gateway_identity``, ``gateway_tls``, ``serve_gateway_auth``) each restated
-byte-for-byte until ``test_duplicate_helper_bodies`` said so (2026-08-27).
+byte-for-byte until 2026-08-27.
 Gateway Stage 6 added a FIFTH importer (``gateway_peers``) and, with it, four
 more helpers — the JSON read, the secure write, the cross-process lock and the
 UTC stamp — hoisted out of ``serve_gateway_auth`` for exactly the reason the

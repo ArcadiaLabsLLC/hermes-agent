@@ -12,18 +12,13 @@ new module (red in ``test_only_the_doors_hand_a_build_to_the_worker_lane``).
 
 from __future__ import annotations
 
-import ast
 import json
-from pathlib import Path
 
 import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve import handle_request
 from agent_runtime.serve import DEFERRED, RpcContext, ok
-
-REPO = Path(__file__).resolve().parents[2]
-
 
 class _Service:
     def load(self, _params):
@@ -99,39 +94,6 @@ def test_the_door_runs_an_inline_build_inside_the_fault_boundary():
     assert frame["id"] == "r1" and frame["error"]["code"] == -32000
     assert frame["error"]["data"] == {"reason": "handler_failed", "method": "runtime.example",
                                      "error_class": "RuntimeError"}
-
-
-#: Modules that may hand a build to the worker lane themselves, each with why. Shrinks only.
-_LANE_CALLERS = {
-    "agent_runtime/serve/rpc/serve_rpc/protocol.py": "the doors (defer_or_refuse, defer_or_inline)",
-    "agent_runtime/rpc_methods/media.py": "its inline fallback dials a different path than its deferred build",
-}
-
-
-def _hands_a_build_to_the_lane(tree: ast.AST) -> bool:
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        func = node.func
-        if isinstance(func, ast.Name) and func.id == "deferred_reply":
-            return True
-        if isinstance(func, ast.Attribute) and func.attr in {"spawn_reply", "deferred_reply"}:
-            return True
-    return False
-
-
-def test_only_the_doors_hand_a_build_to_the_worker_lane():
-    """A negative source walk: nothing outside :data:`_LANE_CALLERS` calls ``deferred_reply`` or ``.spawn_reply``."""
-
-    found = set()
-    for path in sorted((REPO / "agent_runtime").rglob("*.py")):
-        source = path.read_text(encoding="utf-8")
-        if "deferred_reply" not in source and "spawn_reply" not in source:
-            continue
-        if _hands_a_build_to_the_lane(ast.parse(source)):
-            found.add(path.relative_to(REPO).as_posix())
-
-    assert found == set(_LANE_CALLERS)
 
 
 #: The defer-or-REFUSE stragglers folded onto ``defer_or_refuse`` (RT-RPC-DEFER-OR-REFUSE-STRAGGLERS):

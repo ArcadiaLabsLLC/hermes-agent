@@ -1,12 +1,7 @@
 from hermes_time import now
 
-from agent_runtime import vocabulary as runtime_models
 from agent_runtime.vocabulary import AgentPersona, Event
 from agent_runtime.vocabulary import from_jsonable, to_jsonable
-
-
-def test_task_model_round_trips_through_strict_jsonable_shape():
-    assert not hasattr(runtime_models, "Task")
 
 
 def test_all_stage_one_models_round_trip():
@@ -54,17 +49,3 @@ def test_agent_persona_legacy_json_defaults_new_stage9_fields():
     assert not hasattr(persona, "soul_overlay_path")
     assert persona.required_mcp_servers == []
     assert persona.include_core_context_files is False
-
-
-def test_task_legacy_json_drops_retired_stage_graph_fields():
-    assert not hasattr(runtime_models, "MissionPlan")
-    assert not hasattr(runtime_models, "MissionPlanStage")
-    assert not hasattr(runtime_models, "TaskStage")
-
-
-def test_task_legacy_prose_risk_flags_migrate_to_operator_notes():
-    assert "Task" not in runtime_models.__all__ if hasattr(runtime_models, "__all__") else True
-
-
-def test_task_without_stage_graph_round_trips():
-    assert not hasattr(runtime_models, "Task")

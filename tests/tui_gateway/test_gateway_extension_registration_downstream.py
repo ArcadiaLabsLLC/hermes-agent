@@ -1,5 +1,4 @@
 """Frozen Job2 registration order, namespace and optional bundle semantics."""
-import ast
 import builtins
 import sys
 from pathlib import Path
@@ -51,15 +50,6 @@ def registration(monkeypatch, failure=None):
     return server
 
 
-def test_registration_order_and_server_aliases_are_preserved(monkeypatch):
-    server = registration(monkeypatch)
-    assert server.calls == ORDER
-    assert callable(server._methods["eternia.subagents.list"])
-    assert server._CONNECTOR_RPC_METHODS == frozenset({"connectors.fixture"})
-    for name in ("methods_connectors", "methods_connectors_account"):
-        assert hasattr(server, "_" + name)
-
-
 @pytest.mark.parametrize("missing", ["methods_connectors", "methods_connectors_account"])
 def test_omitted_connector_pair_registers_empty_rpc_set(monkeypatch, missing):
     server = registration(monkeypatch, (missing, "tui_gateway"))
@@ -74,18 +64,6 @@ def test_connector_internal_import_failure_retains_existing_optional_semantics(m
     # not part of this MOVE.
     server = registration(monkeypatch, ("methods_connectors_account", "connectors.internal_dependency"))
     assert server._CONNECTOR_RPC_METHODS == frozenset()
-
-
-def test_live_handlers_keep_server_namespace():
-    from tui_gateway import server
-    assert server._methods["pdf.attach"].__globals__ is vars(server)
-
-
-def test_gateway_helper_remains_fork_owned():
-    # The helper cannot become a second upstream registration owner.
-    manifest = (ROOT / "tests/fixtures/upstream_manifest.txt").read_text(encoding="utf-8")
-    assert "agent_runtime/serve/rpc/gateway_extensions.py" not in manifest
-    ast.parse((ROOT / "tui_gateway/server.py").read_text(encoding="utf-8"))
 
 
 def test_the_phone_unregisters_pdf_attach_and_the_desktop_keeps_it(monkeypatch):

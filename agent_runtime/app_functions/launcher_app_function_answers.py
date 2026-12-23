@@ -92,7 +92,7 @@ LAUNCHER_REFUSALS: Mapping[str, RefusalMeaning] = {
     # `AppFunctionRefusal.unmigrated`, -32012; ruling
     # OR-2026-11-06-native-controls-press-by-tag): pressing it again can never
     # run it, but the function its controls-list line names can. The text
-    # names no entry id (R10, tests/tooling/test_no_launcher_entry_id_literals.py):
+    # names no entry id (R10):
     # the controls list's own id is read from the listed catalog, never spelled.
     "unmigrated": RefusalMeaning(
         RETRY_NEVER,

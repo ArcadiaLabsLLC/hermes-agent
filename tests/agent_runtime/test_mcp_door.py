@@ -1,8 +1,7 @@
 """The mcp door's consumer effects that no other test pins (close-out, RT-PKG-YOUR-MCP-SERVERS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR).
 
 Pinned elsewhere, not repeated: a resident admission scope is re-registered when its config, session or
-listed tools change (``test_mcp_admission_resident_scope.py``); a separator-style difference in a configured
-launcher_qa block is not drift (``test_launcher_qa_template_drift.py::test_separator_style_is_not_drift``);
+listed tools change (``test_mcp_admission_resident_scope.py``);
 per-server process env overrides reach upstream's MCP spawn (``tests/tools/test_mcp_env_overrides.py``).
 """
 

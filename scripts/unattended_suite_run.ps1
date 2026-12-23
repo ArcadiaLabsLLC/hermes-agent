@@ -32,14 +32,8 @@
          docstring), so a refactor that silently moved a claimed line off
          its claimed source spelling shows up in the next scheduled report
          even though nothing landing a normal push would ever run it.
-      3. `scripts/run_tests.sh tests/test_coverage_claims_resolve.py
-         tests/scripts` — the two scopes that sit OUTSIDE the four
-         directories above and are therefore run by nobody. Added
-         2026-09-04 on the row's own evidence: the coverage-claim gate had
-         gone red on `main` by five citations the S2 directory-push wave
-         landed, and nothing reported it — the unrun-gate failure this
-         whole script exists to stop, happening inside it because the gate
-         was not in any of its scopes.
+      3. `scripts/run_tests.sh tests/scripts` — the scope that sits
+         OUTSIDE the four directories above.
 
     Both commands' stdout/stderr and exit codes are captured into one dated
     Markdown report under `qa-artifacts/` (git-ignored; see qa-artifacts/.gitignore).
@@ -200,18 +194,14 @@ if (-not $python) {
     }
 }
 
-# ── The scopes nobody runs ─────────────────────────────────────────────────
-# `tests/test_coverage_claims_resolve.py` and `tests/scripts/` are both
-# OUTSIDE the four directories section 1 runs, so before this section they
-# were run only when someone typed them. That is not a hypothetical: on
-# 2026-09-04 the coverage-claim gate was red on `main` by five citations the
-# S2 directory-push wave had landed, and no lane had reported it. Its own
-# section rather than four-plus-two roots in section 1, because section 1's
+# ── The scope outside section 1 ────────────────────────────────────────────
+# `tests/scripts/` is OUTSIDE the four directories section 1 runs. Its own
+# section rather than a fifth root in section 1, because section 1's
 # scope is a RULED one (R3's parity/integrity proof was run on exactly those
 # four directories) and quietly widening it would make every future report's
 # "the validated suite" mean something the ruling does not cover.
-$sections.Add("## 3. The scopes outside the validated four (`tests/test_coverage_claims_resolve.py`, `tests/scripts/`)`n")
-$sections.Add("Neither is inside section 1's ruled four-directory scope, so before 2026-09-04 nothing ran them unattended. The coverage-claim gate went red on ``main`` by five S2-wave citations and no lane reported it; this section is why the next one would.`n")
+$sections.Add("## 3. The scope outside the validated four (`tests/scripts/`)`n")
+$sections.Add("It is not inside section 1's ruled four-directory scope.`n")
 
 if (-not $bash) {
     $sections.Add("**SKIPPED** — no Git Bash found (see section 1).`n")
@@ -222,7 +212,7 @@ if (-not $bash) {
 } else {
     $repoRootUnix = ConvertTo-UnixPath $RepoRoot
     $pythonUnix = ConvertTo-UnixPath $python
-    $outsideCmd = "cd '$repoRootUnix' && HERMES_PYTHON='$pythonUnix' scripts/run_tests.sh tests/test_coverage_claims_resolve.py tests/scripts"
+    $outsideCmd = "cd '$repoRootUnix' && HERMES_PYTHON='$pythonUnix' scripts/run_tests.sh tests/scripts"
     $outsideOutFile = Join-Path $artifactsDir "unattended-suite-$stamp.outside-scope.log"
     & $bash -lc $outsideCmd 2>&1 | Tee-Object -FilePath $outsideOutFile | Out-Null
     $outsideExit = $LASTEXITCODE

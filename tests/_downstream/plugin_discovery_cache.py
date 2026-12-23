@@ -22,8 +22,7 @@ What is kept, per process:
 
 Every hit hands out a deep copy. The user and project scans, gating, load order and the LOAD itself —
 the import and ``register()`` that write tools, hooks and providers into process-wide registries — run
-exactly as before, so the registry state each test sees is the one a cold discovery gives
-(``tests/test_plugin_discovery_cache_downstream.py`` compares the two).
+exactly as before, so the registry state each test sees is the one a cold discovery gives.
 
 Installed by the autouse ``_plugin_discovery_cache`` below (re-exported by ``conftest_plugin``) at the first
 test setup after ``hermes_cli.plugins`` is

@@ -1,7 +1,6 @@
 """Fan a whole-tree census out over worker processes, per file, in file order.
 
-The name census gates (``tests/tooling/test_no_ladder_routing.py``,
-``tests/agent_runtime/test_duplicate_helper_bodies.py``) walk ~1,400 fork files in one
+The name censuses walk ~1,400 fork files in one
 process: 62 s and 44 s wall at load ~30 on the 52-core Linux box (2026-11-08,
 FH-PREPUSH-CAP-TIGHT), CPU-bound in ``ast`` the whole way. Each file's census row is a
 pure function of the tree on disk, so the walk splits into contiguous chunks (a package's
