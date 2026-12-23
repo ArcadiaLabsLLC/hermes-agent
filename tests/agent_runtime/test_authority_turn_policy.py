@@ -363,7 +363,7 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
 
         model.script = [call, {"text": "opened"}]
         turn = authority.turn(before=declare)
-        assert turn.outcome == "completed" and "eternia_open_page" in model.tools(-1)
+        assert turn.outcome == "completed" and page["name"] in model.tools(-1)
         assert intruder.refusals and "not its declared answerer" in caplog.text
         assert json.loads(model.tool_results()[-1]) == {"opened": "library", "origin": origin}
         return turn.session_id, eternia
@@ -382,6 +382,7 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
 
     authority.identity = {"user_id": host_owner_subject(), "provider": "local", "capabilities": [
         "session:read", "session:submit", "session:control", "session:create"]}
+    page["name"] = call["tool"] = "eternia_show_page"  # no other chat's Eternia offers it, so the next ones stand alone
     session_id, eternia = declared_turn("local")
 
     # Another Eternia (or the same one, connected again) takes over while a turn runs: the turn goes on with it.

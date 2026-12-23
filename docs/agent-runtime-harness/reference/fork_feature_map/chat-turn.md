@@ -11,7 +11,7 @@ Records what a chat turn was: its journal, states, outcome, timing, usage, visib
 - **live-turn** (A turn while it runs): Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir, settle outbox.
 - **turn-engine** (The send pipeline): Carries one chat send through Eternia's pipeline: accepts it once, queues, journals, frames, steers or stops it, settles it.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 27 / 3,458; not sorted yet 1 / 44.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 27 / 3,457; not sorted yet 1 / 44.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.goal.clear`: agent-chat.chat
@@ -52,7 +52,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/run_context.py` | The run's context-local process facts: what a turn used to publish through ``os.environ``. | live-turn | 100 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/run_errors.py` | a run's failures: profile admission, native execution and a spent run budget. | engine | 19 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/standing_answers.py` | What a person's answer to an approval covers beyond the one call: their own chat, until its mode is set again. | turn-engine | 91 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/turn_attendance.py` | Whether a person is reading the Mission Control chat turn that is running (RT-MC-TURN-READS- UNATTENDED). | turn-engine | 174 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/engine/turn_attendance.py` | Whether a person is reading the Mission Control chat turn that is running (RT-MC-TURN-READS- UNATTENDED). | turn-engine | 173 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/turn_budget.py` | Wall-clock turn budget — one authority for a mission-chat turn's time window. | live-turn | 231 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/__init__.py` |  | turn-engine | 12 | good | move whole | A docstring-only package map of the admit, run and settle pipeline; no behaviour and an empty surface (sorted 2026-12-19, w1219ak-hmdomain2). |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_request.py` | Gives one open, delete or create answer to the caller: printed for the command line, handed over in memory for a method. | turn-engine | 49 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
