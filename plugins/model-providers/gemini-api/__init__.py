@@ -18,10 +18,10 @@ from providers.base import ProviderProfile
 #: Listed under the same ``gemini-`` prefix, but none of them holds a chat with tools.
 _NOT_CHAT = ("embedding", "image", "tts", "live", "audio", "transcribe", "omni", "robotics", "computer-use")
 
-#: Shown before the key's own list is read. [0] is what an agent gets when nobody chose: never a flagship.
+#: Shown before the key's own list is read; each stands in models.dev's ``google`` list (2026-12-23). [0] is what an agent gets when nobody chose: never a flagship.
 _MODELS = (
-    "gemini-3.8-flash", "gemini-4-neon", "gemini-4-hydrogen", "gemini-4-carbon", "gemini-4-argon",
-    "gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.1-pro-preview", "gemini-3.1-flash-lite-preview",
+    "gemini-3.8-flash", "gemini-4-neon", "gemini-4-hydrogen", "gemini-4-carbon", "gemini-3.6-flash",
+    "gemini-3.1-pro-preview", "gemini-3.1-flash-lite",
 )
 #: Said here too, so a picture reaches the model where the public model catalogue was not read yet.
 _CAN = {"context_window": 1_048_576, "supports_vision": True, "supports_tools": True, "supports_reasoning": True}
@@ -42,6 +42,12 @@ class GeminiApiProfile(ProviderProfile):
             return {}
         config = snake_case_gemini_thinking_config({**config, "includeThoughts": False})
         return {"extra_body": {"google": {"thinking_config": config}}}
+
+    def get_max_tokens(self, model: str | None) -> int | None:
+        """The ceiling the listed models share; Google's own default for the rest: ``gemini-4-carbon`` ends at half
+        of it, and a model that came later is not known here."""
+        name = (model or "").removeprefix("models/")
+        return GEMINI_DEFAULT_MAX_OUTPUT_TOKENS if name in _MODELS and name != "gemini-4-carbon" else None
 
     def prepare_messages(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
         from agent_runtime.plugin_doors.gemini_api import sign_unsigned_tool_calls
@@ -78,7 +84,7 @@ register_provider(GeminiApiProfile(
     base_url="https://generativelanguage.googleapis.com/v1beta/openai",
     models_dev_id="google",
     supports_vision=True, replays_tool_call_signatures=True, forwards_max_tokens=True,
-    default_max_tokens=GEMINI_DEFAULT_MAX_OUTPUT_TOKENS, default_aux_model="gemini-3.6-flash",
+    default_aux_model="gemini-3.6-flash",
     static_models=_MODELS, model_capabilities={model: _CAN for model in _MODELS},
     picker_after="openai-api", registry_after="lmstudio", classify_api_error=_classify_api_error,
 ))

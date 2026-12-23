@@ -178,6 +178,8 @@ def test_the_list_holds_only_the_keys_chat_models(person):
     models = get_provider_profile("gemini-api").fetch_models(
         api_key=KEY, base_url=f"http://127.0.0.1:{person.server_port}/v1beta/openai")
     assert models == [MODEL, "gemini-4-neon"]
+    asks = get_provider_profile("gemini-api").get_max_tokens
+    assert (asks(MODEL), asks("gemini-4-carbon"), asks("gemini-5-new")) == (65535, None, None)  # carbon ends at 32768
 
 
 @pytest.mark.parametrize("quota_id, code, said", [
