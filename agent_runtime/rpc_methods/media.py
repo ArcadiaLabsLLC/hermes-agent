@@ -12,7 +12,7 @@ from agent_runtime.serve import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.rpc_methods.account_fence import readable_agents
-from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
+from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 from agent_runtime.serve import (
     DEFERRED,
     ERR_CONFLICT,

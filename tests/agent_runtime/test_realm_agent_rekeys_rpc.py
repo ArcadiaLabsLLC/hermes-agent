@@ -26,9 +26,11 @@ from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.test_realm_rejoin_fresh import CREDENTIAL
 from tests.agent_runtime.test_realm_rekey_census import HELPER, LEAD, _seat_two_agents
 from tests.agent_runtime.test_serve_gateway_lane import (
-    _rpc as gateway_rpc, device_client, gateway_on, loopback_client, running_serve,
+    _rpc as gateway_rpc, device_client, loopback_client, running_serve,
 )
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
+from agent_runtime.serve.rpc.serve_rpc import method_tier
+from tests.agent_runtime.test_serve_gateway_lane import gateway_on  # noqa: F401 - fixtures
 
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
@@ -53,9 +55,8 @@ def _remote(credential):
         # Probe the registered handler too. An advertised but missing method is not a valid contract.
         assert _rpc(connection, METHOD, {})["error"]["code"] == -32602
         rpc = hello["rpc"]
-        assert METHOD in rpc["methods"] and rpc["tiers"][METHOD] == "read"
+        assert METHOD in rpc["methods"] and method_tier(METHOD) == "read"
         assert rpc["params"][METHOD] == ["realm_id", "persona_instance_ids", "client_scope"]
-        assert rpc["revision"] >= 7
         yield connection, handle
 
 

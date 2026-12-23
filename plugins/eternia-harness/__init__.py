@@ -290,14 +290,12 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     did not allow (``agent_runtime.lens.act``), an agent's write to a skill set to manual
     (``agent_runtime.skill_review.skill_modes``), a host write to a generated-document
     path (``agent_runtime.chat_tools.generated_tree_teach``), then a ``flutter build`` that collides with the live
-    Launcher (``agent_runtime.chat_tools.flutter_build_guard``); a paused profile's new ``delegate_task`` spawn
-    (``agent_runtime.subagents.spawning``) right after the block; last, a remote requester's turn that
+    Launcher (``agent_runtime.chat_tools.flutter_build_guard``); last, a remote requester's turn that
     manages agents or reads the serve's secrets is held for your approval (``agent_runtime.public_access.remote_turn_approval``).
-    One callback for all nine.
+    One callback for all eight.
     """
     from agent_runtime.plugin_doors.harness import (
         agent_skill_write_refusal, flutter_build_refusal, gate_tool_call, profile_personas, side_run_refusal,
-        spawn_pause_refusal,
     )
 
     # Again here: a ``pre_llm_call`` that fails or runs out of time lets the run go on, this hook does not.
@@ -312,9 +310,6 @@ def refuse_tool_call(tool_name=None, args=None, task_id="", session_id="", tool_
     config_write = namespace_config_write_refusal(tool_name, args, task_id)  # bundled installs only
     if config_write is not None:
         return config_write
-    paused = spawn_pause_refusal(tool_name, args)  # a paused profile's worker, in the serve's process
-    if paused is not None:
-        return {"action": "block", "message": paused}
     lens = gate_tool_call(tool_name, args, tool_call_id, task_id)
     if lens is not None:
         return {"action": "block", "message": lens}
@@ -362,18 +357,12 @@ def default_background_notify(tool_name=None, args=None, **_context):
     return {"args": current, "source": "eternia-harness", "reason": "; ".join(reasons)}
 
 
-def time_provider_dispatch(**kwargs):
-    """``llm_execution`` middleware: request-assembled mark + provider-dispatch span.
+def log_request_effort(request=None, next_call=None, *, api_call_count=None, provider=None, model=None, **_context):
+    """``llm_execution`` middleware: one log line with the effort the request carries."""
+    from agent_runtime.plugin_doors.harness import log_call_effort, request_effort as effort_of
 
-    It runs in the turn's thread, so it also names the bound persona agent for the
-    stream observers below, which run on upstream's hook dispatcher thread."""
-    from agent_runtime.plugin_doors.harness import current_persona_turn_agent, remember_stream_agent, request_effort
-    from agent_runtime.plugin_doors.harness import time_provider_dispatch as _time
-
-    agent = current_persona_turn_agent()
-    effort = request_effort(kwargs.get("request"))
-    remember_stream_agent(agent)
-    return _time(agent=agent, effort=effort, **kwargs)
+    log_call_effort(api_call_count=api_call_count, provider=provider, model=model, effort=effort_of(request))
+    return next_call()
 
 
 def skill_view_result(**kwargs):
@@ -457,11 +446,9 @@ def _session_stream(ctx):
         ctx.emit_to_session(session_id, "spoken_sentence", payload)
 
     def hear_stream_delta(session_id="", delta=None, iteration=0, kind="text", **context):
-        """``on_stream_delta`` (armed only while a persona turn runs, one callback): the stream receipt's
-        observer, then the reply's finished sentences."""
-        from agent_runtime.plugin_doors.harness import current_persona_turn_agent, hear_spoken_delta, on_stream_delta
+        """``on_stream_delta`` (armed only while a persona turn runs): the reply's finished sentences."""
+        from agent_runtime.plugin_doors.harness import current_persona_turn_agent, hear_spoken_delta
 
-        on_stream_delta(session_id=session_id, delta=delta, iteration=iteration, kind=kind, **context)
         agent = current_persona_turn_agent()
         if agent is not None and session_id == agent.session_id:
             hear_spoken_delta(agent, delta, iteration=iteration, kind=kind, emit=speak)
@@ -728,7 +715,7 @@ def register(ctx) -> None:
     ctx.register_system_prompt_section("eternia-harness.windows-tooling", render_windows_tooling)
     ctx.register_middleware("llm_request", brief_tool_descriptions)
     ctx.register_middleware("tool_request", default_background_notify)
-    ctx.register_middleware("llm_execution", time_provider_dispatch)
+    ctx.register_middleware("llm_execution", log_request_effort)
     import sys
 
     from agent_runtime.plugin_doors.harness import (
@@ -764,11 +751,11 @@ def register(ctx) -> None:
 
     # A 403 challenge page, typed (transport_mismatch / upstream_blocked) and named by its path.
     ctx.register_hook("transform_api_error_classification", classify_challenge_refusal)
-    # The on_stream_* receipt observers register only while a persona turn runs: any
+    # The on_stream_delta observer registers only while a persona turn runs: any
     # registered one makes upstream treat EVERY agent in the process as a stream consumer.
-    from agent_runtime.plugin_doors.harness import install_stream_observers
+    from agent_runtime.plugin_doors.harness import install_stream_observer
 
-    install_stream_observers(ctx.register_hook, hear_stream_delta)
+    install_stream_observer(ctx.register_hook, hear_stream_delta)
     for transform in (skill_view_result, terminal_block_result, terminal_timeout_result, generated_tree_result):
         ctx.register_hook("transform_tool_result", transform)
     # Joins the built-in `skills` toolset by registry membership: a platform bundle reaches it through

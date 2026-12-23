@@ -85,49 +85,6 @@ LANE_MISSION_CHAT = "mission_chat"
 #: Toolset-name prefix ``tools/mcp_tool.py`` registers every MCP server under.
 MCP_TOOLSET_PREFIX = "mcp-"
 
-#: How an admitted server's tools reached the registry on THIS run.
-#:
-#: ``warm`` — the transport was already connected with a live session, so
-#: registration re-ran over tools this process had already listed. Measured
-#: 2026-08-09 against a real 60-tool stdio MCP server: **6–8 ms** for the whole
-#: admission, 0.2–0.3 ms for teardown.
-#:
-#: ``cold`` — no live session, so ``register_mcp_servers`` spawned the server
-#: process and completed the MCP handshake before anything could be listed.
-#: Measured **3,197 ms** on that same 60-tool stdio server.
-#:
-#: **That number is ONE server's spawn, and it is not a discriminator**
-#: (corrected 2026-08-26; this docstring was one of the two places carrying the
-#: bad rule of thumb). An earlier revision read as "~3,200 ms means a real cold
-#: spawn", and ``launcher_qa`` — a compiled Dart exe — spawns cold in **~100 ms**,
-#: so that rule reads a genuine spawn as a fast failure. It sent a whole
-#: investigation down the wrong branch. Spawn cost is a property of the SERVER,
-#: not of the path, and no threshold separates the two.
-#:
-#: **The honest discriminator is the SET, never the clock**: a non-empty
-#: ``admitted`` on the outcome, equivalently a non-empty
-#: ``mcp_lane.registered_mcp_server_names()`` (the operator-facing spelling is
-#: ``mcp_admitted_servers`` on ``profile_timing``). The clock only ever separated
-#: ~0 ms from "something happened", and ~0 ms has its own code now
-#: (:data:`MCP_SDK_UNAVAILABLE`). No code here reads the elapsed time to decide
-#: anything: ``profile_runner`` records ``mcp_admission_cold_servers`` by counting
-#: THIS label, and the label is read from the transport map.
-#:
-#: These labels exist as a RECORDED fact because the difference was being
-#: inferred.
-#: ``PERF_SEND_ANALYSIS_2026-08-09`` (F2/T2) attributed a flat 2.35–3.4 s per
-#: turn to "re-registration of an unchanged server set" and proposed caching the
-#: registration. The measurement says registration is the 6 ms half and the spawn
-#: is the whole cost — and a spawn is not cacheable, because a tool call needs a
-#: live session, not a remembered schema. Its three probe turns each ran in a
-#: FRESH CLI process, so all three were cold: turn-1 numbers reported as steady
-#: state. The serve lane keeps transports warm across turns by design
-#: (``tools/mcp_tool._servers`` outlives the run; only the registry scope is
-#: per-run), so a warm serve turn should read ``warm``. Nothing persisted that,
-#: so nobody could check which one the live 3.4 s was. Now the turn says.
-TRANSPORT_WARM = "warm"
-TRANSPORT_COLD = "cold"
-
 #: How long an admission waits for a PARKED server's session to come back after
 #: it has asked for one.
 #:

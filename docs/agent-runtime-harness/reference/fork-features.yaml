@@ -648,7 +648,6 @@ features:
           settle outbox.
         paths:
           - agent_runtime/chats/sessions/conversations/prompt.py
-          - agent_runtime/chats/sessions/persona_chat_continuity/runtime_registry.py
       # Final feature chat-heads (L2): home agent_runtime/chat_heads/, door agent_runtime/chat_heads/__init__.py
       # with its door classes; slot: chat-history's slot, lowest (MIDSIZE_UPPER). Its files have not moved yet.
       - id: chats.chat-heads
@@ -682,19 +681,10 @@ features:
           - agent_runtime/chats/sessions/conversation_access.py
           - agent_runtime/chats/sessions/operator_session_access.py
           - agent_runtime/chats/sessions/persona_chat_history/__init__.py
-          - agent_runtime/chats/sessions/persona_chat_history/curation.py
-          - agent_runtime/chats/sessions/persona_chat_history/curation_memo.py
-          - agent_runtime/chats/sessions/persona_chat_history/curation_state.py
-          - agent_runtime/chats/sessions/persona_chat_history/history_evidence.py
-          - agent_runtime/chats/sessions/persona_chat_history/markers.py
           - agent_runtime/chats/sessions/persona_chat_history/messages.py
           - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
-          - agent_runtime/chats/sessions/persona_chat_history/role_curators.py
           - agent_runtime/chats/sessions/persona_chat_history/media_messages.py
           - agent_runtime/chats/sessions/persona_chat_history/text.py
-          - agent_runtime/chats/sessions/persona_chat_history/trace.py
-          - agent_runtime/chats/sessions/persona_chat_history/trace_journal.py
-          - agent_runtime/chats/sessions/persona_chat_history/trace_rows.py
       # Final feature chat-settings (L2): home agent_runtime/chat_settings/, door
       # agent_runtime/chat_settings/__init__.py with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its
       # files have not moved yet.
@@ -718,7 +708,6 @@ features:
           - agent_runtime/chats/sessions/chat_bind.py
           - agent_runtime/chats/sessions/current_chat.py
           - agent_runtime/chats/sessions/persona_chat_move.py
-          - agent_runtime/chats/sessions/persona_chat_root_mint.py
       # Final feature chat-goals (L2): home agent_runtime/chat_goals/, door agent_runtime/chat_goals/__init__.py
       # with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
       - id: chats.chat-goals
@@ -734,24 +723,13 @@ features:
         does: >-
           Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
         paths:
-          - agent_runtime/chats/console/__init__.py
-          - agent_runtime/chats/console/operator_channels/__init__.py
-          - agent_runtime/chats/console/operator_channels/instances.py
-          - agent_runtime/chats/console/operator_channels/vocabulary.py
           - agent_runtime/chats/sessions/instance_history.py
           - agent_runtime/chats/sessions/persona_chat_history/chat_list.py
-          - agent_runtime/chats/sessions/persona_chat_history/deliveries.py
           - agent_runtime/chats/sessions/persona_chat_history/history_rows.py
           - agent_runtime/chats/sessions/persona_chat_history/summary.py
       # Final feature operator-turn (L2): home agent_runtime/operator_turn/, door
       # agent_runtime/operator_turn/__init__.py with its door classes; slot: below turn-engine (TARGET_MAP_REVIEW,
       # accepted). Its files have not moved yet.
-      - id: chats.operator-turn
-        name: One agent turn on upstream's engine
-        does: Runs one agent turn on upstream's engine under Eternia's per-turn policy.
-        paths:
-          - agent_runtime/chats/sessions/conversations/worker_skills.py
-          - agent_runtime/chats/sessions/conversations/worker_subagents.py
       # Final feature chat-start (L2): home agent_runtime/chat_start/, door agent_runtime/chat_start/__init__.py
       # with its door classes; slot: chat-warmup and chat-open's slots, merged (TARGET_MAP_REVIEW, accepted). Its
       # files have not moved yet.
@@ -760,8 +738,7 @@ features:
         does: >-
           Starts a chat: opens it, warms its agent, sends its first message.
         paths:
-          - agent_runtime/chats/sessions/open_chat.py
-          - agent_runtime/chats/sessions/persona_open_chat.py
+          - agent_runtime/chats/sessions/chat_refusal_codes.py
           - agent_runtime/chats/sessions/staff.py
   - id: chat-turn
     name: What a chat turn was
@@ -803,8 +780,6 @@ features:
           - agent_runtime/chat_turn/engine/chat_turn_redo.py
           - agent_runtime/chat_turn/engine/live_turns.py
           - agent_runtime/chat_turn/engine/mission_chat_workdir.py
-          - agent_runtime/chat_turn/engine/operator_files.py
-          - agent_runtime/chat_turn/engine/operator_images.py
           - agent_runtime/chat_turn/engine/operator_message.py
           - agent_runtime/chat_turn/engine/run_context.py
           - agent_runtime/chat_turn/engine/turn_budget.py
@@ -862,15 +837,12 @@ features:
           - agent_runtime/chat_turn/engine/persona_turn_binding.py
           - agent_runtime/chat_turn/engine/profile_runner/__init__.py
           - agent_runtime/chat_turn/engine/profile_runner/budget.py
-          - agent_runtime/chat_turn/engine/profile_runner/chat_compaction_receipt.py
+          - agent_runtime/chat_turn/engine/profile_runner/chat_compaction_cap.py
           - agent_runtime/chat_turn/engine/profile_runner/dispatch_payloads.py
           - agent_runtime/chat_turn/engine/profile_runner/mcp_lane.py
-          - agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py
           - agent_runtime/chat_turn/engine/profile_runner/progress.py
-          - agent_runtime/chat_turn/engine/profile_runner/prompt_surface_accounting.py
           - agent_runtime/chat_turn/engine/profile_runner/runner.py
           - agent_runtime/chat_turn/engine/profile_runner/status.py
-          - agent_runtime/chat_turn/engine/profile_runner/system_prompt_sections.py
           - agent_runtime/chat_turn/engine/profile_runner/tool_payloads.py
           - agent_runtime/chat_turn/engine/profile_runner/workdir.py
       # Final feature turn-engine (L2): home agent_runtime/turn_engine/, door agent_runtime/turn_engine/__init__.py
@@ -883,8 +855,6 @@ features:
           it, settles it.
         calls:
           - runtime.chat.*
-        commands:
-          - harness mission-chat *
         paths:
           - agent_runtime/chat_turn/engine/__init__.py
           - agent_runtime/chat_turn/engine/agent_commit_attribution.py

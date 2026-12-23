@@ -4,7 +4,7 @@
 
 The aggregate `snapshot` and its `.parity` envelope are gone. Ask the harness for the one fact and
 compare it with the screen: `hermes harness query roster --json` (who exists), `query instance <id>`
-(one agent and its MCP), `query sessions <id>` (its chats, hot or cold), `office show --workspace <id>
+(one agent and its MCP), `query sessions <id>` (its chats, busy or cold), `office show --workspace <id>
 --full --json` (who stands where). Every `query` answer names its `observer`: another `store_root`
 than the app's is a root fault, not a missing row.
 

@@ -175,8 +175,7 @@ def stripped_str(value: Any) -> str | None:
 
     The strict sibling of :func:`optional_text`: a non-string wire value is
     absent here, never stringified. One owner for the lenient read that
-    ``serve_rpc.params._text_param``, ``mission_chat_outcome`` and
-    ``persona_open_chat`` each used to spell for themselves.
+    ``serve_rpc.params._text_param`` and ``mission_chat_outcome`` each used to spell for themselves.
     """
 
     if not isinstance(value, str):
@@ -226,9 +225,8 @@ def bounded_text(value: Any, limit: int) -> str:
 
     The bound for a field stored VERBATIM (a dispatch's ask and reply, a peer's
     media reference): unlike :func:`safe_text` it keeps the text exactly as
-    written, only shorter. ``chat_turn``, ``mission_chat_outcome`` and
-    ``persona_open_chat`` carry the same body as ``_text`` and fold here in
-    their lanes.
+    written, only shorter. ``chat_turn`` and ``mission_chat_outcome`` carry the
+    same body as ``_text`` and fold here in their lanes.
     """
 
     if value is None:
@@ -462,7 +460,7 @@ def read_versioned_receipt(
 ) -> tuple[dict[str, Any], str]:
     """A digest-keyed receipt's raw record and its checked ``state``.
 
-    The envelope every receipt store shares (``persona_chat_mints``,
+    The envelope every receipt store shares (
     ``agent_create_reservations``, ``chat_turn_reservations``): read the JSON,
     refuse a foreign ``schema_version``, refuse a state outside the store's
     vocabulary. Raises ``ValueError`` (or the reader's ``OSError`` /

@@ -17,13 +17,9 @@ from __future__ import annotations
 
 import json
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
 
 from agent_runtime.store import EventLog
-from agent_runtime.chats import RECENT_CHATS_LIMIT, persona_chat_frame_history
 from agent_runtime.running_work import EVENT_APPROVAL_RAISED, EVENT_APPROVAL_SETTLED
-from agent_runtime.vocabulary import PersonaInstance
-from tests.agent_runtime.chat_seed import chat_store, stored_chat
 from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 from tests.waiting import wait_until
 
@@ -35,30 +31,6 @@ def _events_since(offset: int):
 def _log_end() -> int:
     events = _events_since(0)
     return events[-1][0] if events else 0
-
-
-def test_a_waiting_question_puts_its_token_on_its_chats_row(recorded_owner):  # noqa: F811
-    agent = "personainst_dev_agent_1"
-    chats = [f"persona_chat_{agent}_{number:012d}" for number in range(RECENT_CHATS_LIMIT + 4)]
-    bound = PersonaInstance(id=agent, persona_id="dev", role="dev", display_name="Dev", runtime_root="",
-                            default_chat_session_id=chats[-1])
-    with closing(chat_store()) as db:
-        for number, chat in enumerate(chats):
-            stored_chat(db, chat, "dev", messages=[("user", f"hello {number}")])
-
-    def tokens():
-        with closing(chat_store()) as db:
-            return {row["session_id"]: row["clarify_token"]
-                    for row in persona_chat_frame_history(persona_instances=[bound], session_db=db)}
-
-    assert chats[0] not in tokens()
-    recorded_owner.start(chats[0], since=1.0)
-    token = recorded_owner.ask(chats[0], "Which branch?")
-    # The question alone keeps an old chat in the list, and no other row carries a token.
-    assert {chat: held for chat, held in tokens().items() if held} == {chats[0]: token}
-    recorded_owner.end(chats[0], at=2.0)
-    # Answered: no token, and the old chat is no longer pinned into the list.
-    assert chats[0] not in tokens() and not any(tokens().values())
 
 
 def _manual_approvals():
@@ -111,5 +83,3 @@ def test_a_turns_approval_reaches_the_running_work_section(isolate_agent_runtime
     assert settled[0].payload["approval_id"] == pending[0]["id"]
     assert settled[0].payload["reason"] == "resolved"
     assert build_running_work()["pending_approvals"] == []
-
-

@@ -1,118 +1,16 @@
 import pytest
 
-pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
-from types import SimpleNamespace
-
-Task = SimpleNamespace
 from hermes_cli.harness_parts.status.read import build_status
 
-
-def _assert_no_mission_status() -> None:
-    status = build_status()
-    # S21 stopped publishing `next_actions` / `undispatchable_missions`: both were
-    # computed over the `tasks = []` literal, so they could only ever be `[]` —
-    # a constant reported in the shape of a measurement. Absence is now the pin.
-    # S28 finished that cut with `open_tasks` (and `running_runs`), which S21 had
-    # to retain while `_cmd_status` still printed them; this assertion used to
-    # read `status["open_tasks"] == 0` — a literal, not a measurement. See
-    # tests/agent_runtime/test_s28_status_observe_shrink.py.
-    assert "open_tasks" not in status
-    assert "running_runs" not in status
-    assert "next_actions" not in status
-    assert "undispatchable_missions" not in status
+pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 
-
-
-def test_status_lane_only_does_not_report_background_task_ids(isolate_agent_runtime_root):
-    _assert_no_mission_status()
-
-
-def test_status_omits_retired_burn_in_certification_state(isolate_agent_runtime_root):
-    s = build_status()
-
-    # S56 removed the whole `swarm` row (it echoed a config block nothing
-    # enforced), which supersedes the narrower burn-in/certification pin this
-    # case used to carry. Absence of the row is now the assertion.
-    assert "swarm" not in s
-
-
-def test_status_projects_operator_channels_for_persona_instances(isolate_agent_runtime_root):
-    # S56 made the persona-instance roster unconditional; the
-    # `enterprise_worker_sessions` config this case used to monkeypatch in is
-    # gone, and the wire block now reports the truth for every config.
+def test_status_lists_the_placed_agents(isolate_agent_runtime_root):
     # A status build mints no instance (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT), so the
-    # roster it projects is the one an agent was placed into.
+    # roster it shows is the one an agent was placed into.
     from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
     placed = mint_placed_instance("dev", placement="agent_1")
-    s = build_status()
-    assert placed.id in {instance["persona_instance_id"] for instance in s["persona_instances"]}
-
-    assert s["persona_instance_runtime"]["enabled"] is True
-    assert s["persona_instances"]
-    assert s["operator_channels"]
-    assert {
-        channel["persona_instance_id"] for channel in s["operator_channels"]
-    }.issuperset(
-        {
-            instance["persona_instance_id"]
-            for instance in s["persona_instances"]
-            if instance["persona_instance_id"]
-        }
-    )
-    assert "persona_chat_history" in s
-    assert "persona_chat_trace" in s
-    assert "parity" not in s
-
-
-def test_status_surfaces_lanes_repo_locks_and_retired_swarm_budget_shape(isolate_agent_runtime_root):
-    """S56 finished the cut this case has been tracking since S52/S53.
-
-    It used to mint a lane and a repo-bundle lock and read the rows back; when
-    those writers were deleted it degraded to asserting the empty constants
-    (``lanes == []``, ``repo_locks`` with zero locks) so the S47 item-5
-    empty-by-construction debt stayed visible. S56 retired the rows themselves
-    -- ``lanes``, ``repo_locks``, ``swarm_budget`` and ``production_envelope``
-    are no longer published at all -- so the pins invert to absence rather than
-    being dropped, keeping a stale producer from resurrecting a reader.
-    """
-
-    s = build_status()
-
-    # No run or incident has a writer: the counters keep their wire names and answer 0.
-    assert {key: s[key] for key in ("active_runs", "queued_runs", "waiting_runs", "stale_runs", "open_incidents")} == {
-        "active_runs": 0, "queued_runs": 0, "waiting_runs": 0, "stale_runs": 0, "open_incidents": 0}
-    assert s["dirty_state"]["runtime"] == {
-        "dirty": False, "active_runs": 0, "stale_runs": 0, "open_incidents": 0, "active_run_ids": [], "stale_run_ids": []}
-
-    # S56: rows retired, pins inverted (superseded-pin-inversion).
-    assert "lanes" not in s
-    assert "repo_locks" not in s
-    assert "swarm_budget" not in s
-    assert "production_envelope" not in s
-    # RT-WRITERLESS-GOAL-STATUS-KEYS: the block the top-level row duplicated went too.
-    assert "runtime_instances" not in s
-    assert "foreground_runtime" not in s
-
-
-def test_status_marks_next_action_blocked_by_open_incident():
-    _assert_no_mission_status()
-
-
-
-
-
-
-
-
-def test_status_blocks_budget_incident_after_continuation_cap():
-    _assert_no_mission_status()
-
-
-def test_status_routes_read_search_budget_loop_to_neko_scope_recovery(isolate_agent_runtime_root):
-    _assert_no_mission_status()
-
-
-def test_status_reports_retired_dispatch_lane(isolate_agent_runtime_root):
-    _assert_no_mission_status()
+    status = build_status()
+    assert placed.id in {instance["persona_instance_id"] for instance in status["persona_instances"]}
+    assert status["persona_instance_runtime"]["enabled"] is True

@@ -1,5 +1,5 @@
 """A chat's live activity, told to whoever listens in this process: a turn starting or ending, a question
-asked or answered; and which chats have a turn running right now.
+asked or answered.
 
 The session owner's events say when a turn starts and ends. The chat permission store
 (``chat_tools.tool_permissions``) says ``permission_changed`` when an operator sets a chat's permission mode. The serve's ``chats`` list notice registers here (``serve.socket.list_changes``),
@@ -11,19 +11,14 @@ from __future__ import annotations
 
 import logging
 import threading
-from collections import Counter
 from collections.abc import Callable
 from enum import StrEnum
-
-from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "stores"
 
 __all__ = [
     "ChatActivity",
     "add_chat_activity_listener",
-    "chat_turn_running",
-    "running_chat_turns",
     "reserve_chat_read_revision",
     "tell_chat_activity",
 ]
@@ -72,33 +67,3 @@ def tell_chat_activity(session_id: str, change: ChatActivity, persona_instance_i
         except Exception:  # health: allow BLE001 -- a notice must never fail the write that caused it
             logging.getLogger(__name__).warning("chat activity %s of %s not told", change, session_id,
                                                 exc_info=True)
-
-
-class _RunningTurns:
-    """The chats with a turn in flight in this process: root session id -> live turns."""
-
-    def __init__(self) -> None:
-        self.lock = threading.Lock()
-        self.roots: Counter[str] = Counter()
-
-    def reset(self) -> None:
-        with self.lock:
-            self.roots.clear()
-
-
-_RUNNING = _RunningTurns()
-register_process_state(__name__, _RUNNING.reset, holds=("_RUNNING",))
-
-
-def chat_turn_running(session_id: str) -> bool:
-    """Whether a turn of *session_id* is in flight in this process."""
-
-    with _RUNNING.lock:
-        return bool(_RUNNING.roots.get(session_id))
-
-
-def running_chat_turns() -> frozenset[str]:
-    """Every chat with a turn in flight in this process."""
-
-    with _RUNNING.lock:
-        return frozenset(_RUNNING.roots)

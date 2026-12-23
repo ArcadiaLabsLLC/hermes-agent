@@ -21,7 +21,6 @@ from tools.registry import (
     CHECK_FN_CACHE_BYPASS, check_fn_cache_epoch, check_fn_cache_scope, check_fn_verdict_window, discover_builtin_tools,
     registry)
 from tools.toolsets import _is_delegated_child_context, _is_dispatcher_owned_worker, _select_tool_names
-from agent_runtime.observability import bump_tool_defs_counter as _bump_tool_defs_counter
 from agent_runtime.chat_tools import ensure_plugin_tools_discovered as _ensure_plugin_tools_discovered, with_tool_describe
 
 logger = logging.getLogger(__name__)
@@ -111,7 +110,6 @@ def get_tool_definitions(enabled_toolsets: Optional[list[str]] = None, disabled_
     the tool_search bridge should use it (it reads the real, uncollapsed catalog).
     """
     def compute():
-        _bump_tool_defs_counter("misses")
         return _compute_tool_definitions(enabled_toolsets, disabled_toolsets, quiet_mode,
                                          skip_tool_search_assembly=skip_tool_search_assembly)
     if not quiet_mode:
@@ -146,7 +144,6 @@ def get_tool_definitions(enabled_toolsets: Optional[list[str]] = None, disabled_
                 _tool_defs_cache[cache_key] = cached = result
                 _tool_defs_expiry[cache_key] = verdict_expiry[0]
     else:
-        _bump_tool_defs_counter("hits")
         global _last_resolved_tool_names
         _last_resolved_tool_names = [t["function"]["name"] for t in cached]
     # Always a shallow copy: run_agent appends memory/LCM schemas to its list; a

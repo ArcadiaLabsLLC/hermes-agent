@@ -81,10 +81,6 @@ ANTHROPIC_DELTA_TYPE = "content_block_delta"
 ANTHROPIC_USAGE_TYPE = "message_delta"
 ANTHROPIC_TERMINAL_TYPE = "message_stop"
 STALL_INTERVAL_S = 0.01
-#: The ``run.progress`` step of the ONE stored event that carries a turn's
-#: reasoning counts (``ChatProgressSink.record_reasoning_usage``); the trace
-#: projection folds it onto the turn's Thinking rows.
-REASONING_USAGE_STEP = "reasoning_usage"
 STALL_REPORT_FLOOR_MS = 50.0
 
 _AGENT_ATTR = "_hermes_stream_gap_receipt"
@@ -394,8 +390,7 @@ def bind_turn_reasoning(agent: Any) -> Iterator[TurnReasoning]:
 
 @functools.cache
 def _timed_byte_stream_class() -> type:
-    """``_TimedByteStream``, built on first use: the receipt's readers (``progress``,
-    ``persona_chat_history.trace_rows``) take ``REASONING_USAGE_STEP`` from this module and
+    """``_TimedByteStream``, built on first use: the receipt's reader (``progress``) takes ``REASONING_USAGE_STEP`` from this module and
     must not pay the httpx import (~120 ms) for it (lane h5-boot)."""
 
     import httpx
@@ -597,7 +592,6 @@ def observe_stream_event(agent: Any, event: Any) -> None:
 
 
 __all__ = [
-    "REASONING_USAGE_STEP",
     "STREAM_GAP_RECEIPT",
     "StreamGapReceipt",
     "TurnReasoning",

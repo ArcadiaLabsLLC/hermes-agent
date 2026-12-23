@@ -169,7 +169,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "identity_aliases_for_rows": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
     "incompatible_skills": "agent_runtime.agents.create.persona_seed_defaults",
     "inspect_operator": "agent_runtime.agents.subagents.operator",
-    "inspect_operator_child_skills": "agent_runtime.agents.subagents.operator",
     "instance_catalog": "agent_runtime.agents.identity.instance_catalog",
     "instance_change": "agent_runtime.agents.identity.instance_working",
     "instance_for_id": "agent_runtime.agents.identity.persona_assignments.identity_lookup",

@@ -1,4 +1,4 @@
-"""G9 B16: what a turn of before the session owner stored about its prompt, broken down by both read doors."""
+"""G9 B16: what a turn of before the session owner stored about its prompt, broken down by the read door."""
 
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.chat_seed import old_prompt_row
@@ -6,9 +6,9 @@ from tests.agent_runtime.chat_seed import old_prompt_row
 LANE = {"persona_instance_id": "inst", "session_id": "chat"}
 
 
-def _read(method="chat", **params):
-    return serve_rpc.handle_request(dict(jsonrpc="2.0", id="b16", method=f"runtime.prompt_context.{method}",
-                                         params=params or LANE))
+def _read(key):
+    return serve_rpc.handle_request(dict(jsonrpc="2.0", id="b16", method="runtime.prompt_context.show",
+                                         params=dict(context_id=key)))
 
 
 def _save(key, **fields):
@@ -16,7 +16,7 @@ def _save(key, **fields):
 
 
 def _exact(key):
-    return _read("show", context_id=key)["result"]
+    return _read(key)["result"]
 
 
 def _meter(tokens):
@@ -48,10 +48,8 @@ def _known_capture():
 
 def test_one_capture_counts_each_span_once_and_keeps_unknowns():
     old_prompt_row(_known_capture())
-    latest = _read()["result"]
     exact = _exact("known")
     detail = exact["breakdown"]
-    assert detail == latest["breakdown"]
     assert detail["unit"] == "tokens" and detail["coverage"] == "partial"
     assert detail["total"] == dict(value=87, basis="metered_first_call", state="measured")
     assert detail["window"] == dict(value=8192, basis="live_compressor", state="measured")
@@ -89,7 +87,6 @@ def test_partial_and_absent_measures_are_not_zero_or_a_meter():
     assert detail["coverage"] == "partial"
 
 
-def test_both_limits_include_the_derived_items():
+def test_the_limit_includes_the_derived_items():
     _save("cap", prompt_layers=[{}] * 6500)
-    for reply in (_read(), _read("show", context_id="cap")):
-        assert reply["error"]["code"] == 4130
+    assert _read("cap")["error"]["code"] == 4130

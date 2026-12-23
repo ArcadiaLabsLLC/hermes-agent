@@ -175,8 +175,6 @@ def read_persona_list(*, skill_resolver: Any, authority=None, client_scope=None)
             {
                 "persona_id": agent.id,
                 "display_name": agent.display_name,
-                # MUTATION: answer ``not_checked`` for every row and
-                # test_a_persona_list_row_is_the_frames_row_for_that_id reddens (Home's walked readiness is lost).
                 "profile_readiness": readiness[_persona_id(agent)]["readiness"],
                 "home_agent": _persona_id(agent) == home,
                 "placements": placed.get(_persona_id(agent), []),

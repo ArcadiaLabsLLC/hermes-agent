@@ -49,7 +49,3 @@ def register(server) -> None:
     ssh_remote_cwd.register(server)
     from agent_runtime.chat_turn import session_info_scope
     session_info_scope.register(server)
-    from agent_runtime.install_roots import pydantic_contracts_enabled
-    contracts = pydantic_contracts_enabled()
-    from agent_runtime.chats import worker_subagents
-    worker_subagents.register(server, contracts=contracts)

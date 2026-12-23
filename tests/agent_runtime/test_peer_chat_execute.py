@@ -26,6 +26,7 @@ from agent_runtime.vocabulary import CALLER_PEER, TIER_CONSOLE, RpcCaller, STDIO
 from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
 from agent_runtime.rpc_methods.chat_send_params import read_peer_chat_execute
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 PEER_A = RpcCaller(
     kind=CALLER_PEER, transport="gateway", peer_install_id="install-a", connection_key="k1"
@@ -44,7 +45,7 @@ def test_the_verb_is_registered_allowlisted_and_declares_console():
     manifest = serve_rpc.manifest()
 
     assert PEER_CHAT_EXECUTE_METHOD in manifest["methods"]
-    assert manifest["tiers"][PEER_CHAT_EXECUTE_METHOD] == TIER_CONSOLE
+    assert method_tier(PEER_CHAT_EXECUTE_METHOD) == TIER_CONSOLE
     # A set plus an integer, again: the manifest grew and the contract did not.
     assert manifest["contract"] == 1
     # R-C8 joined params to the shape, additively: a client that ignores

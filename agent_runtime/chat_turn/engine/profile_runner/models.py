@@ -129,9 +129,4 @@ class AgentRunResult:
     # or the path fires no post_tool_call (Codex app-server): absent stays absent.
     turn_outcome: dict[str, Any] | None = None
     latency_ms: int | None = None
-    # Mostly ``_ms`` / ``_count`` integers, plus the one structured entry
-    # ``run_budget`` (the accounting block from ``run_budget.RunBudgetLedger``).
-    # Live downstream readers copy the dict wholesale; S34 retired the dead
-    # run-record accumulator that used to filter it to ``_ms``/``_count`` keys.
-    profile_timing: dict[str, Any] = field(default_factory=dict)
     raw: dict[str, Any] = field(default_factory=dict)

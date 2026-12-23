@@ -7,8 +7,7 @@ terminal record; ``mission_chat_turns.journal_metadata`` re-admits it through :f
 
 The per-call rows are ``agent_runtime.chat_turn.record.usage_ledger``'s (one per provider call, in call order); the
 totals are the runner's turn-cumulative counters. Cost is NOT stored: a price is a lookup against a
-table that changes, so the audit read (``chat_verbs.turn_audit``) prices the stored tokens when it
-is asked, and says when it could not.
+table that changes, so a reader prices the stored tokens when it is asked.
 
 ``billed_lanes`` names the account or plan lanes the turn's calls billed, distinct, in call order (one,
 unless the pool rotated mid-turn): each the lane ``agent_runtime.providers.billed_lane`` named for its call,

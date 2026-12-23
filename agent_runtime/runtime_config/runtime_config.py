@@ -43,41 +43,9 @@ DEFAULT_DISPATCH_SESSION_POLICY = NEW_PER_DISPATCH
 # precedent, pinned by test).
 
 
-# S47 removed ``RoleEnvelopeConfig`` (11 fields) and ``RuntimeConfig.
-# role_envelope``. S44 deleted the ``role_envelopes`` / ``role_checklists``
-# store family the block governed; the config lane outlived it as a knob no
-# code reads that still shipped on the snapshot wire — reading ``enabled:
-# true`` on the live root. See
-# ``tests/agent_runtime/test_s47_wire_constant_field_removal.py`` (deleted 2026-09-24).
-
-
 # Stage 6 finished 2026-12-19 (lane w1219at-hmreds): ``ReadModelConfig`` / ``RuntimeConfig.read_model`` went,
 # reader-less since the ``read_model.db`` lane (2026-08-22) and the frame's patch producer (0c0eb2b031). A yaml
 # that still sets ``read_model`` loads and is ignored, as every removed block above.
-
-
-@dataclass(slots=True)
-class PersonaChatConfig:
-    """Process-resident persona-chat cache policy.
-
-    Native SessionDB history, the root lease, and the turn journal remain
-    authoritative when this optimization is disabled.
-    """
-
-    hot_sessions_enabled: bool = False
-    max_hot_sessions: int = 8
-    idle_ttl_seconds: int = 1800
-    # NO `prewarm_on_boot` KNOB, and that is a decision rather than an omission
-    # (Stage 2, 2026-08-23). The background chat-actor prewarm
-    # (``agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm``) is gated on
-    # ``hot_sessions_enabled`` alone: with no resident registry there is nowhere
-    # to put a pre-built actor, so the switch that turns reuse off already turns
-    # the prewarm off. A separate key was written and then withdrawn — every
-    # field of this dataclass is projected onto the read-model wire
-    # (``core.runtime_config.persona_chat.*``), so adding one is a cross-stack
-    # golden landing (regenerate the stream fixtures, mirror the bytes into the
-    # Launcher, update both manifests). That ceremony is the right price for a
-    # contract change and the wrong price for a switch this lane already has.
 
 
 @dataclass(slots=True)
@@ -363,7 +331,6 @@ class RuntimeConfig:
     # nothing while riding the ``runtime_config`` wire advertising a budget that
     # could not be exceeded. No profile config sets it; no Launcher code reads it.
     lock_acquire_timeout_seconds: int = 15
-    persona_chat: PersonaChatConfig = field(default_factory=PersonaChatConfig)
     event_log: EventLogConfig = field(default_factory=EventLogConfig)
     coordinator_permissions: CoordinatorPermissionConfig = field(default_factory=CoordinatorPermissionConfig)
     mission_chat: MissionChatConfig = field(default_factory=MissionChatConfig)

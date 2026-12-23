@@ -9,7 +9,6 @@ from __future__ import annotations
 __layer__ = "models"
 __all__ = [
     "compression_threshold_for_model",
-    "dispatch_streams",
     "main_model_and_provider",
     "offer_next_prompt",
     "sanitize_surrogates",
@@ -47,13 +46,6 @@ def sanitize_surrogates(text: str) -> str:
     from agent.message_sanitization import _sanitize_surrogates
 
     return _sanitize_surrogates(text)
-
-
-def dispatch_streams(agent) -> bool:
-    """``agent.turn_api_call._should_stream`` — read by ``conversation_observability``."""
-    from agent.turn_api_call import _should_stream
-
-    return bool(_should_stream(agent))
 
 
 def offer_next_prompt(agent, capture) -> None:

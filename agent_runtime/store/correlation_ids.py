@@ -18,8 +18,7 @@ __all__ = ["CORRELATION_ID_KEY", "CORRELATION_ID_MAX_LEN", "normalize_correlatio
 #: The end-to-end correlation key (Plan D / EG-2.3): the one name a producer places into an event payload.
 CORRELATION_ID_KEY = "correlation_id"
 
-#: Boundary cap, mirroring the idempotency-key cap discipline
-#: (``persona_chat_mints``). A correlation id is a GENERATED token, never
+#: Boundary cap, mirroring the idempotency-key cap discipline. A correlation id is a GENERATED token, never
 #: operator text, so 64 characters is generous rather than tight.
 CORRELATION_ID_MAX_LEN = 64
 

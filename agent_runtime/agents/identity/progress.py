@@ -33,9 +33,7 @@ class ChatProgressSink:
     An operator chat turn runs free of
     the retired task/decision pipeline, so there is no
     run row to update and no ``task_id`` to key on. Events are appended to the
-    :class:`EventLog` keyed on ``session_id`` + ``persona_id`` instead, which is
-    exactly what :func:`persona_chat_trace_summary` scans to surface chat-turn
-    tool calls in the Mission Control operator channel's Trace lane.
+    :class:`EventLog` keyed on ``session_id`` + ``persona_id`` instead.
 
     Payloads are sanitized through the same :func:`safe_progress_payload`
     redaction boundary the task lane uses, and every emit is best-effort: a
@@ -69,7 +67,7 @@ class ChatProgressSink:
             if event_type not in _CHAT_TRACE_EVENT_TYPES:
                 return
             payload = payload or {}
-            if event_type == "run.progress" and self._progress_consumed(payload):
+            if event_type == "run.progress" and not _chat_progress_has_signal(payload):
                 return
             safe_payload = safe_progress_payload(event_type, payload)
             self._stamp_reasoning_id(safe_payload)
@@ -99,16 +97,6 @@ class ChatProgressSink:
                 )
         except Exception:
             return
-
-    def _progress_consumed(self, payload: dict[str, Any]) -> bool:
-        """True for a ``run.progress`` payload that is no trace row: a phase-timing marker, a compaction edge, a
-        provider retry wait (the gateway's own events tell those live), or one that says nothing."""
-
-        from agent_runtime.observability import CONVERSATION_MARKER_STEPS, compaction_state
-        from agent_runtime.providers import PROVIDER_RETRY_WAIT_PHASE
-
-        return ((payload.get("phase") == "timing" and payload.get("step") in CONVERSATION_MARKER_STEPS) or compaction_state(payload) is not None
-                or payload.get("phase") == PROVIDER_RETRY_WAIT_PHASE or not _chat_progress_has_signal(payload))
 
     def _stamp_reasoning_id(self, safe_payload: dict[str, Any]) -> None:
         """Mint the stable id one reasoning summary carries live AND stored.

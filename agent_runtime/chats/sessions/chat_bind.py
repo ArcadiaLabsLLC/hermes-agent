@@ -3,8 +3,7 @@ with its chat, and persist the chat root they bind.
 
 Moved up from agents' ``chat_binding`` and the store (owner ruling 2026-12-21,
 ``RT-PKG-THE-AGENTS-CUTS-WHOSE-HAND-IN-RUNS-UP-TO-THE-RPC-GET-ONE-CARRIER``): agents keeps the unbind and refusal
-steps its store uses (``chat_binding``: ``assert_bindable``, ``clear_chat_session_binding``,
-``rollback_chat_root_bind``); the binds that need chats are here, with their callers.
+steps its store uses (``chat_binding``: ``assert_bindable``, ``clear_chat_session_binding``); the binds that need chats are here, with their callers.
 
 Functions taking the ``PersonaInstanceStore`` writer as their first argument. Every write goes through
 ``store.update`` and every announcement through ``store.event``.
@@ -224,7 +223,6 @@ def _commit_chat_opened(
     if created and InstanceKind.of(updated.id, updated.persona_id) is InstanceKind.PLACED:
         # Every placement announces the instance it made (owner RULED 2026-11-22); a profile's own channel is
         # not a placement.
-        # MUTATION: drop this announce and test_a_bare_open_with_no_idle_instance_places_one_and_announces_it reddens.
         store.event("persona_instance.created", updated, {})
     with timed_span("event_append_ms"):
         store.event("persona_instance.chat_opened", updated, payload)

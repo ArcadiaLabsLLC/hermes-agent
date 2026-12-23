@@ -29,7 +29,6 @@ Killing mutations (each named at its line):
 """
 
 from __future__ import annotations
-from agent_runtime import rpc_methods  # noqa: E402
 
 import json
 import time
@@ -55,12 +54,13 @@ from agent_runtime.devices.serve_gateway_auth import (
 )
 from agent_runtime.serve import handle_request
 from agent_runtime.serve import RpcContext
-from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ServeSocketServer
 from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
 from tests._downstream.load_wait import wait_for
-from tests.agent_runtime.peer_calls.test_reverse_lane import ROOT_TOKEN, WAIT, _phone_root, phone
+from tests.agent_runtime.peer_calls.test_reverse_lane import WAIT, _phone_root
+from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
+from tests.agent_runtime.peer_calls.test_reverse_lane import phone  # noqa: F401 - fixtures
 
 #: Paired devices here are bound to an account, as account pairing binds them.
 pytestmark = pytest.mark.usefixtures("bound_device_scope")
@@ -288,11 +288,9 @@ def test_an_account_computer_is_answered_every_verb_a_console_device_is_and_no_l
     ``runtime.level.get``, ``runtime.provider.key.set`` …) come back refused here.
     """
 
-    from agent_runtime.serve import method_tiers
-
     account = _computer_caller(grants.GRANT_ACCOUNT)
     assert account.kind == vocabulary.CALLER_COMPUTER and account.computer_grant == "account"
-    tiers = method_tiers()
+    tiers = {name: method_tier(name) for name in method_names()}
     assert len(tiers) > 100
     drift = [name for name, tier in tiers.items()
              if _decision.authorize_call(tier, account, method=name).ok
@@ -317,10 +315,8 @@ def test_a_computer_stamped_with_any_word_but_account_is_refused_every_verb(reti
     health read are answered here.
     """
 
-    from agent_runtime.serve import method_tiers
-
     caller = vocabulary.RpcCaller(kind=vocabulary.CALLER_COMPUTER, computer_id="cmp-1", computer_grant=retired, transport="gateway")
-    tiers = method_tiers()
+    tiers = {name: method_tier(name) for name in method_names()}
     answered = {name for name, tier in tiers.items() if _decision.authorize_call(tier, caller, method=name).ok}
     assert answered == set(), (retired, sorted(answered)[:10])
     refusal = _decision.authorize_call(vocabulary.TIER_READ, caller, method="runtime.health")

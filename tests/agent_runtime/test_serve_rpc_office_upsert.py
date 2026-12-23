@@ -43,6 +43,7 @@ from tests.agent_runtime.test_serve_rpc_office import (
     _rpc,
     _run,
 )
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 WORKSPACE = "ws_rpc_upsert_test"
 
@@ -935,7 +936,7 @@ def test_the_method_set_grew_and_the_contract_integer_did_not_move():
     frames = _frames(out)
 
     expected = expected_manifest()
-    assert expected["tiers"]["runtime.office.upsert"] == "console"
+    assert method_tier("runtime.office.upsert") == "console"
     assert serve_rpc.manifest() == expected
     assert serve_rpc.RPC_CONTRACT_VERSION == 1
     assert next(f for f in frames if f.get("event") == "ready")["rpc"] == expected

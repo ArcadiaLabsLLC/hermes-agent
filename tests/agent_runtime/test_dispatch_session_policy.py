@@ -27,7 +27,6 @@ from agent_runtime.running_work import (
     coerce_optional_flag,
     derive_dispatch_title,
     resolve_dispatch_session_decision,
-    superseded_session_id,
 )
 
 
@@ -253,23 +252,6 @@ def test_malformed_policy_degrades_instead_of_failing_the_turn():
 
 
 # ── the envelope block ──────────────────────────────────────────────────────
-
-
-def test_a_session_is_never_its_own_predecessor():
-    # The replay lane: a retried dispatch resolves the same idempotency-keyed
-    # mint receipt, so by the time the envelope is built the default-thread
-    # pointer read a moment earlier IS this thread. Recording that would write a
-    # lineage loop ("A superseded A") into both the envelope and the session
-    # meta's `_dispatched_from`, which a reader following the chain never leaves.
-    same = "persona_chat_personainst_dev_aaaaaaaaaaaa"
-    older = "persona_chat_personainst_dev_bbbbbbbbbbbb"
-    assert superseded_session_id(same, established=same) is None
-    assert superseded_session_id(older, established=same) == older
-    # Nothing to supersede reads as nothing, in every empty shape.
-    assert superseded_session_id(None, established=same) is None
-    assert superseded_session_id("  ", established=same) is None
-    # No established session yet (a first-ever mint) still reports the truth.
-    assert superseded_session_id(older, established=None) == older
 
 
 # ── titles make task-scoped threads navigable ───────────────────────────────

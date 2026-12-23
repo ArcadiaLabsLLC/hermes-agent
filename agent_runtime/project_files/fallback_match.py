@@ -68,8 +68,7 @@ class RegexPackageLines:
         for index, line in enumerate(lines):
             deadline.check()
             try:
-                # MUTATION: drop timeout= and a catastrophic pattern runs past the deadline
-                # (test_project_files_native_match: test_the_regex_package_fallback_is_bounded_by_the_deadline).
+                # Without timeout= a catastrophic pattern runs past the deadline.
                 hit = self._compiled.search(line, timeout=max(0.001, deadline.remaining_ms() / 1000))
             except TimeoutError:
                 raise deadline.refusal() from None

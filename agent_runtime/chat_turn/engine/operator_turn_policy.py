@@ -9,7 +9,6 @@ runs through ``operator_turn_conversation``, unbounded or under the wall.
 from __future__ import annotations
 
 from contextlib import ExitStack
-import time
 from typing import Any
 
 import agent_runtime.chat_turn.engine.operator_turn_runtime as operator_turn_runtime
@@ -19,7 +18,6 @@ from agent_runtime.chat_turn.engine.run_budget import RunBudgetLedger
 from agent_runtime.chat_turn.engine.thinking_echo import ReplyEcho
 from agent_runtime.chat_turn.engine.profile_runner.budget import WallBudgetCheckpoint, _ToolBudgetGuard
 from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
-from agent_runtime.chat_turn.engine.profile_runner.status import _emit_request_timing
 
 from agent_runtime.chat_turn.engine.operator_turn_agent import build_turn_state
 from agent_runtime.chat_turn.engine.operator_turn_bounds import admit_mcp, arm_wall_checkpoint
@@ -65,7 +63,6 @@ class OperatorTurn:
         self.binding = binding
         self.request = request
         self.ledger = ledger if ledger is not None else RunBudgetLedger()
-        self.timing: dict[str, Any] = {}
         self.runtime: dict[str, Any] = {}
         self.budget_guard: _ToolBudgetGuard | None = None
         self.wall_checkpoint: WallBudgetCheckpoint | None = None
@@ -89,14 +86,10 @@ class OperatorTurn:
         build_turn_state(self)
 
     def resolve_runtime(self) -> None:
-        request, timing = self.request, self.timing
         try:
-            runtime_started = time.perf_counter()
             # Read through the module: the memo's one owner, and the seam a test patches.
-            self.runtime = operator_turn_runtime._resolve_request_runtime(request, timing)
-            timing["runtime_resolve_ms"] = _emit_request_timing(request, "runtime_resolve", runtime_started)
+            self.runtime = operator_turn_runtime._resolve_request_runtime(self.request)
         except Exception:
             if self.runner._uses_default_agent_factory:
                 raise
             self.runtime = {}
-            timing["runtime_resolve_ms"] = _emit_request_timing(request, "runtime_resolve", runtime_started, status="failed")

@@ -7,7 +7,7 @@ nowhere, and a workspace in a server realm whose backend answers ``pull`` and ``
 at its one HTTP call). A flow chart is written through ``runtime.flow.apply`` (a local-console verb: Eternia's
 desktop names the account it is signed in as); an agent's files are written only under the roots the
 context-file save asks for (``agent_tree.context_project_roots(..., write=True)``). A paired device's reader is
-the one the dispatcher builds for its connection (``chat_prompt_context.artifact_reader``).
+the one the dispatcher builds for its connection (``artifact_readers.artifact_reader``).
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_membership import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
-from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
+from agent_runtime.rpc_methods.artifact_readers import artifact_reader
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspace_access import AccessReader, OPERATOR
 from agent_runtime.agents import agent_tree

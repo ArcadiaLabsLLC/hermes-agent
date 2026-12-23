@@ -148,6 +148,4 @@ def join_steer_texts(texts) -> str | None:
     for text in texts:
         if text:
             joined = join_pending_steer(joined, _buffered(text))
-    # MUTATION: join a raw part stripped (``PendingSteer.from_text``) and fall back to the parts' plain join
-    # when that changes the value, and test_every_steer_names_its_message's raw-part case reddens.
     return joined

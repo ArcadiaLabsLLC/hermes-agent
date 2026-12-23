@@ -42,20 +42,6 @@ __all__ = [
 ]
 
 
-# S56 removed ``persona_instance_runtime_enabled`` and
-# ``persona_assignment_store_enabled``. Both read
-# ``enterprise_worker_sessions``, a config block named for a lane that no longer
-# exists, and they gated the persona-instance ROSTER — the identity substrate
-# every Mission Control surface keys on. The enabled shape has been the only
-# shape for months (the live alice config sets all three fields true), and there
-# is no disable consumer: nothing in either repo branches on a false verdict
-# except the CLI's own "runtime is disabled" print. Both sections are now
-# unconditional; the ``persona_instance_runtime`` WIRE block survives and
-# reports the truth. See tests/agent_runtime/test_s56_config_block_removal.py (deleted 2026-09-24)
-# (`::test_the_roster_section_is_emitted_unconditionally`, `:186`, and
-# `::test_an_operator_config_that_still_disables_the_old_block_does_not_suppress_the_roster`,
-# `:260`) -- this line named test_s56_roster_gate_removal.py, which never
-# existed; repointed MCF-78 2026-08-20.
 
 
 def _chat_lane_tool_options(instance: PersonaInstance, visibility_persona: AgentPersona) -> Any:
@@ -126,8 +112,6 @@ def persona_instance_list_row(
         "loaded_chat_session_id": instance.default_chat_session_id,
         "display_name": instance.display_name,
         **instance_activity(instance, in_turn, instance_id=instance_id),
-        # MUTATION: read ``instance.model`` here and test_an_instance_list_row_is_the_frames_row_for_that_id
-        # reddens (an inheriting agent's row names no model).
         "effective_model": _model_selection(instance, visibility_persona)["effective_model"],
         "character_assignment": resolve_character_assignment(instance, visibility_persona),
         "workspace_id": instance.workspace_id,

@@ -23,8 +23,7 @@ from agent_runtime.chats import (
     BOUND_PART_RUNTIME_CONTEXT,
     BOUND_PART_SKILL_PRELOAD,
     bound_composed_user_content,
-    safe_native_history,
-    safe_native_message,
+    native_wire_row,
 )
 from agent_runtime.chats.sessions.persona_chat_continuity.bounds import (
     _MAX_RUNTIME_CONTEXT_CONTENT,
@@ -43,6 +42,11 @@ from agent_runtime.vocabulary import (
     skill_preload_revision,
     split_composed_user_row,
 )
+
+
+def _stored(message: dict) -> dict:
+    """The row as the chat keeps it."""
+    return native_wire_row(message).row
 
 
 # The qa persona's required preload (``launcher-stagec-mcp-screenshot``) measured
@@ -120,7 +124,7 @@ def test_an_oversized_preload_reaches_the_wire_whole():
     composed, _ = _composed_row()
     assert len(composed) > 50_000, "fixture must exceed the retired 20k cap"
 
-    wire = safe_native_message({"role": "user", "content": composed})["content"]
+    wire = _stored({"role": "user", "content": composed})["content"]
 
     parts = split_composed_user_row(wire)
     body = SKILL_PRELOAD_CODEC.body(parts.skill_preload)
@@ -132,7 +136,7 @@ def test_an_oversized_preload_reaches_the_wire_whole():
 def test_the_runtime_hud_reaches_the_wire_on_a_big_preload_persona():
     composed, _ = _composed_row()
 
-    wire = safe_native_message({"role": "user", "content": composed})["content"]
+    wire = _stored({"role": "user", "content": composed})["content"]
 
     _, metadata = extract_runtime_context_envelope(wire)
     assert metadata is not None, "the HUD envelope must survive the boundary"
@@ -142,7 +146,7 @@ def test_the_runtime_hud_reaches_the_wire_on_a_big_preload_persona():
 def test_the_operator_text_survives_verbatim():
     composed, _ = _composed_row(message="deploy nothing; just look at the NEWS tab")
 
-    wire = safe_native_message({"role": "user", "content": composed})["content"]
+    wire = _stored({"role": "user", "content": composed})["content"]
 
     assert split_composed_user_row(wire).message == (
         "deploy nothing; just look at the NEWS tab"
@@ -153,7 +157,7 @@ def test_turn_two_delivers_unchanged_against_the_persisted_turn_one_row():
     """The dedupe the truncation defeated: turn 2 must NOT re-ship the body."""
 
     composed, revision = _composed_row()
-    persisted = safe_native_history([{"role": "user", "content": composed}])
+    persisted = [_stored({"role": "user", "content": composed})]
 
     assert skill_preload_delivery(persisted, revision) == SKILL_PRELOAD_DELIVERY_UNCHANGED
 
@@ -162,7 +166,7 @@ def test_the_unchanged_stub_is_two_orders_of_magnitude_smaller():
     """Why the dedupe matters: the measured +4.2k tokens/turn thread growth."""
 
     composed, revision = _composed_row()
-    persisted = safe_native_history([{"role": "user", "content": composed}])
+    persisted = [_stored({"role": "user", "content": composed})]
     delivery = skill_preload_delivery(persisted, revision)
 
     stub = render_skill_preload_envelope(
@@ -181,8 +185,8 @@ def test_persisting_the_wire_row_again_is_stable():
 
     composed, _ = _composed_row()
 
-    once = safe_native_message({"role": "user", "content": composed})["content"]
-    twice = safe_native_message({"role": "user", "content": once})["content"]
+    once = _stored({"role": "user", "content": composed})["content"]
+    twice = _stored({"role": "user", "content": once})["content"]
 
     assert twice == once
 
@@ -284,13 +288,13 @@ def _bound_one(envelope, *, limit, part):
 @pytest.mark.parametrize("role", ["assistant", "tool", "system"])
 def test_non_user_rows_do_not_inherit_the_operator_message_bound(role):
     content = "x" * (64_000 * 2)
-    row = safe_native_message({"role": role, "content": content})
+    row = _stored({"role": role, "content": content})
 
     assert row["content"] == content
 
 
 def test_a_plain_user_row_is_not_shortened_after_admission():
-    row = safe_native_message({"role": "user", "content": "y" * (64_000 * 2)})
+    row = _stored({"role": "user", "content": "y" * (64_000 * 2)})
 
     assert row["content"] == "y" * (64_000 * 2)
 

@@ -4,7 +4,7 @@ Row ``RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-S
 that answers a fact placed in a workspace (the workspace itself, its realm, its agents, office, skills, an
 agent's steering or operator channel) answers it only where THE workspace access rule
 (``agent_runtime/workspace_access/access.py::AccessCheck``) allows the asking reader: the dispatcher's checked account
-(``chat_prompt_context.artifact_reader``; a paired device's is the one its pairing bound, whether or not it named one)
+(``artifact_readers.artifact_reader``; a paired device's is the one its pairing bound, whether or not it named one)
 or this install's own unscoped operator. A workspace the reader may not read answers exactly as a missing one does
 (``not_found``), and a membership the rule could not check answers ``membership_unavailable`` (a single read) or
 ``complete: false`` (a list), never "not yours".
@@ -111,8 +111,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.office.get": (_W, "fenced: the workspace's office"),
     "runtime.office.subscribe": (_W, "fenced: the workspace's office, at subscribe"),
     "runtime.office.unsubscribe": (_I, "drops this connection's own watch; answers no fact"),
-    "runtime.operator.channel.get": (_W, "fenced: the channel's agent's workspace"),
-    "runtime.operator.channel.list": (_W, "fenced: the readable workspaces' agents' channels"),
     "runtime.persona.chat.get": (_C, "chats.read_persona_chat(client_scope): the chat's owner rule"),
     "runtime.persona.get": (_W, "the install's template; its placements fenced to the readable workspaces"),
     "runtime.persona.instance.detail": (_W, "fenced: the agent's workspace (a persona id answers its template)"),
@@ -149,7 +147,7 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
 def access_check(params: dict, context: RpcContext | None):
     """The rule's check for this request's reader (no context: this install's own code, the operator)."""
 
-    from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
+    from agent_runtime.rpc_methods.artifact_readers import artifact_reader
     from agent_runtime.workspace_access import OPERATOR, AccessCheck
 
     return AccessCheck(OPERATOR if context is None else artifact_reader(params, context))

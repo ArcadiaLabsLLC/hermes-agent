@@ -31,12 +31,6 @@ def bind_persona_skill_selection(agent: Any) -> None:
     agent._persona_skill_selection = tuple(sorted(selection))
 
 
-def persona_skill_selection_names(agent: Any) -> tuple[str, ...] | None:
-    """The names used by worker lending's category compaction."""
-    selection = getattr(agent, "_persona_skill_selection", None)
-    return None if selection is None else tuple(row[0] for row in selection)
-
-
 def persona_skills_prompt(agent: Any, *, skills_dir_override: Path | None = None) -> str | None:
     """Render the scoped index. None delegates to the ordinary Hermes prompt."""
     selection = getattr(agent, "_persona_skill_selection", None)

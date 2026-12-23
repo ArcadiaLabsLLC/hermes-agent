@@ -131,18 +131,6 @@ def test_a_held_copy_is_never_addressable():
     assert [i.id for i in roster] == ["personainst_dev", "personainst_qa", "personainst_dev_k1"]
 
 
-def test_a_channel_naming_no_instance_is_not_filed_under_a_hidden_copy():
-    """Kill-mutation: restore the ``persona_instance_id_for`` fallback in ``channel_identity`` → red."""
-    from agent_runtime.chats import channel_identity
-
-    builder = SimpleNamespace(
-        _bound_history=lambda: {"persona_id": "dev", "session_id": "persona_chat_legacy"},
-        history_rows=[], trace_rows=[], instances=[],
-    )
-    identity = channel_identity(builder)
-    assert identity.persona_id == "dev" and identity.canonical_id != persona_instance_id_for("dev")
-
-
 def test_the_cli_operator_chat_opens_on_a_placed_instance(capsys):
     """``harness persona-instance create --display-name`` opens its chat on a placed instance.
 

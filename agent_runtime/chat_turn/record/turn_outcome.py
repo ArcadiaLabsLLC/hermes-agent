@@ -20,7 +20,6 @@ which is the truth about it.
 
 from __future__ import annotations
 
-import copy
 import re
 import threading
 from collections.abc import Callable, Iterator, Mapping
@@ -202,13 +201,3 @@ def bind_turn_outcome() -> Iterator[TurnOutcomeFold]:
     finally:
         _FOLD.reset(token)
 
-
-def turn_outcome_block(record: Mapping[str, Any] | None) -> dict[str, Any] | None:
-    """The stored ``turn_outcome`` block of a turn record, COPIED (never derived), or None.
-
-    The store already bounded it through ``mission_chat_turns.journal_metadata.safe_turn_outcome``;
-    a record with no block (an older turn, a Codex app-server turn) answers None.
-    """
-
-    block = (record or {}).get(TURN_OUTCOME_KEY)
-    return copy.deepcopy(block) if isinstance(block, dict) and block else None

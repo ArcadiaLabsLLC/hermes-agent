@@ -2,7 +2,7 @@
 
 ``tui_gateway.contracts.registry``'s four tables are filled at package import (the topic
 modules, the recovery seam, ``canonical``) and then GROW: importing ``tui_gateway.server`` runs
-the fork lanes' ``declare_contracts()``, which add ``eternia.subagents.*``, the skills /
+the fork lanes' ``declare_contracts()``, which add the skills /
 permission / app-function methods and a second ``SubagentSteerParams``. Those must stay in the
 live tables (``test_generated.py::test_catalog_covers_the_whole_wire`` checks the tables against
 ``server._methods``), but upstream's TypeScript + OpenRPC must not depend on which modules the

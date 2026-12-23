@@ -32,7 +32,6 @@ from agent_runtime.serve import LOCAL_CONSOLE_METHODS, PEER_METHOD_ALLOWLIST, au
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,
-    CALLER_LOCAL_CONSOLE,
     CALLER_PEER,
     LOCAL_CONSOLE,
     STDIO_OWNER,
@@ -45,6 +44,7 @@ from agent_runtime.workspace_admin.scope_activation import REALM_USE_METHOD, WOR
 from agent_runtime.workspace_admin import activate_realm, activate_workspace
 from agent_runtime.serve import RpcContext
 from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 
 class _Connection:
@@ -127,8 +127,8 @@ def test_the_manifest_carries_both_names_and_the_contract_integer_does_not_move(
     assert WORKSPACE_USE_METHOD in manifest["methods"]
     assert REALM_USE_METHOD in manifest["methods"]
     assert manifest["contract"] == serve_rpc.RPC_CONTRACT_VERSION == 1
-    assert manifest["tiers"][WORKSPACE_USE_METHOD] == TIER_CONSOLE
-    assert manifest["tiers"][REALM_USE_METHOD] == TIER_CONSOLE
+    assert method_tier(WORKSPACE_USE_METHOD) == TIER_CONSOLE
+    assert method_tier(REALM_USE_METHOD) == TIER_CONSOLE
 
 
 def test_the_restricted_set_names_the_two_registered_scope_methods():

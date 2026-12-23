@@ -24,10 +24,6 @@ Two changes close the class:
 from __future__ import annotations
 from agent_runtime.chats import bind_chat
 
-from tests._downstream.state_db_scope import message_repository
-
-from persistence.conversation.sessions import NewSession
-from persistence.conversation.messages import NewMessage
 
 import pytest
 
@@ -40,10 +36,6 @@ from agent_runtime.chats import (
     resolve_process_chat_scope,
 )
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import (
-    PERSONA_CHAT_SESSION_SOURCE,
-    persona_chat_session_messages,
-)
 
 SESSION_ID = "persona_chat_personainst_qa_agent_deadbeef"
 
@@ -346,80 +338,6 @@ def test_the_process_lane_never_consults_the_instance_rung(
 
 
 # ── the read refusals (item 2) ───────────────────────────────────────────────
-
-
-def _mint_transcript(runtime_root, home_key: str = "head_home") -> None:
-    from tests._downstream.state_db_scope import open_test_store
-
-    db = open_test_store(db_path=runtime_root[home_key] / "state.db")
-    db.sessions.create(NewSession(session_id=SESSION_ID, source=PERSONA_CHAT_SESSION_SOURCE))
-    db.messages.append(SESSION_ID, NewMessage(role="user", content="where is my background task update?"))
-    db.messages.append(SESSION_ID, NewMessage(role="assistant", content="it completed; here is the summary"))
-
-
-def test_the_incident_is_unrepresentable_an_ambient_read_finds_the_recorded_store(
-    monkeypatch, runtime_root
-):
-    """THE ACCEPTANCE TEST. The 2026-08-12 shape verbatim: the transcript and
-    the stamp live in the head profile; a process that names NO head and has
-    NO pointer reads the conversation — and gets the messages instead of the
-    well-formed empty page that cost the day."""
-
-    _bind(monkeypatch, runtime_root)
-    _mint_transcript(runtime_root)
-    _ambient_lane(monkeypatch, runtime_root)
-
-    data = persona_chat_session_messages(session_id=SESSION_ID, limit=40)
-
-    assert data["ok"] is True
-    assert data["total_count"] >= 2
-    assert data["chat_scope"]["source"] == "instance_recorded"
-    assert any(
-        "background task" in str(message.get("text") or "")
-        for message in data["messages"]
-    )
-
-
-def test_a_caller_supplied_session_db_is_never_second_guessed(
-    monkeypatch, runtime_root
-):
-    """Passing ``session_db`` means the caller owns the acquisition: no scope
-    resolution, no refusal, no ``chat_scope`` claim about provenance."""
-
-    _ambient_lane(monkeypatch, runtime_root)
-
-    class FakeSessionDB:
-        @property
-        def messages(self):
-            return message_repository(self._rows_for)
-
-        def _rows_for(self, session_id):
-            return [{"id": "m1", "role": "operator", "content": "hello"}]
-
-    data = persona_chat_session_messages(
-        session_id=SESSION_ID, limit=40, session_db=FakeSessionDB()
-    )
-
-    assert data["ok"] is True
-    assert data["count"] == 1
-    assert "chat_scope" not in data
-
-
-def test_a_healthy_explicit_read_now_states_its_frame_of_reference(
-    monkeypatch, runtime_root
-):
-    """The success envelope carries the ACTUAL per-conversation scope, so an
-    empty page can never again hide which state.db answered."""
-
-    _bind(monkeypatch, runtime_root)
-    _mint_transcript(runtime_root)
-    _serve_lane(monkeypatch, runtime_root)
-
-    data = persona_chat_session_messages(session_id=SESSION_ID, limit=40)
-
-    assert data["ok"] is True
-    assert data["chat_scope"]["source"] == "instance_recorded"
-    assert data["chat_scope"]["authoritative"] is True
 
 
 def test_the_per_conversation_lane_requires_a_session_id() -> None:

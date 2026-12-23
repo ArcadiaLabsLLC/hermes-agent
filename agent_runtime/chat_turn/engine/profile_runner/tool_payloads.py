@@ -491,7 +491,6 @@ def todo_plan_progress(todos: Any) -> dict[str, Any] | None:
     if not items:
         return None
     outline = _todo_outline(items)
-    # MUTATION: count over ``items`` (the agent's order) and test_a_child_in_progress_is_counted_at_its_place_in_the_outline reddens.
     at = next((index for index, item in enumerate(outline) if item["status"] == "in_progress"), None)
     return {
         "done": sum(1 for item in items if item["status"] in _TODO_RESOLVED_STATUS),

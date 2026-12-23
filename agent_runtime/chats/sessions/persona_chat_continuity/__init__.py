@@ -2,8 +2,7 @@
 
 This module intentionally contains no CLI presentation logic.  Direct CLI
 commands and long-lived ``harness serve`` processes share these exact lease,
-safe-history, and resident-actor primitives (the chat-root mint, which builds on
-them, is ``chats.sessions.persona_chat_root_mint``).
+safe-history, and resident-actor primitives.
 
 Package map (lane B3, sheet ``god-file-layout-sheets/persona_chat_continuity.md``
 §1). Entry points are what the outside calls; everything else is reached only
@@ -22,8 +21,6 @@ Stores:
 
 - ``lease``: holds the chat-root lease (the one busy check for a chat), the scopes a running turn holds, and
   repairs turns cut off mid-run.
-- ``runtime_registry``: keeps one resident agent per chat root in this process, bounded, and records its runtime
-  observations.
 
     entry point                                          opens
     chat_at_rest                                         lease
@@ -31,7 +28,6 @@ Stores:
     chat_root_is_busy / chat_root_lease_holder           lease
     safe_native_history / native_wire_row                wire -> bounds
     bound_composed_user_content                          bounds
-    persona_chat_runtime_registry().acquire/finish       runtime_registry
 
 The fd byte lock the lease and the mint take is ``agent_runtime.vocabulary.file_locks``'
 ``try_lock_fd`` / ``unlock_fd``. A test patches a name where it is BOUND
@@ -41,7 +37,7 @@ a patch on this package's attribute reaches no caller.
 
 from __future__ import annotations
 
-from agent_runtime.chats.sessions.persona_chat_continuity import bounds, lease, runtime_registry, wire
+from agent_runtime.chats.sessions.persona_chat_continuity import bounds, lease, wire
 from agent_runtime.chats.sessions.persona_chat_continuity.bounds import (
     BOUND_ACTION_DROPPED,
     BOUND_ACTION_TRUNCATED,
@@ -66,14 +62,6 @@ from agent_runtime.chats.sessions.persona_chat_continuity.lease import (
     persona_chat_root_lease,
     tool_execution_scope,
 )
-from agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry import (
-    RESIDENT_SIGNATURE_DIFF_RECEIPT,
-    RUNTIME_STATES,
-    PersonaChatRuntimeRegistry,
-    ResidentPersonaChatRuntime,
-    _signature_component_diff,
-    initialize_persona_chat_runtime_registry,
-)
 from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
     WIRE_BOUNDARY,
     WIRE_ROLE_ASSISTANT,
@@ -82,12 +70,9 @@ from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
     WIRE_ROLE_TOOL,
     WIRE_ROLE_USER,
     WireBoundaryRow,
-    native_history_revision,
     native_lineage_summary,
     native_wire_row,
     record_wire_boundary_drift,
-    safe_native_history,
-    safe_native_message,
 )
 
 __layer__ = "stores"
@@ -98,8 +83,6 @@ __all__ = [
     "BOUND_PART_RUNTIME_CONTEXT",
     "BOUND_PART_SKILL_PRELOAD",
     "CONTENT_BOUND_PARTS",
-    "RESIDENT_SIGNATURE_DIFF_RECEIPT",
-    "RUNTIME_STATES",
     "WIRE_BOUNDARY",
     "WIRE_ROLE_ASSISTANT",
     "WIRE_ROLE_NAMES",
@@ -109,8 +92,6 @@ __all__ = [
     "BoundedUserContent",
     "ContentBoundNote",
     "PersonaChatBusyError",
-    "PersonaChatRuntimeRegistry",
-    "ResidentPersonaChatRuntime",
     "WireBoundaryRow",
     "bound_composed_user_content",
     "bounds",
@@ -118,17 +99,12 @@ __all__ = [
     "chat_root_lease_holder",
     "chat_root_session_key_scope",
     "current_tool_execution_scope",
-    "initialize_persona_chat_runtime_registry",
     "lease",
-    "native_history_revision",
     "native_lineage_summary",
     "native_wire_row",
     "chat_at_rest",
     "persona_chat_root_lease",
     "record_wire_boundary_drift",
-    "runtime_registry",
-    "safe_native_history",
-    "safe_native_message",
     "tool_execution_scope",
     "wire", "_MAX_RUNTIME_CONTEXT_CONTENT", "_MAX_USER_ROW_CONTENT", "_bound_envelope", "_lease_paths", "_signature_component_diff",
 ]

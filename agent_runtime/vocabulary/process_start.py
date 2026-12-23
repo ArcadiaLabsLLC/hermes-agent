@@ -68,7 +68,6 @@ def process_started(pid: int) -> float | None:
         with _OWN_LOCK:
             if pid not in _own:
                 started = _read_started(pid)
-                # MUTATION: return None here and test_own_identity_survives_no_platform_read reddens.
                 _own[pid] = started if started is not None else time.time()
             return _own[pid]
     return _read_started(pid)

@@ -73,7 +73,6 @@ def test_a_new_chat_answers_its_account_and_refuses_every_other(persona_turns, c
              (CONVERSATION + "redo.available", chat), (CONVERSATION + "subagents.settings", chat),
              ("runtime.persona.chat.rule.set", {**session, "text": "Answer in French.", "expected_revision": 0}),
              ("runtime.chat.goal.set", {**session, "goal": "ship it"}), ("runtime.chat.goal.status", session),
-             ("runtime.prompt_context.chat", {**session, "persona_instance_id": chat["persona_instance_id"]}),
              ("runtime.persona.chat.get", session)]
     for method, params in verbs:
         # MUTATION: skip ``ChatRecord.require_owner`` and every row here answers the other account.

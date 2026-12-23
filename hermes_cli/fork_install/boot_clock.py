@@ -4,7 +4,7 @@ Why this module exists (boot-window plan BW-0, 2026-08-17). The serve child's
 ``booting`` frame already carries ``interpreter_ms`` — process creation to the
 first instruction of ``_cmd_serve`` — and on the 2026-08-17 cold boot that ONE
 number was 20,421 ms against a warm baseline of ~2,000 ms. Everything after it
-was attributed to the millisecond (``chat_registry_ms``, ``root_anchor_ms``,
+was attributed to the millisecond (``root_anchor_ms``,
 ``orphaned_turn_sweep_ms``, …, 1,437 ms in total); everything before it was one
 opaque 20-second phase. **A phase nobody can attribute is a phase nobody can
 fix**, and two of the plan's optimisation stages aim at numbers that live inside

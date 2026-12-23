@@ -6,7 +6,6 @@ import threading
 import time
 
 from agent_runtime.chats import MAX_FILE_COUNT, MAX_FILES_TOTAL_BYTES
-from agent_runtime.chat_turn import MAX_IMAGE_BYTES
 from agent_runtime.serve.socket.serve_socket.vocabulary import MAX_LINE_BYTES
 from agent_runtime.serve.socket.serve_socket.wire import ParsedRequestLine, _LineReader, _LineTooLong
 
@@ -17,7 +16,7 @@ def _b64_size(size: int) -> int:
     return 4 * ((size + 2) // 3)
 
 
-_IMAGE_BYTES = _b64_size(MAX_IMAGE_BYTES)
+_IMAGE_BYTES = _b64_size(5 * 1024 * 1024)  # a picture's 5 MiB, what upstream's data URLs carry at most
 # Independent file parts have independent padding.
 _FILE_BYTES = _b64_size(MAX_FILES_TOTAL_BYTES) + 4 * (MAX_FILE_COUNT - 1)
 _MAX_CHAT_FRAME = MAX_LINE_BYTES + max(_IMAGE_BYTES, _FILE_BYTES)

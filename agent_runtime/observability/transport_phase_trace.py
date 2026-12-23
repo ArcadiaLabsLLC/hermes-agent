@@ -1,34 +1,12 @@
-"""Transport stamps for a chat turn's provider request (h-chatperf, 2026-10-03).
+"""The hook on a chat turn's httpx client that says when its request left and when the answer began.
 
-**The question this answers.** Cold turn ``1e4c06ba`` (Windows, 2026-10-03)
-spent 9.0 s between "request client created" and the first parsed SSE event,
-with nothing on the record inside that span. That window holds four different
-things -- the TCP connect, the TLS handshake, the upload of a 31k-token body,
-and the provider's own wait -- and only the last one is the provider's. These
-stamps split it, so "the provider is slow" and "hermes could not get the request
-out" stop being one number.
+httpcore reports its connection lifecycle to a ``trace`` callable it finds in ``request.extensions``. An
+httpx ``request`` event hook runs before the transport sees the request, so it can put that callable there.
+Every event reaches the request's ``send_window_receipt``; at ``send_request_body.complete`` the
+request-sent listeners run (held persist writes, the held title upgrade).
 
-**How.** httpcore reports its connection lifecycle to a ``trace`` callable it
-finds in ``request.extensions``. An httpx ``request`` event hook runs before the
-transport sees the request, so it can put that callable there. The callable maps
-three httpcore events onto three phase marks and announces each through the
-same timing-marker payload the conversation loop already uses
-(``conversation_observability._emit_phase_marker``), because this layer cannot
-hold the turn's :class:`~agent_runtime.chat_turn.engine.mission_chat_phases.TurnPhaseMarks`.
-
-* ``connection.start_tls.complete`` -> ``tls_done``. A request that rode a
-  pooled connection never does a handshake, so its turn has NO ``tls_done`` --
-  the absence is the connection-reuse receipt, not a gap.
-* ``http11|http2 .send_request_body.complete`` -> ``request_sent``.
-* ``http11|http2 .receive_response_headers.complete`` -> ``response_headers``.
-
-``client_built`` is announced by :func:`install_transport_phase_trace` itself:
-it is called where the stream is opened, by which point the request client
-exists.
-
-**Cost and failure.** One dict lookup per httpcore event; nothing per SSE
-frame. Every path is fail-open -- an instrument must never be the reason a
-request fails -- and an already-present ``trace`` (a caller's own) is chained,
+One dict lookup per httpcore event, nothing per SSE frame. Every path is fail-open -- an instrument must
+never be the reason a request fails -- and an already-present ``trace`` (a caller's own) is chained,
 never replaced.
 """
 
@@ -37,7 +15,6 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable
 
-from agent_runtime.observability.conversation import TRANSPORT_CLIENT_BUILT_STEP, TRANSPORT_REQUEST_SENT_STEP, TRANSPORT_RESPONSE_HEADERS_STEP, TRANSPORT_TLS_DONE_STEP, _emit_phase_marker
 from agent_runtime.observability.send_window_receipt import SendWindow
 from agent_runtime.observability.stream_gap_receipt import begin_send_window, begin_stream_gap_receipt, observe_anthropic_stream_events
 from agent_runtime.vocabulary import register_process_state
@@ -46,15 +23,8 @@ __layer__ = "policy"
 
 logger = logging.getLogger(__name__)
 
-#: httpcore trace event -> the timing-marker step it announces. Closed: every
-#: other event (connect started, headers sent, body chunks, ...) is ignored.
-TRACE_EVENT_STEPS: dict[str, str] = {
-    "connection.start_tls.complete": TRANSPORT_TLS_DONE_STEP,
-    "http11.send_request_body.complete": TRANSPORT_REQUEST_SENT_STEP,
-    "http2.send_request_body.complete": TRANSPORT_REQUEST_SENT_STEP,
-    "http11.receive_response_headers.complete": TRANSPORT_RESPONSE_HEADERS_STEP,
-    "http2.receive_response_headers.complete": TRANSPORT_RESPONSE_HEADERS_STEP,
-}
+#: The httpcore trace events that say the request's body has left the process.
+_REQUEST_SENT_EVENTS = frozenset({"http11.send_request_body.complete", "http2.send_request_body.complete"})
 
 _HOOK_MARK = "_hermes_transport_phase_trace_hook"
 #: The agent whose turn the client's next request belongs to, re-pointed on
@@ -119,7 +89,7 @@ def _run_client_traced(http_client: Any) -> None:
 def phase_trace_for(
     agent: Any, chained: Callable[..., Any] | None = None, window: SendWindow | None = None,
 ) -> Callable[[str, Any], None]:
-    """The httpcore ``trace`` callable that announces this agent's stamps.
+    """The httpcore ``trace`` callable of one request of *agent*.
 
     Every event also reaches *window* (h-send-window), the request's
     ``send_window_receipt``.
@@ -138,10 +108,7 @@ def phase_trace_for(
                     chained(event_name, info)
                 except Exception:
                     logger.debug("chained transport trace raised", exc_info=True)
-            step = TRACE_EVENT_STEPS.get(event_name)
-            if step is not None:
-                _emit_phase_marker(agent, step)
-            if step == TRANSPORT_REQUEST_SENT_STEP and agent is not None:
+            if event_name in _REQUEST_SENT_EVENTS and agent is not None:
                 # h-turn1-conn's held persist writes (first), then h-title-defer's held title
                 # upgrade: their owners' listeners, now that the request is out.
                 _run_request_sent(agent, window)
@@ -154,14 +121,12 @@ def phase_trace_for(
 
 
 def install_transport_phase_trace(agent: Any, client: Any) -> None:
-    """Announce ``client_built`` and hook *client*'s httpx requests. Never raises.
+    """Hook *client*'s httpx requests. Never raises.
 
     Idempotent per httpx client: the hook is marked, and a second install on
-    the same client re-announces ``client_built`` (which the turn's
-    first-mark-wins rule then ignores) and re-points the hook at *agent*.
+    the same client re-points the hook at *agent*.
     """
 
-    _emit_phase_marker(agent, TRANSPORT_CLIENT_BUILT_STEP)
     begin_stream_gap_receipt(agent, client)  # h-stream-gap: a fresh receipt per opened stream
     if str(getattr(agent, "api_mode", "") or "") == "anthropic_messages":
         observe_anthropic_stream_events(agent, client)  # its events reach the receipt
@@ -195,19 +160,13 @@ def install_transport_phase_trace(agent: Any, client: Any) -> None:
         logger.debug("transport phase trace install skipped", exc_info=True)
 
 
-#: API modes whose request client is hooked where the stream OPENS, not at checkout: the Codex
-#: Responses stream installs in ``codex_runtime._open_codex_stream``, so its ``client_built`` keeps
-#: meaning "the stream open begins".
+#: API modes whose request client is hooked where the stream OPENS, not at checkout: the Codex Responses
+#: stream installs in ``codex_runtime._open_codex_stream``.
 _HOOKED_AT_STREAM_OPEN = frozenset({"codex_responses"})
 
 
 def install_request_client_trace(agent: Any, client: Any, *, reason: str = "") -> None:
-    """Hook the OpenAI-SDK request client a turn checks out (chat completions and the rest).
-
-    Before it only the Anthropic checkout and the Codex stream open were hooked, so a chat
-    completions turn never marked ``request_sent`` and ``provider_request_dispatched`` could
-    not be positive on it (runtime-queue row "Provider request-start evidence ..."). Never raises.
-    """
+    """Hook the OpenAI-SDK request client a turn checks out (chat completions and the rest). Never raises."""
 
     try:
         if str(getattr(agent, "api_mode", "") or "") in _HOOKED_AT_STREAM_OPEN:
@@ -218,7 +177,6 @@ def install_request_client_trace(agent: Any, client: Any, *, reason: str = "") -
 
 
 __all__ = [
-    "TRACE_EVENT_STEPS",
     "install_request_client_trace",
     "install_transport_phase_trace",
     "on_client_traced",

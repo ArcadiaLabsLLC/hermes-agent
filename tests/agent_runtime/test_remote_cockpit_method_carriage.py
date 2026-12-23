@@ -43,7 +43,8 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.serve import LOCAL_CONSOLE_METHODS, authorize_call, caller_for_connection
-from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, TIER_READ, TRANSPORT_GATEWAY, RpcCaller
+from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 
 class _Connection:
@@ -118,8 +119,8 @@ def test_every_lane_declares_the_tier_the_launcher_will_check(name: str, tier: s
     A verb whose tier moved silently would have the launcher offering a control
     that refuses on press."""
 
-    assert serve_rpc.method_tiers().get(name) == tier
-    assert name in serve_rpc.manifest()["tiers"]
+    assert method_tier(name) == tier
+    assert name in serve_rpc.manifest()["methods"]
 
 
 @pytest.mark.parametrize("name", sorted(REMOTE_COCKPIT_METHODS))

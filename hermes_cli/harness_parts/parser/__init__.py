@@ -53,7 +53,7 @@ from .machine import (
     add_verify,
     add_work,
 )
-from .persona import add_agent, add_mission_chat, add_persona, add_persona_instance, add_query
+from .persona import add_agent, add_persona, add_persona_instance, add_query
 from .scope import add_realm, add_workspace
 from .execution_identity import add_execution_identity
 from .lazy import LazyHandlerParser
@@ -87,7 +87,6 @@ PARSER_FAMILIES: Final[tuple[Callable[[object], None], ...]] = (
     add_level,
     add_map,
     add_persona,
-    add_mission_chat,
     add_status,
     add_providers,
     add_usage,

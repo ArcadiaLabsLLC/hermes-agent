@@ -14,6 +14,7 @@ import pytest
 from agent_runtime.serve import _METHODS, _METHOD_TIERS
 
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 SESSION = "persona_chat_root_rpc"
 VERBS = ("set", "status", "pause", "resume", "clear")
@@ -43,7 +44,7 @@ def test_the_five_verbs_are_console_methods_in_the_manifest():
     for verb in VERBS:
         name = f"runtime.chat.goal.{verb}"
         assert _METHOD_TIERS[name] == "console" and name in manifest["methods"]
-        assert manifest["tiers"][name] == "console"
+        assert method_tier(name) == "console"
 
 
 def test_set_status_pause_resume_clear_round_trip_through_goal_manager():

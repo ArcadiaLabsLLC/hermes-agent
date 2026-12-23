@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
-from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY, safe_turn_phases
 from agent_runtime.providers import ACTIVE_MODEL_ROUTE, MODEL_ROUTE, read_model_route, safe_provider_refusal
 from agent_runtime.chat_turn.engine.mission_chat_workdir_words import TURN_WORKDIR_KEY, WORKDIR_SOURCES
 from agent_runtime.chat_turn.engine.run_budget import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY, safe_accounting_block as safe_run_budget_accounting
@@ -25,13 +24,11 @@ __layer__ = "policy"
 
 __all__ = [
     "STEER_OF_FIELD",
-    "TURN_PROFILE_TIMING_KEY",
     "TURN_RAN_BY_KEY",
     "safe_journal_metadata",
     "safe_ran_by",
     "safe_steer_of",
     "safe_turn_outcome",
-    "safe_turn_profile_timing",
     "safe_turn_workdir",
 ]
 
@@ -130,104 +127,6 @@ def safe_steer_of(value: Any) -> list[str]:
 #: accounted this turn" are different facts and a reader must be able to tell
 #: them apart.
 _JOURNAL_RUN_BUDGET_FIELD = RUN_BUDGET_ACCOUNTING_KEY
-
-#: The runner's own per-run timing dict (``AgentRunResult.profile_timing``),
-#: carried onto the turn record beside ``phases``.
-#:
-#: WHY, given ``phases`` already exists: the phase block is the HANDLER's
-#: timeline (anchor → context → agent_ready → first byte), and its
-#: ``write_ahead → agent_ready`` span is one number covering everything
-#: ``profile_runner`` does inside it — runtime resolution, MCP admission, agent
-#: construction. The runner measures those separately and then threw the
-#: numbers away once the stream ended, so "which part of the 3 s bootstrap?"
-#: was a log-grep. Persisting them makes each prep-cost remedy checkable
-#: against a before/after receipt on the record itself.
-#:
-#: STRICTLY BOUNDED, and enforced here rather than trusted from the caller: the
-#: runner's dict is an open namespace that also carries the run-budget block,
-#: MCP transport labels and compaction receipts. Only these shapes are admitted
-#: — ``*_ms`` durations, the 0/1 flags in ``_PROFILE_TIMING_FLAG_KEYS``
-#: (``resident_actor_reused``; ``mcp_admission_reused``, D1.01: every admitted
-#: MCP server's resident registry scope was reused), ``resident_rebuild_*`` and
-#: the two Stage 6 families below — every value coerced to a non-negative int. No free text can reach the
-#: record through this key, by construction rather than by scrubbing.
-#:
-#: THE HANDLER CONTRIBUTES TOO, so this block is a SUPERSET of the runner's dict
-#: rather than a copy of it (chat-turn-prep Stage 4). ``session_db_open_ms`` is
-#: measured by ``_cmd_mission_chat_message`` around its own
-#: ``_default_persona_session_db()`` call — a cost paid BEFORE the runner exists,
-#: inside the ``request_received → context_built`` span, which the runner
-#: therefore cannot see — and folded in at the persist site. The LIVE result
-#: frame still carries the runner's dict unchanged; this block is the TURN's,
-#: which is the one the durable record keeps.
-TURN_PROFILE_TIMING_KEY = "profile_timing"
-
-#: Ceilings. A turn is bounded by its wall budget; a "duration" of a day is a
-#: corrupt row, not a slow one. Same reasoning as ``mission_chat_phases``.
-_PROFILE_TIMING_MAX_MS = 24 * 60 * 60 * 1000
-_PROFILE_TIMING_MAX_KEYS = 64
-_PROFILE_TIMING_FLAG_KEYS = frozenset({"resident_actor_reused", "resident_registry_absent", "mcp_admission_reused"})
-_PROFILE_TIMING_REBUILD_PREFIX = "resident_rebuild_"
-
-#: chat-turn-prep Stage 6's two additional 0/1 shapes.
-#:
-#: ``*_cached`` — today only ``observability_catalog_cached``: whether the 15 s
-#: installed-skill-catalog TTL held for this turn. §0.3 measured two uncontended
-#: floors (≈430 ms with the memo warm, ≈840 ms once it had expired) and without
-#: this bit a record cannot say which of them a turn paid.
-#:
-#: ``visibility_bundle_rebuild_*`` — CP-7: which chat-lane bundle key component
-#: moved. Exactly the ``resident_rebuild_*`` family's shape and admitted the
-#: same way, because it answers the same question one layer up. NAMES only: the
-#: value is a ``1`` and the component rides in the KEY, so nothing out of the
-#: key material can reach a durable record through it.
-_PROFILE_TIMING_CACHED_SUFFIX = "_cached"
-_PROFILE_TIMING_BUNDLE_REBUILD_PREFIX = "visibility_bundle_rebuild_"
-
-
-def safe_turn_profile_timing(value: Any) -> dict[str, Any] | None:
-    """Sanitize a runner timing dict for the durable record. ``None`` = no block.
-
-    Same one-directional defense as :func:`safe_turn_phases`: it drops what it
-    cannot read and supplies nothing. A key the runner never wrote stays absent
-    — notably ``agent_construct_ms``, which is ABSENT on a turn that reused a
-    resident actor because no construction happened, and must never be
-    backfilled with ``0``.
-    """
-
-    if not isinstance(value, dict):
-        return None
-    block: dict[str, Any] = {}
-    for key in sorted(value):
-        if len(block) >= _PROFILE_TIMING_MAX_KEYS:
-            break
-        if not isinstance(key, str):
-            continue
-        if key.endswith("_ms"):
-            ceiling = _PROFILE_TIMING_MAX_MS
-        elif (
-            key in _PROFILE_TIMING_FLAG_KEYS
-            or key.startswith(_PROFILE_TIMING_REBUILD_PREFIX)
-            or key.startswith(_PROFILE_TIMING_BUNDLE_REBUILD_PREFIX)
-            or key.endswith(_PROFILE_TIMING_CACHED_SUFFIX)
-        ):
-            ceiling = 1
-        else:
-            continue
-        raw = value[key]
-        # bool is an int subclass; the runner writes 1/0 for the flags, and a
-        # True that arrived from some other producer is still that fact.
-        if isinstance(raw, bool):
-            block[key] = int(raw)
-            continue
-        if not isinstance(raw, (int, float)):
-            continue
-        coerced = int(raw)
-        if coerced < 0 or coerced > ceiling:
-            continue
-        block[key] = coerced
-    return block or None
-
 
 #: Where the turn ran (``MissionChatWorkdir.receipt()``, RT-FU-A-CHAT-TURNS-RECORD-KEEPS-WHERE-THE-TURN-RAN):
 #: ``workdir`` (an absolute local path, or ``None`` when no rung resolved), ``source`` (the rung that
@@ -357,21 +256,6 @@ def safe_journal_metadata(value: Any) -> dict[str, Any]:
     refusal = safe_provider_refusal(value.get("provider_refusal"))
     if refusal is not None:
         result["provider_refusal"] = refusal
-    # Turn-latency phase spans (schema v3). Same absent-stays-absent rule the
-    # run-budget block states above, applied one level deeper: the block itself
-    # is absent on a v2 record, and INSIDE the block a phase the turn never
-    # reached has no key. ``safe_turn_phases`` drops what it cannot read and
-    # supplies nothing, so a reader can never mistake "did not happen" for
-    # "happened at millisecond zero".
-    phases = safe_turn_phases(value.get(TURN_PHASES_KEY))
-    if phases is not None:
-        result[TURN_PHASES_KEY] = phases
-    # The runner's own breakdown of the bootstrap the phase block spans in one
-    # number (see TURN_PROFILE_TIMING_KEY). Absent stays absent: a turn whose
-    # runner reported nothing gets no key rather than an empty dict.
-    profile_timing = safe_turn_profile_timing(value.get(TURN_PROFILE_TIMING_KEY))
-    if profile_timing is not None:
-        result[TURN_PROFILE_TIMING_KEY] = profile_timing
     # Where the turn ran (see TURN_WORKDIR_KEY); absent when the runner reported no receipt.
     workdir = safe_turn_workdir(value.get(TURN_WORKDIR_KEY))
     if workdir is not None:

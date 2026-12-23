@@ -2,13 +2,9 @@
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import conversation_messages, session_record_row
-from persistence.conversation.messages import ConversationRequest
+from agent_runtime.upstream_doors import session_record_row
 
-import hashlib
-import json
 import logging
-import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -243,81 +239,6 @@ def native_wire_row(message: dict[str, Any]) -> WireBoundaryRow:
     )
 
 
-def safe_native_message(message: dict[str, Any]) -> dict[str, Any]:
-    """The boundary's row, for callers that do not need the accounting.
-
-    Kept as the name every existing call site already uses; the accounting lives
-    on :func:`native_wire_row`. Callers that write this result back into a LIVE
-    message list — which makes it the wire, not merely the record — should use
-    the typed form and report drift.
-    """
-
-    return native_wire_row(message).row
-
-
-def safe_native_history(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    abandoned = {
-        str(item.get("client_message_id"))
-        for item in messages
-        if isinstance(item, dict) and item.get("abandoned")
-    }
-    normalized = [
-        safe_native_message(raw)
-        for raw in messages
-        if isinstance(raw, dict)
-        and str(raw.get("client_message_id") or "") not in abandoned
-    ]
-    # Compression children contain the protected current turn as well as the
-    # preserved parent transcript. Folding a multi-pass lineage can therefore
-    # surface byte-identical copies of one logical user/reply row. Collapse
-    # only rows that share the stable client/role/payload identity; distinct
-    # compaction summaries and tool-call messages remain intact.
-    deduped: list[dict[str, Any]] = []
-    seen_logical_rows: set[tuple[str, str, str]] = set()
-    for item in normalized:
-        client_message_id = str(item.get("client_message_id") or "")
-        if client_message_id:
-            logical_client_id = re.sub(r":assistant:\d+$", "", client_message_id)
-            payload = json.dumps(
-                {
-                    "content": item.get("content"),
-                    "tool_calls": item.get("tool_calls"),
-                    "tool_call_id": item.get("tool_call_id"),
-                },
-                sort_keys=True,
-                separators=(",", ":"),
-            )
-            key = (item["role"], str(item.get("message_uid") or logical_client_id), payload)
-            if key in seen_logical_rows:
-                continue
-            seen_logical_rows.add(key)
-        deduped.append(item)
-    normalized = deduped
-    available_results = {
-        str(item.get("tool_call_id"))
-        for item in normalized
-        if item.get("role") == WIRE_ROLE_TOOL and item.get("tool_call_id")
-    }
-    safe: list[dict[str, Any]] = []
-    live_tool_ids: set[str] = set()
-    for item in normalized:
-        if item["role"] == WIRE_ROLE_ASSISTANT:
-            paired_calls = [
-                call
-                for call in item.get("tool_calls", [])
-                if str(call.get("id") or "") in available_results
-            ]
-            if paired_calls:
-                item["tool_calls"] = paired_calls
-                live_tool_ids.update(str(call["id"]) for call in paired_calls)
-            else:
-                item.pop("tool_calls", None)
-        if item["role"] == WIRE_ROLE_TOOL and item.get("tool_call_id") not in live_tool_ids:
-            continue
-        safe.append(item)
-    return safe
-
-
 def native_lineage_summary(session_db: Any, root_session_id: str) -> dict[str, Any]:
     """Resolve a root's current native tip and validated compression depth."""
 
@@ -342,29 +263,3 @@ def native_lineage_summary(session_db: Any, root_session_id: str) -> dict[str, A
         depth += 1
     return {"active_session_id": tip, "continuation_depth": depth}
 
-
-def native_history_revision(session_db: Any, root_session_id: str) -> str:
-    from agent_runtime.upstream_doors import session_store
-
-    tip = session_store(session_db).lineage.resolve_resume_target(root_session_id)
-    history = conversation_messages(
-        session_db, tip, ConversationRequest(repair_alternation=True, include_lineage=True)
-    )
-    return native_history_revision_of(tip, history)
-
-
-def native_history_revision_of(tip: str, history: list[dict[str, Any]] | None) -> str:
-    """The revision of a lineage already read: ``tip`` and its ancestor-inclusive history.
-
-    ``native_history_revision`` is this over a fresh read; a caller that has just read the
-    same lineage hands it here instead of reading it again.
-    """
-
-    return native_history_revision_of_safe(tip, safe_native_history(history or []))
-
-
-def native_history_revision_of_safe(tip: str, safe_history: list[dict[str, Any]]) -> str:
-    """The revision of ``safe_native_history(history)`` already computed by the caller."""
-
-    payload = json.dumps(safe_history, sort_keys=True, separators=(",", ":"))
-    return f"{tip}:{hashlib.sha256(payload.encode('utf-8')).hexdigest()[:16]}"

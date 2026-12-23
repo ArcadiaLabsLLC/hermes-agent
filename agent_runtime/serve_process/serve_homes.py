@@ -29,20 +29,8 @@ class ServeHomes:
     suggestion: Path
 
 
-def _open_chat_registry() -> None:
-    from agent_runtime.chats import initialize_persona_chat_runtime_registry
-    from agent_runtime.runtime_config import load_root_runtime_config
-
-    config = load_root_runtime_config().persona_chat
-    initialize_persona_chat_runtime_registry(
-        enabled=config.hot_sessions_enabled,
-        max_entries=config.max_hot_sessions,
-        ttl_seconds=config.idle_ttl_seconds,
-    )
-
-
 def capture_serve_homes(mark: Callable[[str], None]) -> ServeHomes:
-    """Capture this serve's homes HERE and nowhere later, open the chat registry and publish the head.
+    """Capture this serve's homes HERE and nowhere later, and publish the head.
 
     The request home is read once, before any persona scope can exist in the process: a persona
     prewarm binds its profile with the ``os.environ`` mirror on, and a home read later inherits that
@@ -57,8 +45,6 @@ def capture_serve_homes(mark: Callable[[str], None]) -> ServeHomes:
     from hermes_constants import get_hermes_home
 
     request_home = get_hermes_home()
-    _open_chat_registry()
-    mark("chat_registry_ms")
     from agent_runtime.chats import publish_chat_head_home, resolve_process_chat_scope
 
     publish_chat_head_home()

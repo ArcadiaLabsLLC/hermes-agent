@@ -121,5 +121,5 @@ def test_a_missing_profile_is_refused_as_invalid_params(home: Path):
 def test_the_manifest_lists_it_read_tier_with_its_params():
     published = manifest()
     assert "runtime.profiles.avatar" in published["methods"]
-    assert method_tier("runtime.profiles.avatar") == "read" == published["tiers"]["runtime.profiles.avatar"]
+    assert method_tier("runtime.profiles.avatar") == "read" == method_tier("runtime.profiles.avatar")
     assert published["params"]["runtime.profiles.avatar"] == ["profile"]

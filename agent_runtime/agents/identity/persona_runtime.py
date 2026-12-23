@@ -138,7 +138,6 @@ def profile_persona_request(home: Path, message: str, *, default_provider: str |
                          "agent's rules govern its turn.")
     seat = turn_fields.get("persona_instance_id")  # none in a chat no agent copy is named in
     instance = _seat_of_the_chat(seat) if seat else None
-    # MUTATION: keep the persona's list and test_an_agent_copys_own_skill_list_is_the_turns offers the persona's.
     persona = apply_instance_model_overrides(personas[0], instance)
     if given is not None:
         turn_fields.update(given(persona, instance))
@@ -263,8 +262,6 @@ def _lane_fields(turn: MissionChatTurn, lane: MissionChatLane) -> dict:
         "skill_root_node_mode": False,
         # The agent's skill pointers, bound for the run (``operator_turn_policy``): its list, then its
         # workspace's, so a pointed skill ``skill_view`` loads mid-chat resolves in its own folder.
-        # MUTATION: drop this argument and
-        # test_a_realm_skill_loaded_mid_chat_resolves_on_the_chat_turn reddens.
         "skills": [str(pointer) for pointer in agent_skill_pointers(
             persona.skills, _instance_workspace_id(turn.persona_instance_id))],
         "scoped_skill_index": True,

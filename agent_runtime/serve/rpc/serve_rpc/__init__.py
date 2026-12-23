@@ -6,7 +6,7 @@ Entry points (what calls in):
   (``serve_process.request_dispatch``) routes a ``jsonrpc``/``method`` frame here.
 * ``method_manifest.manifest`` — rides ``ready`` / ``hello_ok`` / the ``version`` reply.
 * ``protocol`` — the frames and ``ERR_*`` codes every handler and several
-  services (``chat_turn``, ``persona_open_chat``, ``scope_activation``) spend.
+  services (``chat_turn``, ``scope_activation``) spend.
 
 Modules, lowest layer first (no module imports one above it — W0-G6).
 
@@ -60,7 +60,6 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ERR_METHOD_NOT_FOUND,
     ERR_NOT_FOUND,
     RPC_CONTRACT_VERSION,
-    RPC_REVISION,
     RpcContext,
     deferred_reply,
     notification,
@@ -72,7 +71,6 @@ from agent_runtime.serve.rpc.serve_rpc.registry import (
     method,
     method_names,
     method_tier,
-    method_tiers,
 )
 from agent_runtime.serve.rpc.serve_rpc.dispatch import handle_request, is_rpc_frame
 from agent_runtime.serve.rpc.serve_rpc.method_manifest import manifest
@@ -89,7 +87,6 @@ __all__ = [
     "ERR_METHOD_NOT_FOUND",
     "ERR_NOT_FOUND",
     "RPC_CONTRACT_VERSION",
-    "RPC_REVISION",
     "STDIO_OWNER",
     "_METHODS",
     "_METHOD_TIERS",
@@ -101,7 +98,6 @@ __all__ = [
     "method",
     "method_names",
     "method_tier",
-    "method_tiers",
     "notification",
     "ok",
 ]

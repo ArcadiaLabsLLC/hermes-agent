@@ -61,10 +61,10 @@ from agent_runtime.devices.serve_gateway_auth import (
     redeem_pairing_code,
 )
 from agent_runtime.serve import ServeSocketClient
-from agent_runtime import serve_process as serve_module
 from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
 from agent_runtime.serve_process import serve_loop
 from tests.agent_runtime.serve_hellos import pair_hello
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 WAIT = 20.0
 #: The install id the tests dial in AS — a stand-in for the other machine's
@@ -293,8 +293,8 @@ def test_a_paired_install_completes_the_handshake_over_tls_with_a_pinned_cert():
             assert "shutdown" not in reply["ops"]["ops"]
             assert reply["ops"]["transport"] == "gateway"
             # It reads the same tier map every other client reads.
-            assert reply["rpc"]["tiers"]["peer.ping"] == TIER_READ
-            assert reply["rpc"]["tiers"]["runtime.agent.retire"] == TIER_CONSOLE
+            assert method_tier("peer.ping") == TIER_READ
+            assert method_tier("runtime.agent.retire") == TIER_CONSOLE
             # A credential handshake carries NO minted secret: those ride the
             # ceremony's one frame and never a later one.
             assert "peered" not in reply

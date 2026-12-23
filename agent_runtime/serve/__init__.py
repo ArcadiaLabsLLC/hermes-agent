@@ -122,7 +122,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MAX_LINE_BYTES": "agent_runtime.serve.socket.serve_socket.vocabulary",
     "MAX_SERVE_FRAME_BYTES": "agent_runtime.serve.socket.serve_socket.vocabulary",
     "method_tier": "agent_runtime.serve.rpc.serve_rpc.registry",
-    "method_tiers": "agent_runtime.serve.rpc.serve_rpc.registry",
     "METHODS": "agent_runtime.serve.rpc.gateway.rendered_contracts",
     "NO_ORIGIN": "agent_runtime.serve.rpc.serve_rpc.request_origin",
     "NONCE_BYTES": "agent_runtime.serve.socket.serve_socket.vocabulary",

@@ -13,14 +13,13 @@ Chat history frame reads, over the live roster.
 from __future__ import annotations
 from agent_runtime.chats import bind_chat
 
-from agent_runtime.upstream_doors import session_record_row, transcript_rows
+from agent_runtime.upstream_doors import session_record_row
 from persistence.conversation.messages import NewMessage
 
 import pytest
 
 from agent_runtime.agents import persona_instances_dir
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import persona_chat_history_summary
 from tests.agent_runtime.placed_agent import WORKSPACE, chat_db as _db, place_with_chat as _place, rpc as _rpc, save_persona as _save_persona
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
@@ -36,56 +35,12 @@ def qa_workspace():
     OfficeStore().ensure_surface(WORKSPACE, created_by="seed")
 
 
-def _history(chat: str) -> dict | None:
-    rows = persona_chat_history_summary(persona_instances=PersonaInstanceStore().list_all())
-    return next((row for row in rows if row["session_id"] == chat), None)
-
-
 def _retired_chat(key: str) -> tuple[dict, str]:
     placed = _place("qa", key)
     chat = placed["default_chat_session_id"]
     _db(chat).messages.append(chat, NewMessage(role="user", content="written before the retire"))
     PersonaInstanceStore().retire(placed["persona_instance_id"], reason="desk removed")
     return placed, chat
-
-
-def test_a_retired_holders_chat_lists_under_its_agent(qa_workspace):
-    """The agent has no other instance. Kill-mutation: drop the retired-holder arm in
-    ``HistorySummary.session_candidates`` → the chat is dropped, red."""
-    placed, chat = _retired_chat("hist-a")
-    row = _history(chat)
-    assert row is not None
-    assert (row["persona_id"], row["persona_instance_id"], row["holder_retired"]) == (
-        "qa", placed["persona_instance_id"], True)
-    assert row["message_count"] >= 1  # its turns came with it (the transcript was read)
-
-
-def test_with_another_live_instance_the_chat_stays_the_agents_not_that_instances(qa_workspace):
-    """Kill-mutation: ask ``instances_by_persona`` before the retired-holder arm → the chat is listed
-    as the live sibling's, red."""
-    placed, chat = _retired_chat("hist-b")
-    sibling = _place("qa", "hist-c")
-    row = _history(chat)
-    assert row is not None
-    assert row["persona_instance_id"] == placed["persona_instance_id"] != sibling["persona_instance_id"]
-    assert row["holder_retired"] is True
-    assert "holder_retired" not in (_history(sibling["default_chat_session_id"]) or {})
-
-
-def test_an_operator_channel_does_not_warn_about_a_retired_holders_chat(qa_workspace):
-    """Kill-mutation: drop the ``holder_retired`` arm in ``operator_channel_summary`` → the channel
-    carries ``history_without_instance``, red."""
-    from agent_runtime.chat_views import operator_channel_summary
-
-    _, _chat = _retired_chat("hist-f")
-    instances = PersonaInstanceStore().list_all()
-    channels = operator_channel_summary(
-        persona_instances=instances,
-        persona_chat_history=persona_chat_history_summary(persona_instances=instances),
-        persona_chat_trace=[],
-    )
-    codes = [w.get("code") for channel in channels for w in (channel.get("warnings") or [])]
-    assert "history_without_instance" not in codes
 
 
 def _directory_row(chat: str) -> dict | None:
@@ -219,22 +174,6 @@ def archive_reads(monkeypatch):
     return counts
 
 
-def test_a_retired_holders_chat_in_its_own_profile_stays_in_the_snapshots_chat_history(profile_heads, archive_reads):
-    """Kill-mutations: drop ``retired.rows(...)`` from ``chat_heads.holder_read_heads``; or call
-    ``per_profile_read_heads`` over the live instances in ``persona_chat_history_summary``; or ask the
-    retired-holder arm on the process pass only (``instance is None and head is None``) -> red."""
-    holder = _retired_profile_holder(profile_heads)
-    row = _history(PROFILE_CHAT)
-    assert row is not None
-    assert (row["persona_id"], row["persona_instance_id"], row["holder_retired"]) == ("qa", holder, True)
-    assert row["title"] == "qa saved chat"
-    assert row["messages"][-1]["text"] == "saved in its own profile"
-    # One build lists the archive once and decodes the tombstone once, though it both opened the
-    # holder's head and flagged its row. Kill-mutation: a fresh ``RetiredHolders`` in
-    # ``HistorySummary._retired_holder`` -> red.
-    assert (archive_reads["listing"], archive_reads[holder]) == (1, 1)
-
-
 def test_a_retired_holders_chat_in_its_own_profile_stays_in_the_chat_directory(profile_heads, archive_reads):
     """``runtime.operator.conversation.list`` (Eternia's AI Chat history). Kill-mutations: drop
     ``retired.rows(...)`` from ``chat_heads.holder_read_heads``; or call ``per_profile_read_heads``
@@ -260,43 +199,6 @@ def test_a_retired_holders_chat_in_its_own_profile_stays_in_the_chat_directory(p
 # ``per_profile`` holder's chat is not. Driven through Eternia's entry point, ``runtime.persona.instance.open_chat``.
 
 OWNER_SCOPE, OTHER_SCOPE = "a" * 64, "b" * 64
-TARGET_CHAT = "persona_chat_personainst_qa_agent_2_00000000000c"
-
-
-def _live_profile_instance(profile_heads, persona_id: str, instance_id: str, session_id: str) -> str:
-    """A live instance of ``persona_id`` on the same ``alice`` head, holding a chat of its own."""
-
-    from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
-
-    store = PersonaInstanceStore()
-    # Exercise the chat boundary with real Identity subjects on both sides of the move.
-    _save_persona("qa", "QA Agent")
-    if persona_id != "qa":
-        _save_persona(persona_id, "Other Agent")
-    placed = bind_chat(store, persona_id=persona_id, persona_instance_id=instance_id, session_id=session_id)
-    placed.chat_head_home, placed.chat_head_kind = str(profile_heads["alice"]), CHAT_HEAD_KIND_PER_PROFILE
-    store.update(placed)
-    _write_chat(profile_heads["alice"], persona_id, session_id, "the new instance's own chat")
-    return placed.id
-
-
-def _alice_db(profile_heads):
-    from tests._downstream.state_db_scope import open_test_store
-
-    return open_test_store(db_path=profile_heads["alice"] / "state.db")
-
-
-def _moved_events() -> list[dict]:
-    import json
-
-    from agent_runtime.install_roots import roots
-    from agent_runtime.chats import CHAT_MOVED_EVENT
-
-    log = roots.store_root() / "events.jsonl"
-    lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
-    return [e for e in map(json.loads, lines) if e.get("type") == CHAT_MOVED_EVENT]
-
-
 # --- Deleting that retired holder's chat checks the account, as archiving and opening do --------------------
 #
 # Row RT-FU-DELETING-A-SAVED-CHAT-CHECKS-WHICH-ACCOUNT-IT-BELONGS-TO-AS-ARCHIVING-DOES: since the resolver change

@@ -41,7 +41,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-DISCUSSIONS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-DISCUSSIONS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, app-functions, chat-turn, chat-verbs, chats, devices, install-roots, local-llm, runtime-config, store, upstream-doors, vocabulary, workspace-access.
 - Waited on by: rpc-methods, serve, serve-process.

@@ -9,26 +9,12 @@ delivered redo, so the chat reads to the model as a straight line.
 """
 from __future__ import annotations
 
-from typing import Any, Iterable, Mapping
+from typing import Any, Mapping
 
-from agent_runtime.chat_turn.record.turn_states import TURN_STATE_PROJECTED
 from agent_runtime.vocabulary import safe_assignment_text
 
 __layer__ = "policy"
 
-#: The redo's provider and model, stamped on its write-ahead record and echoed on its reply row.
-TURN_MODEL_FIELDS = ("turn_provider", "turn_model")
-
-
 def _cid(record: Mapping[str, Any]) -> str:
     return safe_assignment_text(record.get("client_message_id"), limit=240)
-
-
-def latest_delivered_turn(records: Iterable[Mapping[str, Any]], *, current: str) -> str | None:
-    """The client_message_id of the newest delivered turn other than ``current``, or ``None``.
-
-    ``records`` is the chat's journal in start order (``mission_chat_turn_records``)."""
-    delivered = [_cid(record) for record in records
-                 if record.get("state") == TURN_STATE_PROJECTED and _cid(record) != current]
-    return delivered[-1] if delivered else None
 

@@ -371,19 +371,7 @@ def test_retire_cli_coordinator_operator_placed_needs_confirm(monkeypatch, capsy
 
 # ── how many paths may move an instance's chat pointers ─────────────────────
 #
-# ``clear_chat_session_binding`` used to claim "every unbind … goes through
-# here so a stale binding can never be cleared silently by one path and loudly
-# by another". Since ``b912cce88a`` that was false: ``rollback_chat_root_bind``
-# nulls the same two fields and emits no ``chat_binding_cleared``.
-#
-# The claim was corrected rather than made true, because the retraction cannot
-# route through the clear without losing two properties it needs (restores
-# instead of clearing, must not raise inside a failure handler) — the argument
-# is spelled out in ``clear_chat_session_binding``'s docstring.
-#
-# A corrected sentence is only worth what enforces it, so this is the fence: a
-# prose claim about "two paths" is checkable only if the count is checked. It
-# reads the module's AST rather than grepping, so a rename or a reformat does
+# The fence reads the module's AST rather than grepping, so a rename or a reformat does
 # not silently widen it.
 
 
@@ -428,18 +416,8 @@ def _chat_pointer_writers() -> dict[str, set[str]]:
 
 
 def test_only_two_paths_may_move_an_instances_chat_pointers():
-    """One bind, one clear, one restore — and the module says which is which.
-
-    If a THIRD unbind path appears, this fails and names it. That is the whole
-    point: the docstring in ``clear_chat_session_binding`` now enumerates the
-    exception instead of denying it, and an enumeration nobody counts drifts
-    back into the sentence it replaced within one commit.
-
-    A new writer is not automatically wrong — it is unreviewed. The cure is to
-    decide whether it belongs behind ``clear_chat_session_binding`` (a stale
-    binding being reaped) or beside ``rollback_chat_root_bind`` (a bind this
-    same lane made being retracted), say so in that docstring, and add it here.
-    """
+    """One bind, one clear. A further writer fails here by name: it belongs behind one of the two, or is
+    reviewed and added."""
 
     writers = _chat_pointer_writers()
     assert "bind_chat" in writers  # THE bind: the root it is opening
@@ -448,7 +426,4 @@ def test_only_two_paths_may_move_an_instances_chat_pointers():
         # THE clear: nulls only pointers matching one session id, demotes the
         # mode, and emits ``persona_instance.chat_binding_cleared``.
         "clear_chat_session_binding",
-        # THE retraction: restores the pre-bind values (which may be ``None``),
-        # keyed on the root identity it bound, and never raises.
-        "rollback_chat_root_bind",
     }

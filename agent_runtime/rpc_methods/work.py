@@ -146,7 +146,6 @@ def runtime_work_running_list(rid, params, context=None):
             limit is not None and (type(limit) is not int or limit < 1)):
         return err(rid, ERR_INVALID_PARAMS, "kind and sort are text; limit is a positive whole number.",
                    {"reason": "invalid_request"})
-    # MUTATION: drop ``limit=limit`` and test_the_list_cuts_at_its_limit reddens.
     return ok(rid, running_work_listing(kind=kind or "", limit=limit, sort=sort, sees=seen_by(context)))
 
 

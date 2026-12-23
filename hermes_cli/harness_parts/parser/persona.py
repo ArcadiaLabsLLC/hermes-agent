@@ -14,7 +14,6 @@ from .lazy import lazy_module
 
 agent_commands = lazy_module("hermes_cli.harness_parts.agent_commands")
 chat_coordinator = lazy_module("hermes_cli.harness_parts.persona.chat_coordinator")
-chat_tickets_commands = lazy_module("hermes_cli.harness_parts.persona.chat_tickets_commands")
 context_memory_commands = lazy_module("hermes_cli.harness_parts.persona.context_memory_commands")
 inspect_commands = lazy_module("hermes_cli.harness_parts.persona.inspect_commands")
 instance_commands = lazy_module("hermes_cli.harness_parts.persona.instance_commands")
@@ -27,7 +26,6 @@ slots_commands = lazy_module("hermes_cli.harness_parts.persona.slots_commands")
 __layer__ = "wiring"
 __all__ = [
     "add_agent",
-    "add_mission_chat",
     "add_persona",
     "add_persona_instance",
     "add_query",
@@ -310,26 +308,6 @@ def _add_persona_instance_steering_verbs(persona_instance_subs) -> None:
     _add_coordinator_permission_args(persona_instance_set_model)
     persona_instance_set_model.add_argument("--json", action="store_true")
     persona_instance_set_model.set_defaults(func=model_and_skills_commands._cmd_persona_instance_set_model)
-
-
-def _add_mission_chat_audit(mission_chat_subs) -> None:
-    """RT-TURN-AUDIT-ENTRY: ``mission-chat audit`` — what a persona's turns did, read from the turn journal."""
-    audit = mission_chat_subs.add_parser(
-        "audit", help="Audit a persona instance's or chat's turns: tool calls, files, worktrees, commits, model and tokens"
-    )
-    audit.add_argument("--persona-instance-id", default=None)
-    audit.add_argument("--session-id", default=None, help="A chat's root or active session id")
-    audit.add_argument("--turn-id", default=None)
-    audit.add_argument("--limit", type=int, default=20, help="Turns, newest first (clamped 1..200)")
-    audit.add_argument("--json", action="store_true")
-    audit.set_defaults(func=chat_tickets_commands._cmd_mission_chat_audit)
-
-
-def add_mission_chat(subs) -> None:
-    """``hermes harness mission-chat``."""
-    mission_chat = subs.add_parser("mission-chat", help="Canonical Mission Control chat path")
-    mission_chat_subs = mission_chat.add_subparsers(dest="mission_chat_command")
-    _add_mission_chat_audit(mission_chat_subs)
 
 
 def add_persona_instance(subs) -> None:

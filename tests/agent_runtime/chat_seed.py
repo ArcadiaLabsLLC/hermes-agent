@@ -65,9 +65,8 @@ def agents_load(monkeypatch, *paths, **frame):
 
 
 def old_prompt_row(row, *, at=None):
-    """What a turn of before the session owner stored about its prompt: the row's file, its skill lists by their hash,
-    and its place, the newest, in its chat's index. ``at``: the file's time."""
-    from agent_runtime.prompt_observability import prompt_observability_dir, prompt_observability_index_path
+    """What a turn of before the session owner stored about its prompt: the row's file, its skill lists by their hash. ``at``: the file's time."""
+    from agent_runtime.prompt_observability import prompt_observability_dir
     from agent_runtime.prompt_observability.catalog_store import _store_skills_catalog
     from agent_runtime.prompt_observability.hoist import _skills_list_content_hash
 
@@ -76,19 +75,11 @@ def old_prompt_row(row, *, at=None):
         if (skills := row.pop(field, None)) is not None:
             row[f"{field}_ref"] = _skills_list_content_hash(skills)
             _store_skills_catalog(row[f"{field}_ref"], skills)
-    path, index = prompt_observability_dir() / f"{row['context_id']}.json", prompt_observability_index_path()
+    path = prompt_observability_dir() / f"{row['context_id']}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(row), encoding="utf-8")
     if at is not None:
         os.utime(path, (at, at))
-    held = json.loads(index.read_text(encoding="utf-8")) if index.exists() else {"schema_version": 1, "entries": []}
-    lane = {"instance_id": row.get("persona_instance_id", ""), "session_id": row.get("session_id", "")}
-    entry = next((each for each in held["entries"] if lane.items() <= each.items()), None)
-    if entry is None:
-        held["entries"].append(entry := {**lane, "context_ids": []})
-    entry.update(persona_id=row.get("persona_id", ""),
-                 context_ids=[row["context_id"], *(each for each in entry["context_ids"] if each != row["context_id"])])
-    index.write_text(json.dumps(held), encoding="utf-8")
 
 
 def ask(session_id, question="Which branch?", choices=(), *, instance_id=None, token=None, requested_by=None):

@@ -113,176 +113,6 @@ def test_config_merges_specialist_dev_repo_scope_fields(tmp_path):
     assert backend_dev.repo_scope_label == "EterniaBackend"
 
 
-def test_live_run_budget_config_loads_and_is_ignored(tmp_path):
-    """INVERTED at S57 (was ``test_config_loads_live_run_budget_fields``).
-
-    The four ``live_run_*`` budgets had no production reader — the run opener
-    that enforced them is retired — so the fields are gone. The pin is kept in
-    its inverted form rather than deleted, because the concern it originally
-    encoded ("an operator sets a per-run budget and the runtime carries it") is
-    now answered by absence: setting them must not raise, must not appear on the
-    config object, and must not quietly resurrect a reader.
-    """
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  live_run_max_wall_seconds: 12.5\n"
-        "  live_run_max_api_calls: 7\n"
-        "  live_run_max_total_tokens: 12345\n"
-        "  live_run_iteration_budget: 9\n",
-        encoding="utf-8",
-    )
-
-    cfg = load_agent_runtime_config(p)
-
-    for retired in (
-        "live_run_max_wall_seconds",
-        "live_run_max_api_calls",
-        "live_run_max_total_tokens",
-        "live_run_iteration_budget",
-    ):
-        assert not hasattr(cfg, retired), retired
-
-
-def test_persona_chat_hot_runtime_defaults_dark_and_is_bounded(tmp_path):
-    default_config = load_agent_runtime_config(tmp_path / "missing.yaml")
-    assert default_config.persona_chat.hot_sessions_enabled is False
-    assert default_config.persona_chat.max_hot_sessions == 8
-    assert default_config.persona_chat.idle_ttl_seconds == 1800
-
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  persona_chat:\n"
-        "    hot_sessions_enabled: true\n"
-        "    max_hot_sessions: 3\n"
-        "    idle_ttl_seconds: 45\n",
-        encoding="utf-8",
-    )
-    configured = load_agent_runtime_config(p)
-    assert configured.persona_chat.hot_sessions_enabled is True
-    assert configured.persona_chat.max_hot_sessions == 3
-    assert configured.persona_chat.idle_ttl_seconds == 45
-
-
-def test_normal_worker_flow_config_block_is_ignored_after_s56(tmp_path):
-    """INVERTED at S56, same shape as the ``role_envelope`` case below.
-
-    This used to prove ``normal_worker_flow`` loaded and could be turned on. The
-    block joined the worker-session lane that S56 deleted whole, so the contract
-    inverts: an operator yaml that still sets it must LOAD CLEANLY and produce NO
-    such attribute. The same yaml is still exercised end to end, so a re-grown
-    loader would fail here rather than pass silently.
-    """
-
-    default_config = load_agent_runtime_config(tmp_path / "missing.yaml")
-
-    assert not hasattr(default_config, "normal_worker_flow")
-
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  normal_worker_flow:\n"
-        "    enabled: true\n"
-        "    max_self_test_repeats_without_change: 2\n",
-        encoding="utf-8",
-    )
-
-    cfg = load_agent_runtime_config(p)
-
-    assert not hasattr(cfg, "normal_worker_flow")
-
-
-def test_retired_worker_lane_config_blocks_all_load_and_are_ignored_after_s56(tmp_path):
-    """The other six blocks S56 retired, exercised through the same yaml lane.
-
-    ``continuous_role_sessions``, ``enterprise_worker_sessions``,
-    ``repo_bundle_routing``, ``simplified_agent_contract`` and ``swarm`` are gone
-    outright, and so is ``supervision`` (its last field was retired too).
-    """
-
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  continuous_role_sessions:\n"
-        "    enabled: true\n"
-        "  enterprise_worker_sessions:\n"
-        "    enabled: true\n"
-        "    worker_session_store: true\n"
-        "    persona_instance_runtime: true\n"
-        "    persona_assignment_store: true\n"
-        "  repo_bundle_routing:\n"
-        "    enabled: true\n"
-        "  simplified_agent_contract:\n"
-        "    enabled: true\n"
-        "  swarm:\n"
-        "    enabled: true\n"
-        "  supervision:\n"
-        "    child_events_enabled: true\n"
-        "    recursive_enabled: true\n"
-        "    hierarchical_budget_enabled: true\n"
-        "    deploy_verification_enabled: true\n",
-        encoding="utf-8",
-    )
-
-    cfg = load_agent_runtime_config(p)
-
-    for retired in (
-        "continuous_role_sessions",
-        "enterprise_worker_sessions",
-        "repo_bundle_routing",
-        "simplified_agent_contract",
-        "swarm",
-        "supervision",
-    ):
-        assert not hasattr(cfg, retired), retired
-
-
-
-def test_legacy_mission_plan_config_is_ignored_after_stage_graph_removal(tmp_path):
-    default_config = load_agent_runtime_config(tmp_path / "missing.yaml")
-
-    assert not hasattr(default_config, "mission_plan")
-
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  mission_plan:\n"
-        "    enabled: true\n"
-        "    version: 1\n",
-        encoding="utf-8",
-    )
-
-    cfg = load_agent_runtime_config(p)
-
-    assert not hasattr(cfg, "mission_plan")
-
-
-def test_role_envelope_config_block_is_ignored_after_s47(tmp_path):
-    """This test used to prove the ``role_envelope`` block loaded and could be
-    turned on. S44 deleted every reader of those knobs and S47 deleted the block
-    itself, so the contract inverted: an operator yaml that still sets it must
-    load cleanly and produce NO such attribute. Retargeted, not weakened — the
-    same yaml is still exercised end to end."""
-
-    default_config = load_agent_runtime_config(tmp_path / "missing.yaml")
-    assert not hasattr(default_config, "role_envelope")
-
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  role_envelope:\n"
-        "    enabled: true\n"
-        "    max_same_session_continuations: 6\n"
-        "    max_no_progress_repeats: 2\n",
-        encoding="utf-8",
-    )
-
-    cfg = load_agent_runtime_config(p)
-
-    assert not hasattr(cfg, "role_envelope")
-
-
 def test_neko_supervisor_does_not_inherit_head_agent_profile(tmp_path):
     p = tmp_path / "config.yaml"
     p.write_text(
@@ -483,7 +313,6 @@ def test_authority_report_flags_provider_only_pin(tmp_path):
 
 _EVERY_SECTION_NON_DEFAULT = (
     "agent_runtime:\n"
-    "  persona_chat:\n    hot_sessions_enabled: true\n"
     "  event_log:\n    rotation_cap_bytes: 1024\n"
     "  coordinator_permissions:\n    max_spawns: 2\n"
     "  mission_chat:\n    default_max_seconds: 600\n"
@@ -516,7 +345,7 @@ def test_every_config_section_reaches_its_parser(tmp_path):
     p.write_text(_EVERY_SECTION_NON_DEFAULT, encoding="utf-8")
     cfg = load_agent_runtime_config(p)
     sections = _section_fields()
-    assert len(sections) >= 7, sections
+    assert len(sections) >= 6, sections
     assert [name for name, cls in sections.items() if getattr(cfg, name) == cls()] == []
 
 

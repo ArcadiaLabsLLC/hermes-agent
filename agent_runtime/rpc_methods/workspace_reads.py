@@ -1,12 +1,10 @@
-"""The reads about a workspace, a realm, an operator channel and a workspace's steering.
+"""The reads about a workspace, a realm and a workspace's steering.
 
 Each answers only what THE workspace access rule lets the asking reader read (``account_fence``; row
-``RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-SEE``): a workspace, realm or
-channel it may not read is answered as a missing one, and a membership that could not be checked is
-``membership_unavailable`` (a list: ``complete: false``). An operator channel it may read carries only the chats
-the chats' one owner rule opens to its account (``operator_channels.listing``; row
-``RT-PKG-A-CHANNEL-READ-FROM-A-PAIRED-DEVICE-CARRIES-ONLY-ITS-ACCOUNTS-CHAT``), and a delivery is pushed only about
-such a chat. ``read_frames.py``'s module doc and :data:`READ_METHOD_PARAMS` describe and publish them.
+``RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-SEE``): a workspace or realm
+it may not read is answered as a missing one, and a membership that could not be checked is
+``membership_unavailable`` (a list: ``complete: false``).
+``read_frames.py``'s module doc and :data:`READ_METHOD_PARAMS` describe and publish them.
 """
 
 from __future__ import annotations
@@ -16,17 +14,15 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_READ, NotFound
 from agent_runtime.serve import RpcContext, defer_read, ok, refused_frame
 from agent_runtime.serve import method
-from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check, refusal
+from agent_runtime.rpc_methods.account_fence import access_check, refusal
 from agent_runtime.rpc_methods.read_frames import (
-    bad_limit, bad_param, detail_read, fence, id_param, list_read, one_item, params_refused,
+    bad_limit, bad_param, fence, id_param, list_read, one_item, params_refused,
     row_limit_param, scoped_list_read,
 )
 
 __layer__ = "lanes"
 
 __all__ = [
-    "_runtime_operator_channel_get",
-    "_runtime_operator_channel_list",
     "_runtime_persona_instance_steering",
     "_runtime_realm_get",
     "_runtime_realm_list",
@@ -145,59 +141,3 @@ def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None
                        missing=lambda: refused_frame(rid, method_name, NotFound("realm"))) or ok(rid, data)
 
     return defer_read(rid, method_name, context, answer)
-
-
-@method("runtime.operator.channel.list", tier=TIER_READ)
-def _runtime_operator_channel_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Every agent's operator channel the reader may read, as a lean row, in the frame's order (one per agent)."""
-
-    method_name = "runtime.operator.channel.list"
-    refused = params_refused(rid, method_name, params)
-    if refused is not None:
-        return refused
-
-    def read() -> dict:
-        from agent_runtime.chat_views import read_operator_channel_list
-        from agent_runtime.workspace_access import Access
-
-        check = access_check(params, context)
-        channels = read_operator_channel_list(client_scope=_chat_reader(check))
-        if check.reader.unbounded:
-            return {"channels": channels}
-        places = InstancePlaces(check)
-        answers = [places.answer(row.get("persona_instance_id")) for row in channels]
-        return {"channels": [row for row, answer in zip(channels, answers) if answer is Access.ALLOWED],
-                "complete": not any(answer.unasked for answer in answers)}
-
-    return list_read(rid, {}, context, method_name, read)
-
-
-@method("runtime.operator.channel.get", tier=TIER_READ)
-def _runtime_operator_channel_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """One operator channel's detail: the frame's row for it (conversation titles only, trace, warnings)."""
-
-    method_name = "runtime.operator.channel.get"
-    refused = params_refused(rid, method_name, params)
-    if refused is not None:
-        return refused
-    good, channel_id = id_param(params, "channel_id", required=True)
-    if not good:
-        return bad_param(rid, "channel_id")
-
-    def read() -> dict | None:
-        from agent_runtime.chat_views import read_operator_channel
-
-        check = access_check(params, context)
-        row = read_operator_channel(channel_id, client_scope=_chat_reader(check))
-        if row is not None:
-            answer = InstancePlaces(check).answer(row.get("persona_instance_id"))
-            fence(rid, answer, "channel_id", channel_id)
-        return row
-
-    return detail_read(rid, context, method_name, "channel", "channel_id", channel_id, read)
-
-
-def _chat_reader(check) -> str | None:
-    """The account whose chats a channel read carries (``None``: the operator's, every chat)."""
-
-    return None if check.reader.unbounded else check.reader.scope

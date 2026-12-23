@@ -153,10 +153,9 @@ class _FakeAgent:
         self.interrupts.append(message or "")
 
 
-def _checkpoint(now_holder, *, total=540.0, deadline=1_540.0, events=None):
+def _checkpoint(now_holder, *, total=540.0, deadline=1_540.0):
     checkpoint = WallBudgetCheckpoint(
         TurnWallBudget(total_seconds=total, deadline_epoch=deadline),
-        progress_callback=(events.append if events is not None else None),
         clock=lambda: now_holder[0],
     )
     return checkpoint
@@ -176,9 +175,8 @@ def test_gate_allows_new_tool_work_while_the_budget_is_healthy():
 
 def test_gate_stops_new_tool_work_and_nudges_once_under_the_threshold():
     now = [1_000.0]
-    events: list[dict] = []
     agent = _FakeAgent()
-    checkpoint = _checkpoint(now, events=events)
+    checkpoint = _checkpoint(now)
     checkpoint.bind(agent)
     assert checkpoint.gate() is True
 
@@ -203,17 +201,11 @@ def test_gate_stops_new_tool_work_and_nudges_once_under_the_threshold():
     # Crucially NOT an interrupt: the mid-flight kill is what we are replacing.
     assert agent.interrupts == []
 
-    # A typed progress event names the checkpoint (never a matched string).
-    assert [event["step"] for event in events] == ["wall_budget_checkpoint_opened"]
-    assert events[0]["phase"] == "wall_budget_checkpoint"
-    assert events[0]["wall_budget"]["engaged"] is True
-
     # Idempotent: later gates and a racing timer add nothing.
     now[0] = 1_530.0
     assert checkpoint.gate() is False
     assert checkpoint.engage(trigger=turn_budget.CHECKPOINT_TRIGGER_TIMER) is False
     assert len(agent.steers) == 1
-    assert len(events) == 1
 
 
 def test_gate_is_inert_for_a_budget_too_small_to_checkpoint():
@@ -289,11 +281,6 @@ def test_drain_iteration_budget_is_tolerant_of_foreign_agents():
         iteration_budget = object()
 
     assert drain_iteration_budget(_Broken()) == 0
-
-
-# ---------------------------------------------------------------------------
-# Journal state machine
-# ---------------------------------------------------------------------------
 
 
 # ---------------------------------------------------------------------------

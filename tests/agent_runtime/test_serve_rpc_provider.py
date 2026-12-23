@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import queue
 import time
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 
 import pytest
 
@@ -19,6 +19,7 @@ from agent_runtime.rpc_methods import provider as family
 from agent_runtime.serve.rpc.serve_rpc.protocol import handler_failed
 from tests._downstream.load_wait import wait_for
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
+from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
 
 SECRET = "SENTINEL-SECRET-TOKEN"
 
@@ -575,9 +576,8 @@ def test_signout_wraps_auth_logout_and_reports_before_and_after(monkeypatch):
 
 def test_every_provider_method_is_registered_with_its_tier():
     """Killing mutation: register ``signin.begin`` as ``read`` -> red."""
-    from agent_runtime.serve import serve_rpc
 
-    tiers = serve_rpc.method_tiers()
+    tiers = {name: method_tier(name) for name in method_names()}
     assert {name: tier for name, tier in tiers.items() if name.startswith("runtime.provider.")} == {
         "runtime.provider.list": "read", "runtime.provider.usage": "read", "runtime.provider.models": "read",
         "runtime.provider.signin.begin": "console", "runtime.provider.signin.poll": "console",

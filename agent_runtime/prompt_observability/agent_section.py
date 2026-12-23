@@ -17,7 +17,6 @@ from agent_runtime.vocabulary import to_jsonable
 from .agent_files import workspace_files
 from .context_budget import _persona_instance_id
 from .hoist import (
-    _evict_builder_timings,
     _hoist_skills_catalogs,
 )
 from .mission_chat import mission_chat_prompt_observability
@@ -208,8 +207,6 @@ class SectionBuild:
         # Materialize once: the roster is reused for every lane's situational HUD
         # (thread count + on-level list) and the input may be a one-shot iterable.
         self.roster = list(self.persona_instances)
-        # MUTATION: keep ``self.roster`` here and test_one_agent_builds_only_that_agents_row
-        # reddens (the other instance's row is built too).
         self.targets = self.roster if self.only_instance_ids is None else [
             item for item in self.roster if str(_persona_instance_id(item) or "") in self.only_instance_ids]
         self.installs = installs_block()
@@ -304,7 +301,6 @@ class SectionBuild:
             for ref, rows in skills_catalogs.items():
                 if isinstance(rows, list):
                     self.catalog_sink.setdefault(ref, to_jsonable(rows))
-        _evict_builder_timings(chat_contexts)
         return set(skills_catalogs)
 
     @staticmethod

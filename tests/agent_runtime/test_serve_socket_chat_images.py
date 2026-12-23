@@ -11,13 +11,12 @@ from tests.agent_runtime.test_serve_gateway_lane import device_client, gateway_o
 
 
 def test_a_full_size_picture_crosses_a_devices_chat_link_and_a_bigger_line_ends_it(gateway_on, dialed, monkeypatch):  # noqa: F811
-    from agent_runtime.chat_turn import MAX_IMAGE_BYTES
     from agent_runtime.serve import MAX_LINE_BYTES
     from agent_runtime.serve.socket.serve_socket import chat_frames
 
     slots = threading.BoundedSemaphore(1)
     monkeypatch.setattr(chat_frames, "_LARGE_READS", slots)
-    full = 4 * ((MAX_IMAGE_BYTES + 2) // 3)
+    full = 4 * ((5 * 1024 * 1024 + 2) // 3)
 
     def upload(connection, size):
         connection.send({"gw": {"jsonrpc": "2.0", "id": 1, "method": "image.attach_bytes", "params": {

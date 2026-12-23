@@ -29,7 +29,7 @@ nothing, and never raises: each mechanism still decides on its own terms and
 then *declares* itself here. The ledger's only product is
 :meth:`RunBudgetLedger.accounting` — one block, uniform across mechanisms
 (``kind``, ``enforcement``, ``limit``, ``consumed``, ``remaining``, ``tripped``,
-typed ``trip_reason``), written into the run's ``profile_timing`` under
+typed ``trip_reason``), filed under
 ``run_budget`` and attached to ``RunBudgetExceeded.run_budget`` so it survives
 the raised path too.
 
@@ -373,8 +373,8 @@ _DEFAULT_UNIT: dict[RunBudgetKind, str] = {
 #: malformed/foreign block can never make a record unbounded.
 ACCOUNTING_ROW_CAP = 32
 
-#: The key the block is filed under everywhere it is carried: the run's
-#: ``profile_timing``, the mission-chat turn journal record, and the
+#: The key the block is filed under everywhere it is carried: the
+#: mission-chat turn journal record and the
 #: chat-history projection rows built from it. One spelling. S34 retired the
 #: writerless ``AgentRun.llm`` carrier.
 ACCOUNTING_KEY = "run_budget"

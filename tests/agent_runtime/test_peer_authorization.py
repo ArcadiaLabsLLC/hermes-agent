@@ -24,7 +24,6 @@ because it is invisible in any test that only asks about console verbs.
 from __future__ import annotations
 from agent_runtime import rpc_methods  # noqa: E402
 
-import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.serve import LOCAL_CONSOLE_METHODS, PEER_METHOD_ALLOWLIST, authorize_call, caller_for_connection
@@ -41,6 +40,7 @@ from agent_runtime.vocabulary import (
     STDIO_OWNER,
 )
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
+from agent_runtime.serve.rpc.serve_rpc import method_names, method_tier
 
 PEER = RpcCaller(
     kind=CALLER_PEER, transport=TRANSPORT_GATEWAY, peer_install_id="inst_far_away"
@@ -243,7 +243,7 @@ def test_a_console_device_may_read_slots_but_never_write_this_machines_fill():
 
     local = {"runtime.workspace.slot.bind", "runtime.workspace.slot.unbind", "runtime.workspace.slot.env.set", "runtime.workspace.slots.report",
              "runtime.workspace.slot.clone", "runtime.workspace.slot.create", "runtime.workspace.recipe.run_step"}
-    tiers = serve_rpc.manifest()["tiers"]
+    tiers = {name: method_tier(name) for name in method_names()}
     family = ("runtime.workspace.slot", "runtime.workspace.recipe")
     assert {name for name in tiers if name.startswith(family)} == local | {
         "runtime.workspace.slots.show", "runtime.workspace.slots.declare",
@@ -271,7 +271,7 @@ def test_a_device_may_also_ping_because_the_row_says_read_and_means_it():
         device_tier=TIER_CONSOLE,
     )
 
-    assert serve_rpc.manifest()["tiers"]["peer.ping"] == TIER_READ
+    assert method_tier("peer.ping") == TIER_READ
     assert authorize_call(TIER_READ, device, method="peer.ping").ok is True
 
 
@@ -406,13 +406,9 @@ def test_the_method_joined_the_manifest_without_moving_the_contract_integer():
     manifest = serve_rpc.manifest()
 
     assert "peer.ping" in manifest["methods"]
-    assert manifest["tiers"]["peer.ping"] == TIER_READ
+    assert method_tier("peer.ping") == TIER_READ
     assert manifest["contract"] == 1
     assert serve_rpc.RPC_CONTRACT_VERSION == 1
-    # The revision a client floors on (Eternia's "update the harness"): the
-    # manifest carries the one number, and it has risen past the answers
-    # from before it.
-    assert manifest["revision"] == serve_rpc.RPC_REVISION >= 1
     # R-C8 joined params to the shape, additively: a client that ignores
     # the key keeps working, which is the same rule the set and the map already
     # ride under.

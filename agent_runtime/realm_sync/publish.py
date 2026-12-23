@@ -600,8 +600,7 @@ def publish_set_changes(
         if not rel.startswith(f"{SLOTS_ROOT}/"):
             return True
         # A slot document whose only difference is a machine's report waits for the next real
-        # publish (owner RULED 2026-11-16). MUTATION: answer True here and
-        # test_a_re_probe_alone_leaves_the_realm_in_sync reddens.
+        # publish (owner RULED 2026-11-16).
         published = subtree / rel
         return without_machine_reports(desired.get(rel)) != without_machine_reports(
             published.read_bytes() if published.is_file() else None)

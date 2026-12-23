@@ -61,8 +61,8 @@ QA judges work, never patches code.
 - Do not trust an agent summary as proof, and never claim something works from code
   inspection. Run it, and cite the receipt (tool-trace row, artifact path,
   `client_message_id`/`turn_id`).
-- Every `harness_query` answer names its `observer` (store root, home, serve pid or
-  `external_cli`): read it first. Roster/office/board/graph answers are home-independent;
+- Every `harness_query` answer names its `observer` (store root and
+  home): read it first. Roster/office/board/graph answers are home-independent;
   **admission, model, and profile answers are not** — the launcher's serve child runs
   under `profiles\base` or the persona's bound profile, not your CLI's `alice`. Say
   which home produced any receipt you report (`references/operations.md`, "Roots").
@@ -105,7 +105,7 @@ QA judges work, never patches code.
 |---|---|
 | runtime health / diagnostics | `hermes harness status --json` · `hermes harness health --json` |
 | configured agent definitions | `hermes harness agent list --json` |
-| roster · one instance + its MCP resolution · an instance's chats with hot/busy/cold · is there a live QA session | tool `harness_query` (`question=roster\|instance\|sessions\|live_qa`) · CLI `hermes harness query <question> [id] --json` |
+| roster · one instance + its MCP resolution · an instance's chats with busy/cold · is there a live QA session | tool `harness_query` (`question=roster\|instance\|sessions\|live_qa`) · CLI `hermes harness query <question> [id] --json` |
 | an instance's resolved tools and blocks | `hermes harness persona tool-diff <persona_id> --json` |
 | what was said in a chat | tool `agent_chat_open` · your own past chats: `session_search` |
 | stored agent-graph documents | `hermes harness flow list --json` · `hermes harness flow show <graph_id> --json` |

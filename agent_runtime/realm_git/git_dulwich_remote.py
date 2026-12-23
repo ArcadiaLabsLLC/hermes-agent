@@ -244,8 +244,6 @@ class DulwichRemoteSteps(DulwichMergeSteps):
             refused = (getattr(result, "ref_status", None) or {}).get(target)
             if refused:
                 text = f" ! [remote rejected] HEAD -> {s(target[len(HEADS):])} ({refused})"
-                # MUTATION: test a hand-kept tuple here again and
-                # test_a_push_github_refuses_with_cannot_lock_ref_reads_as_a_lost_race reddens on this backend.
                 if _push_was_rejected(refused):
                     return PushReport(PushOutcome.REJECTED, {"git_args": step, "stderr": text})
                 raise failure(step, text)

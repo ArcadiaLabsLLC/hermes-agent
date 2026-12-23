@@ -83,20 +83,13 @@ def test_null_deletes_and_every_field_is_on_the_wire(home):
     assert after["revision"] != before["revision"]
 
 
-def test_operator_route_defaults_and_serve_wide_pause(placed_agent):
-    from agent.subagents.registry import is_spawn_paused, set_spawn_paused
-
+def test_the_operator_route_reads_and_sets_the_agents_defaults(placed_agent):
     params = target(placed_agent["persona_instance_id"])
-    reply = inspect("subagents.settings", params)
-    assert "result" in reply, reply
-    reply = reply["result"]
-    assert reply["scope"] == "profile_defaults" and len(reply["fields"]) == len(DELEGATION_FIELDS)
-    host = inspect("subagents.spawning", params)["result"]
-    assert (host["host_kind"], host["paused"]) == ("operator_runtime", False)
-    guard = {**params, "expected_generation": host["generation"]}
-    try:
-        paused = inspect("subagents.spawning.set", {**guard, "host_ref": host["host_ref"], "paused": True})["result"]
-        assert paused["paused"] is True and paused["host_ref"] == host["host_ref"] and is_spawn_paused()
-        assert "error" in inspect("subagents.spawning.set", {**guard, "host_ref": "old-host", "paused": False})
-    finally:
-        set_spawn_paused(False)
+    read = inspect("subagents.settings", params)["result"]
+    assert read["scope"] == "profile_defaults" and len(read["fields"]) == len(DELEGATION_FIELDS)
+    write = {**params, "expected_generation": read["generation"], "expected_revision": read["revision"],
+             "changes": {"max_iterations": 7}}
+    # MUTATION: skip ``require_generation`` in ``inspect_settings`` and another owner's answer still writes.
+    assert "error" in inspect("subagents.settings.set", {**write, "expected_generation": "another owner's"})
+    fields = inspect("subagents.settings.set", write)["result"]["fields"]
+    assert next(field["value"] for field in fields if field["key"] == "max_iterations") == 7

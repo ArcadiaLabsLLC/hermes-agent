@@ -114,19 +114,6 @@ FILTER_FINISH_REASONS = frozenset({"content_filter", "content_policy_blocked"})
 #: :func:`classify_persisted_turn_row`.
 TOOL_CALL_FINISH_REASONS = frozenset({"tool_calls"})
 
-#: The reasons that can accompany :attr:`VisibilityState.SILENT`. Exported so a
-#: presentation layer can PROVE its own text table is total over them, instead
-#: of re-listing the vocabulary in a second place and drifting from it.
-SILENT_REASONS = frozenset(
-    {
-        VisibilityReason.EMPTY,
-        VisibilityReason.TRUNCATED,
-        VisibilityReason.FILTERED,
-        VisibilityReason.FAILED,
-        VisibilityReason.STOPPED,
-    }
-)
-
 #: Upstream's terminal sentinel for a model that returned nothing after every retry and
 #: fallback (``agent/turn_empty_response._terminal_empty``): it is BOTH the stored assistant
 #: row's content and the run's ``final_response``. It is a marker, not something the model
@@ -311,61 +298,6 @@ def _reason_for_empty(finish_reason: str, *, raw: Any = None) -> VisibilityReaso
     return VisibilityReason.EMPTY
 
 
-def classify_persisted_turn_row(
-    *,
-    content: Any,
-    finish_reason: Any = None,
-    tool_calls: Any = None,
-) -> TurnVisibility | None:
-    """Classify one PERSISTED assistant row. TOTAL — never raises.
-
-    The live classifier above reads a completed run's reply; this one reads a
-    row that was written to SessionDB minutes or weeks ago, where the only
-    evidence left is the three columns the flush persisted. Both share the
-    reason ladder, so a turn cannot be described one way live and another way
-    on reload.
-
-    ``None`` is returned for a row that is NOT a turn boundary — an
-    intermediate tool-call round, whose emptiness means "the model called a
-    tool" and carries no verdict about whether the operator saw anything. That
-    is a third answer, distinct from ``SILENT`` and from ``UNKNOWN``: the
-    question does not apply to this row. It is deliberately not a
-    :class:`VisibilityState` member, because such a row has no visibility, and
-    inventing a state for it would put a non-answer into a vocabulary every
-    consumer switches on exhaustively.
-
-    An unexpected input yields ``None`` rather than ``unknown()``: ``None`` is
-    "drop this row", which is precisely what the read path did for every empty
-    assistant row before this function existed. The failure mode of a bug here
-    is therefore today's behaviour, never a marker manufactured over a turn
-    nobody proved was silent.
-    """
-
-    try:
-        text = printable_reply_text(content).strip()
-        reason_token = str(finish_reason or "").strip()
-        if text:
-            # Content wins over every finish reason, including ``tool_calls``:
-            # a model that spoke AND called a tool was seen. Same precedence as
-            # the live classifier, for the same reason.
-            return TurnVisibility(
-                state=VisibilityState.VISIBLE,
-                reason=VisibilityReason.CONTENT,
-                finish_reason=reason_token,
-                reply_chars=len(text),
-            )
-        if persisted_row_is_tool_step(tool_calls=tool_calls, finish_reason=reason_token):
-            return None
-        return TurnVisibility(
-            state=VisibilityState.SILENT,
-            reason=_reason_for_empty(reason_token),
-            finish_reason=reason_token,
-            reply_chars=0,
-        )
-    except Exception:  # pragma: no cover — the totality guarantee itself
-        return None
-
-
 def persisted_row_is_reply(raw: Mapping[str, Any]) -> bool:
     """A stored assistant row that closes its turn: no tool request, no interrupted mark."""
 
@@ -446,14 +378,12 @@ __all__ = [
     "EMPTY_REPLY_EXIT_REASON",
     "EMPTY_REPLY_SENTINEL",
     "FILTER_FINISH_REASONS",
-    "SILENT_REASONS",
     "TOOL_CALL_FINISH_REASONS",
     "TRUNCATION_FINISH_REASONS",
     "TURN_VISIBILITY_KEY",
     "TurnVisibility",
     "VisibilityReason",
     "VisibilityState",
-    "classify_persisted_turn_row",
     "classify_turn_visibility",
     "persisted_row_is_reply",
     "persisted_row_is_tool_step",

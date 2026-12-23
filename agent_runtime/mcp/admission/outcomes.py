@@ -116,15 +116,8 @@ class McpAdmissionOutcome:
     #: the runner's in-band backstop. Reporting a policy denial twice would tell
     #: the agent the same thing in two voices.
     execution_denied: tuple[McpAdmissionDenial, ...] = ()
-    #: ``{server: "warm" | "cold"}`` as observed BEFORE this run registered
-    #: anything — the one attribution that turns ``mcp_admission_ms`` from a
-    #: number into an explanation. Empty when a caller supplied its own
-    #: ``register`` (tests, previews): classification reads the live transport
-    #: map, and a custom registrar means there is no live transport to read.
-    transport_paths: Mapping[str, str] = field(default_factory=dict)
     #: The admitted servers whose resident registry scope this run reused (D1.01): no
-    #: registrar call, no ``registry.generation`` move. The runner's
-    #: ``mcp_admission_reused`` flag is 1 when this covers every admitted server.
+    #: registrar call, no ``registry.generation`` move.
     reused: tuple[str, ...] = ()
 
     def denial_rows(self) -> list[dict[str, Any]]:

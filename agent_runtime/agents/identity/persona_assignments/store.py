@@ -275,9 +275,6 @@ class PersonaInstanceStore:
     def clear_chat_session_binding(self, instance: PersonaInstance, **request) -> dict[str, Any] | None:
         return chat_binding.clear_chat_session_binding(self, instance, **request)
 
-    def rollback_chat_root_bind(self, **request) -> bool:
-        return chat_binding.rollback_chat_root_bind(self, **request)
-
     def retired_instance_archive_path(self, persona_instance_id: str | None, *, persona_id: str | None = None):
         return retired_ids.retired_instance_archive_path(self, persona_instance_id, persona_id=persona_id)
 

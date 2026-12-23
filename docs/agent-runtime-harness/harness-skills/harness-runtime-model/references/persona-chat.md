@@ -3,7 +3,7 @@
 ## A person's chat
 
 A person writes in Eternia, on a computer or a phone. No command sends a chat message, opens a chat,
-steers a turn or queues a skill: `hermes harness mission-chat …` and `persona instance open-chat` are gone.
+steers a turn or queues a skill; the ones that did are gone.
 The turn runs in the serve, under the agent's own profile, never under your shell's `HERMES_HOME`.
 
 The agent answers like a teammate, uses real tools when asked (permission-gated), and **never fabricates**

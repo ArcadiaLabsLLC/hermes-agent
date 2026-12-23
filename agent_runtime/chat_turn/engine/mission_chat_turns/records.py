@@ -31,7 +31,7 @@ from agent_runtime.vocabulary import (
 
 __layer__ = "policy"
 
-__all__ = ["ELEMENT_KINDS", "TURN_COUNTS_KEY", "TURN_ENDED_AT_KEY", "turn_counts"]
+__all__ = ["ELEMENT_KINDS", "TURN_COUNTS_KEY", "TURN_ENDED_AT_KEY"]
 
 
 _MAX_ELEMENTS = 80
@@ -102,13 +102,6 @@ TURN_ENDED_AT_KEY = "ended_at"
 #: ``{tools, commands, failures, timeouts}``, counted off the record's own elements, so a live turn's
 #: ``turn.end`` and its reloaded record say the same numbers (:func:`turn_counts`).
 TURN_COUNTS_KEY = "counts"
-
-
-def turn_counts(elements: Any) -> dict[str, int]:
-    """The turn's tool calls (``tools``), those that ran a command (``commands``), and how many ended
-    ``failed`` (``failures``) and ``timed_out`` (``timeouts``), off its raw or stored elements."""
-
-    return _counted(_safe_elements(elements))
 
 
 def _counted(elements: list[dict[str, Any]]) -> dict[str, int]:

@@ -1,6 +1,7 @@
 """Turn-attributed changes and an exact, read-only combined undo preview."""
 from __future__ import annotations
 
+import json
 from agent_runtime.upstream_doors import conversation_messages
 from agent_runtime.chats import owner_row
 from persistence.conversation.messages import ConversationRequest
@@ -10,16 +11,34 @@ from agent_runtime.chat_undo.operator_checkpoints import _checkpoint_session
 from agent_runtime.chat_undo.operator_history import displayed_reply_boundary, _plan, _digest, require_history_idle
 from agent_runtime.chats import OperatorConversationRefused, operator_session_read
 from agent_runtime.chats import read_turn_checkpoint, checkpoint_for_tree
-from agent_runtime.chats import history_source_sessions
 from agent_runtime.chats import require_session_owner
+from agent_runtime.upstream_doors import session_record_row
 
 __layer__ = "lanes"
 
 _MISSING_BASELINE = "checkpoint_baseline_missing"
 
 
+def _branched_from(db, session_id):
+    """The chats this one was branched from, newest first: their retained journals hold the changes it began with."""
+    seen, sources = {session_id}, []
+    current = session_id
+    # Explicit branch provenance only, never compression ancestry.
+    while True:
+        row = session_record_row(db, current) or {}
+        config = row.get("model_config") or {}
+        config = json.loads(config) if isinstance(config, str) else config
+        source = config.get("history_source_session")
+        if not source or source in seen or len(seen) > 100:
+            break
+        seen.add(source)
+        sources.append(source)
+        current = source
+    return sources
+
+
 def _sources(session, params):
-    sources = [params["session_id"], *history_source_sessions(session.db, params["session_id"])]
+    sources = [params["session_id"], *_branched_from(session.db, params["session_id"])]
     for source in sources:
         require_session_owner(owner_row(session.db, source), params.get("client_scope"))
     return sources

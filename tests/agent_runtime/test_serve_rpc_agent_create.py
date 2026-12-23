@@ -45,6 +45,7 @@ from tests.agent_runtime.test_serve_rpc_office import (
     _rpc,
     _run,
 )
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 WORKSPACE = "ws_agent_create_test"
 
@@ -203,7 +204,7 @@ def test_the_method_is_advertised_on_the_manifest():
     assert serve_rpc.manifest()["contract"] == 1
     # Stage A1: the ``console`` scope canon 06 recorded as prose is now declared
     # beside the name, and the integer still did not move for it.
-    assert serve_rpc.manifest()["tiers"]["runtime.agent.create"] == "console"
+    assert method_tier("runtime.agent.create") == "console"
 
 
 def test_a_caller_without_the_console_tier_is_refused_before_the_service_runs():
@@ -1685,6 +1686,3 @@ def test_the_skills_param_is_assigned_to_the_new_instance(qa_persona, isolated_s
     assert PersonaInstanceStore().get("personainst_qa_sk_rpc_agent_2").skill_overrides == [
         "local/harness-qa-verdict"
     ]
-
-
-# ── h-turn1 A1: the create warms the chat root it mints ──────────────────────

@@ -8,7 +8,6 @@ Split from one 5,169-line file so the per-file runner parallelises it
 from __future__ import annotations
 from agent_runtime.chats import add_instance, bind_chat
 
-from persistence.conversation.messages import NewMessage
 
 import json
 
@@ -20,7 +19,6 @@ from agent_runtime.vocabulary import (
     persona_instance_id_for,
     persona_instance_id_for_placement,
 )
-from agent_runtime.chats import persona_chat_history_summary
 from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
     instance_commands,
@@ -92,31 +90,6 @@ def test_create_operator_chat_from_same_template_gets_distinct_sessions(isolate_
     assert second.mode == "chat"
     assert first.persona_id == "profile_reviewer"
     assert first.display_name == second.display_name == "Reviewer One"
-
-
-def test_operator_chat_history_binds_by_unique_session(isolate_agent_runtime_root):
-    store = PersonaInstanceStore()
-    first, second = (
-        add_instance(store, persona_id="profile_reviewer", placement_id="reviewer_agent_2", display_name="Reviewer")
-        for _ in range(2)
-    )
-    db = chat_store()
-    for held, text in ((first, "first only"), (second, "second only")):
-        db.messages.append(held.default_chat_session_id, NewMessage(role="assistant", content=text))
-
-    rows = persona_chat_history_summary(
-        persona_instances=store.list_all(),
-        session_db=db,
-    )
-
-    messages_by_session = {
-        row["session_id"]: [message["text"] for message in row["messages"]]
-        for row in rows
-        if row["messages"]
-    }
-    assert messages_by_session[first.default_chat_session_id] == ["first only"]
-    assert messages_by_session[second.default_chat_session_id] == ["second only"]
-    assert {row["persona_instance_id"] for row in rows if row["messages"]} == {first.id}
 
 
 def test_additional_placement_does_not_reuse_another_instance_session(isolate_agent_runtime_root):

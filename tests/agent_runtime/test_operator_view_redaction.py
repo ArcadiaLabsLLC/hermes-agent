@@ -67,6 +67,30 @@ def _device_reload() -> list[dict]:
     return device_result("session.resume", {"messages": rows}, _files)["messages"]
 
 
+def _boundary() -> str:
+    from agent_runtime.agents import safe_progress_payload
+
+    return repr(safe_progress_payload("run.tool.finished", {
+        "tool_name": "terminal", "command_full": _TEXT, "output": _TEXT, "tool_input": _TEXT, "tool_result": _TEXT,
+        "dispatch_order": _TEXT, "target_label": _TEXT, "changed_paths": [_ABSOLUTE, "src/app.py"],
+        "changed_files": [_ABSOLUTE, "app.py"]}))
+
+
+def _decision_line() -> str:
+    from agent_runtime.chats.sessions.persona_chat_history.text import _curate_chat_message_text
+
+    said = _curate_chat_message_text("agent", json.dumps({"type": "propose_acceptance", "summary": f"Use {_BARE_KEY} now."}))
+    assert said.startswith("Use ")
+    return said
+
+
+@pytest.mark.parametrize("path", [_boundary, _decision_line])
+def test_no_secret_in_a_progress_event_or_a_decisions_line(path):
+    shown = path()
+
+    assert [secret for secret in _SECRETS if secret in shown] == [] and _ABSOLUTE not in shown
+
+
 def test_no_secret_reaches_eternia_on_any_operator_path():
     shown = _producer()
 
@@ -84,37 +108,3 @@ def test_no_secret_reaches_a_paired_device(told):
     assert _ABSOLUTE not in shown
     assert shown.count("the key is") >= 4  # each call's arguments and output are there, without their secrets
     assert [payload["changed_paths"] for payload in payloads if "changed_paths" in payload] == [["src/app.py"]]
-
-
-def _boundary() -> str:
-    from agent_runtime.agents import safe_progress_payload
-    from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload
-
-    payload = _tool_finished_payload(
-        "run.tool.finished", "terminal", duration=1.0, is_error=False,
-        result={"output": _TEXT, "exit_code": 0}, invocation={"command": _TEXT.split("\n")[0]},
-    )
-    raw = {"tool_input": _TEXT, "tool_result": _TEXT, "dispatch_order": _TEXT, "target_label": _TEXT,
-           "changed_paths": [_ABSOLUTE, "src/app.py"], "changed_files": [_ABSOLUTE, "app.py"]}
-    return repr(safe_progress_payload("run.tool.finished", {**payload, **raw}))
-
-
-def _trace_read() -> str:
-    from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _trace_entry
-    from agent_runtime.vocabulary import Event
-    from hermes_time import now
-
-    payload = {"tool_name": "terminal", "command_full": _TEXT, "output": _TEXT, "tool_input": _TEXT,
-               "tool_result": _TEXT, "dispatch_order": _TEXT, "target_label": _TEXT, "detail": _TEXT,
-               "changed_paths": [_ABSOLUTE, "src/app.py"], "changed_files": [_ABSOLUTE, "app.py"]}
-    event = Event(ts=now(), type="run.tool.finished", task_id=None, session_id="s", run_id="r",
-                  persona_id="dev", payload=payload)
-    return repr(_trace_entry(event))
-
-
-@pytest.mark.parametrize("path", [_boundary, _trace_read], ids=["boundary", "trace_read"])
-def test_no_secret_in_a_progress_event_or_its_trace_row(path):
-    shown = path()
-
-    assert [secret for secret in _SECRETS if secret in shown] == []
-    assert _ABSOLUTE not in shown

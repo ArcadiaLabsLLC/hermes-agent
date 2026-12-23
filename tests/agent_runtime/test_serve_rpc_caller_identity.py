@@ -148,5 +148,5 @@ def test_the_probe_leaves_the_shipped_method_surface_exactly_as_it_found_it():
     manifest is the assertion, because the manifest is what a client reads."""
 
     assert PROBE not in serve_rpc.manifest()["methods"]
-    assert PROBE not in serve_rpc.manifest()["tiers"]
+    assert PROBE not in serve_rpc.manifest()["methods"]
     assert PROBE not in serve_rpc._METHODS

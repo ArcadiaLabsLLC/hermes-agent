@@ -112,7 +112,7 @@ that table does not carry, plus the payload-shape gotchas that have actually cos
 |---|---|
 | what tools YOU have this turn | the `## In-turn tools` table in this package's `SKILL.md` (full table with descriptions: `references/tool-inventory.md`). `persona tool-diff` is the OPERATOR's view of the same set — you do not need a subprocess to learn your own hands |
 | the live roster (durable persona instances) | `harness query roster --json` (in-turn: `harness_query`) — the loop below starts here every time |
-| an instance's chat sessions and their `hot`/`busy`/`cold` state | `harness query sessions <instance> --json` — answered by the running serve when one is up; `answered_by` and `observer` say who answered |
+| an instance's chat sessions and their `busy`/`cold` state | `harness query sessions <instance> --json` — answered by the running serve when one is up; `answered_by` and `observer` say who answered |
 | is there a live QA session | `harness query live_qa --json` — `live` = resident in the serve now, `resumable` = exists but not resident; quote the `session_id` you mean to use |
 | an instance's resolved/blocked tools, with the MCP lane | `harness persona-instance detail <instance_id> --json` · `harness persona tool-diff <persona_id> --explain-mcp --json` (the persona id is POSITIONAL and required; the text mode also prints which profile declared the toolsets) |
 | realms / workspaces | `harness realm list --json` · `harness workspace list --json` — **both answer under `.items`**, not `.realms`/`.workspaces` (verified live 2026-08-24) |
@@ -398,9 +398,9 @@ hazards are listed in `proof.md`.
 - **What preserves and re-reads evidence:** the stored chat (`agent_chat_open`, `session_search`); the
   event log and its rotated slices under the runtime root (`agent-runtime/events.jsonl`,
   `events_archive/`, `events_manifest.json`); and `persona_instances_archive/` for retired rows.
-- **"What did the turn actually see?"** is answered by `harness prompt-context show`, not by
-  re-reading the transcript. Reach for it when a reply cites a field or skill the transcript cannot
-  account for — before blaming the persona.
+- **"What does the turn actually see?"** is answered by the agent's prompt details in Eternia (Context
+  Inspector), not by re-reading the transcript. Reach for it when a reply cites a field or skill the
+  transcript cannot account for — before blaming the persona.
 - Keep the raw artifacts: chat payloads, tool traces, screenshot paths, generated backend
   `qa_artifacts` logs. A summary that discards the receipt is worth less than the receipt.
 

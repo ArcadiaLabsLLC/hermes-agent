@@ -290,7 +290,6 @@ def refuse_an_unusable_chosen_credential(request: Any) -> None:
     if not getattr(request, "provider", None):
         return
     provider = str(request.provider)
-    # MUTATION: return before this check and test_a_turn_on_an_exhausted_chosen_sign_in_is_refused_typed reddens.
     if chosen_credential_unusable(provider, model=getattr(request, "model", None)):
         from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError
 

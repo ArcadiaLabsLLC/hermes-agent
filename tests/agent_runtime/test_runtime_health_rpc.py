@@ -6,6 +6,7 @@ from __future__ import annotations
 from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import TIER_READ
 from agent_runtime.serve import ERR_INVALID_PARAMS
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 
 def _rpc(params=None):
@@ -31,4 +32,4 @@ def test_parameters_are_a_typed_refusal():
 def test_it_is_advertised_at_the_read_tier():
     manifest = serve_rpc.manifest()
     assert "runtime.health" in manifest["methods"]
-    assert manifest["tiers"]["runtime.health"] == TIER_READ
+    assert method_tier("runtime.health") == TIER_READ

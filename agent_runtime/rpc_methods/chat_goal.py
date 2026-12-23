@@ -29,13 +29,12 @@ GOAL_METHOD_PREFIX = "runtime.chat.goal."
 
 def _goal_reply(rid: Any, op: str, params: dict) -> dict:
     from agent_runtime.chat_turn import execute
-    from agent_runtime.chats import chat_refusal_code, existing_persona_chat_messages, request_client_scope
+    from agent_runtime.chats import chat_refusal_code, existing_chat, request_client_scope
 
     session_id = str(params.get("session_id") or "").strip()
     # MUTATION: skip this check and test_chat_owner_reach's other-account goal verbs answer, red.
     if session_id:
-        placed = existing_persona_chat_messages(session_id=session_id, check_only=True,
-                                                client_scope=request_client_scope(params))
+        placed = existing_chat(session_id, client_scope=request_client_scope(params))
         if not placed["ok"]:
             reason = str(placed["error_kind"])
             return err(rid, chat_refusal_code(reason), "This chat could not be used.", {"reason": reason})

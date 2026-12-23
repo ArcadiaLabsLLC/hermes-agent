@@ -22,7 +22,6 @@ __layer__ = "stores"
 logger = logging.getLogger(__name__)
 
 __all__ = [
-    "SESSION_DB_ABSENT",
     "SessionDbAccess",
     "chat_session_db_path",
     "chat_session_db_read_scope",
@@ -48,12 +47,6 @@ class SessionDbAccess(str, Enum):
 
     READ = "read"
     WRITE = "write"
-
-
-#: The projection drop for a session bound to an instance while the chat store
-#: does not exist at all. Anomalous (the binding names a transcript nobody has),
-#: and distinct from ``session_not_in_db`` (the store exists, the row does not).
-SESSION_DB_ABSENT = "session_db_absent"
 
 
 def open_chat_session_db(

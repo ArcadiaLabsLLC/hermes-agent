@@ -98,9 +98,7 @@ def _enabled_toolsets_for_run(
 #: the skew would hand out expired credentials, so it must stay well under it —
 #: the invariant is pinned by
 #: ``tests/agent_runtime/test_send_path_runner_reuse.py`` (`:425-426`, which
-#: asserts this constant is positive AND below half the refresh skew). This
-#: line named ``test_runtime_resolve_cache.py``, a file that never existed;
-#: repointed MCF-78 2026-08-20.
+#: asserts this constant is positive AND below half the refresh skew).
 RUNTIME_RESOLVE_CACHE_TTL_SECONDS = 30.0
 
 
@@ -204,9 +202,7 @@ def _local_engine_shipped() -> bool:
     return runs_here("agent_runtime.local_llm.manager")
 
 
-def _resolve_request_runtime(
-    request: AgentRunRequest, timing: dict[str, Any] | None = None
-) -> dict[str, Any]:
+def _resolve_request_runtime(request: AgentRunRequest) -> dict[str, Any]:
     if _local_engine_shipped():
         from agent_runtime.local_llm import is_local_llama_provider
         if is_local_llama_provider(request.provider):
@@ -218,13 +214,9 @@ def _resolve_request_runtime(
     now = time.monotonic()
     cached = _RUNTIME_RESOLVE_MEMO.get(key)
     if cached is not None and now - cached[0] <= RUNTIME_RESOLVE_CACHE_TTL_SECONDS:
-        if timing is not None:
-            timing["runtime_resolve_cached"] = 1
         return dict(cached[1])
     resolved = _resolved_fields(resolve_runtime_provider(requested=request.provider, target_model=request.model))
     _RUNTIME_RESOLVE_MEMO.store(key, now, resolved)
-    if timing is not None:
-        timing["runtime_resolve_cached"] = 0
     return resolved
 
 
@@ -238,13 +230,13 @@ def _resolved_fields(runtime: dict[str, Any]) -> dict[str, Any]:
 
 def _run_conversation_with_usage_ledger(agent: Any, conversation_kwargs: dict[str, Any]) -> Any:
     """Run the turn with a per-call usage ledger, the persona agent bound for plugin
-    middleware (dispatch timing, cache routing) and the provider stream observers armed;
+    middleware (cache routing) and the plugin's stream observer armed;
     a dict result carries the ledger as ``usage_ledger``, the turn's reasoning
     (``stream_gap_receipt.TurnReasoning``) as ``reasoning_window`` and what the turn
     left behind (``turn_outcome.TurnOutcomeFold.block``, None when nothing) as
     ``turn_outcome``."""
     from agent_runtime.chat_tools import turn_defer_tools
-    from agent_runtime.observability import stream_observers_armed
+    from agent_runtime.observability import stream_observer_armed
     from agent_runtime.vocabulary import bind_persona_turn_agent
     from agent_runtime.observability import bind_turn_reasoning
     from agent_runtime.chat_turn.record.turn_outcome import bind_turn_outcome
@@ -255,7 +247,8 @@ def _run_conversation_with_usage_ledger(agent: Any, conversation_kwargs: dict[st
     # MUTATION: bind the ledger without ``call_billed_lane`` and
     # test_a_rotation_between_turns_bills_each_turn_to_its_own_lane reddens (every call ``not_recorded``).
     # The persona's defer reaches the bridge's reads (search catalog, tool_call resolve) here.
-    with bind_usage_ledger(lambda: call_billed_lane(agent)) as usage_ledger, bind_persona_turn_agent(agent), stream_observers_armed(),             scoped_turn_defer(turn_defer_tools(agent)), bind_turn_reasoning(agent) as reasoning,             bind_turn_outcome() as outcome:
+    with bind_usage_ledger(lambda: call_billed_lane(agent)) as usage_ledger, bind_persona_turn_agent(agent), stream_observer_armed(), \
+            scoped_turn_defer(turn_defer_tools(agent)), bind_turn_reasoning(agent) as reasoning, bind_turn_outcome() as outcome:
         # A turn cut off by its wall gives no result, and it is the dearest one: what it spent waits on the agent.
         agent._turn_spent_and_left = usage_ledger, outcome
         raw_result = agent.run_conversation(**conversation_kwargs)

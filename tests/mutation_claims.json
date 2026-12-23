@@ -5283,21 +5283,6 @@
       ]
     },
     {
-      "id": "acctreads-every-channel",
-      "path": "agent_runtime/rpc_methods/workspace_reads.py",
-      "symbol": "_runtime_operator_channel_list",
-      "operator": "drop-channel-filter",
-      "find": "if answer is Access.ALLOWED],\n                \"complete\"",
-      "replace": "],\n                \"complete\"",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_read_accounts.py::test_lists_answer_only_the_readers_rows"
-      ]
-    },
-    {
       "id": "acctrule-member-matrix",
       "path": "agent_runtime/workspace_access/access.py",
       "symbol": "AccessCheck.workspace",
@@ -5449,17 +5434,17 @@
     },
     {
       "id": "acctwrites-channel-owner-rule-dropped",
-      "path": "agent_runtime/chat_views/listing.py",
-      "symbol": "as_read_by",
+      "path": "agent_runtime/rpc_methods/agent.py",
+      "symbol": "_as_read_by",
       "operator": "carry-every-chat",
-      "find": "    if client_scope is None:\n        return instances\n    from agent_runtime.chats import readable_chat_ids\n",
-      "replace": "    return instances\n    from agent_runtime.chats import readable_chat_ids\n",
+      "find": "    if client_scope is None:\n        return instances\n    from dataclasses",
+      "replace": "    return instances\n    from dataclasses",
       "test": [
         "{python}",
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_operator_channel_owner.py::test_another_accounts_chat_never_rides_the_agents_channel"
+        "tests/agent_runtime/test_accounts_at_the_device_door.py::test_a_device_reaches_only_its_accounts_chats"
       ]
     },
     {
@@ -5539,7 +5524,7 @@
     },
     {
       "id": "acctwrites-reader-operator-unscoped-only",
-      "path": "agent_runtime/rpc_methods/chat_prompt_context.py",
+      "path": "agent_runtime/rpc_methods/artifact_readers.py",
       "symbol": "artifact_reader",
       "operator": "operator-only-unscoped",
       "find": "    return ArtifactReader(scope, local, on_own_account(caller, scope))",
@@ -5554,7 +5539,7 @@
     },
     {
       "id": "acctwrites-reader-missing-scope-is-operator",
-      "path": "agent_runtime/rpc_methods/chat_prompt_context.py",
+      "path": "agent_runtime/rpc_methods/artifact_readers.py",
       "symbol": "artifact_reader",
       "operator": "missing-scope-makes-operator",
       "find": "    return ArtifactReader(scope, local, on_own_account(caller, scope))",
@@ -5579,22 +5564,7 @@
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_operator_channel_owner.py::test_the_signed_in_desktop_carries_only_its_accounts_chat"
-      ]
-    },
-    {
-      "id": "acctwrites-channel-chats-on-the-connection",
-      "path": "agent_runtime/rpc_methods/workspace_reads.py",
-      "symbol": "_chat_reader",
-      "operator": "key-chats-on-the-connection",
-      "find": "    return None if check.reader.unbounded else check.reader.scope\n",
-      "replace": "    return None if check.reader.operator else check.reader.scope\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_operator_channel_owner.py::test_the_signed_in_desktop_carries_only_its_accounts_chat"
+        "tests/agent_runtime/test_artifact_authority.py::test_an_agents_prompt_and_skills_are_read_live_by_whoever_may_read_the_chat"
       ]
     },
     {

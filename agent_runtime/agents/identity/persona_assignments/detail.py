@@ -103,7 +103,6 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
         if detail is None:
             return None
         settings = {} if persona is None else {"settings": agent_settings_summary(persona, instance)}
-        # MUTATION: drop ``persona_instance`` and test_an_instances_detail_carries_the_frames_row reddens.
         summary = None
         if unreachable_reason(instance, persona_profiles()) is None:
             summary = to_jsonable(persona_instance_summary(

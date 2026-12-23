@@ -24,6 +24,7 @@ from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import CHATS_UNSHARED, bind, load_document
 from agent_runtime.workspace_admin.workspace_slot_declare import declare
 from agent_runtime.realm_families.workspace_slots_sync import apply_workspace_slots_pull, merge_documents
+from agent_runtime.serve.rpc.serve_rpc import method_tier
 
 OLD = "2026-11-04T10:00:00+00:00"
 NEW = "2026-11-04T12:00:00+00:00"
@@ -244,6 +245,6 @@ def test_a_workspace_whose_chats_are_not_shared_refuses_the_share_and_the_fold(c
 
 def test_the_content_verbs_are_console_verbs_in_the_manifest_and_the_fold_stays_on_this_machine():
     manifest = serve_rpc.manifest()
-    assert {manifest["tiers"][verb] for verb in CONTENT_VERBS} == {"console"}
+    assert {method_tier(verb) for verb in CONTENT_VERBS} == {"console"}
     assert manifest["params"]["runtime.workspace.chat.share"] == ["workspace_id", "session_id", "shared", "credential", "client_scope"]
     assert "runtime.workspace.chat.fold" in LOCAL_CONSOLE_METHODS

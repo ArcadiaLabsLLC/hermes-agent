@@ -8,10 +8,12 @@ are FAKE: an upstream prefix shape (``hf_``, ``glpat-``) with filler, never a re
 from __future__ import annotations
 
 import json
+from contextlib import closing
 
 from agent_runtime.agents import return_summary_to_parent_session
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.chats import persona_chat_session_messages
+from agent_runtime.upstream_doors import conversation_messages
+from persistence.conversation.messages import ConversationRequest
 from tests.agent_runtime.persona_samples import sample_personas
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from agent_runtime.agents.identity.persona_assignments.steering import set_parents
@@ -43,9 +45,9 @@ def test_a_child_s_returned_bare_key_is_masked_in_the_chat_history():
     _child_returns(PROSE, "bare_key_history")
     from tests._downstream.state_db_scope import open_test_store
 
-    page = persona_chat_session_messages(session_id="bare_key_history", session_db=open_test_store())
-    assert page.get("messages"), page
-    assert _leaks(page) == []
+    with closing(open_test_store()) as db:
+        stored = conversation_messages(db, "bare_key_history", ConversationRequest())
+    assert stored and _leaks(stored) == []
 
 
 def test_a_bare_key_in_a_chat_title_and_preview_is_masked():
@@ -58,3 +60,6 @@ def test_a_bare_key_in_a_chat_title_and_preview_is_masked():
                        persona_id="dev", instance_id="dev-1", session_id="bare_key_row")
     assert "«redacted:glpat-…»" in row["title"]
     assert "hf_QaF" not in json.dumps(row, default=str)
+    named = chat_history_row({"title": "API_KEY=super-secret", "preview": "password: super-secret"},
+                             persona_id="dev", instance_id="dev-1", session_id="named_secret_row")
+    assert "super-secret" not in json.dumps(named, default=str)

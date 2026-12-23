@@ -11,7 +11,6 @@ Which tools ride a turn
 - ``chat_lane_toolsets``: the toolset cost policy, which toolsets a conversational lane may ship.
 - ``chat_lane_tool_form``: the one owner of a persona chat actor's ``tools``.
 - ``chat_lane_defer``: tools a persona never calls ride the bridge listing instead of the turn.
-- ``chat_lane_skill_index``: compacts the skills index lent to a worker down to its top-level categories.
 - ``tool_visibility``: a persona's tool visibility resolve (options, callable and blocked tools, requirement
   failures), its turn tool context and its permission state.
 - ``tool_names``: the tools of a set of toolsets, the tools that cross the mutation boundary, the token estimate.
@@ -142,8 +141,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ChatLaneBundle": "agent_runtime.chat_tools.chat_lane_bundle",
     "ChatToolPermissionStore": "agent_runtime.chat_tools.tool_permissions",
     "classify_terminal_block": "agent_runtime.chat_tools.terminal_block_class",
-    "COMPACT_ATTR": "agent_runtime.chat_tools.chat_lane_skill_index",
-    "compact_skill_categories": "agent_runtime.chat_tools.chat_lane_skill_index",
     "compute_tool_surface": "agent_runtime.chat_tools.tool_surface",
     "current_terminal_envelope_scope": "agent_runtime.chat_tools.terminal_envelope",
     "default_permission_mode": "agent_runtime.chat_tools.permission_default",

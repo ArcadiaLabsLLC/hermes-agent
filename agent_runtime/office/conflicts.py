@@ -126,7 +126,6 @@ def scan_conflicts(store: OfficeStore, workspace_id: str) -> ConflictScan:
             continue
         outcomes.append(OfficeActorOutcome.conflict_read(workspace_id, key))
         keys.append(key)
-        # MUTATION: drop this line and test_a_held_desk_says_what_the_teammate_did reddens.
         version = _review_version(workspace_id, key, path, payload)
         if version is not None:
             kinds[key] = ConflictTeamSide.of_sidecar(payload)

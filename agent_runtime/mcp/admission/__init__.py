@@ -155,7 +155,7 @@ from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenia
 from agent_runtime.mcp.admission.registration import Admission, _ADMISSION_LOCK, admit_mcp_servers
 from agent_runtime.mcp.admission.release import drop_resident_scopes, release_mcp_admission, teardown_mcp_admission
 from agent_runtime.mcp.admission.resolve import Resolution, admission_config, admission_enabled, admission_requirement_failures, admitted_operating_skill_ids, resolve_mcp_admission, scope_toolsets_to_admission
-from agent_runtime.mcp.admission.transport import _current_mcp_servers, _default_registrar, _is_parked, _live_mcp_sessions, _wake_parked_servers, classify_admission_transport, mcp_sdk_available
+from agent_runtime.mcp.admission.transport import _current_mcp_servers, _default_registrar, _is_parked, _live_mcp_sessions, _wake_parked_servers, mcp_sdk_available
 
 __layer__ = "lanes"
 

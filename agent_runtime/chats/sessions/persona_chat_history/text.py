@@ -6,7 +6,6 @@ Separate because it is the leaf every row shaper calls, and reads nothing.
 from __future__ import annotations
 
 import json
-import hashlib
 from typing import Any
 
 from agent_runtime.vocabulary import safe_assignment_text
@@ -48,8 +47,6 @@ def _curate_chat_message_text(role: str, content: Any) -> str | None:
     if role == "agent":
         summary = _decision_summary_text(content)
         if summary:
-            # MUTATION: return ``summary`` unmasked and
-            # test_a_decision_summarys_bare_key_is_masked_in_the_curated_transcript reddens.
             return _safe_chat_body_text(summary, limit=None)
         # An agent row that is still a raw dict did not parse — not presentable.
         return _presentable_body(content, refuse_raw_dict=True)
@@ -140,15 +137,3 @@ def _safe_chat_body_text(value: Any, *, limit: int | None) -> str:
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     return text if limit is None else text[:limit]
 
-
-def text_revision(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
-def message_preview(row: dict[str, Any], limit: int) -> dict[str, Any]:
-    text = row["text"]
-    if len(text) <= limit:
-        return row
-    return {**row, "text": text[:limit], "text_truncated": True,
-            "text_total_chars": len(text), "content_ref": {
-                "kind": "message", "id": row["id"], "revision": text_revision(text)}}

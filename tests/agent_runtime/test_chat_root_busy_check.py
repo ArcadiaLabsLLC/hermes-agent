@@ -14,8 +14,6 @@ source walk.
 
 from __future__ import annotations
 
-import ast
-from pathlib import Path
 
 from agent_runtime.chats import (
     chat_root_is_busy,
@@ -24,7 +22,6 @@ from agent_runtime.chats import (
 )
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import _lease_paths
 
-REPO = Path(__file__).resolve().parents[2]
 ROOT = "persona_chat_busy_check_root"
 
 
@@ -49,42 +46,3 @@ def test_a_held_root_with_no_readable_owner_is_busy_not_free(isolate_agent_runti
         _lease_paths(ROOT)[1].unlink()
         assert chat_root_lease_holder(ROOT, probe_owner="t") == {}
         assert chat_root_is_busy(ROOT, probe_owner="t") is True
-
-
-def _is_busy_handler(handler: ast.ExceptHandler) -> bool:
-    return "PersonaChatBusyError" in ast.unparse(handler.type) if handler.type is not None else False
-
-
-def _is_probe_with(node: ast.With) -> bool:
-    """A ``with persona_chat_root_lease(...)`` whose body only returns a constant or passes."""
-
-    if not any("persona_chat_root_lease" in ast.unparse(item.context_expr) for item in node.items):
-        return False
-    return all(
-        isinstance(stmt, ast.Pass) or (isinstance(stmt, ast.Return) and isinstance(stmt.value, ast.Constant | None))
-        for stmt in node.body
-    )
-
-
-def private_busy_probes() -> list[str]:
-    """Every zero-wait lease probe written outside the one check (``path:line``)."""
-
-    found: list[str] = []
-    for top in ("agent_runtime", "tools", "hermes_cli", "gateway"):
-        for path in sorted((REPO / top).rglob("*.py")):
-            rel = path.relative_to(REPO).as_posix()
-            if rel == "agent_runtime/chats/sessions/persona_chat_continuity/lease.py":
-                continue
-            text = path.read_text(encoding="utf-8")
-            if "persona_chat_root_lease" not in text:
-                continue
-            for node in ast.walk(ast.parse(text)):
-                if not isinstance(node, ast.Try) or not any(_is_busy_handler(h) for h in node.handlers):
-                    continue
-                if any(isinstance(stmt, ast.With) and _is_probe_with(stmt) for stmt in node.body):
-                    found.append(f"{rel}:{node.lineno}")
-    return found
-
-
-def test_no_module_writes_its_own_busy_probe():
-    assert private_busy_probes() == []

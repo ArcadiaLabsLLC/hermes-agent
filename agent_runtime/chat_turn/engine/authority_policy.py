@@ -603,7 +603,7 @@ def _policy_agent(turn, blocked, seen, **kwargs):
 def _heard(turn, agent):
     """The policy's callbacks (wall gate, live-turn registry, trace) beside the gateway's own on each event."""
     own = {}
-    for name in ("status_callback", "tool_progress_callback", "tool_start_callback", "tool_complete_callback"):
+    for name in ("tool_progress_callback", "tool_start_callback", "tool_complete_callback"):
         mine, theirs = turn.turn_state.get(name), getattr(agent, name, None)
         if mine is None:
             continue
@@ -613,8 +613,6 @@ def _heard(turn, agent):
             _mine(*args, **kwargs)
             return _theirs(*args, **kwargs) if callable(_theirs) else None
 
-        if hasattr(mine, "receipt"):
-            both.receipt = mine.receipt
         setattr(agent, name, both)
     if turn.request.clarify_callback is not None:  # an unattended turn's non-blocking capture
         own["clarify_callback"], agent.clarify_callback = agent.clarify_callback, turn.request.clarify_callback
@@ -632,7 +630,7 @@ def _door(turn, agent, ctx):
     from agent_runtime.chat_turn.engine.operator_turn_agent import bind_chat_root
     from agent_runtime.chat_turn.engine.operator_turn_conversation import converse_under_wall, converse_unbounded
     from agent_runtime.chat_turn.engine.operator_turn_policy import prepare_persona_skill_prompt
-    from agent_runtime.chat_turn.engine.profile_runner.budget import _emit_budget_pressure_warning, _enforce_result_budgets
+    from agent_runtime.chat_turn.engine.profile_runner.budget import _enforce_result_budgets
     from agent_runtime.chat_turn.engine.profile_runner.mcp_lane import _steer_mcp_admission_notice
     from agent_runtime.chat_turn.engine.profile_runner.runner import _normalize_result
     from agent_runtime.chat_turn.engine.submission_lends import LendUnread
@@ -676,7 +674,7 @@ def _door(turn, agent, ctx):
                 _steer_mcp_admission_notice(agent, request, turn.admission_outcome)
                 callbacks = _heard(turn, agent)
                 wall = positive_float(request.max_wall_seconds)
-                raw = (converse_unbounded(turn) if wall is None else converse_under_wall(turn, wall))[0]
+                raw = (converse_unbounded(turn) if wall is None else converse_under_wall(turn, wall))
             turn.answered = answered_with(agent, raw)
             if added and raw.get("api_calls") and not agent._turn_added_text_sent:
                 raise LendUnread("What was added to this message did not reach the model.")
@@ -684,7 +682,6 @@ def _door(turn, agent, ctx):
             # MUTATION: leave it whole and test_the_token_limit_is_one_turns_not_the_whole_chats fails its third turn.
             spent = {"total_tokens": raw["total_tokens"] - counted} if raw.get("total_tokens") else {}
             result = _normalize_result({**raw, **spent}, agent=agent)
-            _emit_budget_pressure_warning(result, request)
             _enforce_result_budgets(result, request, ledger=turn.ledger)
             return raw
         finally:

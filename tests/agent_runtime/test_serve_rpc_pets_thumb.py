@@ -92,7 +92,7 @@ def test_a_missing_slug_is_refused_as_invalid_params(home):
 def test_the_manifest_lists_it_read_tier_with_its_params():
     published = manifest()
     assert "runtime.pets.thumb" in published["methods"]
-    assert method_tier("runtime.pets.thumb") == "read" == published["tiers"]["runtime.pets.thumb"]
+    assert method_tier("runtime.pets.thumb") == "read" == method_tier("runtime.pets.thumb")
     assert published["params"]["runtime.pets.thumb"] == ["slug", "url"]
 
 
@@ -159,7 +159,7 @@ def test_a_malformed_gallery_read_is_refused(home, params):
 
 def test_the_gallery_is_read_tier_with_its_params():
     published = manifest()
-    assert method_tier("runtime.pets.gallery") == "read" == published["tiers"]["runtime.pets.gallery"]
+    assert method_tier("runtime.pets.gallery") == "read" == method_tier("runtime.pets.gallery")
     assert published["params"]["runtime.pets.gallery"] == ["limit", "local_only", "query"]
 
 

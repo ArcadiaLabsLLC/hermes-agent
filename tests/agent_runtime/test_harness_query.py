@@ -26,7 +26,6 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.agents import harness_query
-from hermes_cli.harness_parts.query_commands import answer_routed
 from hermes_cli.harness_parts.query_serve_route import query_argv
 from agent_runtime.agents.identity.harness_query import core
 import tools.agent_chat_tool  # noqa: F401 — importing registers harness_query, as discovery does
@@ -119,10 +118,7 @@ def test_sessions_returns_only_the_named_instances_sessions():
     assert [row["session_id"] for row in qa_reply["sessions"]] == [QA_ROOT]
     assert [row["session_id"] for row in dev_reply["sessions"]] == [DEV_ROOT]  # positive control
     assert qa_reply["sessions"][0]["is_default"] is True
-    # Off the serve nothing is observed, and the answer says who observed it.
-    assert qa_reply["sessions"][0]["runtime_state"] == "unknown"
-    assert qa_reply["observer"]["runtime_observer_id"] == "external_cli"
-    assert qa_reply["observer"]["observes_runtime_state"] is False
+    assert qa_reply["sessions"][0]["runtime_state"] == "cold"  # no turn runs in it
 
 
 def test_live_qa_with_no_qa_instance_says_so():
@@ -135,28 +131,13 @@ def test_live_qa_with_no_qa_instance_says_so():
     assert reply["verdict"] == "no_qa_session"
 
 
-def test_live_qa_off_the_serve_names_the_session_but_will_not_call_it_live():
+def test_live_qa_names_an_idle_session_and_does_not_call_it_live():
     qa, _dev = _qa_and_dev()
 
     reply = harness_query.answer("live_qa")
 
     assert reply["live"] == []
     assert [(row["persona_instance_id"], row["session_id"]) for row in reply["resumable"]] == [(qa.id, QA_ROOT)]
-    assert reply["verdict"] == "runtime_state_unobservable_here"
-
-
-def test_live_qa_on_the_serve_with_a_cold_qa_session_is_not_live(monkeypatch):
-    from agent_runtime.chats import runtime_registry
-
-    resident = runtime_registry.PersonaChatRuntimeRegistry()
-    monkeypatch.setattr(runtime_registry._SLOT, "registry", resident)
-    monkeypatch.setattr(runtime_registry._SLOT, "initialized", True)
-    _qa_and_dev()
-    resident.transition(QA_ROOT, "cold")
-
-    reply = harness_query.answer("live_qa")
-
-    assert reply["live"] == [] and [row["session_id"] for row in reply["resumable"]] == [QA_ROOT]
     assert reply["verdict"] == "no_live_session"
 
 

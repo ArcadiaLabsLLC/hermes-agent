@@ -66,7 +66,6 @@ HEALTH_METHOD_PARAMS: dict[str, tuple[str, ...]] = {"runtime.health": ()}
 
 #: The chat calls of ``rpc_methods/chat_verbs.py``.
 CHAT_VERB_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.chat.turn_audit": ("client_scope", "limit", "persona_instance_id", "session_id", "turn_id"),
     "runtime.persona.chat.rule.set": ("client_scope", "expected_revision", "session_id", "text"),
 }
 

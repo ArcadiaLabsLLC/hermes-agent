@@ -13,7 +13,7 @@ from agent_runtime.vocabulary import positive_float
 
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome
 from agent_runtime.mcp.admission.resident import RESIDENT_SCOPES
-from agent_runtime.mcp.admission.transport import _default_registrar, classify_admission_transport, mcp_sdk_available
+from agent_runtime.mcp.admission.transport import _default_registrar, mcp_sdk_available
 from agent_runtime.mcp.vocabulary import MCP_ADMISSION_LANE_BUSY, MCP_CLIENT_DISABLED, MCP_ADMISSION_TIMEOUT, MCP_SDK_UNAVAILABLE, logger
 
 __layer__ = "lanes"
@@ -143,7 +143,6 @@ class Admission:
         self.started = time.perf_counter()
         self.done = threading.Event()
         self.box: dict[str, Any] = {}
-        self.transport_paths: dict[str, str] = {}
         #: Servers whose resident scope this admission reused (no registrar, no generation move).
         self.reused: tuple[str, ...] = ()
 
@@ -151,7 +150,6 @@ class Admission:
         busy = self.acquire()
         if busy is not None:
             return busy
-        self.classify()
         finished = self.register_bounded()
         if finished is None:
             return McpAdmissionOutcome(attempted=True, denied=tuple(self.admission.denied))
@@ -208,17 +206,6 @@ class Admission:
             denied=tuple(self.admission.denied) + busy,
             execution_denied=busy,
         )
-
-    def classify(self) -> None:
-        # Classified HERE — after the mutex, before the registrar — because both
-        # facts have to be true at once: nothing else can be registering (so the
-        # reading is not racing another admission's spawn), and this run has not yet
-        # registered anything (so a cold server still reads cold). Only on the
-        # production path: a caller-supplied ``register`` means the live transport
-        # map is not what will be consulted, and classifying against it would be a
-        # confident label for a path that was never taken.
-        if self.register is None:
-            self.transport_paths = classify_admission_transport(self.admission.server_names)
 
     def _work(self) -> None:
         try:
@@ -300,7 +287,6 @@ class Admission:
             # A timeout is almost always a COLD spawn that outran the budget, and
             # saying so is the difference between "MCP is slow" and "that server
             # takes longer to start than the turn allows".
-            transport_paths=self.transport_paths,
         )
 
     def outcome(self, duration_ms: int) -> McpAdmissionOutcome:
@@ -323,7 +309,6 @@ class Admission:
             duration_ms=duration_ms,
             denied=tuple(self.admission.denied) + unregistered,
             execution_denied=unregistered,
-            transport_paths=self.transport_paths,
             reused=tuple(name for name in self.reused if name in registered),
         )
 

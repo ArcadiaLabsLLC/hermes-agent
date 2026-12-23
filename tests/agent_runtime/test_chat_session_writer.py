@@ -187,7 +187,7 @@ def test_nested_mint_borrows_the_turn_writer_until_owner_exit(canonical_scope, m
     assert not live_writers_at(canonical_scope.db_path)
 
 
-def test_reader_and_independent_writer_release_the_last_sqlite_reference(canonical_scope):
+def test_reader_and_writer_release_the_last_sqlite_reference(canonical_scope):
     from agent_runtime.chats import chat_session_db_read_scope
 
     with chat_session_writer_owner() as owner:
@@ -195,19 +195,14 @@ def test_reader_and_independent_writer_release_the_last_sqlite_reference(canonic
         writer.sessions.create(NewSession(session_id="overlap", source="cli"))
         with chat_session_db_read_scope(canonical_scope) as reader:
             assert reader.sessions.get("overlap")
-            pin = owner.resident_pin(writer)
-            try:
-                # A completed read must not retain a transaction blocking this write.
-                pin.db.sessions.set_title("overlap", "visible")
-                assert reader.sessions.get_title("overlap") == "visible"
-            finally:
-                pin.close()
+            # A completed read must not retain a transaction blocking this write.
+            writer.sessions.set_title("overlap", "visible")
+            assert reader.sessions.get_title("overlap") == "visible"
         assert len(live_writers_at(canonical_scope.db_path)) == 1
         writer.ready()
 
     assert not live_writers_at(canonical_scope.db_path)
     assert_closed(reader)
-    assert_closed(pin.db)
     assert_closed(writer)
     # On Windows any remaining open SQLite file handle prevents this rename.
     canonical_scope.db_path.rename(canonical_scope.db_path.with_suffix(".released"))

@@ -31,7 +31,6 @@ __all__ = [
     "method_takes_client_scope",
     "method_tier",
     "caller_may_send_pictures",
-    "method_tiers",
     "publish_params",
     "published_params",
 ]
@@ -184,8 +183,3 @@ def method_takes_client_scope(name: str) -> bool:
 
     return name not in _METHODS_WITHOUT_CLIENT_SCOPE
 
-
-def method_tiers() -> dict[str, str]:
-    """The whole mapping, sorted, for the manifest and for tests."""
-
-    return {name: method_tier(name) for name in method_names()}
