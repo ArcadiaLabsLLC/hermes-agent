@@ -123,7 +123,7 @@ A device acts as the account its pairing bound, whatever a request says
 
 What an account may then read or change here is one rule, `workspace_access/access.py`. Reads, discussions,
 agent files and flow charts ask it whole; a call that changes a workspace, a realm, the map or an agent asks
-its server-realm half (`rpc_methods/account_fence.py::changes`).
+only about realms with a server (`rpc_methods/account_fence.py::changes`). The whole rule:
 
 | The workspace | Read | Run a discussion | Change |
 |---|---|---|---|
