@@ -77,7 +77,7 @@ def test_what_hermes_stored_by_path_is_read_where_it_is_now(account):
     from agent_runtime.install_roots.machine_roots import load_machine_roots, write_machine_roots
     from agent_runtime.lens import undo
     from agent_runtime.lens.store import LensStore
-    from agent_runtime.lens.store_actions import record_action
+    from agent_runtime.lens.store_actions import record_action, set_after_digest
     from agent_runtime.local_llm.config import ConfigStore, default_config
     from agent_runtime.messaging.platforms.models import Platform
     from agent_runtime.messaging.platforms.owner_turns import OwnerTurns
@@ -106,6 +106,7 @@ def test_what_hermes_stored_by_path_is_read_where_it_is_now(account):
     acted = record_action(lens, episode_id="e", monitor_id="m", turn_id="t", tool="write_file", arguments={}, verdict=None,
                           decided_by="rules", result="ran", why=None, undoable=True, created_ms=1, undo_handle=before.handle())
     undo.keep_image(lens, acted["action_id"], before)
+    set_after_digest(lens, acted["action_id"], undo.file_digest(lens_wrote))
     turns = OwnerTurns(None, None, None, platform=Platform.TELEGRAM, scope=None)
     turns._dir().mkdir(parents=True)
     (turns._dir() / "1.json").write_text(json.dumps({"state": "sent", "at": 1, "home": str(home)}), encoding="utf-8")
