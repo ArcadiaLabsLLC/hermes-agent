@@ -8,13 +8,13 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1611 | 269,491 |
-| ... owned by a feature | 1611 | 269,491 |
+| Mapped fork files | 1611 | 269,499 |
+| ... owned by a feature | 1611 | 269,499 |
 | ... unowned | 0 | 0 |
 | dead | 0 | 0 |
 | copy | 0 | 0 |
 | needs rewrite | 0 | 0 |
-| good | 1529 | 257,357 |
+| good | 1529 | 257,365 |
 | not sorted yet | 82 | 12,134 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 389, 389 claimed by a feature. Fork commands: 136, each owned by a feature (`--check` reds an unowned file, call or command).
@@ -44,7 +44,7 @@ Counts are files / lines.
 | <a id="chat-binding"></a>[Whose chat it is](fork_feature_map/chat-binding.md) `chat-binding` | L2 | Puts a chat on an agent: stamps its agent and account, makes it the agent's current one and moves it to another copy. | `agent_runtime/chat_binding/`, door `agent_runtime/chat_binding/__init__.py` (exists) | hermes | 10 / 2,016 | 0 / 0 | 0 / 0 | 0 / 0 | 8 / 1,760 | 2 / 256 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
 | <a id="chat-settings"></a>[What a person set on one chat](fork_feature_map/chat-settings.md) `chat-settings` | L2 | Keeps what a person set on one chat: its model choices, speed and approvals, its standing rule and the skills queued for its next turn. | `agent_runtime/chat_settings/`, door `agent_runtime/chat_settings/__init__.py` (exists) | hermes | 9 / 1,337 | 0 / 0 | 0 / 0 | 0 / 0 | 9 / 1,337 | 0 / 0 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
 | <a id="chat-start"></a>[Starting a chat](fork_feature_map/chat-start.md) `chat-start` | L2 | Seats the instances of an agent a chat needs, idle ones first, and says why a chat verb was refused. | `agent_runtime/chat_start/`, door `agent_runtime/chat_start/__init__.py` (exists) | hermes | 3 / 446 | 0 / 0 | 0 / 0 | 0 / 0 | 2 / 409 | 1 / 37 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
-| <a id="old-chats"></a>[Chats from before the switch](fork_feature_map/old-chats.md) `old-chats` | L2 | Moves a chat from before the switch onto the session owner: its backup, its parts, and the messages that still waited. | `agent_runtime/old_chats/`, door `agent_runtime/old_chats/__init__.py` (exists) | upstream | 5 / 1,116 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 761 | 2 / 355 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
+| <a id="old-chats"></a>[Chats from before the switch](fork_feature_map/old-chats.md) `old-chats` | L2 | Moves a chat from before the switch onto the session owner: its backup, its parts, and the messages that still waited. | `agent_runtime/old_chats/`, door `agent_runtime/old_chats/__init__.py` (exists) | upstream | 5 / 1,124 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 769 | 2 / 355 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
 | <a id="workspace-checkpoints"></a>[Workspace file checkpoints](fork_feature_map/workspace-checkpoints.md) `workspace-checkpoints` | L2 | Takes a workspace's file checkpoint each turn so a reviewed restore can put the files back. | `agent_runtime/workspace_checkpoints/`, door `agent_runtime/workspace_checkpoints/__init__.py` (exists) | upstream | 4 / 741 | 0 / 0 | 0 / 0 | 0 / 0 | 4 / 741 | 0 / 0 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
 | <a id="chat-turn"></a>[What a chat turn was](fork_feature_map/chat-turn.md) `chat-turn` | L2 | Records what a chat turn was: its journal, states, outcome, timing, usage, visibility, transcript words. | `agent_runtime/chat_turn/`, door `agent_runtime/chat_turn/__init__.py` (exists) | hermes | 28 / 3,501 | 0 / 0 | 0 / 0 | 0 / 0 | 27 / 3,457 | 1 / 44 | no | 5 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="turn-requests"></a>[Asking for a turn](fork_feature_map/turn-requests.md) `turn-requests` | L2 | Asks the session owner for a turn on someone's behalf and says how it stands. | `agent_runtime/turn_requests/`, door `agent_runtime/turn_requests/__init__.py` (exists) | upstream | 8 / 1,230 | 0 / 0 | 0 / 0 | 0 / 0 | 3 / 230 | 5 / 1,000 | no | 0 | `TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR` |
@@ -1235,7 +1235,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 15 | [agent-actions](fork_feature_map/agent-actions.md) | L2 | done | agent-readiness, agents, chat-history, chats, install-roots, office, realm-kit, runtime-config, skills, store, vocabulary | agent-edits, agent-lifecycle, agent-views, realms, rpc-methods | 6 / 1,006 | 0 | 5 | 11 | 0 (0) |  |
 | 15 | [chat-views](fork_feature_map/chat-views.md) | L2 | done | chat-history, chat-settings, chats, store, turn-requests, vocabulary | rpc-methods, serve-methods, work | 3 / 222 | 0 | 3 | 6 | 0 (0) |  |
 | 15 | [devices](fork_feature_map/devices.md) | L2 | done | agents, chat-history, chats, install-roots, runtime-config, secret-files, store, upstream-doors, vocabulary | agent-requests, device-media, discussions, harness-cli, peer-calls, rpc-methods, serve, serve-methods, serve-process, turn-context | 43 / 9,427 | 2 | 10 | 9 | 0 (0) |  |
-| 15 | [old-chats](fork_feature_map/old-chats.md) | L2 | done | agents, chat-binding, chat-history, chat-media, chat-settings, chats, install-roots, runtime-config, store, upstream-doors, vocabulary | chat-undo, discussions, serve-process, work | 5 / 1,116 | 0 | 4 | 11 | 0 (0) |  |
+| 15 | [old-chats](fork_feature_map/old-chats.md) | L2 | done | agents, chat-binding, chat-history, chat-media, chat-settings, chats, install-roots, runtime-config, store, upstream-doors, vocabulary | chat-undo, discussions, serve-process, work | 5 / 1,124 | 0 | 4 | 11 | 0 (0) |  |
 | 16 | [agent-lifecycle](fork_feature_map/agent-lifecycle.md) | L2 | done | agent-actions, agents, chat-binding, chat-turn, chats, install-roots, office, realm-kit, realm-membership, runtime-config, store, upstream-doors, vocabulary, workspace-access | agent-edits, chat-start, harness-cli, plugin-doors, realm-families, rpc-methods, serve-process | 18 / 3,363 | 0 | 7 | 14 | 0 (0) |  |
 | 16 | [agent-views](fork_feature_map/agent-views.md) | L2 | done | agent-actions, agent-readiness, agents, chat-media, chat-settings, chat-tools, chats, flow-charts, install-roots, office, project-files, runtime-config, skills, store, vocabulary, workspace-access | agent-edits, device-media, harness-cli, phone, prompt-observability, rpc-methods, serve, workspace-admin | 12 / 2,011 | 0 | 8 | 16 | 0 (0) |  |
 | 16 | [turn-context](fork_feature_map/turn-context.md) | L2 | done | agents, chat-tools, chat-turn, devices, install-roots, runtime-config, skills, store, tool-guards, upstream-doors, vocabulary, workspaces | harness-cli, prompt-observability, running-work, turn-run | 17 / 2,432 | 0 | 4 | 12 | 0 (0) |  |

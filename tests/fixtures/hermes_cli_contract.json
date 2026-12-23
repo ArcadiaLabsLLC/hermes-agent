@@ -8039,11 +8039,11 @@
     "harness realm sync publish": {
       "exclusive_groups": [],
       "options": {
-        "--agent-skill": {
-          "action": "append",
-          "canonical": "--agent-skill",
+        "--agent-skills": {
+          "action": "store_true",
+          "canonical": "--agent-skills",
           "choices": null,
-          "nargs": 1,
+          "nargs": 0,
           "required": false,
           "type": null
         },

@@ -421,7 +421,7 @@ def adopt_legacy_chats(home: Path, *, only: Sequence[str] | None = None, limit: 
                        wait_s: float | None = None) -> dict[str, Any]:
     """``{adopted, waiting, left}``: moves the chats the chat head still holds for the agents of the profile at *home*
     there, newest first, and settles the old engine's chats already there, *limit* at most done. ``waiting``: the reason of
-    each one it could not, for the next call. ``left``: how many are still to do. ``only``: these chats alone, in the
+    each one it could not, for the next call; of a page, not one that another caller is settling right then. ``left``: how many are still to do. ``only``: these chats alone, in the
     order named; no other is looked at, so the answer has no ``left``. When none may be settled now, ``refused`` says why
     (:class:`ChatNotAdopted`'s reason and facts)."""
 
@@ -439,8 +439,12 @@ def adopt_legacy_chats(home: Path, *, only: Sequence[str] | None = None, limit: 
         try:
             if _adopt(home, session_id, wait_s, one_of_many=only is None):
                 done.append(session_id)
-        except PersonaChatBusyError:
-            waiting[session_id] = "session_busy"
+        except PersonaChatBusyError as busy:
+            # Another caller settles it this moment, or took it so lately that it has not said what for: it stays in
+            # ``left``, and is no chat that could not be brought over.
+            # MUTATION: name it too and test_a_chat_settled_by_its_opening_is_not_said_to_be_held_up reddens.
+            if only is not None or busy.owner.get("observer_kind", "adoption") != "adoption":
+                waiting[session_id] = "session_busy"
         except Exception as exc:  # health: allow BLE001 -- one chat that cannot move must not keep the others
             logger.warning("chat %s was not settled for the session authority: %s", session_id, type(exc).__name__)
             waiting[session_id] = exc.reason if isinstance(exc, ChatNotAdopted) else "chat_move_failed"
@@ -508,18 +512,22 @@ def _runs_here(home: Path, instance_id: str | None) -> bool | None:
 
 def _unsettled(home: Path, session_id: str | None = None) -> list[str]:
     """The old engine's chats in the store at *home*, or *session_id* alone when it is one, that were never settled;
-    newest first. One the session authority opened before that lost its row's label, not the one in its metadata."""
+    newest first. One the session authority opened before that lost its row's label, not the one in its metadata.
+    Without *session_id*, only chats somebody wrote in: a new agent's chat starts in the same form, nothing in it waits
+    to be brought over, and its opening settles it as it does an empty old one."""
 
     from persistence_assembly import open_persistence_reader
 
     if not (home / "state.db").is_file():
         return []
+    written = "EXISTS (SELECT 1 FROM messages m WHERE m.session_id=sessions.id)"
     with open_persistence_reader(home) as db:
         rows = session_db_read_all(
             db, "SELECT id FROM sessions WHERE CASE WHEN json_valid(model_config) THEN ?1 IN "
                 "(source, json_extract(model_config,'$.source')) "
                 f"AND json_extract(model_config,'$.{SETTLED_MARK}') IS NULL ELSE source=?1 END "
-                f"AND COALESCE(end_reason,'')<>?2 {'' if session_id is None else 'AND id=?3'} "
+                # MUTATION: list the empty ones too and test_a_new_agents_chat_is_no_old_one reddens.
+                f"AND COALESCE(end_reason,'')<>?2 AND {written if session_id is None else 'id=?3'} "
                 "ORDER BY started_at DESC, id",
             [PERSONA_CHAT_SESSION_SOURCE, END_REASON_ADOPTED, *([] if session_id is None else [session_id])])
         return [item for (item,) in rows if (chat := chat_in(db, item)) is not None and chat.is_root]
