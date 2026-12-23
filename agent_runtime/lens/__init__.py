@@ -70,6 +70,7 @@ The store:
   ones when full.
 - ``store_receipt_rows``: the receipt row shape and what one receipt transaction attempt writes, including settling
   when still full.
+- ``store_clock``: a clock a person once wrote into a monitor and nothing runs, told until it is set or dismissed.
 - ``store_actions``: action receipts: one row per mutating tool call an act turn tried, its verdict, result and undo
   handle.
 - ``store_admission``: the exit door's admission reads: a rule's previous receipt for cooldown and today's turns

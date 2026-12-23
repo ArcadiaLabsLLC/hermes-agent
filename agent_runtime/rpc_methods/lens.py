@@ -9,15 +9,19 @@ an optional client_scope. The verified account owns the monitor from the first d
 verb                   params -> result
 =====================  ================================================================
 list                   {workspace_id?} -> {monitors, feed_kinds}; a monitor row is {monitor_id,
-                       state, updated_at_ms, revision, has_draft, workspace_id} — ``has_draft``
+                       state, updated_at_ms, revision, has_draft, workspace_id, clock_not_running} — ``has_draft``
                        is true while a draft waits for seal: a new proposal, or a SEALED
-                       monitor's next revision
+                       monitor's next revision; ``clock_not_running`` ({every_ms, offset_ms, brief},
+                       else null) is a clock the monitor once held and nothing runs, told until
+                       ``clock.dismiss``
 create                 {manifest, workspace_id?} -> monitor (the manifest becomes its DRAFT; a
                        NEW monitor belongs to ``workspace_id``, else the active workspace)
 seal                   {monitor_id} -> monitor (freezes the draft and preserves its creator)
 draft.drop             {monitor_id} -> monitor (a SEALED monitor's pending next-revision draft
                        is forgotten; the sealed revision and its state stand. ``no_draft``
                        without one, ``not_sealed`` for a never-sealed proposal: retire it)
+clock.dismiss          {monitor_id} -> monitor (its ``clock_not_running`` was set as a work schedule,
+                       or is not wanted: it is not told again)
 enable / pause         {monitor_id} -> monitor (polling of the sealed revision on / off)
 retire                 {monitor_id} -> monitor (stopped for good; its data stays)
 get                    {monitor_id} -> monitor + credentials: [{feed_id, ref, set, rotated_at, host}]
@@ -227,6 +231,12 @@ def _runtime_lens_seal(store, params: dict) -> dict:
 @_scoped
 def _runtime_lens_draft_drop(store, params: dict) -> dict:
     return store.drop_draft(_monitor_id(params))
+
+
+@method("runtime.lens.clock.dismiss", tier=TIER_CONSOLE)
+@_scoped
+def _runtime_lens_clock_dismiss(store, params: dict) -> dict:
+    return store.dismiss_clock(_monitor_id(params))
 
 
 def _state_verb(state_name: str) -> Callable[..., dict]:
