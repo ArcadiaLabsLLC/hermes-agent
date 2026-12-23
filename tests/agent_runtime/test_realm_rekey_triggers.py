@@ -173,6 +173,23 @@ def test_an_agent_with_a_live_run_holds_the_rekey_as_a_turn(tmp_path, monkeypatc
     assert triggers.try_rekey(realm.id).done
 
 
+def test_a_re_key_waits_while_the_registry_cannot_be_read(tmp_path):
+    """Mutation: drop the registry read in ``another_serve_is_live`` -> the re-key runs beside an unseen serve, red.
+    A file where the folder belongs stands in for a folder the OS refuses."""
+    from agent_runtime.install_roots import roots
+    from agent_runtime.serve import serve_instances_dir
+
+    realm, _first, _second, _head = _left_realm(tmp_path)
+    owe_rekey(realm.id, reason="membership_left")
+    folder = serve_instances_dir(roots.store_root())
+    folder.parent.mkdir(parents=True, exist_ok=True)
+    folder.write_text("", encoding="utf-8")
+
+    assert triggers.try_rekey(realm.id).busy is RekeyBusy.SERVE
+    folder.unlink()
+    assert triggers.try_rekey(realm.id).done
+
+
 def test_an_argv_child_with_no_serve_probe_never_rekeys_and_waits_for_the_serve(tmp_path):
     """An argv child the entry bound no probe for leaves the re-key to the serve. Mutation: answer the unbound
     ``serve`` fact False -> the re-key runs here, red."""
