@@ -186,8 +186,7 @@ def _slot_brain_states(workspace_id):
 
 
 def _work_capabilities(install, *, observe=False, reads=None):
-    owners = scopes(install, reads)
-    ids = [scope.workspace_id for scope in owners if scope.kind == KIND_WORKSPACE]
+    ids = [ws for ws in workspace_ids() if reads is None or reads(ws)]
     from agent_runtime.work.boards.work_store.board import PERSONAL_BOARD_ID
     return {"version": VERSION, "install_id": install, "execution_identity_guard": True, "chat_scopes": True,
             "guarded_row_edits": True,
@@ -198,7 +197,7 @@ def _work_capabilities(install, *, observe=False, reads=None):
             "until_done_runs": True,
             "until_done_max_passes": MAX_PASSES,
             "observe": list(OBSERVE_OPERATIONS), "board_kinds": list(BOARD_KINDS),
-            "owners": [scope.wire(_label(scope)) for scope in owners],
+            "owners": [scope.wire(_label(scope)) for scope in scopes(install, reads)],
             "default_brain": {ws: _brain_state(ws, observe=observe) for ws in ids},
             "passive_discovery": True, "personal_board": _brain_state(PERSONAL_BOARD_ID, observe=observe),
             "slot_brains": {} if observe else {ws: _slot_brain_states(ws) for ws in ids},
