@@ -1,6 +1,6 @@
 """R6: the chat lane's skill SURFACE filter is kept, and what it hides is a typed drop.
 
-Plan ``docs/agent-runtime-harness/planned/chat-lane-context-and-memory-gaps.md`` R6,
+Manual ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § Context, memory and skills an agent starts with,
 owner ruling 2026-10-27 (``RT-CHAT-LANE-GAPS-RULING``). The chat turn passes
 ``skill_surface="mission_chat"`` on every permission mode, so an assigned skill whose
 ``SKILL.md`` excludes that surface is absent from the lane's index and refused by

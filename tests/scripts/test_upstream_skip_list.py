@@ -1,6 +1,6 @@
 """Stage 1 gate: the upstream skip list names upstream files only, and the runner skips exactly them.
 
-Plan: ``docs/agent-runtime-harness/planned/suite-speed-2026-10-05.md`` §3 Stage 1.
+Rules: ``Harness_Brain/50 — Agent Handoffs/Running the tests.md`` ("The upstream skip list").
 ``tests/fixtures/upstream_skip_list.txt`` keeps whole upstream test files out of
 ``scripts/run_tests_bundled.py`` runs (both scopes) unless the file is named.
 A FORK file is never listed: fork reds are fixed, not skipped.

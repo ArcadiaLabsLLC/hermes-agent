@@ -2,7 +2,7 @@
 
 Every test runs once per backend through the ``sync_git_backend`` fixture and asks
 ``agent_runtime.realm_git.git_plumbing.sync_git`` for the port, so a second backend answers the same
-contract (plan ``docs/agent-runtime-harness/planned/phone-realm-sync-dulwich-2026-11-16.md`` §3, §5).
+contract (``docs/agent-runtime-harness/01-system-architecture.md`` § Which git runs a sync).
 Real repositories in ``tmp_path``; the FIXTURES build remotes and teammates' commits with the git
 program, the code under test answers through the port.
 
@@ -226,6 +226,21 @@ def test_changed_lists_tracked_and_untracked(tmp_path, remote):
     assert git.state().dirty
     assert git.is_tracked("realms/r/a.txt")
     assert not git.is_tracked("loose/new.txt")
+
+
+def test_names_with_other_letters_and_spaces_are_answered_as_they_are(tmp_path, remote):
+    """git quotes such a name in its plain listings (``"gr\\303\\274n.txt"``); a rename lists both names."""
+    repo = _clone(tmp_path, remote)
+    git = sync_git(repo)
+    names = ["realms/r/grün.txt", "realms/r/two words.txt", "realms/r/a #1 & b.txt"]
+    for name in names:
+        (repo / name).write_text(f"{name}\n", encoding="utf-8")
+    assert {(c.path, c.untracked) for c in git.changed(untracked_all=True)} == {(name, True) for name in names}
+    git.add(names)
+    git.commit("names")
+    assert set(names) <= git.tree_paths("HEAD")
+    git.move(names[0], "realms/r/später.txt")
+    assert {c.path for c in git.changed()} == {names[0], "realms/r/später.txt"}
 
 
 def test_a_tracked_symlink_to_a_folder_is_no_new_folder(tmp_path, remote):

@@ -13,7 +13,7 @@ first:
   the parked agents.
 - ``sync_admission``: what may travel through a realm: the one per-entity admission guard every pull applier runs.
 - ``sync_state``: the sync state a realm leaves here, as other features read it: the status sidecar.
-- ``agent_skill_marks``: which of a realm's shared skills an agent of this computer changed and nobody published yet.
+- ``skill_change_record``: which changes of a realm's shared skills the person made here, and which agent made others.
 - ``rekey_journal``: a realm re-key's journal as other features read it: its state and path, its body, and which
   realm a finished re-key made local.
 - ``persona_instance_contract``: which persona-instance fields travel, are re-derived or stay local, the projection
@@ -45,9 +45,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_REALM_SYNC_GITATTRIBUTES": "agent_runtime.realm_kit.models",
     "_REALM_SYNC_GITATTRIBUTES_MARKER": "agent_runtime.realm_kit.models",
     "_safe_display_path": "agent_runtime.realm_kit.models",
-    "agent_changed": "agent_runtime.realm_kit.agent_skill_marks",
-    "forget_settled_agent_marks": "agent_runtime.realm_kit.agent_skill_marks",
-    "mark_agent_change": "agent_runtime.realm_kit.agent_skill_marks",
+    "agent_wrote": "agent_runtime.realm_kit.skill_change_record",
+    "forget_settled_marks": "agent_runtime.realm_kit.skill_change_record",
+    "mark_agent_change": "agent_runtime.realm_kit.skill_change_record",
+    "note_agent_wrote": "agent_runtime.realm_kit.skill_change_record",
+    "note_person_adjusted": "agent_runtime.realm_kit.skill_change_record",
+    "note_person_saved": "agent_runtime.realm_kit.skill_change_record",
+    "person_saved": "agent_runtime.realm_kit.skill_change_record",
+    "skill_place": "agent_runtime.realm_kit.skill_change_record",
     "apply_document_pull": "agent_runtime.realm_kit.document_family",
     "BACKEND_REFUSAL_REASONS": "agent_runtime.realm_kit.revocation",
     "REALM_REVOKED_CODE": "agent_runtime.realm_kit.revocation",

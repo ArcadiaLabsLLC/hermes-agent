@@ -1,6 +1,6 @@
 """Reading the event log after a durable cursor (row ``RT-LAUNCHER-EVENT-CURSOR``).
 
-Plan: ``docs/agent-runtime-harness/planned/launcher-event-cursor-2026-10-28.md``.
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Events after a durable cursor.
 The event log IS the journal: ``event_rotation`` gives every line a logical
 offset that survives rotation, and ``resume_floor_offset`` names the oldest
 offset still replayable. This module adds the two things a client that keeps

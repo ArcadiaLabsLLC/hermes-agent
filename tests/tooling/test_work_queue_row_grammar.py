@@ -307,10 +307,10 @@ def is_queue_archive(text: str) -> bool:
     return note_type(text) == "queue-archive"
 
 
-def _queue_notes() -> dict[str, str]:
+def _queue_notes(brain: Path = BRAIN) -> dict[str, str]:
     return {
-        path.relative_to(REPO).as_posix(): text
-        for path in sorted(BRAIN.rglob("*.md"))
+        path.relative_to(brain.parent).as_posix(): text
+        for path in sorted(brain.rglob("*.md"))
         if is_queue(text := path.read_text(encoding="utf-8"))
     }
 
@@ -454,13 +454,22 @@ def test_the_shared_fixtures_pass_and_fail_as_the_launcher_says() -> None:
 # --- the vault ---
 
 
-def test_the_walk_found_the_queues() -> None:
-    notes = _queue_notes()
-    assert len(notes) >= 3, f"a moved or emptied queue directory must not pass silently: {sorted(notes)}"
-    # A floor against an emptied or moved queue directory, not a row target: the owner's 2026-11-15
-    # row reduction ("do all of them that drop rows though for sure") took the live queues from 138
-    # rows to 76, under the old floor of 100 (w1115e-rr2).
-    assert sum(len(queue_rows(text)) for text in notes.values()) >= 20
+def test_the_walk_finds_the_queue_notes_and_reads_their_rows(tmp_path) -> None:
+    """Mutations, each seen red: ``glob`` for ``rglob`` in the walk; ``is_queue`` answering for any note; rows read
+    inside a code fence. A real queue may be empty, so no row of the vault is counted."""
+    folder = tmp_path / "Brain" / "20 — Active"
+    folder.mkdir(parents=True)
+    rows = "- **`RT-A` — one** · READY 2026-10-18\n- plain words\n- **no id** · READY 2026-10-18\n"
+    for name, text in {"work-queue": f"---\ntype: queue\n---\n# Work\n{rows}```\n{VALID[1]}\n```\n",
+                       "empty-queue": "---\ntype: queue\n---\n# Nothing left\n",
+                       "a-plan": f"---\ntype: plan\n---\n{rows}"}.items():
+        (folder / f"{name}.md").write_text(text, encoding="utf-8")
+
+    found = {path: queue_rows(text) for path, text in _queue_notes(tmp_path / "Brain").items()}
+
+    assert {path: [(number, bool(defects)) for number, _, defects in read] for path, read in found.items()} == {
+        "Brain/20 — Active/empty-queue.md": [], "Brain/20 — Active/work-queue.md": [(5, False), (7, True)]}
+    assert _queue_notes(), "the vault's queues are not where the walk looks"
 
 
 def test_every_queue_row_is_in_the_canonical_grammar() -> None:

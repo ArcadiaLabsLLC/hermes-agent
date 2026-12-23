@@ -8,6 +8,7 @@ Killing mutations (each red recorded in the row's commit):
 * the gate takes no before image (``capture`` answers None) -> every write is "cannot be undone", a proposal;
 * ``undo`` restores nothing (the image is never written back) -> the edited file keeps Lens's text;
 * ``undo`` keeps a file the action created -> it stays on disk;
+* ``_as_the_action_left_it`` answers True -> an undo writes over what a person wrote since;
 * the ``undone_by`` check dropped -> a second undo is not refused.
 """
 
@@ -66,6 +67,25 @@ def test_an_edited_file_and_a_created_file_are_both_undone(door, hooks, guardian
     assert again["data"]["reason"] == "action_already_undone"
 
 
+def test_an_undo_never_takes_back_what_was_written_since(door, hooks, guardian, monkeypatch, tmp_path):
+    edited, created = tmp_path / "cpu.md", tmp_path / "new.md"
+    edited.write_text("before\n", encoding="utf-8")
+    _armed(_act())
+    _writes(door, hooks, monkeypatch, ("write_file", edited, "lens wrote this\n"),
+            ("write_file", created, "a new note\n"))
+    _forge(door).tick()
+    for path in (edited, created):
+        path.write_text("a person wrote this\n", encoding="utf-8")
+    ids = [found["action_id"] for found in _actions()]
+    refused = [_rpc("runtime.lens.undo", {"action_id": one})["error"]["data"]["reason"] for one in ids]
+    assert refused == ["action_file_changed"] * 2
+    assert [path.read_text(encoding="utf-8") for path in (edited, created)] == ["a person wrote this\n"] * 2
+    # Once the file is as Lens left it, the same undo runs.
+    edited.write_text("lens wrote this\n", encoding="utf-8")
+    assert _rpc("runtime.lens.undo", {"action_id": ids[0]})["result"]["receipt"]["result"] == "ran"
+    assert edited.read_text(encoding="utf-8") == "before\n"
+
+
 def test_what_cannot_be_undone_says_so(door, hooks, guardian, monkeypatch, tmp_path):
     _armed(_act(("write_file", "apply_patch")))
     seen = _writes(door, hooks, monkeypatch, ("write_file", tmp_path, "a directory"))  # no image of a directory
@@ -85,7 +105,7 @@ def test_competing_undo_refused_before_a_second_restore(monkeypatch, tmp_path):
     from threading import Event
     from agent_runtime.lens import undo
     from agent_runtime.lens.store import LensStore
-    from agent_runtime.lens.store_actions import record_action
+    from agent_runtime.lens.store_actions import record_action, set_after_digest
 
     store = LensStore()
     target = tmp_path / "note"
@@ -95,6 +115,7 @@ def test_competing_undo_refused_before_a_second_restore(monkeypatch, tmp_path):
                              tool="write_file", arguments={}, verdict=None, decided_by="rules", result="ran",
                              why=None, undoable=True, created_ms=100, undo_handle=image.handle())
     undo.keep_image(store, original["action_id"], image)
+    set_after_digest(store, original["action_id"], undo.file_digest(target))
     params = {"action_id": original["action_id"]}
     entered, release = Event(), Event()
     restore = undo.os.replace
@@ -124,24 +145,33 @@ def test_competing_undo_refused_before_a_second_restore(monkeypatch, tmp_path):
 
 
 
-def test_failed_restore_keeps_a_receipt_and_can_be_retried(tmp_path):
+def test_failed_restore_keeps_a_receipt_and_can_be_retried(monkeypatch, tmp_path):
+    from agent_runtime.lens import undo
     from agent_runtime.lens.store import LensStore
-    from agent_runtime.lens.store_actions import record_action
-    from agent_runtime.lens.undo import BeforeImage, keep_image
+    from agent_runtime.lens.store_actions import record_action, set_after_digest
 
     store = LensStore()
-    target = tmp_path / "parent" / "note"
-    target.parent.write_bytes(b"blocks directory creation")
-    image = BeforeImage(str(target), True, b"before")
+    target = tmp_path / "note"
+    target.write_bytes(b"after")
+    image = undo.BeforeImage(str(target), True, b"before")
     original = record_action(store, episode_id="episode", monitor_id="monitor", turn_id="turn",
                              tool="write_file", arguments={}, verdict=None, decided_by="rules", result="ran",
                              why=None, undoable=True, created_ms=100, undo_handle=image.handle())
-    keep_image(store, original["action_id"], image)
+    undo.keep_image(store, original["action_id"], image)
+    set_after_digest(store, original["action_id"], undo.file_digest(target))
     params = {"action_id": original["action_id"]}
+    restore = undo.os.replace
+
+    def full_disk(src, dest):
+        if dest == target:
+            raise OSError("no space left")
+        return restore(src, dest)
+
+    monkeypatch.setattr(undo.os, "replace", full_disk)
     failed = _rpc("runtime.lens.undo", params)["result"]
     assert failed["action"]["undone_by"] is None
     assert failed["receipt"]["result"] == "failed"
-    target.parent.unlink()
+    monkeypatch.setattr(undo.os, "replace", restore)
     retried = _rpc("runtime.lens.undo", params)["result"]
     assert retried["receipt"]["result"] == "ran"
     assert retried["action"]["undone_by"] == retried["receipt"]["action_id"]

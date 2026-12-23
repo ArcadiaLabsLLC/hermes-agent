@@ -1,10 +1,10 @@
-"""Eternia Lens, registered as a Hermes plugin (plan ``eternia-lens-in-hermes.md``).
+"""Eternia Lens, registered as a Hermes plugin (manual ``docs/agent-runtime-harness/lens.md``).
 
 The plugin is the packaging switch: a bundle ships Lens by listing this directory.
 Lens's method lane (``runtime.lens.*``) registers through the fork-owned
 ``agent_runtime/rpc_methods/lens.py`` seam, and its poller runs under ``harness
-serve`` (stage L1). On a session it registers the PULL DOOR (plan
-``p10-agent-2026-10-19.md`` §5.5): the persona tools, in the opt-in ``lens``
+serve`` (stage L1). On a session it registers the PULL DOOR (manual
+``docs/agent-runtime-harness/lens.md#agent-tools``): the persona tools, in the opt-in ``lens``
 toolset — a persona reaches them only when its profile declares ``lens``.
 """
 

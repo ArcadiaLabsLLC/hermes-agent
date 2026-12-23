@@ -1,7 +1,7 @@
 """Development workspaces: the git worktrees cut from a repo slot's folder, recorded against it
 (row ``RT-WORKTREE-RECORDED-ON-SLOT``).
 
-Plan ``docs/agent-runtime-harness/planned/naming-and-address-map-2026-10-25.md`` ruling 5: a git worktree an
+Manual: ``docs/agent-runtime-harness/02-runtime-data-and-shapes.md`` § Names and addresses: a git worktree an
 agent cuts is a development workspace — a machine-level checkout of a repo slot — and the harness records
 each one against that slot's folder, so an audit lists it without reading terminal commands.
 

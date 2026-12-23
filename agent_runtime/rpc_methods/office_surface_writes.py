@@ -58,8 +58,8 @@ def _runtime_office_resolve_conflict(
     ``OfficeStore.resolve_conflict`` the CLI verb calls, adding envelope work
     and nothing else.
 
-    Rationale (3 sections) relocated verbatim to
-    ``docs/agent-runtime-harness/history/serve_rpc.md`` § `runtime.office.resolve_conflict` (rule 7).
+    See
+    ``docs/agent-runtime-harness/06-office-and-board.md`` § Held conflicts.
     """
 
     from agent_runtime.office import OfficeStore

@@ -10,8 +10,8 @@ The ladder (first source that resolves to a real directory wins)
 ---------------------------------------------------------------
 1. The primary slot's bound path under an assignment.
 2. The persona's own ``repo_scope`` — when it names a real directory on this machine.
-3. The chat's own folder, ``chat_folder(<instance>, <chat session>)``
-   inside the namespace (chat-folder plan §2.3). Created when this rung is
+3. The chat's own folder, ``chat_folder_choice.folder_of_chat``
+   inside the namespace. Created when this rung is
    REACHED — a turn grounded by a rung above never creates one.
 4. Nothing: the turn keeps the process cwd (upstream sets ``TERMINAL_CWD`` itself).
 
@@ -185,8 +185,8 @@ def chat_folder_path_for(instance_id: str | None, chat_session_id: str | None) -
     if not str(instance_id or "").strip() or not str(chat_session_id or "").strip():
         return None
     try:
-        from agent_runtime.chat_turn.locations import chat_folder
+        from agent_runtime.chat_turn.engine.chat_folder_choice import folder_of_chat
 
-        return str(chat_folder(str(instance_id), str(chat_session_id)))
+        return str(folder_of_chat(str(instance_id), str(chat_session_id)))
     except Exception:  # an unresolvable store root never fails a turn
         return None

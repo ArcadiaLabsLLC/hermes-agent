@@ -311,7 +311,7 @@ def authorize_action_ids(action: str, persona_id: str, instance_id: str | None =
 def action_target_refusal(action: str, persona_id: str, instance_id: str | None = None, *,
                           client_scope: str | None = None) -> str | None:
     """The target half of a place, copy or open, for a STEP of an already-decided call that carries no authority
-    (plan ``call-authorization-option-a.md``, "Runtime steps that are not calls"): the first send's seat and
+    (03-transport-and-wire.md § The authority a guarded feature takes): the first send's seat and
     staffing. Edit and delete read offers that need an authority, so they are refused here."""
 
     if _Action(action) in (_Action.EDIT, _Action.DELETE):

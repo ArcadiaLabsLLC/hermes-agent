@@ -202,7 +202,7 @@ packaging:
     - hermes_cli.voice
     - gateway.platforms
     - plugins.platforms
-    # The fork's messaging bridge (p10-messaging): off in every bundle, as the adapters are.
+    # The fork's messaging bridge: off in every bundle, as the adapters are.
     - agent_runtime.messaging.platforms   # the bridge part; the door and the upstream gateway part stay
     - agent_runtime.rpc_methods.messaging   # the bridge part's runtime.messaging.* methods
     # Checkout-bound (matrix: "—"): git revision skew, git update/repair, the
@@ -354,7 +354,7 @@ packaging:
   # google_meet (meeting bot, needs playwright), teams_pipeline (Teams messaging, off).
   plugins:
     - eternia-harness     # `harness serve` — the Launcher's wire
-    - eternia-lens        # Lens: poll/push/pull ingest (plan eternia-lens-in-hermes.md); phones run no poller
+    - eternia-lens        # Lens: poll/push/pull ingest (manual lens.md); phones run no poller
     - model-providers
     - memory
     - context_engine

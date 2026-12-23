@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import shutil
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
@@ -42,9 +42,10 @@ from agent_runtime.realm_sync.artifacts import (
     artifact_kind_counts,
     skill_folder_artifacts,
 )
-from agent_runtime.realm_sync.agent_skills import agent_changed_skills, paths_without_agent_skills
+from agent_runtime.realm_sync.agent_skills import (
+    changed_places, refuse_changed_meanwhile, skills_to_ask_about, skills_with_content,
+)
 from agent_runtime.realm_sync.drift import skill_store_drift_items, store_drift_items
-from agent_runtime.realm_sync.drift_items import StoreDriftItem
 from agent_runtime.realm_sync.sidecar import (
     _append_realm_sync_event,
     _sync_result,
@@ -91,11 +92,12 @@ def publish_realm_sync(
     dry_run: bool = False,
     membership: RealmMembershipProvider | None = None,
     credential: RealmSyncCredential | None = None,
-    agent_skills: bool = False,
+    agent_skills: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Publish this realm: stage the subtree, commit and push, record every
-    family's baseline, account. A shared skill an agent changed stays here, named in
-    ``held_agent_skills``, unless ``agent_skills`` says the person saw it (``agent_skills``). Each phase is its own function below. A push
+    family's baseline, account. A changed shared skill that is not known to be the person's
+    stays here, named in ``held_agent_skills``, unless ``agent_skills`` (``{skill: content}``) says they were shown it
+    as it is now. Each phase is its own function below. A push
     or fetch the git host refuses for its authorization is reported to the
     backend first (``host_refusal``, RT-REALM-SYNC-REPORTS-A-REJECTED-PUSH)."""
 
@@ -110,7 +112,7 @@ def publish_realm_sync(
         return _publish_realm_sync(realm, repo, dry_run=False, credential=credential, agent_skills=agent_skills)
 
 
-def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential, agent_skills: bool) -> dict[str, Any]:
+def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential, agent_skills: Mapping[str, str] | None) -> dict[str, Any]:
     realm_id = realm.id
     # Same fetch-first discipline as the status path: the ``sync_behind``
     # refusal below is only honest against a refreshed ``@{u}``. Without it a
@@ -143,13 +145,13 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential, agent_s
     # them, so a skill file holding a secret refuses the publish before anything is committed.
     # MUTATION: drop this scan and test_publish_secret_candidate_hard_fails reddens.
     _assert_no_secret_artifacts(skill_folder_artifacts(subtree))
-    # MUTATION: answer {} here and test_a_skill_an_agent_changed_waits_while_another_change_goes_out reddens.
-    skill_items = [] if agent_skills else skill_store_drift_items(realm.id)
-    held = agent_changed_skills(realm.id, skill_items)
+    contents = skills_with_content(realm.id, repo, skill_store_drift_items(realm.id))
+    # MUTATION: answer [] here and test_a_change_nobody_is_known_for_waits reddens.
+    held = skills_to_ask_about(realm.id, contents, agent_skills or {})
     if dry_run:
         from agent_runtime.realm_git import sync_repo_path
         result = _sync_result(realm, "publish", "dry_run", artifacts, repo=sync_repo_path(realm), git=git, changed=False)
-        result.update(_publish_accounting(resolved), held_agent_skills=sorted(held))
+        result.update(_publish_accounting(resolved), held_agent_skills=held)
         return result
 
     # An office document the member did not change, or one a pull HELD for them to choose, is written
@@ -164,7 +166,7 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential, agent_s
     written = keep_team_fields(realm.id, written)
     changed, changed_paths = _stage_commit_and_push(
         realm, repo=repo, subtree=subtree, artifacts=written, credential=credential,
-        held=held, skill_items=skill_items,
+        held=held, contents=contents,
     )
     _write_timestamp(repo, "last_publish.txt")
     receipts = _record_publish_baselines(realm, resolved)
@@ -185,7 +187,7 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential, agent_s
     # did not absorb — so "Published" can never read as "nothing left to publish"
     # while a row the operator edited is still drifted.
     result["changed_paths"] = changed_paths
-    result["held_agent_skills"] = sorted(held)
+    result["held_agent_skills"] = held
     result["changed_count"] = len(changed_paths)
     result["residual_drift"] = _residual_drift(realm, resolved, receipts)
     if warnings:
@@ -208,8 +210,8 @@ def _stage_commit_and_push(
     subtree: Path,
     artifacts: list[RealmSyncArtifact],
     credential: RealmSyncCredential | None,
-    held: Mapping[str, Any] | None = None,
-    skill_items: Sequence[StoreDriftItem] = (),
+    held: list[str],
+    contents: Mapping[str, str | None],
 ) -> tuple[bool, list[str]]:
     """Rewrite the realm subtree when its canonical bytes changed, then commit and
     push. Returns whether a commit was made, and the subtree-relative paths whose
@@ -230,7 +232,7 @@ def _stage_commit_and_push(
     content_changed = bool(artifact_changes)
     # MUTATION: answer [] here and test_a_skill_edited_in_the_realm_folder_is_committed_by_the_next_publish reddens.
     skill_changes = [path for path in _skill_folder_changes(repo, realm)
-                     if not any(path.startswith(f"skills/{skill}/") for skill in held or ())]
+                     if not any(path.startswith(f"skills/{skill}/") for skill in held)]
     changed_paths = sorted({*artifact_changes, *skill_changes})
     # The repo-root .gitattributes is materialized at the ensure chokepoint; make
     # sure a newly-introduced one still rides this publish even when no artifact
@@ -260,12 +262,11 @@ def _stage_commit_and_push(
         if _has_remote(repo) and _git_state(repo)["ahead"]:
             _push_upstream(repo, credential=credential)
         return False, []
-    if held:
-        # Looked up after the rewrite above. Named in the commit too: an earlier publish that broke off may have staged
-        # the held skill.
-        add_paths = [*paths_without_agent_skills(realm.id, repo, list(skill_items), dict(held)), *add_paths[1:]]
-        if not add_paths:
-            return False, []
+    # Looked up after the rewrite above. Named in the commit too: an earlier publish that broke off may have staged a
+    # held skill.
+    add_paths = [*changed_places(realm.id, repo, contents, held), *([".gitattributes"] if gitattributes_pending else [])]
+    if not add_paths:
+        return False, []
     git.add(add_paths)
     changed = bool(git.changed(add_paths))
     if changed:
@@ -273,7 +274,14 @@ def _stage_commit_and_push(
         # (owner RULED 2026-11-14, RT-REALM-SYNC-COMMITS-NAME-NOBODY); the author stays the robot.
         member = credential.member_public_id if credential is not None else ""
         trailer = (f"{PUBLISHER_TRAILER}: {member}",) if member else ()
-        git.commit(f"Publish realm sync {realm.id}", trailer, paths=add_paths if held else ())
+        before = git.resolve("HEAD")
+        git.commit(f"Publish realm sync {realm.id}", trailer, paths=add_paths)
+        try:
+            # MUTATION: drop this check and test_a_skill_changed_while_it_is_committed_is_not_sent reddens.
+            refuse_changed_meanwhile(realm.id, repo, contents, held)
+        except RealmSyncError:
+            git.uncommit(before)
+            raise
         # The commit's subtree is the store's export: adopted by construction (``adoption``), and
         # recorded before the push, so a push that fails leaves the member's own commit adopted.
         from agent_runtime.realm_sync.adoption import record_adopted_head

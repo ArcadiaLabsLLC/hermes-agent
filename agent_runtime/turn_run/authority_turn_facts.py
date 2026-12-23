@@ -46,6 +46,7 @@ import json
 import logging
 import re
 import threading
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
@@ -471,13 +472,10 @@ def _kept_lines(path: Path) -> list[dict[str, Any]]:
     return lines
 
 
-def forget_turn_facts(session_id: str = "", deleted_ids: Any = None, reason: str = "", **_hook: Any) -> None:
-    """``on_session_delete``: the deleted chats' facts go with them. An archive fires the same event and keeps them:
-    the chat comes back."""
+def forget_turn_facts(session_ids: Iterable[str]) -> None:
+    """The deleted chats' facts go with them."""
 
-    if reason == "archive":
-        return
-    for sid in deleted_ids if isinstance(deleted_ids, (list, tuple)) else [session_id]:
+    for sid in session_ids:
         path = _facts_path(str(sid or ""))
         if path is not None:
             path.unlink(missing_ok=True)

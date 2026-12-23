@@ -1,4 +1,4 @@
-"""``runtime.lens.*`` — Eternia Lens on the method lane (plan ``eternia-lens-in-hermes.md`` §3).
+"""``runtime.lens.*`` — Eternia Lens on the method lane (manual ``docs/agent-runtime-harness/lens.md``).
 
 The one-import seam the plan names: Lens's verbs register here, in fork-owned
 ``serve_rpc/``, so no upstream file is edited. Tier ``console`` for every verb: a
@@ -116,7 +116,8 @@ undo                   {action_id} -> {action (now with undone_by), receipt} —
                        {kind: file, path, existed}; a created file is removed) and writes an undo
                        receipt (tool undo, decided_by owner, result ran|failed, why undo);
                        ``action_not_found``, ``action_cannot_be_undone`` (no image, or it never
-                       ran), ``action_already_undone`` (``lens/undo.py``)
+                       ran), ``action_already_undone``, ``action_file_changed`` (the file is not as
+                       the action left it) (``lens/undo.py``)
 artifact               {episode_id, name} -> {name, media_type, size_bytes, sha256, encoding, content}
                        (one file from the Episode's folder only; 1 MiB, text and images)
 ingress.register       {monitor_id, kind, mapping?, auth?} -> {route_id, url, secret, kind, mapping,
@@ -291,7 +292,7 @@ def _runtime_lens_latest(store, params: dict) -> dict:
 @method("runtime.lens.range", tier=TIER_CONSOLE)
 @_scoped
 def _runtime_lens_range(store, params: dict) -> dict:
-    """A bounded series with EXPLICIT gaps (the Generative UI chart's one read, plan §6a)."""
+    """A bounded series with EXPLICIT gaps (the Generative UI chart's one read)."""
 
     from agent_runtime.lens import bounded_int, opaque_id
 

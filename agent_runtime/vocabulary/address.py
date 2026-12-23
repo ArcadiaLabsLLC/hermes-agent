@@ -1,6 +1,6 @@
 """The one typed address: every segment carries its kind, so no bare id names anything (row ``RT-NAMING-ADDRESS-VALUE``).
 
-Plan ``docs/agent-runtime-harness/planned/naming-and-address-map-2026-10-25.md`` § The address::
+Manual: ``docs/agent-runtime-harness/02-runtime-data-and-shapes.md`` § Names and addresses::
 
     machine:<machine-id>/namespace:<id>/persona-instance:<id>/chat:<id>/turn:<id>
     realm:<id>/realm-workspace:<id>/repo-slot:<name>                       (shared, synced)
@@ -15,7 +15,7 @@ absorbed Projects, so the ``project:`` chain is gone (RT-WS-ABSORB-RETIRE-PROJEC
 both ways. An address is any non-empty PREFIX of one of the three chains above (``machine:…/namespace:…``
 is an address; ``chat:…`` alone is not). ``namespace:base`` names the base root (``BASE_ID``), which is
 not a namespace but is where a process with no ``HERMES_NAMESPACE`` keeps its data. Editions are never a
-segment (ruling 9): the edition that ran a turn is a stamp beside the address (``ran_by``).
+segment: the edition that ran a turn is a stamp beside the address (``ran_by``).
 
 The launcher holds the same value (``MC-ADDRESS-VALUE-LAUNCHER``); the grammar here is the contract.
 Every turn record prints it (``agent_runtime.install_roots.turn_address``); the audit read (``RT-TURN-AUDIT-ENTRY``) and the agent

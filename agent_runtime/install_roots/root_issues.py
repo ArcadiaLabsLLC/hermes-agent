@@ -16,6 +16,7 @@ __all__ = [
     "ISSUE_ROOT_TARGET_MISSING",
     "ISSUE_UNBOUND_ROOT",
     "PathTokenIssue",
+    "set_root_command",
 ]
 
 
@@ -59,3 +60,8 @@ class PathTokenIssue:
             "summary": self.summary,
             "fix_hint": self.fix_hint,
         }
+
+
+def set_root_command(name: str) -> str:
+    """The command that binds root ``name``, as every fix hint gives it."""
+    return f"hermes harness roots set {name} <absolute-local-path>"

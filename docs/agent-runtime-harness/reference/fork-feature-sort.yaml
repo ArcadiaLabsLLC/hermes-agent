@@ -258,6 +258,7 @@ sorts:
       - agent_runtime/speech/models.py
       - agent_runtime/speech/inspection.py
       - agent_runtime/speech/recognition.py
+      - agent_runtime/speech/readiness.py
       - agent_runtime/speech/synthesis.py
       - agent_runtime/speech/engines.py
     kind: good
@@ -886,10 +887,9 @@ sorts:
     why: "Owner 2026-12-20: an agent's model is held once, by its profile's config.yaml; this module reads it, folds the no-chat-override cascade, and writes it through the providers door the runtime default uses."
     by: w1219ba-hmpersona slice 2c-3
   - paths:
-      - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
       - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
     kind: good
-    why: Design notes that describe live persona-instance store behaviour (orphan prune, retired-id reuse); docs, not code, so the import graph never reaches them.
+    why: Design note on live persona-instance store behaviour (retired-id reuse); docs, not code, so the import graph never reaches them.
     by: sort sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/characters/charsheet/__init__.py
@@ -1446,6 +1446,7 @@ sorts:
       - agent_runtime/providers/visibility_probes.py
       - agent_runtime/local_llm/managed_local_floor.py
       - agent_runtime/local_llm/model_admission.py
+      - agent_runtime/local_llm/model_readiness.py
       - agent_runtime/providers/api_mode.py
       - agent_runtime/providers/model_route.py
       - agent_runtime/provider_connections/pool_verify.py
@@ -1709,9 +1710,9 @@ sorts:
       - agent_runtime/work/boards/work_store/reasons.py
       - agent_runtime/observability/receipts.py
       - agent_runtime/work_schedules/schedule_ops.py
-      - agent_runtime/work/boards/work_store/schedule_store.py
+      - agent_runtime/work_schedules/schedule_store.py
       - agent_runtime/work_schedules/schedule_tool.py
-      - agent_runtime/work/boards/work_store/scheduler.py
+      - agent_runtime/work_schedules/scheduler.py
       - agent_runtime/work_schedules/serve_scheduler.py
       - agent_runtime/work/boards/work_store/tasks.py
       - agent_runtime/work/boards/work_store/sibling_queues.py
@@ -1728,7 +1729,7 @@ sorts:
     why: "Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and agent_runtime/agent_requests/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; agent_runtime/vocabulary/peer_call.py shares only a tiny _refuse helper with fake_draftsman; the supervisor pool, cancel marks, supervised set, backlog-report throttle and ledgerless retry counts in local.py, supervision.py, writes.py and completions.py are declared process state with their resets, w1127m-hmdoors-work S6b)."
     by: sort sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/work/boards/work_store/schedule_clock.py
+      - agent_runtime/work_schedules/schedule_clock.py
     kind: good
     why: "Our own EVERY and five-field CRON maths, standard library only, so a schedule reads the same on desktop and phone and arming one loads no upstream cron (owner 2026-12-11, kept on purpose for platform parity)."
     by: w1127m-hmsched2
@@ -1779,8 +1780,11 @@ sorts:
       - agent_runtime/lens/snapshot_fold.py
       - agent_runtime/lens/sources/__init__.py
       - agent_runtime/lens/sources/command.py
+      - agent_runtime/lens/sources/http_html.py
       - agent_runtime/lens/sources/http_json.py
+      - agent_runtime/lens/sources/product_data.py
       - agent_runtime/lens/sources/prometheus.py
+      - agent_runtime/lens/sources/robots.py
       - agent_runtime/lens/sources/sql_readonly.py
       - agent_runtime/lens/sources/transport.py
       - agent_runtime/lens/store_actions.py
@@ -1959,7 +1963,7 @@ sorts:
       - agent_runtime/serve_methods/authorization/turn_tokens.py
       - hermes_cli/harness_parts/cli_authority.py
     kind: good
-    why: "Call authorization option A (docs/agent-runtime-harness/planned/call-authorization-option-a.md): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve_methods/authorization; new code, one job each."
+    why: "Call authorization (docs/agent-runtime-harness/03-transport-and-wire.md § The authority a guarded feature takes): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve_methods/authorization; new code, one job each."
     by: lane w1220c-hmauthz
   # serve
   - paths:
@@ -2002,6 +2006,7 @@ sorts:
       - agent_runtime/rpc_methods/level.py
       - agent_runtime/rpc_methods/list_watch.py
       - agent_runtime/rpc_methods/local_inference.py
+      - agent_runtime/rpc_methods/local_models.py
       - agent_runtime/rpc_methods/map.py
       - agent_runtime/rpc_methods/media.py
       - agent_runtime/rpc_methods/office_actor_writes.py

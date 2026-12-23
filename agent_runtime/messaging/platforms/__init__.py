@@ -1,4 +1,4 @@
-"""The platforms part of the messaging feature: the Telegram bridge (p10-messaging).
+"""The platforms part of the messaging feature: the Telegram bridge.
 
 - ``models.py``: the messaging vocabularies: the platforms the fork carries and every refusal, as enums.
 - ``bindings.py``: platform chat to persona instance bindings, a pointer and never a session.

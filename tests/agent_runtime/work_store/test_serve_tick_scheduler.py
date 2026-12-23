@@ -20,15 +20,15 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.turn_requests import lent_runs
-from agent_runtime.work import schedules_dir
-from agent_runtime.work import schedule_store
+from agent_runtime.work_schedules.schedule_store import schedules_dir
+from agent_runtime.work_schedules import schedule_store
 from agent_runtime.work_schedules import schedule_ops
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.models import Brief
 from agent_runtime.work import RowRef
 from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
 from agent_runtime.work import Reason, WorkRefused
-from agent_runtime.work import PersonaPrompt, RunAssignment, RunTask, Trigger
+from agent_runtime.work_schedules.scheduler import PersonaPrompt, RunAssignment, RunTask, Trigger
 from agent_runtime.work_schedules import ServeTickScheduler
 from agent_runtime.work_schedules.serve_scheduler import ABANDON_AFTER, ORIGIN_KEY
 

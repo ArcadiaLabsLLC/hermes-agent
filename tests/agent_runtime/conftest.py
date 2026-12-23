@@ -327,8 +327,8 @@ def _drop_tree_index_between_modules(request):
     _tree_index.clear()
 
 
-#: The real-repository realm suites that run once per realm-sync git backend (plan
-#: phone-realm-sync-dulwich-2026-11-16 §5): every test in these files gets ``[binary]`` and ``[dulwich]``.
+#: The real-repository realm suites that run once per realm-sync git backend
+#: (01-system-architecture.md § Which git runs a sync): every test in these files gets ``[binary]`` and ``[dulwich]``.
 REALM_SYNC_BOTH_ARMS = frozenset({
     "test_realm_sync.py", "test_realm_sync_clone_per_realm.py", "test_realm_sync_clone_before_first_publish.py",
     "test_realm_sync_eol.py", "test_realm_sync_history.py", "test_realm_sync_identity.py",
@@ -387,7 +387,7 @@ def _use_realm_sync_backend(monkeypatch, backend: str) -> None:
 
 @pytest.fixture(params=["binary", "dulwich"])
 def sync_git_backend(request, monkeypatch):
-    """Each realm-sync port test once per git backend (plan phone-realm-sync-dulwich-2026-11-16 §5)."""
+    """Each realm-sync port test once per git backend (01-system-architecture.md § Which git runs a sync)."""
 
     from agent_runtime.realm_git import git_plumbing as realm_git
 

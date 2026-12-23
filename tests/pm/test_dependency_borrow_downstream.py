@@ -106,7 +106,7 @@ def test_a_relative_dependency_root_is_refused(checkout, monkeypatch):
 
 
 # --- RT-QA-CHECKOUT-BORROW-LENDER-KEY / -INPUTS-MATCH: a pinned QA checkout borrows the LENDER
-# CHECKOUT's environment (plan docs/agent-runtime-harness/planned/qa-checkout-dependency-identity-2026-11-05.md).
+# CHECKOUT's environment (docs/agent-runtime-harness/04-boot-and-lifecycle.md).
 
 _INPUTS = {"uv.lock": "version = 1\n", "pyproject.toml": "[project]\nname = 'x'\n", "pm/lock.json": "{}\n"}
 

@@ -8,6 +8,7 @@ Each test names the mutation that kills it (recorded in the landing commit).
 from __future__ import annotations
 
 import json
+import subprocess
 from types import SimpleNamespace
 
 import pytest
@@ -149,14 +150,15 @@ def _write(change):
 
 def test_a_shared_workspaces_skill_is_written_only_when_its_own_mode_is_auto(team_skill):
     from agent_runtime.agents import AgentStore
-    from agent_runtime.realm_kit import agent_changed
+    from agent_runtime.realm_git import skill_folder_content
+    from agent_runtime.realm_kit import agent_wrote
+    from agent_runtime.skill_review import fold_review_timing
     from agent_runtime.skills import skill_pointer_scope, skill_pointers
     from agent_runtime.vocabulary import AgentPersona
 
     folder, pointer, own = team_skill
     realm_id = pointer.split("/")[1]
-    (folder.parents[3] / ".git").mkdir()
-    assert agent_changed(realm_id, ["review"]) == {}
+    subprocess.run(["git", "init", "-q", str(folder.parents[3])], check=True)
     manifest, before = folder / "SKILL.md", (own / "SKILL.md").read_text(encoding="utf-8")
     AgentStore().save(AgentPersona(id="qa", display_name="QA", role="qa", hermes_profile="default", skills=[pointer]))
     with skill_pointer_scope(skill_pointers([pointer])):
@@ -166,10 +168,9 @@ def test_a_shared_workspaces_skill_is_written_only_when_its_own_mode_is_auto(tea
         assert _set_mode("review", "auto")["result"]["mode"] == "auto"
         assert "edit: auto" in manifest.read_text(encoding="utf-8")
         assert _write(_patch("review"))["success"] is True
+        fold_review_timing(tool_name="skill_manage", args=_patch("review"))
         assert "about 200 s" in manifest.read_text(encoding="utf-8")
-        assert list(agent_changed(realm_id, ["review", "other"])) == ["review"]  # it waits for the person's yes
-        _plugin_hook()(tool_name="write_file", args={"path": str(folder.parent / "other" / "SKILL.md"), "content": "x"})
-        assert list(agent_changed(realm_id, ["review", "other"])) == ["review", "other"]
+        assert agent_wrote(realm_id, "review", skill_folder_content(folder))  # so the question names the agent
         assert _set_mode(pointer, "manual")["result"] == {"profile": "default", "skill": "review", "mode": "manual"}
         assert "manual" in _write(_patch("review"))
     assert (own / "SKILL.md").read_text(encoding="utf-8") == before

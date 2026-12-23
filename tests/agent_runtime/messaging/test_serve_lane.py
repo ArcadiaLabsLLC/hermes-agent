@@ -1,4 +1,4 @@
-"""p10-messaging M5: the bridge is a serve lane — it starts with the Work engine, stops on the drain, and is off
+"""The bridge is a serve lane — it starts with the Work engine, stops on the drain, and is off
 unless the setting AND the token say otherwise.
 
 The transport is a fake (``TRANSPORTS`` row swapped; never the network); the binding/operator/credential stores,

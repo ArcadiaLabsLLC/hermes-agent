@@ -11,5 +11,5 @@ __layer__ = "models"
 __all__ = ["LENS_EPISODE_FINISH_REASON_PREFIX"]
 
 #: A Lens Episode's forged opening turn: ``lens_episode:<episode id>`` on the chat's first user row
-#: (plan p10-agent-2026-10-19 §5.2).
+#: (docs/agent-runtime-harness/lens.md#episodes-and-the-exit-door).
 LENS_EPISODE_FINISH_REASON_PREFIX = "lens_episode:"

@@ -14,8 +14,8 @@
 #
 # Each feature, and each of its parts, says:
 #   id, name, does   what it is and does, in plain words a user or Eternia would follow
-#   layer            the plan's layer (planned/hermes-knots-and-layered-packages-2026-12-03.md
-#                    §5.1): L0 vocabulary, L1 state, L2 domains, L3 read models, L4 transport,
+#   layer            the feature's layer (fork-extraction-runbook.md, "The layers"):
+#                    L0 vocabulary, L1 state, L2 domains, L3 read models, L4 transport,
 #                    L5 entry and wiring
 #   home             the folder the feature's code moves to (the target; may not exist yet)
 #   door             the folder's facade, `<home>__init__.py`: its docstring names each
@@ -160,10 +160,6 @@ order:
   - plugin-doors
   - harness-cli
   - test-quality
-
-# The final order and the final homes: docs/agent-runtime-harness/planned/target-modules-2026-12-22.md (one table, lowest first,
-# with each feature's job, the cuts and the order of landings). It replaces the list of 2026-12-20 that stood here. A part named
-# <feature>.<final id> below keeps its old name until the landing that moves its files; where the two differ, the document wins.
 
 features:
   - id: vocabulary
@@ -501,7 +497,6 @@ features:
           - agent_runtime/agents/identity/profile_owners.py
           - agent_runtime/agents/identity/mission_chat_persona.py
           - agent_runtime/agents/identity/persona_instance_prune_rules.py
-          - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
           - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
           - agent_runtime/agents/identity/persona_instance_changes.py
           - agent_runtime/agents/identity/persona_lifecycle.py
@@ -999,6 +994,7 @@ features:
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
     calls:
       - runtime.local_llama.*
+      - runtime.local_models.*
     paths:
       - agent_runtime/local_llm/
 
@@ -1487,7 +1483,7 @@ features:
   - id: work
     name: Todo boards
     does: >-
-      Keeps the Work board: rows, claims, store, git writer, worktrees, tasks, schedule records, the default brain.
+      Keeps the Work board: rows, claims, store, git writer, worktrees, tasks, the default brain.
     layer: L2
     home: agent_runtime/work/
     door: agent_runtime/work/__init__.py
@@ -1500,7 +1496,7 @@ features:
       - id: work.boards
         name: Todo boards and batches
         does: >-
-          Work on the workspace todo boards: rows, claims, schedule records, board links, the board template.
+          Work on the workspace todo boards: rows, claims, board links, the board template.
         calls:
           - runtime.work.*
           - runtime.batch.*
@@ -1545,7 +1541,7 @@ features:
 
   - id: work-schedules
     name: Scheduled work
-    does: Fires scheduled board work on the serve's tick.
+    does: Keeps the armed schedules and fires them on the serve's tick.
     layer: L2
     home: agent_runtime/work_schedules/
     door: agent_runtime/work_schedules/__init__.py
@@ -2012,7 +2008,7 @@ features:
     rows: [RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE]
 
   - id: plugin-doors
-    name: The fork plugins' doors
+    name: The fork's plugins
     does: >-
       The fork plugins' published API into the runtime: one door per fork plugin, the only
       fork names on the plugin surface (hermes_cli/data/plugin_api_fork.json), and loads the fork's

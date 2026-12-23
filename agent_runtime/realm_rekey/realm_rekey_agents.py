@@ -1,6 +1,6 @@
 """The agents' half of a realm re-key (RT-REKEY-LOCAL-COPY-GETS-NEW-AGENTS).
 
-Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §6. An agent's id is the team's
+Manual: ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Leaving and joining. An agent's id is the team's
 identity and its chats are named after it, so the team's agents cannot follow the local copy: they PARK
 (``persona_instances_parked/<old realm>/``, the row moved whole — never a retire, whose tombstone would stop a
 re-join's pull bringing the agent back) and the local copy gets a new agent of the same persona for each, minted

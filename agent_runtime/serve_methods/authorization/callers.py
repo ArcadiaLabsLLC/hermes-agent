@@ -1,5 +1,5 @@
 """Who a live serve connection is: the one place a connection becomes an ``RpcCaller``, and whether a caller is
-this machine's owner (moved from ``chat_tools/call_authorization.py``, plan ``call-authorization-option-a.md``)."""
+this machine's owner."""
 
 from __future__ import annotations
 

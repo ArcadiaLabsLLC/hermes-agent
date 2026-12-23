@@ -1,4 +1,4 @@
-"""A realm-synced LEVEL has a revert arm, and one count (plan ``realm-level-revert-arm-2026-10-15`` S2).
+"""A realm-synced LEVEL has a revert arm, and one count.
 
 The arm's three transitions over the last-pulled subtree, each through the
 ``LevelStore`` door: a level the realm also carries is ADOPTED back, a level the

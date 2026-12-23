@@ -1,59 +1,29 @@
-# Vendored cross-repo fixtures
+# Fixtures copied from another repository
 
-Snapshots of files that live in ANOTHER repo and that a hermes test must be able
-to check itself against **without that repo existing at runtime**. Each snapshot
-is hash-pinned by the test that consumes it, so refreshing one is a deliberate,
-reviewable act rather than something a `cp` can do silently.
+A test here checks Hermes against a file that lives elsewhere, without needing that repository at run time. The test
+holds the copy's hash, so refreshing one is a deliberate change.
 
 ## `launcher_qa_profile_allowlists.yaml`
 
 | | |
 | --- | --- |
-| Source repo | `EterniaLauncher` |
-| Source path | `docs/stages/qa-reboot/launcher_qa_profile_allowlists.yaml` |
-| Snapshot sha256 | `05edade189582f6f5781bc705a1628071a43c711f3a6c7a7394a4b29b4f1c291` |
-| Snapshot taken | 2026-10-07, launcher `de077f4cb9f551090b24811e0edd6ad1962431e7` (`l-qa-brief`); 36-tool surface |
-| Consumed by | `tests/agent_runtime/test_mcp_admission_r2.py` (parity of `agent_runtime.mcp.admission.READ_ONLY_INCLUDED_TOOLS` / `READ_ONLY_EXCLUDED_TOOLS` against the YAML's `reviewer` row) |
+| Source | `EterniaLauncher/docs/stages/qa-reboot/launcher_qa_profile_allowlists.yaml` at `de077f4cb9f551090b24811e0edd6ad1962431e7` |
+| sha256 | `05edade189582f6f5781bc705a1628071a43c711f3a6c7a7394a4b29b4f1c291` |
+| Read by | `tests/agent_runtime/test_mcp_admission_r2.py`: `READ_ONLY_INCLUDED_TOOLS` / `READ_ONLY_EXCLUDED_TOOLS` of `agent_runtime/mcp/vocabulary.py` equal the file's `reviewer` row (15 allowed, 21 denied) |
 
-Hermes **owns** the admission policy — design open question 6. This YAML is
-documentation plus a CI parity fixture; it is never read at admission time, so a
-missing launcher checkout or a deploy skew can never change what an agent may
-call.
+Hermes **owns** the policy: what a `read_only` chat may call is those two tables, and no code reads this file when it
+admits a server. The included table is a positive list, so a tool Eternia adds later is not registered for a
+`read_only` chat until Hermes lists it.
 
-**This pin earned its keep within the hour.** The first snapshot taken (launcher
-`a856f2b0`, 25 tools) was stale before R2 landed: the launcher shipped
-`mcp_launcher_qa_run_actions` — a capability *multiplexer* that executes an
-ordered list of other verbs in ONE call — and denied it to every restricted
-profile precisely because a name-matching allowlist cannot see inside a batch.
-Hermes adopted the denial. Note which direction the two shapes fail in: under a
-positive include the new tool was denied by construction, and the pin only had to
-tell us to *record* that; under an exclude list it would have been silently
-admitted the day it shipped.
+**The copy is behind Eternia** (compared 2026-12-23): Eternia's `reviewer` row now allows three more reads
+(`list_app_functions`, `get_console`, `get_shell_presentation`), denies sixteen more tools and no longer has `set_tab`.
+Until it is refreshed a `read_only` chat goes without those three.
 
 ### Refreshing it
 
-1. Copy the current source file over this one.
-2. Re-run `sha256sum` on it and update **both** the table above and
-   `_LAUNCHER_ALLOWLIST_SHA256` in `tests/agent_runtime/test_mcp_admission_r2.py`.
-3. Re-run `pytest tests/agent_runtime/test_mcp_admission_r2.py`. If the parity
-   assertions now fail, the launcher changed which tools a restricted profile may
-   call: decide deliberately whether hermes adopts the change, then update
-   `READ_ONLY_INCLUDED_TOOLS` / `READ_ONLY_EXCLUDED_TOOLS` in
-   `agent_runtime/mcp/admission/` **with a written security note**, or record
-   the divergence in
-   `docs/agent-runtime-harness/mission-chat-mcp-admission.md`. Never silently
-   widen the include list to make a test pass.
-
-### Reviewed refresh: 2026-10-07
-
-The exact Launcher source blob is `9a680dbff39da5faa91f201822ec823c03921aa0`.
-Hermes adopts the reviewer's three added reads: `get_tool_manual` reads registered
-manual/schema text without dispatching the described tool; `build_status` reads or
-waits for an existing job without starting it; `get_render_profile` reads render
-state. Names above use the `mcp_launcher_qa_` prefix. The seven newly explicit
-warm-cache denials are `record_video`, `prebuild`, `dev_login`, `set_text`,
-`resize_window`, `set_dpi`, and `pointer_drag`. All existing denials remain.
-The resulting reviewer partition is 15 allowed and 21 denied tools. The full QA
-profiles also document semantic-control scopes; those are fixture data, not new
-Hermes MCP include entries. Unknown tool names remain denied by the positive list.
-Alice/PM/reviewer can read the manual but cannot use it to execute a denied tool.
+1. Copy Eternia's file over this one; put its new `sha256sum` and commit in the table above and the hash in
+   `_LAUNCHER_ALLOWLIST_SHA256` of the test.
+2. Run `scripts/run_tests.sh tests/agent_runtime/test_mcp_admission_r2.py`. When the comparison fails, Eternia changed
+   what a restricted profile may call: decide whether Hermes follows. If it does, change the two tables **with a
+   written security note**, and `_LAUNCHER_QA_TOOL_COUNT` in the test. Never widen the included list just to make the
+   test pass.

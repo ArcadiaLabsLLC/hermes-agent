@@ -253,7 +253,7 @@ def _is_on_link(host: str, addresses: list[str] | None = None) -> bool:
 
     The question R-D20 turns on, because it is what separates "the kernel has no
     idea where that is" from "the kernel knows exactly where that is and will not
-    send". The Mac's ARP table had ``192.168.1.203`` resolved while every packet
+    send". The Mac's ARP table had ``192.0.2.203`` resolved while every packet
     to it came back ``EHOSTUNREACH`` — the address was on-link and the refusal
     was a policy.
 

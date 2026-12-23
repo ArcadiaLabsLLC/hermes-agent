@@ -1,5 +1,5 @@
-"""Lens W3 — one read budget per HOST, shared across monitors (plan
-``LENS_EXTENSIONS_2026-10-27.md`` §2, rows ``RT-LENS-HOST-READ-BUDGET`` and
+"""Lens W3 — one read budget per HOST, shared across monitors (manual
+``docs/agent-runtime-harness/lens.md#pacing``, rows ``RT-LENS-HOST-READ-BUDGET`` and
 ``RT-LENS-CONDITIONAL-READS``).
 
 No real network: every read goes through an ``httpx.MockTransport``; the poller is driven by ``tick`` on a fake clock.
@@ -75,9 +75,9 @@ def test_two_monitors_on_one_host_share_its_budget_and_another_host_keeps_its_ca
 
     clock = _Clock(T0)
     poller = _poller(clock, handler, HostBudget(public_per_minute=12, private_per_minute=120))
-    for _ in range(60):
+    for _ in range(12):  # unheld, the two would read the shared host 24 times
         poller.tick()
-        clock.at += timedelta(seconds=1)
+        clock.at += timedelta(seconds=5)
 
     # One minute: the burst (5) plus one minute's refill (12), for BOTH monitors together.
     assert reads["shared.example.invalid"] <= host_budget.PUBLIC_BURST + 12
@@ -166,6 +166,33 @@ def test_a_restarted_poller_holds_no_validators_and_sends_a_full_get():
     assert sent == [None, None]
 
 
+def test_a_feed_given_another_source_is_read_afresh_and_never_answers_the_old_value():
+    """Killed by keeping the feed's clock across a sealed revision: the 304 records 95 for ``$.stock``."""
+
+    url = "https://status.example.invalid/h"
+    store = _enable("status", _feed(url, 5000))
+    sent: list = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(request.headers.get("if-none-match"))
+        if sent[-1] == '"v1"':
+            return httpx.Response(304)
+        return httpx.Response(200, json={"cpu": 95, "stock": 1}, headers={"ETag": '"v1"'})
+
+    clock = _Clock(T0)
+    poller = _poller(clock, handler, HostBudget(public_per_minute=30, private_per_minute=120))
+    poller.tick()
+    changed = store.sealed("status").manifest()
+    changed["feeds"][0]["source"] = {"url": url, "selector": "$.stock"}
+    store.create(changed)
+    store.seal("status")
+    clock.at += timedelta(seconds=5)
+    poller.tick()
+
+    assert sent == [None, None]
+    assert [(row["value"], row["reason"]) for row in _rows(store, "status")] == [(95.0, "ok"), (1.0, "ok")]
+
+
 # --- RT-LENS-HOST-RETRY-AFTER -------------------------------------------------------
 
 
@@ -185,9 +212,9 @@ def test_a_429_retry_after_pauses_every_feed_on_the_host_until_it_passes():
 
     clock = _Clock(T0)
     poller = _poller(clock, handler, HostBudget(public_per_minute=6000, private_per_minute=6000))
-    for _ in range(130):
+    for second in (0, 1, 3, 60, 119, 120, 121):  # a tick is disk writes: only the seconds that tell
+        clock.at = T0 + timedelta(seconds=second)
         poller.tick()
-        clock.at += timedelta(seconds=1)
 
     assert reads[0] == (T0, "/a")
     inside = [path for at, path in reads[1:] if at < T0 + timedelta(seconds=120)]

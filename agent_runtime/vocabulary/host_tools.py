@@ -119,7 +119,7 @@ def git_starts() -> bool:
 
 def script_shell(script: PurePath, *, windows: bool | None = None) -> list[str]:
     """The argv that runs a repository's install script on this host: PowerShell on Windows (``pwsh``
-    where it is installed, else Windows PowerShell), ``bash`` elsewhere (plan slot-setup-recipe §3)."""
+    where it is installed, else Windows PowerShell), ``bash`` elsewhere."""
     if sys.platform == "win32" if windows is None else windows:
         from hermes_platform.resolver import locate_command
         from hermes_platform.resolver.core import LookupContext

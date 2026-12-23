@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Hermes runtime as a service (launchd agent) — p10-messaging M5, owner RULED 2026-10-19.
+  Hermes runtime as a service (launchd agent).
   A TEMPLATE: edit the REPLACE paths (absolute; launchd expands no ~), then
       cp com.eternia.hermes-serve.plist ~/Library/LaunchAgents/
       launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.eternia.hermes-serve.plist

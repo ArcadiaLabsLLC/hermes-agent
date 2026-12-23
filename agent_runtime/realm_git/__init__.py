@@ -73,6 +73,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "pinned": "agent_runtime.realm_git.guards",
     "realm_has_clone": "agent_runtime.realm_git.realm_clone",
     "realm_skills_dir": "agent_runtime.realm_git.realm_clone",
+    "skill_folder_content": "agent_runtime.realm_git.realm_clone",
     "remaining_history_time": "agent_runtime.realm_git.git_port",
     "restore_folder_from_commit": "agent_runtime.realm_git.git_plumbing",
     "run_sync_git": "agent_runtime.realm_git.git_program",

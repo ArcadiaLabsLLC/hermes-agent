@@ -62,7 +62,7 @@ _CASES = [
      (("r",), {"credential": None, "dry_run": True})),
     ("runtime.realm.sync.publish", "realm_sync_publish", {"realm_id": "r", "yes": True},
      "_cmd_realm_sync_publish", {"realm_id": "r", "yes": True, "dry_run": False, "credential_file": None},
-     (("r",), {"credential": None, "dry_run": False, "agent_skills": False})),
+     (("r",), {"credential": None, "dry_run": False, "agent_skills": {}})),
     ("runtime.realm.sync.revert", "realm_sync_revert",
      {"realm_id": "r", "items": ["office_actor:ws:a"], "to": "abc", "yes": True},
      "_cmd_realm_sync_revert",

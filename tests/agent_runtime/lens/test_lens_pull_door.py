@@ -1,4 +1,4 @@
-"""Lens L4 — the pull door (plan ``p10-agent-2026-10-19.md`` §5.5).
+"""Lens L4 — the pull door (manual ``docs/agent-runtime-harness/lens.md#agent-tools``).
 
 A persona whose profile declares the ``lens`` toolset reads a monitor's recorded
 numbers (``lens_read``) and proposes a monitor as a DRAFT the operator seals
@@ -423,7 +423,7 @@ def test_lens_propose_refuses_a_schedule_key_as_unknown(operator_turn):
     assert refused["error"] == "unknown_key"
 
 
-# --- RT-LENS-EQUIVALENCE-PROPOSAL (plan lens-deadline-schedule-equivalence-report §3 slice 2) -----
+# --- RT-LENS-EQUIVALENCE-PROPOSAL (lens.md#comparing-prices) -----
 
 NEW_CPU = {"identity": "MPN-CPU-9000", "variant": "", "condition": "new"}
 WHY = {"us": {"why": "same MPN, boxed, new", "cited": ["CPU 9000 (MPN-CPU-9000) new in box"]},

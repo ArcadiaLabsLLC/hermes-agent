@@ -10,6 +10,7 @@ budgets it, and pushes when it settles. Its modules:
 - ``live_turns``: Live chat turns in THIS process: who is executing, what tool call is in flight, and the turn's
   interrupt seam.
 - ``mission_chat_outcome``: the words a refused chat request answers with (``execution_state``, ``error_kind``).
+- ``chat_folder_choice``: which folder a chat works in: its short one, or the one it had before the short names.
 - ``mission_chat_workdir``: Repo grounding for a mission-chat turn — which directory the turn runs in.
 - ``mission_chat_workdir_words``: The words a mission-chat workdir receipt speaks: its rungs, its refusal reasons, its
   issue code.

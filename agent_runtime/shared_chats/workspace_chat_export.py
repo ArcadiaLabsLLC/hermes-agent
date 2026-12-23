@@ -1,6 +1,6 @@
 """A chat shared into a workspace travels as append-only turn logs in the workspace's chats folder.
 
-Plan ``docs/agent-runtime-harness/planned/project-slots-and-shared-chats-2026-10-29.md`` §5, re-homed on
+Manual ``docs/agent-runtime-harness/02-runtime-data-and-shapes.md`` § Shared workspace chats, re-homed on
 the workspace (``EterniaLauncher/docs/mission_control/planned/WORKSPACE_ABSORBS_PROJECTS_2026-11-04.md``).
 Sharing is the explicit ``runtime.workspace.chat.share`` (:func:`share`), refused unless the workspace's
 ``chats`` category is shared (hence source-controlled) and the caller holds the publish right of the
@@ -216,7 +216,7 @@ def _address(author: dict[str, Any], session_id: str) -> str | None:
         return None
 
 
-#: A shared line names an attachment by its content handle only (plan §5): the declaration line
+#: A shared line names an attachment by its content handle only: the declaration line
 #: (``MEDIA:<path>`` / ``FILE:<path>``, ``media_handles.declarations.parse_media_declaration``) is replaced by
 #: ``ATTACHMENT:<sha256 handle>``, a prefix no declaration parser admits, so no path leaves the machine.
 ATTACHMENT_PREFIX = "ATTACHMENT:"

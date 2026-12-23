@@ -1,5 +1,5 @@
-"""Lens ACT: an ``act`` turn's mutating tool calls, each judged by the monitor's rules (design
-``planned/lens-act-and-safe-investigate.md`` §4, row ``RT-LENS-ACT-LEVEL``).
+"""Lens ACT: an ``act`` turn's mutating tool calls, each judged by the monitor's rules (manual
+``docs/agent-runtime-harness/lens.md#act-proposals-and-undo``, row ``RT-LENS-ACT-LEVEL``).
 
 ``act`` is investigate's next step: the door (``trigger.LensForge._forge``) forges the same turn, holds
 its chat at ``bounded`` instead of ``read_only``, and ARMS an :class:`ActTurn` for the turn's client
@@ -136,7 +136,7 @@ class ActTurn:
                                  arguments=arguments, undoable=undoable, episode=self.episode)
             verdict = checked.verdict.value
             if self.budget is not None:
-                self.budget.charge(checked.tokens or 0)  # the check counts against the Episode (design §2)
+                self.budget.charge(checked.tokens or 0)  # the check counts against the Episode
             if checked.verdict is RulesVerdict.APPROVE:
                 self._allow(tool, arguments, verdict, DECIDED_BY_RULES, None, image, tool_call_id)
                 return None

@@ -160,8 +160,7 @@ child_startup.reach_gateways()  # after the seal, which puts its own start of a 
 # The prune runs at most once per `_PRUNE_INTERVAL_SECONDS` per root, not once
 # per process. This function runs at IMPORT in every per-file pytest process
 # (~1,840 per validated-scope run), and the unthrottled sweep was the fork's
-# largest suite cost: measured 2026-09-24 (lane SPEED, the note
-# `docs/agent-runtime-harness/planned/suite-cost-centres-2026-09-24.md`) the
+# largest suite cost: measured 2026-09-24, the
 # operator's root held 14,901 run-dirs, 322 of them aged dirs that
 # `rmtree(ignore_errors=True)` could NOT remove — git writes its objects
 # read-only, and on Windows a read-only file refuses deletion — so every
@@ -1025,8 +1024,7 @@ def pytest_configure(config):  # pytest hook
     config.addinivalue_line(
         "markers",
         "slow_native: a real native-turn test whose wall is the turn itself (tens of seconds); "
-        "the scheduler runs it first and alone rather than under suite CPU load "
-        "(docs/agent-runtime-harness/planned/suite-speed-2026-10-05.md, Stage 4C)",
+        "a label for the reader, no runner goes by it",
     )
     config.addinivalue_line(
         "markers",
