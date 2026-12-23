@@ -269,8 +269,8 @@ empty container (`FAMILY::KEY`) is a real address for a row without one, not a w
 older published version.
 
 - Every row it brings in passes the same check as in a pull (`realm_revert.py::admission_refusal`).
-- A desk, instance, chart or level that only this computer has is archived. **A skill is not**: its unpublished changes are
-  overwritten, and a skill that was never published is removed. A definition, office surface or Lens recipe that only this
+- A desk, instance, chart or level that only this computer has is archived. So is a skill that was never published
+  (its row's `archived_to`, under the shared skills folder); **changes** to a published skill are overwritten. A definition, office surface or Lens recipe that only this
   computer has is refused (`refused_no_upstream`).
 - A family that shows drift needs its row in `realm_revert_families.py::FAMILY_ARMS` in the same change. Maps and prefabs
   have none and show none.

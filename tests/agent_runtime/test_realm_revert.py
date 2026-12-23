@@ -702,6 +702,25 @@ def test_skill_drift_reads_git(tmp_path):
         ("fresh", DRIFT_KIND_ADDED, ""), ("gone", DRIFT_KIND_REMOVED, ""), ("team-kit", DRIFT_KIND_CHANGED, "")]
 
 
+def test_a_skill_that_was_never_published_is_kept_when_it_is_reverted(tmp_path):
+    """Its folder leaves the realm's skills and the answer says where it went. KILLING MUTATION: remove the folder in
+    ``_apply_skill`` -> no place is answered, red."""
+    from agent_runtime.install_roots import get_shared_skills_dir
+    from agent_runtime.realms import local_review
+
+    realm_id, _repo, skills = _skill_repo(tmp_path)
+    _edit_the_realm_skills(skills)
+    revision = local_review("sync.status", realm_id)["sync_revision"]
+
+    answer = local_review("sync.revert", realm_id, items=["skill::fresh", "skill::team-kit"], dry_run=False, yes=True,
+                          expected_sync_revision=revision)
+
+    places = {row["item_key"]: row.get("archived_to") for row in answer["items"]}
+    assert not (skills / "fresh").exists() and places["team-kit"] is None
+    assert places["fresh"] and (get_shared_skills_dir() / places["fresh"] / "SKILL.md").read_text(
+        encoding="utf-8").endswith("# new\n")
+
+
 def test_a_skill_reverts_to_the_clones_head(tmp_path):
     """Reverting a skill writes its folder back as the clone's ``HEAD`` holds it: an edit and a file added to it
     undone, a new skill folder removed, a deleted one restored. KILLING MUTATION: return from ``_apply_skill``

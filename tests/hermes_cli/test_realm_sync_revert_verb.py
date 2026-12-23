@@ -43,7 +43,7 @@ ENVELOPE_KEYS = {
     "clone_reset",
     "resolution",
 }
-ROW_KEYS = {"family", "container", "item_key", "kind", "outcome", "detail"}
+ROW_KEYS = {"family", "container", "item_key", "kind", "outcome", "detail", "archived_to"}
 
 
 @pytest.fixture(autouse=True)

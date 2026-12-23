@@ -32,7 +32,7 @@ The write arms are the PULL lane's arms, not new ones: ``adopt_remote_actor`` /
 ``restore_actor`` / ``remove_actor``,
 — and, for the SKILL family, the realm skills folder written back from the
 clone's ``HEAD`` (``realm_git.git_plumbing.restore_folder_from_commit``; a skill folder
-``HEAD`` never held is removed, as git's own clean would),
+``HEAD`` never held moves to the shared skills folder's archive, ``archived_to``),
 and — since the replicated persona-INSTANCE family joined on 2026-08-31 —
 ``replicate_instance`` / ``retire_replica``, and since the replicated CANVAS
 family joined on 2026-09-05, ``FlowGraphStore.set_doc`` / ``.archive``, plus the
@@ -350,7 +350,7 @@ def _revert_one(
         return row
 
     try:
-        apply_revert(
+        row.archived_to = apply_revert(
             item, entity, decision.action,
             office_store=office_store, realm_id=realm_id,
         )
@@ -387,10 +387,11 @@ def admission_refusal(item: StoreDriftItem, entity, key: str):
 
 def apply_revert(
     item: StoreDriftItem, entity, action: RevertAction, *, office_store, realm_id: str | None
-) -> None:
-    """The one store write a decided revert makes, through the family's arm. Raises; the caller accounts."""
+) -> str | None:
+    """The one store write a decided revert makes, through the family's arm. Raises; the caller accounts. Answers
+    where an item was moved to, from the arm that has a place to name (the skill's)."""
 
-    FAMILY_ARMS[item.family].apply(
+    return FAMILY_ARMS[item.family].apply(
         item, entity, action, office_store=office_store, realm_id=realm_id
     )
 
