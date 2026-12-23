@@ -1,6 +1,6 @@
 """``--since-merge``: a release merge's gate tests what the merge produced (D3.07).
 
-Plan: ``docs/agent-runtime-harness/planned/design-sweep-d3-2026-10-10.md`` § D3.07.
+Rules: ``Harness_Brain/50 — Agent Handoffs/Running the tests.md`` ("When each run happens").
 A scratch repo carries an "upstream" branch and a fork ``main`` with one
 conftest hunk; upstream is merged into the fork, a ``fix(merge)`` commit and a
 working-tree edit follow. The change set is the merge's combined diff plus

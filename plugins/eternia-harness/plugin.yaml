@@ -1,6 +1,6 @@
 # The Eternia Agent Runtime Harness as a Hermes plugin (seam Stage 1).
-# Fork-only by name; moves whole to its own repo in plan Stage 7
-# (docs/agent-runtime-harness/planned/harness-plugin-and-upstream-seams.md).
+# Fork-only by name; rules in docs/agent-runtime-harness/reference/fork-extraction-runbook.md
+# ("The fork's plugins").
 name: eternia-harness
 version: "1"
 description: Agent Runtime Harness — the Mission Control runtime
@@ -55,7 +55,7 @@ config_schema:
     type: number
     default: 300
     description: Ceiling on one charsheet image-provider call, in seconds; 0 or negative disables the bound
-  # p10-messaging (agent_runtime/messaging/): off by default everywhere; no bundle manifest sets it.
+  # Messaging (agent_runtime/messaging/): off by default everywhere; no bundle manifest sets it.
   messaging_enabled:
     type: bool
     default: false

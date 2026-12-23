@@ -1,5 +1,5 @@
 """Lens W8 — a recorded deadline that passed while the watcher was off is a ``missed`` Episode
-(plan ``planned/LENS_EXTENSIONS_2026-10-27.md`` §4, ``RT-LENS-MISSED-DEADLINES``).
+(manual ``docs/agent-runtime-harness/lens.md#missed-deadlines``, ``RT-LENS-MISSED-DEADLINES``).
 
 No real network and no model: reads go through an ``httpx.MockTransport``, the exit door's turn is
 an injected ``forge`` callable (``NO_OWNER`` where no turn is due), the clock is fixed and the home is the test's isolated

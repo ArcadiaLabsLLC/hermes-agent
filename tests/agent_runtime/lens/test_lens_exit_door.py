@@ -1,4 +1,4 @@
-"""Lens L2 — the exit door (plan ``p10-agent-2026-10-19.md`` §5.3).
+"""Lens L2 — the exit door (manual ``docs/agent-runtime-harness/lens.md#episodes-and-the-exit-door``).
 
 An Episode the poller opened is owed ONE forged chat turn (``investigate``) or a
 notification (``notify``); either way the door writes a RECEIPT, and the receipt

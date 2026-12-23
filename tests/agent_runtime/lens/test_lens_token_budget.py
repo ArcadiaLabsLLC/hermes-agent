@@ -1,6 +1,6 @@
 """RT-LENS-INVESTIGATE-TOKEN-BUDGET — investigating stops at a token budget, and every limit is editable.
 
-Design ``docs/agent-runtime-harness/planned/lens-act-and-safe-investigate.md`` §3 (owner RULED
+Manual ``docs/agent-runtime-harness/lens.md#budgets`` (owner RULED
 2026-11-14: "the budget limits should be easily editable"). No serve, no model: the turn is the
 recorded owner's of ``test_lens_exit_door``; its provider calls are ``usage_ledger.record_usage``
 calls made inside the persona-turn binding, exactly where the ``post_api_request`` hook makes them.

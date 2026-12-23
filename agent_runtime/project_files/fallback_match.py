@@ -1,7 +1,7 @@
 """The second engine for a phone's regex search: the ``regex`` package, bounded by its ``timeout=``.
 
-Row ``RT-PHONE-REGEX-SEARCH-RUNS-RIPGREPS-MATCHER-FROM-A-NATIVE-LIBRARY`` (plan
-``docs/agent-runtime-harness/planned/phone-regex-engine-in-process-2026-11-21.md`` §8, owner RULED
+Row ``RT-PHONE-REGEX-SEARCH-RUNS-RIPGREPS-MATCHER-FROM-A-NATIVE-LIBRARY`` (manual
+``docs/agent-runtime-harness/04-boot-and-lifecycle.md`` § Before Stage 1 — the bundled-phone build, owner RULED
 2026-11-21): ripgrep's engine first (``native_match``); where it is not there, the ``regex`` package,
 whose matches backtrack, so every line's match is handed what is left of the search's
 :class:`patterns.Deadline` as its ``timeout=``; where neither is there, regex is refused in words. Python

@@ -4,7 +4,7 @@ The fork moved some upstream readers from ``hermes_cli.config.load_config`` to
 ``load_config_readonly`` (an import must not scaffold the home). Upstream's tests of
 those readers patch ``load_config``; the read-through fixture in
 ``tests/_downstream/conftest_plugin.py`` lets that patch reach the reader. Which
-tests get it is computed, not hand-kept (plan ``design-sweep-d3-2026-10-10.md`` D3.06):
+tests get it is computed, not hand-kept:
 
 1. WHICH readers: the upstream-footprint ledger rows whose reason carries
    :data:`READER_MOVED` — the ledger is the one source; no constant mirror.

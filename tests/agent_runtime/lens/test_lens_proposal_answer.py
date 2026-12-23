@@ -1,5 +1,5 @@
 """You approve or deny what Lens proposes; an unanswered proposal expires after a day (row
-``RT-LENS-PROPOSAL-APPROVE-DENY``, design ``planned/lens-act-and-safe-investigate.md`` §4, decision 5).
+``RT-LENS-PROPOSAL-APPROVE-DENY``, manual ``docs/agent-runtime-harness/lens.md#act-proposals-and-undo``).
 
 The act harness (``test_lens_act.py``): the turns' tool calls go through the real eternia-harness hooks.
 

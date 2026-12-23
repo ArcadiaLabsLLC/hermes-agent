@@ -6,8 +6,9 @@ the full list when nothing usable matches. It does not dial and does not authori
 deterministic (an unknown name, a revoked row, an ambiguous name), so no attempt is burned for an answer that
 cannot change.
 
-The ``@install/target`` grammar this module used to parse is gone (plan
-``agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D4): an agent request names its target by the
+The ``@install/target`` grammar this module used to parse is gone (manual
+``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 1. A request from an agent): an agent request names its target
+by the
 address its lookup row carries, routed by :mod:`agent_runtime.agent_requests.agent_request_route`.
 """
 
@@ -39,8 +40,8 @@ __all__ = [
 #: row's error text, and the acceptance test.
 REASON_UNKNOWN_INSTALL = "unknown_peer_install"
 REASON_AMBIGUOUS_INSTALL = "ambiguous_peer_install"
-#: A lookup named a machine this install has no usable peer edge to (plan
-#: ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D3).
+#: A lookup named a machine this install has no usable peer edge to (manual
+#: ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 1. A request from an agent).
 REASON_MACHINE_NOT_PAIRED = "machine_not_paired"
 
 

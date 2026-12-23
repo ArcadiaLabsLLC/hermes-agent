@@ -17,6 +17,9 @@ Its modules:
 - ``command``: runs one allow-listed argv from a sealed manifest, without a shell and time-capped, and reads its
   number.
 - ``http_json``: GETs a JSON document and takes the one finite number its bounded selector lands on.
+- ``http_html``: GETs a shop's page, within the site's robots rules, and takes the price or the stock it states.
+- ``product_data``: the price or stock in a page's JSON-LD, microdata or price meta tags, or why there is none.
+- ``robots``: a site's robots rules (RFC 9309) for Lens's own name.
 - ``prometheus``: runs one instant Prometheus query, directly or through ``kubectl proxy``, and takes its single
   sample.
 - ``sql_readonly``: runs one read-only SELECT against a local SQLite file, opened read-only, and takes its number.
@@ -33,20 +36,21 @@ from ..feed import (
     SEALED_ONLY_FEED_KINDS, FeedKind, ReadingRefusal, fx_feed_id, outlier_refused, total_cost, typed_reading,
 )
 from ..host_budget import is_private_reader
-from . import command, http_json, prometheus, sql_readonly
+from . import command, http_html, http_json, prometheus, sql_readonly
 from .transport import ReadReason, ReadResult, Validators, unavailable
 
 __layer__ = "lanes"
 
 SOURCE_READERS: dict[FeedKind, Callable[..., ReadResult]] = {
     FeedKind.HTTP_JSON: http_json.read,
+    FeedKind.HTTP_HTML: http_html.read,
     FeedKind.PROMETHEUS: prometheus.read,
     FeedKind.SQL_READONLY: sql_readonly.read,
     FeedKind.COMMAND_ALLOWLISTED: command.read,
 }
 #: The kinds whose reader takes conditional-read ``validators`` (W3; Prometheus queries are not
 #: conditional).
-CONDITIONAL_KINDS = frozenset({FeedKind.HTTP_JSON})
+CONDITIONAL_KINDS = frozenset({FeedKind.HTTP_JSON, FeedKind.HTTP_HTML})
 
 # A caller-provided allow list or file path cannot confer local operator
 # privileges. A read-only SQLite connection could still read the Lens store.

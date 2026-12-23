@@ -82,7 +82,7 @@ def test_invented_config_key_is_refused():
 
 
 def test_the_realm_sync_git_backend_is_a_switch_a_profile_may_set():
-    """The phone profile picks realm sync's pure-Python git (plan phone-realm-sync-dulwich-2026-11-16 S6)."""
+    """The phone profile picks realm sync's pure-Python git."""
 
     from agent_runtime.install_roots import KEYS_READ_OUTSIDE_DEFAULTS
 
@@ -396,7 +396,7 @@ def test_the_model_download_gate_refuses_to_install_over_a_renamed_route(monkeyp
 
 
 def test_the_pool_scope_is_an_enum_the_phone_declares_and_the_desktop_defaults():
-    """Plan bundled-phone-pool-2026-10-22 S1: ``packaging.pool`` says what the packager's pool phase
+    """``packaging.pool`` says what the packager's pool phase
     installs. The phone installs its closure, the desktop the whole export (absent = EXPORT), and a
     value outside the Enum is refused naming it.
 

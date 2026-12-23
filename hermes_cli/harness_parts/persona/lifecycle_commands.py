@@ -44,7 +44,7 @@ def _cli_authority(action: str) -> tuple[object | None, dict | None]:
 
     The MIRROR of ``serve_rpc.handle_request``'s check (chokepoint plan, Ruling A option (b)), evaluated by the
     same ``authorize`` against the same tier vocabulary, so the CLI and RPC doors onto the agent verbs cannot answer
-    differently. Since option A (``call-authorization-option-a.md``) the same call mints the ``AuthorizedCaller``
+    differently. The same call mints the ``AuthorizedCaller``
     the service requires, so the decision and the authority cannot drift apart.
 
     The identity is a CONSTANT — ``CLI_CONSOLE`` — and takes nothing off the invocation: an argv-derived identity

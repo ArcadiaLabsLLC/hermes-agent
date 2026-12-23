@@ -1,6 +1,6 @@
-"""``MessagingBridge`` — a platform message becomes a turn of a persona instance (p10-messaging §3 M3).
+"""``MessagingBridge`` — a platform message becomes a turn of a persona instance.
 
-Plan ``docs/agent-runtime-harness/planned/p10-messaging-2026-10-19.md`` §2.3. The bridge owns no session:
+Manual ``docs/agent-runtime-harness/03-transport-and-wire.md`` § Messaging methods. The bridge owns no session:
 
 * **inbound** (:meth:`MessagingBridge.inbound`, the transport's ``on_update``): an update from a platform
   user with no operator row is dropped with ONE ``messaging.refused`` receipt and no reply (fail closed);

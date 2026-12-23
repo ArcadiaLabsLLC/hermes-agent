@@ -1,6 +1,6 @@
 """The ``launcher_beat`` op's wire shape: the frozen value a beat parses into.
 
-Contract: ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` §2,
+Contract: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher,
 confirming the launcher's ``EterniaLauncher/docs/mission_control/planned/LAUNCHER_HARNESS_SUPERVISION_2026-10-27.md``
 unchanged. A beat is ``{"op": "launcher_beat", seq, pid, state, window_visible, executable, build,
 supervise[, game]}``; a field this module cannot read refuses the WHOLE beat (``invalid_launcher_beat``

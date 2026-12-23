@@ -1,4 +1,4 @@
-# Hermes runtime as a service (systemd --user) — p10-messaging M5, owner RULED 2026-10-19.
+# Hermes runtime as a service (systemd --user).
 # A TEMPLATE: edit the two REPLACE paths, then
 #     cp hermes-serve.service ~/.config/systemd/user/ && systemctl --user daemon-reload
 #     systemctl --user enable --now hermes-serve.service

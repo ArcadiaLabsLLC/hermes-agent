@@ -887,10 +887,9 @@ sorts:
     why: "Owner 2026-12-20: an agent's model is held once, by its profile's config.yaml; this module reads it, folds the no-chat-override cascade, and writes it through the providers door the runtime default uses."
     by: w1219ba-hmpersona slice 2c-3
   - paths:
-      - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
       - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
     kind: good
-    why: Design notes that describe live persona-instance store behaviour (orphan prune, retired-id reuse); docs, not code, so the import graph never reaches them.
+    why: Design note on live persona-instance store behaviour (retired-id reuse); docs, not code, so the import graph never reaches them.
     by: sort sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/characters/charsheet/__init__.py
@@ -1781,8 +1780,11 @@ sorts:
       - agent_runtime/lens/snapshot_fold.py
       - agent_runtime/lens/sources/__init__.py
       - agent_runtime/lens/sources/command.py
+      - agent_runtime/lens/sources/http_html.py
       - agent_runtime/lens/sources/http_json.py
+      - agent_runtime/lens/sources/product_data.py
       - agent_runtime/lens/sources/prometheus.py
+      - agent_runtime/lens/sources/robots.py
       - agent_runtime/lens/sources/sql_readonly.py
       - agent_runtime/lens/sources/transport.py
       - agent_runtime/lens/store_actions.py
@@ -1961,7 +1963,7 @@ sorts:
       - agent_runtime/serve_methods/authorization/turn_tokens.py
       - hermes_cli/harness_parts/cli_authority.py
     kind: good
-    why: "Call authorization option A (docs/agent-runtime-harness/planned/call-authorization-option-a.md): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve_methods/authorization; new code, one job each."
+    why: "Call authorization (docs/agent-runtime-harness/03-transport-and-wire.md § The authority a guarded feature takes): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve_methods/authorization; new code, one job each."
     by: lane w1220c-hmauthz
   # serve
   - paths:

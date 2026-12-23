@@ -14,7 +14,7 @@ string ``label``, an object ``document`` -- and stores the bytes it was handed.
 Keyed by ``(profile, prefab_id)``: the profile is the launcher's profile key and
 the id is the launcher-minted one; neither is re-derived from the bytes.
 
-**Realm-synced** (design-sweep-d2 § D2.12) as the third whole-document family
+**Realm-synced** as a whole-document family
 on ``realm_kit/document_family.py``: :data:`PREFAB_FAMILY` is one descriptor,
 published at ``store/prefabs/<profile>/<prefab>.json``, so a profile's shelf
 follows the profile NAME across machines (owner ruling 2026-10-10). Adopt, keep

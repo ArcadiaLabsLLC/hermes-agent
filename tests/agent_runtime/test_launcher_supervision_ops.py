@@ -1,6 +1,6 @@
 """``launcher_beat`` on a real serve: the op, the re-targeted watch, the end reason on disk (W1).
 
-Plan ``docs/agent-runtime-harness/planned/launcher-mutual-supervision-2026-10-27.md`` §5. The owners
+Manual: ``docs/agent-runtime-harness/09-multi-device-runtime.md`` § The runtime outlives the launcher. The owners
 are real child processes standing in for a launcher; killing one runs no stop verb, exactly like a
 crash. The pure table is ``tests/agent_runtime/test_launcher_supervision_policy.py``.
 """

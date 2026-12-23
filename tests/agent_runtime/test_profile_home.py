@@ -1,7 +1,7 @@
 """Fork-owned profile-home authorities (``agent_runtime.install_roots.profile_home``).
 
-Stage 4 of ``docs/agent-runtime-harness/planned/harness-plugin-and-upstream-seams.md``
-moved these out of the upstream files ``hermes_constants.py`` and
+They were
+moved out of the upstream files ``hermes_constants.py`` and
 ``hermes_cli/profiles.py``.
 """
 

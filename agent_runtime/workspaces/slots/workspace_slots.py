@@ -161,7 +161,7 @@ def secret_keys(recipe: Any) -> frozenset[str]:
     """Every key the repository's setup recipe marks ``secret`` (env keys and ``.env`` keys alike).
 
     ``recipe`` is this computer's read of the slot's checkout (``workspace_slot_repo_recipe.slot_recipe``);
-    a slot with no recipe has no secret keys (plan slot-setup-recipe §2).
+    a slot with no recipe has no secret keys.
     """
 
     return frozenset(getattr(recipe, "secret_keys", None) or ())
@@ -173,8 +173,9 @@ def secret_keys(recipe: Any) -> frozenset[str]:
 def _toolchain(value: Any) -> dict[str, Any]:
     """The declaration keeps only what the slot IS: ``toolchain.kind``.
 
-    Tools, keys and the ``.env`` live in the repository's own setup recipe (plan slot-setup-recipe
-    §4): an older writer's ``tools`` / ``env_keys`` / ``dotenv`` are dropped here, never stored.
+    Tools, keys and the ``.env`` live in the repository's own setup recipe
+    (03-transport-and-wire § Workspace slot methods): an older writer's ``tools`` / ``env_keys`` / ``dotenv`` are
+    dropped here, never stored.
     """
 
     value = value or {}

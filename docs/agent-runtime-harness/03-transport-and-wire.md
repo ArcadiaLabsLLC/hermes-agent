@@ -639,7 +639,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | `workspaces` | `workspace_id`, `realm_id`, `change` | a workspace, its folders or its last use moved |
 | `realms` | `realm_id`, `change` | a realm moved |
 | `agents` | `persona_instance_id` and `workspace_ids`, or `persona_id` | a placement or a profile moved |
-| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, `approvals_changed`, `model_changed` |
+| `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `model_changed` |
 | `calls` | | [a call](#the-call-one-connection-between-two-devices) came or went; operator only |
 | `build` | | this install's own build moved |
 
@@ -647,6 +647,14 @@ A saved chart is told on the same subscription as its own notification, `flow_gr
 owner_instance_id, revision}`. The follower reads the event log at least every half second
 (`serve/socket/list_changes.py`), so another process's write is told too. Each connection hears only what its
 account may read. Read again after a reconnect.
+
+Hermes tells the end of an agent's turn; a client never polls for it. The session owner logs
+`persona_chat.turn_ended` whether the turn finished, failed or was interrupted
+(`chats/sessions/owner_events.py`). The serve then sends the `chats` notice with `change: turn_ended` for a
+listed chat, once the owner has let go of the chat or its next turn has begun, so a client that reads on the
+notice does not see the ended turn as still running (`serve/socket/owner_activity.py`). An owner that died logs
+no end; the serve asks every five seconds while a turn runs and tells the end once the turn is missing twice. A
+client that was away reads the logged ends it missed with `runtime.events.after`, from the cursor it kept.
 
 The other subscriptions are `runtime.persona.instance.subscribe` (`runtime.persona.instance.changed`),
 `runtime.office.subscribe` (`runtime.office.patch`, [06](06-office-and-board.md)), and those named with their

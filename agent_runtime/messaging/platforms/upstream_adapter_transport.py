@@ -3,8 +3,7 @@
 The one transport: ``serve_lane`` builds every platform through this shim since the fork's own httpx
 Telegram transport was retired (RT-MESSAGING-RETIRE-FORK-TELEGRAM). The adapter is used as a plain pipe — no ``GatewayRunner``, no upstream session — and
 ``MessagingBridge`` sits on top unchanged, so the persona system, the operator list, the bindings and the
-approval cards are the fork's in both. Evidence:
-``docs/agent-runtime-harness/evidence/upstream-adapter-as-transport-2026-11-14/SWITCH_AUDIT.md``.
+approval cards are the fork's in both.
 
 The shape:
 

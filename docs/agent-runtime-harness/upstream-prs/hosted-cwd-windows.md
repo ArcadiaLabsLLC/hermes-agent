@@ -1,13 +1,12 @@
 # Keep Linux sandbox working directories absolute on Windows hosts
 
-Windows CPython 3.14.7 reproduced four failures at fork commit `51e9fd9b4b8` on
-2026-12-14. The two test files and both path modules match upstream v0.23.6
-(`a6d60eda2aa`). The downstream Windows markers record these failures until
-upstream addresses them. The product defect remains open.
+Note for an upstream fix, not sent: upstream pull requests wait for the owner's word (`FH-UPSTREAM-PRS-REBASE-V0231`).
+The defect is in upstream's own files; the fork carries only strict Windows markers for the cases it breaks
+(`tests/_downstream/id_markers/upstream_reds.py::_HOSTED_CWD_REDS`).
 
 ## Hosted working directory
 
-On this host `os.path.isabs("/custom/work")` is false and
+On Windows `os.path.isabs("/custom/work")` is false and
 `posixpath.isabs("/custom/work")` is true. A hosted terminal starts in the
 sandbox home despite the explicit override. Resolving `../escape.txt` against
 `/srv/app` yields `/escape.txt` instead of `/srv/escape.txt`.

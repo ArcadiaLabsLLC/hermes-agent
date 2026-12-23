@@ -1,4 +1,5 @@
-"""The bundled Hermes supervises Eternia: its beats, the hang and crash policy, the relaunch, and a handed-over game's watch and play sessions (plan ``launcher-mutual-supervision-2026-10-27``).
+"""The bundled Hermes supervises Eternia: its beats, the hang and crash policy, the relaunch, and a handed-over game's
+watch and play sessions (``docs/agent-runtime-harness/09-multi-device-runtime.md``).
 
 The door of the fork feature ``supervision``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules:

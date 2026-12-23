@@ -18,8 +18,8 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
     """This machine's addressable agents; with ``machine``, one paired machine's cached ones instead.
 
     A far agent is listed only for a machine the call names (owner 2026-12-04: a bare name never reaches
-    another machine), and the far read dials nothing (plan
-    ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D3).
+    another machine), and the far read dials nothing (manual
+    ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 1. A request from an agent).
     """
 
     if scope_off():

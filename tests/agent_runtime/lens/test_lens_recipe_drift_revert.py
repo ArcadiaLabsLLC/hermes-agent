@@ -1,7 +1,6 @@
 """A shared Lens watch you changed but have not published shows as pending, and you can put the
-workspace's copy back (row ``RT-LENS-RECIPE-DRIFT-ARM``; plan
-``docs/agent-runtime-harness/planned/lens-shared-recipes-2026-11-15.md`` §3, §7 "Drift and revert
-agree").
+workspace's copy back (row ``RT-LENS-RECIPE-DRIFT-ARM``; manual
+``docs/agent-runtime-harness/lens.md#shared-recipes``).
 
 The publisher's PC from ``test_lens_recipe_realm_sync``: share, publish, then the shelf document
 changes here. The change is ONE ``store_drift`` row, and reverting that row restores the published

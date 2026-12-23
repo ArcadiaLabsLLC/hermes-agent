@@ -1,34 +1,24 @@
-# Upstream Sync Gate
+# How a release merge is checked against these doors
 
-Before merging an upstream sync branch back to `main`, run the fork-owned gate
-from the Hermes checkout:
+The merge itself, step by step, is `Harness_Brain/50 — Agent Handoffs/Merging upstream.md`; this page says only what
+guards the doors.
 
-```powershell
-python scripts/upstream_sync_gate.py --base-ref upstream/main
-```
+- **`tests/agent_runtime/test_upstream_doors_door.py`** resolves every private upstream name the doors read:
+  the ones listed in `tests/fixtures/import_layers_grandfathered.json`, `scripts/god_file_update_door.py` and
+  `scripts/god_file_door_operations.py`. When upstream renames one, the red names the door file and the name. It is a
+  `gate` test, so the release merge's landing gate always runs it:
+  `scripts/run_tests_bundled.sh --since-merge <merge-sha> tests`.
+- **`scripts/upstream_sync_gate.py`** runs a fixed set of lanes and ends in one line, `UPSTREAM_SYNC_GATE PASS` or
+  `UPSTREAM_SYNC_GATE FAIL`, after a JSON block with each command's tail:
+  1. `scripts/run_tests_bundled.sh tests`;
+  2. `python -m hermes_cli.main harness verify --mode temp-root --json --skip-tests` in an empty scratch home;
+  3. `flutter test test/features/mission_control --reporter=compact` in the Eternia checkout, with `--include-launcher` or
+     when a changed path is under `agent/`, `agent_runtime/`, `hermes_cli/harness_` or `tools/`.
 
-The gate prints one final `UPSTREAM_SYNC_GATE PASS` or `UPSTREAM_SYNC_GATE FAIL`
-line and a JSON result block with command tails. Record that verdict in the merge
-commit message. A failure blocks the merge until the fork integration issue is
-fixed.
+  Name the Eternia checkout with `--launcher-root` or `ETERNIALAUNCHER_ROOT`: the built-in default fits one Windows
+  machine. `--base-ref <ref>` decides the changed paths. `--dry-run` prints the lanes and runs nothing;
+  `--fail-fast` stops at the first red; `--simulate-broken-seam` adds a failing import first, to show that the gate
+  goes red.
 
-The required lanes are:
-
-- `scripts/run_tests_bundled.sh tests` (the fork landing gate, `--scope fork`; no whole-directory run, ADR 0016)
-- `python -m hermes_cli.main harness verify --mode temp-root --json --skip-tests` under a scratch `HERMES_HOME`
-- `flutter test test/features/mission_control --reporter=compact` when changed
-  paths touch agent/tool/Harness seams, or when `--include-launcher` is supplied.
-
-Useful operator forms:
-
-```powershell
-python scripts/upstream_sync_gate.py --dry-run --base-ref upstream/main
-python scripts/upstream_sync_gate.py --include-launcher
-python scripts/upstream_sync_gate.py --simulate-broken-seam
-python scripts/upstream_sync_gate.py --fail-fast --base-ref upstream/main
-```
-
-`--simulate-broken-seam` is only a local red rehearsal. It prepends a deterministic
-missing integration import so operators can prove the gate fails closed without
-editing upstream-owned files or leaving a dirty seam behind. Rehearsals fail fast
-by default; normal gate runs collect every lane unless `--fail-fast` is supplied.
+  Lane 1 compares with `origin/main`, not with the merge: on a merge that has not landed it selects
+  nearly the whole tree. Use `--since-merge`, above, for the release gate.

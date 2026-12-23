@@ -420,7 +420,7 @@ class Join:
         """Recording it: the half that failed on hardware (R-D14).
 
         Everything before this phase worked on the operator's PC on 2026-09-04.
-        The code was granted, the dial reached 192.168.1.39:8765, the far
+        The code was granted, the dial reached 192.0.2.39:8765, the far
         install redeemed and returned the secret — and then this write raised
         ``[WinError 5]``, four times in five minutes. It reached the sheet as
         ``runtime_unavailable`` → ``no_route`` → "Unreachable": a claim about the
@@ -470,7 +470,7 @@ class Join:
         # chat lane's ``dial_peer`` — so a row this verb wrote kept whatever
         # word the last chat dial had left on it. On the operator's PC that read
         # ``unreachable_since 18:03:17`` at 20:19:19, after a join that dialled
-        # 192.168.1.39:8765, redeemed, and stored the secret. The launcher reads
+        # 192.0.2.39:8765, redeemed, and stored the secret. The launcher reads
         # the cache, called the edge unusable, and re-requested a pairing code
         # every minute for an edge that was already up — minting codes on the
         # far side for nothing.

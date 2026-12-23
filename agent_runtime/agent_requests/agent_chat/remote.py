@@ -54,7 +54,8 @@ def _remote_thread_read(peer, *, session_id, limit):
 def _peer_owns(row, *, machine_id, namespace):
     """Is *row* one of the peer's OWN agents: its address names that peer's machine, our namespace, its handle?
 
-    The trust check of plan ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D3. The far serve
+    The trust check of manual ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 1. A request from an agent. The
+    far serve
     stamps each roster row's address itself, so a row is the peer's claim; the pairing bound the peer's machine
     (``PeerRecord.machine_id``) and every hello checks it shares our namespace, so a row naming any other machine
     or namespace is a peer offering agents it does not host, and is dropped. Fails closed: no bound machine, no

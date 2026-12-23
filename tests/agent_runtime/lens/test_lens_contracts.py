@@ -1,4 +1,4 @@
-"""Lens L0 — the contract gates the plan names (``eternia-lens-in-hermes.md`` §5 L0).
+"""Lens L0 — the contract gates (``docs/agent-runtime-harness/lens.md#monitors``).
 
 * A manifest with one unknown key is REFUSED (closed schema, every level).
 * A rule "over 90 for 5 min" does NOT fire on a 4-minute breach.
@@ -145,7 +145,7 @@ def test_runtime_lens_list_is_on_the_method_lane():
 
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.lens.list", "params": {}})
     assert reply["result"]["feed_kinds"] == {
-        "http_json": "available", "prometheus": "available",
+        "http_json": "available", "http_html": "available", "prometheus": "available",
         "sql_readonly": "available", "command_allowlisted": "available", "push": "available",
     }
     assert serve_rpc.method_tier("runtime.lens.list") == TIER_CONSOLE

@@ -1,6 +1,6 @@
 """Where an agent request goes: one route from the target an agent names (plan D4).
 
-Plan ``docs/agent-runtime-harness/planned/agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` §2 D4,
+Manual ``docs/agent-runtime-harness/05-chat-turn-lane.md`` § 1. A request from an agent,
 row ``RT-FU-AN-AGENT-REQUEST-REACHES-ITS-TARGET-BY-ONE-ROUTE-FROM-THE-ADDRESS``. :func:`route` answers one of
 three things for the text an agent wrote, and dials nothing:
 

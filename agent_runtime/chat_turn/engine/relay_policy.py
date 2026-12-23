@@ -348,7 +348,7 @@ def harness_delivery_origin_from_segments(parts: list[str]) -> HarnessDeliveryOr
 # chat as a role="user" row no operator typed. Its own marker, for the delivery
 # marker's reason: nobody sent it — the watcher did — so there is no sending
 # persona to name. The one fact carried is WHICH Episode the turn answers; the
-# receipt (runtime.lens.receipt) holds the rest. Plan p10-agent-2026-10-19 §5.2.
+# receipt (runtime.lens.receipt) holds the rest. Manual: docs/agent-runtime-harness/lens.md#episodes-and-the-exit-door.
 # The prefix word is vocabulary's (message_markers), so a feature below this one can recognise it.
 
 

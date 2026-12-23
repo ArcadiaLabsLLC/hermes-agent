@@ -1,9 +1,7 @@
 """The WHOLE-DOCUMENT realm-sync family — one class, a descriptor per family.
 
-Design: ``docs/agent-runtime-harness/planned/design-sweep-d2-2026-10-10.md``
-§ D2.12. ``level_sync`` and ``map_sync`` were the same module twice; a third
-family (prefab) would have been the third copy, so the class lives here and
-each family is a :class:`DocumentFamily` descriptor plus its own row builder
+Levels, maps and prefabs would each be a copy of the same module, so the class
+lives here and each family is a :class:`DocumentFamily` descriptor plus its own row builder
 and wire names.
 
 **The class.** One document per entity, stored VERBATIM (hermes validates a

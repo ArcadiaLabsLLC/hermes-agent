@@ -1,5 +1,5 @@
-"""Lens ACTION receipts: one row per mutating tool call an ``act`` turn tried (design
-``planned/lens-act-and-safe-investigate.md`` §4, row ``RT-LENS-ACT-LEVEL``).
+"""Lens ACTION receipts: one row per mutating tool call an ``act`` turn tried (manual
+``docs/agent-runtime-harness/lens.md#act-proposals-and-undo``, row ``RT-LENS-ACT-LEVEL``).
 
 A row is ``{action_id, episode_id, monitor_id, turn_id, tool, arguments_digest, verdict, decided_by,
 result, why, undoable, undo_handle, arguments, created_ms, finished_ms}``:
@@ -16,7 +16,7 @@ result, why, undoable, undo_handle, arguments, created_ms, finished_ms}``:
 * ``after_digest`` (stored, never on the wire) — the sha256 of the file a ``ran`` write left, taken when
   the call finished (``act.ActTurn.finish``): a later read of that file, still hashing to it, is the
   monitor's own text (:func:`own_text_digest`, row ``RT-LENS-ACT-CANNOT-OVERWRITE-AN-UNREAD-FILE``);
-* a proposal's answer (row ``RT-LENS-PROPOSAL-APPROVE-DENY``, design §4, decision 5): ``result`` moves
+* a proposal's answer (row ``RT-LENS-PROPOSAL-APPROVE-DENY``, decision 5): ``result`` moves
   ``proposed`` -> ``approved`` | ``denied`` (the owner, ``answered_ms``) or ``expired`` (unanswered for
   :data:`PROPOSAL_TTL_MS`); ``expires_ms`` says when. An approval owes ONE follow-up turn in the Episode's
   chat with that call pre-admitted; ``follow_up_turn_id`` is set when the door claims it (once).
