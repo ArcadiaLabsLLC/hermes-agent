@@ -50,8 +50,7 @@ remain stored and render unavailable.
 
 ## Office placements are not choices
 
-An office placement's character field and the retired assignment store are
-never read as an agent's character (owner 2026-11-23 "Never develop for legacy
+An office placement's character field is never read as an agent's character (owner 2026-11-23 "Never develop for legacy
 stuff"; 2026-12-05 "yes",
 `RT-FU-HERMES-DROPS-ITS-LAST-READERS-OF-RETIRED-CHARACTER-PLACEMENTS-AND-THE-OLD-ASSIGNMENT-STORE`).
 An agent whose only character was an office placement reads none until the user

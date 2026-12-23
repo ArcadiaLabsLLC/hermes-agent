@@ -33,20 +33,16 @@ the way Piper's and Kokoro's own inference code does, and
 
 Versions measured: onnx-asr 0.12.0, onnxruntime 1.29.0, numpy 2.4.3 (the
 `pyproject.toml` pins; both STT engines are the `stt-onnx` extra, the TTS
-runner is `speech-tts`). **No ctranslate2** (owner ruling 2026-09-29): Whisper
-ran on faster-whisper / ctranslate2 until lane w6-hwort, which brought Intel's
-OpenMP runtime (`libiomp5md.dll`) and its licence review into the pack. The
-speech pack ships neither now; full Hermes keeps upstream's faster-whisper
-(`stt-whisper` extra) for its own local STT.
+runner is `speech-tts`). **No ctranslate2** (owner ruling 2026-09-29): the
+speech pack ships neither it nor faster-whisper; full Hermes keeps upstream's
+faster-whisper (`stt-whisper` extra) for its own local STT.
 
 **The STT engine is chosen by the model folder's files, never by a config
 string** (`speech.stt_engines.engine_for`). A folder whose `config.json` names
 `model_type: nemo-conformer-tdt`, or that holds an `encoder-model*.onnx`, is
 Parakeet; anything else is read as Whisper. `status`, `load` and the admission
 estimate all read that one answer, and `status.stt.engine` reports it
-(`whisper-onnx` | `parakeet-tdt`). A folder of the retired faster-whisper
-engine (`model.bin`) reads `model_partial`, `missing` naming the ONNX files; a
-complete folder whose `config.json` `model_type` is not its engine's reads
+(`whisper-onnx` | `parakeet-tdt`). A complete folder whose `config.json` `model_type` is not its engine's reads
 `model_unsupported`.
 
 **Why the Whisper decode loop is ours.** onnx-asr loads the transformers.js
@@ -58,11 +54,11 @@ tokens tiny.en returned empty text on two of the bench's three clips.
 `WhisperDecoder` runs the greedy loop with the right prompt (a multilingual
 model gets the language and task tokens), reads the no-speech probability at
 the start position and the mean log-probability, and hands both to upstream's
-gate. faster-whisper's VAD is replaced by an energy floor: a chunk whose
+gate. The VAD is an energy floor: a chunk whose
 loudest 20 ms frame is under −45 dBFS is not decoded (Whisper writes "you"
 over silence with a confident log-probability, which upstream's AND gate keeps),
 and a whole-chunk caption such as `[BLANK_AUDIO]` is no text. Decoding is
-greedy for partials and finals alike (faster-whisper's final used beam 5).
+greedy for partials and finals alike.
 
 Why onnx-asr and not sherpa-onnx or an own runner: it adds the least. It is a
 7 MB pure-Python MIT package whose only hard requirement is numpy, running on
@@ -107,11 +103,9 @@ A model is named by an **absolute path**, or by a bare name under `models_dir`:
   with `phoneme_type: "text"` needs none.
 
 **No PyAV, no faster-whisper** (bundled speech pack). A voice-note FILE —
-upstream's `_transcribe_local`, which hands faster-whisper a path — has no
+upstream's local transcription, which hands faster-whisper a path — has no
 decode path in the bundle: faster-whisper is not installed there, so upstream's
-own "not installed" answer applies. (The PyAV placeholder and its
-`file_decode_unavailable` seam served the faster-whisper pack and were retired
-with it, lane h7-speech, 2026-09-29.)
+own "not installed" answer applies.
 
 With no param, the existing config keys are read: `stt.local.model` and
 `tts.piper.voice` — used only when they hold an absolute path. A bare Hub name
@@ -120,10 +114,11 @@ fetched.
 
 Validation runs before any loader, so a missing or partial model reads
 `unavailable` with a typed reason and nothing is fetched. The TTS runner reads
-only files; it has no download path at all. The bundled profile
-(`agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml`) also sets
-`HF_HUB_OFFLINE=1`, which upstream's Piper voice download (full Hermes) honours
-through a two-line fork seam in `tools/tts_tool_local.py::_resolve_piper_voice_path`.
+only files; it has no download path at all. The serve loop of a bundled profile
+sets `HF_HUB_OFFLINE`
+(`agent_runtime/install_roots/bundle_profiles/model_downloads.py`), which
+upstream's Piper voice download (full Hermes) honours
+(`speech/synthesis/local.py::_resolve_piper_voice_path`).
 
 **CPU default** (owner ruling 1: mid-range PC, no dedicated GPU): `int8` on
 CPU, one English STT model and one voice. Measured below: Whisper tiny.en (ONNX
@@ -279,20 +274,8 @@ one pass at a time. The final pass queues behind a partial already running;
 ## Latency — measured
 
 Machine: AMD Ryzen 7 3700X (8 cores, 2019), no GPU used (`device=cpu`,
-`int8`), Windows 10. Clip: a Piper-spoken English sentence ("The quick brown
-fox jumps over the lazy dog near the river bank.") resampled to 16 kHz, 200 ms
-of leading and 300 ms of trailing silence, ~4.0 s total, pushed in 100 ms chunks
-at real time through `handle_request`, sockets blocked. Three runs each.
-"First words" is the first non-empty partial after speech starts; "final" is
-from `recognize.end` to its reply.
-
-| STT model | first words | final | load | RSS |
-|---|---|---|---|---|
-| `faster-whisper-tiny.en` | 0.98 / 0.99 / 0.98 s | 0.48 / 0.66 / 0.52 s | 1.7 s | +101 MiB |
-| `faster-whisper-base.en` | 1.94 / 1.87 / 1.74 s | 1.50 / 1.18 / 1.20 s | 1.6 s | +137 MiB |
-
-Both transcribed the sentence correctly. One decode pass on this CPU: tiny.en
-~0.4–0.5 s, base.en ~0.7–0.8 s (for a 1 s or a 4 s clip alike).
+`int8`), Windows 10. "First words" is the first non-empty partial after speech
+starts; "final" is from `recognize.end` to its reply.
 
 **Parakeet TDT 0.6B v2 int8, measured 2026-09-28 (lane w5-hstt).** Same
 machine, CPU, other sessions on the box; the bench's method and clips
@@ -303,7 +286,6 @@ time through `handle_request`). Three runs; the three clip figures per cell.
 | STT model | first words | final | WER | load | RAM (resident growth) |
 |---|---|---|---|---|---|
 | Parakeet TDT 0.6B v2 int8 | 0.09 / 0.08 / 0.08 s · 0.11 / 0.08 / 0.07 s · 0.11 / 0.10 / 0.11 s | 0.67 / 0.82 / 0.71 s · 0.56 / 0.67 / 0.50 s · 0.92 / 1.27 / 0.51 s | **0 / 38** (all three runs) | 5.5–5.8 s | +0.71 GiB loaded, +0.80 GiB after decoding; process peak 0.83 GiB |
-| `faster-whisper-tiny.en` (same run, re-baseline) | 1.03 / 2.78 / 1.12 s | 0.80 / 0.97 / 0.70 s | 5 / 38 | 3.6 s | +0.10 GiB loaded, +0.13 GiB after |
 
 The first call after load (1 s of audio) took 0.28–0.33 s and is not in the
 figures. Every final that exceeded 0.7 s had queued behind a partial still
@@ -315,45 +297,24 @@ next pass over the same take 0.44–0.55 s (every finished chunk cached). WER
 **Whisper on onnxruntime, measured 2026-09-29 (lane w6-hwort).** Same machine
 and method as the Parakeet table (the bench's three clips, three runs through
 `handle_request`, CPU, other sessions on the box), run from the built speech
-pack on CPython 3.14.5 (`-I -S`, the bundle's site-packages). The old engine was
-re-baselined in the same sitting from the base commit's pack
-(`ff012d8a9e`).
+pack on CPython 3.14.5 (`-I -S`, the bundle's site-packages).
 
 | STT model | first words | final | WER | load | RAM (resident growth) |
 |---|---|---|---|---|---|
 | Whisper tiny.en, ONNX int8 (onnx-asr) | 0.90 / 0.90 / 0.92 s · 0.88 / 0.88 / 0.88 s · 0.85 / 0.86 / 0.86 s | 0.58 / 0.57 / 0.61 s · 0.67 / 0.70 / 0.74 s · 0.41 / 0.44 / 0.43 s | 6 / 38 (all three runs) | 2.2 s | +172 MiB loaded, +362 MiB after decoding; process peak 442 MiB |
-| `faster-whisper-tiny.en` (ctranslate2, re-baseline) | 0.89 / 0.89 / 0.90 s · 1.83 / 1.75 / 1.93 s · 0.90 / 0.87 / 0.87 s | 0.45 / 0.36 / 0.36 s · 0.53 / 0.38 / 0.58 s · 0.36 / 0.34 / 0.37 s | 5 / 38 | 2.4 s | +111 MiB loaded, +141 MiB after; peak 327 MiB |
 | Whisper base.en, ONNX int8 | 1.14 / 1.13 / 1.15 s · 1.15 / 1.18 / 1.12 s · 1.81 / 1.80 / 1.90 s | 1.03 / 1.02 / 1.00 s · 1.55 / 1.42 / 1.60 s · 0.85 / 0.76 / 1.50 s | 3 / 38 | 1.4 s | +224 MiB loaded, +482 MiB after; peak 562 MiB |
 
 The first call after load (1 s of audio) took 0.36 s (tiny) and 0.59 s (base).
 One tiny.en int8 pass over a clip is 0.46–0.56 s on this CPU; the fp32 export
 decoded faster here (0.33–0.44 s; this Zen 2 CPU has no VNNI) but is 151 MB,
 3.7 times the download, with the same 6 / 38, so int8 ships. The errors are tiny.en's own: "fled in"
-→ "flooded", "His instant of" → "This instant", "along" → "out on" (faster-whisper
-made the first and third). The final is greedy where faster-whisper's used beam
-5, which is most of the final-latency gap; the first-words figure no longer has
-faster-whisper's 1.8 s outlier on the second clip.
+→ "flooded", "His instant of" → "This instant", "along" → "out on".
 
-**The speech pack after w6-hwort** (win32-x64, packager `--verify` and
-`--verify-pack` 0 problems, `scripts/bundle_ceilings.py`'s `lzma_size`): before
-(`ff012d8a9e`) 14 distributions, 158.6 MiB installed, 31.02 MiB LZMA; after,
-5 distributions (onnx-asr, onnxruntime, numpy, flatbuffers, protobuf), 73.8 MiB
-installed, **14.11 MiB LZMA**. Gone: ctranslate2, faster-whisper, tokenizers,
-huggingface-hub, hf-xet, fsspec, filelock, pyyaml, setuptools. The pack's
-`licenses.json` `review_required` went from `[ctranslate2]` (Intel OpenMP) to
-`[]`; the core's stays `[]`.
-
-**The speech pack, re-measured 2026-09-28 (lane w5-hstt, win32-x64, packager
-`--verify` 0 problems, `scripts/bundle_ceilings.py`'s `lzma_size`):** before
-(`312103de32`) 15 distributions, 159.51 MiB installed, 31.29 MiB LZMA; after,
-16 distributions (onnx-asr added, 0.19 MiB installed with its excluded
-preprocessor graphs left out; `cudnn64_9.dll` stripped, 0.25 MiB), 159.49 MiB
-installed, **31.24 MiB LZMA**. Both engines decode from the built pack on the
-pinned 3.14 interpreter: Parakeet transcribed clip `1272-135031-0004` exactly,
-Whisper tiny.en ran on CPU int8 with no cuDNN present. Licences: the pack's
-`review_required` was `ctranslate2` (embedded `intel-openmp`, `libiomp5md.dll`,
-`review: true`) and `piper-tts` (piper-tts left in lane w5-htts, below); the core's is empty (the interpreter's
-`vcruntime140` carries `accepted`, owner ruling item 8).
+**The speech pack** (win32-x64, packager `--verify` and `--verify-pack` 0
+problems, `scripts/bundle_ceilings.py`'s `lzma_size`): 5 distributions
+(onnx-asr, onnxruntime, numpy, flatbuffers, protobuf), 73.8 MiB installed,
+**14.11 MiB LZMA**. The pack's `licenses.json` `review_required` is `[]`, and so
+is the core's.
 
 **TTS on the pack's own runner** (lane w5-htts, 2026-09-28, same machine, other
 lanes running: CPU 38–65 % busy). One sentence is synthesized whole, so "first
@@ -409,9 +370,6 @@ idle. **Not kept:** the optimized-model cache (a further ~1.6 s). It writes a
 folder, which the Launcher neither accounts for nor verifies, and needs a key
 (onnxruntime version, CPU, source file) to never read a stale one; the first
 load pays +0.6 s to write it.
-
-Before (piper-tts + espeak-ng, lessac-medium, 2026-09-28 w2): load 4.7–5.1 s,
-first chunk 0.26–0.28 s for a 3.5 s sentence.
 
 ## Admission — one budget for speech and LLMs
 
