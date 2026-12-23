@@ -211,13 +211,18 @@ def provider_login_catalog() -> list[dict]:
             }
         )
 
-    for descriptor in _catalog.provider_catalog():
+    descriptors = _catalog.provider_catalog()
+    # Upstream's Google plugin brings its own Gemini row for the same kind of key: say which is which.
+    names = {"gemini-api": "Google Gemini (built in)", "gemini": "Google Gemini (plugin)"}
+    if not names.keys() <= {descriptor.slug for descriptor in descriptors}:
+        names = {}
+    for descriptor in descriptors:
         key_var = (
             descriptor.api_key_env_vars[0] if descriptor.api_key_env_vars else None
         )
         _emit(
             descriptor.slug,
-            descriptor.label,
+            names.get(descriptor.slug, descriptor.label),
             _default_flow_for(descriptor.auth_type),
             key_var,
             descriptor.signup_url,

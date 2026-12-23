@@ -217,6 +217,13 @@ class PairCalls:
             old = self._dialers.pop(way.install_id, None)
         if old is not None:
             old.stop("redialed")
+        if way.credential == "device":
+            # This device's own dial names the pairing it has: a grant made under an older one ends. A refused dial ends
+            # none: the computer answers ``bad_proof`` too while it cannot read its device list.
+            import agent_runtime.peer_calls.grants as _grants
+
+            # MUTATION: skip this and test_a_new_pairing_ends_the_grant_of_the_old_one's older line stays open.
+            _grants.revoke_install_grants(self._store_root, way.install_id, keep_pairing=way.device_id)
         dialer = CallDialer(self.registry, way.install_id, lambda: self.dial_once(way), **self._dialer_options)
         with self._lock:
             self._dialers[way.install_id] = dialer
