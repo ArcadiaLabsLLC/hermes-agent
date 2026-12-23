@@ -12,6 +12,7 @@ modules read it at their top, so it loads nothing until a name is read. Its modu
 - ``flutter_build_guard``: refuses an agent's ``flutter build`` that would collide with the operator's running
   Eternia build.
 - ``foreground_watch``: the read-only registry of the terminal tool's running foreground commands.
+- ``long_folder``: says at once that Windows starts no program in a folder with so long a path.
 - ``path_identity``: whether two path spellings (Windows, MSYS, WSL, POSIX) name the same file.
 - ``self_repo_guard_vars``: ``$VAR`` targets of ``cd`` / ``-C`` / ``--work-tree`` for the self-repo guard.
 - ``terminal_block_class``: classifies a terminal refusal into the guidance the model reads.
@@ -40,6 +41,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "expand_target": "agent_runtime.tool_guards.self_repo_guard_vars",
     "explain_terminal_envelope": "agent_runtime.tool_guards.terminal_envelope.decision",
     "flutter_build_refusal": "agent_runtime.tool_guards.flutter_build_guard",
+    "long_folder_refusal": "agent_runtime.tool_guards.long_folder",
     "foreground_watch": "agent_runtime.tool_guards.foreground_watch",
     "front_move_line": "agent_runtime.tool_guards.terminal_pinned_hermes",
     "gated_terminal_call": "agent_runtime.tool_guards.terminal_policy",

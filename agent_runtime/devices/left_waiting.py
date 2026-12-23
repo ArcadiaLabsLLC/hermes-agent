@@ -17,7 +17,7 @@ from typing import Any
 
 __layer__ = "stores"
 
-__all__ = ["device_label", "keep_what_a_removed_device_left_waiting"]
+__all__ = ["device_label", "labelled_device", "keep_what_a_removed_device_left_waiting"]
 
 _DEVICE = "eternia-device"
 #: On a ``LiveSession``: the request ids a person let go.
@@ -30,13 +30,23 @@ def device_label(device_id: str) -> dict[str, str]:
     return {"name": _DEVICE, "version": device_id}
 
 
-def _device_is_gone(label: dict[str, str] | None) -> bool:
+def _labelled(client: dict[str, str] | None) -> str | None:
+    # A room's member turn has a device's reach and another label: the room asked for it.
+    return client.get("version", "") if (client or {}).get("name") == _DEVICE else None
+
+
+def labelled_device(payload: Any) -> str | None:
+    """The device an admission's *payload* was sent from, by that label; None for a sender with none."""
+
+    return _labelled((payload.get("surface_v1") or {}).get("client"))
+
+
+def _device_is_gone(client: dict[str, str] | None) -> bool:
     from .gateway_targets import peer_store_root
     from .standing import credential_stands
 
-    # A room's member turn has a device's reach and another label: the room asked for it.
-    return (label or {}).get("name") == _DEVICE and not credential_stands(
-        peer_store_root(), device_id=label.get("version", ""))
+    device_id = _labelled(client)
+    return device_id is not None and not credential_stands(peer_store_root(), device_id=device_id)
 
 
 def _sender_is_gone(row: dict[str, Any]) -> bool:

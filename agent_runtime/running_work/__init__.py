@@ -34,6 +34,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "EVENT_PROCESS_ENDED": "agent_runtime.running_work.running.process_presence",
     "EVENT_PROCESS_STARTED": "agent_runtime.running_work.running.process_presence",
     "find_work_row": "agent_runtime.running_work.running.surface",
+    "unnamed_scheduled_run": "agent_runtime.running_work.running.lanes_schedule",
     "install_process_presence": "agent_runtime.running_work.running.process_presence",
     "KIND_CHAT_TURN": "agent_runtime.running_work.running.vocabulary",
     "KIND_DELEGATION": "agent_runtime.running_work.running.vocabulary",

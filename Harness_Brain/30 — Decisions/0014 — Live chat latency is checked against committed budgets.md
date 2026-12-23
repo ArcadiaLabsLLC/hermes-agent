@@ -9,17 +9,20 @@ tags: [adr, latency, observability, chat]
 # 0014 — Live chat latency is checked against committed budgets
 
 > [!summary]
-> Owner ruling 2026-10-07: "make sure we don't regress". **Run `hermes harness observe turn-timing --check` after any rebuild that touches the chat path**, after a few live turns. It judges the newest turns' receipts against `agent_runtime/turn_latency_budgets.json` and exits 1 on any FAIL. The budgets and the baseline they came from live in that file; the command is described in `docs/agent-runtime-harness/07-observability.md` (the turn-timing paragraph).
+> Owner ruling 2026-10-07: "make sure we don't regress". **Run `hermes harness observe turn-timing --check` after any rebuild that touches the chat path**, after a few live turns.
+
+> [!warning] The check no longer exists
+> The command, its budgets file (`turn_latency_budgets.json`) and the offline guard beside it were deleted 2026-12-22 with the old chat engine whose receipts they read: `hermes harness` has no `observe` verb (`tests/fixtures/hermes_cli_contract.json`). Nothing checks live chat latency today. What replaces the check is the owner's to rule.
 
 ## Context
 
-Offline guards (`test_turn_cost_guard_downstream.py`) passed while live turns regressed: on
-2026-10-06 the pre-request span went 0.4 → 1.2 s on real data and the Launcher redrew. Nothing
-told the operator after a rebuild whether the live path was still as fast as last time.
+Offline guards passed while live turns regressed: on 2026-10-06 the pre-request span went 0.4 → 1.2 s
+on real data and the Launcher redrew. Nothing told the operator after a rebuild whether the live path
+was still as fast as last time.
 
-## Baseline (2026-10-07 00:41–00:43 local, hermes 91cb3156e22, launcher c238636bad)
+## Baseline (2026-10-07, the old chat engine, four turns on one chat)
 
-Four turns on one chat, the first of them the serve's first turn after boot:
+Kept as the numbers a new check would be compared with; they were measured on code that is gone.
 
 | span | baseline | budget |
 | --- | --- | --- |
@@ -37,15 +40,13 @@ Four turns on one chat, the first of them the serve's first turn after boot:
 - Turns fall in three groups. **cold** (the first turn after a serve boot, a turn within 120 s
   of one, or a Launcher `send=first_in_process`): warm-only budgets are reported, not judged.
   **after-idle** (warm, but the previous turn on the same chat ended over 30 s earlier): judged
-  with the same budgets, as its own group, so the 2026-10-07 00:44:30 / 00:45:07 class
-  (send_prep 1,139 / 1,729 ms, conn=new; lane h-idle-turn) is caught if it comes back.
-  **warm**: everything else.
+  with the same budgets, as its own group. **warm**: everything else.
 - A budget changes only with a new measured baseline written beside it in the same commit.
   Loosening a budget to make a run pass is baselining to pass ([[0010 — Stale sweep and ratchets first, never baseline]]).
 - Observability stays in logs and the CLI; no parity-envelope keys.
 
-## Consequences
+## What still measures a turn
 
-- A rebuild of the chat path is not done until `--check` reads PASS on a few live turns.
-- The check reads the serve home's `agent.log` AND every profile's: the accept receipt logs
-  under the serve home, `send_prep` / `send_window` / `stream_gap` under the persona's profile.
+Two receipts are still logged per provider request, on top of upstream's client: `send_window_receipt`
+(send → first event) and `stream_gap_receipt` (first event → first text), in `agent_runtime/observability/`.
+Their fields: `docs/agent-runtime-harness/07-observability.md`, "The receipt census". Nothing judges them.

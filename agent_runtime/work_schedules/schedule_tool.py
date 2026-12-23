@@ -72,6 +72,9 @@ def _arm_action(args: dict[str, Any]) -> dict[str, Any]:
 
 
 def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
+    from agent_runtime.chat_turn import turn_requester
+    from agent_runtime.devices import turn_is_on_own_account
+    from agent_runtime.work import accounts_own_refusal
     from agent_runtime.work_schedules.schedule_ops import execute
 
     op = str(args.get("action") or "")
@@ -83,6 +86,9 @@ def handle_schedule_manage(args: dict[str, Any], **kwargs: Any) -> str:
         params["skip_while_running"] = args.get("skip_while_running")
     who = f"tool:schedule_manage:{kwargs.get('task_id') or '-'}"
     try:
+        # MUTATION: skip this and test_what_is_the_accounts_own's agent lists them for another account's phone.
+        if not turn_is_on_own_account(turn_requester()):
+            raise accounts_own_refusal()
         return json.dumps(execute(op, params, armed_by=who), default=str)
     except WorkRefused as refusal:
         return json.dumps({"error": refusal.reason.value, "detail": refusal.detail})

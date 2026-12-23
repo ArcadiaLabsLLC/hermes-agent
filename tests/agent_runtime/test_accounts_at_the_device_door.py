@@ -16,6 +16,7 @@ from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.vocabulary import CALLER_PEER, LOCAL_CONSOLE, UNKNOWN_CALLER, RpcCaller
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, _computer, create
+from tests.agent_runtime.test_paired_account_writes import ACCOUNT, _in_namespace
 from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401 - the fixture
     _rpc, device_client, gateway_on, loopback_client, running_serve)
 from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  # noqa: F401  (fixtures)
@@ -23,9 +24,9 @@ from tests.agent_runtime.placed_agent import PERSONA, placed_agent, qa_persona  
 LIST = "runtime.operator.conversation.list"
 
 
-def _phone(account):
+def _phone(account, **introduced):
     root = roots.store_root()
-    code = mint_pairing_code(root, name="phone", client_scope=account)
+    code = mint_pairing_code(root, name="phone", client_scope=account, **introduced)
     return redeem_pairing_code(root, code.code, **hello_fields())
 
 
@@ -38,6 +39,8 @@ def test_a_device_reaches_only_its_accounts_chats(placed_agent, gateway_on, monk
     workspace = PersonaInstanceStore().get(seat).workspace_id
     monkeypatch.setattr("agent_runtime.shared_chats.shared_sessions_of", lambda _home: sorted(chats.values()))
     grant = {"persona_id": PERSONA, "mode": "read_only", "reason": "test"}
+    _in_namespace(monkeypatch, ACCOUNT)  # OWNER's: its phone comes through the account, the other's by a code
+    proof = {OWNER: {"for_device_id": "acctdev_phone"}, OTHER: {}}
 
     def asks(client, method, **params):
         frame = _rpc(client, method, params)
@@ -52,7 +55,7 @@ def test_a_device_reaches_only_its_accounts_chats(placed_agent, gateway_on, monk
         # MUTATION: hand the parameter on for a device and the owner's phone reads the other account's chat.
         assert set(chats.values()) <= {row["session_id"] for row in listed(console)["conversations"]}
         for account, foreign in ((OWNER, OTHER), (OTHER, OWNER)):
-            with device_client(serve, _phone(account)) as (phone, _hello):
+            with device_client(serve, _phone(account, **proof[account])) as (phone, _hello):
                 rows = listed(phone, limit=1)
                 assert [row["session_id"] for row in rows["conversations"]] == [chats[account]]
                 assert rows["next_cursor"] is None  # nor does a page say there are more
@@ -78,7 +81,7 @@ def test_a_device_reaches_only_its_accounts_chats(placed_agent, gateway_on, monk
                 idle = asks(phone, "runtime.schedule.arm", key="when-idle", action={
                     "type": "persona_prompt", "persona_instance_id": seat, "prompt": "go"},
                     trigger={"kind": "when_idle", "root": chats[foreign]})
-                assert idle["reason"] == "conversation_owner_changed", idle
+                assert idle["reason"] == ("conversation_owner_changed" if proof[account] else "other_account"), idle
         assert asks(console, "runtime.persona.permission.set", session_id=chats[OTHER], **grant)["ok"]
 
 

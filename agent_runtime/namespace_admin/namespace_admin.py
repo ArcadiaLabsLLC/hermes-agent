@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from collections.abc import Callable, Iterable, Iterator, Mapping, Set as AbstractSet
 from contextlib import AbstractContextManager, ExitStack, contextmanager, nullcontext, suppress
 from datetime import UTC, datetime
@@ -29,7 +30,7 @@ from utils import rmtree_readonly
 from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 
 from agent_runtime.install_roots import (
-    BASE_ID, DIR_ENV, ENV, MANIFEST_NAME, MAX_PATH_CHARS, ROOT_BUDGET, NAMESPACE_SCHEMA as SCHEMA, Layout,
+    BASE_ID, DIR_ENV, ENV, MANIFEST_NAME, CHOSEN_ROOT_BUDGET, MAX_PATH_CHARS, ROOT_BUDGET, NAMESPACE_SCHEMA as SCHEMA, Layout,
     NamespaceRefused, Reason, base_root, is_inside, launcher_spawned, layout, namespace_kind,
     namespace_origin, namespaces_dir, read_active_record, validate_id,
 )
@@ -246,6 +247,11 @@ def _move_destination(item: Layout, to_dir: str, env: Mapping[str, str]) -> Layo
     if folder.is_symlink() or probe.is_symlink() or probe.resolve() != probe.absolute():
         raise NamespaceRefused(Reason.DESTINATION_UNUSABLE, f"{folder} is or lies under a symlink; nothing moved")
     target = layout(item.id, {**env, DIR_ENV: str(folder)})  # the base-root containment and path budget rules
+    # MUTATION: ask ``long_paths_enabled`` too and test_a_move_is_fenced's agents could run nothing where they land.
+    if sys.platform == "win32" and target.root_length > CHOSEN_ROOT_BUDGET:
+        raise NamespaceRefused(Reason.ROOT_TOO_LONG, f"{target.root} is {target.root_length} characters; Windows runs an "
+                               f"agent's programs only below a data folder of {CHOSEN_ROOT_BUDGET}, with long paths on "
+                               "too. Nothing moved; choose a shorter folder")
     if target.root.is_symlink() or (target.root.exists() and (not target.root.is_dir() or any(target.root.iterdir()))):
         raise NamespaceRefused(Reason.DESTINATION_UNUSABLE, f"{target.root} exists and is not empty; nothing moved")
     return target

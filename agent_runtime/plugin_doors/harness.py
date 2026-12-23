@@ -97,6 +97,7 @@ DOOR: dict[str, str] = {
     "generated_tree_write_refusal": "agent_runtime.chat_tools",
     "generated_tree_read_result": "agent_runtime.chat_tools",
     "flutter_build_refusal": "agent_runtime.tool_guards",
+    "long_folder_refusal": "agent_runtime.tool_guards",
     "remote_turn_approval": "agent_runtime.public_access",
     "gate_tool_call": "agent_runtime.lens",
     "finish_tool_call": "agent_runtime.lens",
@@ -120,6 +121,7 @@ DOOR: dict[str, str] = {
     "request_suggestion": "agent_runtime.turn_run",
     # the chat's turn facts and live extras on the session authority's stream
     "read_turn_facts": "agent_runtime.turn_run",
+    "skip_question": "agent_runtime.turn_run",
     "read_chat_page": "agent_runtime.chat_history",
     "price_turn_usage": "agent_runtime.chat_turn",
     "mark_compacted_rows": "agent_runtime.chat_history",

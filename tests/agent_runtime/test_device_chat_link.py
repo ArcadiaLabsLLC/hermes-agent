@@ -378,7 +378,7 @@ def test_another_accounts_chat_and_agent_are_refused(persona_turns, seat, monkey
 
     for verb, params in (("session.resume", {}), ("session.events.since", {"last_sequence": 0}),
                          ("prompt.submit", {"text": "x", "submission_id": "s"}), (PLUGIN + "turn_facts", {}),
-                         (PLUGIN + "suggestion.request", {}),
+                         (PLUGIN + "suggestion.request", {}), (PLUGIN + "question.skip", {"submission_id": "sched:1"}),
                          (PLUGIN + "submission.lend", {"submission_id": "lent:s", "skills": ["review"]}),
                          ("session.interrupt", {"execution_generation": 0}),
                          ("session.mutate", {"operation": "delete", "payload": {}, "expected_revision": 0}),
@@ -483,6 +483,7 @@ def test_every_verb_outside_the_table_is_refused(persona_turns, seat):  # noqa: 
     # MUTATION: skip _authorize and a device below the console level sends a message.
     phone.gate._caller = replace(phone.gate._caller, device_tier="read")
     assert phone.ask("prompt.submit", session_id=chat, text="hi", submission_id="s1") == "scope_denied"
+    assert phone.ask(PLUGIN + "question.skip", session_id=chat, submission_id="sched:1") == "scope_denied"
 
 
 @pytest.mark.timeout(90)

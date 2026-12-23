@@ -86,6 +86,7 @@ DEVICE_VERBS: Mapping[str, DeviceVerb] = MappingProxyType({
     "session.steer": _verb(TIER_CONSOLE, "attachments", "execution_generation", "text"),
     "approval.respond": _verb(TIER_CONSOLE, "choice", "execution_generation", "prompt_id"),
     "clarify.respond": _verb(TIER_CONSOLE, "answer", "execution_generation", "prompt_id"),
+    PLUGIN + "question.skip": _verb(TIER_CONSOLE, "submission_id"),
     # Its bytes: no path of this computer, and no receipt of an upload to it.
     "file.attach": _verb(TIER_CONSOLE, "data_url", "name"),
     "image.attach_bytes": _verb(TIER_CONSOLE, "content_base64", "data", "ext", "filename"),

@@ -123,7 +123,7 @@ def own(realm, monkeypatch):
     """The namespace belongs to PULLER's account: the one its introduced device names."""
     from agent_runtime.devices import own_account
 
-    monkeypatch.setattr(own_account, "_in_an_accounts_namespace", lambda: True)
+    monkeypatch.setattr(own_account, "account_signed_in_here", lambda: True)
     monkeypatch.setattr(own_account, "_introduced", lambda: [SimpleNamespace(client_scope=PULLER, device_id="phone")])
     return realm
 

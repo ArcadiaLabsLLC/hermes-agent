@@ -6,7 +6,8 @@ itself; nothing else writes it back. The tool closes (``done``), releases (``rel
 status) or sets the status (``set_status``) of a row claimed by the CALLING agent only — the calling agent is the
 persona instance of the live turn (``current_persona_turn_agent``), never a tool argument — through the board
 store's own write path (``store.done`` / ``release`` / ``set_status``: the writer, its request ids and receipts).
-A row that is not claimed by the caller (another agent's, a lane's, or nobody's) is refused ``not_claimant``.
+A row that is not claimed by the caller (another agent's, a lane's, or nobody's) is refused ``not_claimant``. The
+Personal board is this computer's account's own: a turn started from elsewhere marks nothing on it.
 
 The request id is derived from the turn (``work_row:<chat>:<turn>:<op>:<task>``), so a replay of the same call in
 the same turn writes once. ``done`` on a run of a repeating schedule releases the row instead of archiving it, so
@@ -109,8 +110,12 @@ def _repeating_run(task_id: str) -> bool:
 def mark_own_row(args: dict[str, Any]) -> dict:
     """Mark a row the calling agent holds."""
 
+    from agent_runtime.chat_turn import turn_requester
+    from agent_runtime.devices import turn_is_on_own_account
     from agent_runtime.install_roots import read_install_identity, store_root
     from agent_runtime.work.boards import store
+    from agent_runtime.work.boards.work_store.accounts_own import accounts_own_refusal
+    from agent_runtime.work.boards.work_store.board import PERSONAL_BOARD_ID
     from agent_runtime.work.boards.work_store.brain_skeleton import this_machine
 
     op = _given(args, "op")
@@ -122,6 +127,9 @@ def mark_own_row(args: dict[str, Any]) -> dict:
     workspace_id = _given(args, "workspace_id") or str(getattr(instance, "workspace_id", "") or "")
     if not workspace_id:
         raise WorkRefused(Reason.INVALID, "workspace_id names the row's workspace")
+    # MUTATION: skip this and test_what_is_the_accounts_own's agent marks a Personal row for another account's phone.
+    if workspace_id == PERSONAL_BOARD_ID and not turn_is_on_own_account(turn_requester()):
+        raise accounts_own_refusal()
     who = f"persona:{instance_id} on {this_machine()}"
     request = f"work_row:{_turn_key()}:{op}:{task_id}"
     params = {"task_id": task_id, "request_id": request, "who": who,

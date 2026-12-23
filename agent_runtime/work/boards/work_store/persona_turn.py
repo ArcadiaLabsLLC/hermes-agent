@@ -34,6 +34,8 @@ __layer__ = "lanes"
 __all__ = ["BRIEF_MAX_LINES", "ROW_TOOL_CLOSING", "LiveRun", "PersonaTurnExecutor", "live_runs", "render_brief"]
 
 BRIEF_MAX_LINES = 40
+#: How many of an agent's chats for scheduled runs a person may delete before such a run is refused.
+_CHATS_DELETED = 100
 #: The closing of a claimed row's brief: the agent marks its own row (owner ruling 2026-12-20, ``boards.row_tool``);
 #: nothing reads its reply for an ending.
 ROW_TOOL_CLOSING = (
@@ -118,13 +120,14 @@ class PersonaTurnExecutor:
 
     def _submit_from(self, client: AuthorityClient, a: Assignment, origin: Mapping[str, Any],
                      workdir: str | None) -> LentRun:
-        from agent_runtime.turn_requests import LentRun, run_arrived
+        from agent_runtime.turn_requests import SCHEDULE_ORIGIN_KEY, LentRun, run_arrived
 
         author = f"work:{a.request_id}"
         goal = (a.brief.objective or a.brief.title).strip() if a.goal_mode is GoalMode.UNTIL_DONE else None
         # Before the send nothing went out: the outer rule would hold the row a minute for a run nobody was sent.
         with _answered(lost=Reason.UNAVAILABLE):
-            home, root = self._ready_on(client, a.persona_instance_id, a.request_id)
+            home, root = self._ready_on(client, a.persona_instance_id, a.request_id,
+                                        scheduled=SCHEDULE_ORIGIN_KEY in origin)
             if run_arrived(home, author):  # asked again: the run is the one it already has, and that is over
                 return LentRun(root, author, dict(origin), "over")
             skills = self._lent_skills(home, root, a)
@@ -162,20 +165,30 @@ class PersonaTurnExecutor:
                 settle_lent_runs(client, lambda _note: None, session_id=root)
         raise WorkRefused(Reason.EXECUTOR_BUSY, f"chat root {root} already works a goal")
 
-    def _ready_on(self, client: AuthorityClient, persona_instance_id: str, key: str,
-                  client_scope: str | None = None) -> tuple[Path, str]:
+    def _ready_on(self, client: AuthorityClient, persona_instance_id: str, key: str, *,
+                  scheduled: bool = False, whose: str | None = None) -> tuple[Path, str]:
         """The agent's profile home and its home chat there, an older chat moved in first: nobody may have opened it
         since the switch. An agent whose chat is in no store, or that never chatted, gets one made by the chat's
-        owner, stamped as its own and selected as its default. With a ``client_scope`` it is that account's chat, or
-        the run is refused."""
+        owner, stamped as its own and selected as its default. A schedule's run (*scheduled*) that must keep to this
+        computer's account (``accounts_own.scheduled_runs_account``), or that holds what is one account's to read
+        (*whose*; refused when this computer is another's), takes that chat only when it names the account; else the
+        one chat the agent has for such runs, which is no default."""
 
         from agent_runtime.agents import resolve_default_chat_session_id_for_instance
         from agent_runtime.chats import PersonaChatBusyError
         from agent_runtime.chat_binding import bind_chat
+        from agent_runtime.devices import own_account_scope
         from agent_runtime.old_chats import ChatNotAdopted, adopt_chat
+        from agent_runtime.work.boards.work_store.accounts_own import scheduled_runs_account
 
         if (refusal := self.can_start(persona_instance_id)) is not None:
             raise WorkRefused(refusal, persona_instance_id)
+        account = scheduled_runs_account() if scheduled else None
+        if whose is not None:
+            # MUTATION: skip this and test_monitor_look's look for another account than this computer's is sent.
+            if own_account_scope() not in (None, whose):
+                raise WorkRefused(Reason.MONITOR_UNREADABLE, "the monitor is not of this computer's account")
+            account = whose
         instance = self._instance(persona_instance_id)
         home = self.profile_home(persona_instance_id)
         if home is None:
@@ -187,13 +200,16 @@ class PersonaTurnExecutor:
             held = bool(root) and adopt_chat(home, root)
         except (ChatNotAdopted, PersonaChatBusyError) as busy:
             raise WorkRefused(Reason.UNAVAILABLE, f"the agent's older chat is not moved yet: {busy}") from busy
+        if account is not None:
+            # MUTATION: take the default chat and test_a_scheduled_run_keeps_to_the_accounts_own_chat's other phone reads it.
+            if held and _names_account(root, account):
+                return home, root
+            return home, _scheduled_chat(client, home, instance, account)
         if not held:
             root = client.create_chat(home, instance.id, title=f"{instance.display_name} chat",
-                                      request_id=f"work-open-{key}", client_scope=client_scope)
+                                      request_id=f"work-open-{key}")
             bind_chat(self._instances, persona_id=instance.persona_id, session_id=root,
                       persona_instance_id=instance.id)
-        elif client_scope is not None and not _is_accounts_chat(root, client_scope):
-            raise WorkRefused(Reason.MONITOR_UNREADABLE, "the agent's chat is not the monitor's account's")
         return home, root
 
     def profile_home(self, persona_instance_id: str) -> Path | None:
@@ -241,24 +257,44 @@ class PersonaTurnExecutor:
     def submit_message(self, client: AuthorityClient, persona_instance_id: str, message: str, *, key: str,
                        fire_id: str, origin: Mapping[str, Any], client_scope: str | None = None) -> LentRun:
         """A schedule's prompt on the session authority: ``message`` verbatim as one lent turn of the agent's home
-        chat, one admission per ``fire_id``. A ``client_scope`` is the account whose words ``message`` holds: no other
-        chat is sent them."""
+        chat (:meth:`_ready_on` says when of another), one admission per ``fire_id``. A ``client_scope`` is the
+        account whose words ``message`` holds: only a chat of that account is sent them."""
 
         with _answered():
-            home, root = self._ready_on(client, persona_instance_id, fire_id, client_scope)
+            home, root = self._ready_on(client, persona_instance_id, fire_id, scheduled=True, whose=client_scope)
             return _submit(client, home, root, message, f"sched:{fire_id}", f"schedule:{fire_id}", key, origin)
 
 
-def _is_accounts_chat(session_id: str, client_scope: str) -> bool:
-    """Whether the chat records this account and no other: an untagged chat is open to every account here."""
+def _scheduled_chat(client: AuthorityClient, home: Path, instance: Any, account: str) -> str:
+    """The agent's one chat for the runs that keep to *account*: the same each time, until a person deletes it, and
+    each account's own."""
 
-    from agent_runtime.chat_history import ChatSessionReadRefused, existing_chat_session
+    from hermes_cli.gateway_client import GatewayRPCError
+
+    number = 1
+    while True:
+        try:
+            return client.create_chat(home, instance.id, title=f"{instance.display_name}, scheduled",
+                                      # MUTATION: leave *account* out and the same test's other account is refused.
+                                      request_id=f"scheduled-{instance.id}-{account[:16]}-{number}",
+                                      client_scope=account)
+        except GatewayRPCError as refused:
+            # A deleted chat's name is never another's.
+            # MUTATION: raise at once and the same test's run after a delete is refused for good.
+            if str(refused) != "not_found" or number == _CHATS_DELETED:
+                raise
+            number += 1
+
+
+def _names_account(session_id: str, account: str) -> bool:
+    """Whether the chat is stamped with *account*: one that names none is every paired account's to read."""
+
+    from agent_runtime.chats import ChatNotFound, ConversationOwnerError, open_chat, recorded_client_scope
 
     try:
-        # MUTATION: answer True and test_monitor_look's untagged chat is sent the readings.
-        with existing_chat_session(session_id=session_id, client_scope=client_scope) as chat:
-            return chat.owner == client_scope
-    except ChatSessionReadRefused:
+        with open_chat(session_id) as (chat, _):
+            return recorded_client_scope(chat.root) == account
+    except (ChatNotFound, ConversationOwnerError):
         return False
 
 

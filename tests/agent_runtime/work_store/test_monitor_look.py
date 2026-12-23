@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from agent_runtime.lens import LensPrincipal, LensStore, MonitorState
+from agent_runtime.work.boards.work_store.persona_turn import _names_account
 from agent_runtime.work_schedules import ServeTickScheduler, execute, schedule_store
 from agent_runtime.work_schedules.scheduler import PersonaPrompt
 from tests.agent_runtime.chat_seed import agent_with_profile
@@ -115,9 +116,10 @@ def test_an_agents_tool_cannot_name_a_monitor_and_takes_it_off_what_it_overwrite
 @pytest.mark.parametrize(("rig_of", "why"), [
     ({"workspace": "ws2"}, "not in the monitor's workspace"),
     ({"workspace": None}, "not in the monitor's workspace"),
-    ({"owned_by": THEIRS}, "chat is not the monitor's account's"),
+    ({"owned_by": THEIRS}, "not of this computer's account"),
 ])
-def test_another_accounts_or_workspaces_monitor_is_refused(owner, rig_of, why):
+def test_another_accounts_or_workspaces_monitor_is_refused(owner, monkeypatch, rig_of, why):
+    monkeypatch.setattr("agent_runtime.devices.own_account_scope", lambda: MINE)
     _chat_of(owner, MINE)
     rig = _Rig(owner, **rig_of)
     rig.arm()
@@ -125,11 +127,22 @@ def test_another_accounts_or_workspaces_monitor_is_refused(owner, rig_of, why):
     assert detail.startswith("monitor_unreadable: ") and why in detail
 
 
-def test_an_untagged_chat_is_not_sent_the_readings(owner):
-    _chat_of(owner, None)
+@pytest.mark.parametrize("current", [None, THEIRS])
+def test_a_chat_that_does_not_name_the_account_is_not_sent_the_readings(owner, current):
+    """They go to the agent's chat for scheduled runs, stamped with the monitor's account, and to it again."""
+    chat = _chat_of(owner, current)
     rig = _Rig(owner)
     rig.arm()
-    assert "chat is not the monitor's account's" in rig.fire()
+    assert "[LENS LOOK" in rig.fire() and "[LENS LOOK" in rig.fire()
+    [first, again] = [sent["session_id"] for sent in owner.sent]
+    assert first == again != chat and _names_account(first, MINE)
+
+
+def test_a_chat_that_names_the_account_is_sent_the_readings(owner):
+    chat = _chat_of(owner, MINE)
+    rig = _Rig(owner)
+    rig.arm()
+    assert "[LENS LOOK" in rig.fire() and owner.sent[0]["session_id"] == chat
 
 
 @pytest.mark.parametrize("state", [MonitorState.PAUSED, MonitorState.RETIRED])
@@ -140,7 +153,7 @@ def test_a_monitor_that_does_not_run_starts_nothing(owner, state):
     assert f"the monitor is {state.value}" in rig.fire() and owner.made == []
 
 
-def _chat_of(owner, client_scope: str | None) -> None:
+def _chat_of(owner, client_scope: str | None) -> str:
     """The agent's home chat, already there and recorded as this account's (None: no account's)."""
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.chat_binding import bind_chat
@@ -148,3 +161,4 @@ def _chat_of(owner, client_scope: str | None) -> None:
 
     chat = owner.create_chat(get_profile_dir("neko"), AGENT, title="neko", request_id="open", client_scope=client_scope)
     bind_chat(PersonaInstanceStore(), persona_id="neko", session_id=chat, persona_instance_id=AGENT)
+    return chat

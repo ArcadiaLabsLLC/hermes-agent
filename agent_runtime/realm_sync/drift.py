@@ -37,6 +37,7 @@ __all__ = [
     "office_store_drift_items",
     "skill_store_drift_items",
     "store_drift_items",
+    "unpublished_skill_places",
 ]
 
 
@@ -107,6 +108,32 @@ def skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
             kind = DRIFT_KIND_CHANGED
         items.append(StoreDriftItem(family=SyncFamily.SKILL, container="", item_key=slug, kind=kind))
     return items
+
+
+def unpublished_skill_places(realm_id: str, repo: Path) -> list[str]:
+    """What in the skills folder of the realm's clone at ``repo`` the realm's remote does not hold as it is here: the
+    skills changed or added (committed or not), and a loose file beside them by its name. All of it where the clone
+    follows no remote branch. A deleted skill is not there to name."""
+
+    from agent_runtime.realm_git import is_skill_folder_junk, sync_git
+
+    git = sync_git(repo)
+    skills_rel = f"realms/{roots.safe_path_token(realm_id)}/skills"
+    skills_dir = repo.joinpath(*skills_rel.split("/"))
+    head, upstream = git.resolve("HEAD"), git.upstream()
+    shared = git.merge_base(upstream, head) if upstream and head else None
+    if shared:
+        # MUTATION: leave ``changed_between`` out and
+        # test_what_was_never_published_of_a_shared_skill_is_kept_when_the_realm_leaves reddens.
+        paths = {change.path for change in git.changed([skills_rel], untracked_all=True)}
+        paths.update(git.changed_between(shared, head, skills_rel))
+    else:
+        paths = {file.relative_to(repo).as_posix() for file in skills_dir.rglob("*") if not file.is_dir()}
+    tracked = git.tree_paths(head) if head else frozenset()
+    rels = [path.removeprefix(f"{skills_rel}/") for path in paths]
+    places = {_skill_slug_of(rel, skills_dir, tracked, skills_rel) or rel for rel in rels
+              if not is_skill_folder_junk(rel.split("/"))}
+    return sorted(place for place in places if skills_dir.joinpath(*place.split("/")).exists())
 
 
 def _skill_slug_of(rel: str, skills_dir: Path, tracked: frozenset[str], skills_rel: str) -> str | None:

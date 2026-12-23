@@ -127,7 +127,7 @@ only about realms with a server (`rpc_methods/account_fence.py::changes`). The w
 
 | The workspace | Read | Run a discussion | Change |
 |---|---|---|---|
-| in no realm, or a realm with no server | every paired account | every paired account | this computer's operator alone |
+| in no realm, or a realm with no server | every paired account | every paired account | by a call: any paired device (owner, 2026-12-21); agent files and flow charts: this computer's operator alone |
 | in a realm with a server | a member who may pull | a member who may publish | a member who may publish |
 | archived | as before | refused `workspace_archived` | refused `workspace_archived` |
 

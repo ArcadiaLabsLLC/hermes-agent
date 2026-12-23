@@ -189,6 +189,12 @@ def archive_package(package_dir: Path, slug: str) -> Path:
     return destination
 
 
+def keep_skill(package_dir: Path, slug: str) -> str:
+    """:func:`archive_package`, answering where the skill is as a client is told it: a path under the shared skills
+    folder, the word ``skills delete`` answers as ``archived_to``."""
+    return archive_package(package_dir, slug).relative_to(get_shared_skills_dir()).as_posix()
+
+
 @dataclass(frozen=True, slots=True)
 class SkillSizeCeiling:
     """A per-turn byte budget for one canonical package, and why it is that."""

@@ -20,6 +20,7 @@ import functools
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
 from agent_runtime.serve_methods import method
+from agent_runtime.rpc_methods.account_fence import on_this_account
 
 __layer__ = "lanes"
 
@@ -43,22 +44,35 @@ def _work_id(rid, params):
 
 
 def seen_by(context):
-    """What a paired account may see of the running work: the rows of the chats its chat list would show it. None for
-    this computer's own console, which sees every row."""
+    """A running row as a paired account may see it, or None: the rows of the chats its chat list would show it, a
+    schedule's run without its name unless it is this account's. None in its place for this computer's own console,
+    which sees every row whole."""
     from agent_runtime.chats import account_reads_chat
+    from agent_runtime.running_work import KIND_SCHEDULED_TURN, unnamed_scheduled_run
 
     principal = context.principal if context is not None else None
     if principal is None:
         return None
     # One answer per chat and per call.
     reads = functools.cache(lambda session: account_reads_chat(session, principal.client_scope))
-    return lambda row: reads((row.get("owner") or {}).get("session_id") or "")
+    own = functools.cache(lambda: on_this_account(context))
+
+    def seen(row):
+        if not reads((row.get("owner") or {}).get("session_id") or ""):
+            return None
+        # MUTATION: answer the row and test_what_is_the_accounts_own's other account reads the schedule's name in it.
+        return row if row.get("kind") != KIND_SCHEDULED_TURN or own() else unnamed_scheduled_run(row)
+
+    return seen
 
 
 def _hidden(rid, context, work_id):
     """The refusal of a row the caller's account may not see, as of one that is not there; None when it may."""
-    from agent_runtime.running_work import ended_on_the_owner, find_work_row
+    from agent_runtime.running_work import KIND_SCHEDULED_TURN, ended_on_the_owner, find_work_row
+    from agent_runtime.work import accounts_own_refusal
 
+    if work_id.partition(":")[0] == KIND_SCHEDULED_TURN and not on_this_account(context):
+        raise accounts_own_refusal()
     # MUTATION: answer None and a paired device stops another account's reply by its id.
     if (sees := seen_by(context)) is None or ((row := find_work_row(work_id)) is not None and sees(row)):
         return None

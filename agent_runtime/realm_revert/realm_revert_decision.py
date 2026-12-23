@@ -109,6 +109,8 @@ class RevertRow:
     kind: str | None
     outcome: str
     detail: str | None = None
+    #: Where a skill the realm never had was moved to (``skills.keep_skill``), under the shared skills folder.
+    archived_to: str | None = None
 
     @property
     def applied(self) -> bool:
@@ -122,6 +124,7 @@ class RevertRow:
             "kind": self.kind,
             "outcome": self.outcome,
             "detail": self.detail,
+            "archived_to": self.archived_to,
         }
 
 

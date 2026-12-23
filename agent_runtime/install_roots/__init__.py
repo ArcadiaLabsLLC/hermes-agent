@@ -35,7 +35,7 @@ Namespaces (making and removing one is ``namespace-admin``'s)
   older build refuses a newer shape.
 
 Which build and edition this is
-- ``installed_profile``: what the installed bundle profile switches off.
+- ``installed_profile``: what the installed bundle profile switches off, and what starts a built-in install.
 - ``distribution_switch``: ``config_switch``, the one reader of the switches a distribution turns off.
 - ``install_switches``: the install-only switches of a bundled install, applied after the context-local projection
   on every read (``project_readonly_config``, ``with_install_switches``).
@@ -228,6 +228,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ORIGIN_LAUNCHER_PROFILE": "agent_runtime.install_roots.namespace_layout",
     "PINNED_PATH_ENVS": "agent_runtime.install_roots.namespace_layout",
     "QA_PREFIX": "agent_runtime.install_roots.namespace_layout",
+    "CHOSEN_ROOT_BUDGET": "agent_runtime.install_roots.namespace_layout",
+    "PROGRAM_FOLDER_CHARS": "agent_runtime.install_roots.namespace_layout",
     "ROOT_BUDGET": "agent_runtime.install_roots.namespace_layout",
     "Reason": "agent_runtime.install_roots.namespace_layout",
     "SOURCE_ENV": "agent_runtime.install_roots.namespace_layout",
@@ -251,6 +253,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ensure_manifest": "agent_runtime.install_roots.namespace_manifest",
     "NAMESPACE_SCHEMA": "agent_runtime.install_roots.namespace_layout:SCHEMA",
     "install_is_bundled": "agent_runtime.install_roots.installed_profile",
+    "own_hermes_argv": "agent_runtime.install_roots.installed_profile",
     "manifest_guard": "agent_runtime.install_roots.namespace_manifest:guard",
     "path_runs_by_itself": "agent_runtime.install_roots.runs_by_itself:runs_by_itself",
     "run_runtime_root_scope": "agent_runtime.install_roots.run_root",

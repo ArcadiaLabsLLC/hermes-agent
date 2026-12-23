@@ -1,6 +1,4 @@
-"""The run's working directory and the in-flight run census (one lock, one
-counter, one writer).
-"""
+"""The run's working directory, and the gate its process ``HOME`` waits at."""
 
 from __future__ import annotations
 
@@ -16,11 +14,8 @@ from agent_runtime.vocabulary import HarnessLockUnavailable
 __layer__ = "stores"
 
 __all__ = [
-    "_ACTIVE_RUNS",
-    "_ACTIVE_RUNS_LOCK",
     "_PROCESS_HOME",
     "_agent_workdir",
-    "_counted_agent_run",
     "_posix_process_home",
     "_validate_workdir",
     "_workspace_turnstile",
@@ -303,37 +298,3 @@ def _holds_anything(home_dir: Path | None) -> bool:
             return next(entries, None) is not None
     except OSError:
         return False
-
-
-#: Agent turns this process is inside right now. Not a lock and never waited on.
-_ACTIVE_RUNS_LOCK = Lock()
-
-
-_ACTIVE_RUNS = 0
-
-
-@contextmanager
-def _counted_agent_run():
-    global _ACTIVE_RUNS
-    with _ACTIVE_RUNS_LOCK:
-        _ACTIVE_RUNS += 1
-    try:
-        yield
-    finally:
-        with _ACTIVE_RUNS_LOCK:
-            _ACTIVE_RUNS -= 1
-
-
-def _reset_active_runs() -> None:
-    """Back to a fresh import's count: no run in flight (the process-state reset between tests)."""
-
-    global _ACTIVE_RUNS
-    with _ACTIVE_RUNS_LOCK:
-        _ACTIVE_RUNS = 0
-
-
-from agent_runtime.vocabulary import register_process_state
-
-#: Process scope on purpose: the count answers "is this PROCESS inside an agent run", the
-#: question the demote deferral asks.
-register_process_state(__name__, _reset_active_runs, holds=("_ACTIVE_RUNS",))

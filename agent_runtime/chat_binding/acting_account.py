@@ -53,6 +53,7 @@ _ONE_CHAT = {
     "subagent.list": "", "subagent.tail": "subagent_id", "subagent.steer": "subagent_id text",
     "subagent.interrupt": "subagent_id", "delegation.status": "", "delegation.pause": "paused",
     _PLUGIN + "turn_facts": "submission_ids", _PLUGIN + "suggestion.request": "",
+    _PLUGIN + "question.skip": "submission_id",
     _PLUGIN + "submission.lend": "course_credential model_text skills submission_id",
     _PLUGIN + "app_functions.declare": "", _PLUGIN + "app_functions.answer": "frame token",
     _PLUGIN + "chat_owner.stamp": "client_scope persona_instance_id",

@@ -1,7 +1,7 @@
 """The bundle packaging step: the bundle matches its manifest's closure (plan D1/D4).
 
 The heavy phases (uv pool, closure over the pool, file copy) are exercised by
-the measured build in ``docs/downstream/bundled-desktop-closure-2026-09-28.md``;
+a real build;
 these pin the pure decisions — how a bundle is compared with its plan, which
 first-party modules the plan ships, and which locked requirements a target keeps.
 """

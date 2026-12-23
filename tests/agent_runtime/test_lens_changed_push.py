@@ -136,8 +136,8 @@ def test_a_shared_recipe_pushes_one_recipe_notice(isolate_agent_runtime_root):
     ("ingress.revoke", "ingress"), ("ingress.bind", "ingress"),
 ])
 def test_standalone_write_reaches_a_second_subscriber(isolate_agent_runtime_root, tmp_path, verb, kind):
-    from agent_runtime.lens.store_actions import record_action, wall_ms
-    from agent_runtime.lens.undo import BeforeImage, keep_image
+    from agent_runtime.lens.store_actions import record_action, set_after_digest, wall_ms
+    from agent_runtime.lens.undo import BeforeImage, file_digest, keep_image
 
     store = LensStore()
     manifest = _manifest()
@@ -154,7 +154,10 @@ def test_standalone_write_reaches_a_second_subscriber(isolate_agent_runtime_root
                                 why=None, undoable=verb == "undo", created_ms=wall_ms())
             params = {"action_id": row["action_id"]}
             if verb == "undo":
-                keep_image(store, row["action_id"], BeforeImage(str(tmp_path / "note"), True, b"before"))
+                note = tmp_path / "note"
+                note.write_bytes(b"after")
+                keep_image(store, row["action_id"], BeforeImage(str(note), True, b"before"))
+                set_after_digest(store, row["action_id"], file_digest(note))
             else:
                 params["decision"] = "deny"
         elif verb == "ingress.revoke":

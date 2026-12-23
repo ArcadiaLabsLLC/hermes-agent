@@ -14,7 +14,6 @@ from agent_runtime.work.boards.work_store.grammar.defects import (
 )
 from agent_runtime.work.boards.work_store.grammar.rows import (
     ASSIGNEE,
-    GROUP_SLUG,
     HANDOFF,
     OUTCOME_REPO,
     RECOMMEND,
@@ -130,18 +129,6 @@ def _set_skills(line: str, *, who: str, date: str, payload: dict) -> str:
     return SEPARATOR.join(segments).rstrip()
 
 
-def _set_group(line: str, *, who: str, date: str, payload: dict) -> str:
-    """Drop any ``group:`` segment; with ``payload["group"]`` (a slug), set one first after the bold lead."""
-
-    group = payload.get("group")
-    if group is not None and not GROUP_SLUG.match(str(group)):
-        raise WorkRefused(Reason.INVALID, "payload.group is a slug [a-z0-9][a-z0-9.-]*")
-    segments = [s for i, s in enumerate(split_segments(line)) if not (i and s.strip().startswith("group:"))]
-    if group is not None:
-        segments.insert(1, f"group: {group}")
-    return SEPARATOR.join(segments).rstrip()
-
-
 def _answer_line(line: str, *, who: str, date: str, payload: dict) -> str:
     """An owner decision answered (RT-WORK-ANSWER-VERB): ``RULED <date>: owner — <answer>`` inserted before the
     status, the status replaced by ``READY <date>`` and its ``Recommend:`` dropped, the claim (if any) kept.
@@ -210,7 +197,6 @@ _EDITS: dict[Op, Callable[..., str | None]] = {
     Op.APPEND: _append,
     Op.ASSIGN: _assign,
     Op.SET_SKILLS: _set_skills,
-    Op.SET_GROUP: _set_group,
     Op.ANSWER: _answer_line,
     Op.CLOSE: _close_line,
     Op.CHAT_TURNS_APPENDED: _not_a_line_edit,

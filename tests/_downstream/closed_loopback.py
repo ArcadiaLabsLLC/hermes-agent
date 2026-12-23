@@ -1,7 +1,7 @@
 """A TCP connect to a closed loopback port is refused at once instead of after Windows' SYN retries.
 
 Windows answers a loopback connect to a port nothing listens on only after its SYN retries,
-2.3-2.5 s each (measured 2026-10-17, ``Harness_Brain/20 — Active Initiatives/r-perf-2026-10-17.md``);
+2.3-2.5 s each (measured 2026-10-17);
 about 70 test files name ``127.0.0.1:1`` as a dead endpoint. Linux and macOS refuse at once.
 
 "Nothing listens" is decided per connect by a local probe, never a port list: an exclusive bind of
