@@ -10,7 +10,6 @@ from typing import Any
 __layer__ = "lanes"
 __all__ = [
     "LiveChats",
-    "live_chat_roots",
     "live_chats",
 ]
 
@@ -27,12 +26,6 @@ class LiveChats:
     def mark_running(self, row: dict[str, Any]) -> None:
         if row.get("session_id") in self.owner_running:
             row["runtime_state"] = "busy"
-
-
-def live_chat_roots() -> frozenset[str]:
-    """The chats the bounded chat read keeps however old (:func:`live_chats`)."""
-
-    return live_chats().roots
 
 
 def live_chats() -> LiveChats:

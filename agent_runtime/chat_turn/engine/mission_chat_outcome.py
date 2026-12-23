@@ -56,7 +56,6 @@ __all__ = [
     "DELEGATED_ERROR_KIND_SOURCES",
     "FAILURE_EXECUTION_STATES",
     "MISSION_CHAT_EXIT_FAILURE",
-    "MISSION_CHAT_EXIT_OK",
     "OK_EXECUTION_STATES",
     "PROVIDER_REFUSED_OUTCOME",
     "PROVIDER_UNAVAILABLE_OUTCOME",
@@ -135,7 +134,6 @@ DUAL_VERDICT_EXECUTION_STATES = frozenset({ExecutionState.BUDGET_EXHAUSTED})
 #: taxonomy, whose keys are error CODES like ``not_found`` / ``invalid_payload``
 #: and which this lane never consults): every mission-chat command returns 0 on
 #: an ``ok`` envelope and 2 on a refusal, at every one of its ~25 returns.
-MISSION_CHAT_EXIT_OK = 0
 MISSION_CHAT_EXIT_FAILURE = 2
 
 

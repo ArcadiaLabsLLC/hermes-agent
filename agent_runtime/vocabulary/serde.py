@@ -220,20 +220,6 @@ def safe_model_label(value: Any) -> str | None:
     return text if text and _MODEL_LABEL_RE.fullmatch(text) else None
 
 
-def bounded_text(value: Any, limit: int) -> str:
-    """``str(value)`` cut to ``limit``; ``None`` is ``""``. No strip, no collapse.
-
-    The bound for a field stored VERBATIM (a dispatch's ask and reply, a peer's
-    media reference): unlike :func:`safe_text` it keeps the text exactly as
-    written, only shorter. ``chat_turn`` and ``mission_chat_outcome`` carry the
-    same body as ``_text`` and fold here in their lanes.
-    """
-
-    if value is None:
-        return ""
-    return str(value)[:limit]
-
-
 def safe_int(value: Any) -> int | None:
     """``int(value)``, or ``None`` when it does not coerce. Never raises."""
 

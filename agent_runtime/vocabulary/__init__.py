@@ -134,7 +134,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PERSONA_CHAT_SCRATCH_SOURCE": "agent_runtime.vocabulary.turn_binding",
     "bind_persona_turn_agent": "agent_runtime.vocabulary.turn_binding",
     "bounded_operator_text": "agent_runtime.vocabulary.redaction",
-    "bounded_text": "agent_runtime.vocabulary.serde",
     "cached_by_mtime": "agent_runtime.vocabulary.file_memo",
     "cached_yaml_file": "agent_runtime.vocabulary.file_memo",
     "AuthorizedCaller": "agent_runtime.vocabulary.call_authority",

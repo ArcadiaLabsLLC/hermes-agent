@@ -132,7 +132,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MAX_TURN_REQUEST_ID_LENGTH": "agent_runtime.chat_turn.engine.chat_verb_names",
     "mission_chat_slots": "agent_runtime.chat_turn.engine.mission_chat_slots",
     "MISSION_CHAT_EXIT_FAILURE": "agent_runtime.chat_turn.engine.mission_chat_outcome",
-    "MISSION_CHAT_EXIT_OK": "agent_runtime.chat_turn.engine.mission_chat_outcome",
     "mission_chat_outcome": "agent_runtime.chat_turn.engine.mission_chat_outcome",
     "mission_chat_prompts": "agent_runtime.chat_turn.engine.mission_chat_prompts",
     "mission_chat_skill_preload": "agent_runtime.chat_turn.engine.mission_chat_skill_preload",
