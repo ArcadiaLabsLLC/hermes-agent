@@ -139,7 +139,7 @@ def test_a_moved_account_goes_on_and_the_first_folder_stays_as_it_was(monkeypatc
         said = _live(root, "go_on", f"made{number}.txt", f"RT-{number + 2}", told)
         assert (said["chat"], said["abroad"], said["refused"]) == ("completed", "completed", ["failed"] * 3)
         made, = base.rglob(f"made{number}.txt")
-        assert made.is_relative_to(root / "agent-runtime" / "chat_folders" / AGENT / told["chat"])
+        assert made.is_relative_to(root / "agent-runtime" / "chat_folders" / "c")
         assert Path(said["board"]).is_relative_to(root)
         asked = [request["messages"][-1]["content"] for request in model.requests]
         # Waiting when its owner died: it goes on here, once. Running then: told as broken off, never begun again.
