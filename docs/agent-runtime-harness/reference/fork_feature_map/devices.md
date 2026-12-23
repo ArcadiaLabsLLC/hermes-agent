@@ -47,7 +47,7 @@ Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`
 - Waits on: agents, chat-history, chats, install-roots, runtime-config, secret-files, store, upstream-doors, vocabulary.
 - Waited on by: agent-requests, device-media, discussions, harness-cli, peer-calls, rpc-methods, serve, serve-methods, serve-process, turn-context, turn-run, work, work-schedules.
 - Uses (links): vocabulary (65), install-roots (24), secret-files (10), chats (7), agents (6), store (5), chat-history (4), runtime-config (3), upstream-doors (2).
-- Used by (links): peer-calls (63), harness-cli (40), rpc-methods (30), agent-requests (23), serve (22), serve-process (16), serve-methods (9), work (5), device-media (2), discussions (2), turn-context (2), turn-run (2), work-schedules (1).
+- Used by (links): peer-calls (69), harness-cli (40), rpc-methods (32), agent-requests (23), serve (23), serve-process (16), serve-methods (9), work (6), device-media (2), discussions (2), turn-context (2), turn-run (2), work-schedules (1).
 
 ### Upward edges it owns
 

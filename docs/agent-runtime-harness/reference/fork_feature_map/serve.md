@@ -9,7 +9,7 @@ Carries Eternia's calls to the long-running Hermes process: its socket and pushe
 - **socket** (The socket): One durable socket per runtime root: its hello and connections, the CLI relay, request control, and its pushes and subscriptions.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address, recovers an authenticated serve on request, and says when the serve is busy or idle.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,469; not sorted yet 8 / 1,187.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 41 / 7,481; not sorted yet 8 / 1,187.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.engines.in_use`: no Eternia caller
@@ -28,8 +28,8 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 
 - Waits on: agent-views, agents, build-identity, chat-binding, chats, devices, discussions, install-roots, local-llm, mcp, providers, running-work, store, turn-run, upstream-doors, vocabulary.
 - Waited on by: harness-cli, peer-calls, public-access, rpc-methods, serve-process.
-- Uses (links): vocabulary (39), devices (22), install-roots (11), chats (10), store (9), agents (5), providers (4), running-work (4), build-identity (3), chat-binding (3), agent-views (1), discussions (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
-- Used by (links): serve-process (44), peer-calls (33), harness-cli (29), rpc-methods (23), public-access (2).
+- Uses (links): vocabulary (39), devices (23), install-roots (11), chats (10), store (9), agents (5), providers (4), running-work (4), build-identity (3), chat-binding (3), agent-views (1), discussions (1), local-llm (1), mcp (1), turn-run (1), upstream-doors (1).
+- Used by (links): serve-process (44), peer-calls (36), harness-cli (29), rpc-methods (23), public-access (2).
 
 ### Upward edges it owns
 
@@ -79,7 +79,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/serve/socket/serve_socket/admit.py` | admits authenticated connections, dispatches their frames, counts them and drops or drains them. | socket | 467 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/serve_socket/chat_frames.py` | after the hello, reads one enlarged line for a caller allowed to send pictures: a chat link's upload, bounded so only the attachment bytes exceed the ordinary limit. | socket | 99 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/serve_socket/cli_route.py` | relays one ``harness …`` command line to the live serve, with the one rule for when it may run locally instead. | socket | 316 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
-| `agent_runtime/serve/socket/serve_socket/client.py` | connects to a serve as a client: TLS wrap, any of the four hello kinds, framed send and read. | socket | 505 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
+| `agent_runtime/serve/socket/serve_socket/client.py` | connects to a serve as a client: TLS wrap, any of the four hello kinds, framed send and read. | socket | 517 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/serve_socket/connection.py` | one accepted, authenticated client: its framed writer, its row in the connections census and its close. | socket | 258 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/serve_socket/handshake.py` | on each new socket, wraps TLS, requires and authenticates the hello, sends the typed rejection, then runs the read loop. | socket | 420 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/serve/socket/serve_socket/hello.py` | the hello's checks: the per-peer rate limiter, the HMAC proof and its verification, the protocol and pin-mismatch errors and the typed authentication outcome. | socket | 254 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |

@@ -282,6 +282,18 @@ phone does not ship.
 `offer`, `held` and `withdraw` answer only a paired device, about itself (`not_a_device`), and work while the
 access switch is off; the others answer only the device's own Eternia.
 
+**Two phones.** They share no pairing, so the grant starts with a code
+(`peer_calls/pair_call/introduction.py`). The phone that is asked must be in front, since it is its listener
+that takes the code:
+
+| Call | Asked on | What it does |
+|---|---|---|
+| `introduce {for_device, for_install, for_machine}` | the phone that lets in | a code for that one phone of the account, good once and for two minutes, with the port and certificate to show it to. Refuses `listener_unavailable` while it does not listen |
+| `join {code_id, code, host, port, cert_fingerprint, account_device_id, install_id, machine_id}` | the phone that asks | proves the code on that listener and answers the grant's token once, for Eternia's store. Every wrong or late code is the one `refused` |
+
+The code goes through the account, as a computer's does; the token never does. The grant is then the same as a
+computer's, with the other phone's account device id as its pairing, and each phone lets the other in by itself.
+
 There is one level, `account`. A grant is tied to the phone's signed-in account, the computer's machine and
 the pairing it was made under. A new pairing or a revoke ends it and closes the computer's lines; signing
 out or another account stops it. Every request checks the live grant and the live account, and a phone

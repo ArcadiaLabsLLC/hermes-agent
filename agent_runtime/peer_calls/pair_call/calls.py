@@ -14,6 +14,7 @@ Row ``RT-ACCOUNT-ONLY-ANY-TWO-OF-YOUR-DEVICES-SHARE-ONE-CONNECTION-WHICHEVER-OPE
 * **Attach** (:meth:`PairCalls.attach`): this machine owner's Eternia on loopback says hello with
   ``call_attach: <far install id>``; a lane opens on the call to that install and Eternia's socket is
   bridged onto it, unread. Eternia then runs its own hello over the lane, answered by the far engine.
+* **Introduce** (:mod:`.introduction`): a code this phone made lets another of your phones ask its listener for a grant.
 * **Listen** (:meth:`PairCalls.listen`, a phone): while its Eternia is in front and signed in, the phone
   listens too (:mod:`.listener`), and a computer holding this phone's grant dials it with ``computer_id``
   in its :class:`CallWay` (:meth:`PairCalls.accept_granted`: the grant names the computer's install).
@@ -46,7 +47,9 @@ from agent_runtime.serve import (REJECT_BAD_PROOF, REJECT_DEVICE_ACCOUNT_UNBOUND
                                                    REJECT_REVERSE_LANE_ABSENT, REJECT_REVERSE_LANE_REFUSED)
 from .call import LaneClient, PairCall, _close_quietly
 from .dialer import CallDialer
+from .changes import calls_changed
 from .envelope import FOREIGN_CREDENTIALS, ID_PATTERN, MISMATCH_INSTALL, Endpoint, mint_id
+from .introduction import Introduction, Introductions, issue_grant
 from .registry import CallRegistry
 
 __layer__ = "lanes"
@@ -192,6 +195,8 @@ class PairCalls:
         self._dialer_options = dict(dialer_options or {})
         self._listener_options = dict(listener_options or {})
         self._listener: Any = None
+        #: The codes this phone made for your other phones, gone when its listener closes.
+        self.introductions = Introductions()
         self._lock = threading.Lock()
         self._admitter: Any = None
         self._dialers: dict[str, CallDialer] = {}
@@ -347,11 +352,21 @@ class PairCalls:
                 return {"outcome": "error:draining"}
             if self._listener is None:
                 self._listener = GrantListener(self._store_root, accept=self.accept_granted, log=self._log,
+                                               introductions=self.introductions, introduced=self._issue_grant,
                                                **self._listener_options)
             listener = self._listener
         return listener.open(host=host or DEFAULT_HOST, port=port)
 
+    def _issue_grant(self, connection: Any, introduction: Introduction) -> bool:
+        issued = issue_grant(self._store_root, connection, introduction, own_install=self.own.install_id,
+                             phone_account_scope=self._listener_options.get("phone_account_scope"))
+        if issued:
+            calls_changed()  # this phone's Eternia reads its grants again
+        return issued
+
     def unlisten(self, reason: str = "unlisten") -> bool:
+        # MUTATION: keep them and test_a_code_is_for_one_device_in_time's closed door grants after it opens again.
+        self.introductions.clear()
         with self._lock:
             listener = self._listener
         return listener.close(reason) if listener is not None else False
@@ -482,6 +497,7 @@ class PairCalls:
             self._dialers.clear()
             admitter, self._admitter = self._admitter, None
             listener, self._listener = self._listener, None
+        self.introductions.clear()
         if listener is not None:
             listener.close(reason)
         for dialer in dialers:

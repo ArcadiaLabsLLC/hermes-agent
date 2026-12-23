@@ -223,6 +223,9 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.gateway.reverse.revoke",
         "runtime.gateway.reverse.accept",
         "runtime.gateway.reverse.decline",
+        # Two phones of one account: the one lets the other in by a code, the other shows it.
+        "runtime.gateway.reverse.introduce",
+        "runtime.gateway.reverse.join",
         # The call between this engine and one of your other devices' (hermes row
         # RT-ACCOUNT-ONLY-ANY-TWO-OF-YOUR-DEVICES-SHARE-ONE-CONNECTION-WHICHEVER-OPENS-IT-FIRST): only this
         # install's owner dials, hangs up or reads it; the dial carries its own credential on the far device.
