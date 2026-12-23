@@ -3,27 +3,36 @@
 from __future__ import annotations
 
 import json
+import threading
 
 import pytest
 
+from agent_runtime.chat_turn import AuthorityClient
+
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_agent_messages_on_the_session_owner import MINE, _Script, _send, _serve, two  # noqa: F401
-from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
+from tests.agent_runtime.test_authority_client import _answered, start_owner  # noqa: F401 (the fixture)
 
 pytestmark = pytest.mark.timeout(240)
 
 
 class _Endings(_Script):
-    """What Mika's model does in the turn of each request, by the words that asked; its last step again and again."""
+    """What Mika's model does in the turn of each request, by the words that asked; its last step again and again. Every
+    request runs at once: each is answered on a thread of its own, which holds what it was asked and what it says."""
 
     def __init__(self, model, turns):
         super().__init__(model)
-        self.turns, self.step = {words: list(steps) for words, steps in turns.items()}, {}
-        script = self
+        self.turns, self.here, self.waits = {words: list(steps) for words, steps in turns.items()}, threading.local(), []
+        here = self.here
+
+        class _Asked(list):
+            def append(self, body):
+                here.body = body
+                super().append(body)
 
         class _Answers(model.server.RequestHandlerClass):
             def _send(self, mime, payload):
-                step = script.step
+                step = getattr(here, "step", {})
                 if "refused" in step:
                     payload = json.dumps({"error": {"message": step["refused"]}}).encode()
                     self.send_response(401)
@@ -33,14 +42,22 @@ class _Endings(_Script):
                 else:
                     super()._send(mime, payload.replace(b'"stop"', json.dumps(step.get("finish", "stop")).encode()))
 
-        model.server.RequestHandlerClass = _Answers
+        model.requests, model.server.RequestHandlerClass = _Asked(), _Answers
 
     def pop(self, at):
-        told = [json.dumps(m["content"]) for m in self.model.requests[-1]["messages"] if m["role"] == "user"]
+        messages = self.here.body["messages"]
+        told = [json.dumps(m["content"]) for m in messages if m["role"] == "user"]
         steps = next((steps for each in reversed(told) if "ask Mika" not in each and "You dispatched" not in each
                       for words, steps in self.turns.items() if words in each), None)
-        self.step = super().pop(at) if steps is None else steps.pop(0) if len(steps) > 1 else steps[0]
-        return self.step
+        if steps is None:
+            last = json.dumps(messages[-1])
+            step = next((step for words, step in self.says if words in last), {"text": "done"})
+        else:
+            step = steps.pop(0) if len(steps) > 1 else steps[0]
+        self.here.step = step
+        if "sleep" in step:
+            self.waits.append(step)
+        return step
 
 
 LOOK = {"tool": "terminal", "args": {"command": "echo hi"}}
@@ -64,25 +81,24 @@ ENDINGS = {
 }
 
 
-@pytest.mark.parametrize("asks", [list(ENDINGS)[:3], list(ENDINGS)[3:8], list(ENDINGS)[8:]],
-                         ids=["silent-or-stopped", "refused-or-cut", "out-of-steps"])
-def test_a_request_that_got_no_reply_says_so_and_why(start_owner, two, asks):  # noqa: F811
+def test_a_request_that_got_no_reply_says_so_and_why(start_owner, two):  # noqa: F811
     from agent_runtime.running_work import agent_chat_dispatch, in_flight_requests, request_of
 
     start_owner()
-    script, chat, tell, _homes = two
-    script = _Endings(script.model, {words: ENDINGS[words][0] for words in asks})
-    asker = chat("neko", MINE)
-    for words in asks:
-        _steps, state, own, why = ENDINGS[words]
+    script, _chat, tell, homes = two
+    script = _Endings(script.model, {words: ENDINGS[words][0] for words in ENDINGS})
+    askers = {words: AuthorityClient().create_chat(homes["neko"], "personainst_neko_1", title=words, request_id=words,
+                                                   client_scope=MINE) for words in ENDINGS}
+    for words, asker in askers.items():
         script.on(f"ask Mika to {words}", **_send(message=words, new_session=True))
-        tell("neko", asker, f"ask Mika to {words}", words)
-        if state == "cancelled":
-            _serve(lambda: script.step.get("sleep"), script)
-            agent_chat_dispatch.request_cancel(request_of(in_flight_requests()[0])["dispatch_id"])
+        _answered(lambda: tell("neko", asker, f"ask Mika to {words}", words))
+    _serve(lambda: script.waits, script)
+    [stopped] = [request for each in in_flight_requests() if "be stopped" in json.dumps(request := request_of(each))]
+    agent_chat_dispatch.request_cancel(stopped["dispatch_id"])
+    for words, (_steps, state, own, why) in ENDINGS.items():
         [told] = _serve(lambda: [body["messages"][-1]["content"] for body in script.heard("BACKGROUND DISPATCH COMPLETE")
                                  if f"What you asked them:\n{words}\n" in body["messages"][-1]["content"]], script, 120)
-        assert f"Status: {state}\n" in told and why in told, (words, told)
+        assert f"Status: {state}\n" in told and own in told and why in told, (words, told)
         # Upstream's advice to the person at the chat is not the asking agent's, nor is a key or a folder of Mika's.
         kept_back = ("continue`", "/model", "/reasoning", "/new", "hermes ", KEY, "/home/ada", "Operation interrupted")
         assert not [each for each in kept_back if each in told], (words, told)
