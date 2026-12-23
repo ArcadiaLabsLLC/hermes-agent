@@ -26,9 +26,11 @@ def test_a_device_steers_no_turn_another_sender_started(lent, seat):  # noqa: F8
 
     def running(asked):
         def found():
+            if len(model.requests) <= asked:
+                return None
             with open_persistence_reader(authority.home) as db:
                 rows = [row for row in db.admissions.list(session_id=chat) if row.status == "started"]
-            return rows and len(model.requests) > asked and rows[0].generation
+            return rows and rows[0].generation
         return wait_until(found, what="the running turn", timeout=60)
 
     def steer(generation, text):
