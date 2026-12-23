@@ -1,9 +1,10 @@
 """The account Eternia acts for on one connection to the session owner, which holds that connection to its own chats.
 
-This computer's Eternia connects as the machine's owner, whoever is signed in to it, and its chat calls name no account.
-So each connection says once, for good, whose it is (:data:`ACTS`), and from then on a call on another account's chat
-is refused by the one owner rule (``ChatRecord.require_owner``), as every call that named an account always was. One
-that never says it, or says none, keeps the operator's reach. A paired device's connection is held by its own gate.
+This computer's Eternia connects as the machine's owner, whoever is signed in to it. So each connection says once, for
+good, whose it is (:data:`ACTS`), and from then on it may send what Eternia sends (:data:`_SENDS`) and nothing else, on
+that account's chats alone by the one owner rule (``ChatRecord.require_owner``). A verb, and each of its parameters,
+joins only by an edit here, as for a paired device (``serve_process.gateway_verbs``), whose connection is held by its own
+gate. One that never names an account, or names none, keeps the operator's reach.
 """
 
 from __future__ import annotations
@@ -22,9 +23,45 @@ __all__ = ["hold_connections_to_their_account"]
 
 logger = logging.getLogger(__name__)
 
+_PLUGIN = "plugin.eternia-harness."
 #: ``{client_scope}`` -> the same: the account's digest, or null when nobody is signed in.
-ACTS = "plugin.eternia-harness.chat_owner.acting"
-_ACCOUNT = "_eternia_account"
+ACTS = _PLUGIN + "chat_owner.acting"
+_READABLE = _PLUGIN + "chat_owner.readable"
+_ADOPT = _PLUGIN + "chat_owner.adopt"
+_ACCOUNT, _MADE = "_eternia_account", "_eternia_made"
+
+_MESSAGE = "attachments interrupted model_override submission_id text turn_author voice_turn"
+#: They name no chat, or several (``session_ids``).
+_NO_CHAT = {
+    # No title: it answers whatever chat holds it, as a title or ``latest`` does in ``session.resume``.
+    "session.create": "cwd follow_profile_config model request_id source",
+    "session.list": "cursor picker scope",
+    _READABLE: "client_scope session_ids",
+    _PLUGIN + "chat_owner.archived": "client_scope cursor",
+    _ADOPT: "limit session_ids",
+}
+_ONE_CHAT = {
+    "session.resume": "", "session.info": "", "session.context_breakdown": "", "model.options": "",
+    "session.events.since": "last_sequence replay_epoch", "session.transcript": "cursor limit order subagent_id",
+    "session.mutate": "expected_generation expected_revision operation payload request_id",
+    "session.interrupt": "execution_generation hold_queue", "session.steer": "execution_generation text",
+    "prompt.submit": _MESSAGE, "prompt.replace_queued": _MESSAGE + " admission_id", "prompt.cancel": "admission_id",
+    "prompt.resume_queue": "", "prompt.resolve_unknown": "admission_id execution_generation",
+    "approval.respond": "choice execution_generation prompt_id", "clarify.respond": "answer execution_generation prompt_id",
+    "file.attach": "data_url name path", "image.attach_bytes": "content_base64 filename",
+    "media.attach_bytes": "content_base64 filename",
+    "subagent.list": "", "subagent.tail": "subagent_id", "subagent.steer": "subagent_id text",
+    "subagent.interrupt": "subagent_id", "delegation.status": "", "delegation.pause": "paused",
+    _PLUGIN + "turn_facts": "submission_ids", _PLUGIN + "suggestion.request": "",
+    _PLUGIN + "submission.lend": "course_credential model_text skills submission_id",
+    _PLUGIN + "app_functions.declare": "", _PLUGIN + "app_functions.answer": "frame token",
+    _PLUGIN + "chat_owner.stamp": "client_scope persona_instance_id",
+    _PLUGIN + "chat_owner.move": "client_scope persona_instance_id",
+    _PLUGIN + "chat_owner.waited": "client_scope", _PLUGIN + "chat_owner.waited_shown": "client_scope ids",
+}
+_SENDS = {verb: frozenset(f"{fields} profile".split()) for verb, fields in _NO_CHAT.items()} | {
+    verb: frozenset(f"{fields} profile session_id".split()) for verb, fields in _ONE_CHAT.items()}
+_CHANGES = frozenset({"rename", "archive", "delete", "model", "reasoning", "rewind"})
 
 
 def hold_connections_to_their_account() -> None:
@@ -37,37 +74,100 @@ def hold_connections_to_their_account() -> None:
 
     @functools.wraps(dispatch)
     async def held(self, request):
-        params = request.get("params")
-        params = params if isinstance(params, dict) else {}
+        account, verb = getattr(self, _ACCOUNT, None), request.get("method")
+        # A frame without a method answers what the owner asked this connection.
+        if "method" not in request or account is None and verb != ACTS:
+            return await dispatch(self, request)
+        params = request.get("params") or {}
         try:
-            if request.get("method") == ACTS:
-                account = _named_account(params)
-                # MUTATION: let it change and the same test's open window goes over to the other account.
-                if getattr(self, _ACCOUNT, account) != account:
-                    raise ConversationOwnerError("account_already_named")
-                setattr(self, _ACCOUNT, account)
-                return {"jsonrpc": "2.0", "id": request.get("id"), "result": {"client_scope": account}}
-            chat, account = params.get("session_id"), getattr(self, _ACCOUNT, None)
-            if account is not None and isinstance(chat, str) and chat:
-                # MUTATION: skip it and test_a_connection_that_names_its_account writes in the other account's chat.
-                await asyncio.to_thread(_require_its_own, chat, account)
+            if verb == ACTS:
+                return _answer(request, _named(self, params))
+            await _allowed(self, account, verb, params)
+            if verb == "delegation.status":  # upstream's names every chat's helpers, and this verb no chat
+                return _answer(request, _spawning())
+            answer = await dispatch(self, request)
+            if verb == "session.create" and "result" in answer:
+                await _made(self, account, answer["result"]["session_id"])
+            # MUTATION: leave the list whole and the same test is told the other account's chat.
+            elif verb == "session.list" and "result" in answer:
+                await _keep_its_own(self, dispatch, account, params, answer["result"])
+            return answer
         except ConversationOwnerError as refused:
+            # Never upstream's "unknown method": that one goes on to the dispatcher of before the session owner.
             return {"jsonrpc": "2.0", "id": request.get("id"), "error": {
                 "code": 4001, "message": refused.reason, "data": {"reason": refused.reason}}}
-        return await dispatch(self, request)
 
     AuthorityConnection.dispatch = held
 
 
-def _require_its_own(session_id: str, account: str) -> None:
+def _answer(request: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
+    return {"jsonrpc": "2.0", "id": request.get("id"), "result": result}
+
+
+def _named(connection: Any, params: Any) -> dict[str, Any]:
+    account = _named_account(params if isinstance(params, dict) else {})
+    # MUTATION: let it change and test_a_connection_that_names_its_account's open window goes over to the other account.
+    if getattr(connection, _ACCOUNT, account) != account:
+        raise ConversationOwnerError("account_already_named")
+    setattr(connection, _ACCOUNT, account)
+    return {"client_scope": account}
+
+
+async def _allowed(connection: Any, account: str, verb: Any, params: Any) -> None:
+    fields = _SENDS.get(verb) if isinstance(verb, str) else None
+    # MUTATION: pass an unlisted verb on and test_a_connection_that_names_its_account prunes the other's chat.
+    if fields is None or verb == "session.mutate" and isinstance(params, dict) and params.get("operation") not in _CHANGES:
+        raise ConversationOwnerError("method_not_allowed")
+    # MUTATION: pass an unlisted field on and the same test opens the other account's chat by its title.
+    if not isinstance(params, dict) or not set(params) <= fields:
+        raise ConversationOwnerError("invalid_params")
+    # MUTATION: leave the account named in a call to the caller and the same test reads the other's list.
+    if "client_scope" in fields and _named_account(params) != account:
+        raise ConversationOwnerError("conversation_owner_changed")
+    named = [params.get("session_id")] if "session_id" in fields else []
+    if verb == _ADOPT and params.get("session_ids") is not None:
+        named = params["session_ids"]
+    if not isinstance(named, list) or not all(isinstance(chat, str) and chat for chat in named):
+        raise ConversationOwnerError("invalid_params")
+    for chat in named:
+        # MUTATION: skip it and test_a_connection_that_names_its_account writes in the other account's chat.
+        await asyncio.to_thread(_require_its_own, chat, account, made=chat in getattr(connection, _MADE, ()))
+
+
+async def _made(connection: Any, account: str, chat: str) -> None:
+    """A request id asked again answers the chat it made, which may be stamped by now."""
+    await asyncio.to_thread(_require_its_own, chat, account, made=True)
+    setattr(connection, _MADE, {*getattr(connection, _MADE, ()), chat})
+
+
+async def _keep_its_own(connection: Any, dispatch: Any, account: str, params: dict[str, Any], listed: dict[str, Any]) -> None:
+    asked = {"session_ids": [row["session_id"] for row in listed["sessions"]], "client_scope": account,
+             **({"profile": params["profile"]} if params.get("profile") else {})}
+    readable = await dispatch(connection, {"jsonrpc": "2.0", "id": 0, "method": _READABLE, "params": asked})
+    if "result" not in readable:
+        raise ConversationOwnerError("conversation_owner_unreadable")
+    kept = set(readable["result"]["session_ids"])
+    listed["sessions"] = [row for row in listed["sessions"] if row["session_id"] in kept]
+
+
+def _spawning() -> dict[str, Any]:
+    from agent.subagents.registry import is_spawn_paused
+
+    return {"active": [], "paused": is_spawn_paused()}
+
+
+def _require_its_own(session_id: str, account: str, *, made: bool = False) -> None:
+    """``made``: by this connection, so nobody's until it stamps the chat or takes it back."""
     try:
         with open_chat(session_id) as (chat, _db):
-            if not chat.unstamped:  # just made: nobody's until its maker stamps it or takes it back
+            # MUTATION: ask ``unstamped`` alone and the same test opens a chat another connection just made.
+            if not (made and chat.unstamped):
                 chat.require_owner(account)
     except ConversationOwnerError:
         raise
     except Exception as unread:
-        # No agent's chat: the owner's own answer says so. A store that does not read names no owner, so nothing passes.
-        if getattr(unread, "reason", None) != "session_not_found":
-            logger.warning("whose chat %s is could not be read", session_id, exc_info=True)
-            raise ConversationOwnerError("conversation_owner_unreadable") from unread
+        # The owner's own word for a chat that is gone. A store that does not read names no owner, so nothing passes.
+        if getattr(unread, "reason", None) == "session_not_found":
+            raise ConversationOwnerError("not_found") from unread
+        logger.warning("whose chat %s is could not be read", session_id, exc_info=True)
+        raise ConversationOwnerError("conversation_owner_unreadable") from unread

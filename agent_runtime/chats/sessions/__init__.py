@@ -79,7 +79,8 @@ Who may read a chat:
 - ``compaction_marks.py``: says in each row a compression rewrote what a person is shown of it.
 - ``authority_chat_owner.py``: stamps a chat made on the session authority with its agent and account, and answers which
   of a profile's chats an account may read.
-- ``acting_account.py``: holds a connection of this computer's Eternia to the chats of the account it says it acts for.
+- ``acting_account.py``: holds a connection of this computer's Eternia to the account it says it acts for: what Eternia sends,
+  on that account's chats.
 - ``continuation_owner.py``: reads whose a branch, reset or compressed chat is from the chat it continues, and flags a
   chat nobody stamped.
 - ``old_chat_parts.py``: adopts an old chat the old engine compressed whole, under its first part's id.

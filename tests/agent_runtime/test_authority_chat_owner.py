@@ -110,10 +110,10 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
         rpc, _ = await authority.client()
         chats = [(await rpc("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"] for _ in range(3)]
         for chat, account in zip(chats, (MINE, OTHER)):
-            await rpc(STAMP, session_id=chat, persona_instance_id=seat, client_scope=account)
+            await rpc(STAMP, session_id=chat, persona_instance_id=seat, client_scope=account, title=f"Of {account[0]}")
         return chats
 
-    theirs, own, just_made = authority.run(made())
+    theirs, own, anothers_new = authority.run(made())
     authority.turn("hello", session_id=theirs)
 
     async def after():
@@ -136,10 +136,29 @@ def test_a_connection_that_names_its_account_changes_no_other_accounts_chat(pers
                 ("clarify.respond", {"prompt_id": "p", "answer": "x", "execution_generation": 1})):
             error = await rpc(verb, refused=True, session_id=theirs, **params)
             assert error["data"]["reason"] == "conversation_owner_changed", verb
-        missing = await rpc("session.resume", refused=True, session_id="gone")
-        assert missing["data"]["reason"] != "conversation_owner_changed"  # the owner's own answer
-        for chat in (own, just_made):
-            await rpc("session.resume", session_id=chat)
+        # A chat is named by its id alone, an account is this connection's, and what Eternia does not send is refused.
+        for verb, params, reason in (
+                ("session.resume", {"session_id": "gone"}, "not_found"),
+                ("session.resume", {"session_id": theirs[:22]}, "not_found"),
+                ("session.resume", {"session_id": anothers_new}, "conversation_owner_changed"),
+                ("session.resume", {"title": "Of a"}, "invalid_params"),
+                ("session.resume", {"session_id": own, "latest": "cli"}, "invalid_params"),
+                ("session.create", {"source": "gui", "title": "Of a"}, "invalid_params"),
+                ("session.list", {"title": "Of a"}, "invalid_params"),
+                (READABLE, {"session_ids": [theirs], "client_scope": MINE}, "conversation_owner_changed"),
+                (ARCHIVED, {"client_scope": None}, "conversation_owner_changed"),
+                ("plugin.eternia-harness.chat_owner.adopt", {"session_ids": [theirs]}, "conversation_owner_changed"),
+                ("session.prune", {"session_ids": [theirs]}, "method_not_allowed"),
+                ("session.active_list", {}, "method_not_allowed"),
+                ("plugin.eternia-harness.running.turns", {}, "method_not_allowed")):
+            assert (await rpc(verb, refused=True, **params))["data"]["reason"] == reason, (verb, params)
+        for scope in ("live", "stored"):
+            assert theirs not in str(await rpc("session.list", scope=scope, picker=True)), scope
+        assert own in str(await rpc("session.list", scope="live", picker=True))
+        assert (await rpc("delegation.status", session_id=own))["active"] == []
+        await rpc("session.resume", session_id=own)
+        just_made = (await rpc("session.create", request_id=uuid.uuid4().hex, source="gui"))["session_id"]
+        await rpc("session.resume", session_id=just_made)
         await rpc(STAMP, session_id=just_made, persona_instance_id=seat, client_scope=OTHER)
         for account in ({"client_scope": None}, None):
             operator, _ = await authority.client()
