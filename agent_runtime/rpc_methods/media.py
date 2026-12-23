@@ -387,7 +387,7 @@ def _runtime_media_context_file_write(
 
 
 def _context_file_write_answer(rid, params, context):
-    from agent_runtime.agents import agent_file_handles
+    from agent_runtime.agent_views import agent_file_handles
     from agent_runtime.chat_media import HANDLE_RE, REASON_HANDLE_INVALID
     from agent_runtime.device_media import ContextFileRefusal, save_context_file
 

@@ -107,6 +107,7 @@ order:
   - characters
   - agents
   - chats
+  - agent-views
   - agent-edits
   - devices
   - device-media
@@ -488,19 +489,16 @@ features:
           - agent_runtime/agents/identity/docs/persona_instance_orphan_prune.md
           - agent_runtime/agents/identity/docs/persona_instance_retirement_id_reuse.md
           - agent_runtime/agents/identity/persona_instance_changes.py
-          - agent_runtime/agents/identity/instance_working.py
           - agent_runtime/agents/identity/persona_lifecycle.py
           - agent_runtime/agents/identity/mission_chat_turn_inputs.py
           # progress.py moved up from vocabulary into its one consumer (persona_runtime's ChatProgressSink;
           # coordinator's slice plan "the module moves up into its consumer", 2026-12-11).
-          - agent_runtime/agents/identity/instance_catalog.py
           - agent_runtime/agents/identity/instance_selection.py
           - agent_runtime/agents/identity/request_actor.py
           - agent_runtime/agents/identity/actor_words.py
           - agent_runtime/agents/identity/account_name.py
           - agent_runtime/agents/identity/seat_follow.py
           - agent_runtime/agents/identity/roster_reach.py
-          - agent_runtime/agents/files/
           - agent_runtime/agents/look/
       - id: agents.profiles
         name: Agent profiles
@@ -573,14 +571,31 @@ features:
           - agent_runtime/agents/identity/edits/placement_check.py
           - agent_runtime/agents/identity/edits/profile.py
           - agent_runtime/agents/identity/impact.py
-          - agent_runtime/agents/identity/target_replies.py
-          - agent_runtime/agents/identity/persona_assignments/detail.py
           - agent_runtime/agents/identity/persona_assignments/independent.py
           - agent_runtime/agents/identity/persona_templates/listing.py
           - agent_runtime/agents/identity/persona_templates/rows.py
           - agent_runtime/agents/subagents/__init__.py
           - agent_runtime/agents/subagents/operator.py
           - agent_runtime/agents/subagents/return_summary.py
+
+  - id: agent-views
+    name: What Eternia reads of an agent
+    does: >-
+      Builds an agent's rows as Eternia reads them: the directory, one agent's detail, whether it works, a target's
+      proven row, its files.
+    layer: L2
+    home: agent_runtime/agent_views/
+    door: agent_runtime/agent_views/__init__.py
+    truth: hermes
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    calls:
+      - runtime.agent.directory
+      - runtime.agent.files.*
+      - runtime.persona.instance.detail
+      - runtime.persona.instance.resolve
+    commands:
+    paths:
+      - agent_runtime/agent_views/
 
   - id: agent-edits
     name: Changes to an agent
@@ -1278,7 +1293,8 @@ features:
     name: Chat media handles
     does: >-
       Names chat media by content: the handle grammar, the image and operator-file type tables and refusal
-      words, which lines of a message declare a file, and minting a reply's declared files into handles.
+      words, which lines of a message declare a file, minting a reply's declared files into handles, and the diffs a
+      chat's patch calls wrote.
     layer: L2
     home: agent_runtime/chat_media/
     door: agent_runtime/chat_media/__init__.py

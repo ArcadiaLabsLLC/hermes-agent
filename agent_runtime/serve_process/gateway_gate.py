@@ -478,7 +478,8 @@ def _files_of(chat: Any, name: str, args: Any, result: Any) -> dict[str, Any]:
     """The files a call changed, and a patch's diff: kept under the chat's first id, whose account alone opens it
     (``runtime.media.get``)."""
 
-    from agent_runtime.chat_turn import patch_diff_of, tool_extra
+    from agent_runtime.chat_media import patch_diff_of
+    from agent_runtime.chat_turn import tool_extra
     from agent_runtime.chats import ChatNotFound, open_chat
 
     changed = tool_extra(name, args, result).get("changed_paths")

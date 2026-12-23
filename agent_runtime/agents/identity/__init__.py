@@ -6,13 +6,11 @@
   in-turn ``harness_query`` tool and the ``hermes harness query`` verb.
 - ``persona_instance_prune_rules.py``: which instances the office places live (the seeder's placement reader).
 - ``persona_instance_changes.py``: who hears that an agent's working state may have moved: a listener list the stores call down into.
-- ``instance_working.py``: whether each agent is working, as Hermes judges it, read for one agent by its id.
 - ``persona_lifecycle.py``: the retired and disabled role vocabulary and which personas are independent agents, copies or runtime personas.
 - ``persona_runtime.py``: the persona runtime that runs one chat turn for an agent and settles it.
 - ``mission_chat_turn_inputs.py``: the typed turn inputs, resolved lane and prompt one chat turn moves through.
 - ``progress.py``: the chat progress sink that turns a running turn's events into bounded, scrubbed progress rows.
 - ``progress_payload.py``: the progress payload sanitizer: one table of field rules that admits, scrubs or refuses each payload field.
-- ``instance_catalog.py``: the client-neutral projection of the persona-instance directory.
 - ``instance_selection.py``: verifies the installation before an explicitly selected instance opens.
 - ``request_actor.py``: who asked for an agent-lifecycle write: the one actor every retire, removal and placement records.
 - ``actor_words.py``: how a record names the actor of a write, and the sentence a removal's record carries.
@@ -31,7 +29,6 @@
   refusal read.
 - ``targets.py``: resolves typed agent targets on one install to exactly one reachable record, refusing a sibling or
   a borrowed chat.
-- ``target_replies.py``: answers an exact target request, one proven list row for each target.
 - ``install_fallback.py``: an agent whose profile names no fallback models has the ones saved at its install.
 - ``agent_store.py``: reads an agent record, laying a shipped agent's definition over it, and is its one writer.
 - ``roster.py``: reads the persona roster: the persisted persona store merged over the config records, and each

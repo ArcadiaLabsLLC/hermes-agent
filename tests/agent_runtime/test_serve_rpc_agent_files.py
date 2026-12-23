@@ -26,7 +26,7 @@ import hashlib
 import pytest
 
 from agent_runtime.serve_methods import serve_rpc
-from agent_runtime.chat_turn import patch_diffs_dir
+from agent_runtime.chat_media import patch_diffs_dir
 
 from agent_runtime.chat_media import digests, grammar
 from agent_runtime.vocabulary import (
@@ -37,7 +37,7 @@ from agent_runtime.vocabulary import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
-from agent_runtime.chat_turn import record_patch_diff
+from agent_runtime.chat_media import record_patch_diff
 from tests.agent_runtime.chat_seed import agents_load
 
 #: Paired devices here are bound to an account, as account pairing binds them.

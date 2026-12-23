@@ -4,7 +4,7 @@ Eternia row ``MC-PHONE-FILES-AN-AGENTS-FILES-ARE-SERVED-BY-ITS-ENGINE-AS-ONE-TRE
 Eternia reads its own device's folders directly; another device's files are always read through
 that device's Hermes. These are the verbs that Hermes answers: a phone driving a computer's engine
 (the gateway's device lane) and a computer driving a phone's engine (the reverse lane) both call
-them. The reader is ``agent_runtime/agents/files/agent_tree.py``: the agent's roots are enumerated
+them. The reader is ``agent_runtime/agent_views/agent_tree.py``: the agent's roots are enumerated
 here and a caller names a file only by a path relative to one of them.
 
 Params (every verb takes ``persona_instance_id``):
@@ -142,7 +142,7 @@ def _file_rpc_answer(rid: Any, params: Any, verb) -> dict:
 # reads only, the agent's enumerated roots only, 5 MiB a read; so are the read and grep below.
 @method(TREE_METHOD, tier=TIER_CONSOLE)
 def _runtime_agent_files_tree(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    from agent_runtime.agents import agent_tree
+    from agent_runtime.agent_views import agent_tree
     from agent_runtime.project_files import DEFAULT_DEPTH
 
     reader = artifact_reader(params, context)
@@ -158,7 +158,7 @@ def _runtime_agent_files_tree(rid: Any, params: dict, context: RpcContext | None
 
 @method(READ_METHOD, tier=TIER_CONSOLE)
 def _runtime_agent_files_read(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    from agent_runtime.agents import agent_tree
+    from agent_runtime.agent_views import agent_tree
 
     reader = artifact_reader(params, context)
 
@@ -173,7 +173,7 @@ def _runtime_agent_files_read(rid: Any, params: dict, context: RpcContext | None
 
 @method(GREP_METHOD, tier=TIER_CONSOLE)
 def _runtime_agent_files_grep(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    from agent_runtime.agents import agent_tree
+    from agent_runtime.agent_views import agent_tree
 
     reader = artifact_reader(params, context)
 

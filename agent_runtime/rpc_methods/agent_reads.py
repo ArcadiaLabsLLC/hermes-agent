@@ -169,7 +169,7 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
         return bad_param(rid, "client_scope")
     if "targets" in params or "install_id" in params:
         def exact() -> dict:
-            from agent_runtime.agents import resolve_agent_targets
+            from agent_runtime.agent_views import resolve_agent_targets
             from agent_runtime.install_roots import runtime_resolution_scope
             from agent_runtime.vocabulary import to_jsonable
 

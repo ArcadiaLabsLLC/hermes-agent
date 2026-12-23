@@ -14,24 +14,13 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from agent_runtime.agents.shipped_records import directory_fields
-from agent_runtime.store import CachedEventLog
-from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
-from agent_runtime.agents.identity.actions import action_inventory, project_agent_read
-from agent_runtime.agents.identity.edits.profile import Subject
-from agent_runtime.agents.identity.targets import target_for
-from agent_runtime.agents.identity.persona_assignments.roster import runtime_personas_by_id
-from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
-from agent_runtime.agents.identity.persona_templates.listing import persona_readiness
-from agent_runtime.agents.identity.persona_templates.rows import profile_card_fields
-from agent_runtime.agents.identity.roster_reach import unreachable_reason
-from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_assignments.summary import (
-    instance_activity, persona_instance_summary, persona_instance_tool_detail,
+from agent_runtime.agents import (
+    AgentStore, PersonaInstanceStore, Subject, action_inventory, agents_in_turn, directory_fields, instance_activity,
+    instance_for_id, is_runtime_persona, persona_instance_summary, persona_instance_tool_detail, persona_readiness,
+    profile_card_fields, project_agent_read, runtime_personas_by_id, target_for, unreachable_reason,
 )
-from agent_runtime.agents.identity.persona_assignments.in_turn import agents_in_turn
+from agent_runtime.store import CachedEventLog
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.chat_tools import resolve_tool_visibility
 
 __layer__ = "lanes"
@@ -78,8 +67,7 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
     token = str(entity_id or "").strip()
     if not token:
         return None
-    from agent_runtime.agents.profiles.agent_settings_summary import agent_settings_summary
-    from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
+    from agent_runtime.agents import agent_settings_summary, ensure_persisted_personas, persona_profiles
 
     event_log = event_log or CachedEventLog()
     agents = AgentStore().list_all()

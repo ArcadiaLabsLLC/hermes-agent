@@ -31,7 +31,7 @@ import pytest
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve_methods import serve_rpc
-from agent_runtime.agents import agent_file_handles
+from agent_runtime.agent_views import agent_file_handles
 from tests.agent_runtime.chat_seed import agents_load
 
 from agent_runtime.chat_media import digests, grammar

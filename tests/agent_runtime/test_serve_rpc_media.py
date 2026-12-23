@@ -416,7 +416,7 @@ def _computer(grant: str) -> RpcCaller:
 
 
 def _unattributed_files(monkeypatch, tmp_path, *names):
-    from agent_runtime.chat_turn import record_patch_diff
+    from agent_runtime.chat_media import record_patch_diff
     from tests.agent_runtime.chat_seed import agents_load
 
     record_patch_diff({"diff": "--- a\n+++ b\n"})

@@ -14,18 +14,15 @@ from collections.abc import Callable
 
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import Refusal
-from agent_runtime.agents.create.bundled_agents.update import sync_shipped_agents
-from agent_runtime.agents.shipped_records import directory_fields
+from agent_runtime.agents import (
+    PersonaInstanceStore, directory_fields, ensure_persisted_personas, is_runtime_persona,
+    persona_instance_mission_fields, reconcile_profile_personas, sync_shipped_agents,
+)
 from agent_runtime.runtime_config import load_agent_runtime_config
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.install_roots import read_install_identity
 from agent_runtime.store import last_turn_started_by_instance
-from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_mission_fields
-from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.install_roots import active_profile_name
-from agent_runtime.agents.profiles.profile_persona_discovery import reconcile_profile_personas
 
 __layer__ = "stores"
 

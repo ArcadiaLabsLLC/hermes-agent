@@ -11,7 +11,6 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``identity/``: who each agent is: the templates, the instances and their aliases, which agent is working, who
   asked for a change, the agent record's store, the persona roster read and the persona patch.
 - ``profiles/``: each agent's Hermes profile and what it allows: profile resolution and context, the agent's model its profile holds, artwork, readiness, discovery and the safe settings summary.
-- ``files/``: an agent's files as one tree and the files named to a device driving it.
 - ``subagents/``: a conversation's child runs read through its exact operator conversation, and a child's summary posted
   back to its parent chat. The child runs themselves are the feature ``subagents``.
 
@@ -42,6 +41,18 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "TargetRefused": "agent_runtime.agents.identity.targets",
+    "TargetStatus": "agent_runtime.agents.identity.targets",
+    "action_inventory": "agent_runtime.agents.identity.actions",
+    "agents_in_turn": "agent_runtime.agents.identity.persona_assignments.in_turn",
+    "directory_fields": "agent_runtime.agents.shipped_records",
+    "instance_activity": "agent_runtime.agents.identity.persona_assignments.summary",
+    "persona_instance_list_row": "agent_runtime.agents.identity.persona_assignments.summary",
+    "persona_instance_mission_fields": "agent_runtime.agents.identity.persona_assignments.summary",
+    "profile_card_fields": "agent_runtime.agents.identity.persona_templates.rows",
+    "project_agent_read": "agent_runtime.agents.identity.actions",
+    "runtime_personas_by_id": "agent_runtime.agents.identity.persona_assignments.roster",
+    "target_for": "agent_runtime.agents.identity.targets",
     "AGENT_NAME_LOCK": "agent_runtime.agents.create.agent_duplicate",
     "ART": "agent_runtime.agents.identity.edit_contracts",
     "BODIES": "agent_runtime.agents.identity.edit_contracts",
@@ -92,7 +103,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "recorded_readied": "agent_runtime.agents.readiness_demand",
     "ExactInstances": "agent_runtime.agents.identity.targets",
     "install_id": "agent_runtime.agents.identity.targets",
-    "resolve_agent_targets": "agent_runtime.agents.identity.target_replies",
     "action_target_refusal": "agent_runtime.agents.identity.actions",
     "authorize_action_ids": "agent_runtime.agents.identity.actions",
     "agent_action_facts": "agent_runtime.agents.identity.actions",
@@ -148,7 +158,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AGENT_CREATE_REFUSED_REASON": "agent_runtime.agents.create.agent_create.outcome",
     "agent_create_reservations": "agent_runtime.agents.create.agent_create_reservations",
     "agent_duplicate": "agent_runtime.agents.create.agent_duplicate",
-    "agent_file_handles": "agent_runtime.agents.files.agent_file_handles",
     "AGENT_PLACE_METHOD_PARAMS": "agent_runtime.agents.create.agent_create.request",
     "agent_portrait_asset_path": "agent_runtime.agents.profiles.profile_avatar",
     "agent_retire": "agent_runtime.agents.create.agent_retire",
@@ -161,7 +170,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reasoning_effort_label": "agent_runtime.agents.profiles.profile_model",
     "persona_profile_tier": "agent_runtime.agents.profiles.profile_model",
     "persisted_agent_models": "agent_runtime.agents.profiles.profile_model",
-    "agent_written_files": "agent_runtime.agents.files.agent_file_handles",
     "AgentCreateOutcome": "agent_runtime.agents.create.agent_create.outcome",
     "AgentCreateReservationError": "agent_runtime.agents.create.agent_create_reservations",
     "AgentDuplicateRefused": "agent_runtime.agents.create.agent_duplicate",
@@ -201,8 +209,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "identity_aliases_for_rows": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
     "incompatible_skills": "agent_runtime.agents.create.persona_seed_defaults",
     "inspect_operator": "agent_runtime.agents.subagents.operator",
-    "instance_catalog": "agent_runtime.agents.identity.instance_catalog",
-    "instance_change": "agent_runtime.agents.identity.instance_working",
     "instance_for_id": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
     "instance_may_have_changed": "agent_runtime.agents.identity.persona_instance_changes",
     "instances_by_identity": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
@@ -234,7 +240,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "perform_agent_retire": "agent_runtime.agents.create.agent_retire",
     "persona_assignments": "agent_runtime.agents.identity.persona_assignments",
     "persona_id_from_instance_id": "agent_runtime.agents.identity.persona_assignments.lookups",
-    "persona_instance_detail_for_id": "agent_runtime.agents.identity.persona_assignments.detail",
     "persona_instance_display_name": "agent_runtime.agents.identity.persona_assignments.lookups",
     "persona_instance_summary": "agent_runtime.agents.identity.persona_assignments.summary",
     "persona_instance_tool_detail": "agent_runtime.agents.identity.persona_assignments.summary",
@@ -268,7 +273,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "placed_persona_instance_ids": "agent_runtime.agents.identity.persona_instance_prune_rules",
     "placed_instance_for": "agent_runtime.agents.identity.persona_assignments.lookups",
     "placement_slot_for": "agent_runtime.agents.create.agent_create.phases",
-    "prepare_instance_catalog": "agent_runtime.agents.identity.instance_catalog",
     "prepare_save": "agent_runtime.agents.create.bundled_agents.update",
     "preserve_character_assignment": "agent_runtime.agents.character_choice",
     "profile_context": "agent_runtime.agents.profiles.profile_context",
@@ -339,8 +343,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_instance_recall": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
     "set_instance_slots": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
     "show_instance_slots": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
-    "_admissible": "agent_runtime.agents.files.agent_tree",
-    "agent_tree": "agent_runtime.agents.files.agent_tree",
     "CoordinatorPermissionScope": "agent_runtime.agents.coordinator_permissions",
     "OFFICE_ACTOR_REMOVE_ACTION": "agent_runtime.agents.coordinator_permissions",
     "review_coordinator_budget": "agent_runtime.agents.coordinator_permissions",

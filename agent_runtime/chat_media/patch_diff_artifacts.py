@@ -36,7 +36,7 @@ from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.chat_turn.locations import patch_diffs_dir, patch_diffs_archive_dir
+from agent_runtime import install_roots
 
 __layer__ = "stores"
 
@@ -59,6 +59,25 @@ PATCH_DIFF_TRUNCATION_MARKER = "…(diff truncated)…"
 # second within one chat is idempotent, including after LF normalization.
 _FILENAME_TIMESTAMP_FORMAT = "%Y%m%dT%H%M%SZ"
 _DIFF_NAME = re.compile(r"\d{8}T\d{6}Z_([a-f0-9]{64}|[a-f0-9]{12})\.diff")
+
+
+def patch_diffs_dir() -> Path:
+    """The unified diff a patch tool call produced, one ``.diff`` file per call.
+
+    Written at the agent_runtime trace boundary (never by the tools layer, which
+    is upstream-shared and runs in contexts with no store). The TRACE carries
+    only this file's PATH — the diff body never rides a frame, so the operator's
+    viewer reads it locally at view time and nothing is shipped anywhere."""
+    return install_roots.store_root() / "patch_diffs"
+
+
+def patch_diffs_archive_dir() -> Path:
+    """Retention target for :func:`patch_diffs_dir`: diffs evicted from the live
+    dir MOVE here, same archive-never-delete discipline as
+    :func:`prompt_observability_archive_dir` and with the same unbounded archive
+    side. A trace row whose diff was archived renders its viewer affordance
+    disabled (the path no longer resolves) — honest by construction."""
+    return install_roots.store_root() / "patch_diffs_archive"
 
 
 def _utc_now() -> datetime:

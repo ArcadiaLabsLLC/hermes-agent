@@ -102,10 +102,7 @@ def context_project_roots(instance_id: str, reader, *, write: bool) -> tuple[str
 def agent_roots(instance_id: str, *, reader, write: bool = False) -> dict[str, AgentRoot]:
     """The agent's roots by name: its assigned slots bound to a folder here, admissible ones only."""
 
-    from agent_runtime.agents.identity.persona_assignments.slot_assignment import (
-        SlotAssignmentRefused,
-        show_instance_slots,
-    )
+    from agent_runtime.agents import SlotAssignmentRefused, show_instance_slots
 
     try:
         shown = show_instance_slots(instance_id)

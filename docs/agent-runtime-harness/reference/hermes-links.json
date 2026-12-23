@@ -142,13 +142,7 @@
     "runtime.admission.status",
     "runtime.agent.create",
     "runtime.agent.delete",
-    "runtime.agent.directory",
     "runtime.agent.duplicate",
-    "runtime.agent.files.grep",
-    "runtime.agent.files.read",
-    "runtime.agent.files.tree",
-    "runtime.agent.files.virtual",
-    "runtime.agent.files.virtual.write",
     "runtime.agent.place",
     "runtime.agent.retire",
     "runtime.agent.templates",
@@ -160,10 +154,8 @@
     "runtime.files.diff",
     "runtime.files.status",
     "runtime.persona.get",
-    "runtime.persona.instance.detail",
     "runtime.persona.instance.list",
     "runtime.persona.instance.recall.set",
-    "runtime.persona.instance.resolve",
     "runtime.persona.instance.slots.set",
     "runtime.persona.instance.slots.show",
     "runtime.persona.instance.steering",
@@ -186,9 +178,27 @@
     "harness persona-instance detail"
    ],
    "pushes": [
-    "runtime.persona.instance.changed",
     "runtime.persona.instance.create",
     "runtime.persona.prewarm"
+   ]
+  },
+  "agent-views": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.agent_views",
+   "door": "agent_runtime/agent_views/__init__.py",
+   "calls": [
+    "runtime.agent.directory",
+    "runtime.agent.files.grep",
+    "runtime.agent.files.read",
+    "runtime.agent.files.tree",
+    "runtime.agent.files.virtual",
+    "runtime.agent.files.virtual.write",
+    "runtime.persona.instance.detail",
+    "runtime.persona.instance.resolve"
+   ],
+   "commands": [],
+   "pushes": [
+    "runtime.persona.instance.changed"
    ]
   },
   "agent-edits": {

@@ -339,7 +339,7 @@ def _patch_diff_fields(result: Any, root_session_id: str | None = None) -> dict[
     """
 
     try:
-        from agent_runtime.chat_turn.record.patch_diff_artifacts import record_patch_diff
+        from agent_runtime.chat_media import record_patch_diff
 
         fields = record_patch_diff(result, root_session_id=root_session_id)
     except Exception:

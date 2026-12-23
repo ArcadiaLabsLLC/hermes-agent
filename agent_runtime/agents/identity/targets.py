@@ -2,7 +2,7 @@
 
 Exact resolution proves that one reachable record stands behind an id. The answer to
 ``runtime.persona.instance.resolve``, which also proves any requested office or chart
-binding, is ``target_replies``.
+binding, is ``agent_views.target_replies``.
 """
 
 from __future__ import annotations

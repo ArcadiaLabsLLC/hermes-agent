@@ -28,7 +28,7 @@ raw .py. "Read by" counts import sites of other features (four largest, then the
 | 7 | store | Keeps the runtime's record files | 4.0 | realm-sync 44, agent-lifecycle 25, workspace-admin 23, agents 20 +43 | as it is |
 | 8 | secret-files | Keeps a secret file private on this machine | 1.2 | devices 10, peer-calls 6, command-start 5, serve-process 3 +5 | as it is |
 | 9 | observability | Measures where a turn's time goes | 3.0 | harness-cli 15, work 8, turn-run 6, messaging 5 +7 | as it is |
-| 10 | chat-media | Names the files a chat carries | 1.2 | device-media 33, rpc-methods 25, chat-history 6, shared-chats 6 +13 | piece 17 |
+| 10 | chat-media | Names the files a chat carries | 1.2 | device-media 33, rpc-methods 25, chat-history 6, shared-chats 6 +13 | pieces 8, 17 |
 | 11 | realm-kit | Holds the realm words | 2.8 | realm-families 108, realm-sync 100, realms 27, realm-rekey 20 +17 | as it is |
 | 12 | realm-git | Runs git for a realm | 2.8 | realm-sync 63, realms 26, work 9, realm-revert 8 +7 | as it is |
 | 13 | realm-membership | Holds the membership credential of a realm | 0.7 | realm-sync 9, rpc-methods 6, realms 5, realm-publishing 3 +7 | as it is |
@@ -176,7 +176,8 @@ Measured 2026-12-22 on `4d06311b7c8`, the branch that stacks H6 slice 3 (with pi
 306 sideways, 84 against the order, 141 inside agents. Everything below is **simulated** from that branch, not built: files are given their new feature in
 the gate's own edge table. The simulation repeats the gate's first two numbers exactly; its inside number reads 6 lower (135 for 141). "Against" is
 with `order:` rewritten in each landing toward the slots above. **Run again on main `d60a7d98553` with slice 3 in (the gate there reads 314 / 84 / 141): with
-pieces 1, 3 and 5 on it, every row from 10 on is the same; 8 and 9 read 2 higher in the first column until 10 lands.** Piece 10 needs piece 5 first (cut 8): without it 10 ends at 211 / 64, and 13 and 15 raise the sideways count.
+pieces 1, 3 and 5 on it, every row from 10 on is the same; 8 and 9 read 2 higher in the first column until 10 lands.** With `patch_diff_artifacts` in piece 8 the order count of 8, 9 and 10 is 1 lower than on that run.
+Piece 10 needs piece 5 first (cut 8): without it 10 ends at 211 / 64, and 13 and 15 raise the sideways count.
 
 | State | Sideways | Against the order | Inside agents |
 |---|---:|---:|---:|
@@ -185,12 +186,12 @@ pieces 1, 3 and 5 on it, every row from 10 on is the same; 8 and 9 read 2 higher
 | main, `d60a7d98553`: slice 3, the toolset files, pieces 2 and 4 (counted) | 314 | 84 | 141 |
 | the same with pieces 3 and 5 (counted on `4d06311b7c8`) | 306 | 84 | 141 |
 
-Landed: slice 3 with piece 7, pieces 2 and 4, and the first half of 6. Built and next: 1, 3, 5, then the second half of 6.
+Landed: slice 3 with piece 7, pieces 1, 2 and 4, and the first half of 6. Built and next: 3, 5, then the second half of 6.
 
 ### After pieces 1, 3 and 5: four lanes side by side
 | Lane | Pieces, one after the other | Files |
 |---|---|---:|
-| A | 8, then 9, then 12 | 7, 3, 6 |
+| A | 8, then 9, then 12 | 8, 3, 6 |
 | B | 10 | 23 |
 | C | 19, then 14a to 14f; 14b waits until 10 is on main | 13, 14, 11, 4, 13, 13 |
 | D | 11 | 25 |
@@ -206,7 +207,7 @@ Each row is one landing of two hours or less and stands on the rows above it. No
 | Landing | What moves | Files | Sideways | Against | Inside |
 |---|---|---:|---:|---:|---:|
 | 1 | agent-edits | 6 | 301 | 79 | 110 |
-| 8 | agent-views, first half: `agents/files/` (whole), `identity/{instance_catalog, instance_working, target_replies}`, `PA/detail` | 7 | 292 | 74 | 82 |
+| 8 | agent-views, first half: `agents/files/` (whole), `identity/{instance_catalog, instance_working, target_replies}`, `PA/detail`; and `chat_turn/record/patch_diff_artifacts` to chat-media **in the same landing**, with `patch_diffs_dir` and `patch_diffs_archive_dir` out of `chat_turn/locations` (else the gate refuses the new pair agent-views, chat-turn) | 8 | 292 | 73 | 82 |
 | 9 | chat-verbs: `agents/subagents/{operator, return_summary}`, `chat_views/operator_session_inspection` | 3 | 286 | 68 | 82 |
 | 10 | agent-requests: `running_work/dispatch/` (whole, with both folders under it), `E/chat_turn_target`, `tools/agent_chat_tool`; and `dispatch/relay_policy` to chat-turn **in the same landing** (it imports nothing; left behind, the order count rises by 3) | 23 | 204 | 63 | 82 |
 | 11 | serve-methods, its list below | 25 | 204 | 63 | 82 |
@@ -245,7 +246,7 @@ Files not named stay in their feature. `CS` = `chats/sessions`, `E` = `chat_turn
 
 - **namespace-admin** (7): install_roots/{namespace_admin, namespace_config_guard}; install_roots/namespace_seed/ (whole). `namespace_manifest.py` stays in install-roots:
   Eternia's bundle packager (`scripts/ci/bundled_hermes/store_epoch.py`) runs it by that path, and build-identity reads it too
-- **chat-media** (1): E/operator_message
+- **chat-media** (2): E/operator_message; chat_turn/record/patch_diff_artifacts, with its two folder functions from `chat_turn/locations`
 - **chat-turn** (2): CS/persona_chat_history/vocabulary; running_work/dispatch/relay_policy
 - **provider-connections** (14): providers/{anthropic_keepalive, cache_routing, connection_target, idle_connection, keep_warm, pool_verify, preconnect, stream_reuse}; providers/sdk_free/ (whole)
 - **chats** (2): PA/chat_moves; E/chat_text

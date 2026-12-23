@@ -856,7 +856,7 @@ sorts:
     why: "w1218yn-hmmods2: the character verbs (draft steps, autopilot, library reads, the RPC operation table) and the pet verbs moved from the harness CLI behind the agents door, kind unchanged; the CLI and the runtime.characters/pets methods both call them through the door."
     by: lane w1218yn-hmmods2
   - paths:
-      - agent_runtime/agents/identity/instance_working.py
+      - agent_runtime/agent_views/instance_working.py
     kind: good
     why: "Rebuilt from persona_instance_push.py: the agents feature reads one agent's working state; the serve owns the push and the marks of what it pushed, so agents no longer imports the serve."
     by: w1127m-hmdoors-agents-4 slice 7c
@@ -915,7 +915,7 @@ sorts:
       - agent_runtime/agents/agent_create_phases.py
       - agent_runtime/agents/create/agent_create_reservations.py
       - agent_runtime/agents/create/agent_duplicate.py
-      - agent_runtime/agents/files/agent_file_handles.py
+      - agent_runtime/agent_views/agent_file_handles.py
       - agent_runtime/agents/look/agent_portrait.py
       - agent_runtime/agents/create/agent_profile_create.py
       - agent_runtime/agents/create/agent_retire.py
@@ -933,11 +933,12 @@ sorts:
       - agent_runtime/agents/create/fresh_install_seed.py
       - agent_runtime/agents/identity/harness_query/__init__.py
       - agent_runtime/agents/identity/harness_query/core.py
-      - agent_runtime/agents/identity/instance_catalog.py
+      - agent_runtime/agent_views/__init__.py
+      - agent_runtime/agent_views/instance_catalog.py
       - agent_runtime/agents/identity/instance_selection.py
       - agent_runtime/agents/identity/persona_assignments/__init__.py
       - agent_runtime/agents/identity/persona_assignments/chat_moves.py
-      - agent_runtime/agents/identity/persona_assignments/detail.py
+      - agent_runtime/agent_views/detail.py
       - agent_runtime/agents/identity/persona_assignments/errors.py
       - agent_runtime/vocabulary/persona_identity.py
       - agent_runtime/agents/identity/persona_assignments/identity_lookup.py
@@ -1179,7 +1180,7 @@ sorts:
       - agent_runtime/chat_turn/engine/mission_chat_workdir.py
       - agent_runtime/chat_turn/engine/mission_chat_workdir_words.py
       - agent_runtime/chat_turn/engine/operator_message.py
-      - agent_runtime/chat_turn/record/patch_diff_artifacts.py
+      - agent_runtime/chat_media/patch_diff_artifacts.py
       - agent_runtime/chat_turn/engine/persona_turn_binding.py
       - agent_runtime/chat_tools/plugin_uses.json
       - agent_runtime/chat_tools/plugin_uses.py
@@ -1517,7 +1518,7 @@ sorts:
       - agent_runtime/workspaces/slots/workspace_slots_probe.py
       - agent_runtime/workspace_admin/workspace_template.py
       - agent_runtime/project_files/__init__.py
-      - agent_runtime/agents/files/agent_tree.py
+      - agent_runtime/agent_views/agent_tree.py
       - agent_runtime/project_files/changes.py
       - agent_runtime/project_files/fallback_match.py
       - agent_runtime/project_files/ignore.py
@@ -2445,7 +2446,7 @@ sorts:
       - agent_runtime/agent_edits/settings.py
       - agent_runtime/agents/identity/impact.py
       - agent_runtime/agents/identity/targets.py
-      - agent_runtime/agents/identity/target_replies.py
+      - agent_runtime/agent_views/target_replies.py
       - agent_runtime/rpc_methods/identity.py
     kind: good
     why: "Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade."
