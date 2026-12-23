@@ -63,6 +63,7 @@ def agent_skill_write_refusal(tool_name: Any, args: Any) -> dict[str, Any] | Non
         return None
     from agent_runtime.skills import pointed_package
     from approval import write_approval
+    from tools.skill_provenance import is_background_review
 
     manual = set()
     for action, name in write_targets(args):
@@ -72,9 +73,10 @@ def agent_skill_write_refusal(tool_name: Any, args: Any) -> dict[str, Any] | Non
             continue
         if skill_mode(package, shared=shared) == MANUAL:
             manual.add(package.name)
-        elif shared and (action == "delete" or not pointed.writable
+        elif shared and (action == "delete" or not pointed.writable or is_background_review()
                          or write_approval.write_approval_enabled(write_approval.SKILLS)):
-            # A yes given later is carried out outside the turn, where the name means a skill of this computer.
+            # The review after a turn has the turn's pointers, but nobody asked for its writes. A yes given later is
+            # carried out outside the turn, where the name means a skill of this computer.
             return {"action": "block", "message": (
                 f"{package.name} is a shared workspace's skill and this change cannot be made from here. Do not retry "
                 "it; say in your reply what you would change and why.")}
