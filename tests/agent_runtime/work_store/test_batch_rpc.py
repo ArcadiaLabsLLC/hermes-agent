@@ -27,7 +27,7 @@ from agent_runtime.work.boards.batch.lane_git import Clone, landing_site
 
 def test_three_console_methods_deferred(monkeypatch):
     calls, replies = [], []
-    monkeypatch.setattr(batch_rpc, "batch_request", lambda operation, params, caller: calls.append(operation) or {"v": 1})
+    monkeypatch.setattr(batch_rpc, "batch_request", lambda operation, params, caller, reads=None: calls.append(operation) or {"v": 1})
     assert BATCH_OPERATIONS == ("status", "land", "approve")
     for operation in BATCH_OPERATIONS:
         name = "runtime.batch." + operation

@@ -114,8 +114,10 @@ def test_a_message_sent_while_files_are_restored_waits_or_is_refused(two_nekos, 
 
 
 @pytest.mark.parametrize("persona_turns", ["approvals:\n  mode: manual\n  timeout: 1\n"], indirect=True)
-def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path):
+def test_the_serve_hears_an_owners_turn_and_its_approval(two_nekos, tmp_path, monkeypatch):
     """The agent's light, the chat's listeners, an approvals watcher and the agent-turn webhook follow the turn."""
+    # A loaded computer's owner is no silent one, whose running chats are told once more when it answers.
+    monkeypatch.setattr("agent_runtime.store.session_owner._SHOWN_WITHIN_S", 10)
     from agent_runtime.agents import PersonaInstanceStore, readied_persona_ids
     from agent_runtime.chats import add_chat_activity_listener
     from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS

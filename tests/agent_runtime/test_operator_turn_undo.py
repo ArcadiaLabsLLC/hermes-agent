@@ -1,8 +1,8 @@
 """Real RPC + SQLite + native Git snapshots, including interruption windows."""
 
-from agent_runtime.upstream_doors import transcript_rows
+from agent_runtime.upstream_doors import conversation_messages, transcript_rows
 from persistence.conversation.sessions import NewSession
-from persistence.conversation.messages import NewMessage
+from persistence.conversation.messages import ConversationRequest, NewMessage
 from contextlib import closing
 import pytest
 from tests._downstream.state_db_scope import open_test_store
@@ -155,6 +155,31 @@ def test_reply_boundary_refusals(tmp_path, monkeypatch, prompts, ending, reason)
             db.messages.append(target['session_id'], NewMessage.from_live(dict(platform_message_id=f'requested:assistant:{number}', **ending, role='assistant', content='part')))
     result = call("turn.changes", {**target, "client_message_id": "requested"})
     assert result["error"]["data"]["reason"] == reason
+
+
+def test_a_reply_to_a_helpers_result_is_a_turn_of_its_own(tmp_path, monkeypatch):
+    """Its boundary, and that of the person's own reply before it, whatever came of a report that was not answered."""
+    from agent_runtime.chat_undo.operator_history import displayed_reply_boundary
+
+    target = fixture(tmp_path / "home", monkeypatch, "Amelia")
+    said = [("mine", "user", None), ("mine", "assistant", None), ("ended", "user", "process_complete"),
+            ("helper", "user", "async_delegation_complete"), ("helper", "assistant", None),
+            ("next", "user", None), ("next", "tools", None), ("during", "user", "internal_notification"),
+            ("next", "assistant", None)]
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        db.messages.clear_transcript(target["session_id"])
+        for turn, role, kind in said:
+            tools = role == "tools"
+            db.messages.append(target["session_id"], NewMessage.from_live(dict(
+                role="assistant" if tools else role, content=f"{turn} {role}", platform_message_id=turn,
+                **({"display_kind": kind} if kind else {}),
+                **({"tool_calls": [{"id": "c", "type": "function", "function": {"name": "t", "arguments": "{}"}}]}
+                   if tools else {}))))
+        ends = {row["_row_id"]: row["content"] for row in conversation_messages(
+            db, target["session_id"], ConversationRequest(include_row_ids=True))}
+        for turn in ("mine", "helper", "next"):
+            found = displayed_reply_boundary(db, target["session_id"], client_message_id=turn)
+            assert ends[found["boundary_row_id"]] == f"{turn} assistant"
 
 
 def test_partial_restore_survives_status_and_can_rollback(tmp_path, monkeypatch):

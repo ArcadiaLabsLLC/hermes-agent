@@ -119,7 +119,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_instance_chat_scope": "agent_runtime.chats.sessions.chat_session_scope",
     "resolve_process_chat_scope": "agent_runtime.chats.sessions.chat_session_scope",
     "resume_tip": "agent_runtime.chats.sessions.session_store_reads",
-    "RETIRED_SCRATCH_SOURCE": "agent_runtime.chats.sessions.session_extensions",
     "session_client_scope": "agent_runtime.chats.sessions.conversation_owner",
     "SessionDbAccess": "agent_runtime.chats.sessions.chat_session_db",
     "tell_chat_activity": "agent_runtime.chats.sessions.chat_activity",

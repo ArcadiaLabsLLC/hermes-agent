@@ -12,6 +12,7 @@ import asyncio
 import dataclasses
 import hashlib
 import json
+import threading
 import types
 
 import pytest
@@ -34,6 +35,44 @@ def test_a_persona_turn_runs_under_its_persona_and_profile(persona_turns):
     # The provider reads the last turn from its cache only where this one repeats it to the letter.
     # MUTATION: put the chat's ids on native_persistence's message and "hello" is no longer what was sent.
     assert model.requests[1]["messages"][:2] == model.requests[0]["messages"]
+
+
+async def _from_telegram(authority, profile):
+    """The answers to one message a stand-in Telegram bot of *profile* takes in, sent by an allowed person."""
+    from gateway.config import Platform, PlatformConfig
+    from gateway.platforms.base import BasePlatformAdapter, SendResult
+    from gateway.platforms.event import MessageEvent
+
+    sent, runner = [], authority.held["runner"]
+
+    class Adapter(BasePlatformAdapter):
+        async def connect(self, *, is_reconnect=False):
+            return True
+
+        async def disconnect(self):
+            pass
+
+        async def send(self, chat_id, content, reply_to=None, metadata=None):
+            sent.append(content)
+            return SendResult(success=True, message_id="1")
+
+        async def send_typing(self, chat_id, metadata=None):
+            pass
+
+        async def get_chat_info(self, chat_id):
+            return {"id": chat_id}
+
+    adapter = Adapter(PlatformConfig(enabled=True, token="stand-in"), Platform.TELEGRAM)
+    adapter.gateway_runner = runner
+    runner._profile_adapters[profile] = {Platform.TELEGRAM: adapter}
+    runner._configure_profile_adapter(adapter, profile, Platform.TELEGRAM)
+    source = adapter.build_source(chat_id="7", chat_type="dm", user_id="person")
+    await adapter.handle_message(MessageEvent(text="hi", source=source, message_id="1"))
+    for _ in range(400):
+        if sent and not adapter._active_sessions:
+            break
+        await asyncio.sleep(0.05)
+    return sent
 
 
 def test_a_shipped_agent_that_names_no_model_answers_on_the_installs(tmp_path, monkeypatch):
@@ -68,6 +107,12 @@ def test_a_shipped_agent_that_names_no_model_answers_on_the_installs(tmp_path, m
         authority.run(pick(first.session_id, "shared"))
         assert authority.turn("on the picked one", session_id=first.session_id).outcome == "completed"
         assert model.requests[-1]["model"] == "picked"
+        # A messaging app's own chat, which stores no policy, runs on the install's model too.
+        # MUTATION: leave ``_fill_an_unstored_chats_model`` out and it is refused: no model is chosen.
+        (home / ".env").write_text("TELEGRAM_ALLOWED_USERS=person\n", encoding="utf-8")
+        model.script = [{"text": "from the app"}]
+        assert authority.run(_from_telegram(authority, "base"))[-1] == "from the app"
+        assert model.requests[-1]["model"] == "other-model"
         assert not [path for path in home.glob("state.db*") if b"install-key" in path.read_bytes()]
         asked = len(model.requests)
 
@@ -208,13 +253,15 @@ def test_a_turn_no_one_persona_governs_is_refused_before_the_model(persona_turns
 
     assert authority.turn(submission_id="work:row:9").outcome == "failed"  # a lent run with no record
     AgentStore().save(AgentPersona(id="mimi", display_name="Mimi", role="agent", hermes_profile="neko"))
-    assert authority.turn().outcome == "failed"  # two personas share the profile
+    shared = authority.turn()  # two personas share the profile
+    assert shared.outcome == "failed" and "profile_shared_by_agents" in str(shared.events)
+    assert "Mimi and Neko share one profile" in str(shared.events)
     for agent in ("mimi", "neko"):
         AgentStore().save(AgentPersona(id=agent, display_name=agent, role="agent", hermes_profile=None))
     monkeypatch.setenv("HERMES_LAUNCHER_SPAWNED", "1")
     assert authority.turn().outcome == "failed"  # no persona owns it, under the launcher
     assert model.requests == []
-    for refused in ("work:row:9 lent no record", "mimi, neko share this profile", "No agent owns this profile"):
+    for refused in ("work:row:9 lent no record", "Mimi and Neko share one profile", "No agent owns this profile"):
         assert refused in caplog.text
     monkeypatch.delenv("HERMES_LAUNCHER_SPAWNED")
     lent = run_record_path("work:row:10")
@@ -345,7 +392,7 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
 
         model.script = [call, {"text": "opened"}]
         turn = authority.turn(before=declare)
-        assert turn.outcome == "completed" and "eternia_open_page" in model.tools(-1)
+        assert turn.outcome == "completed" and page["name"] in model.tools(-1)
         assert intruder.refusals and "not its declared answerer" in caplog.text
         assert json.loads(model.tool_results()[-1]) == {"opened": "library", "origin": origin}
         return turn.session_id, eternia
@@ -364,11 +411,31 @@ def test_an_app_function_reaches_only_the_eternia_that_declared_it(persona_turns
 
     authority.identity = {"user_id": host_owner_subject(), "provider": "local", "capabilities": [
         "session:read", "session:submit", "session:control", "session:create"]}
+    page["name"] = call["tool"] = "eternia_show_page"  # no other chat's Eternia offers it, so the next ones stand alone
     session_id, eternia = declared_turn("local")
+
+    # Another Eternia (or the same one, connected again) takes over while a turn runs: the turn goes on with it.
+    newer, taken, answer = viewer("garden"), threading.Event(), eternia.answers["launcher.page.open"]
+
+    async def take_over():
+        await attach(session_id, newer)
+        newer.token = (await newer.rpc("plugin.eternia-harness.app_functions.declare", session_id=session_id))["token"]
+        taken.set()
+
+    def then_leaves(params):
+        asyncio.run_coroutine_threadsafe(take_over(), eternia.loop)
+        return answer(params)
+
+    eternia.answers["launcher.page.open"] = then_leaves
+    model.script = [call, {**call, "until": taken}, {"text": "both"}]
+    authority.turn(session_id=session_id)
+    first, second = (json.loads(result) for result in model.tool_results()[-2:])
+    assert second == {"opened": "garden", "origin": "local"}, (first, second)
+    authority.turn(session_id=session_id)  # its list is asked as the next turn starts
 
     # Eternia declared and listed, then left without a word: the call is refused, typed.
     model.script = [call, {"text": "closed"}]
-    authority.turn(session_id=session_id, before=lambda _session_id: setattr(eternia, "live", False))
+    authority.turn(session_id=session_id, before=lambda _session_id: setattr(newer, "live", False))
     assert json.loads(model.tool_results()[-1])["refusal"] == "no_launcher"
 
 

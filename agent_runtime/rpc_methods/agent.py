@@ -8,6 +8,8 @@ profile — owner 2026-11-19). Both are the one ``agent_create`` sequence.
 
 from __future__ import annotations
 
+import functools
+from dataclasses import replace
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
@@ -15,7 +17,7 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.serve_methods import RpcContext, err, ok
 from agent_runtime.rpc_methods.identity import edit_reply
 from agent_runtime.serve_methods import method
-from agent_runtime.rpc_methods.account_fence import changes
+from agent_runtime.rpc_methods.account_fence import changes, workspace_reader
 
 __layer__ = "lanes"
 
@@ -30,23 +32,30 @@ __all__ = [
 
 @method("runtime.agent.directory", tier=TIER_CONSOLE)
 def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Every instance on this install, account-wide: ``{install_id, instance_conversations, agents: [row]}``.
+    """Every instance here that the asking account may read: ``{install_id, instance_conversations, agents: [row]}``.
 
     A row names the instance (``instance_id``, ``persona_id``, ``display_name``, ``workspace_id``), its
     profile and availability, its use facts (``last_used_at``, ``in_running_group_chat``) and its mission
     (``state``, ``goal_id``, ``current_chat_goal``, the frame summary row's own values)."""
-    from functools import partial
-
     from agent_runtime.agent_views import prepare_instance_catalog
     from agent_runtime.agent_actions import enrich_agent_read
-    from agent_runtime.serve_methods import ERR_INVALID_PARAMS
+    from agent_runtime.serve_methods import ERR_INVALID_PARAMS, defer_read
 
     if set(params) - {"client_scope"}:
         return err(rid, ERR_INVALID_PARAMS, "Invalid directory parameters.")
-    # MUTATION: drop ``as_read`` and test_a_device_reaches_only_its_accounts_chats reads another account's goal.
-    catalog = prepare_instance_catalog(seated=_running_group_chat_seats,
-                                       as_read=partial(_as_read_by, client_scope=params.get("client_scope")))
-    return ok(rid, enrich_agent_read(catalog, authority=getattr(context, "authority", None), client_scope=params.get("client_scope")))
+    scope, reads = params.get("client_scope"), workspace_reader(context)
+
+    def answer() -> dict:
+        def as_read(instances: list) -> list:
+            # MUTATION: keep every agent and test_lists_answer_only_the_readers_rows' stranger is told of the team's.
+            seen = instances if reads is None else [item for item in instances if reads(item.workspace_id)]
+            return _as_read_by(seen, scope)
+
+        catalog = prepare_instance_catalog(seated=_running_group_chat_seats, as_read=as_read)
+        return ok(rid, enrich_agent_read(catalog, authority=getattr(context, "authority", None), client_scope=scope))
+
+    # A paired account's membership may be asked of the backend, so off the reader lane.
+    return answer() if reads is None else defer_read(rid, "runtime.agent.directory", context, answer)
 
 
 def _as_read_by(instances: list, client_scope: str | None) -> list:
@@ -102,10 +111,43 @@ def _runtime_agent_templates(rid: Any, params: dict, context: RpcContext | None 
     return ok(rid, {"templates": agent_template_rows()})
 
 
+def adds_where_it_may_publish(handler):
+    """Over ``@changes``: a paired device's add to a workspace whose realm it may only read is refused in the create
+    sequence's own words (``gates.refuse_only_read``), where ``@changes`` would say ``not_found`` before it ran."""
+
+    @functools.wraps(handler)
+    def asked(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+        from agent_runtime.rpc_methods.account_fence import _asker, _server_realms
+        from agent_runtime.serve_methods import defer_or_inline, is_machine_owner
+
+        realms = _server_realms("workspace_id", params) if context is not None and isinstance(params, dict) else []
+        if not realms:
+            return handler(rid, params, context)
+
+        def answer() -> dict:
+            from agent_runtime.agent_lifecycle import only_read_refusal
+            from agent_runtime.workspace_access import may_only_read
+
+            if not is_machine_owner(context.caller):
+                reader = _asker(context)
+                for workspace_id, realm in realms:
+                    # A realm with no record is ``@changes``' to answer.
+                    if realm is not None and may_only_read(reader, realm):
+                        refusal = only_read_refusal(workspace_id).refusal
+                        return err(rid, refusal.code, refusal.message, refusal.data)
+            return handler(rid, params, replace(context, spawn_reply=None))
+
+        # The backend may be asked, here or in the sequence, so off the reader lane.
+        return defer_or_inline(rid, "agent.adds_where_it_may_publish", context, answer)
+
+    return asked
+
+
 # ── runtime.agent.create ─────────────────────────────────────────────────────
 
 
 @method("runtime.agent.create", tier=TIER_CONSOLE)
+@adds_where_it_may_publish
 @changes("workspace_id", "source_instance_id")
 def _runtime_agent_create(
     rid: Any, params: dict, context: RpcContext | None = None
@@ -187,6 +229,7 @@ def _runtime_agent_create(
 
 
 @method("runtime.agent.place", tier=TIER_CONSOLE)
+@adds_where_it_may_publish
 @changes("workspace_id")
 def _runtime_agent_place(
     rid: Any, params: dict, context: RpcContext | None = None

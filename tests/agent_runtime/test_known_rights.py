@@ -131,3 +131,89 @@ def test_a_host_only_mark_takes_nothing_from_the_own_account(account, monkeypatc
     assert _own(Intent.RUN) is Access.ALLOWED
     marks["host_state"] = False  # the member lost the realm
     assert _own(Intent.RUN) is _own(Intent.WRITE) is Access.DENIED
+
+
+def _add(context, key, *, verb="runtime.agent.place", workspace=TEAM, **more):
+    return _ask(context, verb, workspace_id=workspace, persona_id="dev", display_name=f"New {key}",
+                idempotency_key=f"add-{key}", **more)
+
+
+def _seats():
+    from agent_runtime.agents import PersonaInstanceStore
+
+    return {item.id for item in PersonaInstanceStore().scan_all().instances}
+
+
+@pytest.mark.parametrize("verb", ["runtime.agent.create", "runtime.agent.place"])
+def test_an_add_where_you_may_only_read_is_refused_in_the_same_words_everywhere(account, verb):  # noqa: F811
+    """Mutations, each red: drop the sequence's gate (the console adds); drop the device's half (it hears not_found);
+    refuse an unsaid right too (the last add)."""
+    from agent_runtime.agent_lifecycle import place_agent_seat
+
+    realm, before = account["realm"], _seats()
+    _say({realm: False})
+    refused = [_add(context, name, verb=verb, client_scope=MEMBER)["error"]
+               for context, name in ((_console(), "console"), (_paired(MEMBER), "phone"))]
+    assert [error["data"]["reason"] for error in refused] == ["role_insufficient"] * 2
+    assert refused[0] == refused[1] and refused[0]["data"]["rolled_back"] is True and _seats() == before
+    stranger = _paired(STRANGER, device="other_phone", introduced=False)
+    assert _add(stranger, "stranger", verb=verb, client_scope=STRANGER)["error"]["data"]["reason"] == "not_found"
+    assert "result" in _add(_console(), "local", verb=verb, workspace=WORKSPACE, client_scope=MEMBER)
+    first = place_agent_seat({"persona_id": "dev", "workspace_id": TEAM, "idempotency_key": "first"})
+    assert first.refusal is None, "the first message still makes its seat"
+    _say(None)
+    assert "result" in _add(_console(), "unsaid", verb=verb, client_scope=MEMBER)
+
+
+def test_an_agents_own_add_is_refused_by_what_the_serve_was_told(account, monkeypatch):  # noqa: F811
+    """The tool runs in the session owner's process, which Eternia tells nothing: it asks the serve, stood in here by
+    the serve's own handler. Mutations, each red: never ask the serve; take no answer as a refusal."""
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    from agent_runtime.chat_start import staff_agent_instances
+    from agent_runtime.realm_membership import ask_who_was_told
+    from agent_runtime.serve import realm_only_read_on_the_serve
+    from agent_runtime.serve.socket.serve_socket import cli_route, target
+
+    said = {account["realm"]: False}
+
+    @contextmanager
+    def the_serve(method, params, _seconds):
+        if said is None:
+            raise TimeoutError
+        _say(said)
+        answer = _ask(_console(), method, **params)
+        _say(None)
+        yield answer
+
+    ask_who_was_told(realm_only_read_on_the_serve)
+    monkeypatch.setattr(cli_route, "_asked", the_serve)
+    monkeypatch.setattr(target, "resolve_socket_target", lambda _root: SimpleNamespace(pid=-1))
+    monkeypatch.setattr("agent_runtime.chat_start.staff._spawn_review", lambda _asker: SimpleNamespace(ok=True))
+    monkeypatch.setattr("agent_runtime.chat_start.staff.idle_instances", lambda *_a, **_k: [])
+
+    def add(workspace=TEAM):
+        return staff_agent_instances("dev", workspace=workspace, requested_by=account["team"])
+
+    before = _seats()
+    stopped = add()["stopped"]
+    assert stopped["reason"] == "role_insufficient" and "Tell the person" in stopped["message"] and _seats() == before
+    said = {account["realm"]: True}
+    assert add()["placed"] == 1
+    said = None
+    assert add()["placed"] == 1
+    phone = _ask(_paired(MEMBER), "runtime.realm.rights.get", realm_id=account["realm"])
+    assert "error" in phone, "only this computer's own processes ask it"
+
+
+def test_a_real_answer_refuses_the_add_and_a_stranger_still_hears_nothing(world, monkeypatch):  # noqa: F811
+    """The backend says MEMBER may only pull; STRANGER's own answer is no to both. Mutation: drop ``may_only_read``'s
+    read half -> the stranger learns the workspace is there, red."""
+    from tests.agent_runtime.test_paired_account_writes import DEVICE_IDENTITY, caller_scope
+
+    monkeypatch.setattr(caller_scope, "device_identity", DEVICE_IDENTITY)
+    _in_namespace(monkeypatch, "acct-0123456789abcdef")
+    assert _add(_console(), "real", client_scope=MEMBER)["error"]["data"]["reason"] == "role_insufficient"
+    stranger = _paired(STRANGER, device="other_phone", introduced=False)
+    assert _add(stranger, "stranger", client_scope=STRANGER)["error"]["data"]["reason"] == "not_found"

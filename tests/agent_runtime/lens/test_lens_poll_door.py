@@ -212,7 +212,6 @@ def _surfaces(store: LensStore) -> str:
                    ("runtime.lens.range", {"monitor_id": "status", "feed_id": "api",
                                            "start_ms": int((T0 - timedelta(days=1)).timestamp() * 1000),
                                            "end_ms": int((T0 + timedelta(days=1)).timestamp() * 1000)}),
-                   ("runtime.lens.episodes", {}),
                    ("runtime.lens.fold", {}),
                ])]
     assert all("result" in reply for reply in replies), replies

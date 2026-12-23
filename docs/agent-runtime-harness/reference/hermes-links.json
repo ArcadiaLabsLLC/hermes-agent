@@ -567,7 +567,6 @@
     "runtime.realm.unarchive",
     "runtime.realm.use",
     "runtime.workspace.archive",
-    "runtime.workspace.assign_realm",
     "runtime.workspace.create",
     "runtime.workspace.delete",
     "runtime.workspace.get",
@@ -630,6 +629,7 @@
    "module": "agent_runtime.realm_membership",
    "door": "agent_runtime/realm_membership/__init__.py",
    "calls": [
+    "runtime.realm.rights.get",
     "runtime.realm.rights.set"
    ],
    "commands": [],
@@ -884,7 +884,6 @@
     "runtime.lens.enable",
     "runtime.lens.episode.close",
     "runtime.lens.episode.decide",
-    "runtime.lens.episodes",
     "runtime.lens.episodes.close_orphans",
     "runtime.lens.fold",
     "runtime.lens.get",
@@ -1190,9 +1189,7 @@
     "runtime.gateway.call.unlisten",
     "runtime.gateway.reverse.accept",
     "runtime.gateway.reverse.decline",
-    "runtime.gateway.reverse.dial",
     "runtime.gateway.reverse.grant",
-    "runtime.gateway.reverse.hangup",
     "runtime.gateway.reverse.held",
     "runtime.gateway.reverse.lanes",
     "runtime.gateway.reverse.offer",

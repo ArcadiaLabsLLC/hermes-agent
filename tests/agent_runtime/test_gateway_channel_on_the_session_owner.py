@@ -71,6 +71,7 @@ def test_one_message_is_one_turn_under_the_gateways_own_name(bots):
     """Mutations: submit as the machine's owner; key the chat or the turn without the device or the conversation; drop
     the check of another text; drop the redactor."""
     from agent_runtime.vocabulary import UNKNOWN_CALLER
+    from agent_runtime.chat_history.history_rows import _channel_origin
     from agent_runtime.chat_turn.engine.admission_sender import principal_caller
     from persistence_assembly import open_persistence_reader
 
@@ -97,6 +98,9 @@ def test_one_message_is_one_turn_under_the_gateways_own_name(bots):
         meta = db.sessions.get(first["session_id"]).model_config
     assert [principal_caller(row.principal_id) for row in rows] == [UNKNOWN_CALLER] * 2
     assert rows[0].payload["text"] == "Ada: hello"
+    # MUTATION: leave the sender out of the stamp and the chat list cannot say who writes in a messaging chat.
+    assert _channel_origin({"model_config": meta}) == {
+        "channel_source": "channel:tg-bot", "channel_key": "tg:42", "channel_sender": "Ada"}
     assert {key: meta.get(key) for key in ("channel_source", "channel_key", "client_scope", "persona_instance_id")} == {
         "channel_source": "channel:tg-bot", "channel_key": "tg:42", "client_scope": ACCOUNT, "persona_instance_id": bots.agent}
 

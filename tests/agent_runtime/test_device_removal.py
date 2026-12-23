@@ -30,7 +30,7 @@ from agent_runtime.devices.serve_gateway_auth import (
     revoke_device,
 )
 from tests.agent_runtime.peer_calls.test_pair_call import _one_shared_call, pair  # noqa: F401
-from tests.agent_runtime.peer_calls.test_reverse_lane import _driven, computer, phone  # noqa: F401
+from tests.agent_runtime.peer_calls._phone_and_computer import _driven, computer, phone  # noqa: F401
 from tests.agent_runtime.test_lists_changed_push import _in_serve
 from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401
     _rpc,
@@ -241,21 +241,22 @@ def test_a_line_opened_as_the_row_goes_is_closed(gateway_on, monkeypatch):  # no
         assert hello is None, "the hello was answered"
 
 
-def test_a_lane_parked_as_the_row_goes_is_closed(tmp_path):
+def test_a_call_opened_as_the_row_goes_is_closed(tmp_path):
     from agent_runtime.peer_calls.reverse_lane.lanes import ReverseLanes, handoff
     from agent_runtime.vocabulary import DEVICE_KIND_DEVICE, TIER_CONSOLE, TRANSPORT_GATEWAY
 
-    lanes, (near, far), found_early = ReverseLanes(tmp_path), socket.socketpair(), []
+    lanes, (near, far) = ReverseLanes(tmp_path), socket.socketpair()
     gone = SimpleNamespace(transport=TRANSPORT_GATEWAY, device_id="dev_gone", device_tier=TIER_CONSOLE,
                            device_kind=DEVICE_KIND_DEVICE, peer_install_id=None, computer_id=None, sock=near,
-                           emit=lambda frame: found_early.append(dict(lanes._parked)))
+                           machine_id="mach_" + "0" * 32, namespace=None, emit=lambda frame: None)
     reader = SimpleNamespace(take_buffered=lambda: b"")
     try:
-        assert handoff(lanes, SimpleNamespace(_store_root=tmp_path), gone, reader, {"reverse_lane": "a" * 32})
+        assert handoff(lanes, SimpleNamespace(_store_root=tmp_path), gone, reader,
+                       {"pair_call": {"call": "a" * 32, "install": "far-install"}})
         far.settimeout(5.0)
-        assert lanes.status()["parked"] == [] and far.recv(1) == b""
-        # Mutation: register the lane before its parked frame is written, and an attach can speak on it first.
-        assert found_early == [{}]
+        assert lanes.calls.registry.calls() == []
+        while far.recv(4096):  # what the call said before it closed
+            pass
     finally:
         far.close()
         lanes.close()
@@ -342,12 +343,12 @@ def test_a_revoke_the_serve_did_not_answer_still_takes_the_row(monkeypatch, caps
     assert lookup_device(_store_root(), phone_row.device_id) is None
 
 
-def test_a_removed_devices_lane_into_it_is_closed(phone, computer, tmp_path):  # noqa: F811
+def test_a_removed_devices_call_is_closed(phone, computer, tmp_path):  # noqa: F811
     """Its serve is named by a link to the root here: one store by two paths is one store."""
 
     from agent_runtime.devices.removal import add_line_closer, close_lines
     from agent_runtime.serve_process.removed_lines import close_removed_lines
-    from tests.agent_runtime.peer_calls.test_reverse_lane import _rpc as lane_rpc
+    from tests.agent_runtime.peer_calls._phone_and_computer import _rpc as lane_rpc
 
     with _driven(phone, computer) as (line, _hello, device, _credential):
         assert "result" in lane_rpc(line, "runtime.persona.list")
@@ -374,18 +375,6 @@ def test_the_row_read_at_each_call_costs_one_stat(monkeypatch):
     revoke_device(_store_root(), phone_row.device_id)
     assert current_device(_store_root(), phone_row.device_id) is None
     assert json.loads(device_store_path(_store_root()).read_text())["devices"] == {}
-
-
-def test_a_joined_lane_ends_when_the_row_went_elsewhere(phone, computer):  # noqa: F811
-    """A terminal removed the row with no serve to ask: the lane joined to the device carries nothing more and ends."""
-
-    from tests.agent_runtime.peer_calls.test_reverse_lane import _rpc as lane_rpc
-
-    with _driven(phone, computer) as (line, _hello, device, _credential):
-        assert "result" in lane_rpc(line, "runtime.persona.list")
-        revoke_device(computer.root, device.device_id)
-        line.send({"jsonrpc": "2.0", "id": "after", "method": "runtime.persona.list", "params": {}})
-        assert _closed_by_the_serve(line)
 
 
 @pytest.mark.parametrize("speaks", ["the_removed_device", "this_computer"])

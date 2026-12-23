@@ -124,6 +124,50 @@ def test_a_dead_binding_marks_the_realm_for_reconnect_not_retry(isolate_agent_ru
     assert read_realm_sync_sidecar(realm.id)["revoked"]["reason"] == "git_host_binding_lost"
 
 
+def test_a_renamed_repository_is_said_and_never_followed(isolate_agent_runtime_root, monkeypatch, realm_sync_arm):
+    """The old address answers 301 with one on another host. The pull says it moved, tells the backend nothing and never
+    asks the new address. The phone's git does ask it, and like here never with the sign-in. Mutation (``git_cmd._header_guards``): leave redirects
+    on -> the new address is asked, red."""
+    asked = []
+
+    class _New(_Refusing):
+        def _refuse(self) -> None:
+            asked.append(self.headers.get("Authorization"))
+            super()._refuse()
+
+        do_GET = do_POST = _refuse
+
+    new = ThreadingHTTPServer(("127.0.0.1", 0), _New)
+
+    class _Old(_Refusing):
+        def _refuse(self) -> None:
+            self.send_response(301)
+            self.send_header("Location", f"http://127.0.0.1:{new.server_address[1]}{self.path}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_GET = do_POST = _refuse
+
+    old = ThreadingHTTPServer(("127.0.0.1", 0), _Old)
+    for server in (new, old):
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        url = f"http://127.0.0.1:{old.server_address[1]}/team/realm.git"
+        backend = _Backend(ALIVE)
+        monkeypatch.setattr(membership, "_request_json", backend)
+        realm = _server_realm(url)
+        with pytest.raises(RealmSyncError) as refused:
+            pull_realm_sync(realm.id, credential=_credential(realm.id, url))
+    finally:
+        for server in (new, old):
+            server.shutdown()
+            server.server_close()
+    assert not any(asked), "the sign-in went to the new address"
+    if realm_sync_arm == "binary":
+        assert (refused.value.code, refused.value.retryable) == ("sync_remote_moved", False)
+        assert asked == [] and backend.reports == []
+
+
 def test_a_live_binding_answers_rebroker_and_leaves_no_mark(isolate_agent_runtime_root, monkeypatch, refusing_host):
     """204: the backend dropped its cached token; the verb says the next sync gets a fresh one."""
     backend = _Backend(ALIVE)

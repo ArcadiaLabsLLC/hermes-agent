@@ -166,7 +166,7 @@ class SocketBoot:
             frame_contract=SERVE_SCHEMA_VERSION,
             on_disconnect=self._on_connection_closed,
             log=self._service_log,
-            # The owner's attach to a paired phone's reverse lane (``reverse_attach``).
+            # The owner's attach to the call with another device (``call_attach``).
             handoff=reverse_handoff(self),
         )
         port = self.socket_server.bind()
