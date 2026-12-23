@@ -178,8 +178,9 @@ def _create_dir_link(link_path: Path, src: Path) -> str:
 
 
 def shared_skill_names(shared_root: Path) -> list[str]:
-    """The bare names of the skills in *shared_root*, categorized ones too: the other tools' folders are flat."""
-    return [package.name for package in named_skill_packages(shared_root)]
+    """The names of the skills at the top level of *shared_root*. One in a category folder is not put into the
+    person's folders of other programs."""
+    return [package.name for package in named_skill_packages(shared_root) if package.category is None]
 
 
 # ── reconciliation ───────────────────────────────────────────────────────────
@@ -218,7 +219,7 @@ def _prune_stale(report: LinkReport, ext: Path, shared_root: Path, keep: set[str
         if entry.name in keep or not _is_managed_link(entry):
             continue
         # Only prune links WE manage — i.e. that resolve into the shared root.
-        if not _resolves_under(entry, shared_root):
+        if not _resolves_under(entry, shared_root) or (entry / "SKILL.md").is_file():  # its skill is still there
             continue
         try:
             _remove_link(entry)
@@ -241,8 +242,7 @@ def link_shared_skills_into_external_harnesses(
     shared_root = shared_root or get_shared_skills_dir()
     dirs = list(external_dirs) if external_dirs is not None else default_external_skill_dirs()
     report = LinkReport()
-    # A name used more than once links the first, the top-level one when there is one, as before.
-    skills = {package.name: package.package_dir for package in named_skill_packages(shared_root)}
+    skills = shared_skill_names(shared_root)
     keep = set(skills)
     for ext in dirs:
         if not ext.parent.exists():
@@ -253,8 +253,8 @@ def link_shared_skills_into_external_harnesses(
         except OSError as err:
             report.add(ext, "*", "failed", f"mkdir: {err}")
             continue
-        for skill, source in skills.items():
-            _reconcile_one(report, ext, skill, source)
+        for skill in skills:
+            _reconcile_one(report, ext, skill, shared_root / skill)
         _prune_stale(report, ext, shared_root, keep)
     return report
 

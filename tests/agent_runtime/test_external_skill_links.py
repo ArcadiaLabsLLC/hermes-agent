@@ -55,12 +55,16 @@ def test_links_shared_skills_into_external_dir(shared_root, tmp_path):
     assert (ext / "multi" / "references" / "g.md").read_text(encoding="utf-8") == "g"
 
 
-def test_a_categorized_skill_is_linked_by_its_bare_name(shared_root, tmp_path):
-    _make_skill(shared_root / "sea", "tides")
-    _make_skill(shared_root / "sea", "multi")  # the top-level one keeps the link it has today
+def test_a_categorized_skill_is_not_linked_and_a_link_the_person_made_to_one_stays(shared_root, tmp_path):
+    tides = _make_skill(shared_root / "sea", "tides")
+    _make_skill(shared_root / "sea", "winds")
+    _make_skill(shared_root / "sea", "multi")  # a second of the name: the top-level one is linked, as ever
     ext = _ext(tmp_path, ".claude")
+    ext.mkdir()
+    _create_dir_link(ext / "tides", tides)
+    # MUTATION: link every category and "winds" appears in the other program's folder; prune by name and "tides" goes.
     assert link_shared_skills_into_external_harnesses(shared_root=shared_root, external_dirs=[ext]).ok
-    assert (ext / "tides").resolve() == (shared_root / "sea" / "tides").resolve()
+    assert sorted(entry.name for entry in ext.iterdir()) == ["harness-mission-lead", "multi", "tides"]
     assert (ext / "multi").resolve() == (shared_root / "multi").resolve()
 
 
