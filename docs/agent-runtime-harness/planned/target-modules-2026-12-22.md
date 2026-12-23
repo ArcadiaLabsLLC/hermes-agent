@@ -175,17 +175,19 @@ Two doors also stop naming files that leave: `persona_assignments/__init__.py` (
 Measured 2026-12-22 on `4d06311b7c8`, the branch that stacks H6 slice 3 (with piece 7), the toolset files and pieces 2, 3, 4 and 5; the gate there reads
 306 sideways, 84 against the order, 141 inside agents. Everything below is **simulated** from that branch, not built: files are given their new feature in
 the gate's own edge table. The simulation repeats the gate's first two numbers exactly; its inside number reads 6 lower (135 for 141). "Against" is
-with `order:` rewritten in each landing toward the slots above. **To be counted once more when slice 3 and pieces 1, 3 and 5 are on main.**
+with `order:` rewritten in each landing toward the slots above. **Run again on main `d60a7d98553` with slice 3 in (the gate there reads 314 / 84 / 141): with
+pieces 1, 3 and 5 on it, every row from 10 on is the same; 8 and 9 read 2 higher in the first column until 10 lands.** Piece 10 needs piece 5 first (cut 8): without it 10 ends at 211 / 64, and 13 and 15 raise the sideways count.
 
 | State | Sideways | Against the order | Inside agents |
 |---|---:|---:|---:|
 | before the end state work | 707 | 196 | 272 |
 | main, `4023c1c7beb` (counted) | 398 | 147 | 183 |
-| slice 3 with the toolset files and pieces 2 to 5 (counted) | 306 | 84 | 141 |
+| main, `d60a7d98553`: slice 3, the toolset files, pieces 2 and 4 (counted) | 314 | 84 | 141 |
+| the same with pieces 3 and 5 (counted on `4d06311b7c8`) | 306 | 84 | 141 |
 
-Landed: 4, and the first half of 6. Built and waiting for slice 3: 1, 3, 5 (then the second half of 6). Piece 7 goes with slice 3.
+Landed: slice 3 with piece 7, pieces 2 and 4, and the first half of 6. Built and next: 1, 3, 5, then the second half of 6.
 
-### After slice 3 and piece 1: four lanes side by side
+### After pieces 1, 3 and 5: four lanes side by side
 | Lane | Pieces, one after the other | Files |
 |---|---|---:|
 | A | 8, then 9, then 12 | 7, 3, 6 |
