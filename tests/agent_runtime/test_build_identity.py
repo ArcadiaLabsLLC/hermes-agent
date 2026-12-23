@@ -122,11 +122,3 @@ def test_the_shared_fixture_is_byte_equal_to_the_launchers_copy():
 
     assert b"\r" not in raw, "the fixture is LF in both repos or it is not byte-equal"
     assert hashlib.sha256(raw).hexdigest() == PARITY_FIXTURE_SHA256
-
-
-# ── Parsing ─────────────────────────────────────────────────────────────────
-
-
-# ── Against real git ────────────────────────────────────────────────────────
-
-

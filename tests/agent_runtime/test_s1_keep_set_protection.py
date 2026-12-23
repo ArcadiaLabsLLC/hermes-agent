@@ -68,15 +68,3 @@ def test_promotion_unknown_role_does_not_clone_an_unrelated_stored_persona():
     assert persona.role == "builder"
     assert persona.hermes_profile == "fresh-builder"
     assert persona.repo_scope_label != "qa-scope"
-
-
-# ── items 3-5: the Stage C Python capture lane (retired in S14) ───────────
-#
-# S1 extracted the Stage C command-argument checks, the trace parsers, and the
-# rebuild-artifact path so a *Python* capture lane could survive S3-S12. The
-# 2026-07-30 operator ruling retired that lane outright: Stage C visual proof lives
-# only as the ``launcher_qa`` MCP server plus the marionette skill. Those three
-# items therefore have nothing left to protect and their tests went with
-# ``agent_runtime/stagec_command_policy.py``, ``stagec_trace_parsers.py``,
-# ``proof_capture.py``, and ``stagec_mcp_visual_provider.py``.
-# The removal itself is pinned in ``test_s14_stagec_python_capture_removal.py`` (deleted 2026-09-24).

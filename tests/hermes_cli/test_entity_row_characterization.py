@@ -163,6 +163,3 @@ def test_office_surface_row_marks_which_conflict_keys_are_filename_guesses(fixtu
     assert "conflict_guessed_keys" not in skinny
     assert full["conflict_actor_keys"] == ["broken", "neko"]
     assert full["conflict_guessed_keys"] == ["broken"]
-
-
-# ── The consolidation itself: each row is a re-key of the builder's row ──────

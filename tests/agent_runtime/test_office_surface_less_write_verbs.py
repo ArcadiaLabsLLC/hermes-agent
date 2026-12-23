@@ -150,6 +150,3 @@ def test_resolve_conflict_edit_vs_remove_completes_on_a_surface_less_workspace(
     # RT-REALM-TAKING-THE-TEAMS-COPY-OF-A-HELD-DESK-LEAVES-UNPUBLISHED-CHANGES).
     assert "dev" not in store.get_surface(ws).archived_actor_keys
     assert not sidecar.exists()
-
-
-# -- the class, not the three instances ------------------------------------

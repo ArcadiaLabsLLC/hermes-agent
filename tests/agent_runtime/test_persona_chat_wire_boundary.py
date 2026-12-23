@@ -208,11 +208,3 @@ def test_safe_native_message_still_returns_the_plain_row():
 
     assert safe_native_message(message) == native_wire_row(message).row
     assert isinstance(safe_native_message(message), dict)
-
-
-
-
-
-# --------------------------------------------------------------------------- #
-# The accounted cut gets a receipt too
-# --------------------------------------------------------------------------- #

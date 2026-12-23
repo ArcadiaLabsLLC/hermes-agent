@@ -383,23 +383,3 @@ def test_wrapper_generator_allows_a_non_profile_home(tmp_path):
     from hermes_cli.gateway_windows import _assert_named_profile_wrapper_is_pinned
 
     _assert_named_profile_wrapper_is_pinned(str(tmp_path / "hermesroot"), "")
-
-
-
-# ---------------------------------------------------------------------------
-# The four resolution literals, on both sides of a seam nothing held together.
-#
-# `gateway_home_receipt` exports RESOLUTION_FLAG / _ENV_PROFILE_DIR /
-# _ACTIVE_PROFILE_MARKER / _DEFAULT and its comment said they existed so
-# "the pre-parse and the tests agree on the spelling rather than each
-# hard-coding a string literal". The pre-parse does not import them — it writes
-# all four inline, and always has. So the constants and the producer were two
-# independent copies of one wire vocabulary with nothing comparing them, and a
-# rename on either side would have gone unnoticed until a gateway read a rung
-# name it did not recognise at boot.
-#
-# The pre-parse cannot simply import them: it runs before any hermes module is
-# importable, which is the entire point of the pre-parse. So the seam stays, and
-# this is the thing that holds it. It reads `main.py`, where the pre-parse
-# lives (upstream's block, the receipt carried in place).
-# ---------------------------------------------------------------------------

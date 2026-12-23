@@ -205,8 +205,3 @@ def test_an_env_change_moves_the_answer(tmp_path, monkeypatch):
         second = sr.skill_search_roots()
     assert (tmp_path / "a").resolve() in first
     assert (tmp_path / "b").resolve() in second
-
-
-# --------------------------------------------------------------------------- #
-# runtime_environment_status: once per package list inside the walk
-# --------------------------------------------------------------------------- #

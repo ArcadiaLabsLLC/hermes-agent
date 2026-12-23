@@ -290,9 +290,3 @@ def test_a_cursor_naming_a_departed_entry_restarts_at_the_top(home, monkeypatch)
         "a cursor pointing at an entry that has left the pool did not restart "
         f"cleanly at the top (got {first!r} then {second!r})"
     )
-
-
-# -- Gate 6 (h4-hotpath) -------------------------------------------------------
-
-
-# -- Gate 7 (w1220e-hmglobals) -------------------------------------------------

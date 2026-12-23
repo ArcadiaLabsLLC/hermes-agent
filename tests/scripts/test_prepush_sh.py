@@ -374,20 +374,20 @@ def test_a_slow_step_inside_its_work_ceiling_is_green_and_prints_its_wall(repo: 
         "PREPUSH_GATES_BUDGET": "1", "PREPUSH_GATES_DEADLINE": "30", "PREPUSH_HEARTBEAT": "1"})
     assert proc.returncode == 0, proc.stdout
     (line,) = [line for line in proc.stdout.splitlines() if line.startswith("✔ gates ")]
-    assert "budget 1s" in line and "load " in line and "work 11 of ceiling 11" in line, line
+    assert "budget 1s" in line and "load " in line and "work 4 of ceiling 4" in line, line
     assert float(line.split()[2].rstrip("s")) >= 3, line
     assert proc.stdout.rstrip().endswith("✔ prepush: green")
 
 
 def test_a_step_over_its_work_ceiling_is_red_however_fast_it_ran(repo: Path):
-    proc, _ = _run(repo, env_extra={"PREPUSH_GATES_WORK_CEILING": "10"})
+    proc, _ = _run(repo, env_extra={"PREPUSH_GATES_WORK_CEILING": "3"})
     assert proc.returncode == 1, proc.stdout
-    assert "✘ prepush: gates did 11 units of work, over its ceiling of 10 — RED" in proc.stdout
-    assert "gates (work 11 over its ceiling 10)" in proc.stdout.splitlines()[-1]
+    assert "✘ prepush: gates did 4 units of work, over its ceiling of 3 — RED" in proc.stdout
+    assert "gates (work 4 over its ceiling 3)" in proc.stdout.splitlines()[-1]
     assert [(r["step"], r["outcome"], r["work"], r["work_ceiling"]) for r in _ledger(repo)] == [
-        ("gates", "over_work", 11, 10)]
-    assert "step gates — budget 10s, deadline 20s, work 11 of ceiling 10 files" in _run(
-        repo, "--plan", env_extra={"PREPUSH_GATES_WORK_CEILING": "10"})[0].stdout
+        ("gates", "over_work", 4, 3)]
+    assert "step gates — budget 10s, deadline 20s, work 4 of ceiling 3 files" in _run(
+        repo, "--plan", env_extra={"PREPUSH_GATES_WORK_CEILING": "3"})[0].stdout
 
 
 # FH-PREPUSH-CAP-TIGHT, the touched lane's shards. KILLING MUTATION: send every file to ``PLAIN``
