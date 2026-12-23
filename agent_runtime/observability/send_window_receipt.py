@@ -118,13 +118,15 @@ class SendWindow:
         stamp = _STAMPS.get(name)
         if stamp is not None and stamp not in self.stamps:
             self.stamps[stamp] = now
+        if name.endswith(".failed"):  # no response comes, so none is closed
+            self.stop_probe()
 
     def on_first_event(self, lag_ms: float | None) -> None:
         if self.first_event_at is None:
             self.first_event_at, self.first_event_lag_ms = self.clock(), lag_ms
-            self._stop_probe()
+            self.stop_probe()
 
-    def _stop_probe(self) -> None:
+    def stop_probe(self) -> None:
         if self.probe is not None:
             self.probe.stop()
 
@@ -191,10 +193,10 @@ class SendWindow:
     def finish(self, *, end: str | None = None, request_id: Any = None, model: Any = None) -> str | None:
         with self._lock:
             if self.logged or self.started_at is None:
-                self._stop_probe()
+                self.stop_probe()
                 return None
             self.logged = True
-        self._stop_probe()
+        self.stop_probe()
         if end is not None and self.end is None:
             self.end = end
         text = self.line(request_id=request_id, model=model)

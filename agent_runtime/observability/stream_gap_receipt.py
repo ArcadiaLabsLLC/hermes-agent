@@ -268,6 +268,14 @@ class StreamGapReceipt:
         if self.probe is not None:
             self.probe.stop()
 
+    def response_over(self) -> None:
+        """The response is read or given up. On a wire whose events nobody reports here (chat completions) no event ends
+        the probes: each agent's last request kept a thread waking a hundred times a second for as long as it lived."""
+        # MUTATION: leave this out and test_no_probe_outlives_its_request reddens.
+        self._stop_probe()
+        if self.send is not None:
+            self.send.stop_probe()
+
     # -- the line ----------------------------------------------------------
     def gap_ms(self) -> float | None:
         if self.first_event_at is None or self.text_at is None:
@@ -353,6 +361,7 @@ def _timed_byte_stream_class() -> type:
                 yield chunk
 
         def close(self) -> None:
+            self._receipt.response_over()
             self._inner.close()
 
     return _TimedByteStream
