@@ -14,6 +14,7 @@ import pytest
 
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.workspace_admin import WorkspaceManageRefused
 
 
 def _rpc(method, **params):
@@ -38,6 +39,22 @@ def test_rename_refuses_a_malformed_call_and_writes_nothing(params):
     reply = _rpc("runtime.workspace.rename", **params)
     assert reply["error"]["data"]["reason"] == "invalid_request"
     assert WorkspaceStore().get(workspace.id).name == "Roadmap"
+
+
+def test_the_command_line_refuses_a_blank_name():
+    """Mutation: rename through ``WorkspaceStore().rename`` in the argv verb -> a workspace with no name is kept, red."""
+    from hermes_cli.harness_parts.errors import emit_harness_error
+    from hermes_cli.harness_parts.workspace_commands import _cmd_workspace_rename
+
+    workspace = WorkspaceStore().create(name="Roadmap")
+    args = SimpleNamespace(workspace_id=workspace.id, name="  ")
+    with pytest.raises(WorkspaceManageRefused) as refused:
+        _cmd_workspace_rename(args)
+    assert emit_harness_error(refused.value, args=args) == 2
+    assert WorkspaceStore().get(workspace.id).name == "Roadmap"
+    args.name = "Launch plan"
+    assert _cmd_workspace_rename(args) == 0
+    assert WorkspaceStore().get(workspace.id).name == "Launch plan"
 
 
 def test_an_unknown_workspace_is_not_found_on_every_verb():

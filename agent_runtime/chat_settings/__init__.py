@@ -12,7 +12,7 @@ import only the names in ``__all__``; the modules here import one another, never
 - ``session_model_catalog``: lists the provider-owned model choices, and their usage, for native conversation clients.
 - ``session_control_store``: stores a conversation's settings apart from the native session metadata.
 - ``session_controls``: decides a conversation's approval and speed policy (pending approvals, expiry, speed options)
-  and routes approvals to off-desktop notifiers.
+  and tells its listeners of a raised approval.
 - ``standing_rule``: stores a chat's standing rule (owner-written guidance), reads it and binds it onto each turn's
   model requests.
 """
