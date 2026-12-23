@@ -1,4 +1,5 @@
-"""A helper that runs on after its agent's turn is steered and stopped as the list shows it, and by nobody else."""
+"""A helper that runs on after its agent's turn is steered, stopped and read as the list shows it, and by nobody
+else."""
 
 from __future__ import annotations
 
@@ -85,6 +86,24 @@ def test_another_chats_helper_is_neither_steered_nor_stopped(outlived):
     outlived.ask("subagent.steer", refused=True, text="x", **helper)
     outlived.ask("subagent.interrupt", refused=True, **helper)
     assert [row["subagent_id"] for row in outlived.helpers()] == [outlived.helper]
+
+
+def test_its_output_still_shows_and_only_to_who_may_read_the_chat(outlived):
+    """Mutations, each red: answer upstream's own word in ``showing`` (no output); skip upstream's own (another account
+    reads it); take every running helper for this chat's in ``_listed`` (another chat reads it)."""
+    def tail():
+        said = outlived.ask("subagent.tail", subagent_id=outlived.helper)
+        return said if said["available"] else None
+
+    assert "look around" in wait_for(tail, 20, what="its output")["text"]
+    helper = {"subagent_id": outlived.helper}
+    other = outlived.authority.turn("hello").session_id
+    said = outlived.ask("subagent.tail", other, **helper)
+    assert (said["available"], said["text"]) == (False, "")
+    for who in ({"acting": OTHER}, {"profile": "default"}):
+        outlived.ask("subagent.tail", refused=True, **helper, **who)
+    outlived.authority.identity = {"user_id": "test", "capabilities": []}  # may not read the chat
+    outlived.ask("subagent.tail", refused=True, **helper)
 
 
 def test_an_agent_on_the_installs_model_stays_after_its_turn(persona_turns):  # noqa: F811
