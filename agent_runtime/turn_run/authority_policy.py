@@ -41,8 +41,10 @@ def authority_turn(turn_runner):
     from agent_runtime.turn_run.authority_turn_facts import record_turn_facts
     from agent_runtime.chat_turn import ProfileRunnerError, RunBudgetExceeded
 
+    from agent_runtime.turn_run.owner_warm_up import wait_for_the_warm_up
     from agent_runtime.turn_run.submission_lends import LendUnread
 
+    wait_for_the_warm_up(turn_runner._runner, functools.partial(_stopped_before_its_agent, turn_runner))
     ctx, seen, record = turn_runner._ctx, {}, None
     try:
         _fill_an_unstored_chats_model(ctx)
