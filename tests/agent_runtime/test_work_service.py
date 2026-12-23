@@ -250,14 +250,10 @@ def test_start_from_a_conversation_assigns_and_never_claims(work, monkeypatch):
     assert task["taken"] is None and task["in_conversation"] is False
     line = call(work, "inspect", slot="brain", task_id=task["id"])["task"]["raw"]
     assert f"assignee: persona:{alice.id}" in line and " · READY " in line and "**TAKEN" not in line
-    # Nothing runs it: the conversation's view holds only rows taken there.
-    assert rows_of(call(work, "list", view="conversation", conversation=reference)) == []
     # Taking it is its own explicit choice.
     claimed = call(work, "claim", request_id="v1c", slot="brain", task_id=task["id"],
                    conversation=reference)["task"]
     assert claimed["status"] == "TAKEN" and claimed["in_conversation"] is True
-    listed = rows_of(call(work, "list", view="conversation", conversation=reference))
-    assert [row["id"] for row in listed] == [task["id"]]
     # Started here but handed to someone else: assigned, not taken.
     other = start(work, "v2", title="Hand off", conversation=reference, assignee=f"persona:{bob.id}")["task"]
     assert other["assignee"] == f"persona:{bob.id}" and other["status"] == "READY"

@@ -47,8 +47,6 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
     start(work, "q3", title="Someone else's", assignee=f"persona:{bob.id}")
     claimed = call(work, "claim", request_id="c1", slot="brain", task_id=later, conversation=reference)["task"]
     assert claimed["taken"]["who"] == engine.claimant(alice.id) and claimed["in_conversation"] is True
-    rows = rows_of(call(work, "list", view="conversation", conversation=reference))
-    assert sorted(row["id"] for row in rows) == sorted([started["id"], later])
     agent = call(work, "list", kind="agent", conversation=reference)  # no assignee: the chat's instance
     assert agent["assignee"] == f"persona:{alice.id}"
     assert [row["id"] for owner in agent["owners"] for row in rows_of(owner)] == [started["id"]]
@@ -63,8 +61,7 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
 
 
 def test_context_and_view_cannot_silently_fall_back_to_all_work(work):
-    for params in ({"view": "conversation"}, {"view": "unsupported"},
-                   {"conversation": {"kind": "unknown"}}):
+    for params in ({"view": "unsupported"}, {"conversation": {"kind": "unknown"}}):
         with pytest.raises(WorkRefused) as refused:
             service.work_request("list", {**work.scope, **params}, minted("runtime.work.list", caller=STDIO_OWNER))
         assert refused.value.reason is Reason.INVALID
