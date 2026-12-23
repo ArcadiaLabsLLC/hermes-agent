@@ -36,12 +36,12 @@ def _heard(connection, rid: str) -> list[dict]:
     return frames
 
 
-def _notices(connection, last, *, count: int = 1) -> list[dict]:
-    """The notices up to the *count*-th one *last* names; they are read off the event log, so they come after the
+def _notices(connection, last, *, count: int = 1, heard: list[dict] | None = None) -> list[dict]:
+    """*heard* and the notices after it up to the *count*-th one *last* names; they are read off the event log, so they come after the
     answers of the calls that wrote."""
 
     connection.set_timeout(15.0)
-    heard: list[dict] = []
+    heard = list(heard or ())
     while sum(map(last, heard)) < count:
         frame = connection.read_frame()
         assert frame is not None, heard
@@ -56,7 +56,8 @@ def _subscribe(connection, rid: str = "sub") -> None:
 
 
 def _in_serve(connection, monkeypatch, rid: str, write):
-    """Run ``write`` inside the serve, as a verb's write runs there (the store bus is the serve's own); its result."""
+    """Run ``write`` inside the serve, as a verb's write runs there (the store bus is the serve's own); its result
+    and the notices this connection heard before the answer."""
 
     from agent_runtime.serve_methods.serve_rpc import registry
     from agent_runtime.vocabulary import TIER_READ
@@ -66,8 +67,12 @@ def _in_serve(connection, monkeypatch, rid: str, write):
         write()) or {"jsonrpc": "2.0", "id": rid_, "result": {}})
     monkeypatch.setitem(registry._METHOD_TIERS, "runtime.test.write", TIER_READ)
     connection.send({"jsonrpc": "2.0", "id": rid, "method": "runtime.test.write", "params": {}})
-    assert "result" in _read_rpc(connection, rid)
-    return done[0]
+    heard = []
+    while (frame := connection.read_frame()) is not None and frame.get("id") != rid:
+        if frame.get("method") == LISTS_CHANGED_METHOD:
+            heard.append(frame["params"])
+    assert frame is not None and "result" in frame
+    return done[0], heard
 
 
 def _of(heard: list[dict], kind: str) -> list[dict]:
@@ -92,8 +97,8 @@ def test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list(isolate_agen
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \
             client(handle, name="bystander") as (bystander, _):
         _subscribe(watcher)
-        realm, workspace = _in_serve(watcher, monkeypatch, "writes", _writes)
-        heard = _notices(watcher, lambda notice: notice.get("change") == "realm.activated")
+        (realm, workspace), heard = _in_serve(watcher, monkeypatch, "writes", _writes)
+        heard = _notices(watcher, lambda notice: notice.get("change") == "realm.activated", heard=heard)
         watcher.send({"jsonrpc": "2.0", "id": "stop", "method": SUBSCRIBE, "params": {"watch": False}})
         assert _read_rpc(watcher, "stop")["result"] == {"subscribed": False}
         _subscribe(bystander)
@@ -133,12 +138,13 @@ def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isola
         _subscribe(watcher)
         agent = add_instance(store, persona_id="dev", placement_id="team_agent_1", display_name="Dev")
         store.patch_fields(agent.id, workspace_id="ws_one")
-        _in_serve(watcher, monkeypatch, "rename", lambda: store.patch_fields(agent.id, display_name="Dev renamed"))
+        _, heard = _in_serve(watcher, monkeypatch, "rename",
+                             lambda: store.patch_fields(agent.id, display_name="Dev renamed"))
         store.patch_fields(agent.id, workspace_id="ws_two")
         store.patch_fields(agent.id, token_budget_used=5)
         store.retire(agent.id)
         AgentStore().save(AgentPersona(id="dev", display_name="Dev", role="agent"))
-        heard = _of(_notices(watcher, lambda notice: "persona_id" in notice), "agents")
+        heard = _of(_notices(watcher, lambda notice: "persona_id" in notice, heard=heard), "agents")
 
     assert heard == [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": workspaces}
                      for workspaces in ([], ["ws_one"], ["ws_one"], ["ws_one", "ws_two"], ["ws_two"])
