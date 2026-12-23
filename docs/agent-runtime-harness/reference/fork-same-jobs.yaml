@@ -527,7 +527,7 @@ groups:
     side: fork
     sort: legacy
     job: Tell a parent agent its child returned.
-    keeps: agent_runtime/agents/subagents/return_summary.py (the parent-chat message)
+    keeps: agent_runtime/chat_verbs/return_summary.py (the parent-chat message)
     goes: []
     rec: Done (lane w1220s-hmleftovers) - Eternia tails no child.returned (its main holds the name only in a contract fixture), so emit_child_returned, the event contract and the supervision.child_events_enabled flag that gated it are deleted; child_events.py keeps the return bounds.
   - id: secret-json-file-seam

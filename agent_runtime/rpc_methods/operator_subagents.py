@@ -5,7 +5,7 @@ from functools import partial
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.vocabulary import Refusal as WireRefusal
 from agent_runtime.subagents import OPERATIONS, WRITES, Refusal
-from agent_runtime.agents import inspect_operator
+from agent_runtime.chat_verbs import inspect_operator
 from agent_runtime.serve_methods import defer_or_inline, err, ok
 from agent_runtime.serve_methods import method
 

@@ -4,7 +4,7 @@ from agent_runtime.upstream_doors import transcript_rows
 
 from types import SimpleNamespace
 
-from agent_runtime.agents import return_summary_to_parent_session
+from agent_runtime.chat_verbs import return_summary_to_parent_session
 from agent_runtime.subagents.child_events import REF_LIMIT, REF_TEXT_LIMIT, SUMMARY_LIMIT
 from agent_runtime.store import EventLog
 from agent_runtime.agents import PersonaInstanceStore

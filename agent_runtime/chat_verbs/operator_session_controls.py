@@ -12,7 +12,7 @@ from agent_runtime.chats import persona_chat_session_owner
 from agent_runtime.install_roots import read_install_identity
 from agent_runtime.running_work import collect_pending_approvals
 from agent_runtime.agents import effective_workspace_id
-from agent_runtime.chat_views import inspect_operator_settings, inspection_persona
+from agent_runtime.chat_verbs.operator_session_inspection import inspect_operator_settings, inspection_persona
 from agent_runtime.chat_verbs.operator_session_models import _require_idle
 from agent_runtime.chats import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.agents import PersonaInstanceStore, persona_profile_context

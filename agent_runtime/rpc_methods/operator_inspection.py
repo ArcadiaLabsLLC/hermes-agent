@@ -5,11 +5,8 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.vocabulary import Refusal
 from agent_runtime.chats import OperatorConversationRefused
 from agent_runtime.chats import operator_session_read
-from agent_runtime.chat_views import (
-    inspect_operator_memory,
-    inspect_operator_settings,
-    inspect_operator_skills,
-    inspect_operator_permissions,
+from agent_runtime.chat_verbs import (
+    inspect_operator_memory, inspect_operator_permissions, inspect_operator_settings, inspect_operator_skills,
 )
 from agent_runtime.chat_verbs import operator_model_facts, operator_selected_model_facts
 from agent_runtime.chat_verbs import (

@@ -574,9 +574,6 @@ features:
           - agent_runtime/agents/identity/persona_assignments/independent.py
           - agent_runtime/agents/identity/persona_templates/listing.py
           - agent_runtime/agents/identity/persona_templates/rows.py
-          - agent_runtime/agents/subagents/__init__.py
-          - agent_runtime/agents/subagents/operator.py
-          - agent_runtime/agents/subagents/return_summary.py
 
   - id: agent-views
     name: What Eternia reads of an agent
@@ -1633,7 +1630,7 @@ features:
   - id: chat-views
     name: What the operator sees of a chat
     does: >-
-      Builds what the operator sees of a chat: channel rows, one conversation, session inspection, the mission
+      Builds what the operator sees of a chat: channel rows, one conversation, the mission
       list, a history page, the turn audit.
     layer: L2
     home: agent_runtime/chat_views/
@@ -1652,13 +1649,19 @@ features:
     name: The operator's change to a chat
     does: >-
       Applies the operator's change to one saved chat: rename, archive, delete, create, dismiss a question,
-      resolve a turn, set its model.
+      resolve a turn, set its model. Reads what that chat runs with.
     layer: L2
     home: agent_runtime/chat_verbs/
     door: agent_runtime/chat_verbs/__init__.py
     truth: hermes
     extraction: RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-OUTER-FEATURES-MOVE-TO-THEIR-FINAL-HOMES]
+    calls:
+      - runtime.operator.conversation.memory
+      - runtime.operator.conversation.permissions
+      - runtime.operator.conversation.settings
+      - runtime.operator.conversation.skills
+      - runtime.operator.conversation.subagents.*
     paths:
       - agent_runtime/chat_verbs/
 

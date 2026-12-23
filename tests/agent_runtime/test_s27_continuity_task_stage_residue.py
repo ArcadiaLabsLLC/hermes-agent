@@ -20,7 +20,7 @@ reads.
 from __future__ import annotations
 
 
-from agent_runtime.agents.subagents import return_summary as continuity
+from agent_runtime.chat_verbs import return_summary as continuity
 
 
 def test_proof_refs_remain_live_in_the_parent_message():

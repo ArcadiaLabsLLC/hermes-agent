@@ -195,7 +195,7 @@ def test_real_catalog_is_read_without_minting_a_worker(placed_agent):
 def next_turn(params):
     """What the chat's next turn runs on, as every reader is told."""
     from agent_runtime.runtime_config import load_agent_runtime_config
-    from agent_runtime.chat_views import inspection_persona
+    from agent_runtime.chat_verbs import inspection_persona
 
     config = load_agent_runtime_config()
     instance = PersonaInstanceStore().get(params["persona_instance_id"])

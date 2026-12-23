@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from contextlib import closing
 
-from agent_runtime.agents import return_summary_to_parent_session
+from agent_runtime.chat_verbs import return_summary_to_parent_session
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.upstream_doors import conversation_messages
 from persistence.conversation.messages import ConversationRequest

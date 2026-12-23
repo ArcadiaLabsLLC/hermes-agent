@@ -1,7 +1,7 @@
 {
  "against_order": {
   "agents|chat-turn": 12,
-  "agents|chats": 32,
+  "agents|chats": 26,
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,
@@ -160,7 +160,7 @@
  "sideways_cycles": {
   "agents|chat-tools": 20,
   "agents|chat-turn": 12,
-  "agents|chats": 32,
+  "agents|chats": 26,
   "chat-tools|agents": 8,
   "chat-tools|chat-turn": 7,
   "chat-tools|chats": 3,

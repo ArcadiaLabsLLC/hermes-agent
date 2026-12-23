@@ -186,16 +186,6 @@
    "unit": "agent_runtime/running_work/dispatch/delivery_turn.py|format_dispatch_delivery"
   },
   {
-   "depth": 1,
-   "lines": 110,
-   "unit": "agent_runtime/serve_methods/authorization/callers.py|caller_for_connection"
-  },
-  {
-   "depth": 2,
-   "lines": 144,
-   "unit": "agent_runtime/serve_methods/authorization/decision.py|authorize_call"
-  },
-  {
    "depth": 4,
    "lines": 131,
    "unit": "agent_runtime/serve/socket/serve_socket/admit.py|ConnectionAdmitter.admit"
@@ -204,6 +194,16 @@
    "depth": 4,
    "lines": 108,
    "unit": "agent_runtime/serve/socket/serve_socket/server.py|ServeSocketServer._accept_loop"
+  },
+  {
+   "depth": 1,
+   "lines": 110,
+   "unit": "agent_runtime/serve_methods/authorization/callers.py|caller_for_connection"
+  },
+  {
+   "depth": 2,
+   "lines": 144,
+   "unit": "agent_runtime/serve_methods/authorization/decision.py|authorize_call"
   },
   {
    "depth": 4,

@@ -13,7 +13,7 @@ from typing import Any
 
 from hermes_time import now
 
-from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.subagents import SUMMARY_LIMIT, bounded_refs
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, mask_known_key_shapes, safe_assignment_text

@@ -11,8 +11,6 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``identity/``: who each agent is: the templates, the instances and their aliases, which agent is working, who
   asked for a change, the agent record's store, the persona roster read and the persona patch.
 - ``profiles/``: each agent's Hermes profile and what it allows: profile resolution and context, the agent's model its profile holds, artwork, readiness, discovery and the safe settings summary.
-- ``subagents/``: a conversation's child runs read through its exact operator conversation, and a child's summary posted
-  back to its parent chat. The child runs themselves are the feature ``subagents``.
 
 Its top-level modules:
 
@@ -197,7 +195,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "create_independent_agent": "agent_runtime.agents.identity.persona_assignments.independent",
     "CreateSubphases": "agent_runtime.agents.agent_create_phases",
     "DISPLAY_NAME_KEY": "agent_runtime.agents.identity.account_name",
-    "return_summary_to_parent_session": "agent_runtime.agents.subagents.return_summary",
     "ensure_persisted_personas": "agent_runtime.agents.identity.roster",
     "ERR_CONFLICT": "agent_runtime.agents.create.agent_create.outcome",
     "ERR_HANDLER_FAILED": "agent_runtime.agents.create.agent_create.outcome",
@@ -208,7 +205,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "harness_query": "agent_runtime.agents.identity.harness_query",
     "identity_aliases_for_rows": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
     "incompatible_skills": "agent_runtime.agents.create.persona_seed_defaults",
-    "inspect_operator": "agent_runtime.agents.subagents.operator",
     "instance_for_id": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
     "instance_may_have_changed": "agent_runtime.agents.identity.persona_instance_changes",
     "instances_by_identity": "agent_runtime.agents.identity.persona_assignments.identity_lookup",

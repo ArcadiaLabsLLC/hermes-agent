@@ -1,7 +1,7 @@
 """The delegation defaults of a conversation's agent, for whoever may read the conversation."""
 from pathlib import Path
 
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
+from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.chats import OperatorConversationRefused, inspection_identity, operator_session_read
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.runtime_config import load_agent_runtime_config
