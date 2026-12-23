@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 __layer__ = "lanes"
-__all__ = ["rejected_chat_skills",
+__all__ = ["SkillsNotLoadable", "rejected_chat_skills",
            "require_loadable_turn_skills", "skills_refusal", "turn_skill_names"]
 
 #: Longer than any name the skill search answers: a folder path and a name.
@@ -27,6 +27,11 @@ _WHY = {
     "surface_not_supported": "it is not made for chats; pick another",
     "mode_not_supported": "it is not made for chats; pick another",
 }
+
+
+class SkillsNotLoadable(ValueError):
+    """A message's picked skills do not all load: its words name each that does not, why, and what to do. A client
+    knows the refusal by this class's name in front of them (``gateway_view.device_refusal``, Eternia's chat)."""
 
 
 def rejected_chat_skills(skills: list[str], home: Path | None = None) -> dict[str, str]:
@@ -95,5 +100,5 @@ def require_loadable_turn_skills(raw: Any) -> list[str]:
     names = turn_skill_names(raw)
     rejected = rejected_chat_skills(names) if names else {}
     if rejected:
-        raise ValueError(skills_refusal(rejected))
+        raise SkillsNotLoadable(skills_refusal(rejected))
     return list(dict.fromkeys(map(loader_name, names)))

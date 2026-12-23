@@ -124,6 +124,8 @@ def test_a_course_grant_serves_its_own_messages_turn_only_and_is_written_nowhere
 def test_a_bad_lend_is_refused_before_its_message_is_sent(lent):
     """At the RPC Eternia calls first, by the plugin's own readers. MUTATION: drop ``admit`` in ``course_grant``, or the
     ``rejected`` check in ``require_loadable_turn_skills`` → that lend is taken → red."""
+    from agent_runtime.serve_process.gateway_view import device_refusal
+
     _turn, model, authority = lent
     expired, other = _credential(expires_at="2000-01-01T00:00:00Z"), _credential(realm_id="realm:not-a-course")
 
@@ -140,7 +142,11 @@ def test_a_bad_lend_is_refused_before_its_message_is_sent(lent):
                           ({"skills": ["haiku", "not-installed"]}, "not-installed cannot be loaded")):
             refusal = await rpc("plugin.eternia-harness.submission.lend", refused=True, session_id=chat,
                                 submission_id="lent:1", **lend)
-            assert why in refusal["data"]["detail"] and SECRET not in json.dumps(refusal), lend
+            told = refusal["data"]["detail"]
+            assert why in told and SECRET not in json.dumps(refusal), lend
+            # The app shows the words after this name, on a paired device too; no other detail leaves the computer.
+            assert told.startswith("SkillsNotLoadable: ") is ("cannot be loaded" in why), lend
+            assert device_refusal(refusal)["data"].get("detail") == (told if "cannot be loaded" in why else None), lend
 
     authority.run(refusals())
     assert model.requests == []
