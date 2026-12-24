@@ -27,6 +27,8 @@ person's queued messages lists them all in ``submission_ids``. A line holds:
   (``record.turn_outcome``); absent when it left none.
 - ``reply_added``: what the live reply ended with and its history row does not hold, secrets masked: the warning that an
   edit failed, or the reason a reply is empty. The row's words are not repeated; absent when nothing was added.
+- ``cut_off``: true when Hermes itself stopped or restarted under the turn (Eternia was closed): nobody pressed Stop.
+  Absent for a turn a person stopped, which upstream reports with the same outcome.
 - ``plan_progress``: where the plan stood when the turn ended, in the shape ``tool.extra`` brings it live; only on a
   turn that called ``todo_list``, and None when it left no plan. The chat's newest line with the key is its plan now.
 - ``unread_steers``: what a person added to the turn, one text each time, that nobody read: they stopped it, or
@@ -124,6 +126,8 @@ def _append_turn_line(ctx: Any, turn: Any, notice: dict[str, str] | None,
         "checkpoint": checkpoint.summary() if checkpoint is not None and checkpoint.engaged else None,
         **(getattr(turn, "answered", None) or {}),
         **_spent_and_left(agent, getattr(turn, "answered", None) or {}), **_plan_of_the_turn(agent), **_question_of_the_turn(turn),
+        # MUTATION: leave it out and test_a_reply_cut_off_by_closing_says_so's turn reads as stopped by the person.
+        **({"cut_off": True} if getattr(turn, "cut_off", False) else {}),
         # Masked as the chat's rows and its settled messages are (``chats.mask_settled_inputs``).
         # MUTATION: write them as they are and test_words_added_before_a_stop_come_back finds the key on disk.
         **({"unread_steers": [redacted_chat_text(text) for text in unread_steers]} if unread_steers else {}),

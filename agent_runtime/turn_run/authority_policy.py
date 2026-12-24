@@ -736,6 +736,7 @@ def _door(turn, agent, ctx):
     from agent_runtime.chat_media import split_attached_block
     from agent_runtime.skills import walk_pointed_folders
     from agent_runtime.vocabulary import positive_float
+    from gateway.session_bot_outcome import owner_stopped
 
     original, request = agent.run_conversation, turn.request
     gateway: dict = {}
@@ -775,7 +776,7 @@ def _door(turn, agent, ctx):
                 callbacks = _heard(turn, agent)
                 wall = positive_float(request.max_wall_seconds)
                 raw = (converse_unbounded(turn) if wall is None else converse_under_wall(turn, wall))
-            turn.answered = answered_with(agent, raw)
+            turn.answered, turn.cut_off = answered_with(agent, raw), owner_stopped(raw)
             if added and raw.get("api_calls") and not agent._turn_added_text_sent:
                 raise LendUnread("What was added to this message did not reach the model.")
             # A kept agent's count is the whole chat's; the limit is one turn's.
