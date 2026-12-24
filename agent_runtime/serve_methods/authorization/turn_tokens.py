@@ -1,10 +1,10 @@
 """Who started the turn a shell runs in: a random per-turn token the serve holds, mapped to that turn's requester.
 
 Row ``RT-PKG-A-HARNESS-COMMAND-AN-AGENT-RUNS-FROM-ITS-SHELL-IS-NOT-THE-MACHINE-OWNER`` (owner 2026-12-20: option A,
-"so sessions can't be stolen"). While the serve runs a chat turn, its :class:`TurnRequesters` mints a token for the
-turn's requester (the ``RpcCaller`` its transport proved), binds it for the turn's tool threads
-(``chat_turn.turn_authority_scope``, which puts it in each command's env) and forgets it when the turn ends. A
-``harness`` verb run from that shell relays to this serve with the token, and the serve runs it as that requester
+"so sessions can't be stolen"). While a chat turn runs, the serve's :class:`TurnRequesters` lends a token for the
+turn's requester (the ``RpcCaller`` its transport proved); the session owner binds it for the turn's tool threads
+(``chat_turn.turn_authority_scope``, which puts it in each command's env), and the serve
+forgets it when the turn ends. A ``harness`` verb run from that shell relays to this serve with the token, and the serve runs it as that requester
 (:func:`bound_cli_requester`, read by ``hermes_cli.harness_parts.cli_authority``) in the chat it keeps with the token.
 The token lives only in this process's memory and the turn's command env: never a file, a log or ``os.environ``.
 
@@ -42,10 +42,10 @@ class TurnRequesters:
         #: token -> its requester, its chat and its holder: a connection, or the token itself.
         self._by_token: dict[str, tuple[RpcCaller, str, str]] = {}
 
-    def lend(self, requester: RpcCaller, chat: str = "", holder: str = "") -> str:
+    def lend(self, requester: RpcCaller, chat: str, holder: str = "") -> str:
         """A token for *requester*'s turn in *chat*, held until :meth:`drop` of *holder* (the session owner's
-        connection for a turn that runs in its process: it closes with the turn, or with the process). One lent for no
-        chat relays nothing."""
+        connection for a turn that runs in its process: it closes with the turn, or with the process), else of the
+        token itself."""
 
         token = secrets.token_urlsafe(32)
         with self._lock:
@@ -58,20 +58,6 @@ class TurnRequesters:
         # MUTATION: keep the token past the turn and test_a_token_from_an_ended_turn_is_refused sees it relay.
         with self._lock:
             self._by_token = {token: held for token, held in self._by_token.items() if held[-1] != holder}
-
-    @contextmanager
-    def scope(self, requester: RpcCaller) -> Iterator[str]:
-        """Mint the turn's token for *requester*, bind it (and the requester) for the turn's commands, forget it
-        when the turn ends."""
-
-        from agent_runtime.chat_turn import turn_authority_scope
-
-        token = self.lend(requester)
-        try:
-            with turn_authority_scope(requester, token):
-                yield token
-        finally:
-            self.drop(token)
 
     def requester_for_token(self, token: object) -> RpcCaller | None:
         """This serve's live turn requester for *token*; ``None`` for a token none of its running turns holds."""

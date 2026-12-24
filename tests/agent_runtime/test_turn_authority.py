@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chat_turn import TURN_AUTHORITY_ENV, apply_run_context_child_env
+from agent_runtime.chat_turn import TURN_AUTHORITY_ENV, apply_run_context_child_env, turn_authority_scope
 from types import SimpleNamespace
 
 from agent_runtime.serve_methods import TurnRequesters, cli_requester_scope
@@ -38,17 +38,19 @@ def test_a_turns_shell_carries_its_own_token_only():
     apply_run_context_child_env(env)
     assert TURN_AUTHORITY_ENV not in env
     requesters = TurnRequesters()
-    with requesters.scope(_PEER) as token:
+    token = requesters.lend(_PEER, "chat")
+    with turn_authority_scope(_PEER, token):
         apply_run_context_child_env(env)
         assert env[TURN_AUTHORITY_ENV] == token and requesters.requester_for_token(token) == _PEER
 
 
 def test_a_token_from_an_ended_turn_is_refused():
-    """Mutation: keep the token past the turn in ``TurnRequesters.scope``."""
+    """Mutation: keep the token past the turn in ``TurnRequesters.drop``."""
 
     serve = _serve()
-    with serve.turn_requesters.scope(_PEER) as token:
-        assert RequestDispatch._argv_requester(serve, {"turn_authority": token}, None) == _PEER
+    token = serve.turn_requesters.lend(_PEER, "chat")
+    assert RequestDispatch._argv_requester(serve, {"turn_authority": token}, None) == _PEER
+    serve.turn_requesters.drop(token)
     assert RequestDispatch._argv_requester(serve, {"turn_authority": token}, None) is None
 
 
@@ -57,9 +59,9 @@ def test_a_token_one_serve_minted_is_refused_by_another_serve_in_the_process():
     shared by every instance (a class attribute)."""
 
     first, second = _serve(), _serve()
-    with first.turn_requesters.scope(_PEER) as token:
-        assert RequestDispatch._argv_requester(first, {"turn_authority": token}, None) == _PEER
-        assert RequestDispatch._argv_requester(second, {"turn_authority": token}, None) is None
+    token = first.turn_requesters.lend(_PEER, "chat")
+    assert RequestDispatch._argv_requester(first, {"turn_authority": token}, None) == _PEER
+    assert RequestDispatch._argv_requester(second, {"turn_authority": token}, None) is None
 
 
 def test_a_session_token_no_turn_holds_is_refused():
