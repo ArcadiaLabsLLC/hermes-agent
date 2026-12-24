@@ -51,14 +51,13 @@ def agent_add_instance(agent=None, workspace=None, count=None, *, requested_by_s
     """Staff ``workspace`` with ``count`` instances of ``agent``; the answer is the runtime's, as JSON."""
 
     from agent_runtime.chat_start import StaffRefused, staff_agent_instances
-    from agent_runtime.vocabulary import chat_session_owner_instance_id
     from agent_runtime.agents import request_actor
     from agent_runtime.chat_history import recall_reader
 
     session = str(requested_by_session or "").strip() or None
     # The asking agent instance, read off the turn's own chat session — never a param the model fills.
     # MUTATION: pass requested_by=None and test_the_tool_places_a_numbered_instance_that_names_the_asking_instance reddens.
-    asker = request_actor(chat_session_owner_instance_id(session))
+    asker = request_actor(session=session)
     wanted = 1 if count is None else count
     asking = recall_reader(session)
     if asking.unread:
