@@ -37,6 +37,8 @@ from agent_runtime.work.boards.work_store.board import (
     declared_boards,
     default_board,
     has_brain_here,
+    ids_in_brain,
+    let_go_of,
     read_binding,
 )
 from agent_runtime.work.boards.work_store.brain_promotion import _append_rows
@@ -48,6 +50,7 @@ from agent_runtime.work.boards.work_store.brain_skeleton import (
     skeleton,
     this_machine,
 )
+from agent_runtime.work.boards.work_store.grammar import Row, parse_note
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"
@@ -91,7 +94,9 @@ def _adopt_declared_brain(workspace_id: str, root: Path, issued_at: str) -> Boar
     repo = declared.get("repo") or {}
     url, branch = repo.get("clone_url"), str(repo.get("default_branch") or "main")
     here = bound_path(DEFAULT_BRAIN_SLOT, workspace_id=workspace_id)
-    if not url or (here is not None and here.is_dir()) or (read_binding(workspace_id) or {}).get("remote_url") == url:
+    record = read_binding(workspace_id) or {}
+    # MUTATION: drop ``let_go_of`` and test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it's press sends.
+    if not url or (here is not None and here.is_dir()) or record.get("remote_url") == url or let_go_of(record, url):
         return None
     target = root if not (root / ".git").exists() else root.with_name("brain-remote")
     target.mkdir(parents=True, exist_ok=True)
@@ -122,13 +127,14 @@ def _fold_local_brain(workspace_id: str, issued_at: str) -> Board | None:
     binding then records the remote as declared (as on the promoting machine), so the local board is no
     longer listed. A refusal (an ID already in the adopted brain, a grammar defect, a push failure) is a
     receipt, backs the fold off for ``PROMOTE_RETRY_S`` and leaves both boards as they were: no row is dropped.
-    None when there is nothing to fold.
+    None when there is nothing to fold. A local brain that WAS this repository's (``let_go_at``: let go of, and the
+    realm taken in again since) gives only the rows written here since; the others are the shared ones already.
     """
 
     record = read_binding(workspace_id)
     local = default_board(workspace_id)
     url = (_declared_brain(workspace_id).get("repo") or {}).get("clone_url")
-    if record is None or record.get("remote_url") or local is None or not url:
+    if record is None or record.get("remote_url") or local is None or not url or let_go_of(record, url):
         return None
     refused_at = stamp_epoch((record.get("fold_refused") or {}).get("at"))
     if refused_at is not None and time.time() - refused_at < PROMOTE_RETRY_S:
@@ -136,19 +142,35 @@ def _fold_local_brain(workspace_id: str, issued_at: str) -> Board | None:
     adopted = _declared_brain_board(workspace_id, url)
     if adopted is None:
         return None
-    lines = [row.raw for row in board_rows(local)]
+    own = _rows_since(local, adopted, record.get("let_go_at"))
     try:
-        commit = _append_rows(adopted, local, workspace_id)
+        commit = _append_rows(adopted, local, workspace_id, own, after=record.get("let_go_at"))
     except WorkRefused as refused:
         _write_binding(workspace_id, {**record, "fold_refused": {"reason": refused.reason.value, "at": issued_at}})
         receipts.emit("work.brain_fold_refused", workspace_id=workspace_id, reason=refused.reason.value,
                       detail=refused.detail)
         return None
     _write_binding(workspace_id, {**record, "remote_url": url, "declaration": {"state": "declared"},
-                                  "folded_into": url, "folded_at": issued_at, "fold_commit": commit,
+                                  "let_go_at": None, "folded_into": url, "folded_at": issued_at, "fold_commit": commit,
                                   "fold_refused": None})
-    receipts.emit("work.brain_folded", workspace_id=workspace_id, url=url, rows=len(lines), commit=commit)
+    receipts.emit("work.brain_folded", workspace_id=workspace_id, url=url, rows=len(own), commit=commit)
     return _declared_brain_board(workspace_id, url)
+
+
+def _rows_since(local: Board, adopted: Board, let_go_at: str | None) -> list[Row]:
+    """The rows of ``local`` to fold; all of them, or those neither at the commit it let go at nor in ``adopted``."""
+
+    from agent_runtime.vocabulary import run_git
+
+    found = board_rows(local)
+    if let_go_at is None:
+        return found
+    shared = ids_in_brain(adopted)
+    for note in {row.ref.note for row in found}:
+        then = run_git(["show", f"{let_go_at}:{note}"], repo=local.checkout, timeout=60)
+        shared |= {row.ref.id for row in parse_note(str(then.stdout), slot=local.slot, note=note)}
+    # MUTATION: answer ``found`` and test_somebody_let_in_again_before_the_leave_was_finished's fold is refused.
+    return [row for row in found if row.ref.id not in shared]
 
 
 def ensure_default_brain(workspace_id: str, *, issued_at: str) -> Board:
@@ -179,7 +201,7 @@ def _ensure(workspace_id: str, issued_at: str) -> tuple[Board, bool]:
     if adopted is not None:
         return adopted, False
     record = read_binding(workspace_id)
-    if record is not None and (root / ".git").exists():
+    if record is not None and (Path(str(record["path"])) / ".git").exists():
         return _default(workspace_id), False
     machine = this_machine()
     root.mkdir(parents=True, exist_ok=True)

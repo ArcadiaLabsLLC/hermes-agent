@@ -91,8 +91,9 @@ def make_realm_local(
     # TO-THE-TEAM): the copy's Work stays on this machine. Before the re-key, which then commits the copy's own ids
     # into a brain that is this machine's alone (``realm_rekey_git._commit_new_ids``).
     # MUTATION: move this below the write and test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it reddens.
-    _detach_brains(realm)
+    held = _detach_brains(realm)
     changed = bool(realm.server_id) and _save_local(realms, realm_id, reason, server_name)
+    _retire_slots(held)
     # Owed outside the assign lock (``owe_rekey`` takes it itself). The map is the realm as it is at THIS
     # moment: what the team's copy publishes. What the member adds from here on is theirs alone and keeps
     # its ids. A crash before this line is finished by the next call, or by a re-join
@@ -151,9 +152,19 @@ def make_marked_realms_local() -> list[str]:
     return converted
 
 
-def _detach_brains(realm: Realm) -> None:
-    """Every workspace the realm lists or that names it. One whose record cannot be read may name it too: the call
-    then stops, after the known ones let go."""
+def _retire_slots(workspace_ids: list[str]) -> None:
+    """Only now that the realm is local: until then its slot documents are the team's too."""
+    from agent_runtime.vocabulary import now_iso
+    from agent_runtime.work import retire_left_slot
+
+    at = now_iso()
+    for workspace_id in workspace_ids:
+        retire_left_slot(workspace_id, at=at)
+
+
+def _detach_brains(realm: Realm) -> list[str]:
+    """Every workspace the realm lists or that names it, answered by id. One whose record cannot be read may name it
+    too: the call then stops, after the known ones let go."""
     from agent_runtime.vocabulary import now_iso
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.work import detach_left_remote
@@ -162,10 +173,12 @@ def _detach_brains(realm: Realm) -> None:
     readable, unreadable = store.scan_all()
     held = [item.id for item in readable if item.realm_id == realm.id]
     at = now_iso()
-    for workspace_id in dict.fromkeys([*realm.workspace_ids, *held]):
+    ids = list(dict.fromkeys([*realm.workspace_ids, *held]))
+    for workspace_id in ids:
         detach_left_remote(workspace_id, at=at)
     if unreadable:
         store.list_all(include_archived=True)  # raises the read's own error
+    return ids
 
 
 def _keep_unpublished(realm_id: str, clone: Path) -> tuple[list[dict[str, str]], bool]:

@@ -134,7 +134,7 @@ class _Bindings:
     def __init__(self) -> None:
         from agent_runtime.install_roots import load_machine_roots
         from agent_runtime.workspaces.slots.workspace_slots import live_slots, load_document
-        from agent_runtime.workspaces.slots.workspace_slots_probe import _normalize_remote
+        from agent_runtime.workspaces.slots.workspace_slots_probe import normalize_remote
 
         self.rows: list[tuple[str, Path, str]] = []  # (workspace id, bound path, normalized url)
         for workspace_id, fills in load_machine_roots().workspace_roots.items():
@@ -142,7 +142,7 @@ class _Bindings:
             for slot, path in fills.items():
                 url = str(((declared.get(slot) or {}).get("repo") or {}).get("clone_url") or "")
                 if path:
-                    self.rows.append((workspace_id, Path(path), _normalize_remote(url) if url else ""))
+                    self.rows.append((workspace_id, Path(path), normalize_remote(url) if url else ""))
 
     def shared_clone(self, url: str, workspaces: list[str], realm_dir: Path) -> Path | None:
         """A folder under ``realm_dir`` a slot of the realm binds to ``url`` and that exists here."""
@@ -192,7 +192,7 @@ def default_clone_paths(workspace_id: str, document: dict[str, Any], here: dict[
     """
 
     from agent_runtime.workspaces.slots.workspace_slots import live_slots
-    from agent_runtime.workspaces.slots.workspace_slots_probe import _normalize_remote
+    from agent_runtime.workspaces.slots.workspace_slots_probe import normalize_remote
 
     declared = live_slots(document)
     wanted = {name: declared.get(name) or {} for name, row in here.items() if not row.get("bound_here")}
@@ -207,7 +207,7 @@ def default_clone_paths(workspace_id: str, document: dict[str, Any], here: dict[
     offered: set[str] = set()
     by_url: dict[str, str] = {}  # two unbound slots of one repository share one clone too
     for name, slot in sorted(wanted.items()):
-        url = _normalize_remote(str(slot["repo"]["clone_url"]))
+        url = normalize_remote(str(slot["repo"]["clone_url"]))
         shared = bindings.shared_clone(url, workspaces, realm_dir)
         if shared is not None or url in by_url:
             answers[name] = str(shared) if shared is not None else by_url[url]

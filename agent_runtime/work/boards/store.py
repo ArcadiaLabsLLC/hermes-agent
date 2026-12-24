@@ -462,9 +462,8 @@ def _promote_default(scope, params, actor):
     from agent_runtime.work.boards.work_store.brain_promotion import promote_default_brain
 
     issued = _now().isoformat(timespec="seconds")
-    record = boards_store.read_binding(scope.workspace_id)
-    if record is None:
-        ensure_default_brain(scope.workspace_id, issued_at=issued)
+    # First: a board the realm shares already is joined, never given a second repository.
+    ensure_default_brain(scope.workspace_id, issued_at=issued)
     promotion = promote_default_brain(scope.workspace_id, issued_at=issued)
     made = ensure_default_brain(scope.workspace_id, issued_at=issued)
     record = receipts.emit("work.brain_create", workspace_id=scope.workspace_id, slot=made.slot, who=actor,
