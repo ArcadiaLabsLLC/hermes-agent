@@ -110,6 +110,8 @@ def persona_profile_context(
             yield
         return
 
+    from agent_runtime.providers import provider_homes_held
+
     # Record the operator/head home BEFORE this override diverts ``get_hermes_home()``. Set-once
     # (nested relay hops keep the outermost) so a relay-target turn under a persona override still
     # persists its persona-chat SessionDB transcript where Mission Control reads it (2026-07-18).
@@ -122,7 +124,7 @@ def persona_profile_context(
     head_auth_home = get_hermes_auth_home() or (os.environ.get("HERMES_HOME") or "")
     auth_token = set_hermes_auth_home_override(head_auth_home or None)
     try:
-        with run_runtime_root_scope(resolved_root), profile_secret_fallback(binding.profile_home):
+        with (run_runtime_root_scope(resolved_root), profile_secret_fallback(binding.profile_home), provider_homes_held()):
             yield
     finally:
         reset_hermes_auth_home_override(auth_token)
