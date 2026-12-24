@@ -65,6 +65,20 @@ def test_an_address_of_the_agents_own_gets_no_shared_key(held, config, env, aske
     assert "elsewhere" not in (held.path["connections"] / "auth.json").read_text(encoding="utf-8")
 
 
+def test_an_agents_own_key_leaves_the_saved_ones_alone(homes):
+    """MUTATION: let ``persist_pool_entries`` write what this agent sees and the saved key is gone, or the agent's is noted."""
+    store = homes.path["connections"] / "auth.json"
+    store.write_text(json.dumps({"version": 1, "providers": {}, "credential_pool": {"deepseek": [
+        {"id": "s", "label": "s", "auth_type": "api_key", "priority": 0, "source": "manual", "access_token": "saved-key"}]}}), encoding="utf-8")
+    before = json.loads(store.read_text(encoding="utf-8"))["credential_pool"]
+    homes.save("own", _model("deepseek"), **{KEY: "own-key"})
+    assert homes.ask() == ("elsewhere", "own-key")
+    from agent.credential_pool import load_pool
+
+    homes.in_a_turn(lambda: load_pool("deepseek").select())
+    assert json.loads(store.read_text(encoding="utf-8"))["credential_pool"] == before
+
+
 def test_a_gateway_saved_with_its_key_goes_on_answering(homes):
     homes.save("own", deepseek("@account"))
     homes.save("account", deepseek("@account"), **{KEY: "gateways"})
