@@ -308,7 +308,8 @@ LENS_PROPOSE_SCHEMA: dict[str, Any] = {
         "{id, feed_id, form, severity, ...} in the Lens manifest schema (version 1 is filled in). To "
         "watch a shop's page, a feed of kind http_html has the source {url, field: price|in_stock, item?} (item: "
         "the article number when the page sells several); a price needs value_type {kind: money, currency}, and "
-        "in_stock reads 1 or 0."
+        "in_stock reads 1 or 0. An address inside the operator's own network is not asked before they seal: "
+        "its preview is the gap private_needs_seal."
     ),
     "parameters": {
         "type": "object",
@@ -408,7 +409,7 @@ LENS_PROPOSE_REPAIR_SCHEMA: dict[str, Any] = {
 def propose_repair(args: Any, *, store: LensStore | None = None, client: Any = None) -> dict[str, Any]:
     """``lens_propose_repair``'s answer: the repaired feed's preview and the draft (see the module)."""
 
-    from .sources import preview_reads
+    from .sources import preview_reads, private_hosts
 
     m = checked_object(args if args is not None else {}, {"monitor_id", "feed_id", "source"})
     monitor_id, feed_id = opaque_id(m["monitor_id"]), opaque_id(m["feed_id"])
@@ -424,8 +425,9 @@ def propose_repair(args: Any, *, store: LensStore | None = None, client: Any = N
         raise LensStoreError(StoreRefusal.SOURCE_NOT_BROKEN)
     draft = read_manifest({**sealed, "feeds": [{**feed, "source": m["source"]} if feed["id"] == feed_id else feed
                                                for feed in sealed["feeds"]]})
-    preview = preview_reads(draft, owner=store.owner_of(monitor_id), client=client)[feed_id]
-    require(preview.value is not None, "the repaired source answered no value")
+    preview = preview_reads(draft, owner=store.owner_of(monitor_id), client=client,
+                            approved=private_hosts(sealed))[feed_id]
+    require(preview.value is not None, f"the repaired source answered no value: {preview.reason.value}")
     store.create(draft, proposal=True, repair_digest=monitor["sealed"]["digest"])
     return {"monitor_id": monitor_id, "feed_id": feed_id, "sealed": False, "preview": preview.to_json(),
             "confirm": "The operator seals this next-revision draft in Mission Control (runtime.lens.seal) or "

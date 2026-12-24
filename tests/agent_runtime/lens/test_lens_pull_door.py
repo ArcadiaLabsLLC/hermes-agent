@@ -18,8 +18,8 @@ Gates and their killing mutations (each red was recorded in the stage's commit):
 * L4.2 ``lens_propose``: a proposal seals (or polls) — killed by calling
   ``store.seal`` in ``propose_monitor``; a proposal writes over an existing monitor
   — killed by dropping the ``monitor_exists`` check; a proposal's preview reads a
-  private address it did not opt into — killed by passing ``allow_private=True``
-  in ``http_json.read`` (the request is made).
+  private address it did not opt into — killed by answering ``Reach.PRIVATE``
+  in ``sources._reach`` for a manifest nobody sealed (the request is made).
 * L4.3 sources: a ``DELETE`` reaches ``sql_readonly`` — killed by dropping the
   ``READ_ONLY_STATEMENT`` check in ``sql_readonly.read`` (``query_failed`` from
   SQLite, not ``statement_refused``), or in ``feed.read_only_statement`` (the
@@ -227,9 +227,11 @@ def test_lens_propose_stops_at_the_proposal_cap_and_the_operator_still_creates()
     assert store.create(manifest)["state"] == "draft", "the operator's create is not a proposal"
 
 
-def test_lens_propose_previews_through_the_private_address_classifier(resolve_to):
+def test_a_private_address_is_asked_only_once_a_person_has_sealed_it(resolve_to):
     import httpx
 
+    from agent_runtime.lens.poller import LensPoller
+    from agent_runtime.lens.sources import preview_reads, private_hosts
     from agent_runtime.lens.tool import propose_monitor
 
     store, requests = LensStore(), []
@@ -244,7 +246,21 @@ def test_lens_propose_previews_through_the_private_address_classifier(resolve_to
 
     opted = propose_monitor({**_proposal(allow_private_network=True), "monitor_id": "proposed-lan"}, store=store,
                             client=_client(handler))
-    assert opted["preview"][0]["number"] == 7.0 and len(requests) == 1
+    assert opted["preview"][0]["reason"] == "private_needs_seal" and requests == []
+
+    manifest = store.seal("proposed-lan")["sealed"]["manifest"]
+    store.set_state("proposed-lan", MonitorState.ENABLED)
+    LensPoller(store_factory=lambda: store, clock=lambda: T0, client=_client(handler)).tick()
+    assert store.latest("proposed-lan", manifest["feeds"][0]["id"])["value"] == 7.0 and len(requests) == 1
+
+    # Its next draft may preview the address it was sealed for, and no other.
+    for host, reason in (("status.example.invalid", "ok"), ("other.example.invalid", "private_needs_seal")):
+        source = {**manifest["feeds"][0]["source"], "url": f"https://{host}/api/v2"}
+        draft = {**manifest, "feeds": [{**manifest["feeds"][0], "source": source}]}
+        [read] = preview_reads(draft, owner=None, client=_client(handler),
+                               approved=private_hosts(store.sealed_manifest("proposed-lan"))).values()
+        assert read.reason.value == reason
+    assert len(requests) == 2
 
 
 # --- L4.3 sources ------------------------------------------------------------------
@@ -347,7 +363,9 @@ def test_prometheus_through_kube_proxy_reads_the_service_proxy_on_loopback():
 
     feed = _feed("prometheus", {"via": "kube_proxy", "namespace": "monitoring", "service": "prometheus-k8s",
                                 "port": 9090, "query": "up"})
-    assert read_feed_source(feed, owner=None, client=_client(handler)).value == 3.0
+    assert read_feed_source(feed, owner=None, client=_client(handler)).reason.value == "private_needs_seal"
+    assert seen == []
+    assert read_feed_source(feed, owner=None, sealed=True, client=_client(handler)).value == 3.0
     assert seen == ["http://127.0.0.1:8001/api/v1/namespaces/monitoring/services/prometheus-k8s:9090/proxy"
                     "/api/v1/query?query=up"]
     loopback = _feed("prometheus", {"base_url": "http://127.0.0.1:9090", "query": "up"})
