@@ -16,6 +16,7 @@ from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.upstream_doors import session_db_execute_write
 from tests.agent_runtime.chat_seed import chat_store, stored_chat
+from tests.agent_runtime.recorded_owner import recorded_owner  # noqa: F401  (fixture)
 from tests.agent_runtime.placed_agent import (  # noqa: F401  (fixtures)
     OTHER, OWNER, PERSONA, chat_head, placed_agent, qa_persona)
 
@@ -448,6 +449,23 @@ def test_an_old_chat_that_runs_or_waits_is_on_the_first_page(placed_agent, monke
         assert runs not in {row["session_id"] for row in read_history(limit=1, **asked)["result"]["conversations"]}
     assert not {runs, waits} & {row["session_id"] for row in read_history(
         limit=1, persona_instance_id="personainst_other")["result"]["conversations"]}
+
+
+def test_a_chat_that_waits_for_a_yes_says_so_in_the_list(placed_agent, recorded_owner):  # noqa: F811
+    """A command waits for the person's yes: no question, so no token, and the row says it waits until the turn is over."""
+
+    chat = create(placed_agent, "asks")
+
+    def said():
+        [row] = read_history()["result"]["conversations"]
+        return row["runtime_state"], row.get("waiting"), row["clarify_token"]
+
+    recorded_owner.start(chat)
+    seen = [said()]
+    recorded_owner.ask(chat, "rm -rf build", kind="approval")
+    seen.append(said())
+    recorded_owner.end(chat)
+    assert [*seen, said()] == [("busy", None, None), ("busy", True, None), ("cold", None, None)]
 
 
 def test_a_silent_owners_agents_and_chats_are_not_said_to_be_idle(placed_agent, monkeypatch):

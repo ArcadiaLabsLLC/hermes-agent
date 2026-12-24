@@ -17,11 +17,13 @@ __all__ = [
 @dataclass(frozen=True)
 class LiveChats:
     """What :func:`live_chats` read: the pinned roots, each waiting question's token by chat, and the chats the
-    session owner runs a turn of (``None``: it does not answer, so nobody knows)."""
+    session owner runs a turn of (``None``: it does not answer, so nobody knows), and of those the ones that wait for
+    a person: a question, or a yes to a command."""
 
     roots: frozenset[str]
     waiting: dict[str, str]
     owner_running: frozenset[str] | None = frozenset()
+    owner_waiting: frozenset[str] = frozenset()
 
     def mark_running(self, row: dict[str, Any]) -> None:
         # MUTATION: leave the row ``cold`` and test_a_silent_owners_agents_and_chats_are_not_said_to_be_idle reads idle.
@@ -29,6 +31,9 @@ class LiveChats:
             row["runtime_state"] = "unknown"
         elif row.get("session_id") in self.owner_running:
             row["runtime_state"] = "busy"
+            # MUTATION: leave it out and test_a_chat_that_waits_for_a_yes_says_so_in_the_list only reads busy.
+            if row.get("session_id") in self.owner_waiting:
+                row["waiting"] = True
 
 
 def live_chats() -> LiveChats:
@@ -54,4 +59,5 @@ def live_chats() -> LiveChats:
     except Exception:
         pass
     running = frozenset(chat.session_id for chat in work.chats)
-    return LiveChats(frozenset(waiting) | running, waiting, running)
+    return LiveChats(frozenset(waiting) | running, waiting, running,
+                     frozenset(chat.session_id for chat in work.chats if chat.waiting))
