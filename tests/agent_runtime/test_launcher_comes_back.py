@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -59,7 +60,7 @@ class _Relauncher:
 
     def spawn(self, argv, environ):
         self.started.append(argv[1:])
-        return 4242 if self.works else None
+        return SimpleNamespace(pid=4242, poll=lambda: 1) if self.works else None
 
 
 class _Effects:
