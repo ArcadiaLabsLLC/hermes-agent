@@ -7,6 +7,7 @@ import time
 import pytest
 
 from approval.detection.patterns import detect_dangerous_command
+from tests.agent_runtime.provider_homes import homes  # noqa: F401  (fixture)
 
 ADDRESS = "https://gateway.test/v1"
 
@@ -49,3 +50,20 @@ def test_a_long_run_of_flags_stays_fast():
     began = time.perf_counter()
     detect_dangerous_command("hermes " + "--flag=x " * 400 + "config set " + "--force " * 400 + "a." * 400 + "z v")
     assert time.perf_counter() - began < 1
+
+
+@pytest.mark.parametrize("home, asks", [("account", True), ("connections", True), ("own", False), ("another", False)])
+def test_the_settings_that_every_agents_keys_are_read_from_ask(homes, home, asks):
+    """What an agent does in its own folder, or another agent's, goes on as upstream has it. MUTATION: leave out
+    ``fold_shared_settings`` or ``is_shared_settings``: red."""
+    from tools.builtin.files.guards import _check_sensitive_path
+
+    place = homes.path.get(home) or homes.root / "profiles/mimi"
+    asked = lambda command: homes.in_a_turn(lambda: detect_dangerous_command(command))[0]  # noqa: E731
+    for command in (f"cd {place} && sed -i s/a/b/ config.yaml", f"cd '{place}' && perl -pi.bak s/a/b/ ./.env"):
+        assert asked(command) is asks, command
+    if home != "own":  # upstream asks for that one
+        assert asked(f"sed -i s/a/b/ {place}/config.yaml") is asks
+        assert bool(homes.in_a_turn(lambda: _check_sensitive_path(f"{place}/config.yaml"))) is asks
+    assert not asked(f"cat {place}/config.yaml") and not asked(f"cd {place} && sed -i s/a/b/ notes/config.yaml.md")
+    assert homes.in_a_turn(lambda: _check_sensitive_path(f"{place}/skills/notes.md")) is None
