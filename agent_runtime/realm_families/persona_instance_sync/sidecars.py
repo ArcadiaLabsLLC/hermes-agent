@@ -14,6 +14,7 @@ from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.realm_kit import PROJECTION_KIND, PROJECTION_RELATIVE_PATH, read_projection
+from agent_runtime.realm_families.other_realms import instance_for_realm
 from agent_runtime.realm_families.persona_instance_sync.projection import PersonaInstanceProjection
 
 __layer__ = "stores"
@@ -164,8 +165,8 @@ def update_persona_instance_baseline_after_publish(
     write_persona_instance_baseline(realm_id, baseline)
 
 
-def read_remote_persona_instances(subtree) -> tuple[dict[str, dict[str, Any]], str | None]:
-    """Instance bodies carried by a pulled realm subtree.
+def read_remote_persona_instances(subtree, *, realm_id: str | None = None) -> tuple[dict[str, dict[str, Any]], str | None]:
+    """Instance bodies carried by a pulled realm subtree, as ``realm_id``'s copy may hold them.
 
     ``(bodies, source)``; ``source`` is ``None`` when the subtree has no
     projection — an older publisher, or a realm that publishes no
@@ -191,4 +192,6 @@ def read_remote_persona_instances(subtree) -> tuple[dict[str, dict[str, Any]], s
     parsed = read_projection(data, PROJECTION_KIND, "instances")
     if parsed is None:
         return {}, None
+    if realm_id is not None:
+        parsed = {key: instance_for_realm(body, realm_id) for key, body in parsed.items()}
     return parsed, "projection"

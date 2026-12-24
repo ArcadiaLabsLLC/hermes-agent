@@ -299,6 +299,9 @@ def merge_record_pull(realm_id: str, artifact: RealmSyncArtifact, team: bytes) -
         return team
     from agent_runtime.realm_families import without_other_realms
 
+    shared = without_other_realms(remote, realm_id)
+    if shared != remote:
+        remote, team = shared, _record_bytes(shared)
     if local is None or base is None:
         baselines[key] = remote
         _write_baseline(realm_id, baselines)

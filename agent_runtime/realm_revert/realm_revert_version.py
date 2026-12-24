@@ -178,8 +178,8 @@ def _upstream_moved_rows(realm, workspaces, current: Upstream, version: Upstream
                            {DRIFT_KEY_OFFICE_SURFACE: ver.surface} if ver.surface is not None else {})
         rows += _pair_rows(SyncFamily.OFFICE_ACTOR, ws.id, dict(cur.actors), dict(ver.actors))
 
-    cur_i, cur_src = read_remote_persona_instances(current_subtree)
-    ver_i, ver_src = read_remote_persona_instances(version_subtree)
+    cur_i, cur_src = read_remote_persona_instances(current_subtree, realm_id=realm.id)
+    ver_i, ver_src = read_remote_persona_instances(version_subtree, realm_id=realm.id)
     if "unreadable" not in (cur_src, ver_src):
         rows += _pair_rows(SyncFamily.PERSONA_INSTANCE,
                            lambda key: str(((ver_i.get(key) or cur_i.get(key)) or {}).get("workspace_id") or ""),
@@ -189,7 +189,8 @@ def _upstream_moved_rows(realm, workspaces, current: Upstream, version: Upstream
     if "unreadable" not in (cur_gsrc, ver_gsrc):
         rows += _pair_rows(SyncFamily.FLOW_GRAPH, owner_instance_id_of, cur_g, ver_g)
     rows += _pair_rows(SyncFamily.PERSONA_DEFINITION, "",
-                       read_remote_persona_defs(current_subtree)[0], read_remote_persona_defs(version_subtree)[0])
+                       read_remote_persona_defs(current_subtree, realm_id=realm.id)[0],
+                       read_remote_persona_defs(version_subtree, realm_id=realm.id)[0])
     rows += _level_moved_rows(realm.id, current_subtree, version_subtree)
 
     def _skill_hashes(root: Path) -> dict[str, str]:

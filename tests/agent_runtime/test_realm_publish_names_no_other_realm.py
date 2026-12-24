@@ -8,10 +8,11 @@ import pytest
 
 from agent_runtime.agents import AgentStore, PersonaInstanceStore, ensure_persisted_personas
 from agent_runtime.office import OfficeStore
-from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, realm_sync_status
+from agent_runtime.realm_families import apply_persona_instance_pull
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, realm_sync_status, store_drift_items
 from agent_runtime.runtime_config import load_agent_runtime_config
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.vocabulary import AgentPersona, PersonaInstance
+from agent_runtime.vocabulary import AgentPersona, PersonaInstance, yaml_io
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
 
 AGENT = "personainst_scout_agent_9682caf4"
@@ -40,8 +41,8 @@ def test_a_publish_names_no_other_realm_and_the_person_keeps_the_skill(tmp_path,
     """An agent, its persona and its workspace use a skill of Orchard; the agent was also made in Orchard. Harbour's
     members get all three without it.
 
-    Mutations: answer ``value`` whole in ``without_other_realms`` -> the three files name Orchard; leave ``realm_id``
-    in ``project_persona_instance`` as stored -> ``persona_instances.yaml`` names it; answer ``incoming`` in
+    Mutations: answer None in ``_other_realm`` -> the three files name Orchard; leave ``realm_id``
+    as stored in ``instance_for_realm`` -> ``persona_instances.yaml`` names it; answer ``incoming`` in
     ``keep_other_realms_skills`` -> Alice's pull of Bob's edits takes her skill away."""
     team = _Team(tmp_path, monkeypatch)
     harbour = team.found("alice", "Harbour", "srv_harbour")
@@ -78,3 +79,20 @@ def test_a_publish_names_no_other_realm_and_the_person_keeps_the_skill(tmp_path,
     pull_realm_sync(harbour.id)
     assert [set(skills) for skills in _lists(workspace.id)] == [{*more, press}] * 3
     assert realm_sync_status(harbour.id)["unpublished_changes"] is False
+
+
+def test_a_copy_an_older_build_published_brings_no_other_realm_in(tmp_path):
+    """Mutation: drop ``instance_for_realm`` in ``read_remote_persona_instances`` -> the untouched agent reads as
+    changed here."""
+    harbour = RealmStore().create(name="Harbour")
+    workspace = WorkspaceStore().create(name="Dock", realm_id=harbour.id)
+    (tmp_path / "store").mkdir()
+    (tmp_path / "store" / "persona_instances.yaml").write_text(yaml_io.dump({
+        "kind": "realm_persona_instances", "schema_version": 1, "instances": {AGENT: {
+            "id": AGENT, "persona_id": "scout", "display_name": "Scout", "mode": "configured",
+            "realm_id": "realm_orchard", "workspace_id": workspace.id,
+            "skill_overrides": [OWN, "realm/realm_orchard/apple-press"]}}}), encoding="utf-8")
+    assert apply_persona_instance_pull(harbour.id, tmp_path).replicated == [AGENT]
+    agent = PersonaInstanceStore().get(AGENT)
+    assert (agent.realm_id, agent.skill_overrides) == (harbour.id, [OWN])
+    assert not [row for row in store_drift_items(harbour.id, [workspace]) if row.item_key == AGENT]
