@@ -152,3 +152,32 @@ def test_a_start_passes_a_refused_board_to_the_next(tmp_path, workspace):
     lock.write_bytes(b"")
     made = work_store.start(WorkScope("install", workspace), {"request_id": "s1", "title": "One"}, "operator")
     assert made["task"]["slot"] == "beta"
+
+
+def test_an_unchanged_note_is_not_parsed_again(tmp_path, workspace, monkeypatch):
+    """A list parses the notes that changed since the last one, told by their text: an edit from outside that keeps the
+    file's size and time is read too. Only the workspace read last is kept (MUTATION: keep the earlier ones too)."""
+    from agent_runtime.store import WorkspaceStore
+    from agent_runtime.work.boards import row_facts
+
+    alpha, beta = _repo(tmp_path, "alpha", "AL-1"), _repo(tmp_path, "beta", "BE-1")
+    _slots(workspace, alpha=alpha, beta=beta)
+    other = WorkspaceStore().create(name="Other").id
+    _slots(other, gamma=_repo(tmp_path, "gamma", "GA-1"))
+    parsed, parse = [], row_facts.parse_note
+    monkeypatch.setattr(row_facts, "parse_note", lambda text, **at: parsed.append(at["slot"]) or parse(text, **at))
+
+    def listed(of, **params):
+        parsed.clear()
+        boards = work_listing.list_work(WorkScope("install", of), params)["boards"]
+        return [row["title"] for board in boards for queue in board["queues"] for row in queue["rows"]], list(parsed)
+
+    assert listed(workspace) == (["a row", "a row"], ["alpha", "beta"])
+    assert listed(workspace, observe=True) == (["a row", "a row"], [])
+    note = work_sync.observed(workspace).writers["beta"].worktree / NOTE
+    was = note.stat()
+    note.write_bytes(note.read_bytes().replace(b"a row", b"b row"))
+    os.utime(note, ns=(was.st_atime_ns, was.st_mtime_ns))
+    assert listed(workspace, observe=True) == (["a row", "b row"], ["beta"])
+    assert listed(other) == (["a row"], ["gamma"])
+    assert listed(workspace, observe=True)[1] == ["alpha", "beta"]

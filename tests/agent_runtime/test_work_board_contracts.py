@@ -92,6 +92,7 @@ def test_history_read_only_and_sync_evidence(work):
     history = call(work, "list", history_month=month)
     assert history["history"]["months"] == [month]
     card, = rows_of(history)
+    assert card["raw"].startswith("- **`" + task["id"])  # whole, also after a list that kept it short
     assert card["board"]["column"] == "closed_by_owner"
     assert card["board"]["offers"]["edit"]["reason"] == "row_archived"
     assert call(work, "inspect", history_month=month, **where)["ending"]["outcome"] == "CLOSED"
