@@ -13,6 +13,7 @@ import pytest
 from agent.credential_pool import PooledCredential
 from agent_runtime.install_roots import process_home_scope
 from hermes_cli.auth import write_credential_pool
+from hermes_cli.profiles import get_profile_dir
 from tests.agent_runtime.test_adopt_chat import older  # noqa: F401  (fixture)
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.session_owner import _install, _Model, home_of
@@ -72,7 +73,7 @@ def two(persona_turns):  # noqa: F811
 
 # MUTATION: let the profile's entry win over the install's of the same name and every case asks the profile's address.
 @pytest.mark.parametrize("how, own", [("inline", True), ("key_env", True), ("pool", True), ("inline", "copied")])
-def test_the_installs_provider_is_asked_with_the_installs_key(two, how, own):
+def test_the_installs_provider_is_asked_with_the_installs_key(two, how, own, monkeypatch):
     """``copied``: the profile holds what copying an agent leaves in the copy's, the entry without its key. A key changed
     between two messages is used by the next. MUTATION: leave the key out of ``_agent_config_signature`` and the pool's
     old one is asked with again, red."""
@@ -94,6 +95,33 @@ def test_the_installs_provider_is_asked_with_the_installs_key(two, how, own):
             held.write_text(held.read_text(encoding="utf-8").replace("installs-key", "new-key"), encoding="utf-8")
     assert authority.turn("and again", session_id=turn.session_id).outcome == "completed"
     assert set(installs) == {"Bearer new-key"} and profiles == []
+    if (how, own) == ("inline", True):  # once is enough
+        _connections_comes_first(authority, turn.session_id, installs, profiles, monkeypatch)
+
+
+def _connections_comes_first(authority, chat, installs, others, monkeypatch):
+    """The same open chat, once Eternia's Connections (``profiles/base``) has the provider too. Then a new one, when the agent's
+    own setup sends its model elsewhere. MUTATION: hold the homes for good (``provider_homes_held``) and the message goes where the one before went."""
+    base = get_profile_dir("base")
+    base.mkdir(parents=True, exist_ok=True)
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(base))
+    monkeypatch.setattr("agent_runtime.providers.homes.launcher_spawned", lambda _env: True)
+    address = (authority.home / "config.yaml").read_text(encoding="utf-8").split("base_url: ")[1].split()[0]
+    (base / "config.yaml").write_text(
+        f"providers:\n  shared:\n    base_url: {address}\n    api_key: connections-key\n", encoding="utf-8")
+    installs.clear()
+    try:
+        assert authority.turn("and now", session_id=chat).outcome == "completed"
+        assert installs == [] and set(others) == {"Bearer connections-key"}
+        others.clear()
+        (authority.home / "config.yaml").write_text(
+            "model:\n  provider: deepseek\n  default: m\n  base_url: http://127.0.0.1:9/v1\n", encoding="utf-8")
+        (base / ".env").write_text("DEEPSEEK_API_KEY=another-key\n", encoding="utf-8")
+        refused = authority.turn("a new chat")
+        assert installs == others == [] and "nothing was sent. Give this agent its own key for that address" in str(refused.events)
+    finally:
+        for name in ("config.yaml", ".env", "auth.json"):
+            (base / name).unlink(missing_ok=True)
 
 
 def _pick(authority, chat, provider, **refused):

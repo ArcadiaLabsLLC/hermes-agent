@@ -15,7 +15,7 @@ from agent_runtime.providers.homes import _HELD, _name, _yaml, bound_home, share
 
 __layer__ = "stores"
 
-_INSTALLS_OWN = ("providers", "custom_providers", "model_catalog")  # an agent's own are not read (``homes.filled_from_the_install``)
+_INSTALLS_OWN = ("providers", "custom_providers", "model_catalog")  # an agent's own are not read (``configuration.filled_from_the_install``)
 _AN_ADDRESS = re.compile(r"(^|_)(url|endpoint|api)$|baseUrl$")
 # The address variables that a turn, or a voice in it, reads from the agent's own ``.env``; every other one is asked of the
 # homes (``credentials.provider_secret``). The portal is also where Nous renews a sign-in.
@@ -178,8 +178,9 @@ def _own_address(url: str, name: str) -> bool:
     from hermes_cli.route_identity import provider_owns_route
     from utils import base_url_host_matches, base_url_hostname
 
-    if (stock := builtin_pool_address(name)) is None:
-        return False
+    # MUTATION: ask only for None and a region of Google's is Vertex' own, whoever's project the address names.
+    if not (stock := builtin_pool_address(name)):
+        return False  # none that is the provider's for everybody: only a saved one counts
     if _same(url, stock):
         return True
     parts = urlsplit(url)
@@ -187,7 +188,7 @@ def _own_address(url: str, name: str) -> bool:
         return False
     if name == "bedrock":
         return bool(re.fullmatch(r"bedrock-runtime(-fips)?\.[a-z0-9-]+\.amazonaws\.com(\.cn)?", base_url_hostname(url)))
-    return (bool(stock) and base_url_host_matches(url, base_url_hostname(stock))) or any(
+    return base_url_host_matches(url, base_url_hostname(stock)) or any(
         provider_owns_route(asked, url, {}, metadata=False) is True for asked in (name, *(("xai",) if name == "xai-oauth" else ())))
 
 
