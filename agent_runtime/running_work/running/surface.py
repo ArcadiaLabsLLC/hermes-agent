@@ -264,6 +264,7 @@ _COLLECTORS = (
 
 def build_running_work(
     accountant: ProjectionAccountant | None = None, *, sees: Callable[[dict[str, Any]], Any] | None = None,
+    asked: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
     """The ``running_work`` projection: rows + per-source health + counts + ambient.
 
@@ -278,6 +279,9 @@ def build_running_work(
 
     ``sees`` is a paired account's rule, a row as it may see it: one it answers with nothing is in no row, count or
     accounting.
+
+    ``asked`` names the one chat or agent the caller keeps rows of (``ChatTurnLane``): ended turns of others may be
+    left out. It takes rows away and shows none: ``sees`` is asked of every row that is left.
     """
 
     now = time.time()
@@ -286,7 +290,8 @@ def build_running_work(
 
     for name, collector, takes_now in _COLLECTORS:
         lane_accountant = accountant if sees is None else None
-        kwargs: dict[str, Any] = {"accountant": lane_accountant, **({"now": now} if takes_now else {})}
+        kwargs: dict[str, Any] = {"accountant": lane_accountant, **({"now": now} if takes_now else {}),
+                                  **({"asked": asked} if asked and name == KIND_CHAT_TURN else {})}
         try:
             lane_rows, source = collector(**kwargs)
         except Exception as exc:  # a lane must never break the frame

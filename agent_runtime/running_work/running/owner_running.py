@@ -1,8 +1,9 @@
 """The turns the session owner runs now, each with what its chat's own row says of it: the agent, the title, the model
 and the message that started it.
 
-The owner names the chats (``store.owner_work``); the rest is one read of the store each chat lives in. Nothing is
-kept here. A chat whose store does not read is still a running turn, with less said about it.
+The owner names the chats (``store.owner_work``); the rest is one read of the store each chat lives in. Of a running
+turn nothing is kept; the ended ones of a store stay until its files move (:data:`_kept`). A chat whose store does not
+read is still a running turn, with less said about it.
 """
 from __future__ import annotations
 
@@ -13,15 +14,25 @@ from dataclasses import dataclass, replace
 import json
 from pathlib import Path
 import sqlite3
+import sys
 import time
 from typing import Any
 
-from agent_runtime.vocabulary import bounded_operator_text
+from agent_runtime.vocabulary import bounded_operator_text, register_process_state
 from agent_runtime.store import OwnerChat, OwnerWork, chat_of_session_key, owner_profile_home, owner_work, turn_name
 
 __layer__ = "stores"
 __all__ = ["OwnerTurn", "chats_a_turn_ended_in", "ended_owner_turns", "owner_turns", "recorded_agent",
            "sent_admission", "told_apart"]
+
+
+_Ended = tuple["OwnerTurn", str, float]
+#: Each store's ended turns as last read, ``home -> (its files as they were, since, limit, turns)``, for every reader and
+#: whole: who may see one, and whether it is too old by now, is asked each time.
+_kept: dict[Path, tuple[tuple, float, int, list[_Ended]]] = {}
+register_process_state(__name__, _kept.clear, holds=("_kept",))
+#: A file written this lately may be written again within one tick of its clock, and look the same.
+_SETTLED_NS = 1_000_000_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,20 +53,22 @@ class OwnerTurn:
     automated: bool = False  # the owner sent it itself: a goal's next turn, a finished process
 
 
-def ended_owner_turns(*, since: float, limit: int) -> list[tuple[OwnerTurn, str, float]]:
+def ended_owner_turns(*, since: float, limit: int) -> list[_Ended]:
     """``(turn, how it ended, when)`` of the owner's turns that ended after ``since``, newest first, ``limit`` at most:
     read off its admissions, so an owner that is gone or was started again says the same. A turn that answered several
     messages is the first one's. A store that does not read answers nothing."""
 
     from agent_runtime.store import owner_homes
 
-    ended: list[tuple[OwnerTurn, str, float]] = []
-    for home in owner_homes():
+    ended: list[_Ended] = []
+    homes = owner_homes()
+    for gone in {*_kept} - {*homes}:
+        _kept.pop(gone, None)
+    for home in homes:
         try:
-            with _store(home) as conn:
-                ended += _ended_in(conn, home, since, limit)
+            ended += _ended_of(home, since, limit)
         except (OSError, ValueError, sqlite3.Error):
-            continue
+            _kept.pop(home, None)
     return sorted(ended, key=lambda item: item[2], reverse=True)[:limit]
 
 
@@ -74,7 +87,42 @@ def told_apart(running: Iterable[OwnerTurn], ended: Iterable[OwnerTurn]) -> tupl
     return [named(turn, live) for turn in running], [named(turn, every) for turn in ended]
 
 
-def _ended_in(conn: Any, home: Path, since: float, limit: int) -> list[tuple[OwnerTurn, str, float]]:
+def _ended_of(home: Path, since: float, limit: int) -> list[_Ended]:
+    """The store's ended turns: those kept while its files stand as they were, else read. Opening a store costs more
+    than all it is asked, and a list on a screen asks every agent's store each second."""
+
+    files = _files(home)  # before the read: what is written during it is read again next time
+    was, from_, most, turns = _kept.get(home, (None, 0.0, 0, []))
+    # MUTATION: leave out ``was != files`` and test_a_reply_that_ends_between_two_asks shows at neither.
+    if files is None or was != files or since < from_ or limit != most:
+        _kept.pop(home, None)
+        with _store(home) as conn:
+            turns = _ended_in(conn, home, since, limit)
+        if files is not None:
+            _kept[home] = files, since, limit, turns
+    # MUTATION: answer them all and the same test's reply outlives its half hour.
+    return [turn for turn in turns if turn[2] >= since]
+
+
+def _files(home: Path) -> tuple | None:
+    """The store's two files as they stand, for telling whether anything was written since; None where that cannot be
+    told. A commit moves the ``-wal`` alone, and that file is reused in place, so its size need not move."""
+
+    if sys.platform == "win32":  # a file's time may stand still there while its writer has it open
+        return None
+    files = []
+    for name in ("state.db", "state.db-wal"):
+        try:
+            found = (home / name).stat()
+        except FileNotFoundError:
+            files.append(None)
+        else:
+            files.append((found.st_mtime_ns, found.st_size, found.st_ino))
+    newest = max((found[0] for found in files if found), default=0)
+    return tuple(files) if newest + _SETTLED_NS < time.time_ns() else None
+
+
+def _ended_in(conn: Any, home: Path, since: float, limit: int) -> list[_Ended]:
     turns = {}
     for chat, epoch, generation, *turn in conn.execute(
             "SELECT target_session_id, owner_epoch, generation, admission_id, request_id, principal_id, "

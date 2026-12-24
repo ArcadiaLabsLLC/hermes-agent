@@ -174,7 +174,7 @@ def running_work_in_scope(
     if kind and kind not in RUNNING_WORK_KINDS:
         raise UnknownWorkKind(kind)
     generated_at = _iso(time.time())
-    projection = build_running_work(sees=sees)
+    projection = build_running_work(sees=sees, asked=scope if scope and scope[0] != "workspace_id" else None)
     context = RowContext()
     every = [row for row in projection.get("rows") or [] if isinstance(row, dict)]
     placed = [(row, _workspace_of(row, context)) for row in every]

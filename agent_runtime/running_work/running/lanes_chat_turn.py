@@ -51,12 +51,17 @@ class ChatTurnLane(LanePass):
     RW1/RW2: ``label`` is the agent's display name (the instance id stays ``owner.persona_instance_id``), ``title`` is the
     conversation's, and a running turn carries ``current_tool``, real ``progress`` (api calls, the tool in flight, seconds
     since progress) and a ``running`` / ``stalling`` / ``stalled`` verdict; each foreground command it is blocked on
-    becomes a ``tool_call`` child row."""
+    becomes a ``tool_call`` child row.
+
+    ``asked`` (``("session_id" | "persona_instance_id", value)``): of the ended turns only this chat's or agent's. An
+    ended turn is no other row's child, so the reader of that scope misses none."""
 
     kind = KIND_CHAT_TURN
 
-    def __init__(self, *, now: float, accountant: ProjectionAccountant | None) -> None:
+    def __init__(self, *, now: float, accountant: ProjectionAccountant | None,
+                 asked: tuple[str, str] | None = None) -> None:
         super().__init__(now=now, accountant=accountant)
+        self.asked_of = asked
         self.rows: list[dict[str, Any]] = []
         # instance handle -> display name, resolved at most once per pass.
         self.names: dict[str, str] = {}
@@ -83,6 +88,9 @@ class ChatTurnLane(LanePass):
             self.owner_row(turn, *live.get(turn.admission_id, ()))
         # MUTATION: skip these and test_a_running_work_row's stopped run is gone from the list instead of stopped.
         for turn, (_, outcome, finished) in zip(ended, over):
+            if self.asked_of and {"session_id": turn.session_id, "persona_instance_id": turn.instance_id}[
+                    self.asked_of[0]] != self.asked_of[1]:
+                continue  # its agent's name and workspace are files to read, for a row nobody asked for
             self.consider()
             self.rows.append(mark_ended(work_row(
                 kind=KIND_CHAT_TURN, stable_id=turn.turn_id,
@@ -224,8 +232,8 @@ class ChatTurnLane(LanePass):
 
 
 def _collect_chat_turns(
-    *, now: float, accountant: ProjectionAccountant | None
+    *, now: float, accountant: ProjectionAccountant | None, asked: tuple[str, str] | None = None
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """The chat-turn lane's collector: one :class:`ChatTurnLane` pass."""
 
-    return ChatTurnLane(now=now, accountant=accountant).collect()
+    return ChatTurnLane(now=now, accountant=accountant, asked=asked).collect()
