@@ -568,6 +568,31 @@ def test_a_refusal_says_the_providers_reason_and_no_secret(monkeypatch, verb, co
     assert [value for value in planted if value in json.dumps(frame)] == []
 
 
+def test_a_refusals_reason_hides_a_plain_key_however_it_is_written_and_reads_a_whole_page_at_once(monkeypatch):
+    """KILLING MUTATIONS: ``_NAMED`` asking for ``": "`` alone (the spellings, red); no ``_READ_CHARS`` bound (the key cut
+    by the display bound's page, or the time, red)."""
+    from hermes_cli import auth_commands
+
+    def said(text):
+        def refuse(args):
+            raise SystemExit(text)
+
+        monkeypatch.setattr(auth_commands, "auth_refresh_command", refuse)
+        return _error(family._runtime_provider_refresh(1, {"provider": "nous"}))["data"].get("detail") or ""
+
+    key, jwt = "Zx9" + "qT4mB7wLpK2r", ".".join(["eyJ" + "hbGci1" * 6, "eyJ" + "zdWIi2" * 5, "s1gQ"])
+    for joined in (" ", ": ", ":", "=", " = ", "='", ' "', ' is ', " ("):
+        for word in ("token", "key", "api key", "secret", "password", "credential", "Bearer", "code"):
+            assert key not in said(f"The {word}{joined}{key} expired"), (word, joined)
+    signed = said(f"Authorization: Bearer {jwt} expired")
+    assert "s1g" not in signed and "eyJ" not in signed and signed.endswith("expired")
+    assert said("Model gemini-4-carbon-preview-20261101 is unavailable: token 2 of 3") == (
+        "Model gemini-4-carbon-preview-20261101 is unavailable: token 2 of 3")
+    started = time.perf_counter()
+    assert key not in said("x " * 995 + key + "a1-" * 4000)
+    assert time.perf_counter() - started < 0.5
+
+
 def test_refresh_failure_names_the_class_never_the_message(monkeypatch):
     """Killing mutation: report ``str(exc)`` in ``provider_refresh`` -> SECRET on the wire, red."""
     from hermes_cli import auth_commands
