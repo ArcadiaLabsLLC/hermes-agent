@@ -123,6 +123,10 @@ def _single_reads(w):
         ("runtime.character.portrait", target, dict(target, id="personainst_ghost")),
         ("runtime.persona.instance.resolve", exact(w["team"]), exact("personainst_ghost")),
         ("runtime.operator.conversation.skills", _agents_skills(w["team"]), _agents_skills("personainst_ghost")),
+        ("runtime.provider.list", {"persona_instance_id": w["team"]}, {"persona_instance_id": "personainst_ghost"}),
+        ("runtime.persona.instance.slots.show", {"persona_instance_id": w["team"]},
+         {"persona_instance_id": "personainst_ghost"}),
+        ("runtime.provider.usage", {"persona_instance_id": w["team"]}, {"persona_instance_id": "personainst_ghost"}),
     ]
 
 
@@ -206,6 +210,7 @@ def test_an_unchecked_membership_is_unavailable_never_denied(world):
     assert listing["complete"] is False and TEAM not in json.dumps(listing["workspaces"])
     for method, params in (("runtime.workspace.get", {"workspace_id": TEAM}),
                            ("runtime.persona.instance.steering", {"workspace_id": TEAM}),
+                           ("runtime.provider.list", {"persona_instance_id": world["team"]}),
                            ("runtime.operator.conversation.skills", _agents_skills(world["team"]))):
         assert call(MEMBER, method, **params)["error"]["data"]["reason"] == "membership_unavailable", method
     assert result(MEMBER, "runtime.persona.list")["complete"] is False
@@ -231,7 +236,7 @@ def test_a_console_read_tells_a_stranger_nothing(world):
 
     ours = ("not_found", "membership_unavailable")
     for method in CONSOLE_READS:
-        assert reason(STRANGER, method) == "not_found", method
+        assert reason(STRANGER, method) == ("instance_not_found" if "instance" in method else "not_found"), method
         assert reason(MEMBER, method) not in ours and reason(None, method) not in ours, method
     assert result(STRANGER, "runtime.level.get", workspace_id=WORKSPACE)["present"] is False  # any account's to read
     world["backend"]["up"] = False
