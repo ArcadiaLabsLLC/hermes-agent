@@ -45,6 +45,12 @@ def provider_kept(provider: Any, own: Path | None = None) -> bool:
     return bool(kept.variables) if provider == "custom" else bool(provider) and _name(provider) in kept.providers
 
 
+def without_kept(pools: dict[str, Any]) -> dict[str, Any]:
+    """*pools*, by provider, without those held back from the agent on hand."""
+    kept = _kept().providers
+    return {name: rows for name, rows in pools.items() if _name(name) not in kept} if kept else pools
+
+
 def variable_kept(variable: str) -> bool:
     """The same for a key by its variable's name."""
     kept = _kept()
