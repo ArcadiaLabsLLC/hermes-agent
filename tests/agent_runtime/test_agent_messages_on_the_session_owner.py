@@ -16,7 +16,7 @@ from agent_runtime.turn_requests import AuthorityClient
 from gateway.owner_identity import host_owner_subject
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.one_owner import persona_turns, shared_owner, world  # noqa: F401  (fixtures)
-from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER
+from tests.agent_runtime.test_authority_chat_verbs import MINE, OTHER, _call
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401 (the fixture)
 from tests.agent_runtime.session_owner import _signed_in
 
@@ -165,6 +165,7 @@ def _admitted(home, submission_id):
 
 def test_a_request_and_its_reply_are_each_one_message_by_the_agent_that_wrote_it(both):  # noqa: F811
     from agent_runtime.agents import install_id
+    from agent_runtime.install_roots import ensure_install_identity, roots
     from agent_runtime.running_work import build_running_work
     from agent_runtime.agent_requests import in_flight_requests, request_of
 
@@ -193,6 +194,14 @@ def test_a_request_and_its_reply_are_each_one_message_by_the_agent_that_wrote_it
     assert names == [["eternia-agent", install_id(), "personainst_neko_1"],
                      ["eternia-agent", install_id(), "personainst_mika_1"]]
     assert answered.target_session_id == asker
+    # The thread says who asked, though the asker's chat is in another profile's store; the asker's own says nobody.
+    answer = _call("runtime.operator.conversation.list", client_scope=MINE,
+                   install_id=ensure_install_identity(roots.store_root()).install_id)
+    assert "result" in answer, answer
+    listed = {row["session_id"]: row.get("dispatched_from") for row in answer["result"]["conversations"]}
+    assert listed[sent.target_session_id] == {
+        "session_id": asker, "persona_instance_id": "personainst_neko_1", "display_name": "Neko"}
+    assert listed[asker] is None
     assert len(script.heard(ASK)) == 2 and len(script.heard(REPLY)) == 1  # the reply block names the ask once more
     for name, submission, kind, by in (("mika", sent, "agent", "neko"), ("neko", answered, "delivery", "mika")):
         lines = (homes[name] / "turn_facts" / f"{submission.target_session_id}.jsonl").read_text().splitlines()

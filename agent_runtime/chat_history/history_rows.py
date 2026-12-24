@@ -74,7 +74,7 @@ def chat_history_row(
         "session_id": session_id,
         **({"client_scope": owner} if (owner := recorded_client_scope(raw)) is not None else {}),
         **_channel_origin(raw),
-        **_dispatched_from(raw, session_db),
+        **_dispatched_from(raw),
         "persona_id": persona_id,
         # The instance that holds the chat, or empty for none: never the agent's hidden copy
         # ``personainst_<persona>``, which nothing mints any more and no row holds
@@ -250,25 +250,17 @@ def _channel_origin(raw: dict[str, Any]) -> dict[str, str]:
     return {key: value for key, value in origin.items() if value}
 
 
-def _dispatched_from(raw: dict[str, Any], session_db: Any | None) -> dict[str, Any]:
-    """``dispatched_from``: the chat that asked for this thread (``_dispatched_from.requested_by_session``)
-    and the agent it belongs to — a relay's target thread says who sent it (Eternia MC-RELAY-PROVENANCE),
-    from the producer's record, never from ``requested_by`` prose. Absent on a thread nobody dispatched,
-    or when the asking chat cannot be read (a name is never guessed)."""
+def _dispatched_from(raw: dict[str, Any]) -> dict[str, Any]:
+    """``dispatched_from``: the chat that asked for this thread and the agent it belongs to, from the record its maker
+    left (``chat_owner.stamp``'s ``asked_by``), so a thread says who sent it and leads back (Eternia
+    MC-RELAY-PROVENANCE). Absent on a thread nobody dispatched, or whose asker is gone (a name is never guessed)."""
 
-    lineage = _model_config(raw.get("model_config")).get("_dispatched_from")
-    source = safe_assignment_text(lineage.get("requested_by_session"), limit=240) if isinstance(lineage, dict) else ""
-    if not source or session_db is None:
-        return {}
-    try:
-        source_row = session_record_row(session_db, source)
-    except Exception:
-        return {}
-    if not isinstance(source_row, dict):
-        return {}
-    instance = persisted_persona_instance_id(source_row)
-    name = persona_instance_display_name(instance) if instance else ""
-    if not instance or not name:
+    asked = _model_config(raw.get("model_config")).get("_dispatched_from")
+    asked = asked if isinstance(asked, dict) else {}
+    source = safe_assignment_text(asked.get("session_id"), limit=240)
+    instance = safe_assignment_text(asked.get("persona_instance_id"), limit=160)
+    name = persona_instance_display_name(instance) if source and instance else ""
+    if not name:
         return {}
     return {"dispatched_from": {"session_id": source, "persona_instance_id": instance, "display_name": name}}
 

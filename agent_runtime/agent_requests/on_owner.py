@@ -169,6 +169,9 @@ def send_request(dispatch_id: str, target: Any, *, session_id: str | None, clari
     try:
         root = root or client.create_chat(home, target.instance_id, title=title or derive_dispatch_title(message),
                                           request_id=f"dispatch-open-{dispatch_id}",
+                                          # MUTATION: leave it out and
+                                          # test_a_request_and_its_reply_are_each_one_message's thread names nobody.
+                                          asked_by={"session_id": sender_root, "persona_instance_id": asker},
                                           **(asking.thread_owner or {}))
         if first_chat:
             # An agent's first chat is its current one, where "new_session: false" goes on; then only a person moves it.
