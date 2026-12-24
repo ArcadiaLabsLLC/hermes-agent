@@ -4,6 +4,7 @@ default again. Real turns, as ``test_authority_turn_policy``; each pick holds ov
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 
@@ -103,6 +104,39 @@ def test_the_agents_own_endpoint_can_be_picked(persona_turns, restarted, key):  
     assert run(authority, chat) == ("own-model", "Bearer own-key")
     assert run(restarted(authority), chat) == ("own-model", "Bearer own-key")
     other.close()
+
+
+def test_a_pick_at_a_provider_never_signed_in_to_says_so(persona_turns):  # noqa: F811
+    """Beside it: an expired sign-in, a provider that does not exist, and a model a signed-in provider does not have."""
+    authority, model, _persona = persona_turns
+    install = Path(os.environ["HERMES_HOME"])
+    (install / "auth.json").write_text(json.dumps({"credential_pool": {"anthropic": [{
+        "id": "a", "auth_type": "oauth", "source": "manual:hermes_pkce", "label": "who@example.test",
+        "last_status": "dead", "access_token": "dead-access", "refresh_token": "dead-refresh",
+        "last_error_reason": "invalid_grant"}]}}))
+    (install / ".env").write_text("DEEPSEEK_API_KEY=planted-key\n", encoding="utf-8")
+    (authority.home / "config.yaml").write_text(_signed_in(model), encoding="utf-8")
+    authority.identity = _owner()
+
+    async def opened():
+        rpc, _viewer = await authority.client()
+        return (await rpc("session.create", request_id="r", source="gui", profile=authority.home.name))["session_id"]
+
+    chat = authority.run(opened())  # no turn: a refused pick needs none
+
+    def refused(provider, picked="some-model"):
+        with pytest.raises(AssertionError) as answer:
+            authority.run(_mutate(authority, chat, "model", model=picked, provider=provider))
+        said = answer.value.args[0]["error"]["data"]
+        assert "planted-key" not in str(said) and "dead-" not in str(said)
+        return said
+
+    for provider in ("openai-codex", "minimax"):  # one is signed in to, the other takes a key
+        assert refused(provider) == {"reason": "sign_in_required", "field": provider,
+                                     "detail": "No sign-in or key is saved for it."}
+    assert refused("anthropic")["reason"] == "provider_reauth_required"
+    assert refused("no-such-provider")["reason"] == "model_resolution_failed"
+    assert refused("deepseek", "no such model")["reason"] == "model_resolution_failed"
 
 
 def _agent_on_the_installs_model(tmp_path, monkeypatch):

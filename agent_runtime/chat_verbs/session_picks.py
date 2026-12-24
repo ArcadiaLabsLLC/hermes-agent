@@ -92,6 +92,7 @@ def _resolving(resolve):
         from agent_runtime.local_llm import PROVIDER_ID
         from hermes_cli.model_switch import ModelSwitchResult
         from hermes_cli.providers import determine_api_mode
+        from persistence.core.errors import AuthorityRefusal
 
         provider, model = _named(kwargs.get("explicit_provider")), kwargs["raw_input"].strip()
         # MUTATION: drop this and test_a_saved_local_model_can_be_picked is refused, its server up or down.
@@ -104,9 +105,36 @@ def _resolving(resolve):
             url = own["base_url"]
             return ModelSwitchResult(True, model, "custom", kwargs.get("current_provider") != "custom", base_url=url,
                                      api_mode=own.get("api_mode") or determine_api_mode("custom", url, model))
-        return resolve(**kwargs)
+        try:
+            return resolve(**kwargs)
+        except AuthorityRefusal as refused:
+            if refused.reason != "model_resolution_failed" or not (unsigned := _never_signed_in(provider, model)):
+                raise
+            # Its own words name a terminal command. MUTATION: raise ``refused`` and
+            # test_a_pick_at_a_provider_never_signed_in_to_says_so reads the word of a model that does not exist.
+            raise AuthorityRefusal("sign_in_required", field=unsigned,
+                                   detail="No sign-in or key is saved for it.") from None
 
     return resolve_model_pick
+
+
+def _never_signed_in(provider: str, model: str) -> str | None:
+    """The provider a pick names, when it is one Hermes knows and nothing is saved here that signs in to it."""
+    from agent_runtime.providers import model_auth_refusal
+    from hermes_cli.auth_constants import AuthError
+    from hermes_cli.providers import get_provider, normalize_provider
+    from hermes_cli.runtime_provider import resolve_runtime_provider
+
+    slug = normalize_provider(provider)
+    if slug in ("", "custom") or get_provider(slug) is None:  # an address of your own has no sign-in
+        return None
+    try:
+        resolve_runtime_provider(requested=slug)
+    except AuthError:
+        return slug if model_auth_refusal(slug, model, missing_auth=True) == "sign_in_required" else None
+    except Exception:  # its server or its settings, which no sign-in mends
+        return None
+    return None
 
 
 def _named(provider: object) -> str:
