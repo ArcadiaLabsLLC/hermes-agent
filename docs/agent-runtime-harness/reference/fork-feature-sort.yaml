@@ -767,6 +767,7 @@ sorts:
       - agent_runtime/install_roots/bundle_profiles/licence-texts/firecrawl-anydoc/0.2.4/LICENSE
       - agent_runtime/install_roots/bundle_profiles/licence-texts/flatbuffers/25.12.19/LICENSE
       - agent_runtime/install_roots/bundle_profiles/licence-texts/index.json
+      - agent_runtime/install_roots/bundle_profiles/licence-texts/python-telegram-bot/22.8/NOTICE.txt
       - agent_runtime/install_roots/bundle_profiles/licence-texts/tokenizers/0.23.3/LICENSE
       - agent_runtime/install_roots/bundle_profiles/manifest.py
       - agent_runtime/install_roots/bundle_profiles/model_downloads.py

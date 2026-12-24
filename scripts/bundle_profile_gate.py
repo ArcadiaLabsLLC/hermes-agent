@@ -613,7 +613,7 @@ def _profile_report(manifest) -> dict:
     findings += [{"kind": "stale_site", "subject": line, "detail": "sync this environment from uv.lock"}
                  for line in stale_against_lock(md.distributions(), shipped_anywhere)]
     refused = findings + [dict(f, target=t) for t, row in per_target.items() for f in row["findings"]]
-    return {"profile": manifest.profile, "targets": list(per_target), "kept_modules": len(walk.kept),
+    return {"profile": manifest.profile, "targets": list(per_target), "kept_modules": len(walk.kept), "kept": sorted(walk.kept),
             "placeholder_seams": seams, "forced_tree_seams": in_tree, "spawn_seams": spawned, "module_findings": findings, "targets_detail": per_target, "refusals": refused,
             "passed": not refused}
 

@@ -76,14 +76,15 @@ step (`EterniaLauncher/scripts/ci/bundled_hermes/layout.py`).
 
 **What the profile ships.** `agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml` names the import walk's
 `packaging.roots`, the switched-off modules it never enters, the plugin folders, the resources and the extras the core
-carries (`anthropic`, `mcp`, `fal`). The output holds `app/` (first-party modules the walk keeps, with their data),
+carries (`anthropic`, `mcp`, `fal`, `telegram`). The output holds `app/` (first-party modules the walk keeps, with their data),
 `site-packages/` (only the distributions they need), `bundle-manifest.json`, `licenses.json` and `sbom.cdx.json`. There is
 no wheel (`setup.py` refuses one). The interpreter is not in the output: the installer places the build that
 `bundle_profiles/interpreters.lock.json` pins. `packaging.omitted_distributions` names what is left out and what that
 `degrades`.
 
 **Before a release.** Each `licenses.json` row with `review: true` needs a person's ruling, after which it is `accepted`
-(`scripts/bundle_licenses.py`). `scripts/bundle_vuln_scan.py` exits 0 clean, 1 on a vulnerability nobody waived, 2 when it
+(`scripts/bundle_licenses.py`). The ruling on python-telegram-bot (LGPL-3.0; owner 2026-12-24, desktop installs only) is
+in `bundle_profiles/licence-texts/index.json` and holds for the version it names alone. `scripts/bundle_vuln_scan.py` exits 0 clean, 1 on a vulnerability nobody waived, 2 when it
 could not scan, which is no pass. A waiver in `bundle_profiles/vulnerability-waivers.json` ends on its `expires` day.
 
 **What it leaves out is judged by a person.** The walk cannot see an unguarded lazy import inside a forced module, a
@@ -91,7 +92,8 @@ module named by a string in a table, or a plugin folder the core looks up by nam
 profile neither ships (`roots`, `forced_modules`, `plugins`) nor names with its reason under `packaging.left_out`
 (`scripts/bundles/judged_absences.py`). After an upstream merge: ship what a player can reach.
 `python -m scripts.bundles.absence_check` asks the same without a build.
-`tests/scripts/test_desktop_bundle_runs_a_chat_owner.py` assembles the tree and runs a chat on its session owner.
+`tests/scripts/test_desktop_bundle_runs_a_chat_owner.py` assembles the tree and runs a chat on its session owner,
+and a bot against a stand-in Telegram.
 
 **Engine packs.** `packaging.packs` names extras the core does not carry. Each is built beside the core as
 `<out>-<pack>-pack/` with only the distributions the core lacks, its own `engine-pack.json`, `licenses.json` and
