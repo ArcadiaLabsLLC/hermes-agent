@@ -69,12 +69,13 @@ class TurnRequesters:
             held = self._by_token.get(token)
         return held[0] if held else None
 
-    def chat_for_token(self, token: object) -> str:
-        """The chat of the turn *token* was lent for; ``""`` for a token none of its running turns holds."""
+    def chat_for_token(self, token: object) -> tuple[str, str]:
+        """The chat of the turn *token* was lent for and the kind of caller who started it (``CALLER_UNKNOWN``: nobody
+        with a standing here); two empty words for a token none of its running turns holds."""
 
         with self._lock:
             held = self._by_token.get(token) if isinstance(token, str) else None
-        return held[1] if held else ""
+        return (held[1], held[0].kind) if held else ("", "")
 
 
 #: The requester a relayed ``harness`` verb runs as, bound by the argv lane for one request.

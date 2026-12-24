@@ -93,7 +93,8 @@ def test_a_press_after_a_chat_turn_acts_as_you(qa_persona, dev_persona, monkeypa
 
 def test_a_relayed_command_acts_in_the_chat_its_token_was_lent_for(qa_persona, dev_persona, monkeypatch):
     """An agent's shell that names another agent's chat, or none, still acts as itself, and as nobody once its turn has
-    ended; no token is lent for a turn that names no chat. Mutation: read ``turn_session`` off the frame in ``_dispatch_argv_request``."""
+    ended; no token is lent for a turn that names no chat. Mutations, in
+    ``_dispatch_argv_request``: let ``CALLER_UNKNOWN`` through; read ``turn_session`` off the frame."""
     monkeypatch.delenv("HERMES_SESSION_ID", raising=False)
     lead = _lead(dev_persona, AutonomyLevel.PROPOSE_ONLY)
     seen: dict = {}
@@ -120,4 +121,7 @@ def test_a_relayed_command_acts_in_the_chat_its_token_was_lent_for(qa_persona, d
                 token = lent(turn, session_id=lead["default_chat_session_id"])["result"]["token"]
                 for named in ({}, {"turn_session": ""}, {"turn_session": "another-agents-chat"}):
                     assert steer(shell, turn_authority=token, **named) == (lead["persona_instance_id"], None)
+                # One that stands for nobody (a guest's turn, another agent's request) relays nothing.
+                nobodys = lent(turn, origin="nobody", session_id=lead["default_chat_session_id"])["result"]["token"]
+                assert steer(shell, turn_authority=nobodys) == (None, "turn_authority_invalid")
             wait_for(lambda: steer(shell, turn_authority=token) == (None, "turn_authority_invalid"), 5)

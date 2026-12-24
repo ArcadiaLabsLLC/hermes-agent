@@ -16,6 +16,7 @@ from agent_runtime.serve_process.argv_lane import _ArgvRequest
 from agent_runtime.serve_process.constants import DRAINING_EXIT_CODE
 from agent_runtime.serve_process.lanes import argv_label
 from agent_runtime.serve_process.manifest import _is_gateway
+from agent_runtime.vocabulary import CALLER_UNKNOWN
 
 __layer__ = "lanes"
 
@@ -243,11 +244,13 @@ class RequestDispatch:
         relayed = "turn_authority" in message
         # The chat kept with the token, never one the frame names. Read first: a turn that ends in between is refused.
         # MUTATION: take the frame's own and test_a_relayed_command_acts_in_the_chat_its_token_was_lent_for reddens.
-        chat = self.turn_requesters.chat_for_token(message["turn_authority"]) if relayed else None
+        chat, started_by = self.turn_requesters.chat_for_token(message["turn_authority"]) if relayed else (None, "")
         requester = self._argv_requester(message, connection)
-        if requester is None or (relayed and not chat):
+        if requester is None or (relayed and (not chat or started_by == CALLER_UNKNOWN)):
             # A turn's shell relays with its turn's token; a token no running turn holds (an ended turn, a guess,
-            # another shell's copy gone stale) runs nothing, never as the machine owner.
+            # another shell's copy gone stale) runs nothing, never as the machine owner. Nor does one that stands for
+            # nobody: a guest's turn, another agent's request.
+            # MUTATION: drop the kind and test_a_relayed_command_acts_in_the_chat_its_token_was_lent_for reddens.
             sink.emit({"id": rid, "event": "error", "error": "turn_authority_invalid",
                        "detail": "this command came from an agent's turn that has ended or is unknown; nothing ran"})
             return

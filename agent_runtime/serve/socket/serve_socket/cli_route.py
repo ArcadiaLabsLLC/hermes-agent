@@ -295,16 +295,17 @@ def lent_turn_token(origin: str, session_id: str) -> Iterator[str]:
         yield lent
 
 
-def turn_chat(token: str) -> str:
-    """The chat this root's live serve lent a turn's *token* for; ``""`` once the turn has ended, for a token it never
+def turn_chat(token: str) -> tuple[str, str]:
+    """The chat this root's live serve lent a turn's *token* for and the kind of caller who started it; two ``""`` once the turn has ended, for a token it never
     lent, and when no serve answers."""
 
     try:
         with _asked("runtime.gateway.turn_chat", {"token": token}, _TURN_WAIT_SECONDS) as frame:
-            return str(((frame or {}).get("result") or {}).get("session_id") or "")
+            told = (frame or {}).get("result") or {}
+            return str(told.get("session_id") or ""), str(told.get("started_by") or "")
     except Exception:  # health: allow BLE001 -- no answer is the closed one: nobody is named
         logger.warning("no serve said which chat this turn's token is for", exc_info=True)
-        return ""
+        return "", ""
 
 
 @contextmanager
