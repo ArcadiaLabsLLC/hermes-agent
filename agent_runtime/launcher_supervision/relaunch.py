@@ -145,18 +145,21 @@ def signin() -> str | None:
         return None
 
 
-def spawn_detached(argv: Sequence[str], environ: Mapping[str, str]) -> int | None:
-    """Start ``argv`` outside this process tree with ``environ`` minus ``HERMES_*``; its pid, or ``None``.
+def spawn_detached(argv: Sequence[str], environ: Mapping[str, str]) -> subprocess.Popen | None:
+    """Start ``argv`` outside this process tree with ``environ`` minus ``HERMES_*``; its handle, or ``None``. It is
+    waited for in the background, so one that ended is no zombie and its ``poll`` says how.
 
     Upstream's ``popen_detached`` is the one detach rule: a new session on POSIX; on Windows out of this
     tree's job when it allows breakaway, else inside it."""
-    from hermes_cli._subprocess_compat import popen_detached
+    from hermes_cli._subprocess_compat import popen_detached, reap_in_background
 
     try:
-        return popen_detached(list(argv), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                              stderr=subprocess.DEVNULL, env=relaunch_env(environ), close_fds=True).pid
+        started = popen_detached(list(argv), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL, env=relaunch_env(environ), close_fds=True)
     except OSError:
         return None
+    reap_in_background(started)
+    return started
 
 
 class Relauncher:
@@ -174,5 +177,5 @@ class Relauncher:
     def kill(self, pid: int, create_time: float | None) -> bool:
         return kill_one(pid, create_time)
 
-    def spawn(self, argv: Sequence[str], environ: Mapping[str, str]) -> int | None:
+    def spawn(self, argv: Sequence[str], environ: Mapping[str, str]) -> subprocess.Popen | None:
         return spawn_detached(argv, environ)

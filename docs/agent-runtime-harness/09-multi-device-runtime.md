@@ -329,7 +329,11 @@ How it ends and what it writes is [04](04-boot-and-lifecycle.md)'s.
   because several Eternias can share one runtime. The beat's
   `executable` must be the file its process runs, or the beat is ignored: otherwise a local caller could
   have us start any program. Waits are 2, 10 and 30 seconds; three per ten minutes, kept across restarts;
-  a relaunch with no beat in 60 seconds counts again; the next one drains `launcher_restart_limit`.
+  a relaunch with no beat in 60 seconds counts again; the next one drains `launcher_restart_limit`. It does
+  not count when the started Eternia still runs or ended with code 0 (it handed over to an open one, or was closed):
+  an Eternia that uses no agent opens no link. Nothing is started over it and nothing drains; its first beat makes
+  it an Eternia like any other, and until then a runtime with `--parent-pid` ends with it. One that hangs before
+  its first beat stays for the person to close.
   Once the runtime is ending, silence is no hang: it neither ends nor starts an Eternia, however long a
   character drawing holds its drain.
 - **A game** in a beat is watched on a `--service` runtime (`game_watch.py`, every 5 seconds, ended after

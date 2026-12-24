@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import sys
 import threading
+from types import SimpleNamespace
 
 import pytest
 
@@ -132,7 +133,7 @@ class _Relauncher:
     def spawn(self, argv, environ):
         self.spawned.append(list(argv))
         self.spawn_done.set()
-        return 4242
+        return SimpleNamespace(pid=4242, poll=lambda: 1)
 
 
 class _Effects:
