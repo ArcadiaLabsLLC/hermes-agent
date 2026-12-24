@@ -9,7 +9,7 @@ Gives an agent its own bot on a chat app such as Telegram, and keeps the fork's 
 - **platforms** (An agent's own bot): Keeps whose a bot is and who may write to it, stands guard in front of upstream's gateway that connects it, and answers the runtime.messaging calls.
 - **upstream_gateway** (Upstream's messaging gateway, fork side): What an external gateway's channel credential may reach and when, which home a gateway booted under, and the hermes gateway command's fork half.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 13 / 1,542; not sorted yet 2 / 171.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 13 / 1,565; not sorted yet 2 / 171.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.messaging.bot.add`: no Eternia caller
@@ -46,7 +46,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/messaging/platforms/__init__.py` |  | platforms | 13 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. | rpc-methods, serve |  |
 | `agent_runtime/messaging/platforms/bots.py` | a bot's record: whose it is, whether it answers and who may write to it, failing closed. | platforms | 162 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/chats.py` | a chat a bot opened becomes its agent's and its account's. | platforms | 43 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
-| `agent_runtime/messaging/platforms/guard.py` | the guard in the chat owner, without which no bot is connected. | platforms | 351 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
+| `agent_runtime/messaging/platforms/guard.py` | the guard in the chat owner, without which no bot is connected. | platforms | 374 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/models.py` | the apps a bot can be on and every refusal, as enums. | platforms | 46 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/telegram_gate.py` | the gate at Telegram's own intake. | platforms | 105 | good | move whole | An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/verbs.py` | the messaging verbs the serve's ``runtime.messaging.*`` methods run, with each verb's tier. | platforms | 210 | good | move whole | The messaging verbs table, refusing with typed reasons; the runtime.messaging.* methods over it live in rpc_methods/messaging.py. |  |  |
