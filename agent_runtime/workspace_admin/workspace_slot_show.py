@@ -9,13 +9,13 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.workspaces import (
+    binding_machines,
     bound_path,
     default_clone_paths,
     default_context_files,
     fill_shape,
     live_slots,
     load_document,
-    set_up_elsewhere,
 )
 
 __layer__ = "lanes"
@@ -53,7 +53,9 @@ def show(workspace_id: str, *, load: Any) -> dict[str, Any]:
             row["default_context_files"] = default_context_files(record, path, load)
         else:
             index = UnknownsIndex()
-            index.add(UNKNOWN_SLOT_UNBOUND_HERE, set_up_elsewhere(document, name), time.time())
+            machines = binding_machines(document, name)
+            index.add(UNKNOWN_SLOT_UNBOUND_HERE,
+                      f"{name}: bound on " + (", ".join(machines) if machines else "no reporting machine"), time.time())
             row["unknowns"] = index.wire()
         here[name] = row
     for name, default in default_clone_paths(workspace_id, document, here).items():

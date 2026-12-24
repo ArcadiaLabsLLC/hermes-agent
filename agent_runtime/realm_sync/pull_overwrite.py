@@ -38,6 +38,8 @@ def _overwrite_generic_families(artifacts: list[RealmSyncArtifact], *, realm: Re
     store-record families have one — ``families.SYNC_PATH_FAMILIES``). Answers how many artifacts it
     wrote and whether it re-homed a workspace out of another realm."""
 
+    from agent_runtime.work import board_moved
+
     written = 0
     moved_out = _workspaces_moved_out(artifacts, realm=realm)
     rehomed: list[tuple[str, str]] = []
@@ -53,12 +55,38 @@ def _overwrite_generic_families(artifacts: list[RealmSyncArtifact], *, realm: Re
         # Compare canonically so a CRLF local store file vs an LF published
         # artifact is not mistaken for a change (the JSON parses identically);
         # only a real content edit rewrites the destination and flags changed.
+        moves = held_by not in (None, realm.id) and json.loads(data).get("realm_id") == realm.id
+        left = _let_go_of_the_board(artifact.destination.stem, held_by, realm) if moves else None
         if before is None or canonicalize_text_bytes(before) != canonicalize_text_bytes(data):
             artifact.destination.write_bytes(data)
             written += 1
+        if moves:
+            board_moved(artifact.destination.stem, left, realm)
         if held_by not in (None, realm.id) and _local_workspace_realm_id(artifact.destination) == realm.id:
             rehomed.append((artifact.destination.stem, held_by))
     return written, _leave_realms_a_pull_rehomed_from(rehomed)
+
+
+def _let_go_of_the_board(workspace_id: str, held_by: str, realm: Realm) -> str | None:
+    """The workspace was moved out of a server's realm on another computer: its board here lets go of the shared
+    repository before the record says so (``workspace_manage.move_workspace_realm``). The server it left, or None."""
+    from agent_runtime.realm_kit import RealmSyncError
+    from agent_runtime.vocabulary import NotFound, now_iso
+    from agent_runtime.work import WorkRefused, detach_left_remote
+
+    try:
+        server_id = RealmStore().get(held_by).server_id
+    except NotFound:
+        return None
+    if not server_id or server_id == realm.server_id:
+        return None
+    try:
+        # MUTATION: skip this and test_a_move_out_disconnects_the_board's other computer sends on.
+        detach_left_remote(workspace_id, at=now_iso(), server_id=server_id, moved=True)
+    except WorkRefused as busy:
+        raise RealmSyncError("workspace_board_busy", "A task is being written; pull again in a moment.",
+                             retryable=True, safe_details={"workspace_id": workspace_id}) from busy
+    return server_id
 
 
 def _leave_realms_a_pull_rehomed_from(rehomed: list[tuple[str, str]]) -> bool:

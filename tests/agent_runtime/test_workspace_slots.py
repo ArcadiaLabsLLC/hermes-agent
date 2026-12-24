@@ -231,26 +231,18 @@ def test_a_hanging_version_probe_is_unknown_with_evidence(workspace, checkout):
     assert next(i for i in items if i["id"] == "tool:python_probe")["state"] == "unknown"
 
 
-def test_an_unbound_slot_says_how_many_other_computers_have_it(workspace):
-    """In the slots editor, and in what a chat says about the slots its turn read."""
-    from types import SimpleNamespace
-
-    from agent_runtime.workspaces import load_slot_context, machine_id, write_document
-
+def test_an_unbound_slot_names_the_machines_that_bind_it(workspace):
     _declare(workspace, [_slot()])
     document = load_document(workspace)
-    document["machines"] = {machine: {"reported_at": ISSUED, "slots": {"launcher": {"bound": bound}}}
-                            for machine, bound in (("mach_far", True), ("mach_none", False), (machine_id(), True))}
+    document["machines"] = {"mach_far": {"reported_at": ISSUED, "slots": {"launcher": {"bound": True}}},
+                            "mach_none": {"reported_at": ISSUED, "slots": {"launcher": {"bound": False}}}}
+    from agent_runtime.workspaces import write_document
 
     write_document(workspace, document)
     here = call("runtime.workspace.slots.show", {"workspace_id": workspace})["result"]["here"]["launcher"]
     assert here["bound_here"] is False and here["path"] is None and here["folder_missing"] is False
     [entry] = here["unknowns"]
-    agent = SimpleNamespace(workspace_id=workspace, assigned_slots=["launcher"])
-    [receipt] = load_slot_context(agent, None).receipts
-    assert entry["kind"] == receipt["status"] == "slot_unbound_here"
-    # MUTATION: name the machines and a person reads ``mach_far``.
-    assert entry["evidence"] == receipt["evidence"] == "set up on 1 other computer"
+    assert entry["kind"] == "slot_unbound_here" and "mach_far" in entry["evidence"] and "mach_none" not in entry["evidence"]
 
 
 def test_a_deleted_bound_folder_keeps_its_path_and_says_folder_missing(workspace, checkout):

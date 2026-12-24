@@ -867,7 +867,10 @@ left out. Anything that looks like a secret refuses the whole push, `sync_secret
   right to publish there and `confirm_leave_realm` with that realm's id or name
   (`workspace_move_confirm_required` names it). A realm's default workspace never leaves it
   (`realm_default_workspace`). The answer adds `moved`, `from_realm_id`,
-  `active_workspace_id` and `publish_owed`, the realms to publish now, in that order.
+  `active_workspace_id`, `publish_owed`, the realms to publish now, in that order, and `board_disconnected`:
+  the workspace's task board had the repository of the server's realm it left and no longer syncs. Moved back,
+  the board joins that repository again when the person asks for it. `workspace_board_busy`: a task is being
+  written this moment, nothing was moved, ask again.
 
 ### Skills of a workspace and a realm
 
