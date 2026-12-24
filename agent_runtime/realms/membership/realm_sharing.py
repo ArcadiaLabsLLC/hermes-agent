@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from agent_runtime.agents import AgentStore, PersonaInstanceStore, agent_path, persona_instance_path
 from agent_runtime.realms.membership.skill_repoint import repoint_agent_skill
-from agent_runtime.realms.membership.skill_share import realm_folder_skills, share_skill_into_realm, skill_share_plan
+from agent_runtime.realms.membership.skill_share import (
+    copy_skill_into_realm, realm_folder_skills, share_skill_into_realm, skill_share_plan,
+)
 from agent_runtime.store import WorkspaceStore, workspace_path
 from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer, skill_pointer_row
 from agent_runtime.realm_git import compare, digest, seal, tips, tree_digest
@@ -47,13 +49,14 @@ def skills(name, scope, p, credential):
     except SkillPointerError:
         invalid("pointer")
     source, destination, new = skill_share_plan(pointer, realm.id)
-    agents, workspaces = _references(realm, pointer)
+    copied = pointer.realm_id is not None  # a realm keeps its folder, and nothing that points at it moves
+    agents, workspaces = ([], []) if copied else _references(realm, pointer)
     files = agents + workspaces
     tree = tree_digest(source)
     revision = seal("share", scope.key, str(pointer), str(source), str(destination), tree,
                     tips(sync_repo_path(realm)), sorted((str(path), digest(path)) for path in files))
     result = scope.result("install_references") | dict(old=skill_pointer_row(pointer), new=skill_pointer_row(new),
-                                                      dry_run=p["dry_run"])
+                                                      dry_run=p["dry_run"], copied=copied)
     if p["dry_run"]:
         if "expected_share_revision" in p:
             invalid("expected_share_revision")
@@ -65,6 +68,7 @@ def skills(name, scope, p, credential):
             raise RealmSyncError("row_changed", "The skill changed during sharing.")
 
     with transaction(realm.id, "share", files):
-        moved = share_skill_into_realm(pointer, realm.id, repoint_agents=repoint_agent_skill, verify=verify,
-                                       expected_counts=(len(agents), len(workspaces)))
+        moved = copy_skill_into_realm(pointer, realm.id, verify=verify) if copied else share_skill_into_realm(
+            pointer, realm.id, repoint_agents=repoint_agent_skill, verify=verify,
+            expected_counts=(len(agents), len(workspaces)))
     return dict(result, agents_repointed=moved.agents_repointed, workspaces_repointed=moved.workspaces_repointed)
