@@ -18,7 +18,7 @@ tags: [adr, tests, boot, upstream]
 > **upstream's gateway as a system service** (systemd/launchd/s6): it only works as upstream's product,
 > without Mission Control; the owner's headless gateway for the persona system will be the fork's own.
 > Platform adapters not named above (webhook, A2A, IRC, Buzz, Photon, Teams, ntfy, SimpleX…) count as
-> messaging adapters.
+> messaging adapters. Amended 2026-12-24: an app with a gate in front is used (Rules, "Messaging").
 > Their upstream test files leave the regular suite (an `unused` reason on the upstream skip list;
 > they run only when named), and, except for the relay, the fork's serve and CLI stop importing
 > or discovering them (bundle profiles; an import-graph check first). **Cron stays**: standard cron is
@@ -52,15 +52,19 @@ downstream suite, and asked that production never run features the fork does not
 - **Kanban is unused for fork code too** (2026-10-18): the fork's kanban modules and the plugin's kanban hooks are
   deleted; Work is the markdown board (`agent_runtime/work/boards/`). An agent is never offered upstream's kanban
   tools (`agent_runtime/chat_tools/personas.py::REGISTRY_HYGIENE_BLOCKED_TOOLSETS`). No test guards the absence.
-- **Messaging, built after this ruling:** the fork's own bridge (`agent_runtime/messaging/platforms/`, plan ruled
-  2026-10-19) carries a platform chat to an agent and uses upstream's adapter as a plain pipe
-  (`upstream_adapter_transport.py`), without upstream's gateway runner. It is off unless the harness setting
-  `messaging_enabled` is on, and both bundles leave it out.
+- **Messaging, ruled 2026-12-24** (owner: "are we using the upstream gateways to discord telegram etc for the personas
+  now that we moved into upstreams engine. make sure the personas can use them"): the messaging adapters come off this
+  list one app at a time, each once it has a gate in front (`agent_runtime/messaging/platforms/guard.py::GATES`).
+  Telegram has one now; Discord is next (`RT-MESSAGING-DISCORD-THROUGH-UPSTREAM-CONNECTOR`). An agent has its own bot,
+  connected by upstream's gateway in the session owner, which still runs no cron ticker. Direct messages only; desktop
+  only, never a phone. The fork's own bridge of 2026-10-19 is deleted. The other adapters stay unused, and so does
+  upstream's gateway as a system service.
 
 ## What each bundle leaves out today
 
 `agent_runtime/install_roots/bundle_profiles/`:
 
-- `bundled-desktop.yaml`: the platform adapters (`gateway.platforms`, `plugins.platforms`), the messaging bridge and
-  upstream's updater modules. The kanban plugin still ships.
-- `bundled-phone.yaml`: the platform adapters and the messaging bridge, and also kanban and cron with their tools.
+- `bundled-desktop.yaml`: the platform adapters (`gateway.platforms`, `plugins.platforms`), the agents' own bots
+  (`agent_runtime.messaging.platforms`) and upstream's updater modules. Desktop is switched on in a later slice of the
+  2026-12-24 ruling. The kanban plugin still ships.
+- `bundled-phone.yaml`: the platform adapters and the agents' own bots, for good, and also kanban and cron with their tools.
