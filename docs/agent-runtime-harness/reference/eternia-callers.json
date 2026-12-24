@@ -780,15 +780,6 @@
   "runtime.persona.update_profile": [
    "hermes-connection.per-call-reads"
   ],
-  "runtime.pets.gallery": [
-   "parked/lib/shared"
-  ],
-  "runtime.pets.install": [
-   "parked/lib/shared"
-  ],
-  "runtime.pets.sprite": [
-   "parked/lib/shared"
-  ],
   "runtime.pets.thumb": [
    "agent-chat.media-remote-portraits",
    "hermes-connection.per-call-reads",

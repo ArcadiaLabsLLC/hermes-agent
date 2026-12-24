@@ -41,7 +41,7 @@ from tests.charsheet_stages import cheap_files, no_flush, staged  # noqa: F401  
 
 pytest.importorskip("PIL")
 
-from PIL import Image, ImageDraw
+from PIL import Image
 from agent_runtime.characters.verbs import auto as characters_auto
 
 SPEC = SheetSpec(
@@ -1526,68 +1526,6 @@ def test_without_json_the_output_is_a_human_line_not_a_payload(fake, capsys):
         json.loads(out)
 
 
-# ───────────────── the shipped pets payload keys (regression) ─────────────────
-
-
-def _write_pet(tmp_path, slug="milo", display_name="Milo"):
-    from agent.pet import constants
-
-    pets = tmp_path / "home" / "pets" / slug
-    pets.mkdir(parents=True)
-    sheet = Image.new(
-        "RGBA",
-        (constants.FRAME_W * constants.FRAMES_PER_STATE, constants.FRAME_H * 2),
-        (0, 0, 0, 0),
-    )
-    draw = ImageDraw.Draw(sheet)
-    for col in range(3):
-        x = col * constants.FRAME_W
-        draw.rectangle((x + 20, 20, x + 120, 150), fill=(30 + col * 40, 90, 220, 255))
-    for col in range(2):
-        x = col * constants.FRAME_W
-        draw.ellipse(
-            (x + 30, constants.FRAME_H + 30, x + 130, constants.FRAME_H + 150),
-            fill=(220, 90 + col * 40, 30, 255),
-        )
-    sheet.save(pets / "spritesheet.png")
-    (pets / "pet.json").write_text(
-        json.dumps(
-            {
-                "id": slug,
-                "displayName": display_name,
-                "description": "A test pet",
-                "spritesheetPath": "spritesheet.png",
-            }
-        ),
-        encoding="utf-8",
-    )
-    return pets
-
-
-def test_the_pets_sprite_payload_still_carries_the_keys_the_launcher_reads(tmp_path, capsys):
-    _write_pet(tmp_path, slug="milo", display_name="Milo")
-
-    code, payload = run(["harness", "pets", "sprite", "milo", "--json"], capsys)
-
-    assert (code, payload["ok"]) == (0, True)
-    assert set(payload["pet"]) == {
-        "slug",
-        "displayName",
-        "description",
-        "mime",
-        "spritesheetBase64",
-        "spritesheetRevision",
-        "frameW",
-        "frameH",
-        "framesPerState",
-        "framesByState",
-        "framesByRow",
-        "loopMs",
-        "scale",
-        "stateRows",
-    }
-    assert payload["pet"]["slug"] == "milo"
-    assert base64.standard_b64decode(payload["pet"]["spritesheetBase64"]).startswith(b"\x89PNG")
 def test_start_refuses_a_hyphenated_state_name(fake, capsys):
     """The row-key separator is refused at the CLI door, in the pets error shape.
 

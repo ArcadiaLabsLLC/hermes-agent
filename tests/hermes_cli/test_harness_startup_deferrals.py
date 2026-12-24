@@ -40,12 +40,12 @@ def test_the_harness_parser_does_not_import_the_charsheet_pipeline_or_pil():
         "import hermes_cli.harness_parts.parser\n"
         f"before = sorted(m for m in sys.modules if {_DEFERRED})\n"
         "from pathlib import Path\n"
-        "from agent_runtime.characters import pets\n"
-        "pets._pet_sheet_revision(Path('missing.png'))\n"
+        "from agent_runtime.characters import sheet_revision\n"
+        "sheet_revision(Path('missing.png'))\n"
         f"after = sorted(m for m in sys.modules if {_DEFERRED})\n"
         "print(json.dumps([before, after]))\n"
     )
 
     assert before == []
-    # Positive control: the probe sees the pipeline the moment a pet verb needs it.
+    # Positive control: the probe sees the pipeline the moment a sheet is read.
     assert "agent_runtime.characters.charsheet.draft.installed" in after

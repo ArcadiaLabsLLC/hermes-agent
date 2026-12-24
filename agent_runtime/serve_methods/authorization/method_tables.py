@@ -205,8 +205,6 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.gateway.id",
         "runtime.gateway.introduce",
         "runtime.gateway.peers.join",
-        # Writes this machine's pet library from the network: the desktop operator's move, never a paired device's.
-        "runtime.pets.install",
         # A desktop repair that rewrites this machine's installed skill copies, and the operator's own
         # agent map (Eternia marks both localOnly).
         "runtime.harness.skills.sync",

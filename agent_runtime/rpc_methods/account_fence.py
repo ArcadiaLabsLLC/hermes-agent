@@ -120,8 +120,6 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.persona.instance.steering": (_W, "fenced: the workspace, and each parent's own workspace"),
     "runtime.persona.instance.subscribe": (_W, "fenced: the workspace, at subscribe"),
     "runtime.persona.list": (_W, "the install's templates; their placements fenced to the readable workspaces"),
-    "runtime.pets.gallery": (_I, "the install's pet library"),
-    "runtime.pets.sprite": (_I, "the install's pet library"),
     "runtime.pets.thumb": (_I, "the install's pet library"),
     "runtime.profile.identity.get": (_I, "an agent profile's identity, an install-wide template"),
     "runtime.profiles.avatar": (_I, "an agent profile's avatar, an install-wide template"),

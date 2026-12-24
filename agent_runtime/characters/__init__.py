@@ -1,13 +1,12 @@
-"""Draws a character sheet, and shows and installs pet sprites.
+"""Draws a character sheet, and answers a pet's portrait.
 
 The door of the fork feature ``characters``: upstream code, the serve's RPC methods and every other fork feature import
 only the names in ``__all__``; the modules here import one another, never this door. Which character an agent wears is
 the agents feature's (``agents/look/``). Its modules:
 
-- ``charsheet/``: the multi-directional character sheet: its spec, the draft stages, the generation pipeline and the lossless encoding shared with the pet sprites.
+- ``charsheet/``: the multi-directional character sheet: its spec, the draft stages, the generation pipeline and the lossless encoding.
 - ``verbs/``: the character verbs (start, list, status, thumb, sprite, the pipeline steps, the autopilot, the
   payload contract) and the operation table the ``runtime.characters.*`` methods run.
-- ``pets.py``: the pet verbs: gallery, install, sprite and thumb for installed pets, and their operation result.
 - ``pet_thumbnail.py``: a pet's idle-frame portrait, bytes inline, for a remote reader.
 """
 
@@ -36,10 +35,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_cmd_characters_status": "agent_runtime.characters.verbs.commands",
     "_cmd_characters_thumb": "agent_runtime.characters.verbs.commands",
     "_cmd_characters_turnaround": "agent_runtime.characters.verbs.steps",
-    "_cmd_pets_gallery": "agent_runtime.characters.pets",
-    "_cmd_pets_install": "agent_runtime.characters.pets",
-    "_cmd_pets_sprite": "agent_runtime.characters.pets",
-    "_cmd_pets_thumb": "agent_runtime.characters.pets",
     "_handedness_accepted": "agent_runtime.characters.charsheet.draft.installed",
     "active_draftsman_name": "agent_runtime.characters.charsheet.fake_draftsman",
     "CHAR8": "agent_runtime.characters.charsheet.spec",
@@ -81,7 +76,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "palette_table": "agent_runtime.characters.charsheet.palette",
     "parse_directions": "agent_runtime.characters.charsheet.spec",
     "parse_states": "agent_runtime.characters.charsheet.spec",
-    "pets_operation_result": "agent_runtime.characters.pets",
     "pipeline": "agent_runtime.characters.charsheet.pipeline",
     "ProviderTimeout": "agent_runtime.characters.charsheet.errors",
     "read_pet_thumbnail": "agent_runtime.characters.pet_thumbnail:pet_thumbnail",

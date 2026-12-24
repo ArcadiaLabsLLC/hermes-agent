@@ -867,9 +867,8 @@ sorts:
       - agent_runtime/characters/verbs/operation.py
       - agent_runtime/characters/verbs/payloads.py
       - agent_runtime/characters/verbs/steps.py
-      - agent_runtime/characters/pets.py
     kind: good
-    why: "w1218yn-hmmods2: the character verbs (draft steps, autopilot, library reads, the RPC operation table) and the pet verbs moved from the harness CLI behind the agents door, kind unchanged; the CLI and the runtime.characters/pets methods both call them through the door."
+    why: "w1218yn-hmmods2: the character verbs (draft steps, autopilot, library reads, the RPC operation table) moved from the harness CLI behind the agents door, kind unchanged; the CLI and the runtime.characters methods both call them through the door."
     by: lane w1218yn-hmmods2
   - paths:
       - agent_runtime/agent_views/instance_working.py

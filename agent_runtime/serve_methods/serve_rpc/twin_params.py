@@ -34,11 +34,8 @@ CHARACTERS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.characters.sprite": ("include_sheet", "slug"),
 }
 
-#: ``runtime.pets.thumb`` (``rpc_methods/pets.py``), the method twin of ``harness pets thumb``.
+#: ``runtime.pets.thumb`` (``rpc_methods/pets.py``).
 PETS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.pets.gallery": ("limit", "local_only", "query"),
-    "runtime.pets.install": ("force", "slug"),
-    "runtime.pets.sprite": ("include_sheet", "slug"),
     "runtime.pets.thumb": ("slug", "url"),
 }
 

@@ -1,7 +1,4 @@
-"""The artifact families: ``pets`` and ``characters``.
-
-One ``add_<family>(subs)`` per ``hermes harness`` family, in the order the
-contract fixture lists them; ``parser.PARSER_FAMILIES`` is the only reader.
+"""The ``characters`` family; ``parser.PARSER_FAMILIES`` is the only reader.
 """
 
 from __future__ import annotations
@@ -11,49 +8,20 @@ from hermes_cli.harness_parts.operation_result import printing, printing_lines
 
 from .lazy import lazy_module
 
-# The character and pet verbs live behind the characters door (agent_runtime/characters/); they report,
+# The character verbs live behind the characters door (agent_runtime/characters/); they report,
 # never print, so each is bound with the harness CLI's one printer.
 character_verbs = lazy_module("agent_runtime.characters")
 
 __layer__ = "wiring"
 __all__ = [
     "add_characters",
-    "add_pets",
 ]
-
-
-def add_pets(subs) -> None:
-    """``hermes harness pets``."""
-    pets = subs.add_parser("pets", help="Mission Control Petdex bridge")
-    pets_subs = pets.add_subparsers(dest="pets_command", required=True)
-    pets_gallery = pets_subs.add_parser("gallery", help="List Petdex pets for Launcher")
-    pets_gallery.add_argument("--local-only", action="store_true", help="Only include installed pets; skip the remote manifest")
-    pets_gallery.add_argument("--limit", type=int, default=0, help="Maximum remote rows; 0 = all")
-    pets_gallery.add_argument("--query", default="", help="Filter by slug/display name substring")
-    pets_gallery.add_argument("--json", action="store_true")
-    pets_gallery.set_defaults(func=character_verbs._cmd_pets_gallery.wrapped(printing))
-    pets_install = pets_subs.add_parser("install", help="Install a Petdex pet by slug")
-    pets_install.add_argument("slug")
-    pets_install.add_argument("--force", action="store_true")
-    pets_install.add_argument("--json", action="store_true")
-    pets_install.set_defaults(func=character_verbs._cmd_pets_install.wrapped(printing))
-    pets_sprite = pets_subs.add_parser("sprite", help="Return an installed pet spritesheet payload")
-    pets_sprite.add_argument("slug")
-    pets_sprite.add_argument("--no-sheet", dest="no_sheet", action="store_true", help="Metadata only: drop `spritesheetBase64` and carry `sheet`, the absolute path, in its place. `spritesheetRevision` and every geometry/taxonomy key are unchanged. Mirrors `characters sprite --no-sheet`. The default is byte-identical to what it always was")
-    pets_sprite.add_argument("--json", action="store_true")
-    pets_sprite.set_defaults(func=character_verbs._cmd_pets_sprite.wrapped(printing))
-    pets_thumb = pets_subs.add_parser("thumb", help="Return a Petdex pet thumbnail")
-    pets_thumb.add_argument("slug")
-    pets_thumb.add_argument("--url", default="", help="Optional Petdex spritesheet URL for non-installed gallery pets")
-    pets_thumb.add_argument("--json", action="store_true")
-    pets_thumb.set_defaults(func=character_verbs._cmd_pets_thumb.wrapped(printing))
 
 
 def add_characters(subs) -> None:
     """``hermes harness characters``."""
-    # Character sheets — the QA bridge for `agent_runtime.characters.charsheet`. Deliberately a
-    # sibling of `pets`, not an extension of it: character sheets carry their row
-    # taxonomy as data and must never enter a pet read path (which infers the
+    # Character sheets — the QA bridge for `agent_runtime.characters.charsheet`. Character sheets
+    # carry their row taxonomy as data and must never enter a pet read path (which infers the
     # taxonomy from sheet height and would misread a 16-row sheet as a 9-row pet).
     # Every verb here is a thin veneer over one CharacterDraft method; the stage
     # machine, the pixels and the revision store all live in agent_runtime/characters/charsheet/.
