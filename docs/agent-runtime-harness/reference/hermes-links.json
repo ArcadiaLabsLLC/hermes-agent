@@ -144,6 +144,7 @@
     "runtime.files.diff",
     "runtime.files.status",
     "runtime.persona.instance.recall.set",
+    "runtime.persona.instance.removals",
     "runtime.persona.instance.slots.set",
     "runtime.persona.instance.slots.show",
     "runtime.profiles.avatar",
@@ -425,8 +426,10 @@
     "runtime.persona.set_skills",
     "runtime.realm.skills.list",
     "runtime.realm.skills.share",
+    "runtime.realm.skills.sync",
     "runtime.skills.catalog",
     "runtime.skills.installed.list",
+    "runtime.skills.links.list",
     "runtime.workspace.skills.add",
     "runtime.workspace.skills.list",
     "runtime.workspace.skills.remove"
