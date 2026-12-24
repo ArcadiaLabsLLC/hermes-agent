@@ -225,6 +225,11 @@ def _read_to_end(
                                 request_id=rid, pid=pid, boot_id=boot_id)
 
 
+#: How long a turn, and a command of its shell, waits for the serve on a busy computer: without an answer the turn's
+#: changes are refused. A serve that is not running answers at once.
+_TURN_WAIT_SECONDS = 10.0
+
+
 @contextmanager
 def _asked(method: str, params: dict[str, Any], timeout_seconds: float) -> Iterator[dict[str, Any] | None]:
     """This root's live serve's answer to one call from THIS process (the session owner's), on a connection kept open
@@ -280,7 +285,7 @@ def lent_turn_token(origin: str, session_id: str) -> Iterator[str]:
         lent = ""
         try:
             frame = connection.enter_context(_asked(
-                "runtime.gateway.turn_token", {"origin": origin, "session_id": session_id}, 3.0))
+                "runtime.gateway.turn_token", {"origin": origin, "session_id": session_id}, _TURN_WAIT_SECONDS))
             lent = str(((frame or {}).get("result") or {}).get("token") or "")
             if not lent:
                 logger.warning("no serve lent this turn a token (%s); its harness changes are refused",
@@ -295,7 +300,7 @@ def turn_chat(token: str) -> str:
     lent, and when no serve answers."""
 
     try:
-        with _asked("runtime.gateway.turn_chat", {"token": token}, 3.0) as frame:
+        with _asked("runtime.gateway.turn_chat", {"token": token}, _TURN_WAIT_SECONDS) as frame:
             return str(((frame or {}).get("result") or {}).get("session_id") or "")
     except Exception:  # health: allow BLE001 -- no answer is the closed one: nobody is named
         logger.warning("no serve said which chat this turn's token is for", exc_info=True)
