@@ -1,12 +1,13 @@
-"""``hermes auth list`` and ``remove`` in a named profile: whose each sign-in or key is.
+"""``hermes auth list`` and ``remove``, and the menu of a bare ``hermes auth``, in a named profile: whose each sign-in or key is.
 
 A profile without rows of its own for a provider reads the main store's. ``list`` says which is which under upstream's
 own list; ``remove`` of a borrowed row removes nothing and names the command that does, since only the main store can.
-Every other action, and the main profile, is upstream's ``hermes_cli.auth_commands`` alone.
+The menu's remove asks the same. Every other action, and the main profile, is upstream's ``hermes_cli.auth_commands`` alone.
 """
 
 from __future__ import annotations
 
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 from agent.credential_pool import load_pool
@@ -28,9 +29,27 @@ def auth_command(args) -> None:
     stores = () if own.resolve() == main.resolve() else ((_OWN, own), (_MAIN, main))
     if stores and action == "remove":
         _refuse_borrowed(args, stores)
-    auth_commands.auth_command(args)
+    with _menu_asks_whose(stores) if stores and not action else nullcontext():
+        auth_commands.auth_command(args)
     if stores and action == "list":
         _say_store_words(_pool_name(getattr(args, "provider", "")), stores)
+
+
+@contextmanager
+def _menu_asks_whose(stores):
+    """Upstream's menu removes through its module's ``auth_remove_command``: for this one command it checks first."""
+    remove = auth_commands.auth_remove_command
+
+    def checked(args) -> None:
+        _refuse_borrowed(args, stores)
+        remove(args)
+
+    # MUTATION: leave the menu upstream's and the test of the list and remove reads "Removed" for a row that comes back.
+    auth_commands.auth_remove_command = checked
+    try:
+        yield
+    finally:
+        auth_commands.auth_remove_command = remove
 
 
 def _pool_name(typed: str | None) -> str:

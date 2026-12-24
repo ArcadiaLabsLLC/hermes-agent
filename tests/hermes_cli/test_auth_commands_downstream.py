@@ -39,6 +39,11 @@ def test_a_profile_lists_whose_a_row_is_and_removes_only_its_own(tmp_path, monke
         cmd_auth(SimpleNamespace(auth_action="remove", provider="openrouter", target="mainrow"))
     assert str(refused.value.code).startswith("Nothing was removed")  # words as the code: the exit status is 1
     assert "hermes -p default auth remove openrouter mainrow" in refused.value.code
+    typed = iter(["2", "openrouter", "mainrow"])  # the same through the menu of a bare `hermes auth`
+    monkeypatch.setattr("builtins.input", lambda *_: next(typed))
+    with pytest.raises(SystemExit) as refused:
+        cmd_auth(SimpleNamespace(auth_action=None))
+    assert str(refused.value.code).startswith("Nothing was removed") and "Removed" not in capsys.readouterr().out
     assert "openrouter" not in json.loads((home / "auth.json").read_text(encoding="utf-8"))["credential_pool"]
 
     cmd_auth(SimpleNamespace(auth_action="remove", provider="deepseek", target="leftbehind"))
