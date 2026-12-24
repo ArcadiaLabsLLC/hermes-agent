@@ -21,6 +21,7 @@ from agent_runtime.lens import host_budget
 from agent_runtime.lens.host_budget import HostBudget
 from agent_runtime.lens.manifest import read_manifest
 from agent_runtime.lens.poller import LensPoller
+from agent_runtime.lens.snapshot_fold import lens_fold
 from agent_runtime.lens.sources import preview_reads, private_hosts, read_feed_source
 from agent_runtime.lens.sources.robots import read_robots
 from agent_runtime.lens.store import LensStore
@@ -279,7 +280,7 @@ def test_a_private_address_is_never_asked(shop, owner):
 
 def test_a_watched_page_is_asked_politely_and_leaves_only_numbers_in_the_store(shop):
     """Red under: the robots rules not kept (asked twice); ``charge`` dropped (18
-    are left); the crawl delay dropped (a read at 5 s)."""
+    are left); the crawl delay dropped (a read at 5 s); ``value_type`` left off the fold's row."""
 
     shop.pages["/robots.txt"] = (200, {}, f"User-agent: *\nCrawl-delay: 8\nDisallow: /{PLANTED}")
     shop.pages["/lamp"] = (200, {"ETag": '"v1"'}, _ld(_product(_offer(), **{PLANTED: 1})))
@@ -303,6 +304,12 @@ def test_a_watched_page_is_asked_politely_and_leaves_only_numbers_in_the_store(s
     assert left == 17
     rows = store.observations("lamp", "page", start=T0 - timedelta(days=1), end=T0 + timedelta(days=1))
     assert [(row["value"], row["reason"]) for row in rows] == [(19.99, "ok"), (19.99, "not_modified")]
+    # The panel's row says what the number is; a plain number's row has no such key.
+    assert [row["value_type"] for row in lens_fold(store)["latest"]] == [{"kind": "money", "currency": "EUR"}]
+    store.create({**_manifest(_feed(shop, "in_stock")), "monitor_id": "stock"})
+    store.seal("stock")
+    store.set_state("stock", MonitorState.ENABLED)
+    assert ["value_type" in row for row in lens_fold(store)["latest"] if row["monitor_id"] == "stock"] == [False]
     stored = [path for path in lens_root().rglob("*") if path.is_file()]
     assert stored and all(PLANTED.encode() not in path.read_bytes() for path in stored)
 

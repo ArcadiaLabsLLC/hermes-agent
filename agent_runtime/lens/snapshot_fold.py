@@ -4,6 +4,7 @@ enabled feed, the watcher's state, and the exit door's newest receipt
 
 Manual ``docs/agent-runtime-harness/lens.md#store-sign-ins-and-calls`` (``snapshot_fold.py``). Read-only and
 bounded; it never creates the store (a home with no Lens answers the empty fold).
+A ``latest`` row carries its sealed feed's ``value_type`` when its number is not a plain one.
 It carries numbers, typed reasons and identities only — never a source body,
 header or credential. A ``missed`` Episode (W8) also carries ``offline``
 ``{from_ms, until_ms}``: the outage its deadline passed in, read back from the
@@ -43,10 +44,11 @@ def lens_fold(store: LensStore | None = None, *, workspace_id: str | None = None
     latest = []
     for row in enabled:
         for feed in row["sealed"]["manifest"]["feeds"] if row["sealed"] else []:
-            value = store.latest(row["monitor_id"], feed["id"])
-            latest.append(value or {"monitor_id": row["monitor_id"], "feed_id": feed["id"], "sequence": None,
-                                    "observed_ms": None, "value": None, "gap": True, "reason": "never_read",
-                                    "http_status": None})
+            value = store.latest(row["monitor_id"], feed["id"]) or {
+                "monitor_id": row["monitor_id"], "feed_id": feed["id"], "sequence": None, "observed_ms": None,
+                "value": None, "gap": True, "reason": "never_read", "http_status": None}
+            # What the number means (a time, money in a currency); a plain number has no such key.
+            latest.append({**value, "value_type": feed["value_type"]} if "value_type" in feed else value)
     return {
         "version": 1,
         "monitors_enabled": len(enabled),
