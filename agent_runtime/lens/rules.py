@@ -123,7 +123,7 @@ ATTESTING_REASONS = frozenset({
     "query_failed", "type_mismatch", "implausible", "outlier", "fx_stale",
     "statement_refused", "command_refused", "command_failed", "source_failed",
     "no_product_data", "ambiguous_product", "currency_mismatch", "robots_refused",
-    "blocked", "captcha",
+    "blocked", "captcha", "event_cancelled", "time_zone_missing", "no_feed_items",
 })
 #: Any other gap reason attests nothing (nobody could ask): absence that cannot be told from a blind
 #: spot never fires.

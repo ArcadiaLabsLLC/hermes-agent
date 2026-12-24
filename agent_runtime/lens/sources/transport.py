@@ -135,6 +135,12 @@ class ReadReason(str, Enum):
     AMBIGUOUS_PRODUCT = "ambiguous_product"
     #: The page states its price in another currency than the feed's, or in none.
     CURRENCY_MISMATCH = "currency_mismatch"
+    #: The page's event is cancelled, or postponed with no new date.
+    EVENT_CANCELLED = "event_cancelled"
+    #: The page states a time without its time zone: it could be any of several moments.
+    TIME_ZONE_MISSING = "time_zone_missing"
+    #: The answer is no RSS or Atom feed, or no item of it says when it was published.
+    NO_FEED_ITEMS = "no_feed_items"
     #: The site refuses this reader the page (:data:`REFUSING_STATUSES`).
     BLOCKED = "blocked"
     #: The site answered with a check that its reader is a person. It is told, never taken.
