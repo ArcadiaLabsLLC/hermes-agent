@@ -177,8 +177,8 @@ def apply_workspace_create(
 def _place_copies(source_workspace_id: str, workspace_id: str, warnings: list[dict]) -> dict[str, dict]:
     """Each agent placed in the source workspace gets one more instance of its own here, never the source's own: the
     same agent, with no chat, named by the runtime from the name the operator gave the source, else from the agent's.
-    The placements, by the id of the instance each copies. An agent that cannot be placed is a warning and the others
-    still come."""
+    The placements, by the id of the instance each copies. An agent that cannot be placed, or a name that cannot be
+    given, is a warning and the others still come."""
     from agent_runtime.agent_lifecycle import place_agent_seat
     from agent_runtime.agents import PersonaInstanceStore, placed_seat_display_name
 
@@ -197,9 +197,16 @@ def _place_copies(source_workspace_id: str, workspace_id: str, warnings: list[di
         placed[source.id] = outcome.result
         if source.display_name_custom:
             made = outcome.result["persona_instance_id"]
-            name = placed_seat_display_name(source.display_name, source.persona_id, made)
-            store.update_profile(made, display_name=name)
-            placed[source.id] = {**outcome.result, "display_name": name}
+            try:
+                name = placed_seat_display_name(source.display_name, source.persona_id, made)
+                if len(name) > 120:  # the store would cut the number off
+                    raise ValueError("the name has no room for its number")
+                store.update_profile(made, display_name=name)
+            except Exception as exc:  # the copy stands: it keeps the name the runtime gave it
+                warnings.append({"code": "agent_name_not_copied", "persona_instance_id": source.id,
+                                 "display_name": source.display_name, "message": str(exc)})
+            else:
+                placed[source.id] = {**outcome.result, "display_name": name}
     return placed
 
 

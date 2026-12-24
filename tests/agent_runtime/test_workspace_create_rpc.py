@@ -147,23 +147,33 @@ def test_copied_agents_are_new_instances(scopes, agents, desks):
         assert {at for _, kind, at in here if kind == "agent"} == {(1.0, 5.0), (2.0, 5.0)}
 
 
-def test_an_agent_that_cannot_be_copied_is_named_and_the_others_come():
-    """MUTATION: drop the name from the warning, or stop at the first refusal."""
+@pytest.mark.parametrize("name, store_fails", [("S" * 118, False), ("Scout", True)])
+def test_what_cannot_be_copied_is_named_and_the_rest_comes(name, store_fails, monkeypatch):
+    """One agent is refused and one name cannot be given: the workspace and the other agents come.
+    MUTATION: drop the ``try`` round the name, or count the roster (it names all three) as the agents that came."""
     from agent_runtime.agents import AgentStore, PersonaInstanceStore
     from agent_runtime.agents.locations import agent_path
     from agent_runtime.vocabulary import AgentPersona
 
-    source = WorkspaceStore().create(name="Golden")
-    for agent in ("qa", "gone"):
+    agents = ("gone", "named", "qa")
+    source = WorkspaceStore().create(name="Golden", agent_ids=list(agents))
+    for agent in agents:
         AgentStore().save(AgentPersona(id=agent, display_name=agent.title(), role="qa"))
         serve_rpc.handle_request({"jsonrpc": "2.0", "id": agent, "method": "runtime.agent.place", "params": {
             "persona_id": agent, "workspace_id": source.id, "idempotency_key": agent}})
-    lost, = [row for row in PersonaInstanceStore().list_all() if row.persona_id == "gone"]
+    seats = {row.persona_id: row.id for row in PersonaInstanceStore().list_all() if row.workspace_id == source.id}
+    PersonaInstanceStore().update_profile(seats["named"], display_name=name)
     agent_path("gone").unlink()
+    if store_fails:
+        def damaged(*_args, **_fields):
+            raise OSError("damaged record")
+        monkeypatch.setattr(PersonaInstanceStore, "update_profile", damaged)
     made = _rpc({"name": "Second", "idempotency_key": "copy-2", "template_workspace_id": source.id})["result"]
-    said, = made["warnings"]
-    assert (said["code"], said["persona_instance_id"], said["display_name"]) == ("agent_copy_failed", lost.id, "Gone")
-    assert made["agents"] == 1
+    assert {(said["code"], said["persona_instance_id"], said["display_name"]) for said in made["warnings"]} == {
+        ("agent_copy_failed", seats["gone"], "Gone"), ("agent_name_not_copied", seats["named"], name)}
+    copies = [row for row in PersonaInstanceStore().list_all() if row.workspace_id == made["id"]]
+    assert made["agents"] == 2 and {row.persona_id for row in copies} == {"named", "qa"}
+    assert not any(row.display_name.startswith("S") for row in copies)
 
 
 def test_a_refused_template_does_not_burn_the_key():
