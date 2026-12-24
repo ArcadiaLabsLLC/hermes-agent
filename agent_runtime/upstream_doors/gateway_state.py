@@ -25,6 +25,7 @@ __all__ = [
     "running_authorities",
     "scan_bundled_platform_names",
     "session_next_run",
+    "stored_chat_policy",
 ]
 
 
@@ -99,16 +100,24 @@ def scan_bundled_platform_names() -> set[str]:
     return Platform._scan_bundled_plugin_platforms()[0]
 
 
-def session_next_run(db: Any, session_id: str) -> tuple[str | None, str | None, str | None] | None:
-    """``(provider, model, effort)`` the session authority runs the next turn of chat *session_id* on: a pick
-    made with ``session.mutate``, else what the chat follows. None for a chat the authority has not opened yet."""
+def stored_chat_policy(db: Any, session_id: str) -> Any:
+    """The launch policy chat *session_id* (its first part's id) is stored with, or None for a chat the authority has
+    not opened yet."""
     from gateway.session_policy import restore_policy
-    from hermes_constants import resolve_reasoning_config
     from persistence.core.errors import AuthorityRefusal
 
     try:
-        policy = restore_policy(dict(db.bindings.receipt(session_id).policy))
+        return restore_policy(dict(db.bindings.receipt(session_id).policy))
     except AuthorityRefusal:
+        return None
+
+
+def session_next_run(db: Any, session_id: str) -> tuple[str | None, str | None, str | None] | None:
+    """``(provider, model, effort)`` the session authority runs the next turn of chat *session_id* on: a pick
+    made with ``session.mutate``, else what the chat follows. None for a chat the authority has not opened yet."""
+    from hermes_constants import resolve_reasoning_config
+
+    if (policy := stored_chat_policy(db, session_id)) is None:
         return None
     owner = SimpleNamespace(persistence=db, profile_id=str(db.scope.profile_dir))
     config, model = policy.effective(owner, secrets=False)

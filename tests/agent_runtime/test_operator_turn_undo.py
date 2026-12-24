@@ -16,14 +16,12 @@ def setup_turn(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.agents import AgentStore
-    AgentStore().save(AgentPersona(id="builder", display_name="Builder", role="builder"))
     work = tmp_path / "work"
+    AgentStore().save(AgentPersona(id="builder", display_name="Builder", role="builder", repo_scope=str(work)))
     work.mkdir()
     (work / "package.json").write_text("{}")
     (work / "one.txt").write_text("before one\n")
     (work / "two.txt").write_text("before two\n")
-    with closing(open_persistence(profile_scope(home=tmp_path / "home"))) as store:
-        store.sessions.update_cwd(target["session_id"], str(work))
     with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
         db.messages.clear_transcript(target["session_id"])
         for turn in ("first", "second"):

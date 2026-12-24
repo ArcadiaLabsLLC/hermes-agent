@@ -1,8 +1,6 @@
 """Session inspection through the native model, history and skill authorities."""
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
-
 from typing import Any
 
 from agent_runtime.install_roots import roots
@@ -15,7 +13,7 @@ from agent_runtime.chat_history import (
     OperatorConversationRefused, exact_operator_agent, inspection_identity, operator_session_read)
 from agent_runtime.chat_history import chat_lineage_aggregate, token_usage_fields
 from agent_runtime.chat_settings import persona_chat_native_history, next_turn_model_selection
-from agent_runtime.chats import persona_chat_native_tip
+from agent_runtime.chats import chat_in, persona_chat_native_tip
 from agent_runtime.install_roots import resolve_persona_profile
 
 __layer__ = "lanes"
@@ -72,24 +70,23 @@ def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
     # MUTATION: read an empty session_id as no chat and test_an_agent_with_no_chat_lists_its_own_skills reddens.
     if operation == "list" and "session_id" not in params:
         return {**inspection_identity(params, params.get("client_scope")),
-                **_agent_skill_document(exact_operator_agent(params), params, cwd=None)}
+                **_agent_skill_document(exact_operator_agent(params), params)}
     with operator_session_read(params) as (instance, session):
         if operation == "history":
             data = _operator_skill_history(session.db, params["session_id"])
         else:
-            tip = persona_chat_native_tip(session.db, params["session_id"])
-            current = session_record_row(session.db, tip) or session.row
-            data = _agent_skill_document(instance, params, cwd=current.get("cwd"))
+            data = _agent_skill_document(instance, params, session.db, chat_in(session.db, params["session_id"]))
         return {**inspection_identity(params, session.owner), **data}
 
 
-def _agent_skill_document(instance: PersonaInstance, params: dict[str, Any], *, cwd: str | None) -> dict[str, Any]:
+def _agent_skill_document(instance: PersonaInstance, params: dict[str, Any], db: Any = None, chat: Any = None) -> dict[str, Any]:
+    from agent_runtime.chat_turn import folder_a_chat_works_in
     from agent_runtime.skills import agent_skill_pointers, skill_pointer_scope
 
     persona = inspection_persona(instance, load_agent_runtime_config())
     persona = apply_instance_model_overrides(persona, instance)
     with skill_pointer_scope(agent_skill_pointers(persona.skills, instance.workspace_id)):
-        return _operator_skill_document(persona, params, cwd=cwd)
+        return _operator_skill_document(persona, params, cwd=folder_a_chat_works_in(persona, instance, db, chat))
 
 
 def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, cwd: str | None) -> dict[str, Any]:
@@ -98,7 +95,6 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
     from agent_runtime.skills import skill_inspection_reader
     from agent_runtime.chat_tools import permission_options_for_chat
     from agent_runtime.chat_tools import resolve_tool_visibility
-    from agent_runtime.chat_turn import mission_chat_workdir_for_persona
 
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":
@@ -110,7 +106,7 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
         options = apply_chat_lane_tool_scope(persona, options, session_id=session_id)
         visibility = resolve_tool_visibility(persona, options)
         can_load = "skill_view" in visibility["final_model_tools"]
-        token = set_session_cwd(cwd or mission_chat_workdir_for_persona(persona).path)
+        token = set_session_cwd(cwd)
         try:
             reader = skill_inspection_reader()
             if params["operation"] == "list":
