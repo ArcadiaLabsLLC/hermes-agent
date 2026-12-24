@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import uuid
+from types import SimpleNamespace
 
 import pytest
 
@@ -348,3 +350,29 @@ def _helpers_of(home, chat):
         rows = db.execute("SELECT id, model_config FROM sessions WHERE source='subagent'").fetchall()
     return [(sid, made["_subagent_id"]) for sid, config in rows
             if (made := json.loads(config or "{}")).get("_delegate_from") == chat]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="HOME is not written on Windows")  # over 2 s when first: a real gateway
+def test_a_new_chat_starts_in_the_persons_home_while_another_agent_works(persona_turns, tmp_path):  # noqa: F811
+    """Nobody chose its folder, and it keeps the one it gets. The other agents' runs have ``HOME`` as theirs, one in
+    the other."""
+    from agent_runtime.turn_run.profile_runner.workdir import _posix_process_home
+
+    authority, _model, _persona = persona_turns
+
+    async def made():
+        rpc, _ = await authority.client()
+        chat = await rpc("session.create", request_id=os.urandom(8).hex(), source="gui", follow_profile_config=True)
+        return (await rpc("session.resume", session_id=chat["session_id"]))["info"]["cwd"]
+
+    def run_of(name):
+        (tmp_path / name / "home").mkdir(parents=True)
+        (tmp_path / name / "home" / ".gitconfig").touch()
+        return _posix_process_home(SimpleNamespace(profile_home=tmp_path / name))
+
+    mine = os.environ["HOME"]
+    with run_of("ada"):
+        beside_one = authority.run(made())
+        with run_of("bob"):
+            assert os.environ["HOME"] != mine
+            assert [beside_one, authority.run(made())] == [mine, mine]

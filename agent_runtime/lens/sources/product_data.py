@@ -1,7 +1,7 @@
-"""The price or the stock a shop states about a product in its own page, as machine data.
+"""The price or the stock a page states about its product or event, or when the event starts, as machine data.
 
 Three places are asked, and the first that states the field answers: JSON-LD (schema.org
-``Product`` / ``ProductGroup``), the same words as microdata, and the shop's price meta tags. No script
+``Product`` / ``ProductGroup``, or an ``Event`` on a page without a product), the same words as microdata, and the shop's price meta tags. No script
 runs: a JSON-LD block is text, parsed as JSON.
 
 The page is somebody else's text and may be cut at the size limit, so only what is COMPLETE in it is
@@ -9,7 +9,8 @@ used: a closed JSON-LD block, a closed microdata product, a whole tag. What leav
 number or one :class:`~agent_runtime.lens.sources.transport.ReadReason`, never a word of the page.
 
 Nothing is chosen for the person: offers that disagree are ``ambiguous_product``, a price without the
-expected currency is ``currency_mismatch``, and a price that can be read two ways is ``not_a_number``.
+expected currency is ``currency_mismatch``, a price that can be read two ways is ``not_a_number``, and
+a start without its time zone is ``time_zone_missing``.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
+from datetime import datetime
 from html.parser import HTMLParser
 from typing import Any, Iterator
 
@@ -29,7 +31,11 @@ __layer__ = "lanes"
 Answer = tuple[float | None, ReadReason]
 
 _PRODUCT_TYPES = frozenset({"product", "productgroup", "individualproduct"})
-_IDENTIFIERS = ("sku", "mpn", "gtin", "gtin8", "gtin12", "gtin13", "gtin14", "productID", "productGroupID")
+_IDENTIFIERS = ("sku", "mpn", "gtin", "gtin8", "gtin12", "gtin13", "gtin14", "productID", "productGroupID",
+                "identifier")
+#: The events of schema.org whose names do not end in "Event".
+_EVENT_TYPES = frozenset({"festival", "hackathon", "courseinstance"})
+_NOT_HELD = frozenset({"eventcancelled", "eventpostponed"})
 #: What a page says of availability, as a shop's own link or word: 1 for in stock, 0 for not.
 _IN_STOCK = {
     **dict.fromkeys(("instock", "limitedavailability", "onlineonly", "instoreonly"), 1.0),
@@ -75,7 +81,7 @@ class _Page(HTMLParser):
             self._state(names, item)
             self._holders.append((item, not names))
         elif names:
-            value = a.get("content", a.get("value", a.get("href") if tag in ("a", "link") else None))
+            value = a.get("content", a.get("value", a.get({"a": "href", "link": "href", "time": "datetime"}.get(tag, ""))))
             if value is not None:
                 self._state(names, value)
             elif tag not in _VOID_TAGS:
@@ -119,15 +125,25 @@ def product_answer(page: str, *, field: PageField, item: str | None, currency: s
 
     parsed = _Page()
     parsed.feed(page)  # never close(): what is still open at the end is not complete
-    product_seen = False
+    product_seen = event_off = False
     for roots in (_json_blocks(parsed.blocks), parsed.items, [_meta_product(parsed.meta)]):
-        products, by_id = _products(roots)
+        products, events, by_id = _products(roots)
+        held = [event for event in events if not _NOT_HELD & {_word(word) for word in _all(event, "eventStatus")}]
+        products = held if field is PageField.STARTS_AT else products or held
+        event_off = event_off or (not products and bool(events))
         product_seen = product_seen or bool(products)
+        if field is PageField.STARTS_AT:
+            value, reason = _event_start([event for event in held if item is None or item.strip().casefold() in _names(event)])
+            if reason is not ReadReason.SELECTOR_MISSING:
+                return value, reason
+            continue
         offers = [offer for product in products for names, offer in _offers(product, by_id)
                   if item is None or item.strip().casefold() in names]
         value, reason = _price(offers, currency) if field is PageField.PRICE else _stock(offers)
         if reason is not ReadReason.SELECTOR_MISSING:
             return value, reason
+    if event_off and not product_seen:
+        return None, ReadReason.EVENT_CANCELLED
     return None, ReadReason.SELECTOR_MISSING if product_seen else ReadReason.NO_PRODUCT_DATA
 
 
@@ -166,11 +182,11 @@ def _word(value: Any) -> str:
     return re.sub(r"[^a-z]", "", str(value).strip().rpartition("/")[2].lower()) if isinstance(value, str) else ""
 
 
-def _products(roots: list[Any]) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
-    """The products the page is about, and the nodes that others may name by ``@id``. Lists of
+def _products(roots: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, dict[str, Any]]]:
+    """The products and the events the page is about, and the nodes that others may name by ``@id``. Lists of
     related products are not looked into: they are not what the page sells."""
 
-    products, by_id, seen, waiting = [], {}, set(), list(reversed(roots))
+    products, events, by_id, seen, waiting = [], [], {}, set(), list(reversed(roots))
     while waiting:
         node = waiting.pop()
         if isinstance(node, list):
@@ -179,10 +195,18 @@ def _products(roots: list[Any]) -> tuple[list[dict[str, Any]], dict[str, dict[st
             seen.add(id(node))
             if isinstance(node.get("@id"), str) and len(node) > 1:
                 by_id[node["@id"]] = node
-            if any(_word(kind) in _PRODUCT_TYPES for kind in _all(node, "@type")):
+            kinds = {_word(kind) for kind in _all(node, "@type")}
+            if kinds & _PRODUCT_TYPES:
                 products.append(node)
+            elif kinds & _EVENT_TYPES or any(kind.endswith("event") for kind in kinds):
+                events.append(node)
             waiting.extend((node.get("mainEntity"), node.get("@graph")))
-    return products, by_id
+    return products, events, by_id
+
+
+def _names(owner: dict[str, Any]) -> set[str]:
+    return {str(value).strip().casefold() for key in _IDENTIFIERS for value in _all(owner, key)
+            if isinstance(value, (str, int))}
 
 
 def _offers(product: dict[str, Any], by_id: dict[str, dict[str, Any]]) -> Iterator[tuple[set[str], dict[str, Any]]]:
@@ -193,14 +217,10 @@ def _offers(product: dict[str, Any], by_id: dict[str, dict[str, Any]]) -> Iterat
                  for n in _all(owner, key)]
         return [n for n in found if isinstance(n, dict)]
 
-    def names(owner: dict[str, Any]) -> set[str]:
-        return {str(value).strip().casefold() for key in _IDENTIFIERS for value in _all(owner, key)
-                if isinstance(value, (str, int))}
-
     for owner in (product, *nodes(product, "hasVariant")):
         for offer in nodes(owner, "offers"):
             for one in nodes(offer, "offers") or [offer]:  # an AggregateOffer that lists its offers
-                yield names(product) | names(owner) | names(one), one
+                yield _names(product) | _names(owner) | _names(one), one
 
 
 def _stated_prices(offer: dict[str, Any]) -> Iterator[tuple[Any, str]]:
@@ -257,3 +277,19 @@ def _stock(offers: list[dict[str, Any]]) -> Answer:
         return None, ReadReason.SELECTOR_MISSING
     # An offer that does not say counts as unknown, so it never hides behind one that does.
     return _one_value({_IN_STOCK.get(_word(word)) for words in stated for word in words or [None]})
+
+
+def _event_start(events: list[dict[str, Any]]) -> Answer:
+    stated = [start for event in events for start in _all(event, "startDate")]
+    if not stated:
+        return None, ReadReason.SELECTOR_MISSING
+    moments: set[datetime] = set()
+    for start in stated:
+        try:
+            moment = datetime.fromisoformat(str(start).strip())
+        except ValueError:
+            return None, ReadReason.TYPE_MISMATCH
+        if moment.tzinfo is None:
+            return None, ReadReason.TIME_ZONE_MISSING
+        moments.add(moment)
+    return _one_value({float(int(moment.timestamp() * 1000)) for moment in moments})

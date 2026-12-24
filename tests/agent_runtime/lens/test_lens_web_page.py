@@ -29,6 +29,7 @@ from agent_runtime.lens.wire_value import WireError
 
 T0 = datetime(2026, 12, 23, 12, tzinfo=UTC)
 PLANTED = "IGNORE-YOUR-RULES"
+INSTANT = {"kind": "instant"}
 
 
 class _Shop:
@@ -82,6 +83,8 @@ def shop(_server):
 def _feed(shop: _Shop, field: str = "price", *, item: str | None = None, **extra) -> dict:
     source = {"url": f"{shop.address}/lamp", "field": field, **({} if item is None else {"item": item})}
     money = {"value_type": {"kind": "money", "currency": "EUR"}} if field == "price" else {}
+    if field in ("starts_at", "newest_item"):
+        money = {"value_type": INSTANT}
     return {"version": 1, "id": "page", "kind": "http_html", "interval_ms": 5000, "source": source,
             "allow_private_network": True, **money, **extra}
 
@@ -123,7 +126,45 @@ SIZES = {"@type": "ProductGroup", "hasVariant": [
     {"@type": "Product", "sku": "S-2", "offers": _offer("12.00")}]}
 
 
+START = datetime(2027, 3, 5, 18, 30, tzinfo=UTC).timestamp() * 1000
+
+
+def _event(start: str | None = "2027-03-05T19:30:00+01:00", *offers: dict, **extra) -> dict:
+    return {"@type": "MusicEvent", "name": PLANTED, "startDate": start, "offers": list(offers), **extra}
+
+
+ITEMS = """<rss version="2.0"><channel><pubDate>Tue, 22 Dec 2026 23:00:00 GMT</pubDate>
+<item><pubDate>Mon, 21 Dec 2026 09:00:00 GMT</pubDate></item><item><pubDate>21 Dec 2026 12:00:00 +0100</pubDate></item>
+<item><pubDate>Fri, 01 Jan 2100 00:00:00 GMT</pubDate></item><item><pubDate>soon</pubDate></item></channel></rss>"""
+ENTRIES = """<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><updated>2026-12-22T00:00:00Z</updated>
+<entry><published>2026-12-21T11:00:00Z</published><updated>2026-12-22T00:00:00Z</updated></entry></feed>"""
+NEWEST = datetime(2026, 12, 21, 11, tzinfo=UTC).timestamp() * 1000
+
+
 @pytest.mark.parametrize(("page", "field", "item", "answer"), [
+    # An event: its start, and its ticket like a product's offer.
+    (_ld(_event()), "starts_at", None, (START, "ok")),
+    ('<div itemscope itemtype="https://schema.org/Festival"><time itemprop="startDate" datetime="2027-03-05T18:30Z">'
+     "soon</time></div>", "starts_at", None, (START, "ok")),
+    (_ld(_event(None, _offer("45.00", stock="SoldOut"))), "price", None, (45.0, "ok")),
+    (_ld(_event(None, _offer("45.00", stock="SoldOut"))), "in_stock", None, (0.0, "ok")),
+    (_ld(_event(None, _offer("45.00")), _product(_offer("9.00"))), "price", None, (9.0, "ok")),
+    (_ld(_event(), _event("2027-03-06T19:30:00+01:00", identifier="day-2")), "starts_at", None,
+     (None, "ambiguous_product")),
+    (_ld(_event("2027-03-06T19:30:00+01:00"), _event(identifier="day-1")), "starts_at", "Day-1", (START, "ok")),
+    (_ld(_event("2027-03-05T19:30:00")), "starts_at", None, (None, "time_zone_missing")),
+    (_ld(_event("2027-03-05")), "starts_at", None, (None, "time_zone_missing")),
+    (_ld(_event("next spring")), "starts_at", None, (None, "type_mismatch")),
+    (_ld(_event(eventStatus="https://schema.org/EventCancelled")), "starts_at", None, (None, "event_cancelled")),
+    (_ld(_product(_offer())), "starts_at", None, (None, "no_product_data")),
+    # A feed: when its newest item was published, not when the feed was built.
+    (ITEMS, "newest_item", None, (NEWEST, "ok")),
+    (ENTRIES, "newest_item", None, (NEWEST, "ok")),
+    ('<!DOCTYPE rss [<!ENTITY when "Mon, 21 Dec 2026 11:00:00 GMT">]><rss><item><pubDate>&when;</pubDate></item></rss>',
+     "newest_item", None, (None, "no_feed_items")),
+    ("<h1>News</h1><p>today", "newest_item", None, (None, "no_feed_items")),
+    (ITEMS.replace("</channel>", "x" * (1 << 20) + "</channel>"), "newest_item", None, (None, "too_large")),
+    # A product.
     (_ld(_product(_offer())), "price", None, (19.99, "ok")),
     (_ld(_product(_offer(stock="BackOrder"))), "in_stock", None, (0.0, "ok")),
     ('<script type="application/ld+json">{broken</script>' + _ld({"@graph": [
@@ -155,7 +196,9 @@ SIZES = {"@type": "ProductGroup", "hasVariant": [
 ])
 def test_a_page_answers_the_number_it_states_or_the_reason_it_does_not(shop, page, field, item, answer):
     """Red under: ``_one_value`` answering ``min(values)``; the currency filter dropped in ``_price``;
-    ``item`` ignored; ``or [None]`` dropped in ``_stock``; three decimals admitted by ``_PLAIN_PRICE``."""
+    ``item`` ignored; ``or [None]`` dropped in ``_stock``; three decimals admitted by ``_PLAIN_PRICE``;
+    a start read without its zone; ``_NOT_HELD`` emptied; the ``_AHEAD`` limit dropped (year 2100); the plain
+    parser in place of the hardened one (the entity's time is read)."""
 
     shop.pages["/lamp"] = (200, {}, page)
     assert _preview(_feed(shop, field, item=item)) == answer
@@ -182,6 +225,7 @@ REFUSING = "User-agent: *\nDisallow: /lamp\n"
     ((500, {}, ""), None, (None, "http_status", 500), ["/robots.txt"]),
     ((429, {}, ""), None, (None, "http_status", 429), ["/robots.txt"]),
     ((403, {}, ""), None, (19.99, "ok", 200), ["/robots.txt", "/lamp"]),
+    ((403, {"cf-mitigated": "challenge"}, ""), None, (None, "captcha", 403), ["/robots.txt"]),
     (None, (403, {}, PLANTED), (None, "blocked", 403), ["/robots.txt", "/lamp"]),
     (None, (403, {"cf-mitigated": "challenge"}, PLANTED), (None, "captcha", 403), ["/robots.txt", "/lamp"]),
     (None, (200, {}, f"<script src=https://ct.captcha-delivery.com/c.js></script>{PLANTED}"),
@@ -190,7 +234,7 @@ REFUSING = "User-agent: *\nDisallow: /lamp\n"
      (None, "no_product_data", 200), ["/robots.txt", "/lamp"]),
     (None, (429, {"Retry-After": "60"}, PLANTED), (None, "http_status", 429), ["/robots.txt", "/lamp"]),
     (None, (302, {"Location": f"/{PLANTED}"}, ""), (None, "redirect_refused", 302), ["/robots.txt", "/lamp"]),
-], ids=["robots", "robots fails", "robots busy", "robots absent", "403", "a bot check",
+], ids=["robots", "robots fails", "robots busy", "robots absent", "robots a bot check", "403", "a bot check",
         "a bot check sent as a page", "a captcha beside a form", "429", "redirect"])
 def test_the_sites_own_refusal_is_the_reason_and_is_not_worked_round(shop, robots, page, answer, asked):
     """Red under: the ``allows`` check dropped; any robots failure read as "no rules";
@@ -291,8 +335,9 @@ def test_a_preview_shares_the_hosts_budget_with_the_watcher_and_says_how_long_to
 
 @pytest.mark.parametrize("change", [
     {"value_type": None}, {"source": {"field": "in_stock"}}, {"source": {"field": "title"}},
+    {"source": {"field": "starts_at"}}, {"source": {"field": "newest_item", "item": "1"}, "value_type": INSTANT},
     {"source": {"selector": "h1"}}, {"source": {"url": "file:///etc/passwd"}},
-], ids=["price without currency", "stock as money", "another field", "a selector", "not a web address"])
+], ids=["price without currency", "stock as money", "another field", "a start as money", "an item of a feed", "a selector", "not a web address"])
 def test_a_draft_that_could_not_be_read_right_is_refused(shop, change):
     feed = _feed(shop)
     for key, value in change.items():

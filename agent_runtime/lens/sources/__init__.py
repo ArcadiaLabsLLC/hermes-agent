@@ -17,8 +17,9 @@ Its modules:
 - ``command``: runs one allow-listed argv from a sealed manifest, without a shell and time-capped, and reads its
   number.
 - ``http_json``: GETs a JSON document and takes the one finite number its bounded selector lands on.
-- ``http_html``: GETs a shop's page, within the site's robots rules, and takes the price or the stock it states.
-- ``product_data``: the price or stock in a page's JSON-LD, microdata or price meta tags, or why there is none.
+- ``http_html``: GETs a page or a feed, within the site's robots rules, and takes the one number it states.
+- ``feed_items``: when the newest item of an RSS or Atom feed was published.
+- ``product_data``: the price, stock or event start in a page's JSON-LD, microdata or price meta tags, or why there is none.
 - ``robots``: a site's robots rules (RFC 9309) for Lens's own name.
 - ``prometheus``: runs one instant Prometheus query, directly or through ``kubectl proxy``, and takes its single
   sample.
