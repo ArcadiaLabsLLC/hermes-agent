@@ -7,7 +7,8 @@ sender's row still stands, so it needs no word from whoever removed the device, 
 A person's new message lifts a Stop's hold and not this one: it waits behind, and the list says it is held.
 
 A device's chat link names the device to the owner once (:func:`device_label`), and so does the one of a computer a phone
-lends its agents to (:func:`computer_label`); upstream writes that label beside each message. A bot's messages and a paired install's name their sender themselves.
+lends its agents to (:func:`computer_label`); upstream writes that label beside each message. A bot's messages and a
+paired install's name their sender themselves.
 """
 
 from __future__ import annotations
@@ -98,7 +99,8 @@ def keep_what_a_removed_device_left_waiting(computer_stands: Callable[[str], boo
 
     @functools.wraps(queue_held)
     def shown_held(live, pending):
-        # A viewer's rows name the device or the computer alone; a bot's or an install's show once the look above has held them.
+        # A viewer's rows name the device or the computer alone; a bot's or an install's show once the look above has
+        # held them.
         return queue_held(live, pending) or any(
             row["status"] == "queued" and row["input_id"] not in getattr(live, _LET_GO, set())
             and _is_gone(row.get("client"), computer_stands) for row in pending)
