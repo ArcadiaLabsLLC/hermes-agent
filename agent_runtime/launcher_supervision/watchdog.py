@@ -23,6 +23,9 @@ answered: what could not be written is answered ``watching: false``. A booting `
 both: it watches the owed process again when it still runs, else brings it back once its games are over.
 A return belongs to the sign-in it was made in (:func:`.relaunch.signin`): in another one it is dropped.
 
+A Quit made while no link stood is a file Eternia left (:func:`.policy.on_quit_note`). It is read wherever Eternia may be
+brought back, before that is decided, and deleted once it counted or proved to be about something else.
+
 A relaunch runs with the environment of the launcher it replaces (row ``RT-RELAUNCH-ENV-FROM-SPAWNER``),
 chosen by :meth:`LauncherWatchdog._relaunch_environ`: the one read from that launcher's pid when its
 identity was verified; else the serve's own when that launcher is the serve's ``--parent-pid`` (the serve
@@ -33,6 +36,7 @@ launchers share never hands one of them its spawner's environment.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -43,10 +47,10 @@ from dataclasses import replace
 from typing import Any, Protocol
 
 from agent_runtime.vocabulary import parent_watch
-from agent_runtime.launcher_supervision.locations import launcher_supervision_state_path
-from agent_runtime.vocabulary import write_json_atomic
+from agent_runtime.launcher_supervision.locations import launcher_quit_note_path, launcher_supervision_state_path
+from agent_runtime.vocabulary import read_json_dict, write_json_atomic
 from agent_runtime.launcher_supervision import policy
-from agent_runtime.launcher_supervision.contract import Handed, LauncherBeat, parse_beat
+from agent_runtime.launcher_supervision.contract import Handed, LauncherBeat, parse_beat, parse_quit_note
 from agent_runtime.launcher_supervision.game_watch import GameRecord, GameWatcher
 from agent_runtime.launcher_supervision.policy import TICK_SECONDS, Decision, RelaunchReason, SupervisionState
 from agent_runtime.launcher_supervision.relaunch import Relauncher, relaunch_argv
@@ -149,6 +153,7 @@ class LauncherWatchdog:
         the launcher a return is owed to (nothing without either until a beat names a pid)."""
         if self._service:
             self._games.resume()
+        self._hear_left_quit()
         state = self.state
         if state.watched_pid is not None:
             self._arm(state.watched_pid)
@@ -170,12 +175,28 @@ class LauncherWatchdog:
     def _boot_wait_over(self) -> None:
         if self._stopped.is_set():
             return
+        self._hear_left_quit()
         with self._lock:
             self._state, decisions = policy.on_boot_wait_over(self._state, now=self._clock(),
                                                               games_watched=self._games.watching)
         self._apply(decisions)
 
+    def _hear_left_quit(self) -> None:
+        path = launcher_quit_note_path()
+        if not path.is_file():
+            return
+        note, counts = parse_quit_note(read_json_dict(path)), False
+        if note is not None:
+            with self._lock:
+                self._state, counts = policy.on_quit_note(self._state, note)
+        logger.info("launcher_supervision event=%s pid=%s", "quit_note" if counts else "quit_note_dropped",
+                    note.pid if note else "-")
+        if not counts or self._save_facts():  # what was not saved is heard again after a restart
+            with contextlib.suppress(OSError):
+                path.unlink(missing_ok=True)
+
     def _game_ended(self, record: GameRecord, still_watched: bool) -> None:
+        self._hear_left_quit()
         with self._lock:
             self._state, decisions = policy.on_game_ended(self._state, now=self._clock(),
                                                           still_watched=still_watched)
@@ -220,6 +241,7 @@ class LauncherWatchdog:
             watch.disarm()
 
     def _pid_gone(self, pid: int) -> None:
+        self._hear_left_quit()
         with self._lock:
             self._state, decisions = policy.on_pid_gone(self._state, pid, now=self._clock(),
                                                         games_watched=self._games.watching)
@@ -231,6 +253,8 @@ class LauncherWatchdog:
             self._tick_once()
 
     def _tick_once(self) -> None:
+        if self.state.relaunch_awaiting is not None:
+            self._hear_left_quit()
         with self._lock:
             self._state, decisions = policy.on_tick(self._state, self._clock())
         self._apply(decisions)
@@ -285,6 +309,7 @@ class LauncherWatchdog:
         """The backoff elapsed: spawn the launcher ``beat`` named, unless this runtime is ending, a launcher has
         beaten since, or the return it was owed is already made."""
         returning = reason is RelaunchReason.GAME_ENDED
+        self._hear_left_quit()
         with self._spawn_lock:
             state = self.state
             answered = state.last_beat is not beat or (returning and state.owed is None)

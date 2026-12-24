@@ -349,9 +349,15 @@ How it ends and what it writes is [04](04-boot-and-lifecycle.md)'s.
   waited for, since a person may quit it at once.
 - **Quit is final** for that process, named by its pid and start time and kept in the same file: no later or
   late beat of it counts, whatever its `seq`, which starts again inside one process.
-- **What is not promised.** Hermes acts on what it heard. Quit while Hermes cannot be reached is not heard:
-  over a watched game Eternia comes back after it, and awake it is taken for a crash. Clearing the return
-  when the link drops would be wrong, since Eternia's own exit drops it first. An Eternia that sends
+- **A Quit no link could carry** is a file: Eternia writes `launcher_supervision/quit.json`
+  (`{version, pid, executable, at}`) in the store when a person quits it and its `quitting` beat gets no answer.
+  Hermes reads it before it decides to bring Eternia back, and at its start. It counts for the last beat's process, and
+  while a return is owed or a relaunch unanswered for any newer Eternia of the same `executable`; then it is that
+  Quit, spends no budget, and the file is deleted. One that is older or names another program is deleted unheard.
+- **What is not promised.** Hermes acts on what it heard. Without that file (an older Eternia, a full disk) such a
+  Quit is taken for a crash, and over a watched game Eternia comes back after it. Clearing the return
+  when the link drops would be wrong, since Eternia's own exit drops it first. Two Eternias run from one program
+  over one store: the Quit of one can keep the other, not yet heard from after its relaunch, from being started again. An Eternia that sends
   `closing_for_game` as a question, before it has decided to leave, has the same gap until it asks with
   `suspended` and sends `closing_for_game` once, when it goes.
 - **Play sessions.** `play_sessions_pending` offers every watched game's record, whether Eternia closed, quit,

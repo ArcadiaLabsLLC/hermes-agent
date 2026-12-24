@@ -5,6 +5,9 @@ confirming the launcher's ``EterniaLauncher/docs/mission_control/planned/LAUNCHE
 unchanged. A beat is ``{"op": "launcher_beat", seq, pid, state, window_visible, executable, build,
 supervise[, game]}``; a field this module cannot read refuses the WHOLE beat (``invalid_launcher_beat``
 naming the field) rather than supervising on a guess.
+
+A Quit that no beat could carry is a file instead (:class:`QuitNote`): ``{"version": 1, "pid", "executable", "at"}``,
+``executable`` as in the beats and ``at`` in seconds since 1970. It can only keep Eternia closed, never start anything.
 """
 
 from __future__ import annotations
@@ -16,7 +19,7 @@ from typing import Any
 
 __layer__ = "models"
 
-__all__ = ["BeatRefused", "Handed", "LauncherBeat", "LauncherState", "parse_beat"]
+__all__ = ["BeatRefused", "Handed", "LauncherBeat", "LauncherState", "QuitNote", "parse_beat", "parse_quit_note"]
 
 
 class LauncherState(StrEnum):
@@ -59,6 +62,22 @@ class BeatRefused:
 
     field: str
     detail: str
+
+
+@dataclass(frozen=True, slots=True)
+class QuitNote:
+    pid: int
+    executable: str
+    at: float
+
+
+def parse_quit_note(raw: Any) -> QuitNote | None:
+    if not isinstance(raw, Mapping):
+        return None
+    pid, executable, at = _int(raw.get("pid")), raw.get("executable"), raw.get("at")
+    if pid is None or not isinstance(executable, str) or isinstance(at, bool) or not isinstance(at, (int, float)):
+        return None
+    return QuitNote(pid, executable, float(at))
 
 
 def _int(value: Any) -> int | None:
