@@ -3,14 +3,14 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import replace
-from datetime import datetime
+from datetime import date, datetime
 from hashlib import sha256
 
 from agent_runtime.work.boards.model import binding, text
 from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.row_policy import Authority, ref_wire
 from agent_runtime.work.boards.work_store import board as storage
-from agent_runtime.work.boards.work_store.grammar import parse_note
+from agent_runtime.work.boards.work_store.grammar import local_day, parse_note
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.tasks import owning_task, task_holds_subtasks
 from agent_runtime.work.boards.wire import _now, note_meta, project
@@ -49,7 +49,7 @@ class RowIndex:
     def __init__(self, scope, view, params, *, live=True):
         self.scope = scope
         self.month = selected_month(params)
-        self.today = _now().date()
+        self.today = date.fromisoformat(local_day(_now()))  # the day a claim is stamped in
         kind = params.get("board_kind", "queues")
         if kind not in ("queues", "owned"):
             raise WorkRefused(Reason.INVALID)
