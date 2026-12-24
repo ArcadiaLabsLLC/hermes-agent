@@ -885,6 +885,12 @@ into another on this computer. `state` is `same`, `origin_changed`, `copy_change
 `unreadable`, against what both held when they last were the same. A link shows only to who may read both realms;
 `complete` is false when that could not be told.
 
+`runtime.realm.skills.sync` brings one side of a link in step with the other: `realm_id` is the realm written,
+`pointer` the skill it takes from. Preview first (`files`, `diff`, `unpublished`, `link_revision`; `unpublished`: the written side holds
+text its realm's last version does not, which is gone after the press), then `dry_run: false` with
+`expected_link_revision`; `row_changed` once either side moved. It changes this computer's clone alone and publishes
+nothing. Refusals: `skill_not_linked`, `skill_not_found`, `skill_stays_local`.
+
 ### Workspace slot methods
 
 A workspace declares slots (`runtime.workspace.slots.declare`, shared with the realm); each machine fills

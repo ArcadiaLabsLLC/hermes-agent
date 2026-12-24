@@ -17,6 +17,7 @@ class SkillGrantReason(str, Enum):
     SKILL_NOT_FOUND = "skill_not_found"
     SKILL_STAYS_LOCAL = "skill_stays_local"
     SKILL_NAME_TAKEN = "skill_name_taken"
+    SKILL_NOT_LINKED = "skill_not_linked"
     PUBLISH_RIGHT_REQUIRED = "publish_right_required"
 
 

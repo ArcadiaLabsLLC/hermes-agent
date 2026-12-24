@@ -44,6 +44,7 @@ Stores and reviews:
 - ``record_merge``: merges the workspace and realm records field by field against the last-published baseline on
   pull.
 - ``drift``: walks every family for unpublished local changes.
+- ``skill_swap``: replaces one skill's folder in the clone, and gives it its old one back after a kill halfway.
 - ``drift_items``: the drift words, the one drifted-item shape and each family's baseline key.
 - ``drift_counts``: the per-family unpublished-change count tables and the any-drift check.
 - ``level_drift``: the workspace level family's part of the drift walk.
@@ -146,6 +147,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_realm_sync_artifacts": "agent_runtime.realm_sync.artifacts",
     "set_realm_backup_remote": "agent_runtime.realm_sync.remote",
     "settle_flow_graph_scope_for_realm": "agent_runtime.realm_sync.settle",
+    "put_back_interrupted": "agent_runtime.realm_sync.skill_swap",
+    "swap_skill_folder": "agent_runtime.realm_sync.skill_swap",
     "skill_store_drift_items": "agent_runtime.realm_sync.drift",
     "store_drift_family_counts": "agent_runtime.realm_sync.drift_counts",
     "store_drift_items": "agent_runtime.realm_sync.drift",

@@ -333,6 +333,7 @@
     "runtime.realm.set_default",
     "runtime.realm.skills.list",
     "runtime.realm.skills.share",
+    "runtime.realm.skills.sync",
     "runtime.realm.sync.history",
     "runtime.realm.sync.publish",
     "runtime.realm.sync.pull",
@@ -1135,6 +1136,16 @@
       "realm_id",
       "workspace_id"
     ],
+    "runtime.realm.skills.sync": [
+      "credential",
+      "dry_run",
+      "expected_binding",
+      "expected_link_revision",
+      "install_id",
+      "pointer",
+      "realm_id",
+      "workspace_id"
+    ],
     "runtime.realm.sync.history": [
       "cursor",
       "expected_binding",
@@ -1697,6 +1708,14 @@
       "workspace_id"
     ],
     "runtime.realm.skills.share": [
+      "dry_run",
+      "expected_binding",
+      "install_id",
+      "pointer",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.skills.sync": [
       "dry_run",
       "expected_binding",
       "install_id",

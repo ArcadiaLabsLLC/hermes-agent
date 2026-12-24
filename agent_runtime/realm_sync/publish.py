@@ -140,12 +140,13 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential, agent_s
     _assert_no_raw_profile_config(artifacts)
     _assert_portable_artifacts(artifacts)
     subtree = _realm_subtree(repo, realm.id)
+    # Before the scan below: the drift read gives a skill that an interrupted sync took away its folder back.
+    contents = skills_with_content(realm.id, repo, skill_store_drift_items(realm.id))
     # The realm's skills are not artifacts: they live in its skills folder and are committed in place
     # (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES). The scan every artifact passes still covers
     # them, so a skill file holding a secret refuses the publish before anything is committed.
     # MUTATION: drop this scan and test_publish_secret_candidate_hard_fails reddens.
     _assert_no_secret_artifacts(skill_folder_artifacts(subtree))
-    contents = skills_with_content(realm.id, repo, skill_store_drift_items(realm.id))
     # MUTATION: answer [] here and test_a_change_nobody_is_known_for_waits reddens.
     held = skills_to_ask_about(realm.id, contents, agent_skills or {})
     if dry_run:
