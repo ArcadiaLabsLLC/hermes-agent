@@ -316,6 +316,28 @@ def test_a_device_sends_a_file_picks_a_model_and_takes_a_message_back(persona_tu
     assert "forget this" not in asked() and "my notes.txt" in asked()
 
 
+@pytest.mark.timeout(90)  # a real gateway start and one turn
+def test_a_device_reads_an_attached_files_name_when_it_lies_under_the_chats_folder(persona_turns, seat):  # noqa: F811
+    """Such a file is stored by its path from that folder. An old row is read so too, and is not written again."""
+    from persistence.conversation.messages import NewMessage
+    from persistence_assembly import open_persistence, profile_scope
+    from agent_runtime.upstream_doors import transcript_rows
+
+    authority, _model, _persona = persona_turns
+    phone = _Link(authority, MINE)
+    chat = phone.chat(seat)
+    phone.turn(chat, text="hi")
+    stored = "read @file:`app/profiles/base/attachments/my notes.txt` and @file:src/main.py"
+    with open_persistence(profile_scope(home=authority.home)) as db:
+        db.messages.append(chat, NewMessage(role="user", content=stored))
+    rows = phone.ask("session.resume", session_id=chat)["messages"]
+    # MUTATION: know a stored file by an absolute path alone and the device reads the folder.
+    assert [row["content"] for row in rows if row["role"] == "user"][1:] == [
+        "read my notes.txt and @file:src/main.py\n[Attached: my notes.txt]"]
+    with open_persistence(profile_scope(home=authority.home)) as db:
+        assert stored in [row.get("content") for row in transcript_rows(db, chat)]
+
+
 @pytest.mark.timeout(90)  # a real gateway start
 def test_a_device_is_asked_about_a_costly_model_and_its_yes_picks_it(persona_turns, seat):  # noqa: F811
     phone = _Link(persona_turns[0], MINE)

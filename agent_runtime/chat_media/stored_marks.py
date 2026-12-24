@@ -3,7 +3,8 @@ words they typed, and what they attached.
 
 A picture is ``[Image attached at: <path>]`` lines (with a ``[screenshot]`` line each once the row is flattened) or
 ``@image:<path>`` lines after the words; a file is ``@file:<path>`` where it was typed, and its whole text at the end,
-under ``--- Attached Context ---``. The person who sent it may see all that; another account or device never does. Every
+under ``--- Attached Context ---``. Its path is absolute, or from the chat's own folder when the file lies under it.
+The person who sent it may see all that; another account or device never does. Every
 way out reads a person's message through here: a shared chat's lines, a paired device's relay, chat previews. A turn
 that runs keeps the file's text out of its row altogether (:func:`split_attached_block`, ``authority_policy``).
 
@@ -44,6 +45,10 @@ _BLOCK = re.compile(r"\n+--- (?:Attached Context|Context Warnings) ---(?:\n|$)")
 _TRAILING = re.compile(r"\n+(?:(?:\[(?:Image|Audio|Video) attached(?: at)?: [^\n]+\]|@image:[^\n]+)(?:\n|$))+$")
 _REF_START = re.compile(r"(?<![\w/])@(?:(?:diff|staged)\b|[A-Za-z][\w-]*:\S)")
 _REF = re.compile(r"(?<![\w/])@([A-Za-z][\w-]*):(?:([`\"'])([^\n]*?)(?:\2(?::\d+(?:-\d+)?)?|(?=\n)|$)|(\S+))")
+#: A file in the agent's own store of attachments, by its path from the chat's folder: what upstream's ``file.attach``
+#: wrote (``tui_gateway/prompt_attachments.py``), where another relative path is the person's own words.
+_STORED = re.compile(r"(?:^|[\\/])(?:\.hermes|(?:profiles|hermes-namespaces)[\\/][^\\/]+)[\\/]attachments[\\/][^\\/]+$")
+_CUT_REF = re.compile(r"\s*(?<![\w/])@(?:file|image):(?:([`\"'])(?:(?!\1).)*|\S*)\.\.\.$")
 _PREVIEW_MARK = re.compile(r"\s*(?:\[(?:Image|Audio|Video) attached|\[The user (?:sent|attached) an image|@image:"
                            r"|--- (?:Attached Context|Context Warnings))")
 
@@ -76,7 +81,7 @@ def typed_and_attached(content: Any) -> tuple[str, list[StoredAttachment]]:
         kind, value = ref[1].lower(), ref[3] if ref[2] else ref[4].rstrip(".,;!?)")
         rest = "" if ref[2] else ref[4][len(value):]
         path = re.sub(r":\d+(?:-\d+)?$", "", value)
-        if not _is_local(path):
+        if not (_is_local(path) or _STORED.search(path)):
             return ref[0]
         if kind not in ("file", "image"):
             return f"@{kind}:{_name(path)}{rest}"
@@ -135,12 +140,14 @@ def outward_text(content: Any) -> str:
 
 def outward_preview(text: Any) -> str:
     """A chat's title or preview: upstream joins the message's lines and cuts it short, so a mark may be there in
-    part. It ends at the first one."""
+    part. It ends at the first one, or before a reference cut short, whose path can no longer be told."""
 
     if not isinstance(text, str):
         return ""
     if mark := _PREVIEW_MARK.search(text):
         text = text[:mark.start()]
+    # MUTATION: skip this and a paired device's chat list shows the folders a long path begins with.
+    text = _CUT_REF.sub("", text)
     return typed_and_attached(text)[0]
 
 

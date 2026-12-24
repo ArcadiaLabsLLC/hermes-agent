@@ -166,7 +166,7 @@ def test_slots_show_answers_which_chats_this_machine_shares_into_the_workspace(t
     assert show(ws, load=load_workspace_agents_context)["shared_chats"] == []
 
 
-def test_a_teammate_reads_the_words_and_a_handle_never_the_path_or_what_the_file_says(team, chat):
+def test_a_teammate_reads_the_words_and_a_handle_never_the_path_or_what_the_file_says(team, chat, monkeypatch):
     """The marks upstream's session authority stores (recorded from a real owner, 2026-12-21), shared for real: pushed,
     cloned by a teammate, folded into their store and searched there."""
     from agent_runtime.chat_media.grammar import handle_for_bytes
@@ -179,6 +179,11 @@ def test_a_teammate_reads_the_words_and_a_handle_never_the_path_or_what_the_file
     picture.write_bytes(b"\x89PNG bytes")
     notes.write_text("ZEBRA-CONTENTS", encoding="utf-8")
     block = f"--- Attached Context ---\n\n\N{PAGE FACING UP} @file:{notes} (5 tokens)\n```\nZEBRA-CONTENTS\n```"
+    # A file under the chat's own folder is stored by its path from there.
+    lying = home / "app" / "profiles" / "base" / "attachments" / "my list.txt"
+    lying.parent.mkdir(parents=True)
+    lying.write_text("QUAGGA-CONTENTS", encoding="utf-8")
+    monkeypatch.chdir(home)
     typed = "it says\n\n--- Attached Context ---\n\nand [Image attached at: the door]"
     for content in (
         [{"type": "text", "text": f"native pic\n\n[Image attached at: {picture}]"},
@@ -186,6 +191,9 @@ def test_a_teammate_reads_the_words_and_a_handle_never_the_path_or_what_the_file
         f"described pic\n@image:{picture}",
         f"read this @file:{notes}\n\n{block}",
         f"broken @file:\"{notes}\n\n--- Attached Context ---\n\nZEBRA-CONTENTS",
+        "see @file:`app/profiles/base/attachments/my list.txt`",
+        "see @file:gone/.hermes/attachments/lost.txt",
+        "see @file:src/attachments/main.py",
         typed,
     ):
         chat.messages.append("chat_1", NewMessage(role="user", content=content))
@@ -196,11 +204,13 @@ def test_a_teammate_reads_the_words_and_a_handle_never_the_path_or_what_the_file
     published = "".join(path.read_text(encoding="utf-8") for path in folder.iterdir())
     # MUTATION: export the content as stored and all three asserts go red.
     assert str(home) not in published and "ZEBRA" not in published and "base64" not in published
-    assert "secret-home" not in published
+    assert not [part for part in ("secret-home", "profiles", ".hermes") if part in published]
     picture_handle, notes_handle = (handle_for_bytes(path.read_bytes()) for path in (picture, notes))
     assert [line["content"] for line in _lines(folder)][1:] == [
         f"native pic\nATTACHMENT:{picture_handle}", f"described pic\nATTACHMENT:{picture_handle}",
-        f"read this\nATTACHMENT:{notes_handle}", f"broken\nATTACHMENT:{notes_handle}", typed]
+        f"read this\nATTACHMENT:{notes_handle}", f"broken\nATTACHMENT:{notes_handle}",
+        f"see\nATTACHMENT:{handle_for_bytes(lying.read_bytes())}", "see\nATTACHMENT:unavailable",
+        "see @file:src/attachments/main.py", typed]
 
     fold_shared_chat_folder(team["ws"], folder.parent)
     with shared_store_reader(team["ws"]) as store:
@@ -217,4 +227,16 @@ def test_another_device_reads_the_words_and_the_attachments_name():
     assert outward_text("queued @file:`/h/my me/n.txt` and more") == "queued n.txt and more\n[Attached: n.txt]"
     assert outward_preview("look  [Image attached at: /h/me/a...") == "look"
     assert outward_preview("see @file:/h/me/n.txt  --- Attached Context ---  ZEB...") == "see"
+    # MUTATION: know a stored file by an absolute path alone and every line up to the typed ones is red.
+    for stored, name in {"work/.hermes/attachments/n.txt": "n.txt", "app/profiles/base/attachments/n-2.txt": "n-2.txt",
+                         "app\\hermes-namespaces\\one\\attachments\\n.txt": "n.txt"}.items():
+        assert outward_text(f"see @file:{stored}{block}") == f"see\n[Attached: {name}]"
+        assert outward_preview(f"see @file:{stored}  --- Attached Context ---  ZEB...") == "see"
+    assert outward_text("two @file:`a/profiles/x/attachments/my n.txt` @file:b/profiles/x/attachments/n.txt") == (
+        "two my n.txt\n[Attached: my n.txt]\n[Attached: n.txt]")
+    # A list cuts its preview anywhere, in a path too.
+    assert outward_preview("see @file:app/profiles/ba...") == outward_preview("see @file:`app/my pro...") == "see"
+    # What the person typed themself stays.
+    for typed in ("see @file:src/main.py", "see @file:docs/attachments/n.txt now", "see @file:../profiles/notes.txt"):
+        assert outward_text(typed) == outward_preview(typed) == typed
     assert outward_text("I typed --- Attached Context --- and /etc/hosts") == "I typed --- Attached Context --- and /etc/hosts"
