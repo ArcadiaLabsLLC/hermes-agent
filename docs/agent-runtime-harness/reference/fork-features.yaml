@@ -1080,6 +1080,7 @@ features:
           - agent_runtime/providers/engine_changes.py
           - agent_runtime/providers/failure.py
           - agent_runtime/providers/health.py
+          - agent_runtime/providers/homes.py
           - agent_runtime/providers/login_catalog.py
           - agent_runtime/providers/login_expiry.py
           - agent_runtime/providers/packs.py
