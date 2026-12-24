@@ -442,7 +442,7 @@ Each row says `readable`. Refusals: `installation_required`, `invalid_history_qu
 `client_scope_required`, `invalid_history_cursor`, `session_db_unavailable`, `instance_roster_unreadable`.
 
 `runtime.persona.chat.get {session_id}` answers one row by its id alone, with the agent and workspace that
-hold it. `session_not_found` means no such chat, or not yours.
+hold it and the account that owns it (`client_scope`, absent when none is recorded). `session_not_found` means no such chat, or not yours.
 
 ### Reading one page of a chat
 
