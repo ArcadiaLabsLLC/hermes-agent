@@ -25,9 +25,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done; wave 16 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agent-actions, agents, chat-binding, chat-turn, chats, install-roots, office, realm-kit, realm-membership, runtime-config, store, upstream-doors, vocabulary, workspace-access.
-- Waited on by: agent-edits, chat-start, harness-cli, plugin-doors, realm-families, rpc-methods, serve-process.
+- Waited on by: agent-edits, chat-start, harness-cli, plugin-doors, realm-families, rpc-methods, serve-process, workspace-admin.
 - Uses (links): agents (95), vocabulary (41), store (16), office (10), agent-actions (6), chats (6), chat-binding (4), realm-kit (2), runtime-config (2), upstream-doors (2), chat-turn (1), install-roots (1), realm-membership (1), workspace-access (1).
-- Used by (links): harness-cli (6), agent-edits (5), rpc-methods (4), chat-start (1), plugin-doors (1), realm-families (1), serve-process (1).
+- Used by (links): harness-cli (6), agent-edits (5), rpc-methods (4), chat-start (1), plugin-doors (1), realm-families (1), serve-process (1), workspace-admin (1).
 
 ### Upward edges it owns
 
@@ -39,7 +39,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/agent_lifecycle/__init__.py` |  |  | 73 | good | move whole | New 2026-12-23 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of which agents exist, a lazy table and no behaviour. | agent-edits, chat-start, harness-cli, plugin-doors, realm-families, rpc-methods, serve-process |  |
+| `agent_runtime/agent_lifecycle/__init__.py` |  |  | 73 | good | move whole | New 2026-12-23 (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR): the door of which agents exist, a lazy table and no behaviour. | agent-edits, chat-start, harness-cli, plugin-doors, realm-families, rpc-methods, serve-process, workspace-admin |  |
 | `agent_runtime/agent_lifecycle/agent_copy_delete.py` | deletes an agent copy you made, in one step: it leaves every agent list. |  | 145 | good | move whole | Rebuilt or re-read by the agents lane - the spawning pause is a marker in the profile home, the mint is named steps (gates, mint, resume, finish), the instance reconcile and the profile rebind are short step pipelines with their rules, busy check, binding index and report in their own modules, progress admits fields through one table, the persona retire is split by job and the template rows are a pure read, the create request is split by job, the mission chat reply is named steps over a typed turn, readiness decides through typed findings, independent.py no longer imports state_patches (its custom_providers branch stays because upstream still routes that list), the part facades only re-export, the charsheet door holds only public upstream names (its eight private reaches live in upstream_doors/pet_art.py), and the seed defaults and copy-delete no longer import the CLI or state_patches. |  |  |
 | `agent_runtime/agent_lifecycle/agent_create_phases.py` | sub-phase spans for one create, as a log receipt. |  | 191 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |
 | `agent_runtime/agent_lifecycle/agent_create_reservations.py` | one receipt per retry key, so one press never makes two agents. |  | 129 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. |  |  |
