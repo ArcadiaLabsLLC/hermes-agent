@@ -191,8 +191,6 @@ def test_retired_package_cleanup_cannot_undo_committed_references(tmp_path, monk
 def test_a_skill_of_one_realm_shared_into_another_is_copied_and_nothing_moves(tmp_path):
     """KILLING MUTATION: retire the source as a move does -> the first realm's folder is gone."""
     from agent_runtime.agents import AgentStore
-    from agent_runtime.realm_git import skill_folder_content
-    from agent_runtime.realm_kit import skill_origin
 
     (first, _), (second, _) = _cloned_realm(tmp_path), _cloned_realm(tmp_path, "second")
     source = _skill(realm_skills_dir(first), "review", "the team's")
@@ -206,7 +204,6 @@ def test_a_skill_of_one_realm_shared_into_another_is_copied_and_nothing_moves(tm
     copy = realm_skills_dir(second) / "review"
     assert (copy / "SKILL.md").read_text(encoding="utf-8") == source.read_text(encoding="utf-8")
     assert AgentStore().get("qa").skills == [pointer]
-    assert skill_origin(second.id, "review") == {"pointer": pointer, "content": skill_folder_content(source.parent)}
     assert [path.name for path in copy.parent.iterdir()] == ["review"]  # the other realm's members learn no origin
     for realm in (first, second):  # its own realm, and one that holds the name now
         again = _rpc("runtime.realm.skills.share", realm_id=realm.id, pointer=pointer)
@@ -226,3 +223,30 @@ def test_an_agents_unpublished_change_is_not_published_by_a_copy(tmp_path, sent)
     assert "result" in _rpc("runtime.realm.skills.share", realm_id=second.id, pointer=f"realm/{first.id}/review")
     asked = [row["skill"] for row in realm_sync_status(second.id)["agent_skills"]]
     assert asked == ([] if sent else ["review"])
+
+
+def test_a_copy_says_how_far_it_and_its_origin_moved_apart(tmp_path):
+    """KILLING MUTATION: compare the two folders alone -> every difference reads as both changed."""
+    import shutil
+
+    (first, _), (second, _) = _cloned_realm(tmp_path), _cloned_realm(tmp_path, "second")
+    theirs, ours = realm_skills_dir(first), realm_skills_dir(second)
+    _skill(theirs, "review", "v1")
+    pointer = f"realm/{first.id}/review"
+    assert "result" in _rpc("runtime.realm.skills.share", realm_id=second.id, pointer=pointer)
+
+    def state():
+        answer = _rpc("runtime.skills.links.list")["result"]
+        assert answer["complete"] is True
+        return [(link["copy"]["pointer"], link["origin"]["pointer"], link["state"]) for link in answer["links"]]
+
+    told = []
+    for folder, text in ((theirs, "v1"), (theirs, "v2"), (ours, "v3"), (theirs, "v1"), (ours, "v1")):
+        _skill(folder, "review", text)
+        told.append(state())
+    assert told == [[(f"realm/{second.id}/review", pointer, word)] for word in (
+        "same", "origin_changed", "both_changed", "copy_changed", "same")]
+    shutil.rmtree(theirs / "review")
+    assert state()[0][2] == "origin_gone"
+    shutil.rmtree(ours / "review")
+    assert state() == []

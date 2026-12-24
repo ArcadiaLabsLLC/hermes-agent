@@ -11,6 +11,7 @@ into one (creating, archiving and the default realm are workspace-admin's).
   workspace that used it follows, another realm's is copied.
 - ``skill_share.py``: a realm's folder skills, and sharing a skill into a realm (a local folder moves and every
   pointer follows; another realm's is copied and stays).
+- ``skill_links.py``: the skills a realm holds as copies of another realm's, and how far each moved from its origin.
 - ``skill_repoint.py``: when a skill moves, repoints every persona skill list and instance skill override that held
   the old pointer.
 - ``realm_params.py``: the keys each ``runtime.realm.*`` request accepts, the one table the request check and the serve

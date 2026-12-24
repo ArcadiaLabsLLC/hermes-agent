@@ -131,6 +131,23 @@ def runtime_realm_skills_list(rid, params, context=None):
     return defer_read(rid, "runtime.realm.skills.list", context, answer)
 
 
+@method("runtime.skills.links.list", tier=TIER_READ)
+def runtime_skills_links_list(rid, params, context=None):
+    """Every skill copied from one realm into another on this computer: ``{links: [{copy, origin, state}], complete}``.
+    A link shows only to who may read both its realms."""
+    from .account_fence import access_check
+    from agent_runtime.realms import linked_skills
+    from agent_runtime.serve_methods import defer_read
+    from agent_runtime.workspace_access import Access
+
+    def answer():
+        check, told = access_check(params, context), {Access.ALLOWED: True, Access.UNKNOWN: None}
+        return ok(rid, linked_skills(lambda realm_id: True if check.reader.unbounded
+                                   else told.get(check.realm(realm_id), False)))
+
+    return defer_read(rid, "runtime.skills.links.list", context, answer)
+
+
 @method("runtime.realm.skills.share", tier=TIER_CONSOLE, takes_client_scope=False)
 @changes("realm_id")
 def runtime_realm_skills_share(rid, params, context=None):

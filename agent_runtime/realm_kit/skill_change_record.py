@@ -25,8 +25,8 @@ from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import SkillPointer, read_json_dict
 
 __layer__ = "stores"
-__all__ = ["agent_wrote", "forget_settled_marks", "mark_agent_change", "note_agent_wrote", "note_person_adjusted",
-           "note_person_saved", "note_skill_origin", "person_saved", "skill_origin", "skill_place"]
+__all__ = ["agent_wrote", "copied_skills", "forget_settled_marks", "mark_agent_change", "note_agent_wrote", "note_person_adjusted",
+           "note_person_saved", "note_skill_origin", "person_saved", "skill_place"]
 
 #: A mark this young may be for a write still under way: it stays although the skill is as published.
 _UNDER_WAY = timedelta(minutes=10)
@@ -75,9 +75,9 @@ def note_skill_origin(realm_id: str, skill: str, origin: SkillPointer, content: 
     _write(_file(realm_id, "skill-origins", skill), {"pointer": str(origin), "content": content})
 
 
-def skill_origin(realm_id: str, skill: str) -> dict[str, Any] | None:
-    """``{pointer, content}`` of the skill the realm's ``skill`` was copied from on this computer, else None."""
-    return read_json_dict(_file(realm_id, "skill-origins", skill)) or None
+def copied_skills(realm_id: str) -> list[tuple[str, dict[str, Any]]]:
+    """Each skill the realm got as a copy on this computer, with its origin's ``{pointer, content}`` at that time."""
+    return [(skill, record) for skill, _file, record in _records(realm_id, "skill-origins") if record]
 
 
 def mark_agent_change(path: Path | str, *, chat_session_id: str = "") -> None:
@@ -108,8 +108,12 @@ def note_person_adjusted(realm_id: str, skill: str, before: str | None, after: s
 
 
 def _marks(realm_id: str) -> list[tuple[str, Path, dict[str, Any]]]:
+    return _records(realm_id, "agent-skills")
+
+
+def _records(realm_id: str, kind: str) -> list[tuple[str, Path, dict[str, Any]]]:
     try:
-        files = [file for file in _folder(realm_id, "agent-skills").iterdir() if file.suffix == ".json"]
+        files = [file for file in _folder(realm_id, kind).iterdir() if file.suffix == ".json"]
     except OSError:
         return []
     return [(unquote(file.stem), file, (read_json_dict(file) or {})) for file in files]
