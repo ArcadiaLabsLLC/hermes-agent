@@ -552,16 +552,24 @@ def test_two_workspaces_promoting_keep_their_own_brain(workspace, host):
 
 
 def _leave_a_connected_realm(ws, host) -> tuple[str, object, str, str]:
-    """The brain promoted to the team's repository (two repositories), its realm then left through
-    ``make_realm_local``: ``(team url, team bare repo, brain HEAD, team tip)`` as they were before the leave."""
+    """:func:`_connected_realm`, then left through ``make_realm_local``: ``(team url, team bare repo, brain HEAD,
+    team tip)`` as they were before the leave."""
     from agent_runtime.realms import make_realm_local
     from agent_runtime.realm_kit import RealmRevokedReason
+
+    realm, url, team = _connected_realm(ws, host)
+    history, team_tip = _git(default_brain_dir(ws), "rev-parse", "HEAD"), _git(team, "rev-parse", "main")
+    assert make_realm_local(realm.id, RealmRevokedReason.MEMBERSHIP_LEFT)[1] is True
+    return url, team, history, team_tip
+
+
+def _connected_realm(ws, host) -> tuple[object, str, object]:
+    """The brain promoted to the team's repository (two repositories): ``(realm, team url, team bare repo)``."""
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     _promoted(ws)
     url = _record(ws)["remote_url"]
     team = host.bare(brain_naming.brain_repo_name(ws))
-    root = default_brain_dir(ws)
     realm = RealmStore().create(name="Team", server_id="srv_team")
     item = WorkspaceStore().get(ws)
     item.realm_id = realm.id
@@ -569,9 +577,7 @@ def _leave_a_connected_realm(ws, host) -> tuple[str, object, str, str]:
     realm = RealmStore().get(realm.id)
     realm.workspace_ids = [ws]
     RealmStore().save(realm)
-    history, team_tip = _git(root, "rev-parse", "HEAD"), _git(team, "rev-parse", "main")
-    assert make_realm_local(realm.id, RealmRevokedReason.MEMBERSHIP_LEFT)[1] is True
-    return url, team, history, team_tip
+    return realm, url, team
 
 
 def test_a_left_realms_promoted_brain_pushes_nowhere(workspace, host):
@@ -607,6 +613,48 @@ def test_a_left_realms_promoted_brain_pushes_nowhere(workspace, host):
     assert "WORK-LOCALA" in _git(root, "show", f"main:{QUEUE_NOTE_PATH}")
     assert _git(team, "rev-parse", "main") == team_tip
     assert brain_remote.detach_left_remote(workspace, at=LATER) is None  # a replay finds nothing to let go
+
+
+@pytest.mark.parametrize("reason", ["membership_left", "realm_deleted"])
+def test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it(workspace, host, reason):
+    """Through ``runtime.realm.revoked``, while another workspace's record cannot be read: the call answers an error,
+    Work written next stays on this machine and the realm waits, still bound. Once the record reads, the same call
+    finishes the leave; it finishes a realm saved as local that owes no ids of its own as well."""
+    from agent_runtime.realm_kit import read_rekey_journal
+    from agent_runtime.realm_kit.rekey_journal import rekey_journal_path
+    from agent_runtime.serve_methods import serve_rpc
+    from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.store.locations import workspace_path
+    from agent_runtime.work import OPERATOR, Op, RowOp, RowRef
+    from agent_runtime.work import sync as work_sync
+    from tests.agent_runtime.realm_reviews import reviewed
+
+    realm, url, team = _connected_realm(workspace, host)
+    team_tip = _git(team, "rev-parse", "main")
+    unreadable = workspace_path(WorkspaceStore().create(name="Elsewhere").id)
+    good = unreadable.read_bytes()
+    unreadable.write_text("{broken", encoding="utf-8")
+
+    def leave():
+        frame = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.realm.revoked", "params": reviewed(
+            "runtime.realm.revoked", {"realm_id": realm.id, "reason": reason})})
+        return frame.get("result")
+
+    assert leave() is None
+    [listed] = [b for b in board.workspace_boards(workspace) if b.slot == "brain"]
+    raw = "- **`WORK-LOCALA` — written after the leave** · READY 2026-11-12"
+    receipt = work_sync.writer_for(listed).apply(RowOp(RowRef("brain", QUEUE_NOTE_PATH, "WORK-LOCALA"), Op.APPEND,
+                                                        OPERATOR, "req-left-2", {"rows": [raw], "files": {}}))
+    assert (receipt.pushed, _git(team, "rev-parse", "main")) == (False, team_tip)
+    assert RealmStore().get(realm.id).server_id == "srv_team"
+
+    unreadable.write_bytes(good)
+    assert leave()["became_local"] is True
+    assert RealmStore().get(realm.id).server_id is None and _record(workspace)["left_remote"]["url"] == url
+    # MUTATION: drop ``_unfinished`` and the realm below owes no ids of its own.
+    rekey_journal_path(realm.id).unlink()
+    assert leave()["became_local"] is False and read_rekey_journal(realm.id)["state"] == "owed"
+    assert _git(team, "rev-parse", "main") == team_tip
 
 
 def test_a_left_realms_brain_stays_local_until_the_member_promotes_it(workspace, host, tmp_path):

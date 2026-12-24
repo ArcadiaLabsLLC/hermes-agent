@@ -233,7 +233,8 @@ def shared_attachments(content: Any, *, typed: bool = False) -> tuple[str, list[
     ``MEDIA:`` (not absolute, not an admitted file) is not a declaration and passes unchanged.
     """
 
-    from agent_runtime.chat_media import artifact_for, mint_reply_media, parse_media_declaration, typed_and_attached
+    from agent_runtime.chat_media import (
+        artifact_for, by_name, mint_reply_media, parse_media_declaration, typed_and_attached)
 
     out_lines: list[str] = []
     attachments: list[dict[str, Any]] = []
@@ -253,6 +254,8 @@ def shared_attachments(content: Any, *, typed: bool = False) -> tuple[str, list[
         else:
             attachments.append({"handle": None, "status": "unavailable"})
             out_lines.append(ATTACHMENT_UNAVAILABLE)
+    if typed:  # a note with no handle: a file of a store that has moved, a sound, a video
+        out_lines = [by_name("\n".join(out_lines))]
     for item in stored:
         artifact = artifact_for(item.path)
         attachments.append({"handle": artifact.handle, "media_type": artifact.media_type,
