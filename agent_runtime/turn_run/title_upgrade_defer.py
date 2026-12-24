@@ -41,6 +41,7 @@ def hold_title_upgrade(upgrade: Any, main_runtime: Optional[dict]) -> bool:
     try:
         if str((main_runtime or {}).get("api_mode") or "") != TRACED_API_MODE:
             return False
+        on_request_sent(_title_on_request_sent)  # before the request it waits for
         setattr(upgrade, _HELD_MARK, True)
         return True
     except Exception:
@@ -69,10 +70,6 @@ def _title_on_request_sent(agent: Any) -> None:
     """``request_sent`` listener (h-title-defer): the turn-start title upgrade, held until the request is out."""
 
     start_held_title_upgrade(agent)
-
-
-# Imported at hold time, before any request_sent that needs it.
-on_request_sent(_title_on_request_sent)
 
 
 __all__ = ["TITLE_STARTED_RECEIPT", "TRACED_API_MODE", "hold_title_upgrade", "start_held_title_upgrade"]

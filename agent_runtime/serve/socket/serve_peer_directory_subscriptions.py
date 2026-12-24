@@ -6,8 +6,8 @@ sink is dropped; the serve's connection teardown releases the connection. The ro
 shape and the store stay in ``devices`` (:func:`agent_runtime.devices.peer_directory_change`); this
 module holds only the registry and the fan-out, so the device code never imports the serve.
 
-Registered with the peer store's listener list when this module loads, which is exactly the processes
-that can have a subscriber: a CLI write that never loads it notifies no one.
+:func:`subscribe_peer_directory` puts it on the peer store's listener list, so only a process with a
+subscriber hears the store: a CLI write notifies no one.
 """
 
 from __future__ import annotations
@@ -42,6 +42,7 @@ def subscribe_peer_directory(key: Any, emit: Callable[[dict], None] | None) -> b
 
     # MUTATION: register under another key than publish_peer_event's and
     # test_a_sink_that_raises_is_dropped_and_never_fails_the_write (with five more) reddens.
+    add_peer_event_listener(publish_peer_event)
     return PEER_DIRECTORY_SUBSCRIPTIONS.register(key, emit, PEER_DIRECTORY_WATCH_KEY)
 
 
@@ -66,6 +67,3 @@ def publish_peer_event(event_type: str, payload: dict[str, Any], *, store_root: 
     PEER_DIRECTORY_SUBSCRIPTIONS.publish(
         PEER_DIRECTORY_WATCH_KEY, peer_directory_change(event_type, payload, store_root=store_root)
     )
-
-
-add_peer_event_listener(publish_peer_event)

@@ -207,6 +207,8 @@ def follow_list_moves() -> None:
     global _follower
     from agent_runtime.store import event_rotation
 
+    # MUTATION: drop this and test_chat_list_moves_push hears no turn start.
+    add_chat_activity_listener(_chat_activity)
     with _FOLLOW_LOCK:
         if _follower is not None:
             return
@@ -269,6 +271,3 @@ def _chat_activity(session_id: str, change: Any, _persona_instance_id: str | Non
     if here:
         _holders[session_id] = chat
     publish_chat_change(chat[0], session_id, str(change), chat[1])  # the chat's recorded holder, as the list names it
-
-
-add_chat_activity_listener(_chat_activity)
