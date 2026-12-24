@@ -9,7 +9,7 @@ A workspace's repository slots: the slot document, this machine's fill, setting 
 - **manage** (Categories and guidance): A workspace's categories and its guidance.
 - **slots** (Repository slots): The repositories a workspace declares, how this machine clones and sets them up, and which agent works in which.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 22 / 4,216; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 22 / 4,218; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.workspace.artifacts.list`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.sharing
@@ -40,7 +40,7 @@ Extraction: done (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 - Waits on: install-roots, realm-git, realm-kit, realm-membership, store, vocabulary.
 - Waited on by: agents, chat-history, chat-start, harness-cli, phone, prompt-observability, realm-families, realm-rekey, rpc-methods, serve-process, shared-chats, turn-context, turn-run, work, workspace-admin.
 - Uses (links): vocabulary (24), store (21), install-roots (16), realm-git (4), realm-kit (4), realm-membership (1).
-- Used by (links): realm-families (31), work (31), workspace-admin (21), shared-chats (18), rpc-methods (16), harness-cli (12), agents (8), turn-context (3), chat-history (2), prompt-observability (2), realm-rekey (2), turn-run (2), chat-start (1), phone (1), serve-process (1).
+- Used by (links): work (37), realm-families (31), workspace-admin (21), shared-chats (18), rpc-methods (16), harness-cli (12), agents (8), turn-context (3), chat-history (2), prompt-observability (2), realm-rekey (2), turn-run (2), chat-start (1), phone (1), serve-process (1).
 
 ### Upward edges it owns
 
@@ -52,7 +52,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/workspaces/__init__.py` |  | manage | 163 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-history, chat-start, harness-cli, phone, prompt-observability, realm-families, realm-rekey, rpc-methods, serve-process, shared-chats, turn-context, turn-run, upstream, work, workspace-admin | terminal_backends/ (1) |
+| `agent_runtime/workspaces/__init__.py` |  | manage | 165 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-history, chat-start, harness-cli, phone, prompt-observability, realm-families, realm-rekey, rpc-methods, serve-process, shared-chats, turn-context, turn-run, upstream, work, workspace-admin | terminal_backends/ (1) |
 | `agent_runtime/workspaces/announcements.py` | the workspace writes that keep no event of their own (slot writes, a workspace's files removed, its chats unshared), announced to the store listeners. | slots | 24 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/workspaces/locations.py` | Names where the workspaces feature keeps its files under the store root: each workspace's slot document and the worktrees cut from a slot. | slots | 39 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/workspaces/manage/__init__.py` |  | manage | 9 | good | move whole | Part folder docstrings naming each module's job; no imports, no behaviour. |  |  |
