@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.chat_turn import redact_persona_chat_text
+from agent_runtime.install_roots import shipped
 from agent_runtime.messaging.platforms import bots, telegram_gate
 from agent_runtime.messaging.platforms.chats import bot_chat_stamp, with_a_guest
 from agent_runtime.messaging.platforms.models import Platform
@@ -48,6 +49,8 @@ logger = logging.getLogger(__name__)
 
 #: app -> what puts a gate at its adapter's own intake: ``gate(adapter, may, refused)``. It raises when it cannot.
 GATES: dict[Platform, Callable[..., None]] = {Platform.TELEGRAM: telegram_gate.gate}
+#: The package each app needs.
+_NEEDS = {Platform.TELEGRAM: "telegram"}
 COMMANDS = frozenset({"new", "stop"})
 HELP = "Write what you want to say. /new starts a new chat, /stop ends the running reply."
 NEW, STOPPED = "A new chat begins.", "Stopped."
@@ -60,6 +63,7 @@ _CHOICES = frozenset({"once", "deny"})
 _tried, _problem = [False], ["the guard was not put on"]
 _opening: ContextVar[bool] = ContextVar("eternia_bot_opening", default=False)
 _sending: ContextVar[bool] = ContextVar("eternia_bot_sending", default=False)
+_making: ContextVar[bool] = ContextVar("eternia_bot_making", default=False)
 _gateway: list[Any] = [None]
 
 
@@ -91,7 +95,7 @@ class _WordsOffTheLog(logging.Filter):
 
 
 def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
-    from gateway import media_policy, run_profile_reconcile, run_sessions_only
+    from gateway import media_policy, run_adapters, run_profile_reconcile, run_sessions_only
     from gateway.platforms.base import BasePlatformAdapter
     from gateway.session_local import LocalSessionAdapter
 
@@ -99,6 +103,7 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
     create, connect = gateway._create_adapter, gateway._connect_adapter_bounded
     load, prepare = gateway._load_secondary_profile_config, gateway._prepare_one_profile_platform
     may_use, greet = gateway._is_user_authorized, gateway._hmwa_first_contact_notes
+    allowed = run_adapters.platform_adapters_allowed
     ask_first = gateway._maybe_confirm_destructive_slash
     signature, sessions_only = run_profile_reconcile.profile_serve_signature, run_sessions_only.runner_sessions_only
     strict, trust = media_policy.media_delivery_strict, media_policy.media_delivery_trust_recent
@@ -118,7 +123,11 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
         if not wanted(profile, platform):
             return None
         _settle(config)
-        adapter = create(self, platform, config)
+        token = _making.set(True)
+        try:
+            adapter = create(self, platform, config)
+        finally:
+            _making.reset(token)
         if adapter is not None:
             _gateway[0] = weakref.ref(self)
             _guard(self, adapter, profile, _ours(platform))
@@ -191,6 +200,10 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
         return [file for file in files if is_within(file[0], own) and not is_within(file[0], own / "profiles")]
 
     gateway._create_adapter, gateway._connect_adapter_bounded = create_guarded, connect_guarded
+    # Eternia's own Hermes switches every adapter off (``gateway.platform_adapters``), and that stays so: a bot that is
+    # set up here is made past it, one at a time, and nothing else ever is.
+    # MUTATION: answer yes for all and test_where_every_adapter_is_switched_off's own gateway makes one.
+    run_adapters.platform_adapters_allowed = functools.wraps(allowed)(lambda: _making.get() or allowed())
     gateway._load_secondary_profile_config = load_wanted
     gateway._is_user_authorized, gateway._hmwa_first_contact_notes = may_use_by_record, greets_no_guest
     gateway._maybe_confirm_destructive_slash = begins_at_once
@@ -327,10 +340,12 @@ def _waits_for_an_answer(adapter: Any, event: Any) -> bool:
 
 
 def bots_here() -> dict[str, Any]:
-    """For the owner's ``identify`` answer: ``{"problem"}`` when the guard is not on, and each bot that is connected."""
+    """For the owner's ``identify`` answer: ``{"problem"}`` when the guard is not on, each bot that is connected, and the
+    apps this Hermes cannot run because it came without their package."""
     gateway = _gateway[0]() if _gateway[0] is not None else None
     connected: list[str] = []
     with contextlib.suppress(Exception):
         connected = [f"{name}.{app.value}" for name, apps in (gateway._profile_adapters if gateway else {}).items()
                      for app in apps]
-    return {"problem": _problem[0], "connected": sorted(connected)}
+    return {"problem": _problem[0], "connected": sorted(connected),
+            "left_out": sorted(app.value for app, package in _NEEDS.items() if not shipped(package))}

@@ -1,7 +1,7 @@
 """The messaging verbs: one table, run by the serve's ``runtime.messaging.*`` methods.
 
-A bot is one agent's on one app, named by any copy of the agent: its profile holds the bot. Its token is written to
-that profile's ``.env`` with Hermes' own writer and never leaves: every answer says ``present`` or ``absent``.
+A bot is one agent's on one app, named by any copy of the agent: its profile holds the bot. Its token is kept with
+that profile's keys, written and read by Hermes' own hand, and never leaves: every answer says ``present`` or ``absent``.
 """
 
 from __future__ import annotations
@@ -54,9 +54,12 @@ def _in_profile(home: Path, run: Callable[[], Any]) -> Any:
 
 
 def _token_held(home: Path, platform: Platform) -> bool:
-    from dotenv import dotenv_values
+    """Asked of Hermes' own reader, which knows where this computer keeps the keys: the file or the system's secure store.
+    Not of the environment: a token that lies there is nobody's bot."""
+    from hermes_cli.config import load_env
 
-    return bool(dotenv_values(home / ".env").get(_TOKENS[platform][0])) if (home / ".env").is_file() else False
+    # MUTATION: read the file itself and test_a_token_is_kept_where_hermes_keeps_its_keys says "absent" of a kept one.
+    return bool(_in_profile(home, load_env).get(_TOKENS[platform][0]))
 
 
 def _wire(bot: Mapping[str, Any], home: Path) -> dict[str, Any]:
@@ -90,6 +93,9 @@ def _list(params: Mapping[str, Any]) -> dict[str, Any]:
             state = "not_serving"
         elif said["problem"]:
             state = "guard_missing"
+        elif bot["platform"] in said.get("left_out", ()):
+            # MUTATION: drop it and test_where_every_adapter_is_switched_off's bot without its package is "not_connected".
+            state = "app_left_out"
         else:
             state = "running" if f"{bot['profile']}.{bot['platform']}" in said["connected"] else "not_connected"
         rows.append({**row, "state": state})

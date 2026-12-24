@@ -466,6 +466,71 @@ def test_a_bot_is_its_accounts_own_and_its_token_this_computers(desk, monkeypatc
     assert call("token.set", **desk.agent, token="nonsense")["data"]["reason"] == "token_invalid"
 
 
+def test_a_token_is_kept_where_hermes_keeps_its_keys(desk, monkeypatch):
+    """In the system's secure store where Eternia's own Hermes has one: no file holds it, and the bot answers with it."""
+    from agent_runtime.secret_files import unbind_host_store
+    from hermes_cli.config import invalidate_env_cache
+    from tests.agent_runtime.host_store_fake import FakeHostSecureStore
+
+    def files():
+        root = desk.home.parent.parent
+        return [str(path) for path in root.rglob("*") if path.is_file() and desk.token.encode() in path.read_bytes()]
+
+    def told():
+        return "".join(path.read_text(encoding="utf-8", errors="replace") for path in desk.home.parent.parent.rglob("*.log"))
+
+    assert files() == [str(desk.home / ".env")]
+    # One that Telegram does not know: no answer and no log line names it.
+    wrong = f"{BOT_ID}:rejected-{'x' * 26}"
+    said = [call("token.set", **desk.agent, token=wrong)]
+    desk.look()
+    said.append(call("bot.list"))
+    assert said[1]["bots"][0]["state"] == "not_connected" and wrong.split(":")[1] not in str(said) + told()
+    call("token.clear", **desk.agent)
+    # A token that lies in the environment is nobody's bot.
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", desk.token)
+    desk.look()
+    assert not files() and not desk.connected() and call("bot.list")["bots"][0]["token"] == "absent"
+    monkeypatch.delenv("TELEGRAM_BOT_TOKEN")
+    store = FakeHostSecureStore()
+    store.bind(profile="desktop", store_root=desk.home.parent.parent)
+    try:
+        invalidate_env_cache()
+        said = [call("token.set", **desk.agent, token=desk.token), call("bot.list")]
+        desk.look()
+        assert desk.connected() and said[1]["bots"][0]["token"] == "present" and desk.token not in str(said) + told()
+        desk.model.script[:] = [{"text": "hello Max"}]
+        assert desk.says(desk.app.push_message, "hi", user_id=OWNER) == ["hello Max"]
+        assert not files() and any(desk.token.encode() in value for value in store.slots.values())
+    finally:
+        unbind_host_store()
+        invalidate_env_cache()
+
+
+def test_where_every_adapter_is_switched_off_only_the_bot_set_up_here_is_made(desk, monkeypatch):
+    """Eternia's own Hermes has ``gateway.platform_adapters: false``. Tokens that lie in the environment start nothing
+    there, not in a gateway somebody starts by hand either; the bot set up in Eternia is made past the switch."""
+    from agent_runtime.messaging.platforms import guard
+    from gateway.config import Platform, PlatformConfig
+    from gateway.run import GatewayRunner
+
+    config = desk.home / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8") + "gateway:\n  platform_adapters: false\n", encoding="utf-8")
+    call("switch", on=False)
+    for app in ("TELEGRAM", "DISCORD", "SLACK", "MATTERMOST"):
+        monkeypatch.setenv(f"{app}_BOT_TOKEN", desk.token)
+    desk.look()
+    made = [app for apps in desk.runner._profile_adapters.values() for app in apps]
+    assert not {Platform.TELEGRAM, Platform.DISCORD, Platform.SLACK, Platform.MATTERMOST} & {*made, *desk.runner.adapters}
+    by_hand, settings = SimpleNamespace(_sessions_only=False), PlatformConfig(enabled=True, token=desk.token)
+    assert _in(desk.home, lambda: GatewayRunner._create_adapter(by_hand, Platform.TELEGRAM, settings)) is None
+    call("switch", on=True)
+    desk.look()
+    assert desk.connected() and [app.value for app in desk.runner._profile_adapters[desk.home.name] if app != Platform.LOCAL] == ["telegram"]
+    monkeypatch.setitem(guard._NEEDS, guard.Platform.TELEGRAM, "a_package_that_is_not_here")
+    assert call("bot.list")["bots"][0]["state"] == "app_left_out"
+
+
 def test_two_agents_answer_from_their_own_bots_at_once(desk):
     """Both are connected together, and the one person has a chat with each: each answer comes from its own bot."""
     from tests.agent_runtime.chat_seed import agent_with_profile
