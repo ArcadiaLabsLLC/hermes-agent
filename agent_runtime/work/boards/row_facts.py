@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import replace
 from datetime import datetime
+from hashlib import sha256
 
 from agent_runtime.work.boards.model import binding, text
 from agent_runtime.work.boards.work_store.models import fingerprint
@@ -28,6 +30,14 @@ def selected_month(params):
     return value
 
 
+#: The notes the last index read, by read root, slot, note and grammar: a digest of the text and its rows (frozen).
+#: Every read opens the file and compares the whole text, so an edit by git or an editor is never missed, whatever its
+#: time says; only the parsing is spared.
+_PARSED: dict[tuple, tuple[bytes, tuple]] = {}
+#: What a closed row is counted, filed and named by leaves out: most of the kept memory. A month's page reads them whole.
+_UNREAD = {"raw": "", "segments": (), "pointers": (), "rulings": (), "skills": (), "heading": ""}
+
+
 def archive_summary(row):
     outcome = row.outcome
     return {"outcome": outcome.kind.value, "date": outcome.date,
@@ -48,6 +58,7 @@ class RowIndex:
         self.rows = []
         self.archive = []
         self.complete = not (view.stale or view.refused)
+        self._parsed = {}
         for board in view.boards:
             if not view.writer_of(board) or not board.read_root:
                 if board.brain_dir and params.get("slot") in (None, board.slot):
@@ -62,6 +73,9 @@ class RowIndex:
                 self.notes.pop(board.slot, None)
                 self.rows = [r for r in self.rows if r.ref.slot != board.slot]
                 self.archive = [r for r in self.archive if r.ref.slot != board.slot]
+        global _PARSED
+        # MUTATION: keep the earlier notes too and test_an_unchanged_note_is_not_parsed_again reddens.
+        _PARSED = self._parsed
         self.children = defaultdict(list)
         self.closed = defaultdict(list)
         slugs = {r.task for r in self.rows if r.task}
@@ -85,7 +99,7 @@ class RowIndex:
         paths = storage.archive_notes(board) if archived else storage.notes(board)
         for path in paths:
             note = path.relative_to(board.read_root).as_posix()
-            rows = parse_note(path.read_text(encoding="utf-8"), slot=board.slot, note=note, archived=archived)
+            rows = self._rows_of(board, note, path.read_text(encoding="utf-8"), archived)
             if archived:
                 valid = [row for row in rows if row.outcome and not row.defects]
                 self.complete &= len(rows) == len(valid)
@@ -97,6 +111,20 @@ class RowIndex:
                 self.rows.extend(rows)
             if archived == bool(self.month):
                 self.notes[board.slot].append((note, note_meta(path), rows))
+
+    def _rows_of(self, board, note, content, archived):
+        def parsed():
+            return parse_note(content, slot=board.slot, note=note, archived=archived)
+
+        key, digest = (board.read_root, board.slot, note, archived), sha256(content.encode()).digest()
+        kept = _PARSED.get(key)
+        # MUTATION: skip the comparison and test_an_unchanged_note_is_not_parsed_again reads the row as it was.
+        if kept is None or kept[0] != digest:
+            kept = digest, tuple(replace(row, **_UNREAD) if archived else row for row in parsed())
+        self._parsed[key] = kept
+        if archived and any(row.outcome and row.outcome.date[:7] == self.month for row in kept[1]):
+            return parsed()
+        return list(kept[1])
 
     def children_here(self, row):
         return [r for r in self.children[row.task] if r.ref.slot == row.ref.slot] if row.task else []
