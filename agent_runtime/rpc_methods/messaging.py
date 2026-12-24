@@ -5,7 +5,8 @@ mapping, calls one door function and shapes the answer. ``status`` and its subsc
 subscription takes the same baseline and adds ``subscribed: true``; later ``runtime.messaging.lane.changed``
 notifications carry only the platform and its ``lane`` state. ``status.unsubscribe`` releases the caller's
 own feed. Every other tier is the door's verb table. The ``binding`` verbs ask a paired account about the agent a
-chat is bound to (``account_fence``): one it may not see is answered as one that is not there.
+chat is bound to (``account_fence``): one it may not see is answered as one that is not there. The people and the
+platform switch answer this computer and its own account's devices (:data:`_ACCOUNTS_OWN`).
 
 Refusals: ``invalid_request`` / ``unknown_platform`` / ``token_invalid`` (-32602), ``unknown_instance``
 (4001), ``messaging_unavailable`` (-32000), each with ``data.reason`` (see ``MessagingRefused``). Registered only where the bridge part runs (both bundles switch it off).
@@ -23,7 +24,7 @@ from agent_runtime.messaging import (
     unsubscribe_messaging_status,
 )
 from agent_runtime.messaging import BindingStore, MessagingRefused, Platform, Reason
-from agent_runtime.rpc_methods.account_fence import changes, readable_agent_rows
+from agent_runtime.rpc_methods.account_fence import changes, on_this_account, readable_agent_rows
 from agent_runtime.serve_methods import ERR_NOT_FOUND, RpcContext, defer_read, err, ok, refused_frame
 from agent_runtime.vocabulary import TIER_READ
 
@@ -39,8 +40,19 @@ TIERS: dict[str, str] = (
 )
 
 
+#: Who may write to this computer's agents from a platform, and whether they may: this computer's account's own, as its
+#: schedules are, for an allowed person reaches every bound chat.
+_ACCOUNTS_OWN = frozenset({"operator.allow", "operator.revoke", "operator.list", "refused.recent",
+                           "platform.enable", "platform.disable"})
+
+
 def _verb(op: str):
     def handle(rid: Any, params: Any, context: RpcContext | None = None) -> dict:
+        # MUTATION: skip this and test_what_is_the_accounts_own's other account lets a person in.
+        if op in _ACCOUNTS_OWN and not on_this_account(context):
+            from agent_runtime.work import accounts_own_refusal
+
+            raise accounts_own_refusal()
         caller = getattr(context, "caller", None)
         return ok(rid, run_messaging_verb(op, params if isinstance(params, Mapping) else {},
                                           by=f"rpc:{getattr(caller, 'kind', 'unknown')}"))

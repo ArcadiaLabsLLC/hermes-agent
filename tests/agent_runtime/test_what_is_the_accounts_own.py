@@ -68,6 +68,22 @@ def test_the_schedules(devices, monkeypatch):
         assert "result" in ask(own, f"runtime.schedule.{verb}", **verbs[verb]), verb
 
 
+def test_who_may_write_from_a_platform(devices):
+    own, others = devices
+    person = {"platform": "telegram", "user_id": "4711"}
+    verbs = {"operator.allow": person, "operator.list": {}, "refused.recent": {}, "platform.enable": {},
+             "platform.disable": {}, "operator.revoke": person}
+    assert "result" in ask(CONSOLE, "runtime.messaging.operator.allow", platform="telegram", user_id="1")
+    for device in others:
+        for verb, params in verbs.items():
+            assert refused(ask(device, f"runtime.messaging.{verb}", **params)), verb
+    people = ask(CONSOLE, "runtime.messaging.operator.list")["result"]["operators"]
+    assert [row["user_id"] for row in people] == ["1"]
+    for device in (own, CONSOLE):
+        for verb, params in verbs.items():
+            assert "result" in ask(device, f"runtime.messaging.{verb}", **params), verb
+
+
 def test_the_personal_board(devices):
     own, others = devices
     from agent_runtime.work.boards.model import WorkScope
