@@ -185,7 +185,7 @@ def test_a_typed_code_brings_no_shared_agent_into_its_own_room(account, monkeypa
     from hermes_constants import get_hermes_home
 
     context = NativeContext(roots.store_root(), get_hermes_home(), "install_A")
-    monkeypatch.setattr(NativeContext, "resolve_room", lambda self, ref, workspace_id, *, visible: self._refuse(
+    monkeypatch.setattr(NativeContext, "resolve_room", lambda self, ref, workspace_id, *, visible, **_: self._refuse(
         ref, visible), raising=False)
 
     def refuse(self, ref, visible):

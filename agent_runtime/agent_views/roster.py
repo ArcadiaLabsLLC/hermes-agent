@@ -80,8 +80,8 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
         # MUTATION: drop this filter and test_read_accounts' stranger lists another account's agents.
         agents = [(agent_id, instance) for agent_id, instance in agents if admits(instance.workspace_id)]
     if realm_id is not None:
-        realm_workspaces = {item.id for item in WorkspaceStore().list_all(include_archived=True)
-                            if item.realm_id == realm_id}
+        # A workspace whose record cannot be read is in no known realm; ``hidden.complete`` says it then.
+        realm_workspaces = {item.id for item in WorkspaceStore().scan_all()[0] if item.realm_id == realm_id}
         # MUTATION: keep every placed agent here and test_a_realms_instance_list_is_its_workspaces_agents reddens.
         agents = [(agent_id, instance) for agent_id, instance in agents if instance.workspace_id in realm_workspaces]
     elif workspace_id is not None:

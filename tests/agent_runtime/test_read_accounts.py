@@ -249,6 +249,63 @@ def test_the_discussions_list_answers_what_it_can_and_says_when_that_is_not_all(
     assert listed(MEMBER) == listed(STRANGER) == (set(), False)
 
 
+@pytest.mark.parametrize("bad", ["{broken", "null"])
+def test_a_broken_record_leaves_the_others_listed_and_only_the_operator_reads_which(world, bad):
+    """For Eternia's lists: one workspace or realm file that cannot be read costs its own row, no other; the list says
+    it is not whole, nothing is called missing, and nobody but this computer's operator learns which one it is."""
+    from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.store.locations import realm_path, workspace_path
+
+    def rows(account, kind):
+        answer = result(account, f"runtime.{kind}.list")
+        return {row["id"] for row in answer[f"{kind}s"]}, answer.get("complete"), answer.get("unreadable")
+
+    agents = lambda account: json.dumps(result(account, "runtime.persona.instance.list"))
+    store = RealmStore()
+    other = store.create(name="Other")
+    store.set_default_pointer(world["realm"])
+    broken = WorkspaceStore().create(name="Broken", realm_id=other.id)
+    placed = _seed_row("personainst_placed", persona_id="dev", display_name="Placed")
+    placed.workspace_id = broken.id
+    from agent_runtime.agents import PersonaInstanceStore
+    PersonaInstanceStore().update(placed)
+    whole = {account: rows(account, "workspace") for account in (None, MEMBER, STRANGER)}
+    path = workspace_path(broken.id)
+    good = path.read_bytes()
+    path.write_text(bad, encoding="utf-8")
+
+    for account, (ids, *_rest) in whole.items():
+        assert rows(account, "workspace") == (ids - {broken.id}, False, None if account else [broken.id])
+        if account:
+            assert broken.id not in agents(account) and "personainst_placed" not in agents(account)
+            assert broken.id not in json.dumps(result(account, "runtime.workspace.list"))
+    assert "personainst_placed" in agents(None)  # its agent is this computer's still
+    scoped = result(None, "runtime.persona.instance.list", realm_id=other.id)
+    assert scoped["persona_instances"] == [] and scoped["hidden"]["complete"] is False
+    # Not a missing workspace, and its realm is not an empty one.
+    assert call(None, "runtime.workspace.get", workspace_id=broken.id)["error"]["data"]["reason"] != "not_found"
+    assert result(None, "runtime.workspace.get", workspace_id=TEAM)["workspace"]["id"] == TEAM
+    realm = next(row for row in result(None, "runtime.realm.list")["realms"] if row["id"] == other.id)
+    assert realm["actions"]["archive"] == {"allowed": False, "reason": "workspace_unreadable"}
+    # Nothing here touched the file: whole again, it is simply back.
+    assert path.read_text(encoding="utf-8") == bad
+    path.write_bytes(good)
+    assert {account: rows(account, "workspace") for account in whole} == whole
+
+    realms, team = rows(None, "realm")[0], realm_path(world["realm"])
+    store.set_active(other.id)
+    team.write_text(bad, encoding="utf-8")
+    assert rows(None, "realm") == (realms - {world["realm"]}, False, [world["realm"]])
+    assert result(None, "runtime.realm.list")["default_realm_id"] is None
+    assert rows(None, "workspace") == (whole[None][0], False, None)
+    for account in (MEMBER, STRANGER):
+        assert rows(account, "realm")[1:] == (False, None) and TEAM not in rows(account, "workspace")[0]
+        assert world["realm"] not in json.dumps(result(account, "runtime.realm.list"))
+    for method in ("runtime.workspace.list", "runtime.persona.instance.list"):
+        assert call(None, method, realm_id=world["realm"])["error"]["data"]["reason"] != "not_found"
+    assert team.read_text(encoding="utf-8") == bad
+
+
 #: Each console-tier call that only tells of what it names, and what of the team it is asked about.
 CONSOLE_READS = {
     **dict.fromkeys(("runtime.level.get", "runtime.workspace.artifacts.list", "runtime.workspace.recipe.script",
@@ -385,3 +442,84 @@ def test_every_read_says_whose_facts_it_answers():
             assert _hears_client_scope(name), f"{name} never hears a paired device's account"
         if answers is Answers.LOCAL:
             assert name in LOCAL_CONSOLE_METHODS, name
+
+
+def test_a_discussion_is_set_up_while_another_workspace_cannot_be_checked_and_takes_no_agent_from_it(world, monkeypatch):
+    """For Eternia's agent list, a new discussion and an invitation: the good workspace goes on; an agent of the one
+    nobody could check is not listed, and naming it says "cannot be checked", never "not yours" and never yes."""
+    from agent_runtime.devices import own_account
+    from agent_runtime.discussions import DiscussionService, NativeContext
+    from agent_runtime.install_roots import roots
+    from agent_runtime.store.locations import realm_path, workspace_path
+    from hermes_constants import get_hermes_home
+    from tests.agent_runtime.test_discussion_runtime import RoomAuthority, room_timings, wait_until
+
+    # Neither is this computer's own account, so the room itself asks about an invited agent.
+    monkeypatch.setattr(own_account, "_introduced", lambda: [SimpleNamespace(client_scope="c" * 64)])
+    context = NativeContext(roots.store_root(), get_hermes_home(), "install")
+    context.member_home = lambda member: context.home  # these agents have no profile of their own
+    service = DiscussionService(context, authority=RoomAuthority(SimpleNamespace(lose_callback=False)), **room_timings())
+    keys = iter(range(1000))
+    local, loose, team, alias = (world[name] for name in ("local", "loose", "team", "alias"))
+    here = {local, loose}
+
+    def ask(account, operation, workspace=WORKSPACE, **params):
+        frame = serve_rpc.handle_request(
+            {"jsonrpc": "2.0", "id": 1, "method": "runtime.discussion." + operation,
+             "params": {"workspace_id": workspace, **params}},
+            dataclasses.replace(_context(account), discussions=lambda: service))
+        assert not any(name in json.dumps(frame) for name in (TEAM, world["realm"]))
+        return frame.get("result"), (frame.get("error") or {}).get("data", {}).get("reason")
+
+    def offered(account, **params):
+        answer, reason = ask(account, "roster", purpose="room", **params)
+        return reason or ({row["instance_id"] for row in answer["agents"]}, answer["complete"])
+
+    def member(agent):
+        return {"install_id": "install", "instance_id": agent}
+
+    def begin(account, *agents, workspace=WORKSPACE):
+        settings = {"rounds": 1, "moderator": None, "user_participates": True, "allow_invitations": True}
+        answer, reason = ask(account, "run.start_room", workspace, topic="", idempotency_key=f"key-{next(keys)}",
+                             spec={"name": "Review", "participants": [*map(member, agents)], "settings": settings})
+        return reason or answer["run"]["run_id"]
+
+    def invited(account, agent):
+        """Why the open room refused it, and who is in the room then."""
+        run_id = begin(account, local, loose)
+        wait_until(lambda: service.runs.get(run_id)["phase"] == "open")
+        reason = ask(account, "run.invite", run_id=run_id, participant=member(agent), idempotency_key="invite",
+                     expect_revision=service.runs.get(run_id)["revision"])[1]
+        return reason, {row["instance_id"] for row in service.runs.members(run_id)}
+
+    def told(account, *, complete, agent, itself):
+        """The good workspace answers; then the refusal for the team's agent there, and for the team's workspace."""
+        assert offered(account) == (here, complete)
+        assert begin(account, local, team) == agent
+        assert offered(account, workspace=TEAM) == begin(account, local, loose, workspace=TEAM) == itself
+
+    not_yours = {"complete": True, "agent": "scope_denied", "itself": "workspace_not_found"}
+    unchecked = {"complete": False, "agent": "membership_unavailable", "itself": "membership_unavailable"}
+    service.start()
+    try:
+        assert offered(MEMBER) == (here | {team, alias}, True)
+        told(STRANGER, **not_yours)
+        assert invited(STRANGER, team) == ("scope_denied", here)
+
+        world["backend"]["up"] = False
+        # MUTATION (``access.account_workspace_list``): leave the unknown out of the third and it reads "not yours".
+        told(MEMBER, **unchecked)
+        # MUTATION (``native_context.not_listed``): answer ``None`` and the unchecked team's agent is in the room.
+        assert invited(MEMBER, team) == ("membership_unavailable", here)
+        told(STRANGER, **not_yours)  # as always: the outage is not theirs to hear of
+        world["backend"]["up"] = True
+
+        for path in (workspace_path(TEAM), realm_path(world["realm"])):
+            good = path.read_bytes()
+            path.write_text("{broken", encoding="utf-8")
+            told(MEMBER, **unchecked)
+            told(STRANGER, **unchecked)
+            path.write_bytes(good)
+        assert offered(MEMBER) == (here | {team, alias}, True)
+    finally:
+        service.close()

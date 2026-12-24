@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 from agent_runtime.vocabulary import Realm
 from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills
-from agent_runtime.store import RealmStore, realm_write_lock
+from agent_runtime.store import RealmStore, WorkspaceStore, realm_write_lock
 from .preview import preview_checkout
 from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncError
 from agent_runtime.realm_membership import host_refusal_reported
@@ -115,6 +115,9 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
         from agent_runtime.realm_git import sync_repo_path
         return _sync_result(realm, "pull", "dry_run", artifacts, repo=sync_repo_path(realm), git=_git_state(repo), changed=False) | {
             ARTIFACTS_UPDATED_KEY: 0, "taken": False, "last_pull_outcome": last_pull(realm)}
+    # A workspace record here that cannot be read stops the pull before it writes: the team's copy never replaces it.
+    # MUTATION: drop this read and test_a_pull_leaves_a_broken_record_alone finds the team's bytes in the file.
+    WorkspaceStore().list_all(include_archived=True)
     written, rehomed = _overwrite_generic_families(artifacts, realm=realm)
     run = _PullRun(realm=realm, subtree=subtree, changed=bool(written) or rehomed)
     for applier in PULL_APPLIERS:

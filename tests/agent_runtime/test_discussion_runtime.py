@@ -201,6 +201,9 @@ class ExecutionContext(NativeContext):
     def authorized_workspaces(self, owner, *, intent=None, workspace_id=None):
         return {key: self.workspace(key) for key in ([workspace_id] if workspace_id else ["ws"])}
 
+    def listed_workspaces(self, reader):
+        return self.authorized_workspaces(reader), True, frozenset()
+
     def workspace_current(self, reviewed, *, write):
         return reviewed == self.workspace(reviewed.id) and not (write and reviewed.archived)
 
@@ -209,7 +212,7 @@ class ExecutionContext(NativeContext):
             raise DiscussionError("workspace_not_found")
         return SimpleNamespace(id="ws", name="Workspace", archived=False, realm_id=None, created_at=1)
 
-    def resolve(self, ref, workspace_id, *, require_placement=True, require_ready=True, visible=None):
+    def resolve(self, ref, workspace_id, *, require_placement=True, require_ready=True, **_listed):
         self.workspace(workspace_id)
         if ref.instance_id in self.missing:
             raise DiscussionError("instance_retired")
