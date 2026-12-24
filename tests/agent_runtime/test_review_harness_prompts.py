@@ -123,6 +123,35 @@ def test_an_agent_write_to_a_manual_skill_is_refused_until_the_person_sets_it_au
     assert hook(tool_name="skill_manage", args=_patch("shared-skill"))["action"] == "block"
 
 
+# Mutation: answer ``_mark_or_refuse`` for a file tool without asking the mode -> every refusal here is None.
+def test_an_agents_file_tools_are_refused_on_a_manual_skill_too(skill_roots, team_skill, tmp_path, monkeypatch):
+    import hermes_constants
+
+    monkeypatch.setattr(hermes_constants, "_default_hermes_root_memo", None, raising=False)
+    home, shared = skill_roots
+    team, _pointer, own = team_skill
+    subprocess.run(["git", "init", "-q", str(team.parents[3])], check=True)
+    hook, manual = _plugin_hook(), shared / "shared-skill"
+    link = tmp_path / "link"
+    link.symlink_to(manual)
+    sibling = home / "profiles" / "other" / "skills" / "review"
+    project = tmp_path / "project" / "a-skill"
+    for place in (sibling, project):
+        place.mkdir(parents=True)
+        (place / "SKILL.md").write_text("---\nname: x\n---\nx\n", encoding="utf-8")
+
+    def asked(path, tool="write_file"):
+        return hook(tool_name=tool, args={"path": str(path), "content": "x"})
+
+    v4a = "*** Begin Patch\n*** Update File: {0}\n@@\n-x\n+y\n*** End Patch"
+    refused = [asked(manual / "SKILL.md"), asked(manual / "notes" / "new.md"), asked(link / "SKILL.md"),
+               asked(manual / "SKILL.md", "patch"), asked(team / "SKILL.md"), asked(sibling / "SKILL.md"),
+               hook(tool_name="patch", args={"mode": "patch", "patch": v4a.format(manual / "SKILL.md")})]
+    assert all(answer and "manual" in answer["message"] for answer in refused), refused
+    # An agent's own skill, a skill that does not exist yet and a project that holds a SKILL.md are written.
+    assert [asked(own / "SKILL.md"), asked(shared / "new" / "SKILL.md"), asked(project / "SKILL.md")] == [None] * 3
+
+
 @pytest.fixture
 def team_skill(skill_roots):
     """A shared workspace's skill, and an own one of the same name that the agent made itself: ``(folder, pointer, own)``."""
