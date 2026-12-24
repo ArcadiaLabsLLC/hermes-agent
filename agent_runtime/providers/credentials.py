@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import get_hermes_auth_home
+from agent_runtime.install_roots import get_hermes_auth_home, install_homes
 
 __layer__ = "stores"
 
@@ -19,25 +19,16 @@ def bound_provider_home() -> Path | None:
     return Path(home).expanduser().resolve() if home else None
 
 
-def _root_answers_for(bound: Path, root: Path) -> bool:
-    """Whether what ``bound`` lacks is looked up in ``root``, as upstream does for any named profile: only for a profile
-    of this very root. A sign-in home elsewhere (a QA pool, another account's folder) is asked alone."""
-    # MUTATION: answer True and test_chat_owner_sign_ins' foreign home is given the account's key.
-    return bound.parent == root.resolve() / "profiles"
-
-
 def provider_secret(key: str) -> str | None:
-    """The bound owner's value for *key*, else its root's (``_root_answers_for``): None means unbound; empty is an
+    """The bound owner's value for *key*, else its root's (``install_homes``): None means unbound; empty is an
     authoritative miss (a bound home must not borrow a profile's key). Errors propagate."""
-    home = bound_provider_home()
-    if home is None:
+    if bound_provider_home() is None:
         return None
     from agent.secret_scope import build_profile_secret_scope
     from hermes_cli.env_loader import hydrate_profile_secret_sources
     from hermes_constants import get_default_hermes_root
 
-    root = get_default_hermes_root()
-    for asked in (home, root) if _root_answers_for(home, root) else (home,):
+    for asked in install_homes(get_default_hermes_root()):
         hydrate_profile_secret_sources(asked)
         if value := (build_profile_secret_scope(asked).get(key) or "").strip():
             return value
@@ -45,18 +36,21 @@ def provider_secret(key: str) -> str | None:
 
 
 def bound_provider_config() -> dict | None:
-    """The bound owner's ``config.yaml``, parsed once per file signature; None when unbound,
-    ``{}`` when absent or broken. Its ``providers`` block is the bound home's credential choice."""
-    home = bound_provider_home()
-    if home is None:
+    """The ``providers`` block bound (``install_homes``; each file parsed once per signature), which is the bound homes'
+    credential choice; None when unbound, a broken or absent file counting as empty."""
+    if bound_provider_home() is None:
         return None
+    from hermes_constants import get_default_hermes_root
     from utils import load_yaml_file_readonly
 
-    try:
-        data = load_yaml_file_readonly(home / "config.yaml")
-    except Exception:
-        return {}
-    return data if isinstance(data, dict) else {}
+    chosen: dict = {}
+    for home in reversed(install_homes(get_default_hermes_root())):
+        try:
+            block = (load_yaml_file_readonly(home / "config.yaml") or {}).get("providers")
+        except Exception:
+            continue
+        chosen.update(block if isinstance(block, dict) else {})
+    return {"providers": chosen}
 
 
 def provider_credential_file(name: str, profile_home: Path) -> Path:
@@ -67,8 +61,7 @@ def provider_credential_file(name: str, profile_home: Path) -> Path:
 def provider_root_credential_file(name: str, root: Path) -> Path:
     """The file upstream's readers fall back to, and renew a sign-in they found there in: ``root``'s, also for a bound
     profile of that root. Any other bound owner's own, which upstream takes for "there is no other"."""
-    bound = bound_provider_home()
-    return (root if bound is None or _root_answers_for(bound, root) else bound) / name
+    return install_homes(root)[-1] / name
 
 
 def owns_credential_home() -> bool:

@@ -125,6 +125,18 @@ def sign_ins_of_the_serve() -> str:
     return str(home)
 
 
+def install_homes(root: Path) -> tuple[Path, ...]:
+    """The homes whose sign-ins, keys, endpoints and default model count for every agent of ``root``, the first that has
+    one wins: where Eternia's Connections saves, then ``root``, as upstream looks there for any named profile. A bound
+    home that is no profile of this very root (a QA pool, another account's folder) is asked alone."""
+    saved = get_hermes_auth_home() or sign_ins_of_the_serve()
+    if not saved:
+        return (root,)
+    home = Path(saved).expanduser().resolve()
+    # MUTATION: add ``root`` always and test_chat_owner_sign_ins' foreign home is given the account folder's.
+    return (home, root) if home.parent == root.resolve() / "profiles" else (home,)
+
+
 @contextmanager
 def owner_told_of_sign_ins() -> Iterator[None]:
     """Around the start of a chat owner: ``terminal_backends.local.gateway_child_env`` hands it the bound auth home."""

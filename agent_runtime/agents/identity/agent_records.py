@@ -60,6 +60,7 @@ def agent_profile_config(home: Path | str, live: dict) -> dict:
     agent's profile takes the model and the provider entries it does not name from its install's, whoever started the
     owner. A profile no agent record names, or whose records do not read, stays as it is."""
 
+    from agent_runtime.install_roots import install_homes
     from agent_runtime.runtime_config import filled_from_the_install
     from hermes_constants import get_default_hermes_root
 
@@ -71,4 +72,4 @@ def agent_profile_config(home: Path | str, live: dict) -> dict:
     except Exception:
         logger.warning("agent records unreadable: the profile at %s runs on its own config", home, exc_info=True)
         return live
-    return filled_from_the_install(install, live)
+    return filled_from_the_install(install_homes(install), live)

@@ -184,6 +184,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "profile_home": "agent_runtime.install_roots.profile_home",
     "qa_blocked_push_url": "agent_runtime.install_roots.namespace",
     "qa_namespace": "agent_runtime.install_roots.namespace",
+    "install_homes": "agent_runtime.install_roots.profile_home",
     "owner_told_of_sign_ins": "agent_runtime.install_roots.profile_home",
     "read_machine_id": "agent_runtime.install_roots.machine_identity",
     "readonly_config_scope": "agent_runtime.install_roots.config_read_scope",

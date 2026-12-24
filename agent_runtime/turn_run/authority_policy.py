@@ -937,6 +937,7 @@ def _policy_from_persona(ctx, run, root, instance_id, account, given):
     with what a lent run lent it."""
     from hermes_constants import get_hermes_home, get_process_hermes_home
 
+    from agent_runtime.install_roots import install_homes
     from agent_runtime.turn_run.persona_runtime import profile_persona_request
     from agent_runtime.turn_run.authority_turn_facts import own_message
     from agent_runtime.runtime_config import load_agent_runtime_config
@@ -944,7 +945,8 @@ def _policy_from_persona(ctx, run, root, instance_id, account, given):
     sid, model = ctx.session_id, (ctx.user_config or {}).get("model")
     model = model if isinstance(model, dict) else {"default": model}
     if not model.get("default"):  # the install's default, as every chat lane falls to it
-        install = load_agent_runtime_config(get_process_hermes_home() / "config.yaml")
+        read = [load_agent_runtime_config(home / "config.yaml") for home in install_homes(get_process_hermes_home())]
+        install = next((config for config in read if config.default_model), read[0])
         model = {"provider": install.default_provider, "default": install.default_model}
     runner, request, invocation = profile_persona_request(
         get_hermes_home(), ctx.message, default_provider=model.get("provider"), default_model=model.get("default"),

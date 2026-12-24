@@ -14,10 +14,10 @@ def provider_configuration(profile: dict) -> dict:
     A profile that names no model follows the bound owner's (the runtime default the model cascade falls to),
     so it reads that model's endpoint too: a ``custom`` sign-in's ``base_url`` lives in the owner's ``model:``
     block, and a shipped agent's profile (``base``) holds none of its own."""
-    from agent_runtime.install_roots import with_install_switches
-    from hermes_constants import get_hermes_home
+    from agent_runtime.install_roots import install_homes, with_install_switches
+    from hermes_constants import get_default_hermes_root, get_hermes_home
 
-    owner = bound_provider_home()
-    if owner is not None and owner != get_hermes_home().resolve():
-        profile = filled_from_the_install(owner, profile)
+    homes = install_homes(get_default_hermes_root())
+    if bound_provider_home() is not None and homes != (get_hermes_home().resolve(),):
+        profile = filled_from_the_install(homes, profile)
     return with_install_switches(profile, cache=False)

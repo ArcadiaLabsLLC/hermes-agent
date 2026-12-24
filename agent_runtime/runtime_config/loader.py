@@ -386,21 +386,35 @@ _CONNECTION_KEYS = ("providers", "custom_providers", "model_catalog")
 _FALLBACK_KEYS = ("fallback_providers", "fallback_model")
 
 
-def filled_from_the_install(install: Path, live: dict) -> dict:
-    """*live*, an agent's profile config, with the provider definitions of the config at *install* in place of its own,
-    and its model, and its fallback models, where the profile names none: the ONE rule of the turn's checks
-    (``provider_configuration``) and of the chat's own config (``agent_profile_config``), so what is checked is what is
-    asked. A profile may hold an entry of the same name, as a copied agent's does, without its key. A read view:
-    nothing is written to the profile."""
+def filled_from_the_install(homes: tuple[Path, ...], live: dict) -> dict:
+    """*live*, an agent's profile config, with the provider definitions of the configs at *homes* (``install_homes``) in
+    place of its own, and their model, and their fallback models, where the profile names none: the ONE rule of the turn's
+    checks (``provider_configuration``) and of the chat's own config (``agent_profile_config``), so what is checked is what
+    is asked. The first home that has an entry, a model or a list gives it. A profile may hold an entry of the same name,
+    as a copied agent's does, without its key. A read view: nothing is written to the profile."""
     from hermes_cli.fallback_config import get_fallback_chain
 
-    shared = configuration_at(install)
+    shared = [configuration_at(home) for home in homes]
     # MUTATION: keep the profile's entries and test_the_installs_provider_is_asked_with_the_installs_key reddens.
     filled = {key: value for key, value in live.items() if key not in _CONNECTION_KEYS}
-    filled.update({key: shared[key] for key in _CONNECTION_KEYS if key in shared})
-    if not filled.get("model") and shared.get("model"):
-        filled["model"] = shared["model"]
+    filled.update({key: _first_of_each([config[key] for config in shared if key in config])
+                   for key in _CONNECTION_KEYS if any(key in config for config in shared)})
+    # MUTATION: read the last home alone and test_chat_owner_sign_ins' agent without a model has none.
+    if not filled.get("model") and (named := [config["model"] for config in shared if config.get("model")]):
+        filled["model"] = next((m for m in named if not isinstance(m, dict) or m.get("default")), named[0])
     # MUTATION: skip this and test_the_installs_fallback_answers_when_the_first_model_cannot reddens.
-    if not get_fallback_chain(live):
-        filled.update({key: shared[key] for key in _FALLBACK_KEYS if key in shared})
+    if not get_fallback_chain(live) and (listed := [config for config in shared if get_fallback_chain(config)]):
+        filled.update({key: listed[0][key] for key in _FALLBACK_KEYS if key in listed[0]})
     return filled
+
+
+def _first_of_each(blocks: list) -> Any:
+    """The entries of *blocks* together, by name; of two with one name the first block's."""
+    if all(isinstance(block, dict) for block in blocks):
+        return {name: entry for block in reversed(blocks) for name, entry in block.items()}
+    if all(isinstance(block, list) for block in blocks):
+        seen = {}
+        for entry in (entry for block in blocks for entry in block):
+            seen.setdefault(entry.get("name") if isinstance(entry, dict) else repr(entry), entry)
+        return list(seen.values())
+    return blocks[0]
