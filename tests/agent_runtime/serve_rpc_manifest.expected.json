@@ -348,6 +348,7 @@
     "runtime.schedule.resume",
     "runtime.skills.catalog",
     "runtime.skills.installed.list",
+    "runtime.skills.links.list",
     "runtime.skills.mode.set",
     "runtime.speech.call_settings",
     "runtime.speech.load",

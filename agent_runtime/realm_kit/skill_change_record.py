@@ -1,6 +1,6 @@
 """What this computer knows of the changes in a realm's shared skills: which the person made, and which agent made others.
 
-Two folders of small files under ``realm_sync_state/``, one file a skill or path, so two writers never share one and
+Three folders of small files under ``realm_sync_state/``, one file a skill or path, so two writers never share one and
 nothing is locked:
 
 - ``<realm>.known-skills/<skill>.json`` ``{content}``: what the skill held after the person last saved it through
@@ -8,6 +8,8 @@ nothing is locked:
   unreadable records say so too (:func:`person_saved`).
 - ``<realm>.agent-skills/<path>.json`` ``{at, chat_session_id, content}``: an agent's write (:func:`mark_agent_change`
   before it, :func:`note_agent_wrote` after). It only names the agent, and only while its content still stands.
+- ``<realm>.skill-origins/<skill>.json`` ``{pointer, content}``: the skill another realm holds that this one was copied
+  from, and what it held then (:func:`note_skill_origin`).
 
 ``content`` is ``realm_git.skill_folder_content``, which the callers read. Never published: it says what happened here.
 """
@@ -20,11 +22,11 @@ from typing import Any
 from urllib.parse import quote, unquote
 
 from agent_runtime.install_roots import roots
-from agent_runtime.vocabulary import read_json_dict
+from agent_runtime.vocabulary import SkillPointer, read_json_dict
 
 __layer__ = "stores"
-__all__ = ["agent_wrote", "forget_settled_marks", "mark_agent_change", "note_agent_wrote", "note_person_adjusted",
-           "note_person_saved", "person_saved", "skill_place"]
+__all__ = ["agent_wrote", "copied_skills", "forget_settled_marks", "mark_agent_change", "note_agent_wrote", "note_person_adjusted",
+           "note_person_saved", "note_skill_origin", "person_saved", "skill_place"]
 
 #: A mark this young may be for a write still under way: it stays although the skill is as published.
 _UNDER_WAY = timedelta(minutes=10)
@@ -68,6 +70,16 @@ def person_saved(realm_id: str, skill: str, content: str | None) -> bool:
     return content is not None and (read_json_dict(_file(realm_id, "known-skills", skill)) or {}).get("content") == content
 
 
+def note_skill_origin(realm_id: str, skill: str, origin: SkillPointer, content: str | None) -> None:
+    """The realm's ``skill`` was just copied from ``origin``, which held ``content``."""
+    _write(_file(realm_id, "skill-origins", skill), {"pointer": str(origin), "content": content})
+
+
+def copied_skills(realm_id: str) -> list[tuple[str, dict[str, Any]]]:
+    """Each skill the realm got as a copy on this computer, with its origin's ``{pointer, content}`` at that time."""
+    return [(skill, record) for skill, _file, record in _records(realm_id, "skill-origins") if record]
+
+
 def mark_agent_change(path: Path | str, *, chat_session_id: str = "") -> None:
     """An agent is about to change ``path``. Nothing to note outside a realm's skills folder."""
     if place := skill_place(path):
@@ -96,8 +108,12 @@ def note_person_adjusted(realm_id: str, skill: str, before: str | None, after: s
 
 
 def _marks(realm_id: str) -> list[tuple[str, Path, dict[str, Any]]]:
+    return _records(realm_id, "agent-skills")
+
+
+def _records(realm_id: str, kind: str) -> list[tuple[str, Path, dict[str, Any]]]:
     try:
-        files = [file for file in _folder(realm_id, "agent-skills").iterdir() if file.suffix == ".json"]
+        files = [file for file in _folder(realm_id, kind).iterdir() if file.suffix == ".json"]
     except OSError:
         return []
     return [(unquote(file.stem), file, (read_json_dict(file) or {})) for file in files]

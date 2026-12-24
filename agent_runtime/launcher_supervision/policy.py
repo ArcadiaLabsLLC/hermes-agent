@@ -21,7 +21,8 @@ Two facts are kept apart from the watch on a game and from its play session, and
   it; a beat whose game is refused changes nothing. ``suspended`` over a game already over owes no more than a
   ``crashed`` return, or a launcher that crashes as it suspends would be started for ever.
 * **Quit** (``SupervisionState.quit``) — names the process. It withdraws the return, and every later beat of
-  that process is ignored; never by ``seq``, which restarts inside one process.
+  that process is ignored; never by ``seq``, which restarts inside one process. One that reached no link is a
+  file (:func:`on_quit_note`).
 
 Every function returns ``(new_state, decisions)``; the wiring (:mod:`.watchdog`) carries each
 decision out and logs one receipt line per decision.
@@ -32,7 +33,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from agent_runtime.launcher_supervision.contract import Handed, LauncherBeat, LauncherState
+from agent_runtime.launcher_supervision.contract import Handed, LauncherBeat, LauncherState, QuitNote
 
 __layer__ = "policy"
 
@@ -58,6 +59,7 @@ __all__ = [
     "on_connection_dropped",
     "on_game_ended",
     "on_pid_gone",
+    "on_quit_note",
     "on_returned",
     "on_signed_out",
     "on_tick",
@@ -265,6 +267,21 @@ def on_beat(state: SupervisionState, beat: LauncherBeat, *, created: float | Non
                    hang_recorded=False, quitting_awake=0.0, relaunch_awaiting=None,
                    quit=process if quitting else state.quit,
                    owed=_owed(state, beat, process, game)), decisions
+
+
+def on_quit_note(state: SupervisionState, note: QuitNote) -> tuple[SupervisionState, bool]:
+    """Eternia left word of a Quit in a file; does it count? It does for the last beat's process, and for one that
+    never beat while Hermes waits to start one or for one it started: then Eternia's program is all that names it, so
+    of two Eternias run from one program the other's Quit counts too."""
+    beat = state.last_beat
+    since = max(state.created or 0.0, *state.relaunches[-1:], 0.0)
+    # MUTATION: leave out the program, the time or the process and test_a_note_that_is_not_about_this_quit reddens.
+    if (beat is None or note.executable != beat.executable or note.at < since
+            or (note.pid != beat.pid and state.watched_pid is not None)):
+        return state, False
+    return replace(state, last_beat=replace(beat, state=LauncherState.QUITTING, game=None), quitting_awake=0.0,
+                   relaunch_awaiting=None, owed=None,
+                   quit=(beat.pid, state.created) if note.pid == beat.pid else state.quit), True
 
 
 def on_pid_gone(state: SupervisionState, pid: int, *, now: float = 0.0,

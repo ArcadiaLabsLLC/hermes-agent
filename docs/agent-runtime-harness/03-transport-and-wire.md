@@ -442,7 +442,7 @@ Each row says `readable`. Refusals: `installation_required`, `invalid_history_qu
 `client_scope_required`, `invalid_history_cursor`, `session_db_unavailable`, `instance_roster_unreadable`.
 
 `runtime.persona.chat.get {session_id}` answers one row by its id alone, with the agent and workspace that
-hold it. `session_not_found` means no such chat, or not yours.
+hold it and the account that owns it (`client_scope`, absent when none is recorded). `session_not_found` means no such chat, or not yours.
 
 ### Reading one page of a chat
 
@@ -876,8 +876,14 @@ In a realm with a server they need the right to publish it (`publish_right_requi
 
 `runtime.realm.skills.list` answers `{realm_id, cloned, skills}`. `runtime.realm.skills.share` moves a local
 skill into the realm's clone and repoints the agents and workspaces that use it: preview first, then
-`dry_run: false` with `expected_share_revision`. The next publish sends it. Refusals: `realm_not_cloned`,
+`dry_run: false` with `expected_share_revision`. The next publish sends it. A skill that already lives in a realm
+is copied instead (`copied: true`): that realm keeps it and every pointer stays. Refusals: `realm_not_cloned`,
 `skill_stays_local`, `skill_name_taken`.
+
+`runtime.skills.links.list` answers `{links, complete}`: one `{copy, origin, state}` per skill copied from one realm
+into another on this computer. `state` is `same`, `origin_changed`, `copy_changed`, `both_changed`, `origin_gone` or
+`unreadable`, against what both held when they last were the same. A link shows only to who may read both realms;
+`complete` is false when that could not be told.
 
 ### Workspace slot methods
 

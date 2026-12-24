@@ -108,16 +108,6 @@ def runtime_workspace_skills_remove(rid, params, context=None):
     return _skill_call(rid, params, _WORKSPACE_SKILL_KEYS, call, optional=_CREDENTIAL)
 
 
-def _realm_skill(name, rid, params, context):
-    from agent_runtime.serve_methods import defer_or_inline
-    from .realm import _request
-
-    def answer():
-        return ok(rid, _request(name, params, context=context))
-
-    return defer_or_inline(rid, "runtime.realm." + name, context, answer)
-
-
 @method("runtime.realm.skills.list", tier=TIER_READ)
 def runtime_realm_skills_list(rid, params, context=None):
     """A realm's folder skills; a realm the reader may not read is answered as an unknown one."""
@@ -141,7 +131,51 @@ def runtime_realm_skills_list(rid, params, context=None):
     return defer_read(rid, "runtime.realm.skills.list", context, answer)
 
 
+@method("runtime.skills.links.list", tier=TIER_READ)
+def runtime_skills_links_list(rid, params, context=None):
+    """Every skill copied from one realm into another on this computer: ``{links: [{copy, origin, state}], complete}``.
+    A link shows only to who may read both its realms."""
+    from .account_fence import access_check
+    from agent_runtime.realms import linked_skills
+    from agent_runtime.serve_methods import defer_read
+    from agent_runtime.workspace_access import Access
+
+    def answer():
+        check, told = access_check(params, context), {Access.ALLOWED: True, Access.UNKNOWN: None}
+        return ok(rid, linked_skills(lambda realm_id: True if check.reader.unbounded
+                                   else told.get(check.realm(realm_id), False)))
+
+    return defer_read(rid, "runtime.skills.links.list", context, answer)
+
+
 @method("runtime.realm.skills.share", tier=TIER_CONSOLE, takes_client_scope=False)
 @changes("realm_id")
 def runtime_realm_skills_share(rid, params, context=None):
-    return _realm_skill("skills.share", rid, params, context)
+    """A local skill moves into the realm; one that ``pointer`` names in another realm is copied, if the caller may
+    read that realm."""
+    from agent_runtime.serve_methods import defer_or_inline
+    from .realm import _request
+
+    def answer():
+        # MUTATION: skip this fence and test_a_skill_is_copied_only_out_of_a_realm_the_account_may_read's stranger
+        # copies another account's skill.
+        return _unreadable_origin(rid, params, context) or ok(rid, _request("skills.share", params, context=context))
+
+    return defer_or_inline(rid, "runtime.realm.skills.share", context, answer)
+
+
+def _unreadable_origin(rid, params, context):
+    from agent_runtime.serve_methods import refused_frame
+    from agent_runtime.skills import SkillGrantReason, SkillGrantRefused
+    from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer
+    from .account_fence import realm_read_refusal
+
+    try:
+        pointer = parse_skill_pointer(str(params.get("pointer")))
+    except (SkillPointerError, AttributeError):
+        return None  # the request's own check says so
+    if pointer.realm_id is None:
+        return None
+    return realm_read_refusal(rid, context, pointer.realm_id, lambda: refused_frame(
+        rid, "runtime.realm.skills.share", SkillGrantRefused(
+            SkillGrantReason.SKILL_NOT_FOUND, f"no skill package at {str(pointer)!r} on this machine")))

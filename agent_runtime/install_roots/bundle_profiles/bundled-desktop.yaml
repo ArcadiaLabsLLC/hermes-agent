@@ -119,6 +119,7 @@ packaging:
   roots:
     - hermes_cli.main           # the serve entry: python -m hermes_cli.main harness serve --ndjson
     - hermes_cli.harness_parts.entry
+    - hermes_cli.harness_parts.profile_sign_ins   # hermes auth, which names it by its words
     - run_agent
     - model_tools
     - agent_runtime

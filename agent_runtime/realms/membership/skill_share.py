@@ -1,4 +1,4 @@
-"""A realm's folder skills: read what the realm's skills folder holds, and share a local skill into it.
+"""A realm's folder skills: read what the realm's skills folder holds, and share a skill into it.
 
 Sharing moves the skill's folder from this machine's shared skills folder into the realm's skills folder
 (``realm_sync.realm_skills_dir``) and repoints every pointer that named it: each workspace's list here (this
@@ -6,6 +6,10 @@ feature owns workspace lists) and every agent's through the ``repoint_agents`` c
 (the agents feature depends on this one, never the other way). The moved folder is an uncommitted change in the
 realm's clone; the realm's next publish commits it (row
 ``RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES``, slice 3).
+
+A skill that already lives in a realm is copied instead (owner ruling 2026-12-20: a realm owns its folder and its
+members differ): the first realm keeps its folder, every pointer stays, and this computer records where the copy came
+from (``realm_kit.note_skill_origin``). The record is not published: it would tell one realm's members of the other.
 """
 
 from __future__ import annotations
@@ -25,7 +29,7 @@ from agent_runtime.skills import share_refusal
 from agent_runtime.skills import SkillGrantReason, SkillGrantRefused
 from agent_runtime.skills import iter_skill_packages
 from agent_runtime.realm_git import skill_folder_content
-from agent_runtime.realm_kit import note_person_saved
+from agent_runtime.realm_kit import note_person_saved, note_skill_origin, person_saved
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.vocabulary import NotFound, Realm, SkillPointer, SkillPointerError, skill_pointer_row
 
@@ -92,13 +96,13 @@ def realm_folder_skills(realm_id: str) -> list[dict[str, Any]]:
     return rows
 
 
-def _local_package(pointer: SkillPointer) -> Path:
-    """The folder of the local skill ``pointer`` names, or ``skill_not_found``."""
+def _package_to_share(pointer: SkillPointer) -> Path:
+    """The folder of the skill ``pointer`` names, or ``skill_not_found``."""
     resolution = resolve_skill_pointer(pointer)
     candidate = resolution.candidate
     if candidate is None or candidate.skill_dir is None:
         raise SkillGrantRefused(SkillGrantReason.SKILL_NOT_FOUND,
-                                f"no skill package {pointer.skill!r} in this machine's shared skills folder")
+                                f"no skill package at {str(pointer)!r} on this machine")
     return candidate.skill_dir
 
 
@@ -114,21 +118,19 @@ def _repoint_workspaces(old: SkillPointer, new: SkillPointer) -> int:
 
 
 def skill_share_plan(pointer: SkillPointer, realm_id: str):
-    """Move the local skill ``pointer`` names into the realm's skills folder and repoint every pointer to it.
+    """Where the skill ``pointer`` names lies, where it goes in the realm's skills folder, and its pointer there.
 
-    Refused, nothing moved: a pointer that is not local (``invalid_request``), an unknown realm
-    (``realm_not_found``), a realm with no clone on this machine (``realm_not_cloned``), no such local package
+    Refused, nothing changed: an unknown realm
+    (``realm_not_found``), a realm with no clone on this machine (``realm_not_cloned``), no such package
     (``skill_not_found``), a package that may not leave this machine (``skill_stays_local``, the share check's
     code in ``detail``), a name the realm's folder already holds (``skill_name_taken``)."""
-    if pointer.realm_id is not None:
-        raise SkillGrantRefused(SkillGrantReason.INVALID, f"only a local skill can be shared: {str(pointer)!r}")
     from agent_runtime.realm_git import realm_has_clone
 
     realm = _realm_or_refused(realm_id)
     if not realm_has_clone(realm):
         raise SkillGrantRefused(SkillGrantReason.REALM_NOT_CLONED,
                                 f"this machine holds no clone of realm {realm.id!r}; pull it first")
-    source = _local_package(pointer)
+    source = _package_to_share(pointer)
     # MUTATION: skip this check and test_a_package_holding_a_secret_stays_on_this_machine reddens.
     refusal = share_refusal(pointer.skill, source)
     if refusal is not None:
@@ -144,8 +146,8 @@ def skill_share_plan(pointer: SkillPointer, realm_id: str):
 
 
 @contextmanager
-def _staged_package(source, destination, verify):
-    """The old package stays in place until its replacement and every repoint are verified."""
+def _staged_package(source, destination, verify, *, keep_source=False):
+    """The old package stays in place until its replacement and every repoint are verified; a copy's always does."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     directory = Path(tempfile.mkdtemp(dir=destination.parent, prefix=".sharing-"))
     retired = source.with_name(directory.name)
@@ -162,8 +164,9 @@ def _staged_package(source, destination, verify):
             yield
             verify(destination)
             verify(source)
-            source.rename(retired)
-            cleanup.append(retired)
+            if not keep_source:
+                source.rename(retired)
+                cleanup.append(retired)
         except Exception:
             verify(destination)
             destination.rename(staged)
@@ -191,4 +194,23 @@ def share_skill_into_realm(pointer: SkillPointer, realm_id: str, *, repoint_agen
     return SkillShared(pointer, new, agents, workspaces)
 
 
-__all__ = ["SkillShared", "realm_folder_skills", "repointed_skill_list", "share_skill_into_realm", "skill_share_plan"]
+def copy_skill_into_realm(pointer: SkillPointer, realm_id: str, *, verify: Callable) -> SkillShared:
+    """The skill ``pointer`` names in one realm becomes the other realm's own too, and every pointer stays."""
+    from agent_runtime.realm_git import realm_skills_dir
+    from agent_runtime.realm_sync import skill_store_drift_items
+
+    source, destination, new = skill_share_plan(pointer, realm_id)
+    origin = _realm_or_refused(pointer.realm_id or "")
+    slug = source.relative_to(realm_skills_dir(origin)).as_posix()
+    published = all(item.item_key != slug for item in skill_store_drift_items(origin.id))
+    with _staged_package(source, destination, verify, keep_source=True):
+        content = skill_folder_content(destination)
+    # MUTATION: note it as the person's whatever it was and test_an_agents_unpublished_change_is_not_published_by_a_copy
+    # reddens.
+    if published or person_saved(origin.id, slug, content):
+        note_person_saved(realm_id, destination.name, content)
+    note_skill_origin(realm_id, destination.name, pointer, content)
+    return SkillShared(pointer, new, 0, 0)
+
+
+__all__ = ["SkillShared", "copy_skill_into_realm", "realm_folder_skills", "repointed_skill_list", "share_skill_into_realm", "skill_share_plan"]

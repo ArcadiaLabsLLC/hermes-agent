@@ -137,6 +137,7 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.realm.skills.list": (_W, "fenced: the realm, by the rule's realm answer"),
     "runtime.skills.catalog": (_C, "ArtifactReader.admits: a catalog hash an account's own chat carried"),
     "runtime.skills.installed.list": (_I, "the install's skill catalog"),
+    "runtime.skills.links.list": (_W, "fenced: both realms of each link, by the rule's realm answer"),
     "runtime.speech.call_settings": (_I, "the install's speech settings"),
     "runtime.speech.status": (_I, "the install's speech engines"),
     "runtime.workspace.get": (_W, "fenced: the workspace"),
@@ -258,6 +259,20 @@ def reads(*keys: str):
         return fenced
 
     return declare
+
+
+def realm_read_refusal(rid: Any, context: RpcContext | None, realm_id: str, missing: Callable[[], dict]) -> dict | None:
+    """For a realm a console-tier call only takes something from: the frame a paired caller gets when its account may
+    not read that realm now (*missing*: the method's own answer for a thing that is not there), else None."""
+
+    from agent_runtime.serve_methods import is_machine_owner
+    from agent_runtime.workspace_access import AccessCheck
+
+    if context is None or is_machine_owner(context.caller):
+        return None
+    check = AccessCheck(_asker(context))
+    return next((frame for realm in _stored("realm_id", {realm_id})
+                 if (frame := refusal(rid, check.realm(realm), "realm_id", realm_id, missing=missing))), None)
 
 
 def workspace_reader(context: RpcContext | None) -> Callable[[str | None], bool | None] | None:

@@ -9,12 +9,13 @@ from __future__ import annotations
 
 import json
 import os
+import time
 
 import pytest
 
 from agent_runtime.launcher_supervision import (
-    GameWatcher, LauncherBeat, LauncherState, LauncherWatchdog, ProcessProbe, ack, launcher_supervision_state_path,
-    pending, policy,
+    GameWatcher, LauncherBeat, LauncherState, LauncherWatchdog, ProcessProbe, ack, launcher_quit_note_path,
+    launcher_supervision_state_path, pending, policy,
 )
 from agent_runtime.vocabulary import parent_watch
 
@@ -132,6 +133,13 @@ class _Desk:
     def eternia_exits(self) -> None:
         self._patch.setattr(parent_watch, "process_create_time", lambda pid: None)
         self.hermes._pid_gone(ME)
+
+    def left_quit(self, *, pid=ME, **changed) -> None:
+        """Eternia was quit while no link stood."""
+        path = launcher_quit_note_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"version": 1, "pid": pid, "executable": "/opt/eternia", "at": time.time(), **changed}),
+                        encoding="utf-8")
 
     def awake_seconds(self, seconds) -> None:
         for _ in range(seconds):
@@ -460,3 +468,63 @@ def test_files_of_an_older_hermes_start_nothing_and_keep_the_play_session(desk):
     desk.end_game("A")
     assert desk.started == []
     assert [row["session_id"] for row in pending(desk.now)] == ["A"]
+
+
+@pytest.mark.parametrize("hermes", ["stays", "restarts", "is down"])
+@pytest.mark.parametrize("over_a_game", [False, True])
+def test_a_quit_hermes_could_not_hear_is_final(desk, hermes, over_a_game):
+    if over_a_game:
+        desk.play("A")
+    else:
+        desk.beat(RUNNING)
+    desk.left_quit()
+    if hermes == "is down":
+        desk.restart_hermes(eternia_gone=True)
+    else:
+        desk.eternia_exits()
+    if hermes == "restarts":
+        desk.restart_hermes()
+    if over_a_game:
+        desk.end_game("A")
+    assert desk.started == [] and desk.hermes.state.relaunches == ()
+    assert not launcher_quit_note_path().exists()
+    # The next Eternia is watched as ever.
+    desk.beat(RUNNING, pid=ME + 1)
+    desk.hermes._pid_gone(ME + 1)
+    assert desk.started == [[CRASHED]]
+
+
+@pytest.mark.parametrize("quit_it", [False, True])
+def test_an_eternia_quit_before_its_first_beat_after_a_crash_is_not_started_again(desk, quit_it):
+    desk.beat(RUNNING)
+    desk.eternia_exits()
+    if quit_it:
+        desk.left_quit(pid=ME + 1)
+    desk.awake_seconds(int(policy.RELAUNCH_BEAT_SECONDS) + 5)
+    assert desk.started == [[CRASHED]] * (1 if quit_it else 2)
+    assert len(desk.hermes.state.relaunches) == len(desk.started)
+
+
+def test_an_eternia_opened_during_the_game_and_quit_unheard_does_not_come_back(desk):
+    desk.play("A")
+    desk.beat(CLOSING, "A")
+    desk.eternia_exits()
+    desk.left_quit(pid=ME + 1)
+    desk.end_game("A")
+    assert desk.started == []
+
+
+@pytest.mark.parametrize("note", [{"at": 1.0}, {"executable": "/opt/other"}, {"pid": ME + 1}, {"pid": "x"}, {"at": None}])
+def test_a_note_that_is_not_about_this_quit_changes_nothing_and_goes(desk, note):
+    desk.beat(RUNNING)
+    desk.left_quit(**note)
+    desk.eternia_exits()
+    assert desk.started == [[CRASHED]]
+    assert not launcher_quit_note_path().exists()
+
+
+def test_a_note_that_cannot_be_read_or_removed_stops_nothing(desk):
+    desk.beat(RUNNING)
+    launcher_quit_note_path().mkdir(parents=True)
+    desk.eternia_exits()
+    assert desk.started == [[CRASHED]]

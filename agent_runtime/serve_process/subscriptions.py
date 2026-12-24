@@ -79,6 +79,14 @@ class SubscriptionLanes:
 
         return caller_for_connection(connection).route_owner()
 
+    def _push_key(self, connection: Any) -> str | None:
+        """What this connection's subscriptions are kept and released under; ``None`` for a pipe that takes none."""
+
+        # The host app's own pipe has one too: refused, the phone's Eternia read every list and every agent again
+        # each five seconds. MUTATION: name it for every shell and test_only_the_host_apps_own_pipe_is_pushed_to's
+        # desktop pipe is subscribed.
+        return self._owner_of(connection) if connection is not None or self.shell.pipe_takes_pushes else None
+
     def _hold_for(self, connection: Any, scope: Any) -> Any:
         """Enter *scope* until *connection* closes. A connection's requests and its close run on its own thread, one
         after the other, so a scope is never entered after its connection was released."""
@@ -104,9 +112,9 @@ class SubscriptionLanes:
                 held.close()
         listener = getattr(self, "gateway_listener", None)
         if listener:
-            listener.release(None if connection is None else key)
+            listener.release(self._push_key(connection))
         if getattr(self, "_suggestions", None) is not None:
-            self._suggestions.release(None if connection is None else key)
+            self._suggestions.release(self._push_key(connection))
         # S2d's lane is namespaced away from both of the above for the same
         # reason the office lane is, so a departing connection would
         # otherwise leave a sink the fan-out keeps writing to — which is how

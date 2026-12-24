@@ -68,11 +68,12 @@ def test_a_chat_is_found_by_its_id_alone(chats, monkeypatch):
         "session_id": target["session_id"], "persona_instance_id": target["persona_instance_id"],
         "persona_id": "builder", "workspace_id": "ws", "title": own["result"]["chat"]["title"], "state":
         own["result"]["chat"]["state"], "updated_at": None, "runtime_state": "cold", "clarify_token": None,
-        "holder_retired": False}
+        "holder_retired": False, "client_scope": ACCOUNT_A}
 
     untagged = _get(monkeypatch, old, ACCOUNT_B)["result"]["chat"]
     assert (untagged["session_id"], untagged["persona_instance_id"], untagged["workspace_id"]) == (
         old, target["persona_instance_id"], "ws")
+    assert "client_scope" not in untagged
 
     assert _not_found(_get(monkeypatch, target["session_id"], ACCOUNT_B), target["session_id"])
     assert _not_found(_get(monkeypatch, "persona_chat_nope", ACCOUNT_A), "persona_chat_nope")

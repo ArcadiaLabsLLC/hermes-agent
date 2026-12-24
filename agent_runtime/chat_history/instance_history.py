@@ -157,8 +157,9 @@ def _running_or_waiting(install_id, shown, live, **page):
 
 
 def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> dict[str, Any] | None:
-    """One chat by its id alone: its lean list row (``chat_list.chat_list_row``) plus the ``persona_id`` and
-    ``workspace_id`` it belongs to (row ``RT-PKG-ETERNIA-FINDS-A-CHATS-AGENT-FROM-ITS-CHAT-ID-ALONE``).
+    """One chat by its id alone: its lean list row (``chat_list.chat_list_row``) plus the ``persona_id``,
+    ``workspace_id`` and owning account (``client_scope``) it belongs to
+    (row ``RT-PKG-ETERNIA-FINDS-A-CHATS-AGENT-FROM-ITS-CHAT-ID-ALONE``).
 
     ``None`` when no agent's chat has that id, or when *client_scope* (the account a paired device acts as) may not
     open it under the one owner rule: both answer alike, so a device learns nothing of another account's chats.
@@ -180,7 +181,10 @@ def read_persona_chat(session_id: str, *, client_scope: str | None = None) -> di
         if exc.reason == "session_not_found":
             return None
         raise InstanceHistoryRefused(exc.reason) from exc
-    return {**chat_list_row(row), "persona_id": row["persona_id"], "workspace_id": row["workspace_id"]}
+    # The account that owns it, as the full list row says it: absent when none is recorded, never the asker's.
+    # MUTATION: name *client_scope* and test_a_chat_is_found_by_its_id_alone's untagged chat has account B for owner.
+    owner = {"client_scope": row["client_scope"]} if "client_scope" in row else {}
+    return {**chat_list_row(row), **owner, "persona_id": row["persona_id"], "workspace_id": row["workspace_id"]}
 
 
 def _account_page(install_id, *, asker, limit, persona_id=None, live=None, **page):

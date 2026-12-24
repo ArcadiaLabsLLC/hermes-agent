@@ -4,7 +4,7 @@ watch and play sessions (``docs/agent-runtime-harness/09-multi-device-runtime.md
 The door of the fork feature ``supervision``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules:
 
-- ``contract``: parses the ``launcher_beat`` op.
+- ``contract``: parses the ``launcher_beat`` op and the Quit left in a file.
 - ``policy``: the pure transition table (Quit vs crash vs hang, the owed return, the restart budget).
 - ``relaunch``: the process I/O: identity, the one-pid kill, the detached spawn.
 - ``watchdog``: wires the policy to the parent watch and the beat clock.
@@ -28,6 +28,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "game_watch": "agent_runtime.launcher_supervision.game_watch",
     "GameRecord": "agent_runtime.launcher_supervision.game_watch",
     "GameWatcher": "agent_runtime.launcher_supervision.game_watch",
+    "launcher_quit_note_path": "agent_runtime.launcher_supervision.locations",
     "launcher_supervision_games_dir": "agent_runtime.launcher_supervision.locations",
     "launcher_supervision_state_path": "agent_runtime.launcher_supervision.locations",
     "LauncherBeat": "agent_runtime.launcher_supervision.contract",
