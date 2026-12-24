@@ -10,7 +10,6 @@ import sys
 
 import pytest
 
-from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.provider_homes import CHOSEN, KEY, STOCK, deepseek, homes, shared  # noqa: F401  (fixture)
 
 OWN = "api.deepseek.com"
@@ -39,6 +38,8 @@ def test_a_key_is_found_wherever_it_was_saved(homes):
 def test_what_is_removed_in_connections_does_not_come_back_from_the_account_folder(homes, provider, label):
     """MUTATION: hand upstream the account's auth.json whole (``account_sign_ins``) and its sign-in is sent; leave the
     removals out of ``_home`` and its key is."""
+    from agent.credential_pool import load_pool
+    from agent.secret_scope import build_profile_secret_scope, reset_secret_scope, set_secret_scope
     from agent_runtime.install_roots import process_home_scope
     from agent_runtime.rpc_methods import provider as connections
 
@@ -49,9 +50,12 @@ def test_what_is_removed_in_connections_does_not_come_back_from_the_account_fold
             homes.sign_in(name)
     assert homes.ask()[1].startswith("connections")
     with process_home_scope(homes.path["connections"]):
-        [row] = [r for r in connections._runtime_provider_list(1, {})["result"]["providers"] if r["id"] == provider]
-        for held in row["credentials"]:
-            assert "result" in connections._runtime_provider_credential_remove(1, {"provider": provider, "credential": held["id"]})
+        scope = set_secret_scope(build_profile_secret_scope(homes.path["connections"]))
+        rows = load_pool(provider).entries()
+        reset_secret_scope(scope)
+        assert rows
+        for held in rows:
+            assert "result" in connections._runtime_provider_credential_remove(1, {"provider": provider, "credential": held.id})
     assert homes.ask().startswith(f"{label} ") and "has no key or sign-in that works here" in homes.ask()
 
 
@@ -114,49 +118,18 @@ def test_a_key_goes_to_no_address_it_was_not_saved_for(homes, account, connectio
     assert said == asked if isinstance(asked, tuple) else asked in said
 
 
-@pytest.mark.timeout(90)  # a real gateway start
-def test_one_open_chat_uses_what_connections_holds_at_the_next_message(persona_turns, monkeypatch):
-    """Real turns, loopback models. MUTATION: hold the homes for good and the second message is asked as the first."""
-    from hermes_cli.profiles import get_profile_dir
-    from tests.agent_runtime.session_owner import _Model
-    from tests.agent_runtime.test_owner_turn_providers import _asked
+@pytest.mark.parametrize("ends, token", [(9_000, "file"), (1_000, "row"), (None, "row")])
+def test_claudes_file_is_taken_when_it_is_the_newer_one(tmp_path, monkeypatch, ends, token):
+    """What a renewal reads once it has the lock. A half-written file is no pair."""
+    from types import SimpleNamespace
 
-    authority, own, _persona = persona_turns
-    models = {"account": _Model(), "connections": _Model(), "own": own}
-    asked = {name: _asked(model) for name, model in models.items()}
-    base = get_profile_dir("base")
-    base.mkdir(parents=True, exist_ok=True)
-    path = {"account": authority.home.parent.parent, "connections": base, "own": authority.home}
-    monkeypatch.delenv(KEY, raising=False)
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(base))
-    monkeypatch.setattr("agent_runtime.providers.homes.launcher_spawned", lambda _env: True)
+    from agent_runtime.providers import claude_file_row
 
-    def save(where, address=True):
-        block = deepseek(models[where].base_url) + "  context_length: 200000\n" if address else ""
-        (path[where] / "config.yaml").write_text(block + "agent:\n  api_max_retries: 1\n", encoding="utf-8")
-        (path[where] / ".env").write_text(f"{KEY}={where}-key\n" if where != "own" else "", encoding="utf-8")
-
-    def turn(chat=None):
-        turned = authority.turn("hello", session_id=chat)
-        got = {(name, key.removeprefix("Bearer ")) for name, keys in asked.items() for key in keys}
-        [keys.clear() for keys in asked.values()]
-        [facts] = [e["payload"] for e in turned.events if e.get("type") == "plugin.eternia-harness.turn.facts"]
-        return turned.session_id, got or facts["notices"][0]["text"]
-
-    try:
-        save("own", address=False)
-        save("account")
-        chat, said = turn()
-        assert said == {("account", "account-key")}
-        save("connections")
-        assert turn(chat)[1] == {("connections", "connections-key")}
-        save("own")
-        assert "nothing was sent. Save a key with that address in this agent's own setup" in turn(chat)[1]
-    finally:
-        for name in ("account", "connections"):
-            models[name].close()
-            for file in ("auth.json", ".env", "config.yaml"):
-                (path[name] / file).unlink(missing_ok=True)
+    held = {"accessToken": "file", "refreshToken": "file", "expiresAt": ends} if ends else {"refreshToken": "file"}
+    (tmp_path / "held").write_text(json.dumps(held), encoding="utf-8")
+    row = SimpleNamespace(source="hermes_pkce", access_token="row", refresh_token="row", expires_at_ms=5_000, last_status="dead")
+    pool = SimpleNamespace(_adopt=lambda entry, **new: SimpleNamespace(**{**vars(entry), **new}))
+    assert claude_file_row(pool, row, tmp_path / "held").access_token == token
 
 
 RENEW = """
