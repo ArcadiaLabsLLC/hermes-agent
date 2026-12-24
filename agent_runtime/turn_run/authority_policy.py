@@ -510,8 +510,10 @@ def _author_scopes(turn_runner):
     # The Launcher's reach: anyone but the machine owner gets the narrower one.
     origin = "local" if requester is LOCAL_CONSOLE else "paired_device"
     chat = owner[1] if owner else turn_runner._ctx.session_id
-    lent = contextlib.nullcontext("") if requester.kind == CALLER_UNKNOWN else answerers.lent_turn_token(origin, chat)
-    with lent as token, turn_authority_scope(requester, token, sent), answerers.turn_link(chat, origin):
+    # A turn nobody with a standing here started gets a token too: it says which chat its shell is in, and no more.
+    # MUTATION: lend it "paired_device" and the same test's outsider has a device's standing.
+    stands_for = "nobody" if requester.kind == CALLER_UNKNOWN else origin
+    with answerers.lent_turn_token(stands_for, chat) as token, turn_authority_scope(requester, token, sent), answerers.turn_link(chat, origin):
         yield
 
 

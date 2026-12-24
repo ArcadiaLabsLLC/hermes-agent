@@ -73,11 +73,11 @@ def _workspace() -> str:
 
 
 @contextmanager
-def _turn_in(serve, chat: str):
+def _turn_in(serve, chat: str, origin: str = "local"):
     """The token the serve lends a turn in *chat*, as long as the turn's own connection is open."""
     with client(serve, name="turn") as (connection, _hello):
         connection.send({"jsonrpc": "2.0", "id": "lend", "method": "runtime.gateway.turn_token",
-                         "params": {"origin": "local", "session_id": chat}})
+                         "params": {"origin": origin, "session_id": chat}})
         while (answer := connection.read_frame()).get("id") != "lend":
             pass
         yield answer["result"]["token"]
@@ -105,19 +105,25 @@ def test_a_turns_shell_acts_in_the_chat_its_token_was_lent_for(seat, capsys, mon
                 assert _run(PERSONS["workspace_commands._cmd_workspace_delete"], capsys)[0] != 0
         assert _changes() == [{"actor": seat[0]["persona_instance_id"], "command": "workspace rename"}] * 3
         monkeypatch.setenv("HERMES_SESSION_ID", yours)
-        wait_for(lambda: turn_chat(token) == "", 5)  # the serve hears the closed connection on its own thread
+        wait_for(lambda: turn_chat(token) == ("", ""), 5)  # the serve hears the closed connection on its own thread
         changes_nothing(token)
         with _turn_in(serve, yours) as token:  # a turn in the chat of your own terminal is yours
             monkeypatch.setenv(TURN_AUTHORITY_ENV, token)
             monkeypatch.setenv("HERMES_SESSION_ID", agents)
             assert _run([*rename, "Yours"], capsys)[0] == 0
+        with _turn_in(serve, yours, "nobody") as token:  # but not one a guest or another agent started there
+            changes_nothing(token)
+        with _turn_in(serve, agents, "nobody") as token:  # nor may that one name another's chat
+            monkeypatch.setenv(TURN_AUTHORITY_ENV, token)
+            monkeypatch.setenv("HERMES_SESSION_ID", yours)
+            assert _run([*rename, "Theirs"], capsys)[0] == 0
     changes_nothing(token)
-    assert len(_changes()) == 3
+    assert [change["actor"] for change in _changes()] == [seat[0]["persona_instance_id"]] * 4
 
 
 def test_a_turn_with_no_token_is_never_the_person(seat, capsys, monkeypatch):
-    """A script an agent runs, a turn another agent or a guest started: with no chat, or the person's, nothing changes;
-    in the agent's own it is recorded. Mutation: drop the lineage arm in ``run_at_the_terminal``."""
+    """A script an agent runs, a turn begun with no serve: with no chat, or the person's, nothing changes;
+    in the agent's own it is recorded. Mutation: drop the lineage check in ``run_at_the_terminal``."""
     from agent.turn_lineage import TURN_LINEAGE_ENV
 
     monkeypatch.setenv(TURN_LINEAGE_ENV, "1")

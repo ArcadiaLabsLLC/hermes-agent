@@ -469,8 +469,8 @@ class RpcContext:
     disconnect: Callable[[str], None] | None = None
     #: ``TurnRequesters.lend``: a turn token, for a requester in a chat, that lives as long as this connection. ``None`` with no connection.
     lend_turn_token: Callable[[RpcCaller, str], str] | None = None
-    #: ``TurnRequesters.chat_for_token``: the chat a running turn's token was lent for, ``""`` for none.
-    turn_chat: Callable[[object], str] | None = None
+    #: ``TurnRequesters.chat_for_token``: the chat a running turn's token was lent for and the kind of its caller.
+    turn_chat: Callable[[object], tuple[str, str]] | None = None
     #: Enter a context manager and leave it when this connection closes; its value. ``None`` with no connection.
     hold: Callable[[Any], Any] | None = None
     gateway_listener: Any = None  # The owning desktop session only.

@@ -44,6 +44,7 @@ from agent_runtime.vocabulary import (
     TIER_CONSOLE,
     TIER_READ,
     TRANSPORT_GATEWAY,
+    UNKNOWN_CALLER,
     RpcCaller,
 )
 from agent_runtime.vocabulary import emit_json
@@ -241,11 +242,12 @@ def _runtime_engines_in_use(rid: Any, params: dict, context: RpcContext | None =
     return defer_or_inline(rid, "runtime.engines.in_use", context, read)
 
 
-#: Who a lent token stands for, by the turn's origin word. Nobody else's turn is lent one: its shell is refused.
+#: Who a lent token stands for, by the turn's origin word; anybody else's turn is ``nobody``'s.
 _LENT_FOR = {
     "local": LOCAL_CONSOLE,
     "paired_device": RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_tier=TIER_CONSOLE,
                                device_kind=DEVICE_KIND_DEVICE),
+    "nobody": UNKNOWN_CALLER,
 }
 
 
@@ -253,9 +255,10 @@ _LENT_FOR = {
 def _runtime_gateway_turn_token(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The session owner's own call (``serve.lent_turn_token``), never Eternia's: a ``token`` for a turn running in
     its process, whose ``harness`` commands then relay here as whoever started it. Params: ``origin`` (required),
-    ``local`` for the machine owner's turn or ``paired_device`` for one of their devices', and ``session_id`` (required),
-    the chat the turn runs in, which its commands act in whatever their shell says. It dies with this
-    connection, so a caller without one is refused. No ``harness`` command reaches this call, so a turn's shell cannot
+    ``local`` for the machine owner's turn, ``paired_device`` for one of their devices', ``nobody`` for a guest's,
+    another agent's request or a scheduled job's (it only says which chat the shell is in and relays nothing), and
+    ``session_id`` (required), the chat the turn runs in, which its commands act in whatever their shell says. It dies
+    with this connection, so a caller without one is refused. No ``harness`` command reaches this call, so a turn's shell cannot
     ask for one that way; a shell that reads ``serve_auth_token`` and speaks the socket protocol by hand is the
     machine owner to this serve already (``serve_methods.authorization.turn_tokens``), and gains nothing here. The token is a
     credential: the dispatcher logs no result."""
@@ -263,7 +266,7 @@ def _runtime_gateway_turn_token(rid: Any, params: dict, context: RpcContext | No
     asked = _texts(params, "origin", "session_id", required=("origin", "session_id"))
     requester = _LENT_FOR.get(asked["origin"])
     if requester is None:
-        raise _refuse("origin", "origin must be local or paired_device")
+        raise _refuse("origin", "origin must be local, paired_device or nobody")
     if context is None or context.lend_turn_token is None:
         return err(rid, ERR_CONFLICT, "a turn token lives as long as its connection, and this caller has none", {})
     return ok(rid, {"token": context.lend_turn_token(requester, asked["session_id"])})
@@ -272,9 +275,11 @@ def _runtime_gateway_turn_token(rid: Any, params: dict, context: RpcContext | No
 @method("runtime.gateway.turn_chat", tier=TIER_CONSOLE)
 def _runtime_gateway_turn_chat(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """A ``harness`` command's own call from a turn's shell, never Eternia's: the ``session_id`` of the chat ``token``
-    was lent for, ``""`` once that turn has ended or for a token this serve never lent."""
+    was lent for and ``started_by``, the kind of caller who started the turn; both ``""`` once that turn has ended or
+    for a token this serve never lent."""
 
     token = _texts(params, "token", required=("token",))["token"]
     if context is None or context.turn_chat is None:
         return err(rid, ERR_CONFLICT, "only a running serve knows its turns", {})
-    return ok(rid, {"session_id": context.turn_chat(token)})
+    chat, started_by = context.turn_chat(token)
+    return ok(rid, {"session_id": chat, "started_by": started_by})

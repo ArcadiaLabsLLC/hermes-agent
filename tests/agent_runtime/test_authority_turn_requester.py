@@ -258,8 +258,9 @@ def test_a_goal_round_in_an_older_chat_is_held(persona_turns, older):  # noqa: F
 
 
 def test_your_turns_shell_carries_a_token_the_serve_answers_until_the_turn_ends(persona_turns, monkeypatch):  # noqa: F811
-    """The machine owner's and a device's turn get their own, an outsider's gets none. Mutations: skip the ``drop`` in
-    ``_release_subscription``; lend for ``UNKNOWN_CALLER`` in ``_author_scopes``; lend "local" to a device."""
+    """The machine owner's and a device's turn get their own; an outsider's stands for nobody. Mutations: skip the
+    ``drop`` in ``_release_subscription``; lend "paired_device" to an outsider in ``_author_scopes``, or "local" to a
+    device."""
     authority, model, _persona = persona_turns
     held, lend = {}, TurnRequesters.lend
 
@@ -270,13 +271,12 @@ def test_your_turns_shell_carries_a_token_the_serve_answers_until_the_turn_ends(
 
     monkeypatch.setattr(TurnRequesters, "lend", lending)
     with running_serve():
-        for identity, kind in ((_owner(), LOCAL_CONSOLE.kind), (_PHONE, CALLER_DEVICE), (_PEER, None)):
+        for identity, kind in ((_owner(), LOCAL_CONSOLE.kind), (_PHONE, CALLER_DEVICE), (_PEER, UNKNOWN_CALLER.kind)):
             authority.identity = identity
             model.script = [{"tool": "terminal", "args": {
                 "command": "echo [$HERMES_SESSION_TURN_AUTHORITY] $HERMES_SESSION_ID"}}]
             authority.turn()
             token, chat = json.loads(model.tool_results()[-1])["output"].strip("[\n ").split("] ")
-            assert (held[token][1].kind if token else None) == kind
-            if token:  # kept with the turn's own chat; the serve hears the closed connection on its own thread
-                assert held[token][2] == chat
-                wait_for(lambda held=held[token][0], token=token: held.requester_for_token(token) is None, 5)
+            # Kept with the turn's own chat; the serve hears the closed connection on its own thread.
+            assert (held[token][1].kind, held[token][2]) == (kind, chat)
+            wait_for(lambda held=held[token][0], token=token: held.requester_for_token(token) is None, 5)
