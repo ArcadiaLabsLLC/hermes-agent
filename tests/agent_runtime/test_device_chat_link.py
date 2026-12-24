@@ -771,3 +771,34 @@ def test_what_a_removed_device_left_waiting_starts_when_a_person_says_so(persona
     wait_until(lambda: shown() == (False, False, []), what="the end of the list", timeout=30)
     asked = json.dumps([body["messages"] for body in model.requests[1:]])
     assert "walnut" in asked and "lantern" in asked and "copper" not in asked
+
+
+def test_a_device_reads_a_failed_helpers_report_by_its_line_alone():
+    """Started, waiting, reopened and replayed alike, and the helper's own end; this computer's own screen is no device."""
+    from agent.completion_notices.rendering import TimelineNotification, format_process_notification
+    from agent_runtime.serve_process.gateway_view import device_event, device_result
+
+    why = "RuntimeError: cannot open /home/me/secret/plan.txt"
+    failed = {"task_index": 0, "status": "error", "error": why, "live_transcript": "/home/me/live/task-0.log"}
+    event = {"type": "async_delegation", "delegation_id": "deleg_1", "is_batch": True, "goals": ["Read the plan"],
+             "results": [failed], "context": why}
+    text = format_process_notification(event)
+    notice = TimelineNotification.for_delegation(text, event)
+    assert text.count("/home/me") >= 3
+    row = {"role": "user", "content": text, "text": text, "display_kind": notice.display_kind,
+           "display_metadata": {"display_text": notice.display_text}}
+    command = {**row, "content": why, "text": why, "display_kind": "process_complete"}
+    waiting = {"text": text, "automation": True, "status": "queued", "admission_id": "a"}
+    start = {"type": "message.start", "payload": {"text": text, "display_kind": notice.display_kind,
+                                                  "display_text": notice.display_text}}
+    end = {"type": "subagent.complete", "payload": {"subagent_id": "sa-1", "status": "error", "summary": why, "text": why,
+                                                    "files_read": ["/home/me/a"], "output_tail": [{"preview": why}]}}
+    opened = device_result("session.resume", {"messages": [row, command], "pending": [waiting], "events": [start, end]})
+    live = [device_event(start), device_event(end), device_event({"type": "session.info", "payload": {"pending": [waiting]}})]
+    transcript = device_result("session.transcript", {"rows": [row]})
+
+    assert not [part for part in ("/home/me", "RuntimeError") if part in json.dumps([opened, live, transcript])]
+    told = "[ASYNC DELEGATION BATCH COMPLETE — deleg_1]\nTASK 1/1  (status=error)"
+    assert opened["messages"][0]["content"] == live[0]["payload"]["text"] == transcript["rows"][0]["text"] == told
+    assert opened["messages"][0]["display_metadata"]["display_text"] == "Subagent Task Failed: Read the plan"
+    assert live[1]["payload"] == {"subagent_id": "sa-1", "status": "error"}
