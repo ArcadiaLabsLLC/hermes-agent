@@ -59,6 +59,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator, MutableMapping
 
 from agent_runtime.serve_process.argv_lane import ServeHarness
+from agent_runtime.serve_process.boot import install_harness_skills_at_boot
 from agent_runtime.serve_process.embedded_authority import EmbeddedAuthority, is_authority_line
 from agent_runtime.serve_process.session import serve_loop
 from agent_runtime.serve_process.shell import EmbeddedShell
@@ -347,6 +348,10 @@ class EmbeddedServe:
             # process (RT-PHONE-TURN-NEEDS-THE-HARNESS-PARSER). MUTATION: drop this line and
             # test_embedded_phone_session's reserved chat turn ends `dispatch_failed HarnessParserUnbound`.
             "harness": harness,
+            # An agent's shared skills, as the desktop's serve writes them: the shipped agent that names one
+            # is unavailable without it. MUTATION: drop this line and
+            # test_an_embedded_serve_installs_the_shared_skills finds none.
+            "skill_install": install_harness_skills_at_boot,
             **options,
         }
         self._thread: threading.Thread | None = None

@@ -49,6 +49,9 @@ class ServeShell(Protocol):
 
     #: ``"daemon"`` or ``"embedded"``; rides the ready frame's ``shell`` key.
     kind: str
+    #: Whether the serve's own frame pipe may subscribe to pushes. Only the host app's in-memory pipe may:
+    #: a desktop's stdio client is refused (``no_push_channel``) and reads by call.
+    pipe_takes_pushes: bool
     #: Entered around everything the serve runs.
     around: Callable[[], AbstractContextManager[Any]]
 
@@ -92,6 +95,7 @@ class EmbeddedShell:
     """
 
     kind = "embedded"
+    pipe_takes_pushes = True
 
     @staticmethod
     def around() -> AbstractContextManager[None]:
