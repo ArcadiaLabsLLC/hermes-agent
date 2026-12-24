@@ -58,6 +58,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OPERATOR_FILE_EXTENSIONS": "agent_runtime.chat_media.grammar",
     "OPERATOR_FILE_TYPES": "agent_runtime.chat_media.grammar",
     "OPERATOR_FILES_DIRNAME": "agent_runtime.chat_media.grammar",
+    "by_name": "agent_runtime.chat_media.stored_marks",
+    "outward_answer": "agent_runtime.chat_media.stored_marks",
     "outward_preview": "agent_runtime.chat_media.stored_marks",
     "outward_text": "agent_runtime.chat_media.stored_marks",
     "parse_media_declaration": "agent_runtime.chat_media.declarations",

@@ -339,6 +339,46 @@ def test_a_device_reads_an_attached_files_name_when_it_lies_under_the_chats_fold
 
 
 @pytest.mark.timeout(90)  # a real gateway start
+def test_a_device_reads_a_files_name_from_every_note_about_it(persona_turns, seat):  # noqa: F811
+    """In the chat and in the chat list, wherever the file lies now. The stored rows, the agent's own, keep the path."""
+    from persistence.conversation.messages import NewMessage
+    from persistence_assembly import open_persistence, profile_scope
+    from agent_runtime.upstream_doors import transcript_rows
+
+    files = "Attached files ({}) are on disk at the FILE: paths; read the ones you need with read_file."
+    unread = "Its content is not inlined here. If the user's request involves what it contains, look yourself.]"
+    typed = "I keep it in /home/me/a.png, not in [The user sent a video, he said]"
+    told = {
+        "look\nMEDIA:/gone/me/a b.png": "look\n[Attached: a b.png]",
+        f"read\n\n{files.format('a.txt, b.txt')}\nFILE:/gone/1.txt\nFILE:/gone/2.txt": "read\n[Attached: a.txt]\n[Attached: b.txt]",
+        f"[The user sent an audio file attachment: 's.mp3'. It is saved at: /gone/s.mp3. {unread}\n\nhear": "hear\n[Attached: s.mp3]",
+        "[The user attached a video at: /gone/v.mp4]\n\nWhat's in this attachment?": "[Attached: v.mp4]",
+        "[The user sent a voice message: /gone/v.ogg (duration: 0:05)]\n\nyes": "yes\n[Attached: v.ogg]",
+        '"hello there"\n[User sent audio: /gone/w.ogg]': '"hello there"\n[Attached: w.ogg]',
+        "[The user sent a document: 'd.pdf'. It is saved at: /gone/d.pdf. Its text is not inlined here.]\n\nsum": "sum\n[Attached: d.pdf]",
+        "[The user attached an image with this message. It is saved at: /gone/i.png. Look with image_url: /gone/i.png "
+        "instead of asking the user to describe it.]\n\nsee": "see\n[Attached: i.png]",
+        typed: typed,
+    }
+    authority, _model, _persona = persona_turns
+    phone = _Link(authority, MINE)
+    chats = {phone.chat(seat): stored for stored in told}
+    first = next(iter(chats))
+    with open_persistence(profile_scope(home=authority.home)) as db:
+        for chat, stored in chats.items():
+            db.messages.append(chat, NewMessage(role="user", content=stored))
+        for stored in list(told)[1:]:
+            db.messages.append(first, NewMessage(role="user", content=stored))
+        assert [row["content"] for row in transcript_rows(db, first)] == list(told)
+    rows = phone.ask("session.resume", session_id=first)["messages"]
+    assert [row["content"] for row in rows] == list(told.values())
+    listed = {row["session_id"]: row["preview"] for row in phone.ask("session.list", scope="live", picker=True)["sessions"]}
+    # MUTATION: end a preview only at the marks of before and the list shows the folders.
+    assert chats.keys() <= listed.keys() and "gone" not in json.dumps(listed)
+    assert listed[first] == "look" and "/home/me/a.png" in listed[list(chats)[-1]]
+
+
+@pytest.mark.timeout(90)  # a real gateway start
 def test_a_device_is_asked_about_a_costly_model_and_its_yes_picks_it(persona_turns, seat):  # noqa: F811
     phone = _Link(persona_turns[0], MINE)
     chat, second = phone.chat(seat), phone.chat(seat)

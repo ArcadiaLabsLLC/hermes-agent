@@ -248,6 +248,15 @@ def is_deferred(frame: Any) -> bool:
     return frame is DEFERRED
 
 
+def shown_to(principal: Any, frame: dict) -> dict:
+    """*frame* as the caller may read it: another device or install reads a person's words with a file by its name."""
+
+    from agent_runtime.chat_media import outward_answer
+
+    # MUTATION: answer every caller alike and test_a_device_reads_a_files_name_in_its_chats_row has the path.
+    return frame if principal is None or principal.operator or is_deferred(frame) else outward_answer(frame)
+
+
 def refused_frame(rid: Any, method_name: str, refusal: Refusal) -> dict:
     """A feature's typed refusal as its one error frame: its wire code, its reason and its safe data."""
 
@@ -294,7 +303,7 @@ def deferred_reply(
                 answer = build()
                 if principal is not None:
                     principal.require_live()
-                return answer
+                return shown_to(principal, answer)
         except Exception as exc:  # the boundary is the point
             return handler_failed(rid, method_name, exc)
 

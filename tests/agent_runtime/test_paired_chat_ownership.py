@@ -72,9 +72,10 @@ def test_a_chat_it_did_not_make_is_never_taken_over(chat, target, owner, monkeyp
 
 
 def test_a_thread_is_read_by_its_creator_only(chat, target):
-    root = chat(("user", "private message"), peer_install_id=A)
+    root = chat(("user", "private message\nMEDIA:/gone/a.png"), peer_install_id=A)
     got, denied = (rpc(peer, "peer.thread.read", target=target, session_id=root) for peer in (A, B))
-    assert "private message" in str(got.get("result")), got
+    # MUTATION: leave ``text`` out of ``outward_answer`` and the other computer reads the path.
+    assert "private message\\n[Attached: a.png]" in str(got.get("result")), got
     assert "error" in denied and "private message" not in str(denied)
 
 
