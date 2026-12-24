@@ -1,4 +1,6 @@
 """Console history controls: the same exact-conversation RPC boundary."""
+from functools import partial
+
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chat_undo import (
     apply_operator_history,
@@ -30,16 +32,29 @@ from agent.checkpoints.pruning import CheckpointStoreBusy
 __layer__ = "lanes"
 
 
+def _with_a_guest(home, chat):
+    """Asked of the bot's own record: this runs in the serve, and only the chat owner is handed ``chat_binding``'s answer."""
+    from agent_runtime.install_roots import runs_here
+
+    if not runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
+        return False
+    from agent_runtime.messaging import with_a_guest
+
+    return with_a_guest(home, chat)
+
+
 @method("runtime.operator.conversation.history.preview", tier=TIER_CONSOLE)
 def preview_history(rid, params, context=None):
     return _inspect_off_reader(rid, params, context,
-                              "runtime.operator.conversation.history.preview", preview_operator_history)
+                              "runtime.operator.conversation.history.preview",
+                              partial(preview_operator_history, with_a_guest=_with_a_guest))
 
 
 @method("runtime.operator.conversation.history.apply", tier=TIER_CONSOLE)
 def apply_history(rid, params, context=None):
     return _mutate_off_reader(rid, params, context,
-                              "runtime.operator.conversation.history.apply", apply_operator_history)
+                              "runtime.operator.conversation.history.apply",
+                              partial(apply_operator_history, with_a_guest=_with_a_guest))
 
 
 @method("runtime.operator.conversation.checkpoints", tier=TIER_CONSOLE)

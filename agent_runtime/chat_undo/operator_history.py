@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from agent_runtime.upstream_doors import conversation_messages, session_record_row
-from agent_runtime.chats import owner_row
+from agent_runtime.chats import chat_in, owner_row
 from persistence.conversation.messages import ConversationRequest, TranscriptView
 
 from contextlib import ExitStack, closing, contextmanager
@@ -204,25 +204,13 @@ def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=
                 draft=draft, earlier_turns=ordinal, affected_turns=len(repaired) - ordinal)
 
 
-def _refuse_a_guests_chat(params, session):
-    """A branch is the owner's own chat, with all their tools: a guest's words would stand in it as if they were theirs."""
-    from agent_runtime.chats import chat_in
-    from agent_runtime.install_roots import runs_here
-
-    if not runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
-        return
-    from agent_runtime.messaging import with_a_guest
-
-    # Asked of the bot's record itself: this runs in the serve, and only the chat owner is handed ``chat_binding``'s answer.
-    # MUTATION: drop it and test_a_guests_chat_is_not_branched makes a branch with Ana's words in it.
-    if with_a_guest(session.scope.head_home, chat_in(session.db, params["session_id"]).root):
-        raise OperatorConversationRefused("chat_of_a_guest")
-
-
-def _plan(params, session):
+def _plan(params, session, with_a_guest):
     action = _action(params)
-    if action == HistoryAction.BRANCH:
-        _refuse_a_guests_chat(params, session)
+    # A branch is the owner's own chat, with all their tools: a guest's words would stand in it as if they were theirs.
+    # MUTATION: drop it and test_a_guests_chat_is_not_branched makes a branch with Ana's words in it.
+    if action == HistoryAction.BRANCH and with_a_guest(
+            session.scope.head_home, chat_in(session.db, params["session_id"]).root):
+        raise OperatorConversationRefused("chat_of_a_guest")
     row_id, client_id = params.get("row_id"), params.get("client_message_id")
     if row_id is not None and (type(row_id) is not int or row_id <= 0):
         raise OperatorConversationRefused("invalid_history_target")
@@ -240,10 +228,11 @@ def _plan(params, session):
             "preview_token": _digest({**identity, "action": action, **target})}
 
 
-def preview_operator_history(params):
+def preview_operator_history(params, *, with_a_guest):
+    """``with_a_guest(home, chat)``: whether a chat, by its first row, is with somebody else on a messaging app."""
     with operator_session_read(params) as (_, session):
         require_history_idle(params)
-        return _plan(params, session)
+        return _plan(params, session, with_a_guest)
 
 
 def _receipt_key(params):
@@ -299,7 +288,7 @@ def operator_history_origin(params):
         return {**inspection_identity(params, session.owner), "origin": origin}
 
 
-def apply_operator_history(params):
+def apply_operator_history(params, *, with_a_guest):
     from persistence.sqlite._state.errors import (SessionActiveWriteGuardError, SessionTurnLeaseLostError,
                                                   SessionCompressionInProgressError, CompressionSessionClosedError)
 
@@ -317,7 +306,7 @@ def apply_operator_history(params):
                 replay = _replay(session.db, key, request_digest)
                 if replay is not None:
                     return replay
-                plan = _plan(params, session)
+                plan = _plan(params, session, with_a_guest)
                 if plan["preview_token"] != params.get("preview_token"):
                     raise OperatorConversationRefused("history_changed")
                 config = _own_config(params, session)
