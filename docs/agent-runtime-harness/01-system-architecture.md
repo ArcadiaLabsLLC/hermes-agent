@@ -291,6 +291,8 @@ with one name never collide.
   agent that points at it. Git merges clashes.
 - Sharing a local skill moves its folder into the realm and repoints its pointers
   (`realms/membership/skill_share.py`). Skills Hermes ships cannot be shared; share a copy under another name.
+- Sharing a realm's skill into another realm copies it: each realm owns its folder. This computer records where the
+  copy came from and never publishes that.
 - A realm skill with a secret or a forbidden file is refused when it is looked up, whoever published it.
 - A workspace in a realm changes its skill list only for somebody who may publish that realm.
 

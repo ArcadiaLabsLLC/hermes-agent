@@ -35,9 +35,9 @@ def _git(repo: Path, *args: str) -> None:
     subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True)
 
 
-def _cloned_realm(tmp_path: Path):
+def _cloned_realm(tmp_path: Path, name: str = "realm-clone"):
     """A server-less realm whose synced clone is a local repository on this machine."""
-    repo = tmp_path / "realm-clone"
+    repo = tmp_path / name
     subprocess.run(["git", "init", str(repo)], check=True, capture_output=True, text=True)
     _git(repo, "config", "user.email", "realm-test@localhost")
     _git(repo, "config", "user.name", "Realm Test")
@@ -186,3 +186,43 @@ def test_retired_package_cleanup_cannot_undo_committed_references(tmp_path, monk
     assert AgentStore().get("qa").skills == [f"realm/{realm.id}/review"]
     assert (realm_skills_dir(realm) / "review" / "SKILL.md").is_file()
     assert not (get_shared_skills_dir() / "review").exists()
+
+
+def test_a_skill_of_one_realm_shared_into_another_is_copied_and_nothing_moves(tmp_path):
+    """KILLING MUTATION: retire the source as a move does -> the first realm's folder is gone."""
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.realm_git import skill_folder_content
+    from agent_runtime.realm_kit import skill_origin
+
+    (first, _), (second, _) = _cloned_realm(tmp_path), _cloned_realm(tmp_path, "second")
+    source = _skill(realm_skills_dir(first), "review", "the team's")
+    pointer = f"realm/{first.id}/review"
+    _persona([pointer])
+
+    reply = _rpc("runtime.realm.skills.share", realm_id=second.id, pointer=pointer)["result"]
+
+    assert (reply["copied"], reply["agents_repointed"], reply["workspaces_repointed"]) == (True, 0, 0)
+    assert reply["new"]["pointer"] == f"realm/{second.id}/review"
+    copy = realm_skills_dir(second) / "review"
+    assert (copy / "SKILL.md").read_text(encoding="utf-8") == source.read_text(encoding="utf-8")
+    assert AgentStore().get("qa").skills == [pointer]
+    assert skill_origin(second.id, "review") == {"pointer": pointer, "content": skill_folder_content(source.parent)}
+    assert [path.name for path in copy.parent.iterdir()] == ["review"]  # the other realm's members learn no origin
+    for realm in (first, second):  # its own realm, and one that holds the name now
+        again = _rpc("runtime.realm.skills.share", realm_id=realm.id, pointer=pointer)
+        assert again["error"]["data"]["reason"] == "skill_name_taken"
+
+
+@pytest.mark.parametrize("sent", [False, True], ids=["not sent", "sent"])
+def test_an_agents_unpublished_change_is_not_published_by_a_copy(tmp_path, sent):
+    """KILLING MUTATION: note the copy as the person's always -> nobody is asked about what an agent wrote."""
+    from agent_runtime.realm_sync import realm_sync_status
+
+    (first, repo), (second, _) = _cloned_realm(tmp_path), _cloned_realm(tmp_path, "second")
+    _skill(realm_skills_dir(first), "review", "by an agent")
+    if sent:
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-m", "review")
+    assert "result" in _rpc("runtime.realm.skills.share", realm_id=second.id, pointer=f"realm/{first.id}/review")
+    asked = [row["skill"] for row in realm_sync_status(second.id)["agent_skills"]]
+    assert asked == ([] if sent else ["review"])
