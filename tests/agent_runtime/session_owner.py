@@ -210,7 +210,7 @@ class _Authority:
             await asyncio.sleep(0.05)
             receipt = await rpc("prompt.receipt", session_id=session_id, admission_id=admitted["admission_id"])
             if receipt["status"] in ("terminal", "unknown"):
-                return types.SimpleNamespace(session_id=session_id, outcome=receipt.get("outcome"),
+                return types.SimpleNamespace(session_id=session_id, message_id=admitted["admission_id"], outcome=receipt.get("outcome"),
                                              events=[(e.get("params") or {}) for e in transport.events])
         raise AssertionError("the turn did not settle")
 

@@ -237,7 +237,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.turn_run import operator_turn_scopes
     from agent_runtime.turn_context import TurnGiven, given_to_turn, own_character
     from agent_runtime.turn_run.authority_turn_facts import own_message, skipped_question_note
-    from agent_runtime.chat_turn import chat_folder_path_for
+    from agent_runtime.chat_turn import chat_folder_path_for, chosen_folder
     from agent_runtime.turn_run.owner_suggestions import suggestion_after
     from agent_runtime.chat_tools import AllToolsBut, bound_tool_block
     from agent_runtime.turn_run.guest_turn import TOOLS, as_a_guest, keep_reply
@@ -251,6 +251,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.providers import refuse_an_unusable_chosen_credential, unsent_reason
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
+    from gateway.session_policy import active_policy
     from hermes_constants import get_hermes_home
 
     ctx = turn_runner._ctx
@@ -277,7 +278,8 @@ def _policy(turn_runner, run, record, lent, seen, held):
         chat = chats.chat_in(store, ctx.session_id)
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
     agents: list = []
-    given, folder_is_chosen = TurnGiven(), bool(run.get("workdir")) or _folder_is_chosen(store, chat)
+    given, folder_is_chosen = TurnGiven(), (
+        bool(run.get("workdir")) or chosen_folder(store, chat, active_policy()) is not None)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
     with _a_copy_that_is_here(seen, chat):
         runner, request, invocation = _policy_from_persona(
@@ -888,22 +890,6 @@ def _run_record(submission_id, refusal):
         raise refusal(f"The run {submission_id} lent no record of its folder and limits, so it is refused.")
     record = json.loads(path.read_text(encoding="utf-8"))
     return {**record, "workdir": path_here(record["workdir"])} if record.get("workdir") else record, path
-
-
-def _folder_is_chosen(store, chat):
-    """Whether the person or a project chose the chat's folder: named when the chat was made, or moved there since.
-    An unnamed one is the folder the owner process happens to sit in, and an old chat's is what the old engine's sat
-    in: such a chat works where its agent's chats do (``mission_chat_workdir``)."""
-    from gateway.session_policy import active_policy
-
-    policy = active_policy()
-    if policy is None or chat is None:
-        return False
-    if "workspace" in store.runtime.policy_picks(chat.root["id"]):
-        return True
-    launch = json.loads(policy.request_json)
-    # MUTATION: answer True and test_a_chat_works_in_the_folder's unnamed chat writes beside the owner process.
-    return "cwd" in launch and launch.get("cwd_explicit") is not False and not chat.settled
 
 
 def _shown_origin(ctx, root, account):

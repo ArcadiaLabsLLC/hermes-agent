@@ -2,7 +2,6 @@
 
 from agent_runtime.upstream_doors import session_record_row
 from persistence.conversation.messages import NewMessage
-from agent_runtime.upstream_doors import session_store
 from contextlib import closing
 from dataclasses import replace
 import json
@@ -118,9 +117,9 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(
                              encoding="utf-8")
     (profiles.get_profile_dir("alpha") / "config.yaml").write_text(json.dumps({"skills": {
         "trusted_project_dirs": [str(workspace)]}}), encoding="utf-8")
+    personas.save(replace(personas.get("alpha"), repo_scope=str(workspace)))
     # A created agent's chat lives in its own profile's head (chat-head plan §7.2 decision 8 (a)).
     with closing(chat_store(chat_store_home(params["session_id"]))) as db:
-        session_store(db).sessions.update_cwd(params["session_id"], str(workspace))
         db.messages.append(params['session_id'], NewMessage.from_live(dict(tool_calls=[{'id': 'load-one', 'type': 'function', 'function': {'name': 'skill_view', 'arguments': json.dumps({'name': 'alpha'})}}], role='assistant', content='')))
         db.messages.append(
             params["session_id"],

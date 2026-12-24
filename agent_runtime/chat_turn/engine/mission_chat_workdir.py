@@ -22,6 +22,7 @@ failed by grounding.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -190,3 +191,36 @@ def chat_folder_path_for(instance_id: str | None, chat_session_id: str | None) -
         return str(folder_of_chat(str(instance_id), str(chat_session_id)))
     except Exception:  # an unresolvable store root never fails a turn
         return None
+
+
+def chosen_folder(store: Any, chat: Any, policy: Any) -> str | None:
+    """The folder the person or a project chose for *chat*: named when it was made, or moved there since. None when
+    nobody did: the one its launch policy holds is then the folder the owner process happens to sit in, and an old
+    chat's is what the old engine's sat in; such a chat works where its agent's chats do (the ladder)."""
+
+    if policy is None or chat is None:
+        return None
+    launch = json.loads(policy.request_json)
+    # MUTATION: answer it always and test_a_chat_works_in_the_folder's unnamed chat writes beside the owner process.
+    named = "cwd" in launch and launch.get("cwd_explicit") is not False and not chat.settled
+    return policy.cwd if named or "workspace" in store.runtime.policy_picks(chat.root["id"]) else None
+
+
+def folder_a_chat_works_in(persona: Any, instance: Any, store: Any = None, chat: Any = None) -> str | None:
+    """Where the next turn of *chat* works, by the turn's own rule, for whoever shows that folder's files or skills; it
+    makes no folder and reads no file in one. None while the chat's own is not there yet, and without a chat when each
+    of the agent's works in its own."""
+
+    from agent_runtime.upstream_doors import stored_chat_policy
+    from agent_runtime.workspaces import load_slot_context
+
+    root = None if chat is None else str(chat.root["id"])
+    # MUTATION: answer the session row's cwd here and test_a_chats_files_are_read_where_its_turns_work reads the home.
+    if root is not None and (chosen := chosen_folder(store, chat, stored_chat_policy(store, root))) is not None:
+        return chosen
+    slots = load_slot_context(instance, lambda *_a, **_k: None)
+    primary = None if slots is None else slots.primary_path
+    if (shared := mission_chat_workdir_for_persona(persona, primary_slot_path=primary).path) is not None:
+        return shared
+    own = chat_folder_path_for(getattr(instance, "id", None), root)
+    return own if own is not None and Path(own).is_dir() else None

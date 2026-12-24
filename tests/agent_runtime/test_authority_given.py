@@ -95,6 +95,73 @@ def test_the_assigned_slot_is_the_agents_folder_and_its_file_its_instructions(pe
     assert works()[0] == roots["backend"] and "SAY OKAPI." in model.requests[-1]["messages"][0]["content"]
 
 
+@pytest.mark.parametrize("persona_turns", ["toolsets: [file]\ncheckpoints:\n  enabled: true\n"], indirect=True)
+def test_a_chats_files_are_read_where_its_turns_work(persona_turns, workspace, tmp_path):  # noqa: F811
+    """File history, a reply's changed files and undo, read through the conversation RPCs."""
+    from pathlib import Path
+
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_turn import chat_folder
+    from agent_runtime.install_roots import ensure_install_identity, roots
+    from tests.agent_runtime.chat_seed import call
+
+    authority, model, persona = persona_turns
+    workspace_id, slots = workspace
+    install = ensure_install_identity(roots.store_root()).install_id
+    agent, seats, chosen = _seat(persona, workspace_id), PersonaInstanceStore(), tmp_path / "chosen"
+    chosen.mkdir()
+
+    def slot(name):
+        seats.write(replace(seats.get(agent), assigned_slots=[name], primary_slot=name))
+
+    def ask(operation, chat, **params):
+        answer = call(operation, {"install_id": install, "workspace_id": workspace_id, "persona_id": persona.id,
+                                  "persona_instance_id": agent, "session_id": chat, "client_scope": ACCOUNT, **params})
+        return answer["result"] if "result" in answer else answer["error"]["data"]["reason"]
+
+    def writes(chat, name):
+        """The folder and files its reply shows, and the message they are asked by."""
+        model.script = [{"tool": "write_file", "args": {"path": name, "content": "x\n"}}, {"text": "done"}]
+        turn = authority.turn(session_id=chat)
+        assert turn.outcome == "completed", model.tool_results()
+        said = ask("turn.changes", chat, client_message_id=turn.message_id)
+        return said["workspace_path"], [row["path"] for row in said["files"]], turn.message_id
+
+    def history(chat):
+        said = ask("checkpoints", chat)
+        return said["workspace_path"], len(said["checkpoints"])
+
+    first = _chat(authority, agent)
+    assert ask("checkpoints", first) == "workspace_unavailable"  # nothing written yet: its folder is not made by a look
+    own = str(chat_folder(first))
+    assert not Path(own).exists()
+    assert writes(first, "a.txt")[:2] == (own, ["a.txt"]) and history(first) == (own, 1)
+    (snapshot,) = ask("checkpoints", first)["checkpoints"]
+
+    slot("backend")
+    # The chat moves with its agent: its former folder's history is not offered as the slot's, nor written there.
+    assert history(first) == (slots["backend"], 0)
+    assert ask("checkpoint.preview", first, checkpoint=snapshot["hash"]) == "checkpoint_unavailable"
+    restore = dict(checkpoint=snapshot["hash"], revision="r", selected_paths=["a.txt"], operation_id="a-restore-operation")
+    assert ask("checkpoint.restore", first, workspace_path=own, **restore) == "workspace_changed"
+    *shown, asked = writes(first, "b.txt")
+    assert shown == [slots["backend"], ["b.txt"]]
+    plan = ask("undo.preview", first, client_message_id=asked)
+    assert (plan["workspace_path"], [row["path"] for row in plan["files"]]) == (slots["backend"], ["b.txt"])
+    second = _chat(authority, agent)  # another chat of the agent shares the folder, not the reply's files
+    assert writes(second, "c.txt")[:2] == (slots["backend"], ["c.txt"])
+    assert history(second) == history(first)
+
+    # A folder chosen for a chat stays that chat's.
+    assert history(_chat(authority, agent, cwd=str(chosen))) == (str(chosen), 0)
+    slot("elsewhere")  # not on this computer: the agent works in the chat's own folder again
+    assert history(first) == (own, 1)
+    restore["revision"] = ask("checkpoint.preview", first, checkpoint=snapshot["hash"])["revision"]
+    done = ask("checkpoint.restore", first, workspace_path=own, **restore)
+    assert done["success"], done
+    assert not Path(own, "a.txt").exists() and Path(slots["backend"], "b.txt").exists()
+
+
 def test_an_agent_in_a_repository_keeps_its_own_character(persona_turns, workspace, monkeypatch):  # noqa: F811
     """Upstream's coding brief, and its nudges to verify an edit, are for whoever set them for the whole install."""
     from pathlib import Path
