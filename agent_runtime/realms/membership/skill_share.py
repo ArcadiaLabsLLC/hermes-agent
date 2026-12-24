@@ -96,7 +96,7 @@ def realm_folder_skills(realm_id: str) -> list[dict[str, Any]]:
     return rows
 
 
-def _package(pointer: SkillPointer) -> Path:
+def _package_to_share(pointer: SkillPointer) -> Path:
     """The folder of the skill ``pointer`` names, or ``skill_not_found``."""
     resolution = resolve_skill_pointer(pointer)
     candidate = resolution.candidate
@@ -130,7 +130,7 @@ def skill_share_plan(pointer: SkillPointer, realm_id: str):
     if not realm_has_clone(realm):
         raise SkillGrantRefused(SkillGrantReason.REALM_NOT_CLONED,
                                 f"this machine holds no clone of realm {realm.id!r}; pull it first")
-    source = _package(pointer)
+    source = _package_to_share(pointer)
     # MUTATION: skip this check and test_a_package_holding_a_secret_stays_on_this_machine reddens.
     refusal = share_refusal(pointer.skill, source)
     if refusal is not None:
