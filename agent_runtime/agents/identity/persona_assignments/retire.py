@@ -7,6 +7,7 @@ are their own modules beside this one (``retire_archive``, ``retire_receipt``,
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
@@ -15,7 +16,7 @@ from agent_runtime.agents.identity.persona_assignments.retire_archive import (
 from agent_runtime.agents.identity.persona_assignments.retire_office import _archive_office_placements
 from agent_runtime.agents.identity.persona_assignments.retire_receipt import _write_retire_receipt
 from agent_runtime.agents.identity.actor_words import named_actor, removal_activity
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import PersonaInstance, safe_assignment_text, safe_assignment_token
 
 if TYPE_CHECKING:
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -140,9 +141,16 @@ def retire(
         "archived_actor_keys": list(office.get("archived_actor_keys") or []),
         "office_archive_failures": list(office.get("failures") or []),
     }
+    return {**result, **_record_and_tell(store, instance, archive_dir, result)}
+
+
+def _record_and_tell(
+    store: PersonaInstanceStore, instance: PersonaInstance, archive_dir: Path, result: dict[str, Any]
+) -> dict[str, Any]:
+    """Write the retire's receipt, then tell the lists, in that order: whoever hears the notice asks who did it, and
+    the receipt is the answer. Returns the receipt's fields of the ack."""
+
     receipt = _write_retire_receipt(store, archive_dir, result)
-    # After the receipt, never before: whoever hears it asks who did it, and the receipt is the answer.
     # MUTATION: drop this and test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice reddens.
     store.listing_changed(instance.id, instance.workspace_id, change=RETIRED)
-    return {**result, **receipt}
-
+    return receipt
