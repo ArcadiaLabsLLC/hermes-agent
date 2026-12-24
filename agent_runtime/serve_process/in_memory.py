@@ -337,7 +337,7 @@ class EmbeddedServe:
         """
         self._pipe = InMemoryPipe()
         self._sink = _LineSink(on_frame)
-        self._authority = EmbeddedAuthority(on_frame)
+        self._authority = EmbeddedAuthority(on_frame, phone_account_scope)
         # Only the host can read the signed-in account. Keep the callback live across
         # account changes and sign-out, including on connections already open.
         self._options = {

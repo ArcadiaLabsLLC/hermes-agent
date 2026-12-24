@@ -22,6 +22,7 @@ from agent_runtime.install_roots import apply_to_config, load_profile
 from agent_runtime.serve_process.in_memory import configure_app_folder
 from hermes_yaml import safe_dump
 from tests.agent_runtime.session_owner import _Model
+from tests.waiting import wait_until
 
 pytestmark = [pytest.mark.timeout(120), pytest.mark.e2e_child]
 
@@ -219,10 +220,18 @@ _LIFE = textwrap.dedent('''
                            refused("session.list", profile="ghost"), refused("session.list", profile="default")]
         with open_persistence_reader(get_profile_dir(agent)) as db:
             said["for"] = db.admissions.get(admission_id=submit(far[agent], "last", "u-last", agent)).principal_id
+        submit(far["base"], "BRIEF", "u-brief")
+        wait_until(lambda: any(at.session_id == far["base"] for at in owner_work().chats), what="the computer's turn")
+        submit(far["base"], "left waiting", "u-left")
         account[0] = "e" * 64  # another person signs in on the phone
         app.send(json.dumps({"gw": {"jsonrpc": "2.0", "id": "late", "method": "session.list", "params": {"profile": "base"}}}))
         wait_until(lambda: ended, what="the end")
         said["ended"], said["late"] = ended, [f for f in frames if f.get("id") == "late"]
+        app = phone
+        Path(os.environ["BRIEF_OVER"]).touch()
+        left = wait_until(lambda: not (now := call("session.resume", profile="base", session_id=far["base"]))["running"] and now,
+                          what="the end of the computer's turn")
+        said["left_waiting"] = [left["queue_held"], [row["status"] for row in left["pending"]]]
         os.write(1, json.dumps({**said, "bound": bound}, default=str).encode())
         os._exit(9)  # the OS kills the app: nothing is stopped or flushed
 
@@ -238,11 +247,12 @@ _LIFE = textwrap.dedent('''
     closed = wait(lambda f: f.get("id") == "waiting")["error"]
     app.thread.join(60)
     ws.handle_ws = served
-    automated, typed = sys.argv[2:]
+    automated, typed, lent = sys.argv[2:]
     end = time.monotonic() + 60
     while (left := rows(automated)) and time.monotonic() < end:  # it may have run before this connection opened
         time.sleep(0.5)
-    said = {"automated": left, "typed": rows(typed), "closed": closed, "waits": [b - a for a, b in zip(opened, opened[1:])]}
+    said = {"automated": left, "typed": rows(typed), "lent": call("session.resume", profile="base", session_id=lent)["queue_held"],
+            "closed": closed, "waits": [b - a for a, b in zip(opened, opened[1:])]}
     app.close()
     app.thread.join(60)
     assert not app.thread.is_alive()
@@ -291,11 +301,21 @@ _SEED = textwrap.dedent('''
 ''')
 
 
+class _Touched:
+    """Set by the app's process: a file it writes."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def wait(self, seconds):
+        wait_until(self.path.exists, timeout=seconds, what="the app")
+
+
 class _Answers:
     """Each agent's answer by what it was last told, in whatever order they ask; to SLOW none, until the test is over."""
 
     def __init__(self, model):
-        self.model, self.says, self.over = model, {}, threading.Event()
+        self.model, self.says, self.over, self.brief = model, {}, threading.Event(), None
 
     def __bool__(self):
         return True
@@ -303,8 +323,8 @@ class _Answers:
     def pop(self, _at):
         asked = self.model.requests[-1]
         told = str(asked["messages"][-1]["content"])
-        if "SLOW" in told:
-            return {"held": self.over, "text": "late"}
+        if "SLOW" in told or "BRIEF" in told:
+            return {"held": self.brief if "BRIEF" in told else self.over, "text": "late"}
         answer = next((answer for words, answer in self.says.items() if words in told), "done")
         return {"text": answer.format(agent=asked["model"].removesuffix("-model"))}
 
@@ -362,6 +382,8 @@ def _phone_home(tmp_path):
         post(request)
 
     handler.do_POST, model.script = do_POST, _Answers(model)
+    model.script.brief = _Touched(tmp_path / "brief_over")
+    env["BRIEF_OVER"] = str(model.script.brief.path)
     return env, model
 
 
@@ -406,6 +428,7 @@ def test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted_com
     # MUTATION: dial as the host owner, and a computer's turns reach the phone's app tools as the person holding it.
     assert json.loads(said["for"].removeprefix("auth:v1:"))[::2] == ["eternia-device", "d" * 64]
     assert said["ended"] == ["unpaired"] and not said["late"]  # another person signed in on the phone
+    assert said["left_waiting"] == [True, ["queued"]]  # and what the computer had waiting does not start
     with sqlite3.connect(Path(env["HERMES_HOME"]).parents[1] / "state.db") as root:  # the owner's own, as on a desktop
         assert root.execute("SELECT count(*) FROM sessions").fetchone() == (0,)
 
@@ -413,10 +436,12 @@ def test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted_com
 def test_a_chat_runs_on_the_pipe_and_a_kill_settles_only_what_no_person_sent(first_life):
     """The second life's first connections keep closing: they end with their reason, and the next line starts afresh."""
     env, model, first = first_life
-    code, second = _life(env, "second", first["automated"], first["typed"])
+    code, second = _life(env, "second", first["automated"], first["typed"], first["far"]["base"])
     assert second["automated"] == {}  # the lost automated message is over, so the one behind it ran
     assert "after the kill" in str(model.requests[-1]["messages"][-1]["content"])
     assert second["typed"] == {"u-slow": "unknown", "after-" + first["typed"]: "queued"}  # a person is asked first
+    # MUTATION: take an app that names no account for one that lends, and the computer's waiting message starts.
+    assert second["lent"]
     assert second["late"] == {"reason": "authority_unavailable"} and "closed" in str(second["dialled"])  # signed out
     assert code == 0
     assert second["closed"]["data"] == {"reason": "authority_unavailable"} and "kept closing" in second["closed"]["message"]
