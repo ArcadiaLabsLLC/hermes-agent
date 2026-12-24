@@ -181,6 +181,7 @@ def test_what_is_put_under_a_reply_is_there_when_the_chat_is_reopened(served, tm
     assert "reply_added" not in plain and "reply_added" in empty, empty
 
 
+# Over 2 s: it stops a turn of a real gateway, and only a running one can be stopped.
 @pytest.mark.parametrize("steps", [0, 1], ids=["before_a_word", "after_an_edit_that_failed"])
 def test_a_stopped_turn_puts_no_words_in_the_agents_mouth(served, tmp_path, steps):
     """Upstream answers a stopped turn with its own account of where the stop landed, and no warning about an edit."""
@@ -190,7 +191,8 @@ def test_a_stopped_turn_puts_no_words_in_the_agents_mouth(served, tmp_path, step
     authority, turn, model = served
     (tmp_path / "notes.txt").write_text("one\n", encoding="utf-8")
     edit = {"tool": "patch", "args": {"path": str(tmp_path / "notes.txt"), "old_string": "absent", "new_string": "x"}}
-    model.script = [edit] * steps + [{"sleep": 5, "text": "late"}]
+    told = threading.Event()  # the model answers once the stop is taken
+    model.script = [edit] * steps + [{"held": told, "text": "late"}]
 
     async def stops(session_id):
         async def stop():
@@ -198,6 +200,7 @@ def test_a_stopped_turn_puts_no_words_in_the_agents_mouth(served, tmp_path, step
                 await asyncio.sleep(0.05)
             rpc, _ = await authority.client()
             await rpc("session.interrupt", session_id=session_id, execution_generation=1)
+            told.set()
         stops.task = asyncio.ensure_future(stop())
 
     stopped = turn("write an essay", before=stops)

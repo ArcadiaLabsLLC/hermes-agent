@@ -246,6 +246,10 @@ are dropped in its own context (`browser_login.py::quiet_current_thread`).
 In a process Eternia started, no provider borrows another program's login on this computer: Claude Code's, the Qwen CLI's
 and the Copilot CLI's never count as signed in and are never spent (`credential_source.py::BORROWED_LOGINS`).
 
+Only the machine owner reads a sign-in's own name. In `runtime.provider.list`, a conversation's or a room member's
+models and a refusal's `detail`, any other caller reads "Sign-in 1", "Sign-in 2" in the provider's order; a key keeps the
+name a person gave it unless that holds an email (`providers/sign_in_names.py`). A credential is picked by its `id`.
+
 ## Sign-in runs inside the serve
 
 `signin.begin` runs the driver on a thread of the serve (`signin.py::_ThreadChild`), never in a second Hermes. A cancel

@@ -118,7 +118,8 @@ DEADLINE_FORMS = frozenset({RuleForm.ENDS_WITHIN})
 #: Gap reasons that ATTEST absence: the watcher asked and got no value.
 ATTESTING_REASONS = frozenset({
     "http_status", "timeout", "network", "redirect_refused", "too_large", "not_json", "selector_missing",
-    "not_a_number", "private_address_refused", "credential_missing", "credential_host_mismatch", "no_series", "ambiguous_series",
+    "not_a_number", "private_address_refused", "stand_in_address_refused", "credential_missing",
+    "credential_host_mismatch", "no_series", "ambiguous_series",
     "query_failed", "type_mismatch", "implausible", "outlier", "fx_stale",
     "statement_refused", "command_refused", "command_failed", "source_failed",
     "no_product_data", "ambiguous_product", "currency_mismatch", "robots_refused",

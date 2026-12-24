@@ -65,6 +65,7 @@ Usage, billing and health:
   envelope over every signed-in lane, for ``runtime.provider.usage`` and ``hermes harness usage``.
 - ``billed_lane``: which account or plan lane a chat bills: the next turn's before it is sent, and each provider
   call's as it is made.
+- ``sign_in_names``: what a sign-in is called to anyone but this machine's owner, in the list, the picker and a refusal.
 - ``health``: ``runtime.health`` and each persona's provider health: whether this interpreter can import the
   provider client packages its personas need.
 - ``failure``: attaches a provider's native error code and detail to the turn's terminal result, never to the
@@ -172,6 +173,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "missing_packages_for_model": "agent_runtime.providers.health",
     "model_auth_refusal": "agent_runtime.providers.credential_source",
     "model_api_mode": "agent_runtime.providers.api_mode",
+    "outward_accounts": "agent_runtime.providers.sign_in_names",
     "models_dev_entries": "agent_runtime.providers.account",
     "naming_provider_refusal": "agent_runtime.providers.login_expiry",
     "next_turn_billed_lane": "agent_runtime.providers.billed_lane",

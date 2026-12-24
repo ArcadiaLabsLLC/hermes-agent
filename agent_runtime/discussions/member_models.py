@@ -60,6 +60,11 @@ def member_models(service, params, actor, *, select=False, granted, reader):
             expect_run_revision(current, run["revision"])
             if not granted() or _member_model_binding(service, current, member, reader.own) != target:
                 raise DiscussionError("scope_denied")
+            if not actor.startswith("owner-"):  # ``rpc.console_actor_id``: anyone but this machine's owner
+                from agent_runtime.chat_verbs import outward_model_facts
+
+                # MUTATION: skip this and test_a_paired_device_reads_a_members_accounts_by_neutral_names reddens.
+                result = {**result, "facts": outward_model_facts(target["persona_instance_id"], result["facts"])}
             return {"member_id": mid, "run_revision": run["revision"], "read_revision": result["read_revision"],
                     "facts": result["facts"]}
         except OperatorConversationRefused as exc:

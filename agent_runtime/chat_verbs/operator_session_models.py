@@ -159,6 +159,21 @@ def operator_model_facts(params: dict) -> dict:
     return {**settings, "read_revision": revision, "facts": facts}
 
 
+def outward_model_facts(instance_id: str, facts: dict) -> dict:
+    """*facts* for a caller that is not this machine's owner: the picker's accounts under their neutral names, read
+    under the agent's profile, whose sign-ins they are."""
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.providers import outward_accounts
+
+    usage = facts.get("provider_usage") or {}
+    if not any("accounts" in block for block in usage.values()):
+        return facts
+    with _model_profile(PersonaInstanceStore().get(instance_id)):
+        return {**facts, "provider_usage": {
+            provider: {**block, "accounts": outward_accounts(provider, block["accounts"])} if "accounts" in block else block
+            for provider, block in usage.items()}}
+
+
 def authority_model_facts(instance, session_id: str, info: dict) -> dict:
     """The same facts for a chat on the session authority: ``info`` is its ``session.resume`` info, and the agent's
     default is its profile's model (an instance keeps none there, so none is saved from here)."""

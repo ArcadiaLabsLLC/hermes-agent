@@ -20,7 +20,7 @@ import pytest
 from agent_runtime.lens.host_budget import HostBudget
 from agent_runtime.lens.manifest import read_manifest
 from agent_runtime.lens.poller import LensPoller
-from agent_runtime.lens.sources import preview_reads, read_feed_source
+from agent_runtime.lens.sources import preview_reads, private_hosts, read_feed_source
 from agent_runtime.lens.sources.robots import read_robots
 from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import MonitorState, lens_root
@@ -91,7 +91,8 @@ def _manifest(feed: dict) -> dict:
 
 
 def _preview(feed: dict) -> tuple[float | None, str]:
-    result = preview_reads(_manifest(feed), owner=None)["page"]
+    manifest = _manifest(feed)
+    result = preview_reads(manifest, owner=None, approved=private_hosts(manifest))["page"]
     return result.value, result.reason.value
 
 
@@ -192,7 +193,7 @@ def test_the_sites_own_refusal_is_the_reason_and_is_not_worked_round(shop, robot
     shop.pages["/lamp"] = page or (200, {}, _ld(_product(_offer())))
     if robots:
         shop.pages["/robots.txt"] = robots
-    result = read_feed_source(_manifest(_feed(shop))["feeds"][0], owner=None)
+    result = read_feed_source(_manifest(_feed(shop))["feeds"][0], owner=None, sealed=True)
     assert (result.value, result.reason.value, result.http_status) == answer
     assert shop.paths() == asked
     assert {headers["user-agent"] for _, headers in shop.asked} == {f"EterniaLens/{__version__}"}
@@ -215,12 +216,12 @@ def test_robots_rules_are_read_as_the_standard_says(rules, path, allowed):
 
 @pytest.mark.parametrize("owner", [None, "account-1"], ids=["not opted in", "an account's monitor"])
 def test_a_private_address_is_never_asked(shop, owner):
-    """Red under: ``allow_private=True`` in ``_robots``; ``is_private_reader`` dropped for an owner."""
+    """Red under: ``Reach.PRIVATE`` in ``_robots``; ``is_private_reader`` dropped for an owner."""
 
     feed = _feed(shop)
     if owner is None:
         del feed["allow_private_network"]
-    result = read_feed_source(_manifest(feed)["feeds"][0], owner=owner)
+    result = read_feed_source(_manifest(feed)["feeds"][0], owner=owner, sealed=True)
     assert (result.value, result.reason.value, shop.asked) == (None, "private_address_refused", [])
 
 

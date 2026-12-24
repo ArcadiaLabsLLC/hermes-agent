@@ -158,11 +158,15 @@ def usage_lanes_suppressed(payload: dict) -> Optional[str]:
 
 def without_login_email(answer: dict) -> dict:
     """*answer* (one lane, or an envelope of lanes) with every ``account.email`` null: the login email is
-    the machine owner's alone, so a paired device's or any other remote caller's read never carries it."""
+    the machine owner's alone, so a paired device's or any other remote caller's read never carries it, nor an
+    organisation a provider named after it."""
 
     def lane(view: dict) -> dict:
         account = view.get("account")
-        return view | {"account": account | {"email": None}} if isinstance(account, dict) else view
+        if not isinstance(account, dict):
+            return view
+        named_after = "@" in str(account.get("organisation") or "")
+        return view | {"account": account | {"email": None} | ({"organisation": None} if named_after else {})}
 
     if isinstance(answer.get("lanes"), list):
         return answer | {"lanes": [lane(view) if isinstance(view, dict) else view for view in answer["lanes"]]}

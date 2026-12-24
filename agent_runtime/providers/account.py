@@ -38,10 +38,13 @@ __all__ = [
 
 
 
-def provider_list() -> dict:
+def provider_list(*, outward: bool = False) -> dict:
     from agent_runtime.providers.visibility import build_provider_visibility
 
-    return build_provider_visibility()
+    from .sign_in_names import outward_visibility
+
+    # MUTATION: answer it as built and test_a_paired_device_reads_a_neutral_name_for_a_sign_in reads the login's own.
+    return outward_visibility(build_provider_visibility()) if outward else build_provider_visibility()
 
 
 def _known(provider: str) -> None:
@@ -110,20 +113,36 @@ def provider_credential_remove(provider: str, credential: str) -> dict:
     return {"provider": provider, "credential": credential, "removed": True}
 
 
-def _exit_text(exit_: SystemExit) -> str:
-    """What upstream's command said as it refused; an exit with a bare number, or nothing, said nothing."""
-    return exit_.code if isinstance(exit_.code, str) else ""
+def _labels_told(provider: str, outward: bool) -> dict[str, str] | None:
+    """The sign-ins a refusal may name, read before the command that may drop one: none for this machine's
+    owner, who reads them as they are; None when they do not read."""
+    from .sign_in_names import sign_in_labels
+
+    try:
+        return sign_in_labels(provider) if outward else {}
+    except Exception:
+        return None
 
 
-def provider_refresh(provider: str, credential: str | None = None) -> dict:
+def _exit_text(exit_: SystemExit, labels: dict[str, str] | None) -> str:
+    """What upstream's command said as it refused, each of *labels* under its neutral name; an exit with a bare number, or
+    one whose sign-ins could not be read, says nothing."""
+    from .sign_in_names import without_labels
+
+    # MUTATION: answer ``exit_.code`` as it is and test_a_refusal_names_a_sign_in_neutrally reddens.
+    return without_labels(exit_.code, labels) if isinstance(exit_.code, str) and labels is not None else ""
+
+
+def provider_refresh(provider: str, credential: str | None = None, *, outward: bool = False) -> dict:
     """Force one pooled OAuth grant to rotate (``hermes auth refresh``)."""
     from hermes_cli.auth_commands import auth_refresh_command
 
     _known(provider)
+    labels = _labels_told(provider, outward)
     try:
         auth_refresh_command(SimpleNamespace(provider=provider, target=credential))
     except SystemExit as exit_:
-        raise ProviderRefused("refresh_refused", _exit_text(exit_), provider=provider) from None
+        raise ProviderRefused("refresh_refused", _exit_text(exit_, labels), provider=provider) from None
     except Exception as exc:  # class name only, never the message
         raise ProviderRefused("refresh_failed", type(exc).__name__, provider=provider) from None
     return {"provider": provider, "credential": credential, "refreshed": True}
@@ -162,16 +181,16 @@ def _remove_own_grant_files(provider: str) -> None:
         raise ProviderRefused("signout_failed", type(exc).__name__, provider=provider) from None
 
 
-def provider_signout(provider: str) -> dict:
+def provider_signout(provider: str, *, outward: bool = False) -> dict:
     """Clear this provider's sign-in (``hermes auth logout``)."""
     from hermes_cli.auth_commands import auth_logout_command
 
     _known(provider)
-    was = _signed_in(provider)
+    was, labels = _signed_in(provider), _labels_told(provider, outward)
     try:
         auth_logout_command(SimpleNamespace(provider=provider))
     except SystemExit as exit_:
-        raise ProviderRefused("signout_refused", _exit_text(exit_), provider=provider) from None
+        raise ProviderRefused("signout_refused", _exit_text(exit_, labels), provider=provider) from None
     except Exception as exc:  # class name only, never the message
         raise ProviderRefused("signout_failed", type(exc).__name__, provider=provider) from None
     _remove_own_grant_files(provider)

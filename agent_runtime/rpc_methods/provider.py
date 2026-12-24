@@ -136,6 +136,12 @@ def _signins_or_refuse(rid: Any, method_name: str, context: RpcContext | None) -
     return context.provider_signins(), None
 
 
+def _asks_as_owner(context: RpcContext | None) -> bool:
+    from agent_runtime.serve_methods import is_machine_owner
+
+    return context is None or is_machine_owner(context.caller)
+
+
 def _agent_target(params: dict):
     from agent_runtime.rpc_methods.provider_agent_scope import AgentProviderTarget
 
@@ -149,14 +155,16 @@ def _agent_target(params: dict):
 def _runtime_provider_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The real provider catalog with pools, logins and sign-in methods.
     Params: ``persona_instance_id`` / ``persona_id`` optional — answer under that agent's profile.
+    Any caller but the machine owner reads a neutral name for each sign-in (``providers.sign_in_names``).
     Sign-in runs inside this serve, so there is nothing to warm (``prewarm_signin``, which an older
     Eternia still sends, is ignored — RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES)."""
     from agent_runtime.providers import provider_list
     from agent_runtime.rpc_methods.provider_agent_scope import answer_for_agent
 
     target = _agent_target(params)
+    outward = not _asks_as_owner(context)
     return _off_reader(rid, "runtime.provider.list", context,
-                       lambda: answer_for_agent(target, provider_list))
+                       lambda: answer_for_agent(target, lambda: provider_list(outward=outward)))
 
 
 @method("runtime.provider.models", tier=TIER_READ)
@@ -188,7 +196,6 @@ def _runtime_provider_usage(rid: Any, params: dict, context: RpcContext | None =
     every signed-in lane, the answer ``hermes harness usage --json`` prints; ``persona_instance_id`` /
     ``persona_id`` optional — answer under that agent's profile, the way its turn runs. ``account.email`` is
     answered to the machine owner only; a paired device or any other remote caller reads it null."""
-    from agent_runtime.serve_methods import is_machine_owner
     from agent_runtime.providers import provider_usage, usage_envelope, without_login_email
     from agent_runtime.rpc_methods.provider_agent_scope import answer_for_agent
 
@@ -196,7 +203,7 @@ def _runtime_provider_usage(rid: Any, params: dict, context: RpcContext | None =
     target = _agent_target(params)
     # MUTATION: refuse provider_required with no provider and test_usage_with_no_provider_answers_only_signed_in_lanes reds.
     read = (lambda: provider_usage(provider.lower())) if provider is not None else usage_envelope
-    owner = context is None or is_machine_owner(context.caller)
+    owner = _asks_as_owner(context)
     # MUTATION: owner = True and test_a_paired_device_reads_no_login_email reds.
     shown = read if owner else (lambda: without_login_email(read()))
     return _off_reader(rid, "runtime.provider.usage", context, lambda: answer_for_agent(target, shown))
@@ -379,7 +386,7 @@ def _runtime_provider_refresh(rid: Any, params: dict, context: RpcContext | None
         return refusal
     credential = _text_param(params, "credential")
     return _off_reader(rid, "runtime.provider.refresh", context,
-                       lambda: provider_refresh(provider, credential))
+                       lambda: provider_refresh(provider, credential, outward=not _asks_as_owner(context)))
 
 
 @method("runtime.provider.env_token.remove", tier=TIER_CONSOLE)
@@ -407,7 +414,7 @@ def _runtime_provider_signout(rid: Any, params: dict, context: RpcContext | None
     if refusal is not None:
         return refusal
     return _off_reader(rid, "runtime.provider.signout", context,
-                       lambda: provider_signout(provider))
+                       lambda: provider_signout(provider, outward=not _asks_as_owner(context)))
 
 
 @method("runtime.provider.configure", tier=TIER_CONSOLE)

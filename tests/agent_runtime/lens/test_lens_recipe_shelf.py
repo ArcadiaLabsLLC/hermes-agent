@@ -383,7 +383,7 @@ def test_an_added_recipe_cannot_read_a_credential_this_pc_already_holds(monkeypa
         seen.append(request.headers.get("authorization"))
         return httpx.Response(200, json={"cpu": 42})
 
-    monkeypatch.setattr(transport, "create_ssrf_safe_client", lambda **kw: httpx.Client(
+    monkeypatch.setattr(transport, "create_ssrf_safe_client", lambda public_only=False, **kw: httpx.Client(
         transport=httpx.MockTransport(handler), **kw))
     # This PC's own monitor, signed in as ``api`` for the very address the recipe reads.
     _ok("runtime.lens.create", {"manifest": _manifest("mine"), "workspace_id": "ws_mine"})

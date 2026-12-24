@@ -33,8 +33,11 @@ A monitor is one closed JSON manifest (`manifest.py::read_manifest`): 1 to 4 fee
 | `command_allowlisted` | `argv`, `allow`, `extract` | `argv` equals an `allow` entry, no shell, 10 s, 64 KiB, and only from a **sealed** manifest: a preview answers `not_sealed` and runs nothing |
 | `push` | empty | never polled; only a route writes it |
 
-- The HTTP transport (`sources/transport.py::fetch`) refuses private addresses unless the feed sets `allow_private_network`, follows no redirect and reads at most 1 MiB. Each network step may take 10 s and the whole read 20 s: one thread reads every monitor's feeds, so a slow server must not hold it. Only `gzip` and `deflate` are asked for and unpacked. Nothing a server sends reaches the store except a typed number and a typed reason; every failure is a `ReadReason`.
+- The HTTP transport (`sources/transport.py::fetch`) asks a private address only for a feed that sets `allow_private_network` in a monitor a person has sealed, follows no redirect and reads at most 1 MiB. Each network step may take 10 s and the whole read 20 s: one thread reads every monitor's feeds, so a slow server must not hold it. Only `gzip` and `deflate` are asked for, and they are unpacked 1 KiB at a time, so a small answer cannot unfold far past the 1 MiB. Nothing a server sends reaches the store except a typed number and a typed reason; every failure is a `ReadReason`.
 - A monitor that belongs to an account may not use SQL, commands, private addresses or `kube_proxy` (`sources/__init__.py::read_feed_source`): those reach the operator's own machine.
+- **Before the seal nothing private is asked**, in an operator's turn too: a preview answers `private_needs_seal` and sends nothing (`sources/__init__.py::_reach`). The next draft of a sealed monitor may preview the private hosts its sealed revision reads, and no other (`private_hosts`). An account's monitor and an unsealed one ignore `security.allow_private_urls`.
+- A VPN or proxy may answer a site's name with a stand-in address (`198.18.0.0/15`). Where that is refused the reason is `stand_in_address_refused`, so it does not read as a missing price. On the operator's own monitors `security.fake_ip_ranges` admits it; on an account's nothing does.
+- Limit: with a proxy set in the environment, the proxy resolves the name again, so the check at connect does not cover that request. The check before it does.
 - There is no browser in Lens and no script of a page runs. A source that is neither an API nor a [shop page](#shop-pages) is read through a reviewed command.
 
 ### Shop pages

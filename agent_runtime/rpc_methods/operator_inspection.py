@@ -67,10 +67,27 @@ def permissions(rid, params: dict, context: RpcContext | None = None):
                                inspect_operator_permissions)
 
 
+def _model_reply(context, answer):
+    """``answer`` with its facts as this caller may read them: only the machine owner reads a sign-in's own name."""
+    from agent_runtime.serve_methods import is_machine_owner
+
+    # MUTATION: answer ``answer`` for everyone and test_a_paired_device_picks_a_model_beside_neutral_names reddens.
+    if context is None or is_machine_owner(context.caller):
+        return answer
+
+    def outward(params):
+        from agent_runtime.chat_verbs import outward_model_facts
+
+        result = answer(params)
+        return {**result, "facts": outward_model_facts(params["persona_instance_id"], result["facts"])}
+
+    return outward
+
+
 @method("runtime.operator.conversation.models", tier=TIER_CONSOLE)
 def models(rid, params: dict, context: RpcContext | None = None):
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.models",
-                               operator_model_facts)
+                               _model_reply(context, operator_model_facts))
 
 
 @method("runtime.operator.conversation.model.select", tier=TIER_CONSOLE)
@@ -79,7 +96,7 @@ def select_model(rid, params: dict, context: RpcContext | None = None):
     from agent_runtime.chat_verbs import select_operator_model
 
     return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.model.select",
-                               select_operator_model)
+                               _model_reply(context, select_operator_model))
 
 
 @method("runtime.operator.conversation.controls", tier=TIER_CONSOLE)
