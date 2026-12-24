@@ -21,7 +21,7 @@ import pytest
 
 from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.serve_methods import RpcContext
-from agent_runtime.serve import LISTS_CHANGED_METHOD, release_all
+from agent_runtime.serve import LISTS_CHANGED_METHOD, OFFICE_PATCH_METHOD, release_all
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, RpcCaller
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.chat_seed import agent_with_profile, chat_store, stored_chat
@@ -69,22 +69,28 @@ class _Watcher:
 
 
 def test_a_chat_another_process_made_is_heard_as_created(placed_agent):  # noqa: F811
-    """A new agent's chat, made by another process, reaches the serve's chats push once, and only its account hears it.
+    """A new agent's chat, made by another process, reaches the serve's chats push once, and only its account hears it;
+    whoever draws the agent's workspace hears to read its map again.
 
-    KILLING MUTATION (seen red): ``ensure_persona_chat_session`` not announcing ``created`` -> unheard."""
+    KILLING MUTATIONS (each seen red): ``ensure_persona_chat_session`` not announcing ``created`` -> unheard; the
+    follower not telling an ``office.`` event -> the map stands as it was."""
 
     _quiet_follower()
     watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
     try:
+        assert "result" in watcher._call("runtime.office.subscribe",
+                                         {"workspace_id": WORKSPACE, "client_scope": OWNER})
         made = subprocess.run([sys.executable, "-c", _OTHER_PROCESS_PLACE, WORKSPACE], env=dict(os.environ),
                               cwd=os.getcwd(), timeout=60, capture_output=True, text=True)
         assert made.returncode == 0, made.stderr[-2000:]
         heard = watcher.wait_for(1, created=True)
         heard_by_stranger = stranger.moves(created=True)
+        maps = [frame["params"] for frame in watcher.frames if frame["method"] == OFFICE_PATCH_METHOD]
     finally:
         release_all("w")
         release_all("s")
 
+    assert maps and all(params == {"workspace_id": WORKSPACE} for params in maps)
     assert heard == [(made.stdout.strip().splitlines()[-1], "created")]
     assert heard_by_stranger == []
 
