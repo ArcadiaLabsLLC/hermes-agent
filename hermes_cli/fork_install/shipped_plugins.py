@@ -20,10 +20,13 @@ it is. The job is kept, and its run says why it did not start.
 :func:`hold_to_shipped_plugins` puts these in place as each module is imported. ``hermes_bootstrap`` calls it before
 any of them is, and the phone's start does. The edition is asked at each call: at a process's start its stamp may not
 be readable yet. The Developer Edition is upstream's. It puts in place what ``starts_itself`` holds too.
+
+In both editions Eternia's own plugins get longer to load than upstream's ten seconds (:data:`_OWN_LOADS_WITHIN_S`).
 """
 
 from __future__ import annotations
 
+import contextvars
 import functools
 import logging
 import os
@@ -39,6 +42,10 @@ _WHY = "this edition runs only what comes with it"
 _NO_SHELL = ("This job runs a script, and its agent has no shell on this computer. The job was kept; allow the terminal and "
              "code for this agent to run it.")
 _said: set[str] = set()
+#: Upstream's limit is for a plugin that hangs, and counts time in which a busy computer let this one do nothing: a chat
+#: owner then started without Eternia's part. As long as an attach waits for an owner (``owner_change.ATTACH_SECONDS``).
+_OWN_LOADS_WITHIN_S = 90.0
+_loads_our_own: contextvars.ContextVar[bool] = contextvars.ContextVar("eternia_loads_its_own", default=False)
 
 
 def only_shipped_plugins() -> bool:
@@ -108,6 +115,27 @@ def _refused(check):
     return refusal
 
 
+def _marks_our_own(load):
+    def bounded(plugin_key, ctx, fn):
+        ours = plugin_key.startswith("eternia-") and _comes_with_the_program(ctx.manifest.path)
+        token = _loads_our_own.set(ours)
+        try:
+            return load(plugin_key, ctx, fn)
+        finally:
+            _loads_our_own.reset(token)
+
+    return bounded
+
+
+def _longer_for_our_own(limit):
+    def seconds():
+        given = limit()  # 0: no limit at all
+        # MUTATION: answer given and test_eternias_own_plugin_has_time_on_a_busy_computer loses it.
+        return max(given, _OWN_LOADS_WITHIN_S) if given > 0 and _loads_our_own.get() else given
+
+    return seconds
+
+
 def _no_home_hooks(load):
     def held(registry):
         if not only_shipped_plugins():
@@ -156,6 +184,8 @@ _HELD = (
     ("gateway.hooks", "HookRegistry.discover_and_load", _no_home_hooks),
     ("hermes_cli.web_server_dashboard", "_discover_dashboard_plugins", _its_own_dashboard_plugins),
     ("cron.scheduler_script", "_run_job_script", _with_the_agents_shell),
+    ("hermes_cli.plugins_loader", "run_with_load_deadline", _marks_our_own),
+    ("hermes_cli.plugins_loader", "_resolve_plugin_load_timeout", _longer_for_our_own),
     *starts_itself.HELD,
 )
 

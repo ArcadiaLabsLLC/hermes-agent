@@ -8,7 +8,9 @@ import json
 import os
 import subprocess
 import sys
+import threading
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -152,3 +154,30 @@ def test_a_scheduled_jobs_script_needs_the_agents_shell(tmp_path, monkeypatch, g
     [job] = json.loads((tmp_path / "cron" / "jobs.json").read_text(encoding="utf-8"))["jobs"]
     assert (tmp_path / "ran").exists() is granted
     assert granted or "has no shell on this computer" in job["last_error"]
+
+
+@pytest.mark.parametrize(("name", "folder", "kept"), [
+    ("eternia-harness", ROOT / "plugins" / "eternia-harness", True),
+    ("other", ROOT / "plugins" / "other", False),
+    ("eternia-harness", Path("/home/plugins/eternia-harness"), False),  # a home's copy under our name
+])
+def test_eternias_own_plugin_has_time_on_a_busy_computer(monkeypatch, name, folder, kept):
+    """Upstream's limit passes while the plugin waits its turn; only one of the program itself is waited for."""
+    from hermes_cli import plugins_loader
+    from hermes_cli.fork_install.shipped_plugins import hold_to_shipped_plugins
+
+    hold_to_shipped_plugins()
+    monkeypatch.setattr("hermes_cli.config.load_config_readonly", lambda: {"plugins": {"load_timeout_seconds": 0.05}})
+    monkeypatch.setattr(plugins_loader, "_ABANDONED_LOADERS", [])
+    turn = threading.Event()
+    threading.Timer(0.3, turn.set).start()
+    ctx = SimpleNamespace(manifest=SimpleNamespace(name=name, path=str(folder)), _abandon_load=lambda: None)
+
+    def load():
+        return plugins_loader.run_with_load_deadline(name, ctx, lambda: turn.wait(5))
+
+    if kept:
+        assert load() is True
+    else:
+        with pytest.raises(plugins_loader.PluginLoadTimeout):
+            load()
