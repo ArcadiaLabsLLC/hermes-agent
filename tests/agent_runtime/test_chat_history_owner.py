@@ -147,6 +147,7 @@ def test_the_agent_list_says_role_profile_and_loaded_chat(tmp_path, monkeypatch)
 def test_a_device_reads_a_files_name_in_its_chats_row(tmp_path, monkeypatch):
     """The chat by its id, the words a branch starts from and the list of pictures, answered off the reader loop. This
     computer's own console still has the path to open."""
+    from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
     from tests._downstream.state_db_scope import seed_chat_message
 
     target, shot = _chat(tmp_path, monkeypatch, ACCOUNT_A), tmp_path / "far" / "a.png"
@@ -168,4 +169,13 @@ def test_a_device_reads_a_files_name_in_its_chats_row(tmp_path, monkeypatch):
 
     told, own = read(_device(monkeypatch, ACCOUNT_A)), read(_console())
     assert "/gone" not in str(told) and str(shot.parent) not in str(told) and "look\\n[Attached: a.png]" in str(told)
+    # What is pushed reads the same, a message stored in parts too, and gives no picture's address.
+    pushed, parts = [], [{"type": "text", "text": "look\nMEDIA:/gone/t.png"}, {"type": "image_url", "image_url": {"url": "/gone/t.png"}}]
+    _call("runtime.operator.conversation.approvals.subscribe", target, dataclasses.replace(
+        _device(monkeypatch, ACCOUNT_A), connection_key="phone", emit=pushed.append))
+    # MUTATION: emit the frame as it came in ``_delivered_while`` and the title and the parts have the path.
+    CHAT_APPROVAL_SUBSCRIPTIONS.publish(target["session_id"], {
+        "session_id": target["session_id"], "title": "about MEDIA:/gone/t.png", "message": {"role": "user", "content": parts}})
+    assert [(frame["params"]["title"], frame["params"]["message"]["content"]) for frame in pushed] == [
+        ("about", [{"type": "text", "text": "look\n[Attached: t.png]"}])]
     assert "/gone/t.png" in str(own) and str(own).count(str(shot)) == 2  # the draft and the list

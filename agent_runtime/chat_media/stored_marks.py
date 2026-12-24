@@ -200,7 +200,9 @@ def outward_answer(value: Any) -> Any:
         return value
     said = value.get("role") in ("operator", "user")
     titles = _TITLES if "session_id" in value or "owner" in value else _TITLES - {"title"}
-    return {key: outward_answer(item) if not isinstance(item, str) else
+    # MUTATION: drop the parts' line and test_a_device_reads_a_files_name_in_its_chats_row is pushed the path in one.
+    return {key: [{"type": "text", "text": outward_text(item)}] if said and key == "content" and isinstance(item, list) else
+            outward_answer(item) if not isinstance(item, str) else
             outward_preview(item) if key in titles else
             outward_text(item) if key == "draft" or said and key in ("content", "text") else item
             for key, item in value.items()}
