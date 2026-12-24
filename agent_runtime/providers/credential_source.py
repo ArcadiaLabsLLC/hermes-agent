@@ -304,6 +304,7 @@ def unsent_reason(exc: BaseException, provider: Optional[str]) -> Optional[tuple
     from hermes_cli.auth_constants import AuthError
     from hermes_cli.models import provider_label
 
+    from agent_runtime.providers.key_addresses import provider_kept
     from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError, refused_key_error
     from agent_runtime.providers.provider_refusal_verdict import PROVIDER_UNAVAILABLE_REASON
 
@@ -315,6 +316,12 @@ def unsent_reason(exc: BaseException, provider: Optional[str]) -> Optional[tuple
         return refused.credentials_reason, str(refused)
     if provider in (None, "", "auto"):
         return None
+    if provider_kept(provider):
+        label = provider_label(provider)
+        return PROVIDER_UNAVAILABLE_REASON, (
+            f"This agent's own setup has an address for {label} that was not saved together with your key or sign-in, so "
+            "nothing was sent. Save a key with that address in this agent's own setup, or save the address in Connections, "
+            "then send the message again.")
     switched_off = (_providers_config().get(provider) or {}).get("enabled") is False
     if not switched_off and not isinstance(exc, (AuthError, ProviderNotConfiguredError)):
         return None

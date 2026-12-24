@@ -43,8 +43,8 @@ Credentials and pools:
 - ``configuration``: reads the bound owner's shared provider definitions without changing any profile's config.
 - ``credentials``: reads provider secrets, config and credential files from the explicitly bound credential owner,
   and refuses writes it does not own.
-- ``homes``: in which of an install's two homes a provider is resolved, Connections' or the account folder, and the
-  agent's config filled from them.
+- ``homes``: in which of an install's two homes a provider is resolved, Connections' or the account folder.
+- ``key_addresses``: holds an install's keys and sign-ins back from an address that was not saved where the key was.
 - ``credential_source``: which stored credential a provider's turns spend (``providers.<id>.credential_source``),
   and the refusal when that one is unusable; it also sets which one a provider spends (``provider_source_set``).
 - ``provider_refusal``: the providers feature's one refusal (``ProviderRefused``), a closed reason every verb raises.
@@ -178,11 +178,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "outward_accounts": "agent_runtime.providers.sign_in_names",
     "models_dev_entries": "agent_runtime.providers.account",
     "naming_provider_refusal": "agent_runtime.providers.login_expiry",
+    "key_may_go": "agent_runtime.providers.key_addresses",
     "next_turn_billed_lane": "agent_runtime.providers.billed_lane",
     "probe_runtime_provider": "agent_runtime.providers.probes",
     "provider_code_fields": "agent_runtime.providers.failure",
-    "filled_from_the_install": "agent_runtime.providers.homes",
+    "filled_from_the_install": "agent_runtime.providers.configuration",
     "provider_homes_held": "agent_runtime.providers.homes",
+    "provider_kept": "agent_runtime.providers.key_addresses",
+    "refuse_shared_key_at": "agent_runtime.providers.key_addresses",
     "shared_homes": "agent_runtime.providers.homes",
     "account_sign_ins": "agent_runtime.providers.credentials",
     "claude_file_row": "agent_runtime.providers.credentials",

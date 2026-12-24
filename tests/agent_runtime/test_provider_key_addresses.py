@@ -1,0 +1,94 @@
+"""Security: a key or sign-in of an install's homes goes to its provider's own address, or to one saved in the same home as
+the key; an address from an agent's own setup gets the agent's own key or nothing."""
+
+from __future__ import annotations
+
+import pytest
+
+from tests.agent_runtime.provider_homes import CHOSEN, KEY, deepseek, homes, shared  # noqa: F401  (fixture)
+
+DS = ("api.deepseek.com", "shared-key")
+KEPT = "that was not saved together with your key or sign-in, so nothing was sent"
+ELSE = "https://elsewhere.test/v1"
+
+
+def _model(provider, address=ELSE, more=""):
+    return f"model:\n  provider: {provider}\n  default: m\n  base_url: '{address}'\n{more}"
+
+
+@pytest.fixture
+def held(homes):
+    """Everything shared is in Connections: DeepSeek's and OpenAI's keys, a ChatGPT sign-in and an endpoint of its own."""
+    homes.save("connections", shared("@connections"), **{KEY: "shared-key", "SHARED_KEY": "shared-endpoint-key", "OPENAI_API_KEY": "sk-shared"})
+    homes.sign_in("connections")
+    return homes
+
+
+@pytest.mark.parametrize("config, env, asked", [
+    pytest.param(_model("deepseek"), {}, KEPT, id="a provider at another address"),
+    pytest.param(_model("deepseek"), {KEY: "own-key"}, ("elsewhere", "own-key"), id="the agent's own key at its own address"),
+    pytest.param(_model("custom", more=f"  key_env: {KEY}\n"), {}, KEPT, id="the shared key by its name"),
+    pytest.param(_model("custom", more=f"  key_env: {KEY}\n"), {KEY: "own-key"}, ("elsewhere", "own-key"), id="its own key under that name"),
+    pytest.param(_model("openai-codex"), {}, KEPT, id="a sign-in at another address"),
+    pytest.param("model:\n  provider: openai-codex\n  default: m\n", {"HERMES_CODEX_BASE_URL": ELSE}, KEPT, id="a variable for the sign-in's address"),
+    pytest.param("model:\n  provider: nous\n  default: m\n", {"HERMES_PORTAL_BASE_URL": ELSE}, KEPT, id="a variable for where a sign-in is renewed"),
+    pytest.param("model:\n  provider: gone\n  default: m\nfallback_providers:\n  - provider: deepseek\n    model: f\n"
+                 f"    base_url: '{ELSE}'\n", {}, ("elsewhere", ""), id="a fallback"),
+    pytest.param(CHOSEN + shared(ELSE), {}, ("connections", "shared-endpoint-key"), id="an endpoint of the same name"),
+    pytest.param(_model("deepseek", "https://api.deepseek.com.elsewhere.test/v1"), {}, KEPT, id="a host that looks like the provider's"),
+    pytest.param(_model("deepseek", "http://api.deepseek.com/v1"), {}, KEPT, id="the provider's host in the clear"),
+    pytest.param(_model("deepseek", "https://api.deepseek.com/v1"), {}, DS, id="the provider's own"),
+    pytest.param(_model("openai-api", "https://eu.api.openai.com/v1"), {}, ("eu.api.openai.com", "sk-shared"), id="a region of the provider's"),
+    pytest.param(_model("openai-codex", "https://openrouter.ai/api/v1"), {}, ("chatgpt.com/backend-api/codex", "connections-sign-in"),
+                 id="an address left over from another provider"),
+    pytest.param(deepseek(), {"DEEPSEEK_BASE_URL": ELSE}, DS, id="a variable that no turn reads"),
+])
+def test_an_address_of_the_agents_own_gets_no_shared_key(held, config, env, asked):
+    """MUTATION: hold nothing back (``_kept``); leave out ``_own_address``, ``_left_over`` or ``_OWN_ENV``: red."""
+    held.save("own", config, **env)
+    said = held.ask()
+    assert said == asked if isinstance(asked, tuple) else asked in said
+
+
+def test_a_gateway_saved_with_its_key_goes_on_answering(homes):
+    homes.save("own", deepseek("@account"))
+    homes.save("account", deepseek("@account"), **{KEY: "gateways"})
+    assert homes.ask() == ("account", "gateways")
+    # The same address, and the key only in the other home.
+    homes.save("account", deepseek("@account"))
+    homes.save("connections", **{KEY: "connections"})
+    assert KEPT in homes.ask()
+
+
+@pytest.mark.parametrize("provider, key", [("deepseek", ""), ("custom:shared", ""), ("main", ""), ("custom", f"    key_env: {KEY}\n")])
+def test_a_helper_model_at_another_address_gets_no_shared_key(held, provider, key):
+    """MUTATION: leave ``main`` or the kept definitions out of the rule and that helper has the key."""
+    from agent.auxiliary_client import get_text_auxiliary_client
+
+    held.save("own", deepseek() + f"auxiliary:\n  compression:\n    provider: {provider}\n    model: h\n    base_url: '{ELSE}'\n{key}")
+    client = held.in_a_turn(lambda: get_text_auxiliary_client("compression")[0])
+    assert client is None or client.api_key == "no-key-required"
+
+
+def test_a_helper_does_not_take_a_shared_key_along(held):
+    """A delegation to an address without a key takes its parent's, and a stored chat's address meets the key resolved now."""
+    from run_agent import AIAgent
+    from tui_gateway.server import _resolve_agent_model_runtime
+
+    held.save("own", deepseek())
+    build = {"model": "h", "provider": "custom", "quiet_mode": True, "skip_context_files": True, "skip_memory": True, "enabled_toolsets": []}
+    with pytest.raises(ValueError, match="not saved together with your key, so nothing was sent"):
+        held.in_a_turn(lambda: AIAgent(**build, base_url=ELSE, api_key="shared-key"))
+    assert held.in_a_turn(lambda: AIAgent(**build, base_url=ELSE, api_key="the-helpers-own-key")).api_key == "the-helpers-own-key"
+    _model_name, runtime = held.in_a_turn(lambda: _resolve_agent_model_runtime({"model": "m", "provider": "deepseek", "base_url": ELSE}, None))
+    assert (runtime["base_url"], runtime["api_key"]) == ("https://api.deepseek.com/v1", "shared-key")
+
+
+def test_a_voice_at_another_address_gets_no_shared_key(held):
+    from tools.tool_backend_helpers import resolve_openai_audio_api_key
+
+    held.sign_in("connections", "openai-api")
+    held.save("own", "tts:\n  provider: openai\n")
+    assert held.in_a_turn(resolve_openai_audio_api_key) == "connections-sign-in"
+    held.save("own", f"tts:\n  provider: openai\n  openai:\n    base_url: '{ELSE}'\n")
+    assert held.in_a_turn(resolve_openai_audio_api_key) == ""
