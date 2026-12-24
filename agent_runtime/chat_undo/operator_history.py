@@ -204,8 +204,25 @@ def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=
                 draft=draft, earlier_turns=ordinal, affected_turns=len(repaired) - ordinal)
 
 
+def _refuse_a_guests_chat(params, session):
+    """A branch is the owner's own chat, with all their tools: a guest's words would stand in it as if they were theirs."""
+    from agent_runtime.chats import chat_in
+    from agent_runtime.install_roots import runs_here
+
+    if not runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
+        return
+    from agent_runtime.messaging import with_a_guest
+
+    # Asked of the bot's record itself: this runs in the serve, and only the chat owner is handed ``chat_binding``'s answer.
+    # MUTATION: drop it and test_a_guests_chat_is_not_branched makes a branch with Ana's words in it.
+    if with_a_guest(session.scope.head_home, chat_in(session.db, params["session_id"]).root):
+        raise OperatorConversationRefused("chat_of_a_guest")
+
+
 def _plan(params, session):
     action = _action(params)
+    if action == HistoryAction.BRANCH:
+        _refuse_a_guests_chat(params, session)
     row_id, client_id = params.get("row_id"), params.get("client_message_id")
     if row_id is not None and (type(row_id) is not int or row_id <= 0):
         raise OperatorConversationRefused("invalid_history_target")
@@ -346,8 +363,9 @@ def _apply_native(db, params, plan, config, title, key, request_digest):
         # Explicit branch root: do not inherit compression/default-root/cache identity, nor the standing rule
         # (a branch starts without it; a move and a rewind keep it).
         # MUTATION: drop STANDING_RULE_CONFIG_KEY here and the branch-strips row reddens.
+        # Of a chat from an app it is a normal chat: nothing in it goes there.
         for name in ("mission_chat_root_id", "_reset_from", "_delegate_from", "cache_scope_id",
-                     STANDING_RULE_CONFIG_KEY):
+                     STANDING_RULE_CONFIG_KEY, "channel_source", "channel_sender", "channel_key"):
             config.pop(name, None)
         config.update(_branched_from=params["session_id"], persona_id=params["persona_id"],
                       persona_instance_id=params["persona_instance_id"],

@@ -57,6 +57,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RESOLUTION_RUNGS": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "resolve_managed_python": "agent_runtime.messaging.upstream_gateway.gateway_boot",
     "run_messaging_verb": "agent_runtime.messaging.platforms.verbs",
+    "with_a_guest": "agent_runtime.messaging.platforms.chats",
     "suspicious_home_row": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "wrapper_profiles": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
 }

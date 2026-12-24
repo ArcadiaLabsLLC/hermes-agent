@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import threading
 import time
 from types import SimpleNamespace
@@ -303,6 +304,39 @@ def test_a_guests_chat_never_is_the_agents_current_one(desk, monkeypatch):
                            for body in desk.model.requests), timeout=20)
     assert run.run_id.split("/")[0] not in hers and store.get(agent).default_chat_session_id not in hers
     assert not [body for body in desk.model.requests[3:] if "words of Ana" in str(body)] and len(desk.app.sent) == sent
+
+
+def test_a_guests_chat_is_not_branched_and_the_owners_own_becomes_a_normal_chat(desk, monkeypatch):
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chat_binding import opened_outside
+    from agent_runtime.install_roots import ensure_install_identity, roots
+    from agent_runtime.chats import chat_in, row_metadata
+    from tests.agent_runtime.office_seed import seed_workspace_record
+    from tests.agent_runtime.test_authority_branch_from_here import _branch
+    from tests.agent_runtime.test_authority_chat_verbs import CONVERSATION, _call, _reason
+    from tests.agent_runtime.test_authority_turn_requester import _mutate, _owner
+
+    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
+    seed_workspace_record("ws1")
+    desk.owner.identity, agent = _owner(), PersonaInstanceStore().get(desk.agent["persona_instance_id"])
+    named = {"install_id": ensure_install_identity(roots.store_root()).install_id, "workspace_id": "ws1",
+             "persona_id": agent.persona_id, "persona_instance_id": agent.id}
+    desk.model.script[:] = [{"text": "hello"}, {"text": "sure"}]
+    for words in ("words of Ana", "more of them"):
+        desk.says(desk.app.push_message, words, user_id=GUEST)
+    (chat,) = desk.app_chats()
+    asked = {**named, "session_id": chat, "client_scope": MINE, "action": "branch", "row_id": 4}
+    with monkeypatch.context() as patch:  # as in the serve, which runs this call and connects no bot
+        patch.setattr(opened_outside, "_answers", [lambda *_: None, lambda *_: False])
+        assert _reason(_call(CONVERSATION + "history.preview", **asked)) == "chat_of_a_guest"
+    with pytest.raises(Exception, match="chat_of_a_guest"):
+        desk.owner.run(_mutate(desk.owner, chat, "branch"))
+
+    call("person.allow", **desk.agent, user_id=str(GUEST), name="Ana", owner=True)
+    branch, sent = _branch(desk.owner, named, chat, "more of them", "before_user_message"), len(desk.app.sent)
+    assert desk.owner.turn("go on", session_id=branch).outcome == "completed" and len(desk.app.sent) == sent
+    made = _in(desk.home, lambda: chat_in(authority_persistence(desk.owner.held["authority"]), branch))
+    assert not made.from_an_app and not [key for key in row_metadata(made.root) if key.startswith("channel_")]
 
 
 def test_a_guests_chat_takes_only_the_guests_words(desk, tmp_path):

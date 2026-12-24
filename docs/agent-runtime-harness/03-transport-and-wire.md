@@ -1083,6 +1083,7 @@ asked at every turn.
 - Only what that person writes in the app goes into their chat. From Eternia, a device, a schedule or another agent it
   takes nothing: a send is refused with `chat_of_a_guest`, on every connection to the chat owner, and nothing of it is
   stored (`chat_binding/acting_account.py`). Reading, renaming, archiving, deleting and stopping work.
+  It cannot be branched either: a branch has the owner's tools, and the guest's words would stand in it as the owner's.
 - They get the agent's answers and a few fixed sentences. An error, a notice about a sign-in, a model or credit, and the
   result of work that somebody else asked for are not sent to them; a turn that failed says "That did not work just now.
   Please try again later."

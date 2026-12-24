@@ -149,7 +149,8 @@ async def _allowed(connection: Any, account: str, verb: Any, params: Any) -> Non
 async def _leave_guests_alone(verb: Any, params: Any) -> None:
     chat = params.get("session_id") if isinstance(params, dict) else None
     # A verb of this plugin's asks for itself, and none of them writes in a chat.
-    if verb in _QUIET or not isinstance(chat, str) or not chat or str(verb).startswith(_PLUGIN):
+    branches = verb == "session.mutate" and isinstance(params, dict) and params.get("operation") == "branch"
+    if verb in _QUIET and not branches or not isinstance(chat, str) or not chat or str(verb).startswith(_PLUGIN):
         return
     # MUTATION: pass and test_a_guests_chat_takes_only_the_guests_words puts the owner's question before Ana's next answer.
     if await asyncio.to_thread(_is_a_guests, chat):
