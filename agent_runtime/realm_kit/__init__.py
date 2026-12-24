@@ -92,6 +92,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PROFILE_FILES_ROOT": "agent_runtime.realm_kit.families",
     "published_relative_path": "agent_runtime.realm_kit.families",
     "read_document_baseline": "agent_runtime.realm_kit.document_family",
+    "departures": "agent_runtime.realm_kit.realm_departures",
     "read_realm_revocation": "agent_runtime.realm_kit.revocation",
     "read_realm_shared_from": "agent_runtime.realm_kit.revocation",
     "read_remote_documents": "agent_runtime.realm_kit.document_family",

@@ -149,6 +149,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         now: Callable[[], datetime] | None = None,
         local_zone: tzinfo | None = None,
         replay_budget: int = REPLAY_BUDGET,
+        to_write: Callable[[Board], Board] | None = None,
     ) -> None:
         if run is None:
             from agent_runtime.vocabulary import run_git as run
@@ -161,6 +162,8 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         #: The zone a row's day is stamped in; None is this machine's own (a check pins one portably).
         self._zone = local_zone
         self._budget = replay_budget
+        #: Asked before each write which board it goes to now (``left_board.board_to_write``); None keeps ``board``.
+        self._to_write = to_write
         self._tip_sha: str | None = None
         #: The clone's git common dir, read once per Writer (the worktree token and the worktree check share it).
         self._clone_common: str | None = None
@@ -414,6 +417,8 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         """Steps 0–9 for one row operation; a typed :class:`WorkRefused` on every failure branch."""
 
         self._validate(op)
+        if self._to_write is not None and (now := self._to_write(self.board)) is not self.board:
+            self.board, self._worktree, self._clone_common = now, None, None
         self._qa_fence(self._clone())
         with self.admitted():
             return self._apply(op)

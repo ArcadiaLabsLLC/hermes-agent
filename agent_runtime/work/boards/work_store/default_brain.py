@@ -51,6 +51,7 @@ from agent_runtime.work.boards.work_store.brain_skeleton import (
     this_machine,
 )
 from agent_runtime.work.boards.work_store.grammar import Row, parse_note
+from agent_runtime.work.boards.work_store.left_board import let_go_if_left
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"
@@ -193,6 +194,8 @@ def ensure_with_result(workspace_id: str, *, issued_at: str) -> tuple[Board, boo
 
 
 def _ensure(workspace_id: str, issued_at: str) -> tuple[Board, bool]:
+    # MUTATION: drop it and test_a_board_an_older_build_left_connected's "never opened it" joins the shared board.
+    let_go_if_left(workspace_id)
     root = default_brain_dir(workspace_id)
     record = read_binding(workspace_id)
     if record is not None:

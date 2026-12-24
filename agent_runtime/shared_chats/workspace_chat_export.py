@@ -220,27 +220,13 @@ def left_sessions_of(home: ChatHome | str) -> list[str]:
 
 def _left_since_shared(home: ChatHome, cursor: dict[str, Any]) -> bool:
     """The workspace left a server's realm after this chat was shared, on a build that did not stop the chat then
-    (``stop_sharing_chats``). Read from what every such build wrote with a time: the leave (the realm's ``shared_from``
-    and its owed re-key, both still there after a re-join) and the move (the new realm's lift of the workspace, beside
-    the old one's delete ledger). A chat shared after that, or in a workspace no server ever held, goes on."""
-    from agent_runtime.realm_kit import read_realm_shared_from, read_rekey_journal
-    from agent_runtime.store import RealmStore, WorkspaceStore
+    (``stop_sharing_chats``). A chat shared after that, or in a workspace no server ever held, goes on."""
+    from agent_runtime.realm_kit import departures
     from agent_runtime.workspaces import stamp_epoch
 
-    shared_at, realm_id = stamp_epoch(cursor.get("shared_at")), WorkspaceStore().get(home.id).realm_id
-    if shared_at is None or not realm_id:
-        return False
-    # MUTATION: read either one alone and test_a_chat_an_older_build_left_shared_stops_at_its_next_turn reddens.
-    left = [(read_realm_shared_from(realm_id) or {}).get("left_at"), (read_rekey_journal(realm_id) or {}).get("owed_at")]
-    realms = {realm.id: realm for realm in RealmStore().list_all(include_archived=True)}
-    here = realms.pop(realm_id, None)
-    # MUTATION: count a realm that never had a server and a chat moved between a person's own realms stops.
-    if here is not None and any(
-            home.id in (realm.deleted_workspace_ids or []) and realm.server_id != (here.server_id or "")
-            and (realm.server_id or read_realm_shared_from(realm.id)) for realm in realms.values()):
-        left += [lift.restored_at.isoformat() for lift in here.workspace_lifts or [] if lift.workspace_id == home.id]
+    shared_at = stamp_epoch(cursor.get("shared_at"))
     # MUTATION: leave the time out and a chat shared on purpose after the move stops.
-    return any(at is not None and at > shared_at for at in map(stamp_epoch, left))
+    return shared_at is not None and any(left.at.timestamp() > shared_at for left in departures(home.id))
 
 
 def writer_file_name() -> str:

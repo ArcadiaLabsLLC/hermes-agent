@@ -159,11 +159,12 @@ def test_a_chat_an_older_build_left_shared_stops_at_its_next_turn(shared, team, 
     assert [seq for seq, _ in arrived()] == [1, 2, 3] and _stopped(ws) == []
 
 
-def test_a_chat_in_a_workspace_no_server_ever_held_goes_on(shared, team):
-    """Moved between the person's own realms, its Project chosen by them."""
+@pytest.mark.parametrize("server", [None, "srv_team"])
+def test_a_chat_in_a_workspace_no_server_ever_held_goes_on(shared, team, server):
+    """Moved into another own realm, and into a server's, its Project chosen by them."""
     realm, say, arrived = shared
     realm.server_id = None
     RealmStore().save(realm)
-    assert _move(workspace_id=team["ws"], realm_id=RealmStore().create(name="Mine").id)["result"]["moved"]
+    assert _move(workspace_id=team["ws"], realm_id=RealmStore().create(name="Next", server_id=server).id)["result"]["moved"]
     say("afterwards")
     assert arrived() == [(1, HELLO), (2, "afterwards")]
