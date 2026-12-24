@@ -20,6 +20,7 @@ from agent_runtime.turn_run.operator_turn_agent import build_turn_state
 from agent_runtime.turn_run.operator_turn_policy import OperatorTurn
 from agent_runtime.turn_run.profile_runner.models import AgentRunRequest
 from agent_runtime.chat_media import digests
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_membership import realm_membership
 from agent_runtime.serve_methods import RpcContext, serve_rpc
 from agent_runtime.serve_methods.serve_rpc import caller_scope
@@ -275,10 +276,29 @@ def test_no_virtual_authority_from_console_tier(shared):
         assert reply["error"]["data"]["reason"] == "not_found", reply
 
 
-def test_unverified_permission_denies_even_with_credential(membership, monkeypatch):
+def _folders_refused(account):
+    """For the Files card of an agent on another device: why it was refused, told as for an agent nobody has."""
+    def ask(agent):
+        error = call(account, "runtime.agent.files.tree", persona_instance_id=agent)["error"]
+        return json.loads(json.dumps(error).replace(agent, "<the id asked>"))
+
+    refused = ask(project.INSTANCE)
+    if refused["data"]["reason"] == "instance_not_found":
+        # MUTATION (``agent_tree.agent_roots``): answer a reason of its own and a stranger learns the agent exists.
+        assert refused == ask("personainst_nobody")
+    return refused["data"]["reason"]
+
+
+def test_folders_nobody_may_show_are_refused_and_never_called_none(membership, monkeypatch):
     monkeypatch.setattr(realm_membership, "_request_json", lambda *a, **kw: (200, {"allowed": "false"}))
-    result = call(A, "runtime.agent.files.tree", persona_instance_id=project.INSTANCE)
-    assert result["result"]["entries"] == []
+    assert _folders_refused(A) == "instance_not_found"
+
+    def unreachable(*a, **kw):
+        raise RealmSyncError("sync_remote_unreachable", "down", retryable=True)
+
+    monkeypatch.setattr(realm_membership, "_request_json", unreachable)
+    # MUTATION (``agent_tree.agent_roots``): drop the UNKNOWN arm and a member reads that the agent has no folders.
+    assert _folders_refused(A) == "membership_unavailable"
 
 
 def test_bound_credential_missing_or_wrong_scope_never_authorizes(shared, membership, tmp_path):
@@ -288,7 +308,7 @@ def test_bound_credential_missing_or_wrong_scope_never_authorizes(shared, member
     for scope in (None, B):
         value["client_scope"] = scope
         credential.write_text(json.dumps(value), encoding="utf8")
-        assert call(A, "runtime.agent.files.tree", **target)["result"]["entries"] == []
+        assert _folders_refused(A) == "instance_not_found"
         assert call(None, "runtime.agent.files.tree", **target)["result"]["entries"]
 
 

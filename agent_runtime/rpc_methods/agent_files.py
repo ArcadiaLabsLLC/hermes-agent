@@ -33,7 +33,8 @@ holds at most 16 ``*``, and a ``tree`` with a glob or a ``grep`` that has not fi
 Replies are the rule spec's shapes (``packages/eternia_file_tree_spec/`` in Eternia), each ``path``
 prefixed by its root's name. A refusal carries the spec's code as ``data.reason``
 (``invalid_path``, ``outside_root``, ``not_found``, ``ignored``, ``not_a_file``, ``too_large``,
-``binary``, ``not_text``, ``bad_argument``, ``file_changed``, ``search_timeout``) or ``instance_not_found``.
+``binary``, ``not_text``, ``bad_argument``, ``file_changed``, ``search_timeout``), ``instance_not_found`` (also for an
+agent this account may not read) or ``membership_unavailable`` (whether it may could not be asked; try again).
 
 The console tier admits the method. THE workspace access rule (``workspaces.AccessCheck``) checks the
 authenticated account before a root is enumerated: every paired account reads a local workspace's roots, a realm

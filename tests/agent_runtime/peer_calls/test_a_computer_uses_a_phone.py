@@ -52,18 +52,21 @@ def test_the_computer_reads_the_phone_agents_files_as_one_tree(phone, computer, 
 
     project = _folder(tmp_path, "notes", {"todo.md": "buy milk\n", "sub/plan.md": "phone plan\n"})
     workspace = _agent(tmp_path, {"notes": project})
-    from agent_runtime.workspace_access import Intent
+    from agent_runtime.workspace_access import Access, Intent
     from agent_runtime.agent_views import agent_tree
 
     # Stand in only for the workspace access rule's answer. The real transport,
     # dispatcher and file handlers must supply this grant's account on every read.
     members = {"d" * 64}
 
-    def permitted(workspace_id, reader, *, intent=Intent.READ):
-        return (workspace_id == workspace and reader.scope in members and not reader.operator
-                and intent == Intent.READ)
+    class Rule:
+        def __init__(self, reader, *, intent=Intent.READ):
+            self.yes = reader.scope in members and not reader.operator and intent == Intent.READ
 
-    monkeypatch.setattr(agent_tree, "workspace_permitted", permitted)
+        def workspace(self, workspace_id):
+            return Access.ALLOWED if self.yes and workspace_id == workspace else Access.DENIED
+
+    monkeypatch.setattr(agent_tree, "AccessCheck", Rule)
     with _driven(phone, computer) as (client, *_):
         tree = _rpc(client, "runtime.agent.files.tree", {"persona_instance_id": INSTANCE, "depth": 3})
         assert [e["path"] for e in tree["result"]["entries"]] == [
@@ -76,7 +79,7 @@ def test_the_computer_reads_the_phone_agents_files_as_one_tree(phone, computer, 
         assert outside["error"]["data"]["reason"] == "invalid_path", outside
         members.clear()
         denied = _rpc(client, "runtime.agent.files.read", {"persona_instance_id": INSTANCE, "path": "notes/todo.md"})
-        assert denied["error"]["data"]["reason"] == "not_found" and "buy milk" not in str(denied)
+        assert denied["error"]["data"]["reason"] == "instance_not_found" and "buy milk" not in str(denied)
 
 
 def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone, computer, tmp_path):
