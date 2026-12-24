@@ -19,6 +19,8 @@ local realm". ``runtime.realm.revoked`` with a member-access reason (``MEMBER_AC
   detach_left_remote``): its remote and its declared slot ``brain`` go, its history stays, and Work written in
   the local copy is never pushed to the team; nor is it given a repository of its own automatically — it
   stays on this machine until the member promotes it (owner 2026-11-12);
+* the chats this machine shared into its workspaces are shared no more (``shared_chats.let_go``): they stay here,
+  what was sent stays there, and the ``shared_from`` record's ``chats_unshared`` counts them;
 * the revocation mark and the cached sync state are cleared: both describe a bound realm, and the
   ``shared_from`` record is now the history. Kept, the mark would refuse a local realm's own sync
   ``realm_revoked`` and tell the client its access was revoked for a realm it now simply owns.
@@ -92,8 +94,8 @@ def make_realm_local(
     # into a brain that is this machine's alone (``realm_rekey_git._commit_new_ids``).
     # MUTATION: move this below the write and test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it reddens.
     held = _detach_brains(realm)
-    changed = bool(realm.server_id) and _save_local(realms, realm_id, reason, server_name)
-    _retire_slots(held, realm.server_id)
+    changed = bool(realm.server_id) and _save_local(realms, realm_id, reason, server_name, chats=sum(held.values()))
+    _retire_slots(list(held), realm.server_id)
     # Owed outside the assign lock (``owe_rekey`` takes it itself). The map is the realm as it is at THIS
     # moment: what the team's copy publishes. What the member adds from here on is theirs alone and keeps
     # its ids. A crash before this line is finished by the next call, or by a re-join
@@ -109,7 +111,8 @@ def _unfinished(realm_id: str) -> bool:
             and (journal is None or journal.get("state") == RekeyState.DONE.value))
 
 
-def _save_local(realms: RealmStore, realm_id: str, reason: RealmRevokedReason, server_name: str | None) -> bool:
+def _save_local(realms: RealmStore, realm_id: str, reason: RealmRevokedReason, server_name: str | None, *,
+                chats: int = 0) -> bool:
     """The realm's own record, clone, mark and event; False when another call saved it meanwhile."""
     with workspace_realm_assign_lock():
         realm = realms.get(realm_id)
@@ -119,7 +122,7 @@ def _save_local(realms: RealmStore, realm_id: str, reason: RealmRevokedReason, s
         clone = realm_sync_clone_dir(realm.id)
         kept, all_kept = _keep_unpublished(realm.id, clone)
         write_realm_shared_from(realm.id, server_id=server_id, server_name=server_name, reason=reason,
-                                kept_skills=kept)
+                                kept_skills=kept, chats_unshared=chats)
         realm.server_id = None
         realm.sync_manifest_ref = None
         realm = realms.save(realm, emit_event=False)
@@ -160,20 +163,19 @@ def _retire_slots(workspace_ids: list[str], server_id: str | None) -> None:
         retire_left_slot(workspace_id, server_id=server_id)
 
 
-def _detach_brains(realm: Realm) -> list[str]:
-    """Every workspace the realm lists or that names it, answered by id. One whose record cannot be read may name it
-    too: the call then stops, after the known ones let go."""
+def _detach_brains(realm: Realm) -> dict[str, int]:
+    """Every workspace the realm lists or that names it, answered by id with how many chats it shared. One whose
+    record cannot be read may name it too: the call then stops, after the known ones let go."""
     from agent_runtime.vocabulary import now_iso
     from agent_runtime.store import WorkspaceStore
-    from agent_runtime.work import detach_left_remote
+    from agent_runtime.shared_chats import let_go_of_the_realm
 
     store = WorkspaceStore()
     readable, unreadable = store.scan_all()
     held = [item.id for item in readable if item.realm_id == realm.id]
     at = now_iso()
-    ids = list(dict.fromkeys([*realm.workspace_ids, *held]))
-    for workspace_id in ids:
-        detach_left_remote(workspace_id, at=at, server_id=realm.server_id)
+    ids = {workspace_id: len(let_go_of_the_realm(workspace_id, at=at, server_id=realm.server_id).chats)
+           for workspace_id in dict.fromkeys([*realm.workspace_ids, *held])}
     if unreadable:
         store.list_all(include_archived=True)  # raises the read's own error
     return ids

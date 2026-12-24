@@ -113,7 +113,8 @@ def runtime_workspace_move_realm(rid, params, context=None):
     ``confirm_leave_realm`` (that realm's id or name) and ``credential`` (the launcher-brokered object the
     ``runtime.realm.*`` verbs take, minted for that realm) -> the workspace row (``realm_id`` now the target) plus
     ``moved``, ``from_realm_id``, ``active_workspace_id``, ``publish_owed`` (the server-bound realms to publish,
-    in order) and ``board_disconnected`` (its task board had that realm's repository and no longer syncs). Refusals: ``invalid_request``, ``workspace_not_found``, ``realm_not_found``, ``realm_archived``
+    in order), ``board_disconnected`` (its task board had that realm's repository and no longer syncs),
+    ``chats_unshared`` (how many chats this machine shared there and shares no more). Refusals: ``invalid_request``, ``workspace_not_found``, ``realm_not_found``, ``realm_archived``
     (+ ``realm_id``), ``workspace_archived``, ``realm_default_workspace`` (+ ``realm_id``),
     ``workspace_move_confirm_required`` (+ ``owner_realm_id``, ``owner_realm_name``: the confirm is absent or names
     another realm), ``workspace_board_busy`` (a task is being written; ask again), and the source realm's publish gate — ``sync_auth_failed``, ``role_insufficient``,
