@@ -36,6 +36,8 @@ holds what upstream's gateway asks of a turn and ``profile_runner/`` the parts o
   scope last.
 - ``owner_suggestions``: Holds the session owner's own next-message suggestion after a turn to Eternia's setting, and
   answers one a person asks for.
+- ``owner_warm_up``: A chat owner is ready before its first turn's machinery is warm; a turn that comes meanwhile
+  waits for it.
 - ``persona_runtime.py``: the persona runtime that runs one chat turn for an agent and settles it.
 - ``persona_turn_binding``: The bound persona turn's wire-tool receipt: what its first dispatched request carried.
 - ``profile_runner/``: The profile runner — one agent run under a profile's runtime (the package map, rule 16).
@@ -119,6 +121,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "UNIT_SECONDS": "agent_runtime.turn_run.run_budget",
     "UNIT_TOKENS": "agent_runtime.turn_run.run_budget",
     "WallBudgetCheckpoint": "agent_runtime.turn_run.profile_runner.budget",
+    "warm_up_once_ready": "agent_runtime.turn_run.owner_warm_up",
     "with_commit_trailers": "agent_runtime.turn_run.agent_commit_attribution",
     "with_only_typed_marks": "agent_runtime.turn_run.authority_text",
     "workdir": "agent_runtime.turn_run.profile_runner.workdir",
