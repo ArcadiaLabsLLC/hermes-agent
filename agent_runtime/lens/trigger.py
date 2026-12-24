@@ -522,14 +522,14 @@ class LensForge:
         """The monitor's effective rules judge what fired, before any turn is written."""
 
         from .guidance import effective_guidance
-        from .settings import lens_setting
+        from .budget import lens_limits
         from .store_admission import turns_today
 
         leader = windows[0][0]
         monitor_id = leader.monitor_id
         rules = effective_guidance(store, manifest, store.get(monitor_id).get("workspace_id"))
         left = {"monitor": max(0, manifest["automation"]["daily_turn_cap"] - store.receipts_today(monitor_id, now)),
-                "all_lens": max(0, lens_setting("daily_turn_budget") - turns_today(store, now))}
+                "all_lens": max(0, lens_limits(store)["daily_turns"]["value"] - turns_today(store, now))}
         fired = [fired_values(manifest_rule(manifest, member.rule_id), member, evidence) for member, evidence in windows]
         try:
             return self.check(guidance=rules["text"], monitor_name=monitor_id, fired=fired, turns_left_today=left)

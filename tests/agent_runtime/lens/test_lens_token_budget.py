@@ -22,7 +22,8 @@ Gates and their killing mutations (each red recorded in the commit):
 * a limit set over the RPC survives a restart and wins over config, ``null`` clears it, the monitor's wins
   over its workspace's — killed by reading ``_config`` before the stored layers in ``_resolved_limits``;
 * the edited Lens-wide turn budget is the one admission reads — killed by restoring
-  ``lens_setting("daily_turn_budget")`` in ``trigger._over_budget``.
+  ``lens_setting("daily_turn_budget")`` in ``trigger._over_budget``;
+* the rules check is told what is left of that edited budget — killed by the same in ``trigger._rules_check``.
 """
 
 from __future__ import annotations
@@ -270,4 +271,20 @@ def test_the_edited_lens_turn_budget_is_the_one_admission_reads(door):
     _rpc("runtime.lens.budget.set", {"scope": "lens", "limits": {"daily_turns": 1}})
 
     assert sorted(_forge(door).tick()) == ["forged", "notified_over_budget"]
+
+
+def test_the_rules_check_is_told_the_turns_left_of_the_edited_limit(door):
+    from agent_runtime.lens.rules_check import RulesCheck, RulesVerdict
+    from agent_runtime.lens.trigger import LensForge
+
+    _armed_store()
+    _rpc("runtime.lens.budget.set", {"scope": "lens", "limits": {"daily_turns": 7}})
+    told = []
+
+    def check(*, turns_left_today, **_asked):
+        told.append(turns_left_today["all_lens"])
+        return RulesCheck(verdict=RulesVerdict.DENY)
+
+    LensForge(clock=lambda: T0, forge=door.forge, check=check).tick()
+    assert told == [7]
 
