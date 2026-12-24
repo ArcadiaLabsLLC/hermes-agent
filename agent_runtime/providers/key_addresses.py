@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from agent_runtime.providers.homes import _HELD, _name, _yaml, bound_home, shared_homes, variable_providers
+from agent_runtime.providers.homes import _HELD, _name, _yaml, bound_home, shared_homes, variable_home, variable_providers
 
 __layer__ = "stores"
 
@@ -77,8 +77,8 @@ def _kept(own: Path | None = None) -> _Kept:
                       if not (address.default and _left_over(address.url, name))
                       and not _allowed(address.url, name, shared.home_of(name) if shared else bound, own, known)}
         for variable in address.variables:
-            keyed = [home for home in homes if home == own or any(
-                variable in other.variables and _same(other.url, address.url) for other in known[home])]
+            home = variable_home(shared, variable) if shared else bound
+            keyed = home is None or home == own or any(variable in other.variables and _same(other.url, address.url) for other in known[home])
             if not keyed and not any(_own_address(address.url, name) for name in variable_providers(variable)):
                 variables.add(variable)
     kept = _Kept(frozenset(providers), frozenset(variables))
