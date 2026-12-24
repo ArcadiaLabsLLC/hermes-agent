@@ -276,7 +276,10 @@ Three console-only calls switch it (`rpc_methods/gateway_peers.py`,
   every remote connection. If "off" cannot be saved, the listener is withdrawn anyway.
 
 `runtime.gateway.turn_token {origin: local | paired_device, session_id}` lends a short secret, good while the
-connection lives and kept with the turn's chat (`runtime.gateway.turn_chat {token}` answers which), with which a turn started elsewhere reaches this Launcher's app functions.
+connection lives, with which a turn started elsewhere reaches this Launcher's app functions. The serve keeps the
+turn's chat with it; a changing `harness` command in the turn's shell asks `runtime.gateway.turn_chat {token}` which
+chat that is. Not a fault: with no serve running, an agent changes nothing through its terminal in the chat of your
+own terminal either, and is told so; your own shell is never asked.
 
 Pairing, introductions, device removal, peers, and the offer and grant between a phone and a computer are
 calls of the same prefix; [09](09-multi-device-runtime.md) says what they mean.
