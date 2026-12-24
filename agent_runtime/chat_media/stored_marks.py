@@ -52,10 +52,11 @@ _REF = re.compile(r"(?<![\w/])@([A-Za-z][\w-]*):(?:([`\"'])([^\n]*?)(?:\2(?::\d+
 _STORED = re.compile(r"(?:^|[\\/])(?:\.hermes|(?:profiles|hermes-namespaces)[\\/][^\\/]+)[\\/]attachments[\\/][^\\/]+$")
 _CUT_REF = re.compile(r"\s*(?<![\w/])@(?:file|image):(?:([`\"'])(?:(?!\1).)*|\S*)\.\.\.$")
 _AT = r"(?:[A-Za-z]:[\\/]|[\\/]|~|file:)"  # where a path of this computer begins
-#: How each line the runtime writes about a file opens, with a path of this computer somewhere behind it.
+#: How each line the runtime writes about a file opens, with a path of this computer somewhere behind it. Bounded
+#: and never tried twice: a stranger's message is read by it too.
 _OURS = (r"\[(?:The user (?:sent|attached)|User (?:sent|attached)|Replied-to|voice message could|Video frames|Not attached"
          r"|(?:Image|Audio|Video) attached|Examine it with|If you need a closer look|(?:image|video|audio|document) ')"
-         rf"[^\n]*?(?<![\w/\\.]){_AT}(?=\S)")
+         rf"(?>[^\n]{{0,2000}}?(?<![\w/\\.]){_AT}(?=\S))")
 _PREVIEW_MARK = re.compile(r"\s*(?:\[(?:Image|Audio|Video) attached|\[The user (?:sent|attached) an image|@image:"
                            r"|--- (?:Attached Context|Context Warnings)|Attached files \(.+?\) are on disk at the FILE:"
                            rf"|(?<!\S)(?:MEDIA|FILE):{_AT}|{_OURS})")
@@ -74,7 +75,7 @@ _NOTES = re.compile("^(?:" + "|".join((
     rf"\[The user attached an image with this message\. [^\n]*? image_url: ({_AT}[^\n]*) instead of asking [^\n]*\]",
 )) + r")[ \t]*(?:\n+|\Z)", re.MULTILINE)
 #: Any other such line, also at the start of a reply's quote: it is nobody's words, so it goes whole.
-_OTHER_NOTE = re.compile(rf"(?:^|(?<=: \")){_OURS}[^\n]*?\](?=[ \t]*(?:\"\]|\n|\Z))", re.MULTILINE)
+_OTHER_NOTE = re.compile(rf"^(\[Replying to[^\n\"]*: \"|){_OURS}[^\n]*?\](?=[ \t]*(?:\"\]|\n|\Z))", re.MULTILINE)
 #: Where the model took a clip itself (``agent.media_input``), the lines beside its hint are for the model alone.
 _CLIP = re.compile(rf"^\[(?:Audio|Video) attached at: {_AT}[^\n]* \| ", re.MULTILINE)
 _CLIP_PARTS = re.compile(r"^\[(?:Video frames from [^\n]*|audio omitted: not kept in saved history)\](?:\n|\Z)", re.MULTILINE)
@@ -177,7 +178,7 @@ def by_name(text: str) -> str:
 
     # MUTATION: return ``text`` and test_a_device_reads_a_files_name_from_every_note_about_it is red, and so is
     # test_a_teammate_reads_an_older_messages_files_by_name.
-    words = _OTHER_NOTE.sub("", _NOTES.sub(take, text)).strip() if text else ""
+    words = _OTHER_NOTE.sub(r"\1", _NOTES.sub(take, text)).strip() if text else ""
     if named and words in _CAPTIONS:
         words = ""
     return "\n".join(filter(None, (words, *(f"[Attached: {name}]" for name in named)))) if named or words != text.strip() else text
