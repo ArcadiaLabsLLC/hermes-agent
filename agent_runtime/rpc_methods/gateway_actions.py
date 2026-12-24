@@ -1,4 +1,4 @@
-"""``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.devices.list`` / ``.devices.remove`` / ``.attach`` / ``.turn_token`` — the gateway verbs' own calls.
+"""``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.devices.list`` / ``.devices.remove`` / ``.attach`` / ``.turn_token`` / ``.turn_chat`` — the gateway verbs' own calls.
 
 RT-PETS-PAIRING-GATEWAY-ID-AND-UNPAIR-HAVE-THEIR-OWN-CALLS-ON-THE-RUNNING-HERMES. Eternia handed the running serve
 a command line for each of these; each is now a typed method. Thin wiring: each checks its params, calls ONE verb
@@ -16,7 +16,8 @@ on the ``devices`` door, the same body the harness CLI prints, and shapes the an
 * ``runtime.engines.in_use`` — which engine folders this serve and that session owner use (``serve.engines_in_use``);
   no command twin;
 * ``runtime.gateway.turn_token`` — the token that session owner puts in a turn's shell
-  (``serve.TurnRequesters.lend``); no command twin.
+  (``serve.TurnRequesters.lend``); no command twin;
+* ``runtime.gateway.turn_chat`` — the chat such a token was lent for; no command twin.
 
 A success answers the verb's own Stage-42 envelope, byte for byte the object ``--json`` prints. A refusal is
 the verb's ``GatewayVerbRefused``: its ``code`` (the family) and ``reason`` (the store's word) ride ``error.data``. JSON-RPC code: ``invalid_payload`` -32602, ``not_found`` 4001, else 4090.
@@ -61,6 +62,7 @@ __all__ = [
     "_runtime_gateway_id",
     "_runtime_gateway_introduce",
     "_runtime_gateway_peers_join",
+    "_runtime_gateway_turn_chat",
     "_runtime_gateway_turn_token",
 ]
 
@@ -265,3 +267,14 @@ def _runtime_gateway_turn_token(rid: Any, params: dict, context: RpcContext | No
     if context is None or context.lend_turn_token is None:
         return err(rid, ERR_CONFLICT, "a turn token lives as long as its connection, and this caller has none", {})
     return ok(rid, {"token": context.lend_turn_token(requester, asked["session_id"])})
+
+
+@method("runtime.gateway.turn_chat", tier=TIER_CONSOLE)
+def _runtime_gateway_turn_chat(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """A ``harness`` command's own call from a turn's shell, never Eternia's: the ``session_id`` of the chat ``token``
+    was lent for, ``""`` once that turn has ended or for a token this serve never lent."""
+
+    token = _texts(params, "token", required=("token",))["token"]
+    if context is None or context.turn_chat is None:
+        return err(rid, ERR_CONFLICT, "only a running serve knows its turns", {})
+    return ok(rid, {"session_id": context.turn_chat(token)})

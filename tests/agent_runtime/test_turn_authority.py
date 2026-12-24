@@ -138,7 +138,7 @@ def test_only_this_machines_own_console_is_lent_a_turn_token_or_a_local_model():
                             device_kind=kind) for kind in ("device", "channel"))
     computer = RpcCaller(kind=CALLER_COMPUTER, transport="reverse", computer_id="desk", computer_grant="account")
     for caller in (phone, bot, computer, _PEER, UNKNOWN_CALLER):
-        for lent in (name, model):
+        for lent in (name, model, "runtime.gateway.turn_chat"):
             assert not authorize(method_tier(lent), caller, method=lent).ok, (lent, caller)
     request, serve = {"jsonrpc": "2.0", "id": 1, "method": name,
                       "params": {"origin": "local", "session_id": "chat"}}, TurnRequesters()

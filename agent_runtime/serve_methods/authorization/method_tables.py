@@ -197,6 +197,7 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         # Names places on this machine's disk.
         "runtime.engines.in_use",
         # Mints the token a turn's shell acts with: only this machine's own session owner asks for one.
+        "runtime.gateway.turn_chat",
         "runtime.gateway.turn_token",
         # Its answer is the local model server's address and key: only this machine's own session owner asks.
         "runtime.local_llama.lend",
