@@ -129,8 +129,9 @@ def test_the_agents_own_endpoint_can_be_picked(persona_turns, restarted, key):  
     """From a chat that runs on another endpoint, beside a named one; its key goes with it and the other one's not. The
     picks refused before it say why and leave the chat as it was."""
     authority, model, _persona = persona_turns
-    other, install = _Model(), Path(os.environ["HERMES_HOME"])  # an agent's keys and providers are its install's
-    (install / ".env").write_text("OWN_ENDPOINT_KEY=own-key\n" + _signed_in_to_one_of_three(install), encoding="utf-8")
+    other, install = _Model(), Path(os.environ["HERMES_HOME"])  # an agent's providers are its install's
+    (install / ".env").write_text("OWN_ENDPOINT_KEY=the-installs-key\n" + _signed_in_to_one_of_three(install), encoding="utf-8")
+    (authority.home / ".env").write_text("OWN_ENDPOINT_KEY=own-key\n", encoding="utf-8")
     (authority.home / "config.yaml").write_text(_signed_in(model).replace("api_key: k", key), encoding="utf-8")
     (install / "config.yaml").write_text(_named(other), encoding="utf-8")
     authority.identity = _owner()
