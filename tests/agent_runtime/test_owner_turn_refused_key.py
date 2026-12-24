@@ -19,9 +19,9 @@ HIDDEN = "sk-ant-api03-made-up-key-0000\0"
 @pytest.mark.timeout(90)  # a real gateway start
 @pytest.mark.parametrize("provider, key, code, words", [
     ("anthropic", HIDDEN, "api_key_control_character", "Provider 'anthropic' API key contains a hidden character"),
-    ("anthropic", None, "provider_unavailable", "'anthropic' has no key or sign-in that works here"),
-    ("openrouter", None, "provider_unavailable", "'openrouter' has no key or sign-in that works here"),
-    ("fakeco", None, "provider_unavailable", "'fakeco' is not set up on this computer"),
+    ("anthropic", None, "provider_unavailable", "Anthropic has no key or sign-in that works here"),
+    ("openrouter", None, "provider_unavailable", "OpenRouter has no key or sign-in that works here"),
+    ("fakeco", None, "provider_unavailable", "fakeco is not set up on this computer"),
 ])
 def test_a_provider_that_cannot_be_used(persona_turns, provider, key, code, words):  # noqa: F811
     authority, model, _persona = persona_turns
