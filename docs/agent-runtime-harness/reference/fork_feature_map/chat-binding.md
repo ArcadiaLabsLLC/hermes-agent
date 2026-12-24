@@ -15,7 +15,7 @@ Extraction: done (`RT-END-CHATS-AND-CHARACTERS-MOVE-TO-THEIR-FINAL-FEATURES`); w
 - Waits on: agents, chat-turn, chats, install-roots, store, upstream-doors, vocabulary.
 - Waited on by: agent-lifecycle, agent-requests, chat-history, chat-settings, chat-verbs, harness-cli, old-chats, serve, serve-process, turn-run, work.
 - Uses (links): chats (57), vocabulary (27), agents (15), store (7), upstream-doors (5), install-roots (2), chat-turn (1).
-- Used by (links): agent-lifecycle (4), harness-cli (4), serve (3), chat-history (2), old-chats (2), serve-process (2), agent-requests (1), chat-settings (1), chat-verbs (1), turn-run (1), work (1).
+- Used by (links): agent-lifecycle (4), harness-cli (4), serve (3), chat-history (2), old-chats (2), serve-process (2), turn-run (2), agent-requests (1), chat-settings (1), chat-verbs (1), work (1).
 
 ### Upward edges it owns
 

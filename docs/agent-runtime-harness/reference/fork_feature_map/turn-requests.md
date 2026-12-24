@@ -15,7 +15,7 @@ Extraction: done (`RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN`); wav
 - Waits on: agents, chat-turn, install-roots, long-tool-calls, runtime-config, skills, store, upstream-doors, vocabulary.
 - Waited on by: agent-requests, chat-history, chat-undo, chat-verbs, discussions, messaging, rpc-methods, running-work, serve-process, turn-run, work, work-schedules.
 - Uses (links): chat-turn (6), vocabulary (6), long-tool-calls (5), store (5), install-roots (3), agents (1), runtime-config (1), skills (1), upstream-doors (1).
-- Used by (links): agent-requests (28), work (15), messaging (7), running-work (5), serve-process (5), rpc-methods (4), chat-verbs (3), work-schedules (3), chat-history (2), discussions (2), chat-undo (1), turn-run (1).
+- Used by (links): agent-requests (28), work (15), running-work (5), serve-process (5), rpc-methods (4), chat-verbs (3), messaging (3), work-schedules (3), chat-history (2), discussions (2), chat-undo (1), turn-run (1).
 
 ### Upward edges it owns
 

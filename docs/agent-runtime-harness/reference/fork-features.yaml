@@ -1626,7 +1626,7 @@ features:
   - id: messaging
     name: Messaging platforms
     does: >-
-      Lets your agents talk on chat platforms such as Telegram, and keeps the fork's side of upstream's
+      Gives an agent its own bot on a chat app such as Telegram, and keeps the fork's side of upstream's
       messaging gateway.
     layer: L2
     home: agent_runtime/messaging/
@@ -1636,10 +1636,10 @@ features:
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     parts:
       - id: messaging.platforms
-        name: The Telegram bridge
+        name: An agent's own bot
         does: >-
-          Binds a platform chat to an agent, admits its senders, carries its messages and
-          approval cards, and answers the runtime.messaging calls.
+          Keeps whose a bot is and who may write to it, stands guard in front of upstream's gateway
+          that connects it, and answers the runtime.messaging calls.
         calls:
           - runtime.messaging.*
         paths:

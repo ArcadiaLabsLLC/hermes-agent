@@ -1057,22 +1057,26 @@ changes it.
 
 ## Messaging methods
 
-`runtime.messaging.*` (`rpc_methods/messaging.py`) binds a Telegram bot to this install's agents.
+`runtime.messaging.*` (`rpc_methods/messaging.py`) gives an agent its own bot on a chat app; today that is Telegram. A
+call names the agent (`persona_instance_id`, any copy of it), the app (`platform`) and the account (`client_scope`). A bot
+is its account's own: another account's call answers `unknown_instance`.
 
-- `status` answers `{enabled, default_persona, platforms}`, each platform with `credential: present | absent`,
-  bindings, operators and `lane {state: running | off | draining, reason}`. The token is never shown.
-- `binding.*` points a platform chat at an agent; the messages go to that agent's own chat. `operator.*` says
-  who may write to it; anyone else is dropped, and `refused.recent` lists the last ten. That list is changed
-  only here, never from the platform.
-- An approval becomes a card there, with "once" and "deny" only.
-- `credential.set` and `.clear` work on this computer only. `platform.enable` and `.disable` write the
-  setting; the running serve follows within seconds, so read `status` for the result. The token is the
-  runtime's, not an agent's, because one token can have only one reader.
-- `status.subscribe` gives the same baseline and then `runtime.messaging.lane.changed`. `subscription_busy`
-  means the last one is still closing.
+- `bot.list` answers `{platforms, bots}`. Each bot has `on`, `keep_answering`, `people`, `refused` (the last 20 who
+  wrote and were not let in, by id and name), `token: present | absent` and `state`. The token is never shown.
+- `state` is `running` or says why not: `off`, `token_absent`, `not_serving` (no chat owner runs), `guard_missing`,
+  `not_connected`.
+- `bot.save {on, keep_answering}` makes the bot or changes it. It answers while Eternia is open; with `keep_answering`
+  also after Eternia is closed. `bot.remove` also clears its token.
+- `person.allow {user_id, name, owner}` and `person.revoke` say who may write to it, by the app's own id, in a direct
+  message only. It counts from the next message on. That list is changed only here, never from the app.
+- `token.set {token}` and `token.clear` write the agent profile's own `.env`. They and `bot.remove` work on this computer
+  only.
 
-A lane that is off says why: `disabled`, `credential_absent`, `start_failed`, `not_serving`. Refusals:
-`unknown_platform`, `token_invalid`, `unknown_instance`, `messaging_unavailable`.
+A person marked `owner` gets an approval as a message with buttons, once or deny. Anybody else is told that it waits in
+Eternia. In the chat `/new` starts a new chat and `/stop` ends the running reply; no other command does anything.
+
+Every change has the chat owner look at the bots at once; read `bot.list` for the result. Refusals: `invalid_request`,
+`unknown_platform`, `unknown_instance`, `profile_missing`, `token_invalid`.
 
 ## Lens
 

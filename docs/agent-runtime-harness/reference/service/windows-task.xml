@@ -7,13 +7,12 @@
       hermes harness serve connect, with its drain flag (see 10-command-directory.md)
   The serve starts with no stdin (EOF at once), detaches, and parks serving both socket lanes; there is no
   parent pid. A second start while one runs loses the owner lock and exits 0 (serve_owner_exists).
-  Messaging runs only when plugins.entries.eternia-harness.settings.messaging_enabled is true and the bot
-  token is set (runtime.messaging.credential.set). See 09-multi-device-runtime.md § The runtime outlives the
+  An agent's bot that is set to keep answering goes on while Eternia is closed. See 09-multi-device-runtime.md § The runtime outlives the
   launcher and 10-command-directory.md § Run the runtime as a service.
 -->
 <Task version="1.4" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Hermes harness serve (Eternia runtime) as a durable service: socket lanes, Work engine, scheduler, messaging bridge.</Description>
+    <Description>Hermes harness serve (Eternia runtime) as a durable service: socket lanes, Work engine, scheduler.</Description>
   </RegistrationInfo>
   <Triggers>
     <LogonTrigger>

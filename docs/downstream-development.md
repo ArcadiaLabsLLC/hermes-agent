@@ -136,7 +136,7 @@ Build a replacement beside the live one and move the link only once `tests/tooli
 
 - These are upstream's CI test extras without `daytona` and `vercel`, plus the fork's `telegram`: without
   python-telegram-bot the tests of the real Telegram adapter skip, and with `HERMES_REQUIRE_TELEGRAM_EXTRA=1`
-  (`fork-gates.yml`) they fail (`tests/agent_runtime/messaging/_telegram_extra.py`).
+  (`fork-gates.yml`) they fail (`tests/agent_runtime/telegram_extra.py`).
 - To add one missing package without a re-sync: `uv pip install --python <venv python> "<name>==<pin>"`, with
   the pin `pyproject.toml` gives that extra.
 - `run_tests.sh` refuses a shared venv below Python 3.14 or without `ruamel.yaml`, `anthropic`, `aiohttp` or

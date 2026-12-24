@@ -5,12 +5,12 @@
 #     loginctl enable-linger "$USER"     # keep it running with nobody logged in
 # Stop = a drain (ExecStop), then the unit ends when the serve exits. No parent pid: the serve starts with
 # stdin at /dev/null, detaches at once and parks serving both socket lanes. A second start while one runs loses
-# the owner lock and exits 0 (serve_owner_exists). Messaging runs only when
-# plugins.entries.eternia-harness.settings.messaging_enabled is true and the bot token is set.
+# the owner lock and exits 0 (serve_owner_exists). An agent's bot that is set to
+# keep answering goes on while Eternia is closed.
 # See 09-multi-device-runtime.md § The runtime outlives the launcher, 10-command-directory.md.
 
 [Unit]
-Description=Hermes harness serve (Eternia runtime, messaging bridge)
+Description=Hermes harness serve (Eternia runtime)
 After=network-online.target
 Wants=network-online.target
 

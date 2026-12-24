@@ -386,7 +386,7 @@ groups:
     rec: >-
       Not folded (lane w1220s-hmleftovers, read in code): upstream's _atomic_write gives a NEW target the process
       umask mode (default_new_file_mode) where serde's NamedTemporaryFile leaves 0600, and write_json_atomic writes
-      the messaging platform credentials and operators, so a fold without mode=0o600 for new files would widen a
+      the records of who may write to an agent's bot, so a fold without mode=0o600 for new files would widen a
       secret file; it also creates the parent through mkdir_under_hermes_home (refuses a deleted profile's home,
       user-dir ACLs) for stores under the runtime root outside any home, and fsyncs every serve-registry and
       work-store write. A fold passes an explicit mode and is measured on the serve registry first.
@@ -511,8 +511,7 @@ groups:
     keeps: agent_runtime/secret_files/host_store/secret_files.py
     goes:
       - "agent_runtime/lens/credentials.py: _read_credentials_file and _edit_sign_ins' direct disk writes"
-      - "agent_runtime/messaging/platforms/credentials.py: _store_token_file's own write-and-chmod fallback"
-    rec: Lens reads and writes through secret_files; today a phone keeps Lens sign-ins plaintext while messaging tokens are not.
+    rec: Lens reads and writes through secret_files; today a phone keeps Lens sign-ins plaintext. A bot's token is in its agent profile's .env, written by upstream's own writer.
   - id: bound-owner-config-read
     side: fork
     sort: twice

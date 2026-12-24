@@ -283,9 +283,10 @@ Right after the sweeps the serve starts the **session owner** on a thread of its
 
 ## The session owner — the process the chats run in
 
-Every chat runs on upstream's gateway in sessions-only form, `gateway run --idle-exit --sessions-only`: no messaging
-platform, no cron ticker. One owner serves a Hermes root and every agent profile in it; on a phone it lives in the app's
-own process (`agent_runtime/serve_process/embedded_authority.py`). It is no child of the serve: it goes on when the serve or
+Every chat runs on upstream's gateway in sessions-only form, `gateway run --idle-exit --sessions-only`: no cron
+ticker, and no messaging platform but the agents' own bots (below). One owner serves a Hermes root and every agent
+profile in it; on a phone it lives in the app's own process
+(`agent_runtime/serve_process/embedded_authority.py`). It is no child of the serve: it goes on when the serve or
 Eternia ends.
 
 **Who starts it.** The serve that holds its root's socket lock, beside its own start, when Eternia set
@@ -414,9 +415,10 @@ never also says `shutdown`. If the input ends first, the serve waits 5 s for the
 | anything else that ended the interpreter | `unknown_exit` |
 | `TerminateProcess`, `taskkill /F`, `SIGKILL` | none: the absence is the reading |
 
-**The messaging bridge** (`agent_runtime/messaging/platforms/serve_lane.py`) runs beside the Work engine when
-`messaging_enabled` is on, and is in no bundle. It handles nothing once a drain began; the message stays unacknowledged and
-the next serve gets it.
+**The agents' bots** on chat apps run in the session owner, not in the serve. Upstream's gateway connects them, behind one
+guard (`agent_runtime/messaging/platforms/guard.py`); if any part of it cannot be put on, no bot is connected and the
+chats go on. The owner looks at the bots every 30 seconds and at each change. A bot stops when Eternia is closed, unless
+it is set to keep answering; a connected bot keeps the owner from its idle exit. No bundle has them today.
 
 ## One serve's scope
 

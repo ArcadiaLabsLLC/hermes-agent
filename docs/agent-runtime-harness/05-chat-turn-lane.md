@@ -31,7 +31,7 @@ The calls and events a client uses are in [03](03-transport-and-wire.md); starti
 ### Who sent it
 
 The prefix of the submission id names the kind: `sched:`, `work:`, `lens:`, `dispatch:` (another agent's request),
-`delivery:` (its answer), `msg:` (a messaging app or an outside gateway), `run:`, `discussion:`. The one list is
+`delivery:` (its answer), `msg:` (an outside gateway), `run:`, `discussion:`. The one list is
 `agent_runtime/chat_turn/engine/turn_attendance.py::SUBMISSION_KINDS`; a new sender adds its row there, and until then
 its turns count as sent by no person. The prefix counts only as far as the admission's proven sender may use it: a paired
 device's message is a person's whatever its id says (`authority_turn_facts._origin`).
@@ -126,15 +126,16 @@ All run on the target chat's own owner and are found again by their submission i
 |---|---|---|---|
 | an agent here | `dispatch:<id>`, answered by `delivery:<id>` | `agent_requests/on_owner.py` | chats of the target its own account may read, or a new one owned as the asking chat is |
 | an agent on a paired install | `dispatch:<install>:<request id>` | `agent_requests/from_peer.py` | only chats that install made, questions asked of it, and its own turns |
-| a messaging app | `msg:<platform>:<update id>` | `messaging/platforms/owner_turns.py` | the bound agent's home chat |
 | an outside gateway | `msg:channel:<id>` | `messaging/upstream_gateway/channel_turns.py` | its own conversations with the bound agent |
 
 An agent's request leaves one note until its answer is in the asker's chat, so a killed owner or serve loses none; the
 serve settles the notes about once a second (`on_owner.settle_requests`). Stopping the asking turn stops the request. A
 turn lost with its owner is told as "may have run" and never sent again.
 
-A messaging app's message is written down before it is sent and its note goes only when the reply is on the platform. An
-outside gateway cannot be pushed to: it asks again with the same `turn_request_id` and hears how the turn stands.
+A person who writes to an agent's own bot is no row here: upstream's gateway takes the message, in a chat of that person's
+own with the agent, which Eternia lists beside the others (`agent_runtime/messaging/platforms/chats.py`).
+
+An outside gateway cannot be pushed to: it asks again with the same `turn_request_id` and hears how the turn stands.
 
 A request to an agent here opens a new thread unless it names one, answers a question or says `new_session: false`
 (`agent_runtime.mission_chat.dispatch_session_policy`, `new_per_dispatch` as shipped). An agent names another by address, `machine:…/namespace:…/persona-instance:…`; a bare name reaches this machine only

@@ -1013,25 +1013,16 @@
    "module": "agent_runtime.messaging",
    "door": "agent_runtime/messaging/__init__.py",
    "calls": [
-    "runtime.messaging.binding.clear",
-    "runtime.messaging.binding.list",
-    "runtime.messaging.binding.set",
-    "runtime.messaging.credential.clear",
-    "runtime.messaging.credential.set",
-    "runtime.messaging.operator.allow",
-    "runtime.messaging.operator.list",
-    "runtime.messaging.operator.revoke",
-    "runtime.messaging.platform.disable",
-    "runtime.messaging.platform.enable",
-    "runtime.messaging.refused.recent",
-    "runtime.messaging.status",
-    "runtime.messaging.status.subscribe",
-    "runtime.messaging.status.unsubscribe"
+    "runtime.messaging.bot.list",
+    "runtime.messaging.bot.remove",
+    "runtime.messaging.bot.save",
+    "runtime.messaging.person.allow",
+    "runtime.messaging.person.revoke",
+    "runtime.messaging.token.clear",
+    "runtime.messaging.token.set"
    ],
    "commands": [],
-   "pushes": [
-    "runtime.messaging.lane.changed"
-   ]
+   "pushes": []
   },
   "devices": {
    "package": "agent_runtime",
@@ -1246,7 +1237,6 @@
     "runtime.gateway.listen.changed",
     "runtime.gateway.peers.changed",
     "runtime.lists.changed",
-    "runtime.messaging.lane.changed",
     "runtime.office.patch",
     "runtime.persona.instance.changed",
     "runtime.speech.recognize.partial",

@@ -499,8 +499,9 @@ sorts:
   - paths:
       - agent_runtime/messaging/platforms/verbs.py
     kind: good
-    why: 'The messaging verbs table and the status subscription, refusing with typed reasons; the runtime.messaging.* methods that shape them live in rpc_methods/messaging.py (rebuilt from rpc.py, which imported serve_rpc.protocol upward).'
-    by: full sort; rebuilt by w1127m-hmdoors-messaging
+    why: The messaging verbs table, refusing with typed reasons; the runtime.messaging.* methods over it live in
+      rpc_methods/messaging.py.
+    by: full sort; rebuilt by lane w1280-gateways
   - paths:
       - agent_runtime/messaging/upstream_gateway/gateway_boot.py
     kind: good
@@ -512,23 +513,17 @@ sorts:
       - agent_runtime/messaging/__init__.py
       - agent_runtime/messaging/platforms/__init__.py
       - agent_runtime/messaging/upstream_gateway/__init__.py
-      - agent_runtime/messaging/platforms/approvals.py
-      - agent_runtime/messaging/platforms/bindings.py
-      - agent_runtime/messaging/platforms/bridge.py
-      - agent_runtime/messaging/platforms/credentials.py
+      - agent_runtime/messaging/platforms/bots.py
+      - agent_runtime/messaging/platforms/chats.py
+      - agent_runtime/messaging/platforms/guard.py
       - agent_runtime/messaging/platforms/models.py
-      - agent_runtime/messaging/platforms/operators.py
-      - agent_runtime/messaging/platforms/refused.py
-      - agent_runtime/messaging/platforms/serve_lane.py
-      - agent_runtime/messaging/platforms/status_feed.py
-      - agent_runtime/messaging/platforms/transport.py
-      - agent_runtime/messaging/platforms/upstream_adapter_transport.py
+      - agent_runtime/messaging/platforms/telegram_gate.py
       - agent_runtime/messaging/upstream_gateway/gateway_channel.py
       - agent_runtime/messaging/upstream_gateway/gateway_home_receipt.py
     kind: good
-    why: Messaging bridge, bindings, credentials, operators, approvals, transport and gateway 
+    why: An agent's own bot (its record, the guard and gate in front of upstream's gateway, its chats) and the gateway
       channel/home-receipt code with live callers; one job each.
-    by: full sort
+    by: full sort; the bot files by lane w1280-gateways
   - paths:
       - agent_runtime/serve_methods/gateway/gateway_extensions.py
     kind: good

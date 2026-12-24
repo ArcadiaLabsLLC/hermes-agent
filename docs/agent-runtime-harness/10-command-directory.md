@@ -171,7 +171,7 @@ saves both ends under `refs/hermes-update-backups/review-<id>/` (they never expi
 
 ## Run the runtime as a service — WRITE / EXECUTE
 
-A runtime the OS starts outlives every launcher; the messaging bridge (Telegram) runs on it. The templates
+A runtime the OS starts outlives every launcher. The templates
 are in [reference/service/](reference/service/) — one per OS, each with its own install lines. The command
 each one runs, and the stop that drains it:
 
@@ -182,24 +182,21 @@ hermes harness serve connect --drain
 
 Never pass `--parent-pid` to a service. More on it: [multi-device](09-multi-device-runtime.md).
 
-### The Telegram bridge
+### An agent's bot on Telegram
 
-It runs when three things are done:
+An agent has a bot of its own. It answers when three things are done:
 
-1. it is switched on: `runtime.messaging.platform.enable`, which writes
-   `plugins.entries.eternia-harness.settings.messaging_enabled`;
-2. the bot token is saved with `runtime.messaging.credential.set`, from this computer only;
-3. you are on the list: send the bot a message, find your id in `runtime.messaging.refused.recent`, and pass it to
-   `runtime.messaging.operator.allow`.
+1. the bot is made and on: `runtime.messaging.bot.save` with `on: true`;
+2. its token is saved with `runtime.messaging.token.set`, from this computer only;
+3. you are let in: send the bot a message, find your id under `refused` in `runtime.messaging.bot.list`, and pass it to
+   `runtime.messaging.person.allow`, with `owner: true` to answer approvals there.
 
-Then `/persona <name>` in the chat picks the agent. `runtime.messaging.status` shows `credential` and `lane`.
+`runtime.messaging.bot.list` shows its `state`; the calls are in
+[Messaging methods](03-transport-and-wire.md#messaging-methods). It answers direct messages only.
 
-It is upstream's Telegram adapter used as a plain pipe (`agent_runtime/messaging/platforms/upstream_adapter_transport.py`);
-the operator list, the bindings and the approval cards are ours. A stranger is refused inside the adapter, before
-anything they sent is fetched. A platform runs only when its adapter has such a gate and is listed in `INTAKE_GATED`;
-today that is Telegram alone. python-telegram-bot is an extra that the adapter installs when it is missing; if that
-fails the lane reads `start_failed`.
+The bot runs on upstream's gateway in the session owner. An app is connected only when it has a gate of ours in front of
+its adapter (`agent_runtime/messaging/platforms/guard.py::GATES`); today that is Telegram alone.
 
-For a live check without Telegram, `plugins.entries.eternia-harness.settings.messaging_telegram_api_base` names a
-stand-in such as `http://127.0.0.1:8081`. Only this computer's own addresses are taken, because the bot token is in
-every request; any other value gives `start_failed`, never the real service.
+For a live check without Telegram, `platforms.telegram.extra.base_url` in the agent profile's `config.yaml` names a
+stand-in such as `http://127.0.0.1:8081/bot`. Only this computer's own addresses are taken; with any other the bot is not
+connected.
