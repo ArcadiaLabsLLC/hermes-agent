@@ -9,9 +9,12 @@ the argv handler through the operation-result sink; the image-generating six tak
 from __future__ import annotations
 
 import argparse
+import base64
 import io
 import json
 from contextlib import redirect_stdout
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 
 import pytest
 
@@ -24,6 +27,7 @@ from agent_runtime.serve_methods import handle_request
 from agent_runtime.serve_methods import DEFERRED, ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext
 from tests.charsheet_stages import cheap_files  # noqa: F401  (autouse)
 
+REAL_GENERATE = pipeline.provider._generate_image
 LONG = ("turnaround", "reroll_direction", "rows", "reroll_row", "compose", "auto")
 
 
@@ -78,6 +82,62 @@ def test_the_whole_pipeline_runs_through_the_typed_calls(draft, tmp_path):
     composed = rpc("compose", draft=draft)["result"]
     assert composed["stage"] == "composed" and composed["slug"] == "arrow-knight"
     assert rpc("reopen", draft=draft)["result"]["stage"] == "rows"
+
+
+@pytest.fixture
+def picture_service(draft, monkeypatch):
+    """A picture service on this machine that draws what it is asked for; the calls it got."""
+    from agent_runtime.characters.charsheet.pipeline import geometry
+
+    calls, fake = [], pipeline.provider._generate_image
+
+    class Service(BaseHTTPRequestHandler):
+        def log_message(self, *_args):
+            pass
+
+        def do_POST(self):
+            asked = self.rfile.read(int(self.headers["Content-Length"])).decode("utf-8", "replace")
+            calls.append(self.path)
+            picture = io.BytesIO()
+            fake.draw(asked, geometry.row_prefix("x")).save(picture, "PNG")
+            body = json.dumps({"created": 1, "data": [{"b64_json": base64.b64encode(picture.getvalue()).decode()}]})
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body.encode())
+
+    service = ThreadingHTTPServer(("127.0.0.1", 0), Service)
+    Thread(target=service.serve_forever, kwargs={"poll_interval": 0.01}, daemon=True).start()
+    monkeypatch.setenv("OPENAI_API_KEY", "made-up")
+    monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{service.server_port}/v1")
+    yield calls
+    service.shutdown()
+    service.server_close()
+
+
+def test_a_drawing_loads_the_picture_providers_the_serve_held_back(draft, picture_service, monkeypatch):
+    """The first thing asked of a serve in which no agent with picture tools was loaded. Mutation: drop
+    ``admit_for_toolsets`` in ``_generation`` -> the row is refused, no provider is there."""
+    from agent.image_gen_registry import get_provider
+    from agent_runtime.chat_tools import enable_selective_load, plugin_uses
+    from hermes_cli import plugins as plugin_mod
+
+    rpc("auto", draft=draft, through="approve-direction")
+    monkeypatch.setattr(pipeline.provider, "_generate_image", REAL_GENERATE)
+    monkeypatch.setattr(plugin_mod, "_plugin_managers_by_home", {})
+    monkeypatch.setattr(plugin_mod, "_plugin_manager", None)
+    plugin_uses._reset()
+    enable_selective_load()
+    try:
+        plugin_mod.discover_plugins()
+        assert get_provider("openai") is None, "held back at the start"
+        result = rpc("rows", draft=draft)
+        assert result.get("result", {}).get("ok") is True, result
+        assert picture_service and set(picture_service) == {"/v1/images/edits"}
+    finally:
+        plugin_uses._reset()
+        for manager in list(plugin_mod._plugin_managers_by_home.values()):
+            manager.unload()
 
 
 def test_auto_answers_its_summary_with_every_receipt(draft):
