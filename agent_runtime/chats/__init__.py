@@ -24,6 +24,7 @@ __layer__ = "stores"
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "chat_agent": "agent_runtime.chats.sessions.chat_record",
+    "asking_agent": "agent_runtime.chats.sessions.chat_record",
     "chat_store_home": "agent_runtime.chats.sessions.chat_record",
     "add_chat_activity_listener": "agent_runtime.chats.sessions.chat_activity",
     "bind_chat_head_instances": "agent_runtime.chats.sessions.chat_session_scope",

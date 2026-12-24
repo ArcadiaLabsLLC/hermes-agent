@@ -73,6 +73,10 @@ RT-PKG-AN-AGENT-RETIRED-FROM-THE-COMMAND-LINE-IS-PUSHED-TO-AN-OPEN-ETERNIA).
 A turn on the session owner is another process's too: the owner logs its start, end, questions and approvals, and the
 same follower tells them on (``owner_activity``), also while only an agent or approvals watcher listens.
 
+An office is another process's to write too (an agent that adds an agent runs in the chats' process), and the office
+tells its watchers only inside the process that wrote: the follower tells them of the ``office.`` events this serve did
+not write. Who may watch a workspace's office is asked at ``runtime.office.subscribe``.
+
 A turn of the serve's own engine starts, ends, asks and is answered in this process: the
 continuity registry and the clarify-ticket store tell ``chats.add_chat_activity_listener``'s listeners, and
 :func:`_chat_activity` publishes the notice for a listed chat whose owner reads.
@@ -100,7 +104,7 @@ from agent_runtime.providers import ENGINES_CHANGED, tell_engine_changes
 from agent_runtime.running_work import CHAT_APPROVAL_SUBSCRIPTIONS
 from agent_runtime.serve.socket.owner_activity import OwnerActivity
 from agent_runtime.serve.socket.serve_workspace_subscriptions import (
-    LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT, PERSONA_INSTANCE_SUBSCRIPTIONS)
+    LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT, PERSONA_INSTANCE_SUBSCRIPTIONS, publish_office_change)
 from agent_runtime.store import add_store_event_listener
 
 __layer__ = "lanes"
@@ -165,8 +169,31 @@ def _list_move(event: Any) -> tuple[ListKind, dict[str, Any]] | None:
 _written = threading.Event()
 
 
-def _store_wrote(_event_type: str, _payload: Mapping[str, Any]) -> None:
+#: The office events this serve wrote, whose watchers the office itself told; the follower takes each off as it reads it.
+_own_office: set[tuple[str, ...]] = set()
+
+
+def _office_event(event_type: str, payload: Mapping[str, Any]) -> tuple[str, ...]:
+    return event_type, *(str(payload.get(key)) for key in ("workspace_id", "actor_key", "revision"))
+
+
+def _store_wrote(event_type: str, payload: Mapping[str, Any]) -> None:
+    # MUTATION: drop this and test_an_office_write_of_the_serve_itself_is_told_once hears it twice.
+    if event_type.startswith("office.") and _follower is not None:
+        _own_office.add(_office_event(event_type, payload))
     _written.set()
+
+
+def _tell_office_watchers(event: Any) -> None:
+    """Tell a workspace's map watchers of an office event another process wrote."""
+
+    if event is None or not event.type.startswith("office."):
+        return
+    if (wrote := _office_event(event.type, event.payload)) in _own_office:
+        _own_office.discard(wrote)
+    elif isinstance(workspace_id := event.payload.get("workspace_id"), str):
+        # An odd line of the log may name no workspace: skipped alone, not the notices behind it.
+        publish_office_change(workspace_id)
 
 
 def hear_store_writes() -> None:
@@ -239,6 +266,7 @@ def _follow(offset: int) -> None:
 
     activity = OwnerActivity()
     _holders.clear()
+    _own_office.clear()
     build = BuildWatch.of_running_build()
     while True:
         _written.clear()
@@ -249,6 +277,8 @@ def _follow(offset: int) -> None:
             for offset, event in EventLog().iter_from_offset(offset):
                 if event is not None and event.type == ListKind.FLOW:
                     publish_list_change(ListKind.FLOW, event.payload)
+                # MUTATION: drop this and test_a_chat_another_process_made's map hears nothing of the new agent.
+                _tell_office_watchers(event)
                 if (moved := _list_move(event)) is not None:
                     publish_list_change(*moved)
                 if (move := _chat_move(event)) is not None:

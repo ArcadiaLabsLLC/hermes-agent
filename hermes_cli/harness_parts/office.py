@@ -270,7 +270,7 @@ def _cmd_office_actor_remove(args) -> int:
     local_only = bool(getattr(args, "local_only", False))
     refused = _office_remove_coordinator_refusal(store, workspace, args)
     if refused is not None:
-        print(emit_json(refused) if getattr(args, "json", False) else refused["status"])
+        print(emit_json(refused) if getattr(args, "json", False) else refused.get("message", refused["status"]))
         return 2
     actor = store.remove_actor(
         workspace,

@@ -85,6 +85,16 @@ def _history(account: str) -> set[str]:
     return {row["session_id"] for row in listed["conversations"]}
 
 
+def test_an_agent_adds_from_a_new_chat_as_from_its_first(lead, monkeypatch):
+    # Mutation: read the asker out of the chat's id in ``request_actor`` -> the answer does not know its asker.
+    from tests.agent_runtime.test_terminal_coordinator_doors import _chat
+
+    answer = _add({**lead, "default_chat_session_id": _chat(agent=lead)}, agent="qa", workspace=WORKSPACE)
+
+    assert answer["ok"], answer
+    assert [seat.spawned_by for seat in _qa_seats()] == [lead["persona_instance_id"]]
+
+
 @pytest.mark.parametrize("owned", [True, False])
 def test_an_added_agents_chat_is_its_askers_accounts(lead, monkeypatch, owned):
     # Seen 2026-12-23: the chat of an agent another agent added was nobody's, so it was in no Chat history.
