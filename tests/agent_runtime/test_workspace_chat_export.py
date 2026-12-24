@@ -232,6 +232,44 @@ def test_a_teammate_reads_an_older_messages_files_by_name(team, chat):
                                                        "it lies in /etc/hosts"]
 
 
+def test_no_line_about_a_file_carries_a_folder_outward():
+    """To another device, into a shared chat and into a chat list: every line the runtime itself writes about a file."""
+    from agent_runtime.chat_media import outward_preview, outward_text
+    from gateway.inbound_reply_context import reply_pointer
+    from gateway.run import _build_document_context_note
+    from gateway.run_inbound import GatewayInboundMixin
+    from gateway.run_inbound_transcription import GatewayInboundTranscriptionMixin, transcript_note
+
+    d, tmp = "/secret/me", "/secret/tmp/relay_media_x.mp3"
+    sound, clip, voice = f"{d}/s.mp3", f"{d}/c.mp4", f"{d}/v.ogg"
+    notes = GatewayInboundMixin._prepend_inbound_media_file_notes
+    hints = f"[Audio attached at: {sound} | 1.5s]\n[Video attached at: {clip} | 1m04s]"
+    frames = f"[Video frames from {clip} | 2 frames in order; soundtrack attached as audio]"
+    gone = "[audio omitted: not kept in saved history]"
+    told = {
+        notes("say", [sound], [clip]): "say\n[Attached: c.mp4]\n[Attached: s.mp3]",
+        notes("say", [tmp], []): "say\n[Attached: (original filename unknown)]",
+        notes("", [], [clip]).rstrip() + f"\n[Not attached natively: c.mp4: no frame in {clip}]\n\nsay": "say\n[Attached: c.mp4]",
+        _build_document_context_note("d.pdf", f"{d}/d.pdf", "application/pdf") + "\n\nsay": "say\n[Attached: d.pdf]",
+        transcript_note("hi", voice) + "\n\nsay": '"hi"\nsay\n[Attached: v.ogg]',
+        GatewayInboundTranscriptionMixin._untranscribed_audio_note(voice) + "\n\nsay": "say\n[Attached: v.ogg]",
+        f"[User attached file: {d}/f.bin]\nsay\nMEDIA:{sound}": "say\n[Attached: f.bin]\n[Attached: s.mp3]",
+        reply_pointer(f"[The user sent a voice message: {voice}]") + "\n\nsay": '[Replying to: ""]\n\nsay',
+        f"say\n\n{hints}\n{gone}\n{frames}\n[screenshot]\n[screenshot]": "say\n[Attached: s.mp3]\n[Attached: c.mp4]",
+        f"[The user sent a hologram in new words: {d}/h.bin and more]\n\nsay": "say",
+    }
+    parts = [{"type": "text", "text": f"say\n\n{hints}"}, {"type": "input_audio", "input_audio": {}},
+             {"type": "text", "text": frames}, {"type": "image_url", "image_url": {"url": "data:x"}}]
+    assert outward_text(parts) == "say\n[Attached: s.mp3]\n[Attached: c.mp4]"
+    assert "secret" not in export.shared_attachments(parts, typed=True)[0]
+    for stored, read in told.items():
+        assert outward_text(stored) == read
+        # MUTATION: drop ``_OTHER_NOTE`` and the reply's quote and the new words name the folder.
+        assert "secret" not in export.shared_attachments(stored, typed=True)[0] + outward_preview(stored)
+    typed = "[The user sent a video, he said] it lies in /etc/hosts"
+    assert outward_text(typed) == export.shared_attachments(typed, typed=True)[0] == typed
+
+
 def test_another_device_reads_the_words_and_the_attachments_name():
     from agent_runtime.chat_media import outward_preview, outward_text
 
