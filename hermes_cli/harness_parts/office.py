@@ -181,6 +181,8 @@ def _cmd_office_actor_upsert(args) -> int:
     CALLS the write; a typed refusal answers through ``emit_harness_error``.
     """
 
+    from hermes_cli.harness_parts.persona.chat_coordinator import terminal_request_actor
+
     store = _office_store()
     request = _office_actor_upsert_request(args)
     if isinstance(request, int):
@@ -194,7 +196,9 @@ def _cmd_office_actor_upsert(args) -> int:
         return store.upsert_actor(
             workspace,
             payload,
-            updated_by=getattr(args, "updated_by", None) or "operator",
+            # The agent whose terminal runs this, whatever it names; else the named, else you.
+            # MUTATION: take the named one here and test_a_move_from_an_agents_terminal_names_that_agent reddens.
+            updated_by=terminal_request_actor(getattr(args, "updated_by", None)),
             expect_revision=getattr(args, "expect_revision", None),
             resurrect=resurrect,
             dry_run=dry_run,
