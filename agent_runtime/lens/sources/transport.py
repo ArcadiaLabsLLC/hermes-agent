@@ -6,13 +6,17 @@ Manual ``docs/agent-runtime-harness/lens.md#feeds-and-sources`` (stage L1), port
 * the address is upstream's to judge (``utils.url_safety``): ``is_safe_url`` before a byte
   is sent and the SSRF-guarded client again at connect, so a host that re-resolves cannot
   reach loopback, private, CGNAT, link-local or an IPv4 wrapped in IPv6, unless an
-  operator-only feed opted in (``allow_private_network``);
+  operator-only feed opted in (``allow_private_network``) and a person sealed it. How far one read may
+  reach is its :class:`Reach`; an account's monitor reaches public addresses only, whatever
+  ``security.allow_private_urls`` says. Behind a proxy set in the environment the proxy resolves the
+  name again, so there the connect check does not apply;
 * a redirect is never followed (a 3xx is an ``unavailable`` read, so a redirect
   cannot walk a classified URL onto an unclassified one);
 * the body is capped at :data:`MAXIMUM_BODY_BYTES`, each network step at :data:`TIMEOUT_SECONDS`
   and the whole read at :data:`TOTAL_SECONDS` (:class:`_Deadline`): one thread reads every monitor's
   feeds, so a server that answers a byte at a time must not hold it;
-* only :data:`ENCODINGS` are asked for and unpacked, so a small body cannot unfold without bound;
+* only :data:`ENCODINGS` are asked for and unpacked, :data:`UNFOLD_BYTES` of the answer at a time, so a
+  small body cannot unfold far past the cap;
 * a caller that holds :class:`Validators` (the poller, per ``http_json`` / ``http_html`` feed, in memory)
   sends ``If-None-Match`` / ``If-Modified-Since``; a ``304`` then answers
   ``not_modified`` and the caller replays the value it last read (manual
@@ -31,15 +35,17 @@ token, a stack trace) can reach the store.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import socket
 import threading
 from dataclasses import dataclass, replace
 from enum import Enum
-from typing import Any
+from typing import Any, Iterator
 
 from agent.retry_utils import parse_retry_after_seconds
 from agent_runtime.vocabulary import __version__
+from utils import url_safety
 from utils.url_safety import SSRFConnectionBlocked, create_ssrf_safe_client, is_safe_url
 from ..feed import address_parts
 from .robots import Robots
@@ -57,6 +63,22 @@ TIMEOUT_SECONDS = 10.0
 TOTAL_SECONDS = 20.0
 #: The compressions a read asks for and unpacks (none, or one of these).
 ENCODINGS = ("gzip", "deflate")
+#: How much of an answer is unpacked at once. Both encodings unfold at most about 1000 to 1, so a body
+#: passes :data:`MAXIMUM_BODY_BYTES` by 1 MiB at most before it is cut.
+UNFOLD_BYTES = 1024
+#: The block some VPNs and proxies answer with in place of a site's real address (RFC 2544).
+STAND_IN_ADDRESSES = ipaddress.ip_network("198.18.0.0/15")
+
+
+class Reach(Enum):
+    """Which addresses one read may be sent to."""
+
+    #: Public ones only, whatever ``security.allow_private_urls`` or ``security.fake_ip_ranges`` say.
+    PUBLIC_ONLY = "public_only"
+    #: What this installation's own address settings allow.
+    GUARDED = "guarded"
+    #: The operator's own network too: the feed opted in and a person sealed it.
+    PRIVATE = "private"
 
 
 class ReadReason(str, Enum):
@@ -70,6 +92,10 @@ class ReadReason(str, Enum):
     SELECTOR_MISSING = "selector_missing"
     NOT_A_NUMBER = "not_a_number"
     PRIVATE_ADDRESS_REFUSED = "private_address_refused"
+    #: This computer's VPN or proxy answered the site's name with a stand-in address.
+    STAND_IN_ADDRESS_REFUSED = "stand_in_address_refused"
+    #: The feed reads a private address and no person has sealed the monitor for it: nothing was sent.
+    PRIVATE_NEEDS_SEAL = "private_needs_seal"
     CREDENTIAL_MISSING = "credential_missing"
     #: The feed's credential is saved for another address (or for none): it is never sent.
     CREDENTIAL_HOST_MISMATCH = "credential_host_mismatch"
@@ -234,13 +260,13 @@ class _Deadline:
 
 
 def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | None = None,
-               allow_private: bool, client: Any = None, validators: Validators | None = None) -> tuple[Any, ReadResult | None]:
+               reach: Reach, client: Any = None, validators: Validators | None = None) -> tuple[Any, ReadResult | None]:
     """``(document, None)`` on a 2xx JSON body, else ``(None, the failed read)``.
 
     With ``validators``: they are sent, a ``304`` answers ``not_modified``, and a 2xx JSON
     body replaces them with the response's own."""
 
-    answer, failed = fetch(url, headers=headers, params=params, allow_private=allow_private, client=client,
+    answer, failed = fetch(url, headers=headers, params=params, reach=reach, client=client,
                            validators=validators)
     if answer is None:
         return None, failed
@@ -253,7 +279,31 @@ def fetch_json(url: str, *, headers: dict[str, str], params: dict[str, str] | No
     return document, None
 
 
-def _sendable(url: str, *, allow_private: bool) -> tuple[Any, ReadReason | None]:
+def _public(url: str) -> bool:
+    """Every address of the site is public, judged without this installation's own exceptions."""
+
+    scheme, host, port = address_parts(url)
+    try:
+        url_safety._resolved_http_connect_ips(host, port, scheme, public_only=True)
+    except SSRFConnectionBlocked:
+        return False
+    return True
+
+
+def _refused_address(url: str) -> ReadReason:
+    """Why an address was refused, in the word that tells a person what to change."""
+
+    _scheme, host, port = address_parts(url)
+    try:
+        found = [ipaddress.ip_address(row[4][0].partition("%")[0]) for row in url_safety._getaddrinfo(host, port)]
+    except (OSError, ValueError):
+        found = []
+    if any(address in STAND_IN_ADDRESSES for address in found):
+        return ReadReason.STAND_IN_ADDRESS_REFUSED
+    return ReadReason.PRIVATE_ADDRESS_REFUSED
+
+
+def _sendable(url: str, *, reach: Reach) -> tuple[Any, ReadReason | None]:
     """The address as it will be sent to, or why nothing may be sent there."""
 
     import httpx
@@ -268,8 +318,8 @@ def _sendable(url: str, *, allow_private: bool) -> tuple[Any, ReadReason | None]
     if (target.scheme != scheme or host not in (target.host, target.raw_host.decode("ascii"))
             or target.userinfo or (target.port is not None and target.port != port)):
         return None, ReadReason.NETWORK
-    if not allow_private and not is_safe_url(url):
-        return None, ReadReason.PRIVATE_ADDRESS_REFUSED
+    if reach is not Reach.PRIVATE and not (is_safe_url(url) and (reach is Reach.GUARDED or _public(url))):
+        return None, _refused_address(url)
     return target, None
 
 
@@ -292,7 +342,26 @@ def _unread(response: Any, *, conditional: bool) -> ReadResult | None:
     return None
 
 
+def _in_pieces(stream: Any) -> Any:
+    """``stream``'s bytes as they came, :data:`UNFOLD_BYTES` at a time: httpx unpacks each piece whole, and
+    one network read is 64 KiB."""
+
+    import httpx
+
+    class Pieces(httpx.SyncByteStream):
+        def __iter__(self) -> Iterator[bytes]:
+            for chunk in stream:
+                for start in range(0, len(chunk), UNFOLD_BYTES):
+                    yield chunk[start:start + UNFOLD_BYTES]
+
+        def close(self) -> None:
+            stream.close()
+
+    return Pieces()
+
+
 def _body(response: Any) -> Fetched:
+    response.stream = _in_pieces(response.stream)
     body = bytearray()
     for chunk in response.iter_bytes():
         body += chunk
@@ -302,7 +371,7 @@ def _body(response: Any) -> Fetched:
                    http_status=response.status_code, headers=response.headers)
 
 
-def fetch(url: str, *, headers: dict[str, str], params: dict[str, str] | None = None, allow_private: bool,
+def fetch(url: str, *, headers: dict[str, str], params: dict[str, str] | None = None, reach: Reach,
           client: Any = None, validators: Validators | None = None,
           keep_start: bool = False) -> tuple[Fetched | None, ReadResult | None]:
     """``(answer, None)`` on a 2xx, else ``(None, the failed read)``: the one request every source makes.
@@ -312,13 +381,14 @@ def fetch(url: str, *, headers: dict[str, str], params: dict[str, str] | None = 
 
     import httpx
 
-    target, refused = _sendable(url, allow_private=allow_private)
+    target, refused = _sendable(url, reach=reach)
     if refused is not None:
         return None, unavailable(refused)
     owned = client is None
     if owned:
-        client = (httpx.Client if allow_private else create_ssrf_safe_client)(
-            timeout=TIMEOUT_SECONDS, follow_redirects=False)
+        limits = {"timeout": TIMEOUT_SECONDS, "follow_redirects": False}
+        client = (httpx.Client(**limits) if reach is Reach.PRIVATE
+                  else create_ssrf_safe_client(public_only=reach is Reach.PUBLIC_ONLY, **limits))
     conditional = {} if validators is None else validators.request_headers()
     sent = {**headers, **conditional, "User-Agent": USER_AGENT, "Accept-Encoding": ", ".join(ENCODINGS)}
     deadline = _Deadline()
@@ -328,7 +398,7 @@ def fetch(url: str, *, headers: dict[str, str], params: dict[str, str] | None = 
             failed = _unread(response, conditional=bool(conditional))
             answer = _body(response) if failed is None else None
     except SSRFConnectionBlocked:
-        return None, unavailable(ReadReason.PRIVATE_ADDRESS_REFUSED)
+        return None, unavailable(_refused_address(url))
     except httpx.TimeoutException:
         return None, unavailable(ReadReason.TIMEOUT)
     except httpx.HTTPError:

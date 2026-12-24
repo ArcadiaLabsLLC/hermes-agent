@@ -20,7 +20,7 @@ from .manifest import read_manifest
 from .recipe_shelf import (RecipeChange, RecipeDocumentError, RecipeRefusal, announce, changed_here, held_recipe_ids,
                            localize, read_recipe, read_shelf, recipe_document, recipe_state, recipe_summary,
                            withdrawn_document, write_recipe)
-from .sources import preview_reads
+from .sources import preview_reads, private_hosts
 from .store import LensStore
 from . import store_actions
 from .store_actions import action, answer_proposal
@@ -87,8 +87,9 @@ def preview_monitor(store: LensStore, manifest: Any) -> dict[str, Any]:
 
     doc = read_manifest(manifest)
     owner = store.preview_owner(doc["monitor_id"])
+    approved = private_hosts(store.sealed_manifest(doc["monitor_id"]))
     return {"monitor_id": doc["monitor_id"],
-            "feeds": [{"feed_id": feed_id, **result.to_json()} for feed_id, result in preview_reads(doc, owner=owner).items()]}
+            "feeds": [{"feed_id": feed_id, **result.to_json()} for feed_id, result in preview_reads(doc, owner=owner, approved=approved).items()]}
 
 
 def sign_in(store: LensStore, ref: str, *, scheme: CredentialScheme, secret: str, username: str | None,

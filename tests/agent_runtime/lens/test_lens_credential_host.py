@@ -64,7 +64,7 @@ def wire(monkeypatch):
         seen.append((request.url.host, request.headers.get("authorization")))
         return httpx.Response(200, json={"cpu": 42})
 
-    monkeypatch.setattr(transport, "create_ssrf_safe_client", lambda **kw: httpx.Client(
+    monkeypatch.setattr(transport, "create_ssrf_safe_client", lambda public_only=False, **kw: httpx.Client(
         transport=httpx.MockTransport(handler), **kw))
     return seen
 
