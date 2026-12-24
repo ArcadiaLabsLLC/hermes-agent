@@ -6,9 +6,8 @@ from agent_runtime.upstream_doors import conversation_messages
 from agent_runtime.chats import owner_row
 from persistence.conversation.messages import ConversationRequest
 
-from agent_runtime.chats import resume_tip
 from agent_runtime.chat_undo.operator_checkpoints import _checkpoint_session
-from agent_runtime.chat_undo.operator_history import displayed_reply_boundary, stored_turn_id, _plan, _digest, require_history_idle
+from agent_runtime.chat_undo.operator_history import stored_turn_id, _plan, _digest, require_history_idle
 from agent_runtime.chat_history import OperatorConversationRefused, operator_session_read
 from agent_runtime.workspace_checkpoints import checkpoint_for_tree, read_turn_checkpoint
 from agent_runtime.chats import require_session_owner
@@ -54,11 +53,12 @@ def _turn_record(sources, turn):
 
 
 def operator_turn_changes(params):
+    """The files a turn changed, off its own record, however the turn ended; none for a turn that kept no record."""
     turn = params.get("client_message_id")
     if not isinstance(turn, str) or not turn:
         raise OperatorConversationRefused("invalid_history_target")
     with operator_session_read(params) as (_, session):
-        displayed_reply_boundary(session.db, resume_tip(session.db, params["session_id"]), client_message_id=turn)
+        # MUTATION: ask ``displayed_reply_boundary`` first and test_a_stopped_reply_shows_its_files is refused.
         stored = stored_turn_id(session.db, turn)
         sources = _sources(session, params)
     try:

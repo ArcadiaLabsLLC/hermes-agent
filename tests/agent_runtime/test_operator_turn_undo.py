@@ -9,7 +9,7 @@ from tests._downstream.state_db_scope import open_test_store
 from persistence_assembly import open_persistence, profile_scope
 from agent.checkpoints.manager import CheckpointManager
 from agent_runtime.workspace_checkpoints import TurnCheckpointRecorder
-from tests.agent_runtime.chat_seed import fixture, call
+from tests.agent_runtime.chat_seed import fixture, call, stored_chat
 
 
 def setup_turn(tmp_path, monkeypatch):
@@ -136,7 +136,34 @@ def test_rotated_reply_keeps_its_turn_file_attribution(tmp_path, monkeypatch):
         return call("turn.changes", {**target, "client_message_id": turn})
     assert {row["path"] for row in changes("first")["result"]["files"]} == {"one.txt", "two.txt"}
     assert changes("second")["result"]["files"] == []
-    assert changes("unknown")["error"]["data"]["reason"] == "target_unavailable"
+    assert changes("unknown")["result"]["files"] == []
+
+
+def test_a_stopped_reply_shows_its_files(tmp_path, monkeypatch):
+    """However its turn ended, to the account whose chat it is and to no other. "Branch here" still asks for an ended
+    reply. MUTATION: leave the owner check out of ``_sources`` and the last account reads the files of the chat
+    this one was branched from."""
+    target, _, _, _, _ = setup_turn(tmp_path, monkeypatch)
+    mine, other = "a" * 64, "b" * 64
+    cut_off = {"content": "", "tool_calls": [{"id": "c", "type": "function", "function": {"name": "t", "arguments": "{}"}}]}
+    for ending in (None, cut_off):  # stopped before a word, and in the middle of its work
+        with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+            db.sessions.patch_model_config(target["session_id"], {"client_scope": mine})
+            db.messages.clear_transcript(target["session_id"])
+            for row in ({"role": "user", "content": "first"}, {"role": "assistant", **ending} if ending else None):
+                if row:
+                    db.messages.append(target["session_id"], NewMessage.from_live({"platform_message_id": "first", **row}))
+        asked = {**target, "client_message_id": "first", "client_scope": mine}
+        read = call("turn.changes", asked)
+        assert {row["path"] for row in read["result"]["files"]} == {"one.txt", "two.txt"}
+        branch = call("history.preview", {**asked, "action": "branch", "boundary": "after_reply"})
+        assert branch["error"]["data"]["reason"] == "reply_not_complete"
+        assert "conversation_owner_changed" in str(call("turn.changes", {**asked, "client_scope": other})["error"])
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        child = stored_chat(db, target["session_id"].replace("123456abcdef", "abcdef123456"), "builder", client_scope=other,
+                            history_source_session=target["session_id"])
+    taken = {**asked, "session_id": child, "client_scope": other}
+    assert "conversation_owner_changed" in str(call("turn.changes", taken)["error"])
 
 
 @pytest.mark.parametrize("prompts, ending, reason", [
@@ -152,7 +179,8 @@ def test_reply_boundary_refusals(tmp_path, monkeypatch, prompts, ending, reason)
                 target["session_id"], NewMessage(platform_message_id=prompt, role="user", content="same words")
             )
             db.messages.append(target['session_id'], NewMessage.from_live(dict(platform_message_id=f'requested:assistant:{number}', **ending, role='assistant', content='part')))
-    result = call("turn.changes", {**target, "client_message_id": "requested"})
+    result = call("history.preview", {**target, "client_message_id": "requested", "action": "branch",
+                                      "boundary": "after_reply"})
     assert result["error"]["data"]["reason"] == reason
 
 
