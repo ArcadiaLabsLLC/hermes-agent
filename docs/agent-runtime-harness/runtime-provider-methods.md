@@ -229,7 +229,7 @@ provider selected, `model.provider` goes back to `auto`. `env_tokens` names what
 | 4090 | `configure_failed` | `configure` |
 | 4090 | `source_absent`, `source_failed` | `source.set` |
 | 4090 | `no_credential`, `credential_ambiguous`, `credential_scope_mismatch` (another home's), `credential_locked` (a write-protected variable), `credential_shared` (another provider's pool reads the same variable), `credential_remove_failed` | `reset`, `credential.remove` |
-| 4090 | `refresh_refused`, `refresh_failed`, `signout_refused`, `signout_failed` (`refused`: upstream said no; `failed`: it raised) | `refresh`, `signout` |
+| 4090 | `refresh_refused`, `refresh_failed`, `signout_refused`, `signout_failed` (`refused`: upstream said no, its words in `detail`; `failed`: it raised, `detail` is the exception class) | `refresh`, `signout` |
 | 4090 | `env_token_unknown`, `env_token_remove_failed` (+`removed_from` so far) | `env_token.remove` |
 | 4090 | `sdk_free_edition`, `dependency_not_installable` (+`missing`), `pack_required` (+`missing`, `pack`: download it instead), `environment_busy`, `install_failed` (+`extra`, `error_class`) | `dependency.install` |
 | 4090 | `not_a_bundle`, `pack_unknown`, `pack_damaged` (not exactly the files `engine-packs.json` lists), `pack_held` (another program is changing it), `pack_unverified` (no lock file, or no `engine-packs.json` of this build), `pack_copy_in_use` | `pack.activate` |
@@ -239,7 +239,8 @@ provider selected, `model.provider` goes back to `auto`. `env_tokens` names what
 ## Credentials
 
 No token, key or provider response body is in any result, error or log line: failures carry a reason or an exception
-class, never `str(exc)`. The key and the pasted code travel only in their call's params. A driver's prints and log records
+class, never `str(exc)`. A refusal's `detail` is upstream's operator text, masked in
+`provider_refusal.py`: keys, tokens, emails and local paths hidden, an address cut to its host. The key and the pasted code travel only in their call's params. A driver's prints and log records
 are dropped in its own context (`browser_login.py::quiet_current_thread`).
 
 In a process Eternia started, no provider borrows another program's login on this computer: Claude Code's, the Qwen CLI's
@@ -306,7 +307,7 @@ serve's profile, which every agent without a model of its own follows. Upstream'
 Result: `{contract: 1, ok, changed, profile, provider, model, api_mode, previous: {provider, model}, warning}`. The stored
 pair again answers `changed: false`; a write that moves it appends the event `runtime.default_model.set`.
 
-Refusals: `provider_required`, `model_required`, `model_rejected` (-32602); `config_managed`, `config_unreadable`,
+Refusals: `provider_required`, `model_required`, `model_rejected` (+`detail`, upstream's words) (-32602); `config_managed`, `config_unreadable`,
 `shadowed_by_runtime_override` (+`pins`: an `agent_runtime.default_*` setting would win) (4090); `config_write_failed`
 (+`error_class`) (-32000).
 

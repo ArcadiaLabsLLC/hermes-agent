@@ -541,6 +541,31 @@ def test_refresh_wraps_auth_refresh_and_reports_its_refusal(monkeypatch):
     monkeypatch.setattr(auth_commands, "auth_refresh_command", refuse)
     error = _error(family._runtime_provider_refresh(1, {"provider": "openai-codex"}))
     assert (error["code"], error["data"]["reason"]) == (ERR_CONFLICT, "refresh_refused")
+    assert error["data"]["detail"] == "openai-codex has 2 credentials; pass an index"
+
+
+@pytest.mark.parametrize(("verb", "command", "reason"), [
+    ("_runtime_provider_refresh", "auth_refresh_command", "refresh_refused"),
+    ("_runtime_provider_signout", "auth_logout_command", "signout_refused")])
+def test_a_refusal_says_the_providers_reason_and_no_secret(monkeypatch, verb, command, reason):
+    """KILLING MUTATION: ``ProviderRefused`` keeping ``message`` unmasked -> every planted value on the wire, red."""
+    from hermes_cli import auth_commands
+
+    planted = ["sk-" + "ant-api03-" + "Ab1" * 12, "q7" * 14, "hunter2", "path9secret", "login@example.test",
+               "ghp_" + "Zz9" * 12]
+    key, opaque, password, in_path, email, token = planted
+
+    def refuse(args):
+        raise SystemExit(f"The grant for {email} was revoked: {key} {opaque} Bearer {token}\n"
+                         f"see https://me:{password}@login.example.test/{in_path}?state={opaque}. Sign in again.")
+
+    monkeypatch.setattr(auth_commands, command, refuse)
+    frame = getattr(family, verb)(1, {"provider": "nous"})
+    detail = _error(frame)["data"]["detail"]
+    assert _error(frame)["data"]["reason"] == reason
+    assert detail.startswith("The grant for ") and detail.endswith("Sign in again.")
+    assert "https://login.example.test" in detail
+    assert [value for value in planted if value in json.dumps(frame)] == []
 
 
 def test_refresh_failure_names_the_class_never_the_message(monkeypatch):

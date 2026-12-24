@@ -116,7 +116,7 @@ def test_a_pick_upstream_rejects_is_model_rejected(monkeypatch):
     frame = family._runtime_default_model_set(1, {"provider": "openai-codex", "model": "nope"})
 
     assert frame["error"]["code"] == ERR_INVALID_PARAMS
-    assert frame["error"]["data"]["reason"] == "model_rejected"
+    assert (frame["error"]["data"]["reason"], frame["error"]["data"]["detail"]) == ("model_rejected", "Unknown model 'nope'")
     assert _events() == []
 
 
