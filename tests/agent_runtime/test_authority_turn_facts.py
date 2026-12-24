@@ -190,7 +190,8 @@ def test_a_stopped_turn_puts_no_words_in_the_agents_mouth(served, tmp_path, step
     authority, turn, model = served
     (tmp_path / "notes.txt").write_text("one\n", encoding="utf-8")
     edit = {"tool": "patch", "args": {"path": str(tmp_path / "notes.txt"), "old_string": "absent", "new_string": "x"}}
-    model.script = [edit] * steps + [{"sleep": 5, "text": "late"}]
+    told = threading.Event()  # the model answers once the stop is taken
+    model.script = [edit] * steps + [{"held": told, "text": "late"}]
 
     async def stops(session_id):
         async def stop():
@@ -198,6 +199,7 @@ def test_a_stopped_turn_puts_no_words_in_the_agents_mouth(served, tmp_path, step
                 await asyncio.sleep(0.05)
             rpc, _ = await authority.client()
             await rpc("session.interrupt", session_id=session_id, execution_generation=1)
+            told.set()
         stops.task = asyncio.ensure_future(stop())
 
     stopped = turn("write an essay", before=stops)
