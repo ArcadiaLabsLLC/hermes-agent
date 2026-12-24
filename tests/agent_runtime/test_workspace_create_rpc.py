@@ -101,6 +101,48 @@ def test_template_scopes_feed_the_create_and_ride_the_row():
     assert result["copy_scopes"] == ["agents", "settings"]
 
 
+@pytest.mark.parametrize("scopes, agents, desks", [(["agents"], 2, 0), (["office"], 0, 1), (None, 2, 1)])
+def test_copied_agents_are_new_instances(scopes, agents, desks):
+    """Copy agents places each agent of the source once more: its own instance, no chat, the source untouched. Without
+    it the layout brings desks and no agent."""
+    from agent_runtime.agents import AgentStore, PersonaInstanceStore
+    from agent_runtime.office import OfficeStore
+    from agent_runtime.vocabulary import AgentPersona
+
+    def call(method, **params):
+        return serve_rpc.handle_request({"jsonrpc": "2.0", "id": method, "method": method, "params": params})["result"]
+
+    def placed(workspace_id):
+        return {row.id: row for row in PersonaInstanceStore().list_all() if row.workspace_id == workspace_id}
+
+    def standing(workspace_id):
+        return {(item.item_id, item.kind, tuple(item.position))
+                for actor in OfficeStore().scan_actors(workspace_id).actors for item in actor.items}
+
+    AgentStore().save(AgentPersona(id="qa", display_name="QA Agent", role="qa"))
+    source = WorkspaceStore().create(name="Golden")
+    for n in (1, 2):
+        call("runtime.agent.place", persona_id="qa", workspace_id=source.id, idempotency_key=f"seat-{n}",
+             position=[n, 5.0])
+    call("runtime.office.upsert", workspace_id=source.id, actor={
+        "persona_id": "desk_aaaaaaaa", "actor_kind": "furniture", "items": [
+            {"item_id": "desk_aaaaaaaa", "persona_id": "desk_aaaaaaaa", "kind": "desk", "position": [9.0, 9.0]}]})
+    before = placed(source.id), standing(source.id)
+
+    made = _rpc({"name": "Second", "idempotency_key": "copy-1", "template_workspace_id": source.id,
+                 **({"copy_scopes": scopes} if scopes else {})})["result"]
+
+    copies = placed(made["id"])
+    assert made["warnings"] == [] and len(copies) == made["agents"] == agents
+    assert (placed(source.id), standing(source.id)) == before
+    assert {(row.persona_id, row.default_chat_session_id) for row in copies.values()} <= {("qa", None)}
+    here = standing(made["id"])
+    assert {key for key, kind, _ in here if kind == "agent"} == set(copies)
+    assert [at for _, kind, at in here if kind == "desk"] == [(9.0, 9.0)] * desks
+    if scopes is None:
+        assert {at for _, kind, at in here if kind == "agent"} == {(1.0, 5.0), (2.0, 5.0)}
+
+
 def test_a_refused_template_does_not_burn_the_key():
     refused = _rpc({"name": "Late", "idempotency_key": "tpl-2", "template_workspace_id": "ws_missing"})
     assert refused["error"]["data"]["reason"] == "template_workspace_not_found"

@@ -4,7 +4,7 @@
 workspace's authored STRUCTURE into a freshly created workspace:
 
 - ``office``   — Mission Office folder taxonomy + active actor placements
-- ``agents``   — the workspace agent roster (consumed at create time)
+- ``agents``   — one more instance of each agent placed there, and the roster (create time)
 - ``settings`` — isolation / max lanes / default blueprint (create time)
 
 Everything flows through the OfficeStore write chokepoint, so
@@ -19,12 +19,15 @@ create: the workspace already exists at that point, and a half-copied
 template with an honest warning beats a rolled-back create with a dead
 workspace id in the event log.
 
-Office actor copies carry the source's ``persona_instance_id`` through, so a
-bound source placement copies as a bound placement.
+An instance stands in one workspace. A desk place bound to one of the source's
+instances copies for that instance's copy, or, when the agents were not copied,
+leaves only its desks.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from types import MappingProxyType
 from typing import Any
 
 __layer__ = "stores"
@@ -48,18 +51,20 @@ def copy_workspace_content(
     dest_workspace_id: str,
     *,
     scopes: tuple[str, ...],
+    seats: Mapping[str, Mapping[str, Any]] = MappingProxyType({}),
     updated_by: str = "operator",
 ) -> dict[str, Any]:
     """Copy office content between workspaces via the store chokepoints.
 
     Returns ``{"copied": {...counts...}, "warnings": [...]}``; callers attach
     both to the create envelope so the operator sees exactly what a template
-    produced (and what it could not).
+    produced (and what it could not). ``seats``: the copies already placed in the
+    destination, by the id of the source instance each copies.
     """
     copied = {"office_actors": 0, "office_folders": 0}
     warnings: list[dict[str, Any]] = []
     if "office" in scopes:
-        _copy_office(source_workspace_id, dest_workspace_id, updated_by=updated_by, copied=copied, warnings=warnings)
+        _copy_office(source_workspace_id, dest_workspace_id, seats=seats, updated_by=updated_by, copied=copied, warnings=warnings)
     return {"copied": copied, "warnings": warnings}
 
 
@@ -67,6 +72,7 @@ def _copy_office(
     source_workspace_id: str,
     dest_workspace_id: str,
     *,
+    seats: Mapping[str, Mapping[str, Any]],
     updated_by: str,
     copied: dict[str, int],
     warnings: list[dict[str, Any]],
@@ -119,24 +125,29 @@ def _copy_office(
         )
     source_actors = sorted(scan.actors, key=lambda a: not a.persona_instance_id)
     for actor in source_actors:
+        # MUTATION: keep the source's own instance here and test_copied_agents_are_new_instances finds it in two places.
+        seat = seats.get(actor.persona_instance_id or "")
+        items = [item for item in actor.items if seat or not actor.persona_instance_id or item.kind == "desk"]
+        if not items:
+            continue
+        loose = bool(actor.persona_instance_id) and not seat  # its agent stays behind: only its desks come
         payload = {
-            "persona_id": actor.persona_id,
-            # Already threaded: a bound source actor copies as a bound payload,
-            # so the destination store mints the same instance key.
-            "persona_instance_id": actor.persona_instance_id,
+            "persona_id": items[0].item_id if loose else actor.persona_id,
+            "persona_instance_id": seat["persona_instance_id"] if seat else None,
+            "actor_kind": "furniture" if loose else actor.actor_kind,
             "backing_profile": actor.backing_profile,
             "items": [
                 {
-                    "item_id": item.item_id,
+                    "item_id": seat["persona_instance_id"] if seat and item.kind == "agent" else item.item_id,
                     "persona_id": item.persona_id,
                     "kind": item.kind,
                     "position": list(item.position),
                     "folder": item.folder,
-                    "display_name": item.display_name,
+                    "display_name": seat["display_name"] if seat and item.kind == "agent" else item.display_name,
                     "pet_slug": item.pet_slug,
                     "scale": item.scale,
                 }
-                for item in actor.items
+                for item in items
             ],
         }
         try:
