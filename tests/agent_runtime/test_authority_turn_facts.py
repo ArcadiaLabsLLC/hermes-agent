@@ -184,6 +184,9 @@ def test_what_is_put_under_a_reply_is_there_when_the_chat_is_reopened(served, tm
 @pytest.mark.parametrize("steps", [0, 1], ids=["before_a_word", "after_an_edit_that_failed"])
 def test_a_stopped_turn_puts_no_words_in_the_agents_mouth(served, tmp_path, steps):
     """Upstream answers a stopped turn with its own account of where the stop landed, and no warning about an edit."""
+    from agent_runtime.chat_history.thread_reader import last_line
+    from persistence_assembly import open_persistence_reader
+
     authority, turn, model = served
     (tmp_path / "notes.txt").write_text("one\n", encoding="utf-8")
     edit = {"tool": "patch", "args": {"path": str(tmp_path / "notes.txt"), "old_string": "absent", "new_string": "x"}}
@@ -200,6 +203,8 @@ def test_a_stopped_turn_puts_no_words_in_the_agents_mouth(served, tmp_path, step
     stopped = turn("write an essay", before=stops)
     [line] = _reload(authority, stopped.session_id)
     assert stopped.outcome == "interrupted" and "reply_added" not in line, line
+    with open_persistence_reader(authority.home) as db:  # and its row in the chat list says it was stopped
+        assert last_line(db, stopped.session_id, tip=stopped.session_id) == ("write an essay", "safe", True)
 
 
 async def _deleted(authority, chat):

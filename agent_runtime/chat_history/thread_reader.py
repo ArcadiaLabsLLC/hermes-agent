@@ -88,8 +88,12 @@ def last_line(db: Any, session_id: str, *, tip: str) -> tuple[str, str, bool]:
     where a stop landed is nobody's words. Reads the end of *tip*, the chat's part in
     use, and more only when nobody wrote there."""
 
+    from agent.agent_runtime_helpers_placeholders import hidden_interrupt_placeholder_row
+
     from agent_runtime.chat_turn import stopped_partial_reply
 
+    # What upstream stores for a reply stopped before its first word: a hidden row with no words and this mark.
+    unsaid = hidden_interrupt_placeholder_row()["api_content"]
     stopped = False
     for newest in _ENDS:
         for raw in reversed(stored_messages(db, session_id, newest=newest, tip=tip)):
@@ -97,6 +101,8 @@ def last_line(db: Any, session_id: str, *, tip: str) -> tuple[str, str, bool]:
             if (raw.get("display_metadata") or {}).get("interrupted"):
                 # MUTATION: keep the words and test_a_stopped_answer_is_a_fact_of_the_row previews the engine's.
                 stopped, words = True, stopped_partial_reply({"final_response": words})
+            # MUTATION: skip this and test_a_stopped_answer_is_a_fact_of_the_row's chat stopped unsaid says nothing of it.
+            stopped = stopped or (raw.get("role") == "assistant" and raw.get("api_content") == unsaid)
             if words:
                 return *safe_display_body_text(words, fallback="Message hidden by redaction boundary", limit=None,
                                                masked=True), stopped
