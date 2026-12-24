@@ -127,7 +127,7 @@ def preview_operator_undo(params):
 
     with operator_session_read(params) as (_, session):
         require_history_idle(params)
-        history = _plan({**params, "action": "rewind"}, session)
+        history = _plan({**params, "action": "rewind"}, session, None)  # only a branch asks whose chat it is
         rows = conversation_messages(session.db, history["tip"], ConversationRequest(include_row_ids=True))
         turns = [logical_persona_chat_client_message_id(row.get("message_id")) for row in rows
                  if row["_row_id"] >= history["row_id"] and user_originated_turn_view(row) is not None]
