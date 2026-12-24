@@ -948,7 +948,7 @@ def read_credential_pool(provider_id: None = None) -> dict[str, Any]: ...
 def read_credential_pool(provider_id: str) -> list[Any]: ...
 def read_credential_pool(provider_id: Optional[str] = None) -> dict[str, Any] | list[Any]:
     """Return the persisted credential pool, or one provider slice (global auth.json fallback per provider when empty)."""
-    from agent_runtime.providers import provider_kept  # fork seam: as in _load_provider_state_with_source
+    from agent_runtime.providers import provider_kept, without_kept  # fork seam: as in _load_provider_state_with_source
     if provider_id is not None and provider_kept(provider_id):
         return []
     pool = raw if isinstance(raw := _load_auth_store().get("credential_pool"), dict) else {}
@@ -961,8 +961,7 @@ def read_credential_pool(provider_id: Optional[str] = None) -> dict[str, Any] | 
                 continue
             if not (isinstance(existing, list) and existing) and not pool_is_per_profile(gp_key):  # profile wins
                 merged[gp_key] = list(gp_entries)
-        for kept in [name for name in merged if provider_kept(name)]:
-            merged.pop(kept)
+        merged = without_kept(merged)
         return merged
 
     provider_entries = pool.get(provider_id)
