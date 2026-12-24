@@ -260,6 +260,20 @@ def reads(*keys: str):
     return declare
 
 
+def realm_read_refusal(rid: Any, context: RpcContext | None, realm_id: str, missing: Callable[[], dict]) -> dict | None:
+    """For a realm a console-tier call only takes something from: the frame a paired caller gets when its account may
+    not read that realm now (*missing*: the method's own answer for a thing that is not there), else None."""
+
+    from agent_runtime.serve_methods import is_machine_owner
+    from agent_runtime.workspace_access import AccessCheck
+
+    if context is None or is_machine_owner(context.caller):
+        return None
+    check = AccessCheck(_asker(context))
+    return next((frame for realm in _stored("realm_id", {realm_id})
+                 if (frame := refusal(rid, check.realm(realm), "realm_id", realm_id, missing=missing))), None)
+
+
 def workspace_reader(context: RpcContext | None) -> Callable[[str | None], bool | None] | None:
     """Whether a paired caller's account may read what is placed in a workspace now (``None``: it could not be checked),
     each asked once; ``None`` for this computer's own console, which reads all of it. The personal board's id is asked

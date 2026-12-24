@@ -1,6 +1,6 @@
 """What this computer knows of the changes in a realm's shared skills: which the person made, and which agent made others.
 
-Two folders of small files under ``realm_sync_state/``, one file a skill or path, so two writers never share one and
+Three folders of small files under ``realm_sync_state/``, one file a skill or path, so two writers never share one and
 nothing is locked:
 
 - ``<realm>.known-skills/<skill>.json`` ``{content}``: what the skill held after the person last saved it through
@@ -8,6 +8,8 @@ nothing is locked:
   unreadable records say so too (:func:`person_saved`).
 - ``<realm>.agent-skills/<path>.json`` ``{at, chat_session_id, content}``: an agent's write (:func:`mark_agent_change`
   before it, :func:`note_agent_wrote` after). It only names the agent, and only while its content still stands.
+- ``<realm>.skill-origins/<skill>.json`` ``{pointer, content}``: the skill another realm holds that this one was copied
+  from, and what it held then (:func:`note_skill_origin`).
 
 ``content`` is ``realm_git.skill_folder_content``, which the callers read. Never published: it says what happened here.
 """
@@ -20,11 +22,11 @@ from typing import Any
 from urllib.parse import quote, unquote
 
 from agent_runtime.install_roots import roots
-from agent_runtime.vocabulary import read_json_dict
+from agent_runtime.vocabulary import SkillPointer, read_json_dict
 
 __layer__ = "stores"
 __all__ = ["agent_wrote", "forget_settled_marks", "mark_agent_change", "note_agent_wrote", "note_person_adjusted",
-           "note_person_saved", "person_saved", "skill_place"]
+           "note_person_saved", "note_skill_origin", "person_saved", "skill_origin", "skill_place"]
 
 #: A mark this young may be for a write still under way: it stays although the skill is as published.
 _UNDER_WAY = timedelta(minutes=10)
@@ -66,6 +68,16 @@ def person_saved(realm_id: str, skill: str, content: str | None) -> bool:
     """Whether ``content`` is what the person last saved."""
     # MUTATION: answer True where nothing is known and test_a_change_nobody_is_known_for_waits reddens.
     return content is not None and (read_json_dict(_file(realm_id, "known-skills", skill)) or {}).get("content") == content
+
+
+def note_skill_origin(realm_id: str, skill: str, origin: SkillPointer, content: str | None) -> None:
+    """The realm's ``skill`` was just copied from ``origin``, which held ``content``."""
+    _write(_file(realm_id, "skill-origins", skill), {"pointer": str(origin), "content": content})
+
+
+def skill_origin(realm_id: str, skill: str) -> dict[str, Any] | None:
+    """``{pointer, content}`` of the skill the realm's ``skill`` was copied from on this computer, else None."""
+    return read_json_dict(_file(realm_id, "skill-origins", skill)) or None
 
 
 def mark_agent_change(path: Path | str, *, chat_session_id: str = "") -> None:
