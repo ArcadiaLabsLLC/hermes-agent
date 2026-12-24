@@ -133,7 +133,7 @@ def product_answer(page: str, *, field: PageField, item: str | None, currency: s
         event_off = event_off or (not products and bool(events))
         product_seen = product_seen or bool(products)
         if field is PageField.STARTS_AT:
-            value, reason = _start([event for event in held if item is None or item.strip().casefold() in _names(event)])
+            value, reason = _event_start([event for event in held if item is None or item.strip().casefold() in _names(event)])
             if reason is not ReadReason.SELECTOR_MISSING:
                 return value, reason
             continue
@@ -279,7 +279,7 @@ def _stock(offers: list[dict[str, Any]]) -> Answer:
     return _one_value({_IN_STOCK.get(_word(word)) for words in stated for word in words or [None]})
 
 
-def _start(events: list[dict[str, Any]]) -> Answer:
+def _event_start(events: list[dict[str, Any]]) -> Answer:
     stated = [start for event in events for start in _all(event, "startDate")]
     if not stated:
         return None, ReadReason.SELECTOR_MISSING

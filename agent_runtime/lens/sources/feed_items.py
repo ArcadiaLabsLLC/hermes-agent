@@ -26,7 +26,7 @@ def newest_item(body: bytes) -> tuple[float | None, ReadReason]:
         return None, ReadReason.NO_FEED_ITEMS
     limit = datetime.now(UTC) + _AHEAD
     moments = [moment for item in root.iter() if _name(item) in ("item", "entry")
-               if (moment := _published(item)) is not None and moment <= limit]
+               if (moment := _item_moment(item)) is not None and moment <= limit]
     if not moments:
         return None, ReadReason.NO_FEED_ITEMS
     return float(int(max(moments).timestamp() * 1000)), ReadReason.OK
@@ -36,7 +36,7 @@ def _name(node: Any) -> str:
     return node.tag.rpartition("}")[2].lower() if isinstance(node.tag, str) else ""
 
 
-def _published(item: Any) -> datetime | None:
+def _item_moment(item: Any) -> datetime | None:
     stated = {_name(child): (child.text or "").strip() for child in item}
     for word in ("pubdate", "published", "date", "updated"):
         if stated.get(word):
