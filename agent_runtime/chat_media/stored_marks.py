@@ -23,8 +23,8 @@ from .typed_remotely import unmarked
 
 __layer__ = "models"
 
-__all__ = ["StoredAttachment", "by_name", "outward_answer", "outward_preview", "outward_text", "shown_message",
-           "split_attached_block", "typed_and_attached", "with_shown_text"]
+__all__ = ["StoredAttachment", "by_name", "notice_line", "outward_answer", "outward_notice", "outward_preview",
+           "outward_text", "shown_message", "split_attached_block", "typed_and_attached", "with_shown_text"]
 
 
 class StoredAttachment(NamedTuple):
@@ -79,6 +79,11 @@ _OTHER_NOTE = re.compile(rf"^(\[Replying to[^\n\"]*: \"|){_OPENS}(?>[^\n]*?{_PAT
 #: Where the model took a clip itself (``agent.media_input``), the lines beside its hint are for the model alone.
 _CLIP = re.compile(rf"^\[(?:Audio|Video) attached at: {_AT}[^\n]* \| ", re.MULTILINE)
 _CLIP_PARTS = re.compile(r"^\[(?:Video frames from [^\n]*|audio omitted: not kept in saved history)\](?:\n|\Z)", re.MULTILINE)
+
+
+#: The first line of each report on helpers, and in it how each task ended (``agent/completion_notices/rendering.py``).
+_REPORT = re.compile(r"^\[ASYNC DELEGATION [^\n\]]*\]", re.MULTILINE)
+_TASK_END = re.compile(r"^--- \S+ TASK (\d+/\d+)\b.*?  \(status=(\w+)", re.MULTILINE)
 
 
 def typed_and_attached(content: Any) -> tuple[str, list[StoredAttachment]]:
@@ -145,6 +150,23 @@ def with_shown_text(row: Mapping[str, Any]) -> Mapping[str, Any]:
 
     text = (row.get("display_metadata") or {}).get("display_text")
     return {**row, "content": text} if text and not row.get("display_kind") else row
+
+
+def notice_line(row: Mapping[str, Any]) -> str:
+    """The one line for the person of a row this computer wrote for its agent (a helper or a command ended); "" for a
+    message, and for what was added to a running turn."""
+
+    line = (row.get("display_metadata") or {}).get("display_text")
+    return str(line) if line and row.get("role") == "user" and row.get("display_kind") not in (None, "", "steer") else ""
+
+
+def outward_notice(text: Any, line: Any) -> str:
+    """Such a row's *text* as another device or a teammate may read it: how each helper's task ended, else its *line*.
+    The whole text names where files lie on this computer and holds errors as they were raised."""
+
+    reports = _REPORT.findall(text) if isinstance(text, str) else []
+    ends = [f"TASK {task}  (status={end})" for task, end in _TASK_END.findall(text)] if reports else []
+    return "\n".join([*reports, *ends]) or str(line)
 
 
 def shown_message(row: dict[str, Any]) -> dict[str, Any]:
