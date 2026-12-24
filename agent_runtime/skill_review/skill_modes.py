@@ -1,5 +1,6 @@
 """Each skill's edit mode: ``auto`` (an agent turn or the background review may change it) or ``manual`` (only the
-person edits it; an agent's ``skill_manage`` write to it is refused).
+person edits it; an agent's ``skill_manage``, ``write_file`` or ``patch`` write to it is refused; a command run in the
+terminal is not looked at).
 
 The mode is the ``edit`` key of the skill's ``SKILL.md`` frontmatter, so a shared skill carries one setting and realm
 sync carries it with the skill. A skill with no key reads ``manual`` unless upstream's usage record marks it
@@ -59,17 +60,70 @@ def skill_mode(package: Path, *, shared: bool = False) -> str:
     return AUTO if not shared and is_curator_managed(package.name) else MANUAL
 
 
-def agent_skill_write_refusal(tool_name: Any, args: Any) -> dict[str, Any] | None:
-    """A ``pre_tool_call`` block for a ``skill_manage`` write to a manual skill, else None (a create is never refused)."""
+def _skill_folders() -> tuple[list[Path], list[Path]]:
+    """The folders whose packages are skills: those this agent reads, and the other profiles' own."""
+    from agent_runtime.install_roots import get_shared_skills_dir
+    from agent_runtime.namespace_admin import namespace_roots
+    from agent_runtime.skills import skill_search_roots
+
+    others = [folder for root in namespace_roots() for folder in (root / "skills", *root.glob("profiles/*/skills"))]
+    return [*skill_search_roots(), get_shared_skills_dir()], others
+
+
+def _manual_skills_of(paths: list[str], task_id: str) -> set[str]:
+    """The manual skills that hold a file of ``paths``, as the file tools resolve them: as spelled and through links."""
+    from agent_runtime.realm_kit import skill_place
+    from agent_runtime.upstream_doors import file_tool_path_for_task
+
+    manual: set[str] = set()
+    folders: tuple[list[Path], list[Path]] | None = None
+    for path in paths:
+        try:
+            host = file_tool_path_for_task(path.strip(), task_id or "default")
+        except (OSError, ValueError):
+            host = Path(os.path.abspath(os.path.expanduser(path.strip())))
+        if not isinstance(host, Path):  # a container or remote task writes another filesystem
+            continue
+        for spelled in dict.fromkeys((Path(os.path.abspath(os.path.expanduser(path.strip()))), host, host.resolve())):
+            for package in spelled.parents:
+                if not (package / "SKILL.md").is_file():
+                    continue
+                folders = folders or _skill_folders()
+                own, others = folders
+                shared = skill_place(package) is not None
+                read = _lies_in(package, own)
+                # MUTATION: leave out ``others`` and an agent changes another profile's manual skill.
+                if (shared or read or _lies_in(package, others)) and (
+                        skill_mode(package, shared=shared or not read) == MANUAL):
+                    manual.add(package.name)
+    return manual
+
+
+def _lies_in(package: Path, folders: list[Path]) -> bool:
+    return any(folder.exists() and any(parent.exists() and parent.samefile(folder) for parent in package.parents)
+               for folder in folders)
+
+
+def _manual_refusal(manual: set[str]) -> dict[str, Any]:
+    return {"action": "block", "message": (
+        f"{', '.join(sorted(manual))} is set to manual: only the person edits it. Do not retry this write; say in your "
+        "reply what you would change and why.")}
+
+
+def agent_skill_write_refusal(tool_name: Any, args: Any, task_id: str = "") -> dict[str, Any] | None:
+    """A ``pre_tool_call`` block for an agent's write to a manual skill, else None (a create is never refused)."""
     if tool_name in ("write_file", "patch"):
-        return _mark_or_refuse(_written_paths(tool_name, args))
+        written = _written_paths(tool_name, args)
+        manual = _manual_skills_of(written, task_id)
+        return _manual_refusal(manual) if manual else _mark_or_refuse(written)
     if tool_name != "skill_manage" or not isinstance(args, dict):
         return None
     from agent_runtime.skills import pointed_package
     from approval import write_approval
     from tools.skill_provenance import is_background_review
 
-    manual, written = set(), []
+    manual: set[str] = set()
+    written: list[str] = []
     for action, name in write_targets(args):
         package, pointed = _skill_package(name), pointed_package(name.strip())
         shared = pointed is not None and pointed.shared
@@ -88,9 +142,7 @@ def agent_skill_write_refusal(tool_name: Any, args: Any) -> dict[str, Any] | Non
             written.append(str(package))
     if not manual:
         return _mark_or_refuse(written)
-    return {"action": "block", "message": (
-        f"{', '.join(sorted(manual))} is set to manual: only the person edits it. Do not retry this write; say in your "
-        "reply what you would change and why.")}
+    return _manual_refusal(manual)
 
 
 def _mark_or_refuse(paths: list[str]) -> dict[str, Any] | None:
