@@ -21,7 +21,7 @@ __all__ = ["chat_media_messages"]
 _MARKS = (*DECLARATION_ADMITS, "[Image attached", "@image:")
 _SQL = (
     "SELECT m.timestamp, m.id, m.session_id, m.role, m.content FROM messages m JOIN sessions s ON s.id = m.session_id "
-    f"WHERE {agent_chat_sql('s', continuations=True)} AND m.role IN ('user', 'assistant') "
+    f"WHERE {agent_chat_sql('s', continuations=True)} AND (m.role = 'assistant' OR m.role = 'user' AND ?) "
     # MUTATION: drop these and a notice's row, or a steer somebody else wrote, declares the picture its text names.
     "AND (m.role = 'assistant' OR m.display_kind IS NULL) AND COALESCE(m._compressed_summary, 0) = 0 AND ("
     + " OR ".join("instr(m.content, ?) > 0" for _ in _MARKS)
@@ -29,8 +29,9 @@ _SQL = (
 )
 
 
-def chat_media_messages(*, limit: int) -> tuple[list[tuple[str, str]], bool]:
-    """``([(session_id, text), ...], truncated)``: at most ``limit`` declaring messages, newest first."""
+def chat_media_messages(*, limit: int, persons: bool = True) -> tuple[list[tuple[str, str]], bool]:
+    """``([(session_id, text), ...], truncated)``: at most ``limit`` declaring messages, newest first; ``persons``:
+    those a person wrote too."""
 
     rows: list[Any] = []
     truncated = False
@@ -38,7 +39,7 @@ def chat_media_messages(*, limit: int) -> tuple[list[tuple[str, str]], bool]:
         with open_chat_stores() as stores:
             for _, db in stores:
                 if db is not None:
-                    page = session_db_read_all(db, _SQL, [*_MARKS, limit + 1])
+                    page = session_db_read_all(db, _SQL, [persons, *_MARKS, limit + 1])
                     agents = {sid for sid in {row[2] for row in page} if _an_agents(db, sid)}
                     rows.extend(row for row in page if row[2] in agents)
                     truncated = truncated or len(page) > limit

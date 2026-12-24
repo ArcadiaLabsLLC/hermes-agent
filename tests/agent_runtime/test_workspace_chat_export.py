@@ -217,6 +217,21 @@ def test_a_teammate_reads_the_words_and_a_handle_never_the_path_or_what_the_file
         assert not store.search.search_messages(query="ZEBRA", limit=5) and store.search.search_messages(query="broken", limit=5)
 
 
+def test_a_teammate_reads_an_older_messages_files_by_name(team, chat):
+    """A file of a store that has moved and a sound the agent was told of; the person's own words stay."""
+    note = "Its content is not inlined here. If the user's request involves what it contains, look yourself.]"
+    for content in ("read\n\nAttached files (n.txt) are on disk at the FILE: paths; read the ones you need with "
+                    "read_file.\nFILE:/secret-home/1.txt",
+                    f"[The user sent an audio file attachment: 's.mp3'. It is saved at: /secret-home/s.mp3. {note}\n\nhear",
+                    "it lies in /etc/hosts"):
+        chat.messages.append("chat_1", NewMessage(role="user", content=content))
+    export.share_workspace_chat(team["ws"], "chat_1", True, session_db=chat)
+    lines = _lines(_published(team["remote"], team["tmp"], "teammate"))
+    # MUTATION: share the words as they are and both paths are published.
+    assert [line["content"] for line in lines][1:] == ["read\n[Attached: n.txt]", "hear\n[Attached: s.mp3]",
+                                                       "it lies in /etc/hosts"]
+
+
 def test_another_device_reads_the_words_and_the_attachments_name():
     from agent_runtime.chat_media import outward_preview, outward_text
 

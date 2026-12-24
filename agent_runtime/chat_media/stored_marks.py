@@ -18,13 +18,13 @@ import re
 from collections.abc import Mapping
 from typing import Any, NamedTuple
 
-from .grammar import ABSOLUTE_PATH_RE, MEDIA_DECLARATION_PREFIX
+from .grammar import ABSOLUTE_PATH_RE, IMAGE_EXTENSIONS, MEDIA_DECLARATION_PREFIX
 from .typed_remotely import unmarked
 
 __layer__ = "models"
 
-__all__ = ["StoredAttachment", "outward_preview", "outward_text", "shown_message", "split_attached_block",
-           "typed_and_attached", "with_shown_text"]
+__all__ = ["StoredAttachment", "by_name", "outward_answer", "outward_preview", "outward_text", "shown_message",
+           "split_attached_block", "typed_and_attached", "with_shown_text"]
 
 
 class StoredAttachment(NamedTuple):
@@ -36,9 +36,11 @@ class StoredAttachment(NamedTuple):
         return _name(self.path)
 
 
+_TITLES = frozenset({"chat_title", "last_message_preview", "title"})
 _SLOT = "[screenshot]"  # upstream's stand-in for each picture of a flattened row
 _CAPTIONS = ("What do you see in this image?", "What's in this attachment?")  # upstream's own, for a wordless picture
-_NOTE = re.compile(r"\[The user (?:sent|attached) an image[\s\S]*?image_url: ([^\n]+?)(?: ~)?\](?:\n\n|$)")
+_NOTE = re.compile(r"\[The user (?:sent|attached) an image[\s\S]*?image_url: ([^\n]+?)"
+                   r"(?: ~| instead of asking the user to describe it\.)?\](?:\n\n|$)")
 _HINT = re.compile(r"\[(Image|Audio|Video) attached(?: at)?: ([^\n]+)\]")
 _HINT_OPEN = re.compile(r"(\[(?:Image|Audio|Video) attached(?: at)?: )([^\n]*)")
 _BLOCK = re.compile(r"\n+--- (?:Attached Context|Context Warnings) ---(?:\n|$)")
@@ -49,8 +51,24 @@ _REF = re.compile(r"(?<![\w/])@([A-Za-z][\w-]*):(?:([`\"'])([^\n]*?)(?:\2(?::\d+
 #: wrote (``tui_gateway/prompt_attachments.py``), where another relative path is the person's own words.
 _STORED = re.compile(r"(?:^|[\\/])(?:\.hermes|(?:profiles|hermes-namespaces)[\\/][^\\/]+)[\\/]attachments[\\/][^\\/]+$")
 _CUT_REF = re.compile(r"\s*(?<![\w/])@(?:file|image):(?:([`\"'])(?:(?!\1).)*|\S*)\.\.\.$")
+_AT = r"(?:[A-Za-z]:[\\/]|[\\/]|~|file:)"  # where a path of this computer begins
 _PREVIEW_MARK = re.compile(r"\s*(?:\[(?:Image|Audio|Video) attached|\[The user (?:sent|attached) an image|@image:"
-                           r"|--- (?:Attached Context|Context Warnings))")
+                           r"|--- (?:Attached Context|Context Warnings)|Attached files \(.+?\) are on disk at the FILE:"
+                           rf"|(?<!\S)(?:MEDIA|FILE):{_AT}|\[(?:The user (?:sent|attached)|User sent|Replied-to"
+                           rf"|(?:image|video|audio|document) ').*?(?: at|message|image|audio|video|file): {_AT})")
+#: A line or note written for the agent about a file, whole and from its line's start: the names or the path it gives.
+_NOTES = re.compile("^(?:" + "|".join((
+    r"Attached files \(([^\n]+)\) are on disk at the FILE: paths; read the ones you need with read_file\."
+    r"(?:\nFILE:[^\n]+)+",
+    rf"MEDIA:({_AT}[^\n]*(?i:{'|'.join(map(re.escape, IMAGE_EXTENSIONS))}))",
+    rf"FILE:({_AT}[^\n]*)",
+    r"\[The user sent (?:an audio file attachment|a video attachment|a (?:text )?document): '([^\n]*?)'\. "
+    r"(?:It is|Its content has been included below\. The file is also) saved at: [^\n]*\]",
+    r"\[(?:Replied-to )?(?:image|video|audio|document) '([^\n]*?)' saved at: [^\n]*\]",
+    rf"\[The user sent a voice message: ({_AT}[^\n]*?)(?: \(duration: [\d:]+\))?\]",
+    rf"\[(?:The user attached (?:an audio file|a video) at|User sent (?:an image|audio|a video|a file)): ({_AT}[^\n]*)\]",
+    rf"\[The user attached an image with this message\. [^\n]*? image_url: ({_AT}[^\n]*) instead of asking [^\n]*\]",
+)) + r")[ \t]*(?:\n+|\Z)", re.MULTILINE)
 
 
 def typed_and_attached(content: Any) -> tuple[str, list[StoredAttachment]]:
@@ -130,12 +148,33 @@ def shown_message(row: dict[str, Any]) -> dict[str, Any]:
     return {**row, "content": "\n\n".join(filter(None, (words, "\n".join(lines)))), "api_content": None}
 
 
+def by_name(text: str) -> str:
+    """``text`` with each line or note written for the agent about a file taken out, and the file's name after the
+    words. Told by its form alone, wherever the file lies now. A path in the person's own words stays."""
+
+    named: list[str] = []
+
+    def take(note: re.Match[str]) -> str:
+        found = next(filter(None, note.groups()), "")
+        several = found.split(", ") if note[1] else [found]
+        # A name with a comma in it cannot be told from two: all of them are shown as they are listed.
+        named.extend(map(_name, several if len(several) == note[0].count("\nFILE:") else [found]))
+        return ""
+
+    # MUTATION: return ``text`` and test_a_device_reads_a_files_name_from_every_note_about_it is red, and so is
+    # test_a_teammate_reads_an_older_messages_files_by_name.
+    words = _NOTES.sub(take, text).strip() if text else ""
+    if named and words in _CAPTIONS:
+        words = ""
+    return "\n".join(filter(None, (words, *(f"[Attached: {name}]" for name in named)))) if named else text
+
+
 def outward_text(content: Any) -> str:
     """One stored or queued message of a person as another device may read it: the words, then the name of each
     attachment. No path, no attached text."""
 
     words, attached = typed_and_attached(content)
-    return "\n".join([*([words] if words else []), *(f"[Attached: {item.name}]" for item in attached)])
+    return "\n".join(filter(None, (by_name(words), *(f"[Attached: {item.name}]" for item in attached))))
 
 
 def outward_preview(text: Any) -> str:
@@ -149,6 +188,22 @@ def outward_preview(text: Any) -> str:
     # MUTATION: skip this and a paired device's chat list shows the folders a long path begins with.
     text = _CUT_REF.sub("", text)
     return typed_and_attached(text)[0]
+
+
+def outward_answer(value: Any) -> Any:
+    """What a method answers or pushes to another device, with a person's words in it as that device may read them: a
+    chat's title and preview, the draft an undo hands back, and each message of theirs."""
+
+    if isinstance(value, list):
+        return [outward_answer(item) for item in value]
+    if not isinstance(value, Mapping):
+        return value
+    said = value.get("role") in ("operator", "user")
+    titles = _TITLES if "session_id" in value or "owner" in value else _TITLES - {"title"}
+    return {key: outward_answer(item) if not isinstance(item, str) else
+            outward_preview(item) if key in titles else
+            outward_text(item) if key == "draft" or said and key in ("content", "text") else item
+            for key, item in value.items()}
 
 
 def _flat(content: Any) -> tuple[str, int]:

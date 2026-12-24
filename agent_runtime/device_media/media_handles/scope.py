@@ -55,6 +55,7 @@ def build_media_scope(
     context_frames: Sequence[Any] = (),
     chat_admits: Callable[[str], bool] | None = None,
     track_withheld: bool = True,
+    persons: bool = True,
 ) -> MediaScope:
     """Derive, right now, the set of artifacts a chat-reading caller may fetch.
 
@@ -63,6 +64,9 @@ def build_media_scope(
     chat store).
     Never raises: a store that cannot be read yields an EMPTY scope, and an empty scope refuses
     every handle.
+
+    ``persons=False`` leaves out what a person's own messages declare: another device reads those by name, so it has no
+    reference to join on.
 
     ``remote_completions`` (Stage P4) is the SECOND source: stored cross-install
     dispatch completions carrying the ``reference → handle`` maps paired
@@ -101,7 +105,7 @@ def build_media_scope(
     )
     completions_scanned = len(list(remote_source)) if isinstance(remote_source, list) else 0
 
-    messages, truncated = _declaring_messages(max_messages)
+    messages, truncated = _declaring_messages(max_messages, persons)
     truncated = truncated or remote_truncated
     artifacts: dict[str, MediaArtifact] = {}
     by_reference: dict[str, str] = {}
@@ -263,11 +267,11 @@ def read_peer_media(raw: Any, *, chat_admits: Callable[[str], bool]) -> tuple[Me
     return checked if isinstance(checked, MediaRefusal) else (resolved, data)
 
 
-def _declaring_messages(limit: int) -> tuple[list[tuple[str, str]], bool]:
+def _declaring_messages(limit: int, persons: bool) -> tuple[list[tuple[str, str]], bool]:
     try:
         from agent_runtime.chat_history import chat_media_messages
 
-        return chat_media_messages(limit=limit)
+        return chat_media_messages(limit=limit, persons=persons)
     except Exception:  # pragma: no cover - defensive; a scope must never raise
         return [], False
 

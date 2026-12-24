@@ -10,6 +10,7 @@ account keep their authority.
 from __future__ import annotations
 from agent_runtime.chat_binding import bind_chat
 
+import dataclasses
 from contextlib import closing
 
 import pytest
@@ -18,7 +19,7 @@ from agent_runtime.serve_methods import serve_rpc
 from agent_runtime.agents import PersonaInstanceStore, persona_profiles
 from agent_runtime.serve_methods.serve_rpc import caller_scope
 from agent_runtime.serve_methods import ERR_CONFLICT, RpcContext
-from agent_runtime.upstream_doors import session_store
+from agent_runtime.upstream_doors import session_store, transcript_rows
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.chat_seed import fixture
@@ -141,3 +142,30 @@ def test_the_agent_list_says_role_profile_and_loaded_chat(tmp_path, monkeypatch)
     console = rows(_console())
     assert {console[chat["persona_instance_id"]]["loaded_chat_session_id"] for chat in chats.values()} == {
         chat["session_id"] for chat in chats.values()}
+
+
+def test_a_device_reads_a_files_name_in_its_chats_row(tmp_path, monkeypatch):
+    """The chat by its id, the words a branch starts from and the list of pictures, answered off the reader loop. This
+    computer's own console still has the path to open."""
+    from tests._downstream.state_db_scope import seed_chat_message
+
+    target, shot = _chat(tmp_path, monkeypatch, ACCOUNT_A), tmp_path / "far" / "a.png"
+    shot.parent.mkdir()
+    shot.write_bytes(b"\x89PNG\r\n\x1a\n" + b"y" * 40)
+    seed_chat_message(target["session_id"], f"look\nMEDIA:{shot}", role="user")
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
+        db.sessions.set_title(target["session_id"], "about MEDIA:/gone/t.png")
+        row_id = transcript_rows(db, target["session_id"])[-1]["id"]
+    asked = {"runtime.persona.chat.get": {"session_id": target["session_id"]}, "runtime.media.index": {},
+             "runtime.operator.conversation.history.preview": {**target, "action": "branch", "row_id": row_id}}
+
+    def read(context):
+        later = []
+        context = dataclasses.replace(context, spawn_reply=lambda build: later.append(build()) or True)
+        said = {method: _call(method, params, context) for method, params in asked.items()}
+        assert later
+        return {**said, "later": later}
+
+    told, own = read(_device(monkeypatch, ACCOUNT_A)), read(_console())
+    assert "/gone" not in str(told) and str(shot.parent) not in str(told) and "look\\n[Attached: a.png]" in str(told)
+    assert "/gone/t.png" in str(own) and str(own).count(str(shot)) == 2  # the draft and the list

@@ -26,6 +26,7 @@ from agent_runtime.serve_methods.serve_rpc.protocol import (
     RpcContext,
     err,
     handler_failed,
+    shown_to,
 )
 from agent_runtime.serve_methods.serve_rpc.request_origin import origin_scope, origin_token
 from agent_runtime.serve_methods.serve_rpc.registry import (
@@ -190,7 +191,7 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
             answer = fn(rid, params, context)
             if context.principal is not None:
                 context.principal.require_live()
-            return answer
+            return shown_to(context.principal, answer)
     except Exception as exc:  # the boundary is the point
         return handler_failed(rid, name, exc)
 
@@ -246,7 +247,10 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
 
 
 def _delivered_while(context: RpcContext, current: Callable[[], bool]) -> RpcContext:
-    """*context* whose frames, replies and later notices alike, go out only while the caller's credential stands."""
+    """*context* whose frames, replies and later notices alike, go out only while the caller's credential stands, a
+    person's words in them as another device reads them."""
+
+    from agent_runtime.chat_media import outward_answer
 
     emit = context.emit
     if emit is None:
@@ -254,7 +258,7 @@ def _delivered_while(context: RpcContext, current: Callable[[], bool]) -> RpcCon
 
     def deliver(frame: dict) -> None:
         if current():
-            emit(frame)
+            emit(outward_answer(frame))
 
     return replace(context, emit=deliver)
 

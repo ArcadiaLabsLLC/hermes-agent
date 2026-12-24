@@ -141,7 +141,8 @@ def _runtime_media_index(
             {handle, resource_id?, reference, kind, media_type, size_bytes, fetchable, remote, writable}, …],
          scanned: {logs, declarations}, correlation_id?}
 
-    ``kind`` is ``image`` (a chat's declared picture), ``diff`` (a patch call's diff artifact) or
+    ``kind`` is ``image`` (a chat's declared picture; one in a person's own message for this computer's
+    console alone), ``diff`` (a patch call's diff artifact) or
     ``context_file`` (SOUL, the instruction file or the skills snapshot a turn loaded) —
     RT-FU-A-DEVICE-DRIVING-THIS-ENGINE-OPENS-THE-DIFFS-AND-CONTEXT-FILES-ITS-AGENT-WROTE, enumerated
     by ``agent_file_handles``; ``reference`` is the path the chat's trace or prompt details
@@ -179,8 +180,11 @@ def _index_answer(rid, params, context):
 
     chat_admits = _chat_admits(params)
     reader = artifact_reader(params, context)
+    asker = context.principal if context is not None else None
+    # MUTATION: list them for everybody and test_a_device_reads_a_files_name_in_its_chats_row has the path.
     scope = build_media_scope(agent_files=True, reader=reader, context_frames=_context_frames(reader, readable_agents(params, context)),
-                              chat_admits=chat_admits, remote_completions=far_pictures())
+                              chat_admits=chat_admits, remote_completions=far_pictures(),
+                              persons=asker is None or asker.operator)
     may_write = _caller_may_write_context_files(context)
     result: dict[str, Any] = {
         "contract": MEDIA_CONTRACT,
