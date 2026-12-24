@@ -3,10 +3,11 @@
 Row ``RT-PKG-A-HARNESS-COMMAND-AN-AGENT-RUNS-FROM-ITS-SHELL-IS-NOT-THE-MACHINE-OWNER`` (owner 2026-12-20: option A,
 "so sessions can't be stolen"). While a chat turn runs, the serve's :class:`TurnRequesters` lends a token for the
 turn's requester (the ``RpcCaller`` its transport proved); the session owner binds it for the turn's tool threads
-(``chat_turn.turn_authority_scope``, which puts it in each command's env), and the serve
-forgets it when the turn ends. A ``harness`` verb run from that shell relays to this serve with the token, and the serve runs it as that requester
-(:func:`bound_cli_requester`, read by ``hermes_cli.harness_parts.cli_authority``) in the chat it keeps with the token.
-The token lives only in this process's memory and the turn's command env: never a file, a log or ``os.environ``.
+(``chat_turn.turn_authority_scope``, which puts it in each command's env), and the serve forgets it when the turn ends.
+A ``harness`` verb run from that shell asks this serve which chat the token is for (``harness_parts.agent_terminal``),
+or relays to it whole and runs as that requester in that chat (:func:`bound_cli_requester`, read by
+``hermes_cli.harness_parts.cli_authority``). The token lives only in this process's memory and the turn's command env:
+never a file, a log or ``os.environ``.
 
 **What this does not stop, deliberately.** The agent's shell runs as the same OS user as the operator, so an agent
 that sets out to get around this can: unset its env and look like the operator's own shell, read

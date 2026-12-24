@@ -21,8 +21,8 @@ Verb families (one module each):
 
 - ``agent_commands``: ``harness agent list`` and ``set-profile``: lists the agent-definition rows and sets
   an agent's profile.
-- ``agent_terminal``: what an agent's terminal may run of ``hermes harness``: the commands that are the person's
-  to decide are refused, every other change is recorded under the agent.
+- ``agent_terminal``: what an agent's terminal may run of ``hermes harness``: the serve says
+  which chat a command is for, the person's decisions are refused, every other change is recorded under the agent.
 - ``auth_commands``: ``harness auth set-key`` and ``login``: stores a provider key or sign-in through
   the providers door and prints one JSON line.
 - ``flow_commands``: ``harness flow set``, ``show`` and ``list``: stores Eternia's agent-map document and
