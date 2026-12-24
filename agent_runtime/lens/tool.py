@@ -306,9 +306,10 @@ LENS_PROPOSE_SCHEMA: dict[str, Any] = {
         "returns that preview with the id of a new DRAFT monitor; nothing polls until the operator seals the "
         "draft in Mission Control. Each feed is {id, kind, interval_ms, source, ...} and the rule is "
         "{id, feed_id, form, severity, ...} in the Lens manifest schema (version 1 is filled in). To "
-        "watch a shop's page, a feed of kind http_html has the source {url, field: price|in_stock, item?} (item: "
-        "the article number when the page sells several); a price needs value_type {kind: money, currency}, and "
-        "in_stock reads 1 or 0. An address inside the operator's own network is not asked before they seal: "
+        "watch a shop's page, a feed of kind http_html has the source {url, field, item?} (item: "
+        "the article number when the page sells several): field price needs value_type {kind: money, currency}, "
+        "in_stock reads 1 or 0, starts_at is when the page's event starts and newest_item when an RSS or Atom "
+        "feed last had a new item, both with value_type {kind: instant}. An address inside the operator's own network is not asked before they seal: "
         "its preview is the gap private_needs_seal."
     ),
     "parameters": {

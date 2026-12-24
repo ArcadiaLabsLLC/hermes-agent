@@ -1782,6 +1782,7 @@ sorts:
       - agent_runtime/lens/snapshot_fold.py
       - agent_runtime/lens/sources/__init__.py
       - agent_runtime/lens/sources/command.py
+      - agent_runtime/lens/sources/feed_items.py
       - agent_runtime/lens/sources/http_html.py
       - agent_runtime/lens/sources/http_json.py
       - agent_runtime/lens/sources/product_data.py

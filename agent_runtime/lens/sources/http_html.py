@@ -1,4 +1,4 @@
-"""The ``http_html`` poll source: GET a shop's page, take the price or the stock it states.
+"""The ``http_html`` poll source: GET a page or a feed, take the one number it states.
 
 It reads what the site gives any reader that says its name: the page as sent, no script run, no
 browser. The site's own refusal ends the read and is the reason (``robots_refused``,
@@ -18,6 +18,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from ..feed import PageField, feed_address, listing_currency
+from .feed_items import newest_item
 from .product_data import product_answer
 from .robots import Robots, read_robots
 from .transport import (
@@ -27,8 +28,12 @@ from .transport import (
 
 __layer__ = "lanes"
 
+_PAGE = "text/html, application/xhtml+xml"
+_FEED = "application/rss+xml, application/atom+xml, application/xml, text/xml"
+_NOTHING_STATED = frozenset({ReadReason.NO_PRODUCT_DATA, ReadReason.NO_FEED_ITEMS})
 #: Words that stand only in the pages bot checks send in place of the one asked for. A captcha beside a
-#: shop's own form has none of them.
+#: shop's own form has none of them. Written from memory on 2026-12-23, not checked against live pages: one
+#: that is out of date leaves the older word (``no_product_data``), never a wrong number.
 _BOT_CHECKS = (b"_cf_chl_opt", b"captcha-delivery.com", b"px-captcha", b"Incapsula incident ID",
                b"/errors/validateCaptcha")
 
@@ -69,19 +74,22 @@ def _robots(site: str, *, reach: Reach, client: Any) -> tuple[Robots | None, Rea
 
 def _page(feed: dict[str, Any], url: str, *, headers: dict[str, str], reach: Reach, client: Any,
           validators: Validators | None) -> ReadResult:
-    answer, failed = fetch(url, headers={**headers, "Accept": "text/html, application/xhtml+xml"},
+    field = PageField(feed["source"]["field"])
+    answer, failed = fetch(url, headers={**headers, "Accept": _FEED if field is PageField.NEWEST_ITEM else _PAGE},
                            reach=reach, client=client, validators=validators, keep_start=True)
     if failed is not None:
         if failed.reason is ReadReason.HTTP_STATUS and failed.http_status in REFUSING_STATUSES:
             return replace(failed, reason=ReadReason.BLOCKED)
         return replayed(failed, validators)
-    source = feed["source"]
-    # Prices, currencies and schema.org words are ASCII in every encoding a page is sent in.
-    value, reason = product_answer(answer.body.decode("utf-8", "replace"), field=PageField(source["field"]),
-                                   item=source.get("item"), currency=listing_currency(feed))
-    if reason is ReadReason.NO_PRODUCT_DATA and any(word in answer.body for word in _BOT_CHECKS):
+    if field is PageField.NEWEST_ITEM:
+        value, reason = newest_item(answer.body)
+    else:
+        # Prices, currencies, times and schema.org words are ASCII in every encoding a page is sent in.
+        value, reason = product_answer(answer.body.decode("utf-8", "replace"), field=field,
+                                       item=feed["source"].get("item"), currency=listing_currency(feed))
+    if reason in _NOTHING_STATED and any(word in answer.body for word in _BOT_CHECKS):
         return unavailable(ReadReason.CAPTCHA, answer.http_status)
-    if answer.cut and reason is ReadReason.NO_PRODUCT_DATA:
+    if answer.cut and reason in _NOTHING_STATED:
         reason = ReadReason.TOO_LARGE
     result = ReadResult(value=value, reason=reason, http_status=answer.http_status)
     if validators is not None:
