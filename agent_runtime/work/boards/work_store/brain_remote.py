@@ -11,10 +11,12 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.observability import receipts
 from agent_runtime.workspaces import stamp_epoch
 from agent_runtime.work.boards.work_store.board import DEFAULT_BRAIN_SLOT, PERSONAL_BOARD_ID, declaration_state, read_binding
 from agent_runtime.work.boards.work_store.brain_naming import free_brain_repo_name
 from agent_runtime.work.boards.work_store.brain_skeleton import _write_binding
+from agent_runtime.work.boards.work_store.checked_out import branch_kept_here
 from agent_runtime.work.boards.work_store.reasons import Reason
 
 __layer__ = "stores"
@@ -94,8 +96,12 @@ def detach_left_remote(workspace_id: str, *, at: str) -> str | None:
     url = (record or {}).get("remote_url")
     if record is None or not url:
         return None
-    root = Path(str(record["path"]))
+    root, branch = Path(str(record["path"])), str(record.get("default_branch") or "main")
     if (root / ".git").exists():
+        # Every task the board listed stays listed.
+        # MUTATION: take the remote away first and test_a_let_go_board_lists_what_it_listed lists nothing.
+        branch, whole = branch_kept_here(run_git, root, branch)
+        receipts.emit("work.board_let_go", workspace_id=workspace_id, branch=branch, tasks_incomplete=not whole)
         listed = run_git(["remote"], repo=root, timeout=60)
         for name in str(listed.stdout).split():
             # The configured URL, not ``get-url``'s: that one is rewritten by any ``url.*.insteadOf``.
@@ -108,7 +114,8 @@ def detach_left_remote(workspace_id: str, *, at: str) -> str | None:
     if slot is not None and (slot.get("repo") or {}).get("clone_url") == url:
         document["slots"][DEFAULT_BRAIN_SLOT] = {**slot, "removed_at": at}
         write_document(workspace_id, document)
-    _write_binding(workspace_id, {**record, "remote_url": None, "declaration": None, "promoted_at": None,
+    _write_binding(workspace_id, {**record, "default_branch": branch, "remote_url": None, "declaration": None,
+                                  "promoted_at": None,
                                   "remote_owner": None, "promote_refused": None,
                                   "left_remote": {"url": url, "at": at}})
     return url

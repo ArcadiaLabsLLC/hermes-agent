@@ -37,7 +37,7 @@ from agent_runtime.vocabulary import VERIFY_HEAD
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"
-__all__ = ["advance", "heal_drift", "holder_of"]
+__all__ = ["advance", "branch_kept_here", "heal_drift", "holder_of"]
 
 Git = Callable[..., subprocess.CompletedProcess[str]]
 _REBASE_HEADS = ("rebase-merge/head-name", "rebase-apply/head-name")
@@ -135,3 +135,28 @@ def advance(git: Git, repo: Path, branch: str, commit: str, expected: str) -> bo
         return False
     raise WorkRefused(Reason.WORKTREE_DIRTY,
                       f"{checkout} has {branch} checked out and cannot fast-forward: {_tail(merged.stderr)}")
+
+
+def branch_kept_here(git: Git, repo: Path, branch: str) -> tuple[str, bool]:
+    """The local branch a board goes on with once its remote is taken away: ``branch``, moved to the last tip of
+    ``origin`` this clone has seen, since a connected board's writes go there and never move it. A checkout that
+    cannot follow (unsent commits on it, a change in the way) stays as it is, and the board gets a branch beside it.
+    False beside the name when that tip cannot be read or kept: the board may then list less than it did."""
+
+    seen, here = (_out(git, ["rev-parse", "-q", "--verify", f"{ref}^{{commit}}"], repo)
+                  for ref in (f"refs/remotes/origin/{branch}", f"refs/heads/{branch}"))
+    if seen is None:
+        return branch, False
+    if here and git(["merge-base", "--is-ancestor", seen, here], repo=repo).returncode == 0:
+        return branch, True
+    if here and git(["merge-base", "--is-ancestor", here, seen], repo=repo).returncode == 0:
+        try:
+            if advance(git, repo, branch, seen, here):
+                return branch, True
+        except WorkRefused:
+            pass
+    # MUTATION: answer ``branch`` here and test_a_let_go_board_lists_what_it_listed's unsent one loses the shared.
+    beside = f"board-{seen[:12]}"
+    if git(["update-ref", f"refs/heads/{beside}", seen], repo=repo).returncode:
+        return branch, False
+    return beside, True
