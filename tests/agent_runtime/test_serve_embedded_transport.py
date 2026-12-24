@@ -6,18 +6,26 @@ steps 1, 2 and 10.
 * The shell split: the embedded serve spawns no process and writes no pid registry row; the
   desktop serve, run the same way, does both (the positive control).
 * An embedded shell refuses the daemon-only levers.
+* Only the host app's own pipe hears pushes, and its agents' shared skills are installed.
 """
 
 from __future__ import annotations
 
+import json
 import subprocess
+import threading
 
 import pytest
 
-from agent_runtime.serve_process.in_memory import InMemoryPipe
+from agent_runtime.secret_files import unbind_host_store
+from agent_runtime.serve_process.in_memory import EmbeddedServe, InMemoryPipe
 from agent_runtime.serve_process.session import ServeSession
 from agent_runtime.serve_process.shell import EMBEDDED_NOT_APPLICABLE, EmbeddedShell
+from hermes_cli.harness_parts.chat_turn_argv import serve_harness
+from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 from tests.agent_runtime.serve_transport_parity import (
+    WAIT_SECONDS,
+    _use_app_folder,
     assert_transport_parity,
     frame_differences,
     normalize,
@@ -25,6 +33,7 @@ from tests.agent_runtime.serve_transport_parity import (
     run_in_memory,
     run_stdio,
 )
+from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace
 
 REQUESTS = [
     rpc("unknown", "runtime.nope"),
@@ -90,3 +99,64 @@ def test_an_embedded_shell_refuses_the_daemon_levers(lever):
         ServeSession(InMemoryPipe(), None, shell=EmbeddedShell(), **lever)
     # Positive control: the same shell with no lever constructs.
     ServeSession(InMemoryPipe(), None, shell=EmbeddedShell())
+
+
+SUBSCRIBES = [
+    rpc("lists", "runtime.lists.subscribe"),
+    rpc("agents", "runtime.persona.instance.subscribe", {"workspace_id": WORKSPACE}),
+    rpc("peers", "runtime.gateway.peers.subscribe"),
+]
+
+
+def test_only_the_host_apps_own_pipe_is_pushed_to(tmp_path, monkeypatch):
+    """The phone's app hears a list move over its own pipe; a desktop's stdio client stays refused.
+
+    Killing mutation: ``connection_key=None`` for the embedded pipe -> the first half; a key for every shell -> the last;
+    no release when the serve ends -> the middle."""
+    from agent_runtime.serve import PERSONA_INSTANCE_SUBSCRIPTIONS
+    from agent_runtime.serve.socket.list_changes import ListKind, publish_list_change
+    from agent_runtime.serve.socket.serve_peer_directory_subscriptions import PEER_DIRECTORY_SUBSCRIPTIONS
+    from agent_runtime.store import WorkspaceStore
+
+    _use_app_folder(tmp_path / "embedded-app", monkeypatch)
+    _seed_workspace()
+    lines, came = [], threading.Condition()
+
+    def on_frame(line: str) -> None:
+        with came:
+            lines.append(json.loads(line) if line else {})
+            came.notify_all()
+
+    def heard(match) -> dict:
+        with came:
+            assert came.wait_for(lambda: any(map(match, lines)), WAIT_SECONDS), lines[-5:]
+            return next(filter(match, lines))
+
+    FakeHostSecureStore().bind(profile="push", store_root=tmp_path / "embedded-app")
+    serve = EmbeddedServe(on_frame, harness=serve_harness())
+    try:
+        serve.start()
+        for request in SUBSCRIBES:
+            serve.send(json.dumps(request))
+        for request in SUBSCRIBES:
+            assert heard(lambda f: f.get("id") == request["id"])["result"]["subscribed"] is True
+        WorkspaceStore().rename(WORKSPACE, "Moved")
+        assert heard(lambda f: f.get("method") == "runtime.lists.changed")["params"]["workspace_id"] == WORKSPACE
+    finally:
+        serve.close()
+        serve.wait(WAIT_SECONDS)
+        unbind_host_store()
+    # The pipe closed: nobody is told of a move any more.
+    assert publish_list_change(ListKind.CALLS, {}) == 0
+    assert PERSONA_INSTANCE_SUBSCRIPTIONS.publish(WORKSPACE, {}) == 0
+    assert not PEER_DIRECTORY_SUBSCRIPTIONS.has_subscribers()
+
+    desktop = normalize(run_stdio(SUBSCRIBES, tmp_path / "desktop-app", monkeypatch), tmp_path)["by_id"]
+    assert {rid: frames[0]["error"]["data"]["reason"] for rid, frames in desktop.items()} == dict.fromkeys(
+        ("lists", "agents", "peers"), "no_push_channel")
+
+
+def test_an_embedded_serve_installs_the_shared_skills(tmp_path, monkeypatch):
+    """A shipped agent names a shared skill; the phone's start puts it there, as the desktop's does."""
+    run_in_memory([], tmp_path / "app", monkeypatch)
+    assert (tmp_path / "app" / "hermes" / "shared" / "skills" / "harness-runtime-model" / "SKILL.md").is_file()

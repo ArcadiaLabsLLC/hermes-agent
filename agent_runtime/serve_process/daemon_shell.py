@@ -24,6 +24,7 @@ __all__ = ["DaemonShell"]
 
 class DaemonShell:
     kind = "daemon"
+    pipe_takes_pushes = False
     around = nullcontext  # its secrets are the process's own
 
     def refuse_levers(self, *, socket_lane: bool, service: bool, record_end_reason: bool,
