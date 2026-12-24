@@ -120,6 +120,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SYNC_PATH_FAMILIES": "agent_runtime.realm_kit.families",
     "SyncFamily": "agent_runtime.realm_kit.families",
     "SyncPathFamily": "agent_runtime.realm_kit.families",
+    "held_tokens": "agent_runtime.realm_kit.document_family",
     "update_document_baseline_after_publish": "agent_runtime.realm_kit.document_family",
     "validate_document": "agent_runtime.realm_kit.document_family",
     "write_document_baseline": "agent_runtime.realm_kit.document_family",

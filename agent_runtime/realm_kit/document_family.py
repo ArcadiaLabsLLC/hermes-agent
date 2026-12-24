@@ -54,6 +54,7 @@ __all__ = [
     "document_publish_scan",
     "document_status_row",
     "expectation_matches",
+    "held_tokens",
     "read_document_baseline",
     "read_remote_documents",
     "stored_sha256",
@@ -341,6 +342,14 @@ def update_document_baseline_after_publish(family: DocumentFamily, realm_id: str
     write_document_baseline(family, realm_id, baseline)
 
 
+def held_tokens(family: DocumentFamily, realm_id: str) -> set[str]:
+    """The documents that wait for the person's choice: those a pull parked the team's copy of. The choice ends it
+    (``realm_sync.held_documents``), and so does the next pull that finds nothing to choose."""
+
+    root = family.conflict_dir(realm_id)
+    return {family.token_of(path, root) for path in family.tokens_under(root)}
+
+
 # --- publish: one scan, and the status row it counts --------------------------
 
 
@@ -396,14 +405,11 @@ def document_publish_scan(family: DocumentFamily, wanted: set[str] | None = None
 def document_status_row(family: DocumentFamily, realm_id: str, scan: DocumentPublishScan) -> dict[str, Any]:
     """``{publishable, unpublished, held, refused}`` — ``unpublished`` is the
     publish scan's own hash-vs-baseline compare spent as a count (one walk's
-    arithmetic in two shapes, never two walks); ``held`` is the parked tokens."""
+    arithmetic in two shapes, never two walks), less the ``held`` ones, which no publish sends (:func:`held_tokens`)."""
 
-    baseline = read_document_baseline(family, realm_id)
-    unpublished = sum(
-        1 for token, body_hash in scan.hashes.items() if baseline.get(family.baseline_key(token)) != body_hash
-    )
-    conflicts = family.conflict_dir(realm_id)
-    held = [family.token_of(path, conflicts) for path in family.tokens_under(conflicts)]
+    baseline, held = read_document_baseline(family, realm_id), held_tokens(family, realm_id)
+    unpublished = sum(1 for token, body_hash in scan.hashes.items()
+                      if token not in held and baseline.get(family.baseline_key(token)) != body_hash)
     return {
         "publishable": len(scan.artifacts),
         "unpublished": unpublished,
@@ -504,6 +510,10 @@ def apply_document_pull(
     if not family.published_root(subtree).is_dir():
         # Not published. Never a removal — no baselined document is touched, so
         # an older peer in the rotation cannot strand this machine's documents.
+        # What waited for a choice has nothing left to choose from.
+        # MUTATION: drop this and test_what_can_go_wrong_with_a_choice still lists the recipe.
+        for token in held_tokens(family, realm_id):
+            family.conflict_path(realm_id, token).unlink(missing_ok=True)
         return summary
     summary.source = "subtree"
     remote, refused = read_remote_documents(family, subtree)
@@ -536,10 +546,15 @@ def apply_document_pull(
                 summary.refused.append(family.refusal(token, family.refusal_unreadable_local))
                 continue
             if remote_raw is None:
+                family.conflict_path(realm_id, token).unlink(missing_ok=True)
                 summary.upstream_absent.append(token)
                 continue
             remote_hash = document_hash(family, remote_raw)
             decision = classify_three_way_pull(local_hash, remote_hash, baseline.get(family.baseline_key(token)))
+            if decision.action is not PullAction.CONFLICT:
+                # No choice is left to make.
+                # MUTATION: drop this and test_a_held_document_waits_for_the_choice still lists the prefab made alike.
+                family.conflict_path(realm_id, token).unlink(missing_ok=True)
             if decision.action is PullAction.NOOP:
                 summary.converged.append(token)
                 continue

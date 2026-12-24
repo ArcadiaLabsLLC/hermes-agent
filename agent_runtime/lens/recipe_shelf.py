@@ -59,6 +59,7 @@ from agent_runtime.lens.locations import (
 )
 from agent_runtime.lens.locations import LENS_RECIPES_DIRNAME, lens_recipes_root, lens_recipe_path
 from agent_runtime.realm_kit import (
+    held_tokens,
     REFUSAL_MISSING_VERSION,
     REFUSAL_NOT_AN_OBJECT,
     REFUSAL_TOO_LARGE,
@@ -394,8 +395,8 @@ def lens_recipe_status_row(realm_id: str, workspace_ids) -> dict[str, Any]:
 def held_recipe_ids(realm_id: str, workspace_id: str) -> list[str]:
     """The recipe ids of ``workspace_id`` a pull of ``realm_id`` parked (both sides changed them)."""
 
-    root = lens_recipe_conflicts_root(realm_id) / roots.safe_path_token(workspace_id)
-    return sorted(path.stem for path in root.glob("*.json") if path.is_file()) if root.is_dir() else []
+    prefix = f"{roots.safe_path_token(workspace_id)}/"
+    return sorted(token.removeprefix(prefix) for token in held_tokens(LENS_RECIPE_FAMILY, realm_id) if token.startswith(prefix))
 
 
 def rekeyed_recipe_marks(workspace_ids, was) -> list[tuple[str, str]]:
