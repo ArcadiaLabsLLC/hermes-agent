@@ -467,8 +467,8 @@ class RpcContext:
     #: when called: ``runtime.gateway.reverse.*``'s door. ``None`` with no serve behind it.
     reverse_lanes: Callable[[], Any] | None = None
     disconnect: Callable[[str], None] | None = None
-    #: ``TurnRequesters.lend``: a turn token that lives as long as this connection. ``None`` with no connection.
-    lend_turn_token: Callable[[RpcCaller], str] | None = None
+    #: ``TurnRequesters.lend``: a turn token, for a requester in a chat, that lives as long as this connection. ``None`` with no connection.
+    lend_turn_token: Callable[[RpcCaller, str], str] | None = None
     #: Enter a context manager and leave it when this connection closes; its value. ``None`` with no connection.
     hold: Callable[[Any], Any] | None = None
     gateway_listener: Any = None  # The owning desktop session only.

@@ -108,7 +108,6 @@ def relay_argv(
     self_pid: Callable[[], int] | None = None,
     refuse_self_dial: bool = True,
     turn_authority: str | None = None,
-    turn_session: str | None = None,
 ) -> RelayOutcome:
     """Send *argv* to this root's live serve and read its reply to the end.
 
@@ -161,8 +160,6 @@ def relay_argv(
             frame = {"id": rid, "argv": [str(item) for item in argv]}
             if turn_authority is not None:
                 frame["turn_authority"] = turn_authority
-                # Who asked, for the record only (``requested_by``), as the turn's shell names it; never authority.
-                frame["turn_session"] = turn_session or ""
             connection.send(frame)
         except Exception as exc:  # health: allow BLE001 -- a send failure of any kind is the REFUSED outcome (it may have landed), logged with its traceback
             logger.debug("cli route: send to the serve failed", exc_info=True)
@@ -273,15 +270,16 @@ def realm_only_read_on_the_serve(realm_id: str) -> bool:
 
 
 @contextmanager
-def lent_turn_token(origin: str) -> Iterator[str]:
+def lent_turn_token(origin: str, session_id: str) -> Iterator[str]:
     """The token this root's live serve lends a turn that runs in THIS process (the session owner's), for the turn:
-    it is good while the connection stays open, so the turn's end, or this process's, ends it. ``""`` when no serve
-    lends one: the turn runs, and its shell's ``harness`` changes are refused. ``origin``: the RPC's word."""
+    it is good while the connection stays open, so the turn's end, or this process's, ends it. The serve keeps
+    *session_id*, the turn's chat, with it. ``""`` when no serve lends one: the turn runs, and its shell's ``harness`` changes are refused. ``origin``: the RPC's word."""
 
     with ExitStack() as connection:
         lent = ""
         try:
-            frame = connection.enter_context(_asked("runtime.gateway.turn_token", {"origin": origin}, 3.0))
+            frame = connection.enter_context(_asked(
+                "runtime.gateway.turn_token", {"origin": origin, "session_id": session_id}, 3.0))
             lent = str(((frame or {}).get("result") or {}).get("token") or "")
             if not lent:
                 logger.warning("no serve lent this turn a token (%s); its harness changes are refused",

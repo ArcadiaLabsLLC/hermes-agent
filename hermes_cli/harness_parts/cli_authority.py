@@ -8,7 +8,8 @@ Three cases, in order (row ``RT-PKG-A-HARNESS-COMMAND-AN-AGENT-RUNS-FROM-ITS-SHE
 - **Inside the serve's argv lane** the request already runs as someone (``bound_cli_requester``: its connection's
   caller, or the turn requester a relayed token named) and the serve mints for exactly that caller.
 - **In an agent turn's shell** (the command env carries a session id) the verb is handed to the live serve with the
-  turn's token and this process exits with the serve's answer; the serve runs it as whoever started the turn. A shell
+  turn's token and this process exits with the serve's answer; the serve runs it as whoever started the turn, in the chat it keeps
+  with the token, whatever chat the shell names. A shell
   with a session id and no token, a token no running turn holds, or no live serve is refused, never treated as you.
 - **The operator's own shell** (no turn) is ``CLI_CONSOLE``, the machine owner: a constant nothing on argv steers.
 
@@ -44,11 +45,11 @@ def cli_authority(method: str) -> Any:
     # MUTATION: answer CLI_CONSOLE for a shell with a session and no token and
     # test_a_session_without_a_valid_token_is_refused sees an agent's shell run as the machine owner.
     if token is not None or get_session_env("HERMES_SESSION_ID"):
-        return _relay_to_serve(method, tier, token, get_session_env("HERMES_SESSION_ID"))
+        return _relay_to_serve(method, tier, token)
     return authorize(tier, CLI_CONSOLE, method=method)
 
 
-def _relay_to_serve(method: str, tier: str, token: str | None, session: str | None) -> Any:
+def _relay_to_serve(method: str, tier: str, token: str | None) -> Any:
     """Hand this whole command to the live serve as the turn's requester; exits with the served code, else refuses."""
 
     if token is None:
@@ -61,7 +62,7 @@ def _relay_to_serve(method: str, tier: str, token: str | None, session: str | No
     outcome = relay_argv(argv[argv.index("harness"):], client="harness-cli-turn",
                          sink=lambda line: print(line, flush=True),
                          err_sink=lambda line: print(line, file=sys.stderr, flush=True),
-                         turn_authority=token, turn_session=session)
+                         turn_authority=token)
     if outcome.kind == RelayKind.SERVED:
         raise SystemExit(int(outcome.code or 0))
     return _refused(method, tier, f"the serve did not run it for this turn ({outcome.reason or outcome.kind.value})")

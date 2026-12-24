@@ -275,8 +275,8 @@ Three console-only calls switch it (`rpc_methods/gateway_peers.py`,
 - `runtime.gateway.access.set {allow}` is Allow access, answered `{access, changed, closed}`. A change closes
   every remote connection. If "off" cannot be saved, the listener is withdrawn anyway.
 
-`runtime.gateway.turn_token {origin: local | paired_device}` lends a short secret, good while the connection
-lives, with which a turn started elsewhere reaches this Launcher's app functions.
+`runtime.gateway.turn_token {origin: local | paired_device, session_id}` lends a short secret, good while the
+connection lives and kept with the turn's chat, with which a turn started elsewhere reaches this Launcher's app functions.
 
 Pairing, introductions, device removal, peers, and the offer and grant between a phone and a computer are
 calls of the same prefix; [09](09-multi-device-runtime.md) says what they mean.

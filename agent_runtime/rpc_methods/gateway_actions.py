@@ -251,15 +251,17 @@ _LENT_FOR = {
 def _runtime_gateway_turn_token(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """The session owner's own call (``serve.lent_turn_token``), never Eternia's: a ``token`` for a turn running in
     its process, whose ``harness`` commands then relay here as whoever started it. Params: ``origin`` (required),
-    ``local`` for the machine owner's turn or ``paired_device`` for one of their devices'. It dies with this
+    ``local`` for the machine owner's turn or ``paired_device`` for one of their devices', and ``session_id`` (required),
+    the chat the turn runs in, which its commands act in whatever their shell says. It dies with this
     connection, so a caller without one is refused. No ``harness`` command reaches this call, so a turn's shell cannot
     ask for one that way; a shell that reads ``serve_auth_token`` and speaks the socket protocol by hand is the
     machine owner to this serve already (``serve_methods.authorization.turn_tokens``), and gains nothing here. The token is a
     credential: the dispatcher logs no result."""
 
-    requester = _LENT_FOR.get(_texts(params, "origin", required=("origin",))["origin"])
+    asked = _texts(params, "origin", "session_id", required=("origin", "session_id"))
+    requester = _LENT_FOR.get(asked["origin"])
     if requester is None:
         raise _refuse("origin", "origin must be local or paired_device")
     if context is None or context.lend_turn_token is None:
         return err(rid, ERR_CONFLICT, "a turn token lives as long as its connection, and this caller has none", {})
-    return ok(rid, {"token": context.lend_turn_token(requester)})
+    return ok(rid, {"token": context.lend_turn_token(requester, asked["session_id"])})
