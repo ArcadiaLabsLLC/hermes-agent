@@ -17,10 +17,11 @@ door's local sources (L4, manual ``docs/agent-runtime-harness/lens.md#feeds-and-
   the ``allow`` lists, and runs only from a SEALED manifest (no shell, 10 s);
   its stdout is JSON and ``extract`` selects the number.
 
-And a web page (``http_html``, ``{url, field, item?}``): the ``price`` or ``in_stock`` a shop states
-in its page as machine data (``lens.sources.product_data``). ``item`` is the article number (sku, mpn
+And a web page (``http_html``, ``{url, field, item?}``): the ``price`` or ``in_stock`` a page states of its
+product or event, or when its event ``starts_at``, as machine data (``lens.sources.product_data``); or when an
+RSS or Atom feed's ``newest_item`` was published (``lens.sources.feed_items``). ``item`` is the article number (sku, mpn
 or gtin) when one page lists several offers. A ``price`` feed says its currency in ``value_type``; an
-``in_stock`` feed carries none and reads 1 or 0.
+``in_stock`` feed carries none and reads 1 or 0; the two times are ``instant``.
 
 A kind outside :data:`AVAILABLE_FEED_KINDS` is REFUSED with
 ``feed_kind_unavailable`` — a missing capability is reported, never faked.
@@ -165,16 +166,26 @@ def _http_json_source(value: Any) -> dict[str, Any]:
 
 
 class PageField(str, Enum):
-    """What an ``http_html`` feed takes from a shop's page."""
+    """What an ``http_html`` feed takes from a page."""
 
     PRICE = "price"
     IN_STOCK = "in_stock"
+    #: When the page's event starts.
+    STARTS_AT = "starts_at"
+    #: When the newest item of an RSS or Atom feed was published.
+    NEWEST_ITEM = "newest_item"
+
+
+#: What each field's number is; a feed's ``value_type`` must say the same.
+_PAGE_VALUES = {PageField.PRICE: "money", PageField.IN_STOCK: "number", PageField.STARTS_AT: "instant",
+                PageField.NEWEST_ITEM: "instant"}
 
 
 def _http_html_source(value: Any) -> dict[str, Any]:
     m = checked_object(value, {"url", "field"}, {"item"})
     source = {"url": source_url(m["url"]), "field": enum_value(m["field"], PageField).value}
     if m.get("item") is not None:
+        require(source["field"] != PageField.NEWEST_ITEM.value, "a feed's newest item takes no item")
         source["item"] = bounded_string(m["item"], maximum=128)
     return source
 
@@ -549,9 +560,9 @@ def read_feed(value: Any) -> dict[str, Any]:
         if value_type["kind"] != ValueKind.NUMBER.value:
             feed["value_type"] = value_type
     if kind is FeedKind.HTTP_HTML:
-        # A page's price is checked against its currency; its stock is a plain 1 or 0.
-        wanted = ValueKind.MONEY if feed["source"]["field"] == PageField.PRICE.value else ValueKind.NUMBER
-        require(value_type_of(feed)["kind"] == wanted.value, "value_type of a page's price or stock")
+        # A page's price is checked against its currency; its stock is a plain 1 or 0; a time is a time.
+        wanted = _PAGE_VALUES[PageField(feed["source"]["field"])]
+        require(value_type_of(feed)["kind"] == wanted, f"value_type of a page's {feed['source']['field']} is {wanted}")
     if m.get("plausible") is not None:
         feed["plausible"] = read_plausible(m["plausible"])
     if m.get("outlier_guard") is not None:

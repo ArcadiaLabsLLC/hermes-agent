@@ -27,7 +27,7 @@ A monitor is one closed JSON manifest (`manifest.py::read_manifest`): 1 to 4 fee
 | Kind | Source block | Limits that must hold |
 | --- | --- | --- |
 | `http_json` | `url` and a `$.a.b[0]` selector | see the transport below |
-| `http_html` | `url`, `field` (`price` or `in_stock`), optional `item` | see [shop pages](#shop-pages) |
+| `http_html` | `url`, `field` (`price`, `in_stock`, `starts_at` or `newest_item`), optional `item` | see [shop pages](#shop-pages) |
 | `prometheus` | `base_url` or `via: kube_proxy`, and `query` | must answer exactly one series |
 | `sql_readonly` | absolute SQLite path, one statement | begins `SELECT` or `WITH`, opened `mode=ro` with `query_only`, one row of one column, 10 s |
 | `command_allowlisted` | `argv`, `allow`, `extract` | `argv` equals an `allow` entry, no shell, 10 s, 64 KiB, and only from a **sealed** manifest: a preview answers `not_sealed` and runs nothing |
@@ -44,10 +44,12 @@ A monitor is one closed JSON manifest (`manifest.py::read_manifest`): 1 to 4 fee
 
 `http_html` takes one number a shop states about a product as machine data: JSON-LD first, then microdata, then the price meta tags (`sources/product_data.py`). A `price` feed must carry `value_type` money with its currency; an `in_stock` feed carries none and reads 1 or 0.
 
+- **Events** (schema.org `Event` and its kinds, on a page without a product) state a ticket's price and stock the same way, and `starts_at`, an `instant`. A start without its time zone is `time_zone_missing`; an event cancelled, or postponed with no new date, is `event_cancelled`.
+- **`newest_item`** is when the newest item of an RSS or Atom feed was published, an `instant` (`sources/feed_items.py`), so `moved_by` above tells of a new one. Entities are refused, and an item dated more than a day ahead is passed over. No title is kept. A page that is no feed, or one whose items state no time, is `no_feed_items`.
 - **Nothing is chosen for the person.** Offers that disagree are the gap `ambiguous_product`, which `item` (a sku, mpn or gtin) settles; never the lowest one. Another currency or none is `currency_mismatch`, a price that reads two ways (`1.299`) is `not_a_number`, a price of 0 is `implausible`.
 - **No word of a page is stored, its key names included**, so an `http_html` read has no skeleton and its source counts as broken only after three shape faults in a row.
 - A page is read up to 1 MiB and only what is complete in that part is used; no product data in it is `too_large`.
-- `robots.txt` is read first (`sources/robots.py`), as `EterniaLens`, under the same address rules and never with the feed's sign-in. A 4xx other than 429 allows all; a server error, a 429, a redirect or no answer means the page is not read now. The rules are kept in memory for a day, the extra request is charged to the host's budget, and a crawl delay pauses the host.
+- `robots.txt` is read first (`sources/robots.py`), as `EterniaLens`, under the same address rules and never with the feed's sign-in. A 4xx other than 429 allows all, except a bot check, which ends the read as `captcha`; a server error, a 429, a redirect or no answer means the page is not read now. The rules are kept in memory for a day, the extra request is charged to the host's budget, and a crawl delay pauses the host.
 - The site's refusal is the reason: `robots_refused`, `blocked` (403 or 451), `captcha` (a bot check, also one sent as an ordinary page), or `http_status` with its 429. It is never worked round: no other name, no captcha.
 
 ### Typed readings
