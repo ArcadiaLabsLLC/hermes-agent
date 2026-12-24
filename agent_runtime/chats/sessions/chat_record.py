@@ -16,6 +16,7 @@ from typing import Any
 
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_scope_model import ChatHeadSource, ChatSessionScope, same_path
+from agent_runtime.chats.sessions.continuation_owner import TERMINAL_SOURCES
 from agent_runtime.chats.sessions.conversation_owner import UNSTAMPED, recorded_client_scope, require_session_owner
 from agent_runtime.chats.sessions.episode_marks import owner_row
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
@@ -31,6 +32,7 @@ __all__ = [
     "ChatRecord",
     "account_reads_chat",
     "agent_chat_sql",
+    "asking_agent",
     "chat_agent",
     "chat_holder",
     "chat_in",
@@ -247,6 +249,23 @@ def chat_agent(session_id: str) -> str | None:
         if exc.reason == "session_not_found":
             return None
         raise
+
+
+def asking_agent(session_id: str) -> str | None:
+    """The agent a turn in the chat *session_id* works for, as the chat's record says and never as its id is spelled: a
+    helper's run is its agent's. ``None`` for a chat the person's own terminal opened. Any other chat with no recorded
+    agent, one no store holds and one that does not read raise :class:`ChatNotFound`: nobody knows who asks there."""
+
+    with open_chat(session_id) as (chat, _):
+        root, holder = chat.root, chat.instance_id
+        source, facts = safe_assignment_token(root.get("source")), row_metadata(root)
+        if holder is None and source != PERSONA_CHAT_SESSION_SOURCE and (
+                named := safe_assignment_token(facts.get("persona_instance_id"))):
+            holder = canonical_persona_instance_id(named) or named
+        # MUTATION: skip this and test_a_chat_nobody_holds_acts_for_nobody reddens.
+        if holder is None and (source not in TERMINAL_SOURCES or root.get(UNSTAMPED) is True):
+            raise ChatNotFound("chat_agent_unknown")
+        return holder
 
 
 def chat_store_home(session_id: str) -> Any:

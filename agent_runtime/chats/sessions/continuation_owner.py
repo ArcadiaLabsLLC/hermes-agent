@@ -22,7 +22,7 @@ from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESS
 from agent_runtime.upstream_doors import session_record_row
 
 __layer__ = "stores"
-__all__ = ["chat_is_held", "nobodys_id", "settle_owner_facts"]
+__all__ = ["TERMINAL_SOURCES", "chat_is_held", "nobodys_id", "settle_owner_facts"]
 
 _FACTS = ("client_scope", "lens_monitor_id", "mission_chat_root_id", "peer_install_id", "persona_id",
           "persona_instance_id")
@@ -34,7 +34,8 @@ _ORIGINS = ("_compressed_from", "_branched_from", "_reset_from", "_delegate_from
 _AUTHORITY_CHAT = "local-"
 #: The ids upstream gives a run beside a chat; its row keeps the run's words and says no more of whose they are.
 _SIDE_RUNS = ("bg_", "btw_", "preview_")
-_TERMINAL_SOURCES = frozenset({"cli", "tui"})
+#: The labels of a chat the person's own terminal opened.
+TERMINAL_SOURCES = frozenset({"cli", "tui"})
 
 
 def settle_owner_facts(db: Any, rows: Iterable[dict]) -> None:
@@ -105,7 +106,7 @@ def _is_nobodys(row: Mapping[str, Any]) -> bool:
     # A run beside a messaging chat carries the platform's chat id.
     # MUTATION: ask the chat id alone and test_a_run_beside_a_chat_is_nobodys reads that run as anyone's.
     named = nobodys_id(str(row.get("chat_id") or session_id)) or session_id.startswith(_SIDE_RUNS)
-    return named and row.get("source") not in _TERMINAL_SOURCES
+    return named and row.get("source") not in TERMINAL_SOURCES
 
 
 def _row_metadata(row: Any) -> Mapping[str, Any] | None:

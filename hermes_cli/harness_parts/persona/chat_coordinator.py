@@ -7,7 +7,7 @@ every lane that acts on another agent's behalf.
 from __future__ import annotations
 
 from dataclasses import asdict
-from agent_runtime.agents import CoordinatorPermissionScope, review_coordinator_budget
+from agent_runtime.agents import CoordinatorPermissionScope, UNKNOWN_ACTOR, review_coordinator_budget
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import CLI_CONSOLE, NotFound
@@ -89,6 +89,11 @@ def _coordinator_spawn_scope(
     return auth.scope, None
 
 
+#: What an agent reads when nobody can say which agent its chat belongs to.
+ASKER_UNKNOWN = ("Nobody can tell which agent this chat belongs to, so nothing was changed. "
+                 "Ask the person you work for to do it.")
+
+
 def _coordinator_confirm_payload(action: str, coordinator_id: str, auth) -> dict[str, object]:
     return {
         "ok": False,
@@ -99,6 +104,7 @@ def _coordinator_confirm_payload(action: str, coordinator_id: str, auth) -> dict
         "reason": auth.reason,
         "permission_scope": asdict(auth.scope) if auth.scope is not None else None,
         "next_expected": "operator confirmation or a wider coordinator permission scope is required before this warning/destructive action can run",
+        **({"message": ASKER_UNKNOWN} if coordinator_id == UNKNOWN_ACTOR else {}),
     }
 
 
@@ -159,7 +165,8 @@ def terminal_request_actor(requested_by: object = None) -> str:
     An agent's terminal tool exports its turn's ``HERMES_SESSION_ID`` (``terminal_backends.local.
     _inject_session_context_env``), so the session decides — through ``request_actor``, the one
     owner of "who asked" — and an agent's own ``--requested-by`` never overrides it (review
-    w1118a.61 D7). The operator's shell carries no agent session and records ``operator``.
+    w1118a.61 D7). The operator's shell carries no agent session and records ``operator``, as does a chat of its own; a
+    session whose agent nobody can name records ``unknown`` and is reviewed as an agent with no rights.
     """
 
     from agent_runtime.agents import request_actor
