@@ -202,12 +202,15 @@ class EmbeddedAuthority:
                 self._stop()
 
     def _run(self) -> None:
+        from agent_runtime.install_roots import set_hermes_auth_home_override, sign_ins_of_the_serve
         from hermes_constants import get_default_hermes_root, set_hermes_home_override
 
         # A gateway serves the store's other agents only from the root home, where a desktop's owner is started too. The
         # process's own home is its first agent's, so this thread alone, and every task and thread of its, runs there.
         # MUTATION: start it in the process's home and test_every_agent_of_the_account finds the first agent alone.
         set_hermes_home_override(get_default_hermes_root())
+        if told := sign_ins_of_the_serve():  # as a desktop's owner is told at its start
+            set_hermes_auth_home_override(told)
         reason = "the chat engine stopped"
         try:
             asyncio.run(self._serve_gateway())

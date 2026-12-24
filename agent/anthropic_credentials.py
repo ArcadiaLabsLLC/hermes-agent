@@ -956,9 +956,9 @@ def _root_hermes_oauth_file() -> Optional[Path]:
     rotation of a grant the profile borrowed via the pool's root fallback."""
     try:
         from hermes_constants import get_default_hermes_root
-        from agent_runtime.providers import provider_credential_file
+        from agent_runtime.providers import provider_root_credential_file  # fork seam: as auth._global_auth_file_path
         root = get_default_hermes_root()
-        target = provider_credential_file(".anthropic_oauth.json", root)
+        target = provider_root_credential_file(".anthropic_oauth.json", root)
         return None if target.resolve(strict=False) == _get_hermes_oauth_file().resolve(strict=False) else target
     except Exception:
         return None

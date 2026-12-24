@@ -192,6 +192,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_login_catalog": "agent_runtime.providers.login_catalog",
     "provider_refresh": "agent_runtime.providers.account",
     "provider_reset": "agent_runtime.providers.account",
+    "provider_root_credential_file": "agent_runtime.providers.credentials",
     "provider_secret": "agent_runtime.providers.credentials",
     "provider_signout": "agent_runtime.providers.account",
     "provider_source_set": "agent_runtime.providers.credential_source",
