@@ -8,7 +8,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.realm_kit import persona_config_baseline_path
-from agent_runtime.realm_families.other_realms import keep_other_realms_skills
+from agent_runtime.realm_families.other_realms import keep_other_realms_skills, without_other_realms
 from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides
 from agent_runtime.realm_families.persona_config_projection import (
     PERSONA_DEF_ALLOWED_KEYS,
@@ -270,7 +270,7 @@ def _projection_from_document(data: Any) -> tuple[dict[str, Any], list[str]] | N
     return defs, dropped
 
 
-def read_remote_persona_defs(subtree: Path) -> tuple[dict[str, Any], list[str], str | None]:
+def read_remote_persona_defs(subtree: Path, *, realm_id: str | None = None) -> tuple[dict[str, Any], list[str], str | None]:
     """Persona definitions carried by a pulled realm subtree's ``store/personas.yaml`` (the projection),
     re-projected through the same allowlist on ingest — a publisher is not trusted to have filtered correctly.
 
@@ -290,6 +290,8 @@ def read_remote_persona_defs(subtree: Path) -> tuple[dict[str, Any], list[str], 
     if parsed is None:
         return {}, [], None
     defs, dropped = parsed
+    if realm_id is not None:
+        defs = {persona_id: without_other_realms(body, realm_id) for persona_id, body in defs.items()}
     return defs, dropped, "projection"
 
 
@@ -376,7 +378,7 @@ def apply_persona_config_pull(
     """
 
     summary = PersonaConfigPullSummary()
-    remote, dropped, source = read_remote_persona_defs(Path(subtree))
+    remote, dropped, source = read_remote_persona_defs(Path(subtree), realm_id=realm_id)
     summary.source = source
     summary.dropped_keys = sorted(set(dropped))
     if source is None:

@@ -573,7 +573,7 @@ def apply_persona_instance_pull(
     from agent_runtime.agents import PersonaInstanceStore
 
     summary = PersonaInstancePullSummary()
-    remote, source = read_remote_persona_instances(subtree)
+    remote, source = read_remote_persona_instances(subtree, realm_id=realm_id)
     summary.source = source
     store = PersonaInstanceStore(event_log=event_log) if event_log is not None else PersonaInstanceStore()
     run = PullPass(
