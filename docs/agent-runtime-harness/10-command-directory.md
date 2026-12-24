@@ -184,11 +184,12 @@ Never pass `--parent-pid` to a service. More on it: [multi-device](09-multi-devi
 
 ### An agent's bot on Telegram
 
-An agent has a bot of its own. It answers when three things are done:
+An agent has a bot of its own. It answers when four things are done:
 
-1. the bot is made and on: `runtime.messaging.bot.save` with `on: true`;
-2. its token is saved with `runtime.messaging.token.set`, from this computer only;
-3. you are let in: send the bot a message, find your id under `refused` in `runtime.messaging.bot.list`, and pass it to
+1. the bot is made: `runtime.messaging.bot.add`;
+2. the one switch for all bots is on: `runtime.messaging.switch` with `on: true`;
+3. its token is saved with `runtime.messaging.token.set`, from this computer only;
+4. you are let in: send the bot a message, find your id under `refused` in `runtime.messaging.bot.list`, and pass it to
    `runtime.messaging.person.allow`, with `owner: true` to answer approvals there.
 
 `runtime.messaging.bot.list` shows its `state`; the calls are in
@@ -200,3 +201,6 @@ its adapter (`agent_runtime/messaging/platforms/guard.py::GATES`); today that is
 For a live check without Telegram, `platforms.telegram.extra.base_url` in the agent profile's `config.yaml` names a
 stand-in such as `http://127.0.0.1:8081/bot`. Only this computer's own addresses are taken; with any other the bot is not
 connected.
+
+A bot set up on the fork's earlier bridge is not taken over: enter its token and the allowed people again. The old
+`messaging/credentials.json` in the Hermes home is no longer read and can be deleted; it holds the old token.

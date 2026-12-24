@@ -20,7 +20,7 @@ ORIGIN_ARG = "send_origin"
 #: The origin key a scheduler fire carries (``work_store/serve_scheduler.py``); the ``scheduled_turn``
 #: running-work lane reads the sends that name it.
 SCHEDULE_ORIGIN_KEY = "schedule"
-#: The origin block a platform message carries (``messaging/bridge.py``); the ``messaging_turn`` lane
+#: The origin block a platform message carries (``messaging/upstream_gateway/channel_turns.py``); the ``messaging_turn`` lane
 #: reads the runs that name it.
 MESSAGING_ORIGIN_KEY = "messaging"
 

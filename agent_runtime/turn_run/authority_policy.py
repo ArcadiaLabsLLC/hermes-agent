@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 
 __layer__ = "lanes"
-__all__ = ["LENT_ROUTE_KEYS", "authority_turn", "harness_guard_loaded"]
+__all__ = ["LENT_ROUTE_KEYS", "authority_turn", "harness_guard_loaded", "own_chats_opened_outside"]
 
 logger = logging.getLogger(__name__)
 
@@ -186,26 +186,31 @@ def _refuse_a_chat_that_says_too_little(seen, store, chat):
                                          "with this agent to go on.")
 
 
-def _a_bots_chat(seen, ctx, chat):
-    """The chat as it stands, unless somebody opened it by writing to the agent's bot: that one is made the agent's and
-    its account's before its first turn (``messaging.bot_chat_stamp``), and None says to read it again."""
+#: Whose a chat is that upstream opened itself, by its profile's home and its source; what connects bots hands it in.
+_opened_outside: list = [lambda home, source: None]
+
+
+def own_chats_opened_outside(whose):
+    """``whose(home, source)`` answers what ``stamp_chat_owner`` is told of such a chat, or None."""
+    _opened_outside[0] = whose
+
+
+def _claimed(seen, ctx, store):
+    """The turn's chat. One somebody opened by writing to the agent's bot is made the agent's and its account's before
+    its first turn."""
+    from agent_runtime import chats
     from agent_runtime.agents import profile_agent
     from agent_runtime.chat_binding import stamp_chat_owner
-    from agent_runtime.install_roots import runs_here
     from hermes_constants import get_hermes_home
 
-    if not runs_here("agent_runtime.messaging.platforms"):  # a phone has no bots
-        return chat
-    from agent_runtime.messaging import bot_chat_stamp
-
-    home = get_hermes_home()
-    if (chat is not None and chat.instance_id is not None) or (stamp := bot_chat_stamp(home, ctx.source)) is None:
+    chat, home = chats.chat_in(store, ctx.session_id), get_hermes_home()
+    if (chat is not None and chat.instance_id is not None) or (stamp := _opened_outside[0](home, ctx.source)) is None:
         return chat
     if (agent := profile_agent(home, stamp["persona_instance_id"])) is None:
         _refuse(seen, "retired_persona_instance", "The agent of this bot was removed, so nothing was sent.")
     # MUTATION: leave it unstamped and test_each_person_has_a_chat_of_their_own's chat is in no list of Eternia's.
     stamp_chat_owner(stamp, session_id=ctx.session_id, agent=agent)
-    return None
+    return chats.chat_in(store, ctx.session_id)
 
 
 @contextmanager
@@ -257,7 +262,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
 
     ctx = turn_runner._ctx
     store = authority_persistence(active_authority(turn_runner._runner))
-    chat = _a_bots_chat(seen, ctx, chats.chat_in(store, ctx.session_id)) or chats.chat_in(store, ctx.session_id)
+    chat = _claimed(seen, ctx, store)
     _refuse_a_chat_that_says_too_little(seen, store, chat)
     # The agent's current chat follows the person, from this computer, their phone or their other one. The old engine
     # moved it on every turn but a separate chat's, so another agent's request took the person's schedules along.

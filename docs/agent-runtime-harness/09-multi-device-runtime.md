@@ -368,8 +368,8 @@ How it ends and what it writes is [04](04-boot-and-lifecycle.md)'s.
 **Started by the OS.** Templates, not an installer: [Task Scheduler](reference/service/windows-task.xml),
 [`systemd --user`](reference/service/hermes-serve.service),
 [launchd](reference/service/com.eternia.hermes-serve.plist). Each runs
-`hermes harness serve --ndjson --service` with stdin closed and no `--parent-pid`. An agent's
-bot that is set to keep answering (`runtime.messaging.bot.save`) goes on while Eternia is closed.
+`hermes harness serve --ndjson --service` with stdin closed and no `--parent-pid`. Agents'
+bots that are set to keep answering (`runtime.messaging.switch`) go on while Eternia is closed.
 
 ### A local realm's personal repo
 

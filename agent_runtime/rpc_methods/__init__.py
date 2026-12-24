@@ -116,7 +116,7 @@ Modules (verb families and their shared helpers):
   source catching up.
 - ``journal_cursor``: an event-log cursor as text, ``<journal id>:<logical offset>``, written and read back.
 - ``discussion``: ``runtime.discussion.*``: the discussions feature's calls and its change feed.
-- ``messaging``: ``runtime.messaging.*``: the messaging bridge's status, its subscription and the messaging verbs.
+- ``messaging``: ``runtime.messaging.*``: the agents' bots on chat apps, who may write to them and their tokens.
 - ``lazy_families``: registers the families that load on first ask, where the profile ships them (local LLM,
   discussions, Work tasks, batch, messaging).
 

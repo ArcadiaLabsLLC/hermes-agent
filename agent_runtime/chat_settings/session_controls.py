@@ -1,8 +1,7 @@
 """Native approval and speed policy for the Mission Chat conversation owner.
 
 A pending approval is upstream's own queue entry. The agent list's ``running_work`` section shows it
-(``running_work.approval_presence``, an approval-raised listener), the messaging bridge's approval cards read it, and
-every surface answers through ``operator_session_controls.respond_operator_approval``.
+(``running_work.approval_presence``, an approval-raised listener), and every surface answers through ``operator_session_controls.respond_operator_approval``.
 """
 from __future__ import annotations
 

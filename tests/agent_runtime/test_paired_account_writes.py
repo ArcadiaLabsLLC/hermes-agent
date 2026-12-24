@@ -42,7 +42,6 @@ WRITES = {
     "runtime.agent.create": {**W, "persona_id": "dev"},
     "runtime.agent.place": {**W, "persona_id": "dev"},
     "runtime.agent.retire": A,
-    "runtime.messaging.binding.set": {**A, "platform": "telegram", "chat_id": "7"},
     "runtime.agent.duplicate": {"persona_id": "dev", "instance_id": "<team>"},
     "runtime.agent.delete": {"persona_id": "dev"},
     "runtime.agent.edit.preview": {"subject": {}, "copy": W},
@@ -109,7 +108,6 @@ def test_a_change_needs_the_accounts_publish_right(world, publishes_later):  # n
     # An add says why to a member who reads the realm; a stranger still learns nothing.
     for add in ("runtime.agent.create", "runtime.agent.place"):
         refused[add] = ["not_found", "role_insufficient", "membership_unavailable"]
-    refused["runtime.messaging.binding.set"] = ["unknown_instance", "unknown_instance", "membership_unavailable"]
     assert {method: reasons for method, reasons in told.items() if reasons != refused[method]} == {}
     publishes_later()
     assert result(MEMBER, "runtime.workspace.rename", workspace_id=TEAM, name="Still here")["name"] == "Still here"
@@ -129,33 +127,6 @@ def test_the_operator_and_a_member_who_may_publish_change_it(world, publishes): 
         assert result(account, "runtime.persona.instance.set_model", persona_instance_id=world["team"], model="m",
                       provider="openrouter")["applied"] is True
     assert _reason(call(STRANGER, "runtime.workspace.rename", workspace_id=TEAM, name="taken")) == "not_found"
-
-
-def test_a_messaging_chat_goes_to_and_from_no_agent_the_account_may_not_see(world, publishes_later):  # noqa: F811
-    def ask(account, verb, chat="7", agent=None):
-        named = {"platform": "telegram", "chat_id": chat} if verb != "list" else {}
-        return call(account, "runtime.messaging.binding." + verb, **named,
-                    **({"persona_instance_id": agent} if agent else {}))
-
-    def bound(account):
-        answer = ask(account, "list")["result"]
-        return {row["chat_id"]: row["persona_instance_id"] for row in answer["bindings"]}, answer.get("complete")
-
-    team, local = world["team"], world["local"]
-    for account, chat, agent in ((None, "1", team), (STRANGER, "2", local)):
-        assert ask(account, "set", chat, agent)["result"]["binding"]["persona_instance_id"] == agent
-    # An agent of the team is one there is not, and its chat one that is bound to nobody or not there.
-    assert ask(STRANGER, "set", "3", team) == ask(STRANGER, "set", "3", "personainst_ghost")
-    assert ask(STRANGER, "clear", "1") == ask(STRANGER, "clear", "404")
-    taken = ask(STRANGER, "set", "1", local)
-    assert _reason(taken) == "not_found" and team not in str(taken)
-    assert bound(STRANGER) == ({"2": local}, None)
-    assert bound(MEMBER) == bound(None) == ({"1": team, "2": local}, None)
-    world["backend"]["up"] = False
-    assert bound(MEMBER) == ({"2": local}, False)
-    assert {_reason(ask(MEMBER, *verb)) for verb in (("clear", "1"), ("set", "1", local))} == {"membership_unavailable"}
-    publishes_later()
-    assert ask(MEMBER, "clear", "1")["result"] == {"cleared": True}
 
 
 def test_a_task_goes_to_no_agent_the_account_may_not_see(world):  # noqa: F811

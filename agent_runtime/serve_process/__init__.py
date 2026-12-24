@@ -54,7 +54,7 @@ Lanes:
   watches the exit.
 - ``request_pool``: the serve's request workers.
 - ``lanes``: runs one argv request end to end on the pool, and lets the method lane put a deferred reply on it.
-- ``work_engine``: starts the serve's Work executor, scheduler, shared-chat fold and messaging bridge.
+- ``work_engine``: starts the serve's Work executor, scheduler and shared-chat fold.
 - ``lens_session_turn``: runs a Lens Episode's turn on the session authority: its own private chat, its limits lent.
 - ``subscriptions``: the socket lanes' plumbing: per-connection sinks, broadcast, disconnect and socket teardown.
 - ``handshake``: the handshake and identity ops: hello, version, connections, subscribe, and the ``hello_ok``

@@ -13,7 +13,8 @@ What the gate and the guard hold, in this order:
 * upstream's own question whether someone may use the bot is answered by the same record, whatever its settings say;
 * of commands only ``/new`` and ``/stop`` go through, ``/help`` is answered here; every other word with a slash is
   answered with what there is, and is neither a command nor a skill;
-* ``@file:`` and its like in a person's words stay words;
+* ``@file:`` and its like stay words, as in any outsider's message (``turn_run/authority_text.py``), and a guest's first
+  message is not greeted as the owner's: upstream would offer to keep what it learns of them as the agent's own user;
 * an approval is answered by a person marked as the owner alone, with a button, once or deny. Anybody else's waits in
   Eternia. No typed word answers one;
 * a file goes out only when the agent names it to be sent, and only from Hermes' own folders for made files.
@@ -31,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.messaging.platforms import bots, telegram_gate
+from agent_runtime.messaging.platforms.chats import bot_chat_stamp
 from agent_runtime.messaging.platforms.models import Platform
 
 __layer__ = "lanes"
@@ -46,7 +48,7 @@ WAITS = "This needs an OK from the owner, in Eternia."
 BUTTONS = "Use the buttons under the question to answer it."
 _CHOICES = frozenset({"once", "deny"})
 
-_problem: list[str | None] = ["the guard was not put on"]
+_tried, _problem = [False], ["the guard was not put on"]
 _opening: ContextVar[bool] = ContextVar("eternia_bot_opening", default=False)
 _sending: ContextVar[bool] = ContextVar("eternia_bot_sending", default=False)
 _gateway: list[Any] = [None]
@@ -55,11 +57,12 @@ _gateway: list[Any] = [None]
 def put_the_guard_on(eternia_open: Callable[[], bool]) -> None:
     """Called at each profile's registration; takes hold once a process. Never raises: without it no bot connects and
     the agents' chats go on."""
-    from gateway.run import GatewayRunner
-
-    if _problem[0] is None or hasattr(GatewayRunner._create_adapter, "__wrapped__"):
+    if _tried[0]:
         return
+    _tried[0] = True
     try:
+        from gateway.run import GatewayRunner
+
         _put_on(GatewayRunner, eternia_open)
         _problem[0] = None
     except Exception as exc:
@@ -86,14 +89,14 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
     # Every name first: one that upstream renamed leaves nothing half done.
     create, connect = gateway._create_adapter, gateway._connect_adapter_bounded
     load, prepare = gateway._load_secondary_profile_config, gateway._prepare_one_profile_platform
-    may_use, expand = gateway._is_user_authorized, gateway._expand_inbound_context_references
+    may_use, greet = gateway._is_user_authorized, gateway._hmwa_first_contact_notes
     signature, sessions_only = run_profile_reconcile.profile_serve_signature, run_sessions_only.runner_sessions_only
     strict, trust = media_policy.media_delivery_strict, media_policy.media_delivery_trust_recent
     files_named = BasePlatformAdapter.filter_media_delivery_paths
 
     def wanted(profile: str, platform: Any) -> bool:
         ours = _ours(platform)
-        return ours is not None and bots.answers(bots.read_bot(profile, ours), eternia_open=eternia_open())
+        return ours is not None and bots.answers(bots.read_bot(profile, ours), eternia_open)
 
     @functools.wraps(create)
     def create_guarded(self, platform, config):
@@ -142,12 +145,11 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
             return may_use(self, source, **how)
         return bots.admits(source.profile, ours, source.user_id, source.chat_type)
 
-    @functools.wraps(expand)
-    async def words_stay_words(self, source, session_key, message_text):
-        # MUTATION: expand them and test_an_outsiders_words_pull_nothing_in's file is in front of the model.
-        if _ours(source.platform) is not None and _is_chat_owner(self):
-            return message_text
-        return await expand(self, source, session_key, message_text)
+    @functools.wraps(greet)
+    async def greets_no_guest(self, source, *args, **kwargs):
+        # MUTATION: greet them and test_each_person_has_a_chat_of_their_own's guest is taken for the agent's own user.
+        if _ours(source.platform) is None or not _is_chat_owner(self):
+            await greet(self, source, *args, **kwargs)
 
     @functools.wraps(signature)
     def with_the_bots(home):
@@ -165,13 +167,16 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
 
     gateway._create_adapter, gateway._connect_adapter_bounded = create_guarded, connect_guarded
     gateway._load_secondary_profile_config = load_wanted
-    gateway._is_user_authorized, gateway._expand_inbound_context_references = may_use_by_record, words_stay_words
+    gateway._is_user_authorized, gateway._hmwa_first_contact_notes = may_use_by_record, greets_no_guest
     run_profile_reconcile.profile_serve_signature = with_the_bots  # upstream's own look every 30 s follows the records
     media_policy.media_delivery_strict = functools.wraps(strict)(lambda: _sending.get() or strict())
     media_policy.media_delivery_trust_recent = functools.wraps(trust)(lambda: not _sending.get() and trust())
     logging.getLogger("agent.turn_context").addFilter(_WordsOffTheLog())
     LocalSessionAdapter.filter_media_delivery_paths = staticmethod(files_named)  # what Eternia itself shows
     BasePlatformAdapter.filter_media_delivery_paths = staticmethod(files_from_hermes_own_folders)
+    from agent_runtime.turn_run import own_chats_opened_outside
+
+    own_chats_opened_outside(bot_chat_stamp)
     # Last, and only now: until here a sessions-only gateway prepares no adapter at all.
     run_sessions_only.runner_sessions_only = functools.wraps(sessions_only)(
         lambda runner: sessions_only(runner) and not _opening.get())
@@ -212,7 +217,7 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
         source = event.source
         if event.internal:
             return await take(event)
-        # MUTATION: leave the question to the app's gate and a message that came another way is a turn.
+        # The app's gate asked already; this holds for a message that came another way.
         if not may(source.user_id, source.chat_type):
             return None
         writes_there[str(source.chat_id)] = str(source.user_id)

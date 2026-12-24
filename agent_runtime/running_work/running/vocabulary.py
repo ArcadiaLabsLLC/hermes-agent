@@ -43,7 +43,7 @@ KIND_MCP_JOB = "mcp_job"
 #: the turn settles — read durably from the send-queue entries whose origin names a schedule
 #: (RT-SCHEDULE-TURN-RUNNING-WORK, RULED 2026-10-18: its own kind).
 KIND_SCHEDULED_TURN = "scheduled_turn"
-#: A platform message the messaging bridge queued on a bound instance's chat root, until the turn settles —
+#: A message an external gateway of the owner's sent to an agent's chat, until the turn settles —
 #: read durably from the send-queue entries whose origin carries a ``messaging`` block.
 KIND_MESSAGING_TURN = "messaging_turn"
 

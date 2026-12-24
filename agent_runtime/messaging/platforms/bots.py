@@ -1,7 +1,8 @@
 """An agent's bot on a chat app: whose it is, whether it answers, and who may write to it.
 
 One file per bot, ``store/messaging/bots/<profile>.<platform>.json``, read anew at every message, so a person who is
-taken off is out at once. A file that does not read lets nobody in. The bot's token is not here: it is in the agent
+taken off is out at once. Whether the bots answer is one switch for all of an account's (owner, 2026-12-15), in
+``store/messaging/switches.json``. A file that does not read lets nobody in. The bot's token is not here: it is in the agent
 profile's own ``.env``, where Hermes keeps its other keys.
 """
 
@@ -19,13 +20,15 @@ from agent_runtime.messaging.platforms.models import MessagingRefused, Platform,
 from agent_runtime.vocabulary import hold_file_lock, read_json_dict, write_json_atomic
 
 __layer__ = "stores"
-__all__ = ["admits", "all_bots", "answers", "change_bot", "note_refused", "read_bot", "remove_bot"]
+__all__ = ["admits", "all_bots", "answers", "change_bot", "change_switches", "note_refused", "read_bot",
+           "read_switches", "remove_bot"]
 
 logger = logging.getLogger(__name__)
 
 #: How many people the owner is shown who wrote and were not let in, and how often one's row is written again.
 REFUSED_MAX, REFUSED_AGAIN_S = 20, 60.0
-_NEW = {"on": False, "keep_answering": False, "people": {}, "refused": {}}
+_NEW = {"people": {}, "refused": {}}
+_SWITCHES = ("on", "keep_answering")
 
 
 def _path(profile: str, platform: Platform) -> Path:
@@ -37,7 +40,7 @@ def _path(profile: str, platform: Platform) -> Path:
 def read_bot(profile: str, platform: Platform) -> dict[str, Any] | None:
     """The bot's record; None when there is none, or it does not read."""
     bot = read_json_dict(_path(profile, platform))
-    whole = bot is not None and all(isinstance(bot.get(key), type(new)) for key, new in _NEW.items())
+    whole = bot is not None and all(isinstance(bot.get(key), type(new)) for key, new in _NEW.items()) and "client_scope" in bot
     return bot if whole else None
 
 
@@ -69,10 +72,31 @@ def remove_bot(profile: str, platform: Platform) -> None:
     _path(profile, platform).unlink(missing_ok=True)
 
 
-def answers(bot: dict[str, Any] | None, *, eternia_open: bool) -> bool:
+def _switches_path() -> Path:
+    return messaging_bots_dir().parent / "switches.json"
+
+
+def read_switches(account: str | None) -> dict[str, bool]:
+    """Whether the account's bots answer, and whether they go on when Eternia is closed; both off until chosen."""
+    held = (read_json_dict(_switches_path()) or {}).get(account or "")
+    return {key: isinstance(held, dict) and held.get(key) is True for key in _SWITCHES}
+
+
+def change_switches(account: str | None, changes: dict[str, bool]) -> dict[str, bool]:
+    path = _switches_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with hold_file_lock(path.with_suffix(".lock"), timeout_seconds=10):
+        now = {**read_switches(account), **changes}
+        write_json_atomic(path, {**(read_json_dict(path) or {}), account or "": now})
+        return now
+
+
+def answers(bot: dict[str, Any] | None, eternia_open: Callable[[], bool]) -> bool:
     """Whether the bot is to be connected now."""
-    # MUTATION: leave the second half out and test_a_bot_stops_with_eternia's bot answers on.
-    return bot is not None and bot["on"] is True and (eternia_open or bot["keep_answering"] is True)
+    if bot is None or not (switches := read_switches(bot["client_scope"]))["on"]:
+        return False
+    # MUTATION: leave Eternia out and test_a_bot_stops_with_eternia's bot answers on.
+    return switches["keep_answering"] or eternia_open()
 
 
 def admits(profile: str | None, platform: Platform, user_id: Any, chat_type: Any, *, owner: bool = False) -> bool:
@@ -80,7 +104,8 @@ def admits(profile: str | None, platform: Platform, user_id: Any, chat_type: Any
     owner of this Hermes. Whatever cannot be told is no."""
     try:
         bot = read_bot(profile or "", platform)
-        person = bot["people"].get(str(user_id or "")) if bot is not None and bot["on"] is True else None
+        on = bot is not None and read_switches(bot["client_scope"])["on"]
+        person = bot["people"].get(str(user_id or "")) if on else None
         return str(chat_type or "") == "dm" and isinstance(person, dict) and (not owner or person.get("owner") is True)
     except Exception:
         logger.warning("who may write to a bot cannot be read; nobody is let in", exc_info=True)

@@ -25,7 +25,7 @@ TIERS: dict[str, str] = {METHOD_PREFIX + op: tier for op, (tier, _run) in MESSAG
 
 def _verb(op: str):
     def handle(rid: Any, params: Any, context: RpcContext | None = None) -> dict:
-        # MUTATION: skip this and test_a_bot_is_its_accounts_own's other account lets a person in.
+        # MUTATION: skip this and test_who_may_write_from_a_platform's other account's phone lets a person in.
         if not on_this_account(context):
             from agent_runtime.work import accounts_own_refusal
 

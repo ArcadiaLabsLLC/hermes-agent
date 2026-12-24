@@ -2,7 +2,7 @@
 and only where the profile ships it.
 
 Registration is lazy to keep the method lane's door cheap: these families import whole features (the
-discussions room engine, the Work boards, a batch's landing, the messaging bridge, the local LLM
+discussions room engine, the Work boards, a batch's landing, the agents' bots, the local LLM
 adapter), and the phone's profile switches most of them off (``bundled-phone.yaml``). Each ``ensure`` is
 idempotent and registers itself with the registry (``registry.lazy_family``) when this module loads, in
 registration order, so the registry imports no family.

@@ -69,19 +69,16 @@ def test_the_schedules(devices, monkeypatch):
 
 
 def test_who_may_write_from_a_platform(devices):
+    """An outsider hears whose it is before the call looks at anything; the own account's device is let through to it."""
     own, others = devices
-    person = {"platform": "telegram", "user_id": "4711"}
-    verbs = {"operator.allow": person, "operator.list": {}, "refused.recent": {}, "platform.enable": {},
-             "platform.disable": {}, "operator.revoke": person}
-    assert "result" in ask(CONSOLE, "runtime.messaging.operator.allow", platform="telegram", user_id="1")
-    for device in others:
-        for verb, params in verbs.items():
+    named = {"platform": "telegram", "persona_instance_id": "personainst_ghost"}
+    verbs = {"bot.list": {}, "bot.add": named, "person.allow": {**named, "user_id": "4711"},
+             "person.revoke": {**named, "user_id": "4711"}, "switch": {"on": False}}
+    for verb, params in verbs.items():
+        for device in others:
             assert refused(ask(device, f"runtime.messaging.{verb}", **params)), verb
-    people = ask(CONSOLE, "runtime.messaging.operator.list")["result"]["operators"]
-    assert [row["user_id"] for row in people] == ["1"]
-    for device in (own, CONSOLE):
-        for verb, params in verbs.items():
-            assert "result" in ask(device, f"runtime.messaging.{verb}", **params), verb
+        for device in (own, CONSOLE):
+            assert not refused(ask(device, f"runtime.messaging.{verb}", **params)), verb
 
 
 def test_the_personal_board(devices):

@@ -63,7 +63,6 @@ def _wire(bot: Mapping[str, Any], home: Path) -> dict[str, Any]:
     platform = Platform(bot["platform"])
     return {"persona_instance_id": bot["persona_instance_id"], "platform": platform.value,
             "token": "present" if _token_held(home, platform) else "absent",
-            "on": bot["on"], "keep_answering": bot["keep_answering"],
             "people": [{"user_id": who, "name": person.get("name", ""), "owner": person.get("owner") is True}
                        for who, person in bot["people"].items()],
             "refused": [{"user_id": who, "name": row.get("name", ""), "at": row["at"]}
@@ -77,12 +76,12 @@ def _list(params: Mapping[str, Any]) -> dict[str, Any]:
     from hermes_constants import get_default_hermes_root
 
     said = (query_gateway_control(get_default_hermes_root(), "identify", timeout=2.0) or {}).get("eternia_bots")
-    rows = []
+    rows, switches = [], bots.read_switches(params["client_scope"])
     for bot in bots.all_bots():
         if bot["client_scope"] != params["client_scope"]:
             continue
         row = _wire(bot, get_profile_dir(bot["profile"]))
-        if not row["on"]:
+        if not switches["on"]:
             state = "off"
         elif row["token"] == "absent":
             state = "token_absent"
@@ -93,7 +92,7 @@ def _list(params: Mapping[str, Any]) -> dict[str, Any]:
         else:
             state = "running" if f"{bot['profile']}.{bot['platform']}" in said["connected"] else "not_connected"
         rows.append({**row, "state": state})
-    return {"platforms": [each.value for each in Platform], "bots": rows}
+    return {"platforms": [each.value for each in Platform], **switches, "bots": rows}
 
 
 def _change(params: Mapping[str, Any], change: Callable[[dict[str, Any]], None], *, make: bool = False) -> dict[str, Any]:
@@ -111,19 +110,23 @@ def _refuse_anothers(home: Path, platform: Platform, params: Mapping[str, Any]) 
         raise MessagingRefused(Reason.UNKNOWN_INSTANCE, "persona_instance_id")
 
 
-def _save(params: Mapping[str, Any]) -> dict[str, Any]:
-    """Make the agent's bot, or change whether it answers, and whether it goes on when Eternia is closed."""
-    switches = {key: params[key] for key in ("on", "keep_answering") if key in params}
-    if not all(isinstance(value, bool) for value in switches.values()):
-        raise MessagingRefused(Reason.INVALID, "on")
+def _add(params: Mapping[str, Any]) -> dict[str, Any]:
+    """The agent's bot on the app, made when there is none."""
     instance = _agent(params)[0]
 
     def change(bot: dict[str, Any]) -> None:
         bot.setdefault("persona_instance_id", instance)
         bot.setdefault("client_scope", params["client_scope"])
-        bot.update(switches)
 
     return _change(params, change, make=True)
+
+
+def _switch(params: Mapping[str, Any]) -> dict[str, Any]:
+    """Whether the account's bots answer, all of them, and whether they go on when Eternia is closed."""
+    changes = {key: params[key] for key in ("on", "keep_answering") if key in params}
+    if not changes or not all(isinstance(value, bool) for value in changes.values()):
+        raise MessagingRefused(Reason.INVALID, "on")
+    return bots.change_switches(params["client_scope"], changes)
 
 
 def _remove(params: Mapping[str, Any]) -> dict[str, Any]:
@@ -183,10 +186,11 @@ def _token_clear(params: Mapping[str, Any]) -> dict[str, Any]:
 #: verb -> (tier, service function).
 MESSAGING_VERBS: dict[str, tuple[str, Callable[[Mapping[str, Any]], dict[str, Any]]]] = {
     "bot.list": (TIER_CONSOLE, _list),
-    "bot.save": (TIER_CONSOLE, _save),
+    "bot.add": (TIER_CONSOLE, _add),
     "bot.remove": (TIER_CONSOLE, _remove),
     "person.allow": (TIER_CONSOLE, _allow),
     "person.revoke": (TIER_CONSOLE, _revoke),
+    "switch": (TIER_CONSOLE, _switch),
     "token.set": (TIER_CONSOLE, _token_set),
     "token.clear": (TIER_CONSOLE, _token_clear),
 }
@@ -199,6 +203,6 @@ def run_messaging_verb(op: str, params: Mapping[str, Any], *, account: str | Non
         from gateway.control_socket import rescan_gateway_profiles
         from hermes_constants import get_default_hermes_root
 
-        emit(f"messaging.{op}", platform=str(params.get("platform")))
+        emit(f"messaging.{op}", platform=str(params.get("platform") or ""))
         rescan_gateway_profiles(get_default_hermes_root())
     return answer

@@ -25,7 +25,6 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "bot_chat_stamp": "agent_runtime.messaging.platforms.chats",
     "bots_here": "agent_runtime.messaging.platforms.guard",
     "build_gateway_home_receipt": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "channel_session_key": "agent_runtime.messaging.upstream_gateway.gateway_channel",

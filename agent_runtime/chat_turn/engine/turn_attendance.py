@@ -46,7 +46,7 @@ SUBMISSION_KINDS: dict[str, SubmissionKind] = {
     "lens:": SubmissionKind("a Lens monitor", lent=True),
     "dispatch:": SubmissionKind("another agent's message", lent=True),
     "delivery:": SubmissionKind("another agent's answer"),
-    "msg:": SubmissionKind(None, lent=True),  # a person on a messaging platform, who answers approvals there
+    "msg:": SubmissionKind(None, lent=True),  # a person behind an external gateway of the owner's
     "run:": SubmissionKind("a run Eternia started", settles_itself=False, lent=True),
     "discussion:": SubmissionKind("a group chat no person wrote in", settles_itself=False),  # its room settles it
 }

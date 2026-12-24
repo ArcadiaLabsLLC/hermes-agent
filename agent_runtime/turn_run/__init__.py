@@ -82,6 +82,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mission_chat_surface_message": "agent_runtime.turn_run.persona_runtime",
     "MissionChatClarifyCapture": "agent_runtime.turn_run.mission_chat_clarify",
     "note_plan_call": "agent_runtime.turn_run.authority_turn_facts",
+    "own_chats_opened_outside": "agent_runtime.turn_run.authority_policy",
     "operator_turn_agent": "agent_runtime.turn_run.operator_turn_agent",
     "operator_turn_conversation": "agent_runtime.turn_run.operator_turn_conversation",
     "operator_turn_runtime": "agent_runtime.turn_run.operator_turn_runtime",

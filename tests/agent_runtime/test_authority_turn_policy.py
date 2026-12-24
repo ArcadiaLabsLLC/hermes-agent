@@ -37,8 +37,22 @@ def test_a_persona_turn_runs_under_its_persona_and_profile(persona_turns):
     assert model.requests[1]["messages"][:2] == model.requests[0]["messages"]
 
 
+def _lets_in(persona_id, user_id):
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.install_roots import store_root
+    from agent_runtime.messaging import run_messaging_verb
+    from agent_runtime.vocabulary import PersonaInstance
+
+    copy = PersonaInstance(id=f"personainst_{persona_id}_1", persona_id=persona_id, role="agent", display_name="Base",
+                           runtime_root=str(store_root()), workspace_id="ws1")
+    PersonaInstanceStore().write(copy)
+    bot = {"persona_instance_id": copy.id, "platform": "telegram"}
+    for verb, more in (("bot.add", bot), ("switch", {"on": True}), ("person.allow", {**bot, "user_id": user_id})):
+        run_messaging_verb(verb, more, account=None)
+
+
 async def _from_telegram(authority, profile):
-    """The answers to one message a stand-in Telegram bot of *profile* takes in, sent by an allowed person."""
+    """The answers to one message a stand-in Telegram bot of *profile* takes in, sent by a person who was let in."""
     from gateway.config import Platform, PlatformConfig
     from gateway.platforms.base import BasePlatformAdapter, SendResult
     from gateway.platforms.event import MessageEvent
@@ -66,7 +80,7 @@ async def _from_telegram(authority, profile):
     adapter.gateway_runner = runner
     runner._profile_adapters[profile] = {Platform.TELEGRAM: adapter}
     runner._configure_profile_adapter(adapter, profile, Platform.TELEGRAM)
-    source = adapter.build_source(chat_id="7", chat_type="dm", user_id="person")
+    source = adapter.build_source(chat_id="7", chat_type="dm", user_id="42")
     await adapter.handle_message(MessageEvent(text="hi", source=source, message_id="1"))
     for _ in range(400):
         if sent and not adapter._active_sessions:
@@ -109,7 +123,7 @@ def test_a_shipped_agent_that_names_no_model_answers_on_the_installs(tmp_path, m
         assert model.requests[-1]["model"] == "picked"
         # A messaging app's own chat, which stores no policy, runs on the install's model too.
         # MUTATION: leave ``_fill_an_unstored_chats_model`` out and it is refused: no model is chosen.
-        (home / ".env").write_text("TELEGRAM_ALLOWED_USERS=person\n", encoding="utf-8")
+        _lets_in("base", "42")
         model.script = [{"text": "from the app"}]
         assert authority.run(_from_telegram(authority, "base"))[-1] == "from the app"
         assert model.requests[-1]["model"] == "other-model"

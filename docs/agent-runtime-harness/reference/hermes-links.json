@@ -1013,11 +1013,12 @@
    "module": "agent_runtime.messaging",
    "door": "agent_runtime/messaging/__init__.py",
    "calls": [
+    "runtime.messaging.bot.add",
     "runtime.messaging.bot.list",
     "runtime.messaging.bot.remove",
-    "runtime.messaging.bot.save",
     "runtime.messaging.person.allow",
     "runtime.messaging.person.revoke",
+    "runtime.messaging.switch",
     "runtime.messaging.token.clear",
     "runtime.messaging.token.set"
    ],

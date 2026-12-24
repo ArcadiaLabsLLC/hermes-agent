@@ -93,8 +93,7 @@ def _serve_start(monkeypatch) -> list[str]:
 
 
 def test_a_phone_serve_start_builds_only_what_its_profile_runs(monkeypatch, phone):
-    """The executor and engine start (chat goals ride them; the Work tick lists no workspace there); the
-    messaging bridge does not."""
+    """The executor and engine start (chat goals ride them; the Work tick lists no workspace there)."""
     assert _serve_start(monkeypatch) == ["engine", "start_serve_scheduler", "start_realmless_fold_ticker"]
 
 

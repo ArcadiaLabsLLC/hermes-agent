@@ -1061,12 +1061,13 @@ changes it.
 call names the agent (`persona_instance_id`, any copy of it), the app (`platform`) and the account (`client_scope`). A bot
 is its account's own: another account's call answers `unknown_instance`.
 
-- `bot.list` answers `{platforms, bots}`. Each bot has `on`, `keep_answering`, `people`, `refused` (the last 20 who
+- `bot.list` answers `{platforms, on, keep_answering, bots}`. Each bot has `people`, `refused` (the last 20 who
   wrote and were not let in, by id and name), `token: present | absent` and `state`. The token is never shown.
 - `state` is `running` or says why not: `off`, `token_absent`, `not_serving` (no chat owner runs), `guard_missing`,
   `not_connected`.
-- `bot.save {on, keep_answering}` makes the bot or changes it. It answers while Eternia is open; with `keep_answering`
-  also after Eternia is closed. `bot.remove` also clears its token.
+- `switch {on, keep_answering}` is one switch for all bots of the account. While it is on they answer as long as Eternia
+  is open; with `keep_answering` also after Eternia is closed.
+- `bot.add` makes the agent's bot. `bot.remove` takes it away and clears its token.
 - `person.allow {user_id, name, owner}` and `person.revoke` say who may write to it, by the app's own id, in a direct
   message only. It counts from the next message on. That list is changed only here, never from the app.
 - `token.set {token}` and `token.clear` write the agent profile's own `.env`. They and `bot.remove` work on this computer

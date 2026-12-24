@@ -3,14 +3,16 @@ adapter and a stand-in Bot API on loopback. What a person outside gets, and ever
 
 from __future__ import annotations
 
+import asyncio
 import json
+import threading
 import time
 from types import SimpleNamespace
 
 import pytest
 
 from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS, RpcContext, handle_request
-from agent_runtime.vocabulary import CALLER_DEVICE, STDIO_OWNER, TIER_CONSOLE, TRANSPORT_GATEWAY, RpcCaller
+from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime.telegram_extra import require_telegram_extra
 from tests.agent_runtime.fake_bot_api_server import BOT_ID, FakeTelegram
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401
@@ -18,17 +20,19 @@ from tests.waiting import wait_until
 
 require_telegram_extra()
 
-pytestmark = pytest.mark.timeout(60)  # the first test starts the file's session owner
+# Slower than a new file may be: a whole gateway starts once for the file (about 8 s), and upstream's adapter waits about a
+# second between two answers to one chat, which is what a person gets. About 45 s in all, no test over 60 s.
+pytestmark = pytest.mark.timeout(60)
 MINE, OTHERS = "a" * 64, "b" * 64
 OWNER, GUEST, STRANGER = 42, 43, 99
 
 
-def call(op, *, account=MINE, caller=STDIO_OWNER, **params):
+def call(op, *, account=MINE, **params):
     from agent_runtime.rpc_methods.lazy_families import ensure_messaging_methods
 
     ensure_messaging_methods()
     reply = handle_request({"jsonrpc": "2.0", "id": op, "method": f"runtime.messaging.{op}",
-                            "params": {"client_scope": account, **params}}, RpcContext(caller=caller))
+                            "params": {"client_scope": account, **params}}, RpcContext(caller=STDIO_OWNER))
     return reply.get("result", reply.get("error"))
 
 
@@ -73,7 +77,8 @@ def desk(persona_turns, monkeypatch):  # noqa: F811
         return texts()[before:]
 
     made.says, made.texts = says, texts
-    call("bot.save", **agent, on=True)
+    call("bot.add", **agent)
+    call("switch", on=True, keep_answering=False)
     call("token.set", **agent, token=token)
     call("person.allow", **agent, user_id=str(OWNER), name="Max", owner=True)
     call("person.allow", **agent, user_id=str(GUEST), name="Ana")
@@ -85,6 +90,7 @@ def desk(persona_turns, monkeypatch):  # noqa: F811
 
 
 def test_each_person_has_a_chat_of_their_own_that_eternia_lists_and_no_one_else_gets_in(desk):
+    from agent_runtime.agents import PersonaInstanceStore, instance_for_id
     from agent_runtime.chats import chat_in
     from gateway.session_persistence import authority_persistence
     from persistence.conversation.sessions import SessionQuery
@@ -98,6 +104,9 @@ def test_each_person_has_a_chat_of_their_own_that_eternia_lists_and_no_one_else_
     chats = [chat_in(store, one) for one in ids]
     assert len(chats) == 2 and {c.instance_id for c in chats} == {desk.agent["persona_instance_id"]}
     assert {c.require_owner(MINE) for c in chats} == {MINE}
+    # The person's own chat with the agent stays the current one: schedules and devices go there, not to a guest's.
+    assert instance_for_id(desk.agent["persona_instance_id"], PersonaInstanceStore().list_all())[1].default_chat_session_id is None
+    assert "very first message" not in str(desk.model.requests)
     assert "Ana" not in str(desk.model.requests[0]) and "hello Max" not in str(desk.model.requests[1]["messages"])
     # A stranger, a group and a channel: nothing fetched, nothing answered, no model asked.
     asked, seen = len(desk.model.requests), len(desk.app.calls)
@@ -117,12 +126,14 @@ def test_each_person_has_a_chat_of_their_own_that_eternia_lists_and_no_one_else_
     assert logs and not [word for word in (desk.token, desk.token.split(":")[1], "secret words", "Ana") if word in logs]
 
 
-def test_an_outsiders_words_pull_nothing_in_and_only_named_files_of_hermes_go_out(desk):
-    note = desk.home / "note.txt"
+def test_an_outsiders_words_pull_nothing_in_and_only_named_files_of_hermes_go_out(desk, monkeypatch, tmp_path):
+    # Where upstream looks for it when the chat has no folder of its own.
+    monkeypatch.setattr("gateway.session_context_refs._inbound_cwd", lambda *_: str(tmp_path))
+    note = tmp_path / "note.txt"
     note.write_text("the hidden line", encoding="utf-8")
-    commands = ("/yolo", "/model x --global", "/restart", "/status", "/approve", "/plan something", "/help")
-    for command in commands:
-        desk.app.push_message(command)
+    commands = ("/yolo", "/restart", "/approve", "/plan something")
+    for at, command in enumerate(commands):  # the adapter leaves about a second between two answers to one chat
+        desk.app.push_message(command, user_id=(OWNER, GUEST)[at % 2])
     wait_until(lambda: sum("/new starts" in text.replace("\\", "") for text in desk.texts()) == len(commands), timeout=20)
     assert not desk.model.requests
     desk.model.script += [{"text": f"Here: {note} and MEDIA:{note}"}, {"text": "ok"}]
@@ -170,10 +181,19 @@ def test_only_the_owner_answers_an_approval_and_only_once(desk):
 
 
 def test_a_bot_stops_with_eternia_unless_it_was_told_to_go_on(desk):
+    from agent_runtime.launcher_supervision import launcher_supervision_state_path
+
+    # Eternia was quit and a serve goes on without it, as the service does.
+    state, eternia = launcher_supervision_state_path(), {"pid": 1, "created": 1.0}
+    state.parent.mkdir(parents=True, exist_ok=True)
+    state.write_text(json.dumps({"quit": eternia, "last_beat": eternia}), encoding="utf-8")
+    desk.look()
+    assert not desk.connected()
+    state.unlink()
     desk.open = False
     desk.look()
     assert not desk.connected() and call("bot.list")["bots"][0]["state"] != "running"
-    call("bot.save", **desk.agent, keep_answering=True)
+    call("switch", keep_answering=True)
     desk.look()
     assert desk.connected() and desk.runner._cron_thread is None  # its schedules stay the serve's
 
@@ -181,13 +201,13 @@ def test_a_bot_stops_with_eternia_unless_it_was_told_to_go_on(desk):
 def test_no_bot_without_its_guard(desk, monkeypatch):
     from agent_runtime.messaging.platforms import guard
 
-    call("bot.save", **desk.agent, on=False)
+    call("switch", on=False)
     desk.look()
     assert not desk.connected()
     polls = desk.app.methods().count("getMe")
     monkeypatch.setitem(guard.GATES, guard.Platform.TELEGRAM, lambda adapter, *_: setattr(adapter, "_register_handlers", None))
     monkeypatch.setattr(guard, "_guard", lambda *_: None)
-    call("bot.save", **desk.agent, on=True)
+    call("switch", on=True)
     desk.look()
     assert not desk.connected() and desk.app.methods().count("getMe") == polls
 
@@ -201,6 +221,7 @@ def test_an_owner_whose_guard_does_not_fit_connects_nothing_and_says_so(monkeypa
 
     before = run_sessions_only.runner_sessions_only
     monkeypatch.setattr(guard, "_problem", ["the guard was not put on"])
+    monkeypatch.setattr(guard, "_tried", [False])
     monkeypatch.setattr("gateway.run.GatewayRunner", Renamed)
     guard.put_the_guard_on(lambda: True)
     assert "_connect_adapter_bounded" in guard.bots_here()["problem"]
@@ -209,13 +230,75 @@ def test_an_owner_whose_guard_does_not_fit_connects_nothing_and_says_so(monkeypa
 
 def test_a_bot_is_its_accounts_own_and_its_token_this_computers(desk, monkeypatch):
     assert call("bot.list", account=OTHERS)["bots"] == []
-    for op, more in (("bot.save", {"on": False}), ("person.allow", {"user_id": "7"}), ("token.clear", {}), ("bot.remove", {})):
+    for op, more in (("bot.add", {}), ("person.allow", {"user_id": "7"}), ("token.clear", {}), ("bot.remove", {})):
         assert call(op, account=OTHERS, **desk.agent, **more)["data"]["reason"] == "unknown_instance", op
-    device = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev_1", device_tier=TIER_CONSOLE)
-    for op, more in (("bot.list", {}), ("person.allow", {"user_id": "7"}), ("token.set", {"token": desk.token})):
-        assert "code" in call(op, caller=device, **desk.agent, **more), op
     assert {f"runtime.messaging.{op}" for op in ("token.set", "token.clear", "bot.remove")} <= LOCAL_CONSOLE_METHODS
-    (bot,) = call("bot.list")["bots"]
-    assert bot["on"] and bot["token"] == "present" and desk.token not in json.dumps(bot)
+    assert call("switch", account=OTHERS, on=False) == {"on": False, "keep_answering": False}
+    said = call("bot.list")
+    (bot,) = said["bots"]
+    assert said["on"] and bot["token"] == "present" and desk.token not in json.dumps(bot)
     assert {person["user_id"] for person in bot["people"]} == {str(OWNER), str(GUEST)}
     assert call("token.set", **desk.agent, token="nonsense")["data"]["reason"] == "token_invalid"
+
+
+def test_two_agents_answer_from_their_own_bots_at_once(desk):
+    """Both are connected together, and the one person has a chat with each: each answer comes from its own bot."""
+    from tests.agent_runtime.chat_seed import agent_with_profile
+
+    home, other = agent_with_profile(f"mira{desk.home.name}")
+    token = f"{BOT_ID + 1}:stand-in-{time.time_ns():026d}"
+    app = FakeTelegram(token)
+    config = (desk.home / "config.yaml").read_text(encoding="utf-8").replace(desk.app.base_url, app.base_url)
+    (home / "config.yaml").write_text(config, encoding="utf-8")
+    agent = {"persona_instance_id": other.id, "platform": "telegram"}
+    call("bot.add", **agent)
+    call("token.set", **agent, token=token)
+    call("person.allow", **agent, user_id=str(OWNER), name="Max")
+    desk.look()
+    try:
+        assert sorted(desk.runner._profile_adapters[name] != {} for name in (desk.home.name, home.name)) == [True, True]
+        held = threading.Event()
+        desk.model.script[:] = [{"text": "from the first", "until": held}, {"text": "from the second"}]
+        desk.app.push_message("hi", user_id=OWNER)
+        wait_until(lambda: len(desk.model.requests) == 1, timeout=20)
+        app.push_message("hi", user_id=OWNER)
+        wait_until(lambda: app.sent, timeout=20)
+        assert not desk.app.sent  # the first is still at work
+        held.set()
+        wait_until(lambda: desk.app.sent, timeout=20)
+        assert (desk.texts(), [sent["text"] for sent in app.sent]) == (["from the first"], ["from the second"])
+    finally:
+        call("bot.remove", **agent)
+        desk.look()
+        app.close()
+
+
+def test_an_outdated_owner_with_a_bot_rests_without_cutting_or_losing_a_reply(desk, monkeypatch):
+    """Asked to leave before an update: the reply under way ends, a message that comes meanwhile is kept and waits."""
+    from agent_runtime.serve.lifecycle import owner_rest
+    from gateway import restart_when_idle
+
+    monkeypatch.setattr(owner_rest, "FIRST_AFTER_S", 0.2)
+    desk.model.script[:] = [{"text": "hello"}]
+    desk.says(desk.app.push_message, "hello", user_id=GUEST)
+    slow = threading.Event()
+    desk.model.script[:] = [{"text": "the long one", "until": slow}, {"text": "the next one"}]
+    desk.app.push_message("hi", user_id=OWNER)
+    wait_until(lambda: len(desk.model.requests) == 2, timeout=20)
+
+    async def asks():
+        while True:
+            try:
+                return await asyncio.wait_for(restart_when_idle.await_idle(desk.runner), 0.05)
+            except TimeoutError:
+                continue
+
+    resting = asyncio.run_coroutine_threadsafe(asks(), desk.owner.loop)
+    chats = desk.owner.held["authority"].sessions
+    wait_until(lambda: any(live.claim_gate.locked() for live in chats.values()), timeout=20)
+    taken = desk.app.push_message("me too", user_id=GUEST)["update_id"] + 1
+    wait_until(lambda: any(params.get("offset") == taken for _, params in list(desk.app.calls)), timeout=20)
+    slow.set()
+    assert resting.result(20) is True
+    assert desk.texts()[1:] == ["the long one"] and len(desk.model.requests) == 2
+    wait_until(lambda: desk.texts()[1:] == ["the long one", "the next one"], timeout=20)  # here it did not leave
