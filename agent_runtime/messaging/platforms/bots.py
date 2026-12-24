@@ -20,8 +20,8 @@ from agent_runtime.messaging.platforms.models import MessagingRefused, Platform,
 from agent_runtime.vocabulary import hold_file_lock, read_json_dict, write_json_atomic
 
 __layer__ = "stores"
-__all__ = ["admits", "all_bots", "answers", "change_bot", "change_switches", "is_owner", "note_refused", "read_bot",
-           "read_switches", "remove_bot"]
+__all__ = ["admits", "all_bots", "answers", "change_bot", "change_switches", "in_profile", "is_owner", "note_refused", "read_bot",
+           "read_switches", "refused_in_the_settings", "remove_bot"]
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +42,26 @@ def read_bot(profile: str, platform: Platform) -> dict[str, Any] | None:
     bot = read_json_dict(_path(profile, platform))
     whole = bot is not None and all(isinstance(bot.get(key), type(new)) for key, new in _NEW.items()) and "client_scope" in bot
     return bot if whole else None
+
+
+def in_profile(home: Path, run: Callable[[], Any]) -> Any:
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+
+    token = set_hermes_home_override(home)
+    try:
+        return run()
+    finally:
+        reset_hermes_home_override(token)
+
+
+def refused_in_the_settings(home: Path) -> bool:
+    """Whether a person switched messaging apps off in the profile's own ``config.yaml``: no bot goes past that.
+    A bundle's own switch is laid over the settings in memory and stands in no file (``install_switches``)."""
+    from hermes_cli.config import cfg_get, read_raw_config
+    from utils import is_truthy_value
+
+    # MUTATION: answer no and test_where_every_adapter_is_switched_off's bot runs against the person's own settings.
+    return not is_truthy_value(cfg_get(in_profile(home, read_raw_config), "gateway", "platform_adapters", default=True), default=True)
 
 
 def all_bots() -> list[dict[str, Any]]:

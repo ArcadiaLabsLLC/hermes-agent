@@ -43,23 +43,13 @@ def _agent(params: Mapping[str, Any]) -> tuple[str, Path]:
     return found[0], home
 
 
-def _in_profile(home: Path, run: Callable[[], Any]) -> Any:
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
-
-    token = set_hermes_home_override(home)
-    try:
-        return run()
-    finally:
-        reset_hermes_home_override(token)
-
-
 def _token_held(home: Path, platform: Platform) -> bool:
     """Asked of Hermes' own reader, which knows where this computer keeps the keys: the file or the system's secure store.
     Not of the environment: a token that lies there is nobody's bot."""
     from hermes_cli.config import load_env
 
     # MUTATION: read the file itself and test_a_token_is_kept_where_hermes_keeps_its_keys says "absent" of a kept one.
-    return bool(_in_profile(home, load_env).get(_TOKENS[platform][0]))
+    return bool(bots.in_profile(home, load_env).get(_TOKENS[platform][0]))
 
 
 def _wire(bot: Mapping[str, Any], home: Path) -> dict[str, Any]:
@@ -89,6 +79,8 @@ def _list(params: Mapping[str, Any]) -> dict[str, Any]:
             state = "off"
         elif row["token"] == "absent":
             state = "token_absent"
+        elif bots.refused_in_the_settings(get_profile_dir(bot["profile"])):
+            state = "refused_in_settings"
         elif said is None:
             state = "not_serving"
         elif said["problem"]:
@@ -179,7 +171,7 @@ def _token_set(params: Mapping[str, Any]) -> dict[str, Any]:
     token = params.get("token")
     if not isinstance(token, str) or not shape.fullmatch(token := token.strip()):
         raise MessagingRefused(Reason.TOKEN_INVALID, "token")
-    _in_profile(home, lambda: save_env_value(key, token))
+    bots.in_profile(home, lambda: save_env_value(key, token))
     return {"token": "present"}
 
 
@@ -189,7 +181,7 @@ def _token_clear(params: Mapping[str, Any]) -> dict[str, Any]:
     platform = platform_of(params.get("platform"))
     _instance, home = _agent(params)
     _refuse_anothers(home, platform, params)
-    _in_profile(home, lambda: remove_env_value(_TOKENS[platform][0]))
+    bots.in_profile(home, lambda: remove_env_value(_TOKENS[platform][0]))
     return {"token": "absent"}
 
 

@@ -1068,7 +1068,8 @@ is its account's own: another account's call answers `unknown_instance`.
   who wrote and were not let in, by id and name), `token: present | absent` and `state`. The token is never shown.
   `earlier_setup` is the path of the retired bridge's token file while it is there, else null; Hermes neither reads nor
   deletes it. Only this computer's own console is told; a device always reads null.
-- `state` is `running` or says why not: `off`, `token_absent`, `not_serving` (no chat owner runs), `guard_missing`,
+- `state` is `running` or says why not: `off`, `token_absent`, `refused_in_settings` (a person wrote
+  `gateway.platform_adapters: false` into the agent's own `config.yaml`), `not_serving` (no chat owner runs), `guard_missing`,
   `app_left_out` (this Hermes came without the app's package; nothing is downloaded for it), `not_connected`.
 - `switch {on, keep_answering}` is one switch for all bots of the account. While it is on they answer as long as Eternia
   is open; with `keep_answering` also after Eternia is closed.

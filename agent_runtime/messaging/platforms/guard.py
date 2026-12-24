@@ -109,9 +109,10 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
     strict, trust = media_policy.media_delivery_strict, media_policy.media_delivery_trust_recent
     files_named = BasePlatformAdapter.filter_media_delivery_paths
 
-    def wanted(profile: str, platform: Any) -> bool:
+    def wanted(home: Any, platform: Any) -> bool:
         ours = _ours(platform)
-        return ours is not None and bots.answers(bots.read_bot(profile, ours), eternia_open)
+        return ours is not None and bots.answers(bots.read_bot(Path(home).name, ours), eternia_open) and (
+            not bots.refused_in_the_settings(Path(home)))
 
     @functools.wraps(create)
     def create_guarded(self, platform, config):
@@ -120,7 +121,7 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
         from hermes_constants import get_hermes_home
 
         profile = Path(get_hermes_home()).name
-        if not wanted(profile, platform):
+        if not wanted(get_hermes_home(), platform):
             return None
         _settle(config)
         token = _making.set(True)
@@ -146,7 +147,7 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
         config = await load(self, profile_name, profile_home)
         if _is_chat_owner(self):
             for platform, settings in config.platforms.items():
-                settings.enabled = wanted(profile_name, platform)
+                settings.enabled = wanted(profile_home, platform)
         return config
 
     @functools.wraps(prepare)
@@ -179,8 +180,7 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
 
     @functools.wraps(signature)
     def with_the_bots(home):
-        name = Path(home).name
-        return (*signature(home), tuple(app.value for app in GATES if wanted(name, app)))
+        return (*signature(home), tuple(app.value for app in GATES if wanted(home, app)))
 
     @functools.wraps(files_named)
     def files_the_agent_made(*args, **kwargs):

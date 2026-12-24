@@ -509,13 +509,15 @@ def test_a_token_is_kept_where_hermes_keeps_its_keys(desk, monkeypatch):
 
 def test_where_every_adapter_is_switched_off_only_the_bot_set_up_here_is_made(desk, monkeypatch):
     """Eternia's own Hermes has ``gateway.platform_adapters: false``. Tokens that lie in the environment start nothing
-    there, not in a gateway somebody starts by hand either; the bot set up in Eternia is made past the switch."""
+    there, not in a gateway somebody starts by hand either; the bot set up in Eternia is made past the switch, but not
+    past the same word in the person's own settings."""
+    from agent_runtime.install_roots import install_switches
     from agent_runtime.messaging.platforms import guard
     from gateway.config import Platform, PlatformConfig
     from gateway.run import GatewayRunner
 
-    config = desk.home / "config.yaml"
-    config.write_text(config.read_text(encoding="utf-8") + "gateway:\n  platform_adapters: false\n", encoding="utf-8")
+    monkeypatch.setattr(install_switches, "_install_switches", ((("gateway", "platform_adapters"), False),))
+    monkeypatch.setattr(install_switches, "_overlays", {})
     call("switch", on=False)
     for app in ("TELEGRAM", "DISCORD", "SLACK", "MATTERMOST"):
         monkeypatch.setenv(f"{app}_BOT_TOKEN", desk.token)
@@ -529,6 +531,10 @@ def test_where_every_adapter_is_switched_off_only_the_bot_set_up_here_is_made(de
     assert desk.connected() and [app.value for app in desk.runner._profile_adapters[desk.home.name] if app != Platform.LOCAL] == ["telegram"]
     monkeypatch.setitem(guard._NEEDS, guard.Platform.TELEGRAM, "a_package_that_is_not_here")
     assert call("bot.list")["bots"][0]["state"] == "app_left_out"
+    config = desk.home / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8") + "gateway:\n  platform_adapters: false\n", encoding="utf-8")
+    desk.look()
+    assert not desk.connected() and call("bot.list")["bots"][0]["state"] == "refused_in_settings"
 
 
 def test_two_agents_answer_from_their_own_bots_at_once(desk):
