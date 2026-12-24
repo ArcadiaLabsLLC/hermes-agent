@@ -5,6 +5,7 @@ names in ``__all__``; the modules here import one another, never this door. Upst
 modules read it at their top, so it loads nothing until a name is read. Its modules:
 
 - ``bash_resolution_memo``: remembers the resolved bash so a command does not probe for it again.
+- ``config_address``: which ``hermes config`` commands ask the person because they change where a model is asked.
 - ``execution_scope``: the chat a running turn's tools work for.
 - ``file_version_clocks``: decides whether a file read is still current by comparing each stat clock with
   itself, so Windows ``ctime`` quirks do not break the check.
@@ -34,6 +35,7 @@ __layer__ = "models"
 _LAZY_EXPORTS: dict[str, str] = {
     "chat_container_scope": "agent_runtime.tool_guards.terminal_policy",
     "classify_terminal_block": "agent_runtime.tool_guards.terminal_block_class",
+    "config_address_rule": "agent_runtime.tool_guards.config_address",
     "current_tool_execution_scope": "agent_runtime.tool_guards.execution_scope",
     "denotes_same_file": "agent_runtime.tool_guards.path_identity",
     "ended_grant": "agent_runtime.tool_guards.turn_grants",
