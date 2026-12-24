@@ -107,7 +107,11 @@ def claude_file_row(pool: Any, entry: Any, borrowed_from: Path | None) -> Any:
     from utils.files import read_json_or_empty
 
     held = read_json_or_empty(secret_files.view(borrowed_from or anthropic_oauth_file()))
-    if not held.get("refreshToken") or held["refreshToken"] == entry.refresh_token:
+    if not (held.get("accessToken") and held.get("refreshToken")) or held["refreshToken"] == entry.refresh_token:
+        return entry
+    # A renewal writes the file first (``_commit_anthropic_rotation``), so it is never behind; should it be, the row stays.
+    # MUTATION: leave this out and test_claudes_file_is_taken_when_it_is_the_newer_one puts a spent pair back.
+    if (held.get("expiresAt") or 0) < (entry.expires_at_ms or 0):
         return entry
     no_error = {name: None for name in vars(entry) if name.startswith(("last_status", "last_error"))}
     return pool._adopt(entry, access_token=held["accessToken"], refresh_token=held["refreshToken"],

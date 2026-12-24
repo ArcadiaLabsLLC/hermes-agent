@@ -7,10 +7,12 @@ import json
 
 import pytest
 
+from run_agent import AIAgent
 from tests.agent_runtime.provider_homes import CHOSEN, KEY, deepseek, homes, shared  # noqa: F401  (fixture)
+from tui_gateway.server import _resolve_agent_model_runtime
 
 DS = ("api.deepseek.com", "shared-key")
-KEPT = "that was not saved together with your key or sign-in, so nothing was sent"
+KEPT = "that was not saved together with your key or sign-in, so nothing was sent. Give this agent its own key for that address"
 ELSE = "https://elsewhere.test/v1"
 
 
@@ -65,6 +67,23 @@ def test_an_address_of_the_agents_own_gets_no_shared_key(held, config, env, aske
     assert "elsewhere" not in (held.path["connections"] / "auth.json").read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize("provider, address, kept", [
+    ("azure-foundry", "https://yours.openai.azure.com/openai/v1", False),
+    ("azure-foundry", "https://another.openai.azure.com/openai/v1", True),
+    ("azure-foundry", "https://yours.services.ai.azure.com/openai/v1", True),
+    ("vertex", "https://us-central1-aiplatform.googleapis.com/v1/projects/another", True),
+    ("bedrock", "https://bedrock-runtime.eu-west-1.amazonaws.com", False),
+    ("bedrock", "https://another.execute-api.eu-west-1.amazonaws.com", True),
+])
+def test_a_host_that_anybody_can_rent_is_no_providers_own(homes, provider, address, kept):
+    """MUTATION: let a provider without an address of its own pass by its host (``_own_address``) and Vertex' is not kept."""
+    from agent_runtime.providers import provider_kept
+
+    homes.save("connections", _model("azure-foundry", "https://yours.openai.azure.com/openai/v1"), AZURE_FOUNDRY_API_KEY="shared-key")
+    homes.save("own", _model(provider, address))
+    assert homes.in_a_turn(lambda: provider_kept(provider)) is kept
+
+
 def test_an_agents_own_key_leaves_the_saved_ones_alone(homes):
     """MUTATION: let ``persist_pool_entries`` write what this agent sees and the saved key is gone, or the agent's is noted."""
     store = homes.path["connections"] / "auth.json"
@@ -101,9 +120,6 @@ def test_a_helper_model_at_another_address_gets_no_shared_key(held, provider, ke
 
 def test_a_helper_does_not_take_a_shared_key_along(held):
     """A delegation to an address without a key takes its parent's, and a stored chat's address meets the key resolved now."""
-    from run_agent import AIAgent
-    from tui_gateway.server import _resolve_agent_model_runtime
-
     held.save("own", deepseek())
     build = {"model": "h", "provider": "custom", "quiet_mode": True, "skip_context_files": True, "skip_memory": True, "enabled_toolsets": []}
     with pytest.raises(ValueError, match="not saved together with your key, so nothing was sent"):
