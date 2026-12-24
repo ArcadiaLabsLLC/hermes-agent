@@ -299,7 +299,7 @@ Google's OpenAI-style address. There is no Google sign-in; the key is saved with
 - Every other method acts on the serve's home.
 - **An agent asks the provider saved at the install.** In an agent's profile, `providers`, `custom_providers` and
   `model_catalog` are the install's, also over an entry of the same name; the model and the fallback models are the
-  install's only when the profile names none (`agent_runtime/runtime_config/loader.py::filled_from_the_install`). The
+  install's only when the profile names none (`agent_runtime/providers/homes.py::filled_from_the_install`). The
   chat and the checks before it use this one rule, so what is checked is what is asked. It is a read view: nothing is
   written to the profile. A profile no agent record names keeps its own.
 
