@@ -61,6 +61,7 @@ Modules (verb families and their shared helpers):
   fence's refusal and the list and detail answers.
 - ``agent_reads``: ``runtime.persona.instance.list/subscribe/resolve`` and ``runtime.persona.list/get``: a
   workspace's agents as lean rows and their watch, agent templates and alias resolution.
+- ``agent_removals``: ``runtime.persona.instance.removals``: who took an agent off the map, fenced to the reader.
 - ``chat_reads``: ``runtime.persona.chat.get``: one chat by its id.
 - ``list_watch``: ``runtime.lists.subscribe``: watches every list Eternia reads by call and pushes which one moved.
 - ``prompt_reads``: ``runtime.skills.installed.list/get``: the installed skill catalog.
@@ -176,6 +177,7 @@ from agent_runtime.rpc_methods import (
     skill_grants,
     events_after,
     agent_reads,
+    agent_removals,
     chat_reads,
     list_watch,
     prompt_reads,

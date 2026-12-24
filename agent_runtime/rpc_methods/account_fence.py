@@ -117,6 +117,8 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.persona.get": (_W, "the install's template; its placements fenced to the readable workspaces"),
     "runtime.persona.instance.detail": (_W, "fenced: the agent's workspace (a persona id answers its template)"),
     "runtime.persona.instance.list": (_W, "fenced: the workspace or realm asked, or the readable workspaces' newest"),
+    "runtime.persona.instance.removals": (_W, "fenced: the workspace the agent sat in; who did it by its own workspace, "
+                                              "a device by its account"),
     "runtime.persona.instance.resolve": (_W, "fenced: an id the reader may not read is not resolved"),
     "runtime.persona.instance.steering": (_W, "fenced: the workspace, and each parent's own workspace"),
     "runtime.persona.instance.subscribe": (_W, "fenced: the workspace, at subscribe"),

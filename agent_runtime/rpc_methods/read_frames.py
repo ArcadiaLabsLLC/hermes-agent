@@ -172,6 +172,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.realm.agent_rekeys.resolve": ("realm_id", "persona_instance_ids", "client_scope"),
     "runtime.persona.chat.get": ("session_id", "client_scope"),
     "runtime.lists.subscribe": ("watch", "client_scope"),
+    "runtime.persona.instance.removals": ("persona_instance_ids", "client_scope"),
     "runtime.persona.instance.resolve": ("persona_instance_ids", "install_id", "client_scope", "targets"),
 }
 publish_params(READ_METHOD_PARAMS)

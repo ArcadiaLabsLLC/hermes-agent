@@ -619,6 +619,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | `runtime.persona.instance.detail {instance_id}` | one agent whole, with `settings` of exactly `model`, `provider` and `toolsets`; a miss is `{found: false}` |
 | `runtime.persona.instance.steering {workspace_id}` | who steers whom, and the chart that set each line. `complete: false` with a `reason` means a missing line proves nothing |
 | `runtime.persona.instance.resolve` | canonical ids for old spellings, or an exact [target](#agent-identity-edits) |
+| `runtime.persona.instance.removals {persona_instance_ids}` | who took each of up to 50 agents off the map: `{agent_name, workspace_name, who: {kind, name, yours, account_device_id}}`. An agent the reader could not read there is left out, as an unknown id is |
 | `runtime.persona.list`, `.get` | the agents and the profiles ready to use, each with `placements` and whether its own gateway runs |
 | `runtime.workspace.list {realm_id?, limit?}` | workspaces, archived ones included, last used first; no limit unless you send one (1–200) |
 | `runtime.workspace.get`, `runtime.realm.list`, `runtime.realm.get` | the same rows, one or all; realms by last change |
@@ -638,7 +639,7 @@ The read calls behind each screen ask the owning feature (`rpc_methods/agent_rea
 | --- | --- | --- |
 | `workspaces` | `workspace_id`, `realm_id`, `change` | a workspace, its folders or its last use moved |
 | `realms` | `realm_id`, `change` | a realm moved |
-| `agents` | `persona_instance_id` and `workspace_ids`, or `persona_id` | a placement or a profile moved |
+| `agents` | `persona_instance_id` and `workspace_ids`, or `persona_id`; `change: retired` when the agent was removed | a placement or a profile moved |
 | `chats` | `persona_instance_id`, `session_id`, `change` | created, deleted, archived, unarchived, renamed, titled, moved, `standing_rule_changed`, `turn_started`, `turn_ended`, `asked`, `answered`, `approvals_changed`, `permission_changed`, `model_changed` |
 | `calls` | | [a call](#the-call-one-connection-between-two-devices) came or went; operator only |
 | `build` | | this install's own build moved |

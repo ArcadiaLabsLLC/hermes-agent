@@ -258,14 +258,15 @@ class PersonaInstanceStore:
             self.listing_changed(instance.id, stored.get("workspace_id"), written.get("workspace_id"))
         return instance
 
-    def listing_changed(self, persona_instance_id: str, *workspace_ids: str | None) -> None:
+    def listing_changed(self, persona_instance_id: str, *workspace_ids: str | None, change: str | None = None) -> None:
         """An agent's list row was created, renamed, re-placed or archived: one event names the agent and the
         workspaces whose lists it left or joined, so an open Eternia hears it from any process
-        (``serve/socket/list_changes.py`` follows the log), then this process's listeners are told."""
+        (``serve/socket/list_changes.py`` follows the log), then this process's listeners are told. *change* names a removal (``retire_archive.RETIRED``)."""
 
         workspaces = list(dict.fromkeys(item for item in workspace_ids if item))
         emit_store_event(self.event_log, "persona_instance.listing_changed",
-                         {"persona_instance_id": persona_instance_id, "workspace_ids": workspaces}, domain="store")
+                         {"persona_instance_id": persona_instance_id, "workspace_ids": workspaces,
+                          **({"change": change} if change else {})}, domain="store")
         instance_listing_changed(persona_instance_id, workspaces)
 
     def set_character_assignment(self, instance_id: str, change: CharacterAssignmentChange) -> PersonaInstance:

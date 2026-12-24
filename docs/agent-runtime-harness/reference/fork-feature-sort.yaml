@@ -1985,6 +1985,7 @@ sorts:
       - agent_runtime/rpc_methods/agent.py
       - agent_runtime/rpc_methods/agent_files.py
       - agent_runtime/rpc_methods/agent_reads.py
+      - agent_runtime/rpc_methods/agent_removals.py
       - agent_runtime/rpc_methods/channel.py
       - agent_runtime/rpc_methods/character_assignment.py
       - agent_runtime/rpc_methods/chat_goal.py

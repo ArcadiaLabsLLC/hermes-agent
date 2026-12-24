@@ -19,9 +19,12 @@ workspaces     ``workspace_id``, ``realm_id?``, ``change``     a workspace store
 realms         ``realm_id``, ``change``                        a realm store event (created, saved,
                                                                archived, activated, default set,
                                                                rekeyed); ``runtime.realm.list``
-agents         ``persona_instance_id``, ``workspace_ids``      an agent row created, renamed, placed
-                                                               or moved (both workspaces named), or
-                                                               archived; ``runtime.persona.instance.list``
+agents         ``persona_instance_id``, ``workspace_ids``,     an agent row created, renamed, placed
+               ``change?``                                     or moved (both workspaces named), or
+                                                               archived; ``runtime.persona.instance.list``.
+                                                               ``change`` is ``retired`` for the last and
+                                                               absent otherwise: who did it is
+                                                               ``runtime.persona.instance.removals``
 agents         ``persona_id``                                  an agent profile added, renamed or edited;
                                                                ``runtime.persona.list``
 chats          ``persona_instance_id``, ``session_id``,        a new chat of the agent's exists
@@ -142,7 +145,8 @@ def _list_move(event: Any) -> tuple[ListKind, dict[str, Any]] | None:
     if event is None:
         return None
     if event.type == "persona_instance.listing_changed":
-        return ListKind.AGENTS, {key: event.payload[key] for key in ("persona_instance_id", "workspace_ids")}
+        return ListKind.AGENTS, {key: event.payload[key] for key in ("persona_instance_id", "workspace_ids", "change")
+                                  if key in event.payload}
     if event.type == ENGINES_CHANGED:
         return ListKind.ENGINES, {}
     if event.type == "persona.updated":

@@ -10,7 +10,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
-from agent_runtime.agents.identity.persona_assignments.retire_archive import _archive_instance_row, new_retire_batch_dir
+from agent_runtime.agents.identity.persona_assignments.retire_archive import (
+    RETIRED, _archive_instance_row, new_retire_batch_dir)
 from agent_runtime.agents.identity.persona_assignments.retire_office import _archive_office_placements
 from agent_runtime.agents.identity.persona_assignments.retire_receipt import _write_retire_receipt
 from agent_runtime.agents.identity.actor_words import named_actor, removal_activity
@@ -139,5 +140,9 @@ def retire(
         "archived_actor_keys": list(office.get("archived_actor_keys") or []),
         "office_archive_failures": list(office.get("failures") or []),
     }
-    return {**result, **_write_retire_receipt(store, archive_dir, result)}
+    receipt = _write_retire_receipt(store, archive_dir, result)
+    # After the receipt, never before: whoever hears it asks who did it, and the receipt is the answer.
+    # MUTATION: drop this and test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice reddens.
+    store.listing_changed(instance.id, instance.workspace_id, change=RETIRED)
+    return {**result, **receipt}
 

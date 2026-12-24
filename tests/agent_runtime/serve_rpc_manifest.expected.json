@@ -272,6 +272,7 @@
     "runtime.persona.instance.detail",
     "runtime.persona.instance.list",
     "runtime.persona.instance.recall.set",
+    "runtime.persona.instance.removals",
     "runtime.persona.instance.resolve",
     "runtime.persona.instance.set_model",
     "runtime.persona.instance.slots.set",
@@ -975,6 +976,10 @@
       "persona_instance_id",
       "enabled",
       "issued_at"
+    ],
+    "runtime.persona.instance.removals": [
+      "persona_instance_ids",
+      "client_scope"
     ],
     "runtime.persona.instance.resolve": [
       "persona_instance_ids",

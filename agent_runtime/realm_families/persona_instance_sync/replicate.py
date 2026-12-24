@@ -20,6 +20,8 @@ from agent_runtime.agents import (
     CharacterAssignmentReplication,
     PersonaInstanceRetireError,
     REALM_SYNC_ACTOR,
+    REPLICA_RETIRE_BATCH_SUFFIX,
+    RETIRED,
     _archive_instance_row,
     _validate_no_steering_cycle,
     ensure_persisted_personas,
@@ -206,7 +208,7 @@ def retire_replica(
 
     archive_dir = (
         persona_instances_archive_dir()
-        / f"{now().strftime('%Y%m%dT%H%M%SZ')}_replica_retire"
+        / f"{now().strftime('%Y%m%dT%H%M%SZ')}{REPLICA_RETIRE_BATCH_SUFFIX}"
     )
     archived_path = _archive_instance_row(store, instance, archive_dir)
     if archived_path is None:
@@ -231,6 +233,8 @@ def retire_replica(
     if realm_id:
         payload["realm_id"] = str(realm_id)
     store.event("persona_instance.retired", instance, payload)
+    # A revert is the act of the person who pressed it, not the realm's: nobody is told who removed the agent.
+    store.listing_changed(instance.id, instance.workspace_id, change=RETIRED if reason == "remote_removed" else None)
     return {
         "persona_instance_id": instance.id,
         "persona_id": instance.persona_id,

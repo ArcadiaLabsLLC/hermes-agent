@@ -30,6 +30,7 @@ __all__ = [
     "actor_from_caller",
     "actor_label",
     "capped",
+    "is_operator_actor",
     "named_actor",
     "removal_activity",
 ]
@@ -78,15 +79,21 @@ def named_actor(requested_by: Any = None, *, caller: Any = None) -> str:
     return named or actor_from_caller(caller)
 
 
-def actor_label(actor: str | None, *, store: PersonaInstanceStore) -> str:
-    """How a record names ``actor`` to a person: "You", the asking agent's name, a device, or "Someone"."""
+def is_operator_actor(actor: str | None) -> bool:
+    """Whether *actor* is the person at this computer's own console, by any of the names its doors record."""
 
     from agent_runtime.agents.coordinator_permissions import OPERATOR_ACTORS
+
+    return actor in OPERATOR_ACTORS
+
+
+def actor_label(actor: str | None, *, store: PersonaInstanceStore) -> str:
+    """How a record names ``actor`` to a person: "You", the asking agent's name, a device, or "Someone"."""
 
     text = str(actor or "").strip()
     if not text or text == UNKNOWN_ACTOR:
         return "Someone"
-    if text in OPERATOR_ACTORS:
+    if is_operator_actor(text):
         return "You"
     if text == REALM_SYNC_ACTOR:
         return "A realm sync"

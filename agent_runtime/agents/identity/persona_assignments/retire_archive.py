@@ -20,6 +20,8 @@ if TYPE_CHECKING:
 __layer__ = "stores"
 
 __all__ = [
+    "REPLICA_RETIRE_BATCH_SUFFIX",
+    "RETIRED",
     "_archive_instance_row",
     "_retire_archive_batches",
     "_retired_persona_instance_archive_path",
@@ -28,6 +30,10 @@ __all__ = [
 
 #: The suffix that marks a batch directory as retirement tombstones.
 _RETIRE_BATCH_SUFFIX = "_retire"
+#: And one of agents the realm's sync removed: such a retire has no receipt, its batch says who did it.
+REPLICA_RETIRE_BATCH_SUFFIX = "_replica_retire"
+#: What ``persona_instance.listing_changed`` says of a removal.
+RETIRED = "retired"
 
 
 def new_retire_batch_dir() -> Path:
@@ -76,7 +82,8 @@ def _retired_persona_instance_archive_path(
 
 def _archive_instance_row(store: PersonaInstanceStore, instance: PersonaInstance, archive_dir: Path) -> Path | None:
     """Move the instance's row file into ``archive_dir`` (archive-never-delete).
-    Returns the archived path, or ``None`` when the live row is already gone."""
+    Returns the archived path, or ``None`` when the live row is already gone. The caller tells the lists
+    (``store.listing_changed`` with :data:`RETIRED`) once the removal's record is written: who hears it reads that."""
     source = persona_instance_path(instance.id)
     if not source.exists():
         return None
@@ -84,6 +91,4 @@ def _archive_instance_row(store: PersonaInstanceStore, instance: PersonaInstance
     archive_dir.mkdir(parents=True, exist_ok=True)
     target = archive_dir / source.name
     shutil.move(str(source), str(target))
-    # MUTATION: drop this and test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice reddens.
-    store.listing_changed(instance.id, instance.workspace_id)
     return target

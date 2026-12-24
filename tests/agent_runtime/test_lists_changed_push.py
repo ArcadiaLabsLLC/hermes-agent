@@ -127,7 +127,7 @@ def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isola
     or the serve itself; a state-only write says nothing, and a profile's edit names the profile.
 
     KILLING MUTATIONS (each seen red): the instance store's ``_write`` not calling ``listing_changed`` (the add,
-    rename and move go unheard); ``_archive_instance_row`` not calling it (the retire goes unheard); the follower
+    rename and move go unheard); ``retire`` not calling it (the retire goes unheard); the follower
     not telling ``persona.updated`` (the profile's edit goes unheard)."""
 
     from agent_runtime.agents import AgentStore, PersonaInstanceStore
@@ -146,9 +146,11 @@ def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isola
         AgentStore().save(AgentPersona(id="dev", display_name="Dev", role="agent"))
         heard = _of(_notices(watcher, lambda notice: "persona_id" in notice, heard=heard), "agents")
 
-    assert heard == [{"kind": "agents", "persona_instance_id": agent.id, "workspace_ids": workspaces}
-                     for workspaces in ([], ["ws_one"], ["ws_one"], ["ws_one", "ws_two"], ["ws_two"])
-                     ] + [{"kind": "agents", "persona_id": "dev"}]
+    # The removal says so, after its record is written: Eternia asks who did it (``test_agent_removals``).
+    said = {"kind": "agents", "persona_instance_id": agent.id}
+    assert heard == [{**said, "workspace_ids": workspaces}
+                     for workspaces in ([], ["ws_one"], ["ws_one"], ["ws_one", "ws_two"])
+                     ] + [{**said, "workspace_ids": ["ws_two"], "change": "retired"}, {"kind": "agents", "persona_id": "dev"}]
 
 
 @pytest.mark.parametrize("edit,heard_expected", [

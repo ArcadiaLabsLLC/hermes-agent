@@ -15,6 +15,8 @@ from utils import atomic_json_write
 
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.agents.identity.persona_assignments.retired_ids import retired_instance_archive_path
+from agent_runtime.agents.identity.actor_words import REALM_SYNC_ACTOR
+from agent_runtime.agents.identity.persona_assignments.retire_archive import REPLICA_RETIRE_BATCH_SUFFIX
 
 if TYPE_CHECKING:
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -25,6 +27,7 @@ __all__ = [
     "RETIRE_RECEIPTS_DIRNAME",
     "_write_retire_receipt",
     "read_retire_receipt",
+    "removal_actor",
     "retire_receipt_path",
 ]
 
@@ -133,3 +136,13 @@ def read_retire_receipt(
     except Exception:  # absent, unreadable, or not JSON
         return None
     return raw if isinstance(raw, dict) else None
+
+
+def removal_actor(store: PersonaInstanceStore, persona_instance_id: str | None) -> str | None:
+    """Who removed this agent, as the removal recorded it (``actor_words``); ``None`` where nothing was recorded."""
+
+    tombstone = retired_instance_archive_path(store, persona_instance_id)
+    if tombstone is not None and tombstone.parent.name.endswith(REPLICA_RETIRE_BATCH_SUFFIX):
+        return REALM_SYNC_ACTOR
+    actor = (read_retire_receipt(store, persona_instance_id) or {}).get("requested_by")
+    return actor if isinstance(actor, str) and actor else None
