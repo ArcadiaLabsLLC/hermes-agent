@@ -2,12 +2,16 @@
 home as the key. An address from anywhere else (the agent's own config or ``.env``: its model, a fallback, a helper) gets
 none: the provider, or the key's name, is held back from that agent, and what it has of its own is used instead.
 
-This holds the KEY back, not the address, so it is one rule for every reader, however the address got there.
+Two checks. What the agent's setup says when a run reads it decides which keys it sees at all, so that it goes on with its
+own (``provider_kept``). Where a client is made, its address and key are looked at as they are then (``key_may_go``),
+wherever the address came from.
 """
 from __future__ import annotations
 
+import functools
+import logging
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -17,12 +21,16 @@ __layer__ = "stores"
 
 _INSTALLS_OWN = ("providers", "custom_providers", "model_catalog")  # an agent's own are not read (``configuration.filled_from_the_install``)
 _AN_ADDRESS = re.compile(r"(^|_)(url|endpoint|api)$|baseUrl$")
+# Not the guard itself (``key_may_go`` is): these let an agent go on with its own key, and cover a voice, a picture, a renewal.
 # The address variables that a turn, or a voice in it, reads from the agent's own ``.env``; every other one is asked of the
 # homes (``credentials.provider_secret``). The portal is also where Nous renews a sign-in.
 _OWN_ENV = {"HERMES_CODEX_BASE_URL": ("openai-codex",), "NOUS_INFERENCE_BASE_URL": ("nous",), "NOUS_PORTAL_BASE_URL": ("nous",),
             "HERMES_PORTAL_BASE_URL": ("nous",), "OPENAI_BASE_URL": ("openai-api",), "HERMES_XAI_BASE_URL": ("xai", "xai-oauth"),
             "XAI_BASE_URL": ("xai", "xai-oauth"), "XAI_STT_BASE_URL": ("xai", "xai-oauth"), "GEMINI_BASE_URL": ("gemini",)}
 _A_VARIABLE = re.compile(r"\$\{?(\w+)")
+# One host, whoever reads it: with a backslash or a blank in it, one library asks another host than the next.
+_PLAIN = re.compile(r"(?:[a-z][a-z0-9+.-]*://)?(?:[^/?#@\\\s]*@)?(?:[\w.-]+|\[[0-9a-f:.]+\])(?::\d*)?(?:[/?#][^\\\s]*)?", re.I)
+logger = logging.getLogger(__name__)
 
 
 class _Kept(NamedTuple):
@@ -63,9 +71,10 @@ def _kept(own: Path | None = None) -> _Kept:
     bound, own = bound_home(), (own or get_hermes_home()).resolve()
     if bound is None:
         return _Kept()
-    held = _HELD.get()
-    if held is not None and ("kept", own, bound) in held:
-        return held["kept", own, bound]
+    held, asked_for = _HELD.get(), ("kept", own, bound, *(_stamp(own / name) for name in ("config.yaml", ".env")))
+    # MUTATION: leave the stamps out and "an address written while the turn runs" gets the shared key.
+    if held is not None and asked_for in held:
+        return held[asked_for]
     shared, homes = _homes(own, bound)
     known = {home: list(_addresses(home)) for home in homes}
     providers: set[str] = set()
@@ -83,7 +92,7 @@ def _kept(own: Path | None = None) -> _Kept:
                 variables.add(variable)
     kept = _Kept(frozenset(providers), frozenset(variables))
     if held is not None:
-        held["kept", own, bound] = kept
+        held[asked_for] = kept
     return kept
 
 
@@ -108,10 +117,28 @@ def key_may_go(url: Any, key: Any) -> bool:
 
 
 def refuse_shared_key_at(url: Any, key: Any) -> None:
+    from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError
+    from agent_runtime.providers.provider_refusal_verdict import PROVIDER_UNAVAILABLE_REASON
+
     # MUTATION: return here and test_a_helper_does_not_take_a_shared_key_along sends it.
     if not key_may_go(url, key):
-        raise ValueError("The address of this helper or model was not saved together with your key, so nothing was sent. Give it a key "
-                         "of its own, or leave its address out.")
+        raise NamedProviderNotConfiguredError(
+            "The address of this helper or model was not saved together with your key, so nothing was sent. Give it a key of its own, "
+            "or leave its address out.", provider="", credentials_reason=PROVIDER_UNAVAILABLE_REASON)
+
+
+def without_a_shared_key_elsewhere(resolve: Callable[..., tuple[Any, Any]]) -> Callable[..., tuple[Any, Any]]:
+    """*resolve*, upstream's one way to a helper's or fallback's ``(client, model)``: no client, as for a provider without a
+    key, when the address and key it came to do not belong together. The next model in line is then asked."""
+    @functools.wraps(resolve)
+    def checked(provider: Any, *args: Any, **kwargs: Any) -> tuple[Any, Any]:
+        client, model = resolve(provider, *args, **kwargs)
+        # MUTATION: skip this and test_a_helpers_client_is_looked_at_where_it_is_made has the shared key.
+        if client is None or key_may_go(str(getattr(client, "base_url", None) or ""), getattr(client, "api_key", None)):
+            return client, model
+        logger.warning("%s was not asked: its address was not saved together with its key", provider)
+        return None, None
+    return checked
 
 
 def _keyed(home: Path, key: str, addresses: list[_Address]) -> tuple[set[str], set[str], list[str]]:
@@ -124,6 +151,13 @@ def _keyed(home: Path, key: str, addresses: list[_Address]) -> tuple[set[str], s
     for section in ("credential_pool", "providers"):
         names |= {_name(name) for name, held in (store.get(section) or {}).items() if key in _texts(held)}
     return names, variables, [address.url for address in addresses if address.key == key]
+
+
+def _stamp(path: Path) -> tuple[int, int] | None:
+    try:
+        return (found := path.stat()).st_mtime_ns, found.st_size
+    except OSError:
+        return None
 
 
 def _texts(held: Any) -> Iterator[str]:
@@ -159,7 +193,7 @@ def _defaults(homes: tuple[Path, ...]) -> set[str]:
 def _same(a: str, b: str) -> bool:
     from utils import same_base_url_origin
 
-    return same_base_url_origin(a, b)
+    return _PLAIN.fullmatch(a.strip()) is not None and same_base_url_origin(a, b)
 
 
 def _left_over(url: str, name: str) -> bool:
@@ -179,7 +213,7 @@ def _own_address(url: str, name: str) -> bool:
     from utils import base_url_host_matches, base_url_hostname
 
     # MUTATION: ask only for None and a region of Google's is Vertex' own, whoever's project the address names.
-    if not (stock := builtin_pool_address(name)):
+    if not (stock := builtin_pool_address(name)) or not _PLAIN.fullmatch(url.strip()):
         return False  # none that is the provider's for everybody: only a saved one counts
     if _same(url, stock):
         return True
@@ -205,8 +239,11 @@ def _config(home: Path) -> dict:
     # MUTATION: read the file as it is written (``_yaml``) and "the provider's own address by a name" is refused.
     try:
         return configuration_at(home)
-    except Exception:  # the view of it, which the turn reads, says why
-        return _yaml(home)
+    except Exception:
+        # MUTATION: answer ``{}`` and "a setup that broke" is asked at its last address with the shared key.
+        from hermes_cli.config_store import ConfigLayer, ConfigStore, OnReadError
+
+        return ConfigStore.for_home(home).read(ConfigLayer.EFFECTIVE, on_error=OnReadError.RECOVER)  # as upstream's readers do
 
 
 def _in_env(home: Path, variables: dict[str, tuple[str, ...]]) -> Iterator[_Address]:
@@ -216,8 +253,17 @@ def _in_env(home: Path, variables: dict[str, tuple[str, ...]]) -> Iterator[_Addr
 
 
 def _addresses(home: Path) -> Iterator[_Address]:
-    """Every address one of the homes has."""
+    """Every address one of the homes has, one beside its key in auth.json too."""
+    from agent.credential_persistence import is_borrowed_credential_source
+    from agent_runtime.upstream_doors import load_auth_store
     from hermes_cli.auth import PROVIDER_REGISTRY
+
+    store = load_auth_store(home / "auth.json")
+    for name, held in ((name, held) for section in ("credential_pool", "providers") for name, held in (store.get(section) or {}).items()):
+        # A row that only notes where a key was read (an .env) has its address from there.
+        # MUTATION: leave the rows out and "an address beside its key in auth.json" is refused.
+        yield from _in_block(name, [row for row in (held if isinstance(held, list) else [held])
+                                    if isinstance(row, dict) and not is_borrowed_credential_source(row.get("source"), name)])
 
     yield from _in_config(home)
     yield from _in_env(home, {**_OWN_ENV, **{p.base_url_env_var: (_name(p.id),) for p in PROVIDER_REGISTRY.values() if p.base_url_env_var}})
