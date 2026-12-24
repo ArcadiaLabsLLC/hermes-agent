@@ -6,8 +6,9 @@ client showing one agent's limits (Eternia's Usage & limits chip) names the agen
 ``resolve_persona_profile`` + ``persona_profile_context`` binding a turn of that agent runs in,
 so it sees the accounts that turn would spend (RT-PROVIDER-USAGE-PER-AGENT-PROFILE).
 
-No agent named -> no binding, the reply unchanged. An agent this runtime does not know is
-refused ``agent_unknown``; one whose profile is missing, ``agent_profile_unavailable``.
+No agent named -> no binding, the reply unchanged. An agent this runtime does not know, or whose
+workspace the asking account may not read, is refused ``agent_unknown``; one whose membership could
+not be checked, ``membership_unavailable``; one whose profile is missing, ``agent_profile_unavailable``.
 
 Beside its one caller (``rpc_methods.provider``) since lane w1220k-hmdevices: it binds an agent's profile, agents'
 job, around a providers read, so it sits above both rather than inside providers.
@@ -38,9 +39,10 @@ class AgentProviderTarget:
         return bool(self.persona_instance_id or self.persona_id)
 
 
-def _persona_for(target: AgentProviderTarget) -> Any:
+def _persona_for(target: AgentProviderTarget, check: Any) -> Any:
     from agent_runtime.runtime_config import load_agent_runtime_config
     from agent_runtime.agents import ensure_persisted_personas
+    from agent_runtime.workspace_access import Access
 
     persona_id = target.persona_id
     if target.persona_instance_id:
@@ -50,6 +52,12 @@ def _persona_for(target: AgentProviderTarget) -> Any:
             instance = PersonaInstanceStore().get(target.persona_instance_id)
         except (FileNotFoundError, ValueError):
             raise ProviderRefused("agent_unknown", persona_instance_id=target.persona_instance_id) from None
+        answer = check.instance(instance)
+        if answer is Access.UNKNOWN:
+            raise ProviderRefused("membership_unavailable", persona_instance_id=target.persona_instance_id)
+        # MUTATION: skip this refusal and test_read_accounts' stranger reads another account's agent.
+        if answer is not Access.ALLOWED:
+            raise ProviderRefused("agent_unknown", persona_instance_id=target.persona_instance_id)
         if persona_id and persona_id != instance.persona_id:
             raise ProviderRefused("agent_unknown", persona_instance_id=target.persona_instance_id,
                                   persona_id=persona_id)
@@ -62,8 +70,9 @@ def _persona_for(target: AgentProviderTarget) -> Any:
 
 
 @contextmanager
-def agent_provider_scope(target: AgentProviderTarget) -> Iterator[dict | None]:
-    """Bind the named agent's profile for the block; yield the echo (``None`` when unnamed)."""
+def agent_provider_scope(target: AgentProviderTarget, check: Any) -> Iterator[dict | None]:
+    """Bind the named agent's profile for the block, once *check* (the asking reader's ``AccessCheck``) lets it be read;
+    yield the echo (``None`` when unnamed)."""
     if not target.named:
         yield None
         return
@@ -72,7 +81,7 @@ def agent_provider_scope(target: AgentProviderTarget) -> Iterator[dict | None]:
     from agent_runtime.install_roots import resolve_persona_profile
     from agent_runtime.install_roots import active_profile_name
 
-    persona = _persona_for(target)
+    persona = _persona_for(target, check)
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":
         raise ProviderRefused("agent_profile_unavailable", persona_id=persona.id, profile=binding.hermes_profile)
@@ -81,8 +90,8 @@ def agent_provider_scope(target: AgentProviderTarget) -> Iterator[dict | None]:
                "profile": binding.hermes_profile or active_profile_name()}
 
 
-def answer_for_agent(target: AgentProviderTarget, work: Callable[[], dict]) -> dict:
+def answer_for_agent(target: AgentProviderTarget, check: Any, work: Callable[[], dict]) -> dict:
     """``work()`` under the agent's binding, its answer stamped with ``agent`` when one was named."""
-    with agent_provider_scope(target) as echo:
+    with agent_provider_scope(target, check) as echo:
         result = work()
     return result if echo is None else {**result, "agent": echo}

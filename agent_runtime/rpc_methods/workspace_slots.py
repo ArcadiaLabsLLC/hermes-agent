@@ -162,8 +162,16 @@ def _recipe_script(params):
 
 # ── the per-instance assignment (the Agent Console's editor — owner correction 2026-10-04) ──
 
+def _no_such_instance(instance_id):
+    """``slots.show``'s own answer for an id that names no agent."""
+    from agent_runtime.agents import SlotAssignmentRefused
+
+    raise SlotAssignmentRefused("instance_not_found", str(instance_id or ""))
+
+
 @method("runtime.persona.instance.slots.show", tier=TIER_CONSOLE)
-@reads("persona_instance_id")
+# MUTATION: leave ``missing`` out and test_read_accounts' stranger tells the agent from a missing one.
+@reads("persona_instance_id", missing=_no_such_instance)
 @_guarded
 def _instance_slots_show(params):
     from agent_runtime.agents import show_instance_slots

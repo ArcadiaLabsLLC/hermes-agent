@@ -20,6 +20,7 @@ from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ, Refusal
 
+from agent_runtime.rpc_methods.account_fence import access_check
 from agent_runtime.serve_methods import ERR_CONFLICT, ERR_INVALID_PARAMS, RpcContext, defer_or_inline, err, ok
 from agent_runtime.serve_methods import _text_param
 from agent_runtime.serve_methods import method
@@ -161,10 +162,10 @@ def _runtime_provider_list(rid: Any, params: dict, context: RpcContext | None = 
     from agent_runtime.providers import provider_list
     from agent_runtime.rpc_methods.provider_agent_scope import answer_for_agent
 
-    target = _agent_target(params)
+    target, check = _agent_target(params), access_check(params, context)
     outward = not _asks_as_owner(context)
     return _off_reader(rid, "runtime.provider.list", context,
-                       lambda: answer_for_agent(target, lambda: provider_list(outward=outward)))
+                       lambda: answer_for_agent(target, check, lambda: provider_list(outward=outward)))
 
 
 @method("runtime.provider.models", tier=TIER_READ)
@@ -200,13 +201,13 @@ def _runtime_provider_usage(rid: Any, params: dict, context: RpcContext | None =
     from agent_runtime.rpc_methods.provider_agent_scope import answer_for_agent
 
     provider = _text_param(params, "provider")
-    target = _agent_target(params)
+    target, check = _agent_target(params), access_check(params, context)
     # MUTATION: refuse provider_required with no provider and test_usage_with_no_provider_answers_only_signed_in_lanes reds.
     read = (lambda: provider_usage(provider.lower())) if provider is not None else usage_envelope
     owner = _asks_as_owner(context)
     # MUTATION: owner = True and test_a_paired_device_reads_no_login_email reds.
     shown = read if owner else (lambda: without_login_email(read()))
-    return _off_reader(rid, "runtime.provider.usage", context, lambda: answer_for_agent(target, shown))
+    return _off_reader(rid, "runtime.provider.usage", context, lambda: answer_for_agent(target, check, shown))
 
 
 @method("runtime.provider.dependency.install", tier=TIER_CONSOLE)

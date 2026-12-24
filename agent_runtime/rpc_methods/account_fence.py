@@ -128,9 +128,9 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.profiles.avatar": (_I, "an agent profile's avatar, an install-wide template"),
     "runtime.prompt_observability.agent": (_W, "fenced: the agent's workspace; then only its own chat's prompt "
                                                "(ArtifactReader.admits)"),
-    "runtime.provider.list": (_I, "the install's model providers"),
+    "runtime.provider.list": (_W, "the install's model providers; an agent named is fenced by its workspace"),
     "runtime.provider.models": (_I, "the install's model providers"),
-    "runtime.provider.usage": (_I, "the install's model providers"),
+    "runtime.provider.usage": (_W, "the install's model providers; an agent named is fenced by its workspace"),
     "runtime.realm.agent_rekeys.resolve": (_C, "realm.py: resource-checked rekeys, hidden and unknown alike"),
     "runtime.realm.get": (_W, "fenced: the realm, by the rule's realm answer"),
     "runtime.realm.list": (_W, "fenced: the readable realms"),
@@ -227,10 +227,10 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
     return declare
 
 
-def reads(*keys: str):
+def reads(*keys: str, missing: Callable[[Any], dict] | None = None):
     """Declare, under ``@method`` of a console-tier call that tells of what its params name and changes nothing, those
     params (as :func:`changes` names them). A paired caller's is answered where its account may read each now; else as a
-    missing thing is."""
+    missing thing is (*missing*: the method's own answer for an id that names nothing; default ``not_found``)."""
 
     def declare(handler):
         @functools.wraps(handler)
@@ -247,9 +247,10 @@ def reads(*keys: str):
                 for key in keys:
                     ask = {"realm_id": check.realm, "workspace_id": check.workspace}.get(_last(key), check.instance)
                     value, ids = _ids(key, params)
+                    unknown = functools.partial(missing, value) if missing else None
                     # MUTATION: skip this loop and test_a_console_read_tells_a_stranger_nothing reads the team's level.
                     for thing in _stored(_last(key), ids):
-                        if (frame := refusal(rid, ask(thing), _last(key), value)) is not None:
+                        if (frame := refusal(rid, ask(thing), _last(key), value, missing=unknown)) is not None:
                             return frame
                 return handler(rid, params, replace(context, spawn_reply=None))
 
