@@ -157,11 +157,7 @@ class RequestDispatch:
             RpcContext(
                 # The ROUTING key, not the bare ``conn-N``: the speech, office, peer-directory,
                 # suggestion and Launcher-answerer registries key on it (route_owner's docstring).
-                # The host app's own pipe has one too: refused, the phone's Eternia read every list and every
-                # agent again each five seconds. MUTATION: name it for every shell and
-                # test_only_the_host_apps_own_pipe_is_pushed_to's desktop pipe is subscribed.
-                connection_key=(self._owner_of(connection)
-                                if connection is not None or self.shell.pipe_takes_pushes else None),
+                connection_key=self._push_key(connection),
                 transport=getattr(connection, "transport", "stdio"),
                 emit=sink.emit,
                 caller=caller_for_connection(connection),

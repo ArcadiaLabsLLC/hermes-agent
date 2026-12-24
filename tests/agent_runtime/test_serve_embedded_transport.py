@@ -111,7 +111,11 @@ SUBSCRIBES = [
 def test_only_the_host_apps_own_pipe_is_pushed_to(tmp_path, monkeypatch):
     """The phone's app hears a list move over its own pipe; a desktop's stdio client stays refused.
 
-    Killing mutation: ``connection_key=None`` for the embedded pipe -> the first half; a key for every shell -> the last."""
+    Killing mutation: ``connection_key=None`` for the embedded pipe -> the first half; a key for every shell -> the last;
+    no release when the serve ends -> the middle."""
+    from agent_runtime.serve import PERSONA_INSTANCE_SUBSCRIPTIONS
+    from agent_runtime.serve.socket.list_changes import ListKind, publish_list_change
+    from agent_runtime.serve.socket.serve_peer_directory_subscriptions import PEER_DIRECTORY_SUBSCRIPTIONS
     from agent_runtime.store import WorkspaceStore
 
     _use_app_folder(tmp_path / "embedded-app", monkeypatch)
@@ -142,6 +146,10 @@ def test_only_the_host_apps_own_pipe_is_pushed_to(tmp_path, monkeypatch):
         serve.close()
         serve.wait(WAIT_SECONDS)
         unbind_host_store()
+    # The pipe closed: nobody is told of a move any more.
+    assert publish_list_change(ListKind.CALLS, {}) == 0
+    assert PERSONA_INSTANCE_SUBSCRIPTIONS.publish(WORKSPACE, {}) == 0
+    assert not PEER_DIRECTORY_SUBSCRIPTIONS.has_subscribers()
 
     desktop = normalize(run_stdio(SUBSCRIBES, tmp_path / "desktop-app", monkeypatch), tmp_path)["by_id"]
     assert {rid: frames[0]["error"]["data"]["reason"] for rid, frames in desktop.items()} == dict.fromkeys(

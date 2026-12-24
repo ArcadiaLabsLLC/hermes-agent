@@ -262,6 +262,9 @@ class ServeSession(
         finally:
             if self.launcher_watchdog is not None:
                 self.launcher_watchdog.stop()
+            # The serve's own pipe ended, as a socket does. MUTATION: drop it and
+            # test_only_the_host_apps_own_pipe_is_pushed_to still finds the closed app subscribed.
+            self._release_subscription(None)
             sys.stdout, sys.stderr = self.original_stdout, self.original_stderr
             try:
                 if self.discussion_owner is not None:
