@@ -20,12 +20,17 @@ from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_CHANNEL, TIER_CO
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401
 from tests.agent_runtime.test_authority_client import start_owner  # noqa: F401
 from tests.agent_runtime.test_gateway_channel_switch_gate import NAMESPACE, _record, switch  # noqa: F401
-from tests.agent_runtime.test_messaging_on_the_session_owner import ASKING, _until
 from tests.agent_runtime.test_owner_running_calls import slow_tool  # noqa: F401
 from tests.agent_runtime.test_serve_gateway_lane import _rpc, device_client, gateway_on, running_serve  # noqa: F401
+from tests.waiting import wait_until
 
 pytestmark = pytest.mark.timeout(90)  # the first test starts a real gateway, and one starts its own
 ACCOUNT = "a" * 64
+ASKING = "approvals:\n  mode: manual\n  timeout: 60\n"
+
+
+def _until(done):
+    return wait_until(done, timeout=60)
 
 
 @pytest.fixture
@@ -228,3 +233,15 @@ def test_over_the_real_listener_a_gateway_is_heard_while_paired_and_allowed(star
         assert send("a long one", "2") == "device_account_unbound" and len(model.requests) == 2
         with device_client(serve, credential) as (_line, refused):
             assert (refused["event"], refused["reason"]) == ("hello_rejected", "bad_proof")
+
+
+@pytest.mark.parametrize("said, told", [
+    ("Operation interrupted: waiting for model response (2.2s elapsed).", "(no reply: the turn ended interrupted)"),
+    ("Operation interrupted during retry (no reply, attempt 1/3).", "(no reply: the turn ended interrupted)"),
+    ("Operation interrupted.", "(no reply: the turn ended interrupted)"),
+    ("Twelve stars so far", "Twelve stars so far")])
+def test_a_stopped_turn_sends_only_what_the_agent_wrote(said, told):
+    from agent_runtime.turn_requests import reply_text
+
+    ended = {"status": "terminal", "outcome": "interrupted"}
+    assert reply_text({**ended, "result": {"interrupted": True, "final_response": said}}) == told

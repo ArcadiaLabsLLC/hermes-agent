@@ -254,6 +254,17 @@ def test_a_guest_only_talks_and_the_same_person_marked_as_the_owner_can(desk):
     is_a_guests()
 
 
+def test_work_left_in_the_background_is_told_once_where_it_was_asked_for(desk, tmp_path):
+    waits = f"until [ -e {tmp_path / 'go'} ]; do sleep 0.05; done; echo BUILT"
+    desk.model.script[:] = [{"tool": "terminal", "args": {"command": waits, "background": True, "notify_on_complete": True}},
+                            {"text": "started"}, {"text": "it is ready, password: hunter2hunter2"}]
+    assert desk.says(desk.app.push_message, "build it") == ["started"]
+    (tmp_path / "go").touch()
+    wait_until(lambda: "it is ready" in desk.texts()[-1], timeout=20)
+    assert "BUILT" in str(desk.model.requests[-1]["messages"][-1]) and len(desk.model.requests) == 3
+    assert [str(sent["chat_id"]) for sent in desk.app.sent] == [str(OWNER)] * 2 and "hunter2" not in desk.texts()[1]
+
+
 def test_a_bot_stops_with_eternia_unless_it_was_told_to_go_on(desk):
     from agent_runtime.launcher_supervision import launcher_supervision_state_path
 

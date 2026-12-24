@@ -25,9 +25,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: chats, install-roots, observability, upstream-doors, vocabulary.
-- Waited on by: agent-lifecycle, agent-requests, chat-binding, chat-history, chat-undo, chat-verbs, discussions, harness-cli, lens, phone, public-access, realm-rekey, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, work, work-schedules.
+- Waited on by: agent-lifecycle, agent-requests, chat-binding, chat-history, chat-undo, chat-verbs, discussions, harness-cli, lens, messaging, phone, public-access, realm-rekey, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, work, work-schedules.
 - Uses (links): vocabulary (27), install-roots (5), chats (2), observability (1), upstream-doors (1).
-- Used by (links): turn-run (46), agent-requests (19), turn-context (9), lens (6), turn-requests (6), harness-cli (4), serve-process (4), chat-history (3), running-work (3), chat-undo (2), work (2), agent-lifecycle (1), chat-binding (1), chat-verbs (1), discussions (1), phone (1), public-access (1), realm-rekey (1), serve-methods (1), work-schedules (1).
+- Used by (links): turn-run (46), agent-requests (19), turn-context (9), lens (6), turn-requests (6), harness-cli (4), serve-process (4), chat-history (3), running-work (3), chat-undo (2), work (2), agent-lifecycle (1), chat-binding (1), chat-verbs (1), discussions (1), messaging (1), phone (1), public-access (1), realm-rekey (1), serve-methods (1), work-schedules (1).
 
 ### Upward edges it owns
 
@@ -39,7 +39,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` |  | engine | 149 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-lifecycle, agent-requests, chat-binding, chat-history, chat-undo, chat-verbs, discussions, harness-cli, lens, phone, plugin-doors, public-access, realm-rekey, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, upstream, work, work-schedules | agent/ (2), approval/ (1), terminal_backends/ (1) |
+| `agent_runtime/chat_turn/__init__.py` |  | engine | 149 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agent-lifecycle, agent-requests, chat-binding, chat-history, chat-undo, chat-verbs, discussions, harness-cli, lens, messaging, phone, plugin-doors, public-access, realm-rekey, running-work, serve-methods, serve-process, turn-context, turn-requests, turn-run, upstream, work, work-schedules | agent/ (2), approval/ (1), terminal_backends/ (1) |
 | `agent_runtime/chat_turn/engine/__init__.py` |  | turn-engine | 29 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/admission_sender.py` | who an admission on the session owner proves sent it. | engine | 44 | not sorted yet |  |  |  |  |
 | `agent_runtime/chat_turn/engine/chat_folder_choice.py` | which folder a chat works in: its short one, or the one it had before the short names. | engine | 99 | not sorted yet |  |  |  |  |

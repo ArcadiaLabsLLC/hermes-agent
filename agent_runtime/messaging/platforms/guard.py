@@ -19,6 +19,7 @@ What the gate and the guard hold, in this order:
   Eternia. No typed word answers one;
 * somebody who is not marked as the owner talks with the agent and no more (``turn_run/guest_turn.py``): they send text
   and get text;
+* a secret in what the agent says is masked, as in Eternia's chats;
 * a file goes out only when the agent names it to be sent, and only from that agent's own folders for made files.
 """
 
@@ -33,6 +34,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.chat_turn import redact_persona_chat_text
 from agent_runtime.messaging.platforms import bots, telegram_gate
 from agent_runtime.messaging.platforms.chats import bot_chat_stamp, with_a_guest
 from agent_runtime.messaging.platforms.models import Platform
@@ -228,6 +230,7 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
 
     async def handle_message(event):
         source = event.source
+        # MUTATION: drop it and test_work_left_in_the_background's result reaches nobody.
         if event.internal:
             return await take(event)
         # The app's gate asked already; this holds for a message that came another way.
@@ -251,6 +254,17 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
             return await card(chat_id, command, session_key, *args, **kwargs)
         return await adapter.send(chat_id, WAITS)
 
+    def masked(says, at):
+        """``says`` with its text, by name or the one at ``at``, masked: a message, or an edit or a draft as it grows."""
+        async def say(*args, **kwargs):
+            if "content" in kwargs:
+                # MUTATION: send it as it is and test_work_left_in_the_background's password is in the app.
+                kwargs["content"] = redact_persona_chat_text(kwargs["content"])
+            else:
+                args = (*args[:at], redact_persona_chat_text(args[at]), *args[at + 1:])
+            return await says(*args, **kwargs)
+        return say
+
     async def answer_parts(response, event, *args, **kwargs):
         found = await parts(response, event, *args, **kwargs)
         # MUTATION: send them and test_a_guest_only_talks's guest gets the file made for the owner.
@@ -262,6 +276,8 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
         asked.actions = [row for row in asked.actions if row[1] in _CHOICES]
         return await prompt(asked)
 
+    adapter.send = masked(adapter.send, 1)
+    adapter.edit_message, adapter.send_draft = masked(adapter.edit_message, 2), masked(adapter.send_draft, 2)
     adapter.handle_message, adapter.send_exec_approval = handle_message, send_exec_approval
     adapter._send_exec_approval_prompt, adapter._extract_response_content = _send_exec_approval_prompt, answer_parts
     adapter.extract_local_files = lambda content, *_a, **_k: ([], content)  # a path in a sentence is not a file to send

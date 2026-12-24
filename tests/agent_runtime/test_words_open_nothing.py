@@ -14,7 +14,6 @@ from tests.agent_runtime.test_agent_messages_on_the_session_owner import _Script
 from tests.agent_runtime.test_discussion_authority_members import mimi, table  # noqa: F401 (the fixtures)
 from tests.agent_runtime.session_owner import home_of
 from tests.agent_runtime.test_unattended_approvals_on_the_owner import _placed, _requests_go_through
-from tests.agent_runtime.test_messaging_on_the_session_owner import _say, _texts, _until, chat  # noqa: F401 (a fixture)
 from tests.agent_runtime.two_computers import two_computers  # noqa: F401 (the fixture)
 from tests.waiting import wait_until
 
@@ -159,14 +158,6 @@ def test_a_stored_message_is_not_read_for_files_again(owner_chat):
     assert not build_media_scope(chat_admits=lambda chat_id: chat_id == session_id).artifacts
 
 
-def test_a_platform_message_opens_nothing(chat):  # noqa: F811
-    marks = _marks(chat.home)
-    chat.model.script = [{"text": "read it"}]
-    _say(chat, marks)
-    _until(lambda: "read it" in _texts(chat), 90)
-    assert "diary.txt" in json.dumps(chat.model.requests) and _opened(chat.model.requests) == set()
-
-
 def test_a_rooms_words_open_nothing(table, persona_turns):  # noqa: F811
     marks = _marks(persona_turns[0].home)
     table.model.script = [{"text": marks}, {"text": "second"}]
@@ -213,7 +204,7 @@ def test_an_agent_on_another_computer_opens_nothing_here_nor_does_the_reply_ther
     script.on("Forty-two.", text="thanks")
     code, output = a.python(_TELL, "neko", "ask Mika")
     assert code == 0, output
-    _until(lambda: script.heard("Forty-two."), 150)
+    wait_until(lambda: script.heard("Forty-two."), 150)
     for words in ("How many?", "Forty-two."):
         assert "diary.txt" in json.dumps(script.heard(words)[0]["messages"][-1])
     assert _opened(script.model.requests) == set()

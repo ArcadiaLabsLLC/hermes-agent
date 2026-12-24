@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 __layer__ = "lanes"
-__all__ = ["BackgroundAnswers", "background_answers", "promises_an_answer", "reply_text", "rows_of_the_turn",
+__all__ = ["BackgroundAnswers", "background_answers", "reply_text", "rows_of_the_turn",
            "started_in_background"]
 
 _DEPTH = 6
@@ -43,11 +43,6 @@ def reply_text(receipt: dict[str, Any]) -> str:
     text = redact_persona_chat_text(stopped_partial_reply(result) if result.get("interrupted") else result.get("final_response"))
     ended = "was cut off when Hermes stopped" if receipt["status"] == "unknown" else f"ended {receipt.get('outcome')}"
     return text if text.strip() else f"(no reply: the turn {ended})"
-
-
-def promises_an_answer(result: Any) -> bool:
-    """Whether the ended turn's ``result`` left work behind that reports to its chat."""
-    return bool(_left_behind(result))
 
 
 def background_answers(profile_home: Path, admission_id: str, *, mine: str) -> BackgroundAnswers:

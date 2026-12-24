@@ -48,7 +48,6 @@ __all__ = [
     "changes",
     "list_notice_readable",
     "on_this_account",
-    "readable_agent_rows",
     "readable_placements",
     "reads",
     "refusal",
@@ -300,21 +299,6 @@ def workspace_reader(context: RpcContext | None) -> Callable[[str | None], bool 
     # MUTATION: ask ``placed`` for it too and test_what_is_the_accounts_own's other account lists the personal board.
     return functools.cache(lambda workspace_id: on_this_account(context) if workspace_id == PERSONAL_BOARD_ID
                            else told.get(check.placed(workspace_id), False))
-
-
-def readable_agent_rows(rows: list[dict], context: RpcContext | None) -> tuple[list[dict], bool]:
-    """Of a console-tier list's *rows* (each naming its ``persona_instance_id``), those of agents the caller's account
-    may read now, and whether each could be checked. This computer's own console and its account's devices read all."""
-
-    from agent_runtime.serve_methods import is_machine_owner
-    from agent_runtime.workspace_access import Access, AccessCheck
-
-    if context is None or is_machine_owner(context.caller) or on_this_account(context):
-        return rows, True
-    places = InstancePlaces(AccessCheck(_asker(context)))
-    told = [places.answer(row["persona_instance_id"]) for row in rows]
-    # MUTATION: keep every row and test_paired_account_writes' stranger reads which chat the team's agent answers.
-    return [row for row, answer in zip(rows, told) if answer is Access.ALLOWED], not any(item.unasked for item in told)
 
 
 def on_this_account(context: RpcContext | None) -> bool:

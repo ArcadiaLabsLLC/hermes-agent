@@ -40,7 +40,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ORIGIN_ARG": "agent_runtime.turn_requests.chat_verb_names",
     "PEER_CHAT_CANCEL_METHOD": "agent_runtime.turn_requests.chat_verb_names",
     "PEER_CHAT_EXECUTE_METHOD": "agent_runtime.turn_requests.chat_verb_names",
-    "promises_an_answer": "agent_runtime.turn_requests.left_in_background",
     "relay_chain_of": "agent_runtime.turn_requests.run_record",
     "reply_text": "agent_runtime.turn_requests.left_in_background",
     "rows_of_the_turn": "agent_runtime.turn_requests.left_in_background",
