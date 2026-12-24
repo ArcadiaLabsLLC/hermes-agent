@@ -56,8 +56,11 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
             stamp[key] = str(params[key])
     # Where an external gateway's conversation came from, as its rows have always said: a fact, not whose chat it is.
     origin = {key: str(params[key]) for key in ("channel_source", "channel_key", "channel_sender") if params.get(key)}
-    if asked := params.get("asked_by"):  # {session_id, persona_instance_id}: the agent's chat that asked for this one
-        origin["_dispatched_from"] = {key: str(asked[key]) for key in ("session_id", "persona_instance_id")}
+    # {session_id, persona_instance_id}: the agent's chat that asked for this one; half of it names nobody.
+    asked = params.get("asked_by") or {}
+    asked = {key: str(asked[key]) for key in ("session_id", "persona_instance_id") if asked.get(key)}
+    if len(asked) == 2:
+        origin["_dispatched_from"] = asked
     with open_persistence(profile_scope(home=home)) as db, chat_root_config_lock(str(session_id or "")):
         row = owner_row(db, session_id) if session_id else None
         if row is None:
