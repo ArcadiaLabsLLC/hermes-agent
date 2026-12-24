@@ -503,11 +503,20 @@ def _global_auth_file_path() -> Optional[Path]:
         global_root = get_default_hermes_root()
     except Exception:
         return None
-    from agent_runtime.providers import provider_credential_file
-    global_path = provider_credential_file("auth.json", global_root)
+    from agent_runtime.providers import provider_root_credential_file  # fork seam: Connections' home has a root too
+    global_path = provider_root_credential_file("auth.json", global_root)
     return None if _same_path(_auth_file_path(), global_path) else global_path
 
 
+def _of_the_account(load: Callable[[], dict[str, Any]]) -> Callable[[], dict[str, Any]]:
+    """Fork seam: a provider is resolved in one home, whole (``agent_runtime.providers.account_sign_ins``)."""
+    def loaded() -> dict[str, Any]:
+        from agent_runtime.providers import account_sign_ins
+        return account_sign_ins(load())
+    return loaded
+
+
+@_of_the_account
 def _load_global_auth_store() -> dict[str, Any]:
     """Load the global-root auth store (read-only fallback, mtime-memoised); ``{}`` when absent or
     unreadable — a malformed global store must never break profile reads."""

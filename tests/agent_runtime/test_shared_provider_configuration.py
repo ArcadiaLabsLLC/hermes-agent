@@ -1,5 +1,6 @@
 """Provider definitions stay shared; preferences and tool configuration stay local."""
-from agent_runtime.providers.configuration import configuration_at, provider_configuration
+from agent_runtime.providers.configuration import provider_configuration
+from agent_runtime.runtime_config import configuration_at
 from tests.agent_runtime.test_shared_provider_credentials import bound
 
 
