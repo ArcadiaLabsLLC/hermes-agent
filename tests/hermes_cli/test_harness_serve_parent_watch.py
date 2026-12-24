@@ -89,13 +89,13 @@ def no_console_handler(monkeypatch):
     monkeypatch.setattr(serve_module.boot_records, "_install_console_ctrl_reason_handler", lambda recorder: None)
 
 
-def _serve(parent_pid):
+def _serve(parent_pid, dispatch=lambda argv: 0):
     pipe, sink, result = _Pipe(), _Sink(), {}
 
     def go() -> None:
         result["code"] = serve_loop(pipe, sink, parent_pid=parent_pid, record_end_reason=True,
                                     drain_wakeup=pipe.close, liveness_pump_interval_seconds=60.0,
-                                    dispatch=lambda argv: 0)
+                                    dispatch=dispatch)
 
     thread = threading.Thread(target=go, name="serve-parent-watch", daemon=True)
     thread.start()

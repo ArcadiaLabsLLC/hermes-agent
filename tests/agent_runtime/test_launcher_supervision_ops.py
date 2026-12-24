@@ -17,7 +17,7 @@ import time
 import pytest
 
 from agent_runtime.vocabulary import parent_watch
-from agent_runtime.launcher_supervision import LauncherWatchdog, parse_beat
+from agent_runtime.launcher_supervision import LauncherWatchdog, parse_beat, policy, relaunch
 from agent_runtime.serve import read_serve_ended
 from agent_runtime.serve_process.manifest import ops_manifest
 from tests.hermes_cli.test_harness_serve_parent_watch import WAIT, _owner, _serve, no_console_handler
@@ -90,6 +90,44 @@ def test_a_launcher_that_beat_quitting_ends_the_runtime_as_launcher_quit(no_cons
     finally:
         if owner.poll() is None:
             owner.kill()
+
+
+@pytest.mark.parametrize("stopping", [True, False], ids=["stopping", "serving"])
+def test_a_runtime_told_to_stop_leaves_its_launcher_alone(no_console_handler, monkeypatch, stopping):
+    """A drawing holds the drain while the launcher, on its next runtime, is silent here and is then quit."""
+    monkeypatch.setattr(parent_watch, "PARENT_POLL_SECONDS", 0.05)
+    monkeypatch.setattr(policy, "HANG_SECONDS", 0.3)
+    monkeypatch.setattr(policy, "BACKOFF_SECONDS", (0.0,) * 3)
+    monkeypatch.setitem(LauncherWatchdog.__init__.__kwdefaults__, "tick_seconds", 0.05)
+    started: list[list[str]] = []
+    monkeypatch.setattr(relaunch.Relauncher, "spawn", lambda self, argv, environ: started.append(argv[1:]))
+    drawing, release, owner = threading.Event(), threading.Event(), _owner()
+    pipe, sink, thread, result = _serve(None, dispatch=lambda argv: drawing.set() or (release.wait(WAIT) and 0))
+    try:
+        sink.wait_for("ready")
+        _send(pipe, {"id": "draw", "argv": ["harness", "characters", "rows", "--draft", "d1"]})
+        assert drawing.wait(WAIT)
+        if stopping:
+            _send(pipe, {"op": "drain"})
+            sink.wait_for("draining")
+        _send(pipe, _beat_frame(owner.pid))
+        sink.wait_for("launcher_beat_ok")
+        if stopping:
+            time.sleep(0.8)
+            assert owner.poll() is None, "a stopping runtime ended the launcher"
+            owner.kill()
+        owner.wait(10)
+        time.sleep(0.3)
+        assert started == ([] if stopping else [["--harness-relaunch=hung"]])
+        release.set()
+        if stopping:
+            sink.wait_for("drain_complete")
+            assert [f["code"] for f in sink.frames() if f.get("id") == "draw" and "code" in f] == [0], "the drawing is finished"
+    finally:
+        release.set()
+        pipe.close()
+        thread.join(WAIT)
+        owner.kill()
 
 
 def test_an_unreadable_beat_is_answered_typed_and_supervises_nothing(no_console_handler):

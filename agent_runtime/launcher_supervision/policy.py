@@ -320,8 +320,10 @@ def on_connection_dropped(state: SupervisionState) -> tuple[SupervisionState, li
     return state, [Decision(Record.CONNECTION_DROPPED)]
 
 
-def on_tick(state: SupervisionState, wall: float) -> tuple[SupervisionState, list[Decision]]:
-    """One beat-clock tick at wall-clock ``wall``: advance the awake clock, then judge hang and quit grace."""
+def on_tick(state: SupervisionState, wall: float, *,
+            ending: bool = False) -> tuple[SupervisionState, list[Decision]]:
+    """One beat-clock tick at wall-clock ``wall``: advance the awake clock, then judge hang and quit grace. A runtime
+    that is ``ending`` judges no silence: its launcher has let go of it and beats to the next one."""
 
     if state.last_tick_wall is None:
         return replace(state, last_tick_wall=wall), []
@@ -333,9 +335,9 @@ def on_tick(state: SupervisionState, wall: float) -> tuple[SupervisionState, lis
     beat = state.last_beat
     if beat is None:
         return state, []
-    if awaiting is not None and awaiting >= RELAUNCH_BEAT_SECONDS:
+    if not ending and awaiting is not None and awaiting >= RELAUNCH_BEAT_SECONDS:
         return _budgeted(state, Record.RELAUNCH_FAILED, state.owed or RelaunchReason.CRASHED, wall)
-    if (beat.state is LauncherState.RUNNING and not state.hang_recorded and state.watched_pid is not None
+    if (not ending and beat.state is LauncherState.RUNNING and not state.hang_recorded and state.watched_pid is not None
             and state.awake_since_beat >= HANG_SECONDS):
         if beat.supervise:
             # Kill the hung pid and stop watching it, so its exit is not ALSO read as a crash.

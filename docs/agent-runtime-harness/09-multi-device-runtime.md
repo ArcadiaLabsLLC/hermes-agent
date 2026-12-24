@@ -330,7 +330,8 @@ How it ends and what it writes is [04](04-boot-and-lifecycle.md)'s.
   `executable` must be the file its process runs, or the beat is ignored: otherwise a local caller could
   have us start any program. Waits are 2, 10 and 30 seconds; three per ten minutes, kept across restarts;
   a relaunch with no beat in 60 seconds counts again; the next one drains `launcher_restart_limit`.
-  Nothing relaunches once the runtime is ending.
+  Once the runtime is ending, silence is no hang: it neither ends nor starts an Eternia, however long a
+  character drawing holds its drain.
 - **A game** in a beat is watched on a `--service` runtime (`game_watch.py`, every 5 seconds, ended after
   two misses, 60 seconds' grace at the start). A beat carries one game and watches add up. `watching: true`
   means the game's record and what Eternia is owed are both on disk; a session that already ended is never

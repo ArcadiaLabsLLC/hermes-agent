@@ -255,8 +255,9 @@ class LauncherWatchdog:
     def _tick_once(self) -> None:
         if self.state.relaunch_awaiting is not None:
             self._hear_left_quit()
+        ending = not self._effects.may_relaunch()
         with self._lock:
-            self._state, decisions = policy.on_tick(self._state, self._clock())
+            self._state, decisions = policy.on_tick(self._state, self._clock(), ending=ending)
         self._apply(decisions)
 
     def _ensure_ticker(self) -> None:
@@ -357,7 +358,9 @@ class LauncherWatchdog:
                 killed = self._relauncher.kill(decision.kill_pid, self._create_times.get(decision.kill_pid))
                 logger.info(RELAUNCH_RECEIPT, "killed" if killed else "kill_refused", "-", decision.kill_pid,
                             "-", "-")
-            if decision.relaunch is not None and beat is not None:
+            if decision.relaunch is not None and beat is not None and not self._effects.may_relaunch():
+                logger.info(RELAUNCH_RECEIPT, "relaunch_skipped", decision.relaunch.value, beat.pid, "-", "-")
+            elif decision.relaunch is not None and beat is not None:
                 logger.info(RELAUNCH_RECEIPT, "relaunch_scheduled", decision.relaunch.value,
                             beat.pid, "-", decision.delay)
                 self._later(decision.delay, self._relaunch, decision.relaunch, beat)

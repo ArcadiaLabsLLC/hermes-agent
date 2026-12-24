@@ -39,8 +39,11 @@ class _ServeEffects:
         self._session._on_parent_gone(word)
 
     def may_relaunch(self) -> bool:
-        """Not once anything has latched an end (a drain, stdin EOF, logoff, SIGTERM) or the park is stopping."""
+        """Not once a drain has begun, anything has latched an end (stdin EOF, logoff, SIGTERM) or the park is stopping."""
         session = self._session
+        # MUTATION: drop this and test_a_runtime_told_to_stop_leaves_its_launcher_alone[stopping] reddens.
+        if getattr(session, "drain_state", None) is not None:
+            return False
         recorder = getattr(session, "end_reason", None)
         if recorder is not None and recorder.latched is not None:
             return False
