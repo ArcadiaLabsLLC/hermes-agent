@@ -1,0 +1,15 @@
+This program uses python-telegram-bot, a library that provides a Python interface to the Telegram Bot API.
+It connects your agents' bots on Telegram.
+
+Copyright (C) 2015-2026
+Leandro Toledo de Souza <devs@python-telegram-bot.org>
+
+The library is free software under the GNU Lesser General Public License, version 3. That licence and the GNU General
+Public License it refers to are printed below. It comes WITHOUT ANY WARRANTY.
+
+It is included unmodified, at version 22.8. Its source code:
+https://github.com/python-telegram-bot/python-telegram-bot/tree/v22.8
+
+The library lies in the installed program as ordinary files, in the folder "telegram" of the Python packages
+("site-packages"), and you may put your own version of it there: replace that whole folder, with the "__pycache__"
+folders in it. An update of the program puts its own version back.

@@ -86,6 +86,16 @@ def test_no_phone_target_refuses_its_closure(phone_gate):
     assert refused == []
 
 
+def test_no_phone_ships_the_bots_part_nor_the_library_it_talks_to_telegram_with(phone_gate):
+    """python-telegram-bot is LGPL: the owner's ruling is for desktop installs only. MUTATION: take
+    ``agent_runtime.rpc_methods.messaging`` off the phone's switched-off modules -> red."""
+    bots = ("telegram", "plugins.platforms", "agent_runtime.messaging.platforms", "agent_runtime.rpc_methods.messaging")
+    for row in phone_gate["targets_detail"].values():
+        assert "httpx" in row["shipped"] and "python-telegram-bot" not in row["shipped"]
+        shipped = {*phone_gate["kept"], *row["pinned_switched_off_modules"]}
+        assert not [m for m in shipped if m.startswith(bots)]
+
+
 def test_the_gates_findings_stay_under_their_shrink_only_ceiling(phone_gate):
     counts = dict(Counter(finding["kind"] for finding in phone_gate["refusals"]))
     over = {kind: (n, CEILING.get(kind, 0)) for kind, n in counts.items() if n > CEILING.get(kind, 0)}

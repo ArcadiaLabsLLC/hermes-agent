@@ -30,6 +30,10 @@ A wheel that ships no licence text gets a vetted one from
 and cited like any other licence file. An override names the version it was
 vetted at; a different shipped version does not get it, and
 :func:`licence_problems` fails until someone re-vets the text.
+
+An entry with ``accepted`` is the owner's ruling on one copyleft distribution, at that version and for a desktop bundle
+only: its row carries the ruling and leaves review, and its text (the copyright notice, where the source is) goes in
+front of the wheel's own licence files. Another package, version or licence, or a phone, is still flagged.
 """
 
 from __future__ import annotations
@@ -245,7 +249,8 @@ def installed_wheel(info_dir: Path, name: str, version: str, wheels: dict) -> di
 def _component(name: str, version: str, expression: str, files: list[str], url: str | None,
          wheel: dict | None, homepage: str | None, components: list[dict[str, str]] = (),
          more_reasons: list[str] = (), **extra) -> dict:
-    reasons = review_reasons(expression, list(components)) + list(more_reasons)
+    # A ruling answers for the distribution's own licence, never for code compiled into it.
+    reasons = review_reasons("MIT" if extra.get("accepted") else expression, list(components)) + list(more_reasons)
     if not files and not extra.get("licence_files_placed_by"):
         reasons.append("no licence text in the output")
     sha = (wheel or {}).get("hash", "")
@@ -261,9 +266,9 @@ def _component(name: str, version: str, expression: str, files: list[str], url: 
 
 
 def distribution_rows(out: Path, names, wheels: dict | None = None, overrides: dict | None = None,
-                      override_root: Path = LICENCE_TEXTS) -> list[dict]:
-    """A row for each of ``names`` installed in ``out/site-packages``; a wheel with no licence text
-    gets its vetted override when the override names the shipped version."""
+                      override_root: Path = LICENCE_TEXTS, *, desktop: bool = False) -> list[dict]:
+    """A row for each of ``names`` installed in ``out/site-packages``; a wheel with no licence text, or one an owner
+    ruled on for a ``desktop`` bundle, gets its vetted override when the override names the shipped version."""
     site = out / "site-packages"
     wheels = lock_wheels() if wheels is None else wheels
     overrides = licence_overrides(override_root) if overrides is None else overrides
@@ -277,14 +282,17 @@ def distribution_rows(out: Path, names, wheels: dict | None = None, overrides: d
         files = [p.relative_to(out).as_posix() for p in licence_files(info, meta)]
         expression, more, extra = licence_expression(meta), [], {}
         override = overrides.get(name)
-        if not files and override and override["version"] == meta["Version"]:
-            files = place_override(out, name, override, override_root)
+        ruled = desktop and override and override.get("accepted")
+        if (ruled or not files) and override and override["version"] == meta["Version"]:
+            files = [*place_override(out, name, override, override_root), *files]
             extra["licence_text_override"] = {k: override[k] for k in ("source_url", "tag", "commit")}
             if expression.upper() in {"UNKNOWN", "NONE", ""}:
                 expression = override["licence"]
             elif not _same_licence(expression, override["licence"]):
                 more.append(f"vetted licence text is {override['licence']}; the wheel metadata says "
                             f"{expression}")
+            elif ruled:
+                extra["accepted"] = ruled
         rows.append(_component(name, meta["Version"], expression, files,
                          source_url(meta), installed_wheel(info, name, meta["Version"], wheels),
                          source_url(meta), EMBEDDED_COMPONENTS.get(name, []), more, **extra))
@@ -380,7 +388,7 @@ def write_licence_records(out: Path, output: str, names, target: str, commit: st
     interpreter and first-party app, and the ``commit`` they are from). Returns the licences record."""
     from agent_runtime.install_roots import PHONE_TARGETS
 
-    rows = distribution_rows(out, names, wheels, overrides, override_root)
+    rows = distribution_rows(out, names, wheels, overrides, override_root, desktop=target not in PHONE_TARGETS)
     if core:  # a phone embeds the host app's CPython: no interpreter pin, so no interpreter row here
         interpreter = [] if target in PHONE_TARGETS else [interpreter_row(target)]
         rows = [*interpreter, first_party_row(out, commit), *rows]

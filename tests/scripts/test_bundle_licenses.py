@@ -138,6 +138,32 @@ def test_a_distribution_without_licence_text_is_flagged(tmp_path: Path):
     assert record["components"][0]["review_reasons"] == ["no licence text in the output"]
 
 
+def test_the_owners_ruling_on_the_telegram_library_holds_for_that_version_on_a_desktop_only(tmp_path: Path):
+    """MUTATION: pass ``desktop=True`` for every target -> the phone's row leaves review; drop the version check ->
+    another version does; put nothing before the wheel's own files -> no copyright notice."""
+    def row(where: str, target: str, version: str = "22.8", name: str = "python-telegram-bot",
+            licence: str = "LGPL-3.0-only"):
+        out, info = tmp_path / where, tmp_path / where / "site-packages" / f"{name}-{version}.dist-info"
+        (info / "licenses").mkdir(parents=True)
+        (info / "METADATA").write_text(f"Metadata-Version: 2.4\nName: {name}\nVersion: {version}\n"
+                                       f"License-Expression: {licence}\nLicense-File: LICENSE.lesser\n", encoding="utf-8")
+        (info / "licenses" / "LICENSE.lesser").write_text("the LGPL", encoding="utf-8")
+        record = write_licence_records(out, "p", {name}, target, None, core=False, wheels={})
+        assert record["review_required"] == ([name] if record["components"][0]["review"] else [])
+        return out, record["components"][0]
+
+    for target in ("win32-x64", "darwin-arm64", "linux-x64"):
+        out, ruled = row(target, target)
+        assert ruled["review"] is False and "yes but lets do it to desktop only installs" in ruled["accepted"]
+        notice, own = ruled["licence_files"]
+        assert "Leandro Toledo de Souza" in (out / notice).read_text(encoding="utf-8") and own.endswith("LICENSE.lesser")
+        assert licence_problems(out, {"python-telegram-bot"}) == []
+    for where, other in {"phone": {"target": "android_arm64"}, "bumped": {"target": "linux-x64", "version": "22.9"},
+                         "another": {"target": "linux-x64", "name": "chardet"},
+                         "relicensed": {"target": "linux-x64", "licence": "GPL-3.0-only"}}.items():
+        assert row(where, **other)[1]["review"] is True, where
+
+
 def test_the_core_record_carries_the_interpreter_and_the_first_party_app(tmp_path: Path):
     (tmp_path / "site-packages").mkdir()
     (tmp_path / "app").mkdir()

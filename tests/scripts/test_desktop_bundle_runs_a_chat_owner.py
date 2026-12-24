@@ -37,6 +37,7 @@ from scripts.bundles.kept_reads import kept_reads
 from scripts.bundles.plan import Plan, first_party_plan
 from scripts.bundles.targets import marker_env
 from tests._downstream.load_wait import async_wait_for
+from tests.waiting import wait_until
 
 pytestmark = [pytest.mark.timeout(150),
               pytest.mark.skipif(not sys.platform.startswith("linux"), reason="assembles and runs the Linux bundle")]
@@ -74,7 +75,7 @@ def bundle(tmp_path_factory):
 
 class _Serve:
     def __init__(self, python, env, cwd):
-        self._log = open(cwd / "serve.err", "ab")
+        self._log, self.started = open(cwd / "serve.err", "ab"), (python, env, cwd)
         self.process = subprocess.Popen([str(python), "-I", "-m", "hermes_cli.main", "harness", "serve", "--ndjson"], env=env,
                                         cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._log, text=True)
         self._answers, self._ready = {}, threading.Event()
@@ -99,12 +100,21 @@ class _Serve:
         assert "result" in answer, answer
         return answer["result"]
 
+    def quit(self):
+        """Eternia closes: this serve ends, and with it every process that runs from the bundle."""
+        import psutil
+
+        self.process.stdin.close()
+        mine = [p for p in psutil.process_iter() if _runs_from(p, self.started[0].parent.parent)]
+        for process in mine:
+            process.terminate()
+        for process in psutil.wait_procs(mine, timeout=20)[1]:
+            process.kill()
+
 
 @pytest.fixture
 def installed(bundle, tmp_path, monkeypatch):
-    """``(serve, model, home)``: the bundle's serve over a fresh install whose agent ``neko`` talks to a scripted model."""
-    import psutil
-
+    """``(serve, model, agent, home)``: the bundle's serve over a fresh install whose agent ``neko`` talks to a scripted model."""
     from agent_runtime.agents import AgentStore
     from agent_runtime.vocabulary import AgentPersona
     from hermes_cli.profiles import create_profile, get_profile_dir
@@ -123,7 +133,8 @@ def installed(bundle, tmp_path, monkeypatch):
     ours = {"HERMES_HOME": str(root / "profiles" / "base"), "HERMES_HEAD_HOME": str(root / "profiles" / "base"),
             "HERMES_AGENT_RUNTIME_ROOT": str(root / "agent-runtime"), "HERMES_SESSION_OWNER_CHATS": "1",
             "ETERNIA_HERMES_ROOT": str(root), "HERMES_GATEWAY_LOCK_DIR": str(root / "gateway-locks"),
-            "HERMES_LAUNCHER_SPAWNED": "1", "HERMES_KANBAN_DISPATCH_IN_GATEWAY": "0"}
+            "HERMES_LAUNCHER_SPAWNED": "1", "HERMES_KANBAN_DISPATCH_IN_GATEWAY": "0",
+            "HERMES_TELEGRAM_DISABLE_FALLBACK_IPS": "1"}  # it would look Telegram's addresses up
     for name, value in ours.items():
         monkeypatch.setenv(name, value)
     AgentStore().save(AgentPersona(id="neko", display_name="Neko", role="agent", hermes_profile="neko"))
@@ -133,12 +144,7 @@ def installed(bundle, tmp_path, monkeypatch):
     (tmp_path / "home").mkdir()
     serve = _Serve(bundle[0], env, tmp_path)
     yield serve, model, agent, home
-    serve.process.stdin.close()
-    mine = [p for p in psutil.process_iter() if _runs_from(p, bundle[0].parent.parent)]
-    for process in mine:
-        process.terminate()
-    for process in psutil.wait_procs(mine, timeout=20)[1]:
-        process.kill()
+    serve.quit()
     model.server.shutdown()
 
 
@@ -209,3 +215,51 @@ def test_the_bundle_answers_a_chat_on_its_session_owner_with_its_tools_and_no_sh
 
     owners = [p for p in psutil.process_iter() if _runs_from(p, python.parent.parent) and "gateway" in p.cmdline()]
     assert len(owners) == 1 and owners[0].pid != serve.process.pid
+
+
+# As above, with a stand-in Telegram on loopback.
+@pytest.mark.live_system_guard_bypass
+def test_a_bot_set_up_in_the_installed_edition_answers_and_answers_again_after_a_restart(bundle, installed):
+    """Only Telegram's own folder comes along, and neither tornado nor Markdown, which its library and adapter can use.
+    MUTATION: drop ``plugins.platforms.telegram.adapter`` from the profile's roots -> the bot never connects."""
+    from tests.agent_runtime.fake_bot_api_server import BOT_ID, FakeTelegram
+    from tests.agent_runtime.telegram_extra import require_telegram_extra
+
+    require_telegram_extra()
+    python, app, _problems = bundle
+    adapters = {p.name for p in (app / "plugins" / "platforms").iterdir() if (p / "adapter.py").exists()}
+    # Code outside the messaging part asks the other two for a word; the bundle connects neither.
+    assert adapters == {"telegram", "a2a", "whatsapp_cloud"} and (app / "plugins/platforms/telegram/plugin.yaml").is_file()
+    [site] = (python.parent.parent / "lib").glob("python3.*/site-packages")
+    for name in ("tornado", "markdown"):  # found before the libraries, as if it were not there
+        (site / f"{name}.py").write_text("raise ImportError('not in the bundle')\n", encoding="utf-8")
+    serve, model, agent, home = installed
+    token = f"{BOT_ID}:stand-in-{'x' * 26}"
+    telegram = FakeTelegram(token)
+    config = home / "config.yaml"
+    config.write_text(config.read_text(encoding="utf-8")
+                      + f"platforms:\n  telegram:\n    extra:\n      base_url: {telegram.base_url}\n", encoding="utf-8")
+    bot = {"client_scope": None, "persona_instance_id": agent, "platform": "telegram"}
+
+    def answers(words):
+        model.script, before = [{"text": words}], len(telegram.sent)
+        telegram.push_message("hi", user_id=42)
+        wait_until(lambda: words in str(telegram.sent[before:]), timeout=60)
+
+    try:
+        serve.call("runtime.messaging.bot.add", **bot)
+        serve.call("runtime.messaging.switch", client_scope=None, on=True, keep_answering=False)
+        serve.call("runtime.messaging.token.set", **bot, token=token)
+        serve.call("runtime.messaging.person.allow", **bot, user_id="42", name="Max", owner=True)
+        serve.call("runtime.gateway.attach")
+        answers("hello Max")
+        serve.quit()
+        again = _Serve(*serve.started)
+        try:
+            again.call("runtime.gateway.attach")
+            assert again.call("runtime.messaging.bot.list", client_scope=None)["bots"][0]["token"] == "present"
+            answers("hello again")
+        finally:
+            again.quit()
+    finally:
+        telegram.close()
