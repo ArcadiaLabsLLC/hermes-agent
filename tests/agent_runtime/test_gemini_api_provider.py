@@ -142,7 +142,7 @@ def _ask(message, history=None):
     route = resolve_runtime_provider(requested="gemini-api")
     agent = AIAgent(base_url=route["base_url"], api_key=route["api_key"], provider=route["provider"], model=MODEL,
                     reasoning_config={"enabled": True, "effort": "high"}, enabled_toolsets=["todo"], quiet_mode=True,
-                    skip_memory=True, skip_context_files=True)
+                    skip_memory=True, skip_context_files=True, credential_pool=route["credential_pool"])
     shown: list[str] = []
     result = agent.run_conversation(
         message, conversation_history=history, stream_callback=lambda text: shown.append(text or ""))
@@ -201,6 +201,9 @@ def test_a_wrong_key_says_so_and_is_not_repeated(person):
     assert "Google does not accept this API key" in result["final_response"], result
     assert wrong not in json.dumps(result, default=str)
     assert result["failure_reason"] == "auth"
+    # MUTATION: leave ``failure_reason`` out of ``_credential_health`` and the refused key reads as a used-up limit, red.
+    lanes = family._runtime_provider_list(1, {})["result"]["lanes"]
+    assert [lane["status"] for lane in lanes if lane["id"] == "gemini-api"] == ["sign_in_again"]
 
 
 def test_beside_upstreams_plugin_the_two_geminis_have_two_names(monkeypatch):
