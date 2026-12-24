@@ -10,7 +10,10 @@ from pathlib import Path
 
 import pytest
 
+from agent.credential_pool import PooledCredential
+from agent_runtime.install_roots import process_home_scope
 from agent_runtime.local_llm import model_alias
+from hermes_cli.auth import write_credential_pool
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_authority_turn_local_model import local  # noqa: F401
 from tests.agent_runtime.session_owner import _Authority, _install, _Model, _signed_in
@@ -96,6 +99,13 @@ def _signed_in_to_one_of_three(install):
     return "DEEPSEEK_API_KEY=planted-key\n"
 
 
+def _save_a_key(provider):
+    with process_home_scope(Path(os.environ["HERMES_HOME"])):
+        write_credential_pool(provider, [PooledCredential(
+            provider=provider, id="k1", label="k1", auth_type="api_key", priority=0, source="manual",
+            access_token="planted-key").to_dict()])
+
+
 def _refused_picks_say_why(authority, chat):
     def refused(provider, picked="some-model"):
         with pytest.raises(AssertionError) as answer:
@@ -104,12 +114,14 @@ def _refused_picks_say_why(authority, chat):
         assert "planted-key" not in str(said) and "dead-" not in str(said)
         return said
 
-    for provider in ("openai-codex", "minimax"):  # one is signed in to, the other takes a key
+    for provider in ("openai-codex", "minimax", "openrouter"):  # one is signed in to, the others take a key
         assert refused(provider) == {"reason": "sign_in_required", "field": provider,
                                      "detail": "No sign-in or key is saved for it."}
     assert refused("anthropic")["reason"] == "provider_reauth_required"
     assert refused("no-such-provider")["reason"] == "model_resolution_failed"
     assert refused("deepseek", "no such model")["reason"] == "model_resolution_failed"
+    _save_a_key("openrouter")
+    assert authority.run(_mutate(authority, chat, "model", model="some-model", provider="openrouter"))["provider"] == "openrouter"
 
 
 @pytest.mark.parametrize("key", ["api_key: own-key", "key_env: OWN_ENDPOINT_KEY"])

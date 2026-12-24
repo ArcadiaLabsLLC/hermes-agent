@@ -106,14 +106,18 @@ def _resolving(resolve):
             return ModelSwitchResult(True, model, "custom", kwargs.get("current_provider") != "custom", base_url=url,
                                      api_mode=own.get("api_mode") or determine_api_mode("custom", url, model))
         try:
-            return resolve(**kwargs)
-        except AuthorityRefusal as refused:
-            if refused.reason != "model_resolution_failed" or not (unsigned := _never_signed_in(provider, model)):
-                raise
-            # Its own words name a terminal command. MUTATION: raise ``refused`` and
-            # test_the_agents_own_endpoint_can_be_picked reads the word of a model that does not exist.
-            raise AuthorityRefusal("sign_in_required", field=unsigned,
-                                   detail="No sign-in or key is saved for it.") from None
+            picked = resolve(**kwargs)
+            refused, unsigned = None, not picked.api_key and _never_signed_in(picked.target_provider, model)
+        except AuthorityRefusal as refusal:
+            refused = refusal
+            unsigned = refusal.reason == "model_resolution_failed" and _never_signed_in(provider, model)
+        if unsigned:  # upstream's own words name a terminal command
+            # MUTATION: raise ``refused`` and test_the_agents_own_endpoint_can_be_picked reads the word of a model that
+            # does not exist.
+            raise AuthorityRefusal("sign_in_required", field=unsigned, detail="No sign-in or key is saved for it.")
+        if refused is not None:
+            raise refused
+        return picked
 
     return resolve_model_pick
 
@@ -124,17 +128,22 @@ def _never_signed_in(provider: str, model: str) -> str | None:
     from hermes_cli.auth_constants import AuthError
     from hermes_cli.providers import get_provider, normalize_provider
     from hermes_cli.runtime_provider import resolve_runtime_provider
+    from utils import base_url_host_matches
 
     slug = normalize_provider(provider)
     if slug in ("", "custom") or get_provider(slug) is None:  # an address of your own has no sign-in
         return None
     try:
-        resolve_runtime_provider(requested=slug)
+        route = resolve_runtime_provider(requested=slug)
+        # OpenRouter's route comes without a key instead of a refusal; at another address none may be needed.
+        # MUTATION: take it for signed in and test_the_agents_own_endpoint_can_be_picked's OpenRouter is picked.
+        if route.get("api_key") or not base_url_host_matches(route.get("base_url") or "", "openrouter.ai"):
+            return None
     except AuthError:
-        return slug if model_auth_refusal(slug, model, missing_auth=True) == "sign_in_required" else None
+        pass
     except Exception:  # its server or its settings, which no sign-in mends
         return None
-    return None
+    return slug if model_auth_refusal(slug, model, missing_auth=True) == "sign_in_required" else None
 
 
 def _named(provider: object) -> str:

@@ -679,6 +679,8 @@ def _slot_worktrees(ctx, workspace_id, request):
 
 def _policy_agent(turn, blocked, seen, **kwargs):
     """The gateway's own agent arguments under the operator lane's construction policy."""
+    from agent.auxiliary_unavailable import ProviderNotConfiguredError
+    from agent_runtime.providers import unsent_reason
     from agent_runtime.turn_run.operator_agent_build import build_agent
     from agent_runtime.turn_run.operator_agent_build import refuse_an_unshipped_transport
     from agent_runtime.chat_turn import ProfileRunnerError
@@ -694,7 +696,13 @@ def _policy_agent(turn, blocked, seen, **kwargs):
         kwargs["enabled_toolsets"] = [t for t in kwargs.get("enabled_toolsets") or () if t in turn.toolsets]
     if request.chat_lane_defer_tools:
         kwargs["chat_lane_defer_tools"] = list(request.chat_lane_defer_tools)
-    agent = build_agent(turn.runner._agent_factory, **kwargs)
+    try:
+        agent = build_agent(turn.runner._agent_factory, **kwargs)
+    except ProviderNotConfiguredError as lacking:  # OpenRouter's missing key shows here alone, its fallbacks tried
+        # MUTATION: raise it as it is and test_a_provider_that_cannot_be_used's OpenRouter only says something went wrong.
+        if (unsent := unsent_reason(lacking, kwargs.get("provider"))) is not None:
+            _refuse(seen, *unsent)
+        raise
     refuse_an_unshipped_transport(agent)
     agent._eternia_blocked = frozenset(blocked)
     return agent

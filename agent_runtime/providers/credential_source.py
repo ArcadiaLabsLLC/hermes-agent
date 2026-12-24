@@ -300,6 +300,7 @@ def refuse_an_unusable_chosen_credential(request: Any) -> None:
 def unsent_reason(exc: BaseException, provider: Optional[str]) -> Optional[tuple[str, str]]:
     """``(code, sentence)`` for a turn that ended before its model was asked, because *provider* could not be used; None
     for any other failure. The sentence names the provider and nothing of *exc*, whose text may hold a path or address."""
+    from agent.auxiliary_unavailable import ProviderNotConfiguredError
     from hermes_cli.auth_constants import AuthError
 
     from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError, refused_key_error
@@ -311,9 +312,9 @@ def unsent_reason(exc: BaseException, provider: Optional[str]) -> Optional[tuple
         return exc.credentials_reason, str(exc)
     if (refused := refused_key_error(exc, provider)) is not None:
         return refused.credentials_reason, str(refused)
-    if not provider or not isinstance(exc, AuthError):
+    if provider in (None, "", "auto") or not isinstance(exc, (AuthError, ProviderNotConfiguredError)):
         return None
-    why = "is not set up on this computer" if exc.code == "invalid_provider" else "has no key or sign-in that works here"
+    why = "is not set up on this computer" if getattr(exc, "code", None) == "invalid_provider" else "has no key or sign-in that works here"
     return PROVIDER_UNAVAILABLE_REASON, (f"The provider '{provider}' {why}, so nothing was sent. Set it up again or choose "
                                          "another model, then send the message again.")
 
