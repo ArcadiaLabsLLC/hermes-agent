@@ -14,6 +14,8 @@ from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F
 from tests.agent_runtime.provider_homes import CHOSEN, KEY, STOCK, deepseek, homes, shared  # noqa: F401  (fixture)
 
 OWN = "api.deepseek.com"
+ALIBABA = "model:\n  provider: alibaba\n  default: m\n"
+OFF = "providers:\n  {}:\n    enabled: false\n"
 CODEX = "model:\n  provider: openai-codex\n  default: gpt-5-codex\n"
 
 
@@ -53,6 +55,16 @@ def test_what_is_removed_in_connections_does_not_come_back_from_the_account_fold
     assert homes.ask().startswith(f"{label} ") and "has no key or sign-in that works here" in homes.ask()
 
 
+def test_a_removed_key_stops_no_other_provider_that_shares_its_name(homes):
+    homes.save("account", DASHSCOPE_API_KEY="accounts")
+    (homes.path["connections"] / "auth.json").write_text(json.dumps(
+        {"version": 1, "providers": {}, "suppressed_sources": {"alibaba": ["env:DASHSCOPE_API_KEY"]}}), encoding="utf-8")
+    homes.save("own", ALIBABA)
+    assert "has no key or sign-in that works here" in homes.ask()
+    homes.save("own", ALIBABA.replace("alibaba", "alibaba-coding-plan"))
+    assert homes.ask() == ("coding-intl.dashscope.aliyuncs.com", "accounts")
+
+
 def test_a_sign_in_of_either_home_is_used(homes):
     homes.save("own", CODEX)
     homes.sign_in("account")
@@ -76,7 +88,20 @@ def test_a_sign_in_of_either_home_is_used(homes):
     pytest.param((shared("@account"), {"SHARED_KEY": "accounts"}), (CHOSEN + shared("@connections"), {}),
                  "custom:shared has no key", id="Connections' endpoint without its key"),
     pytest.param((CHOSEN + shared("@account", f"    key_env: {KEY}\n"), {KEY: "accounts"}), ("", {KEY: "connections"}),
-                 "custom:shared has no key", id="one name for the account's endpoint and for Connections' DeepSeek"),
+                 ("account", "accounts"), id="one name for the account's endpoint and for Connections' DeepSeek"),
+    pytest.param((CHOSEN + shared("@account", f"    key_env: {KEY}\n"), {KEY: "accounts"}), (OFF.format("deepseek"), {}),
+                 ("account", "accounts"), id="that endpoint, DeepSeek switched off"),
+    pytest.param((CHOSEN + shared("@account") + "  other:\n    base_url: 'https://other.test/v1'\n    key_env: SHARED_KEY\n",
+                  {"SHARED_KEY": "accounts"}), (shared("https://other.test/v1").replace("shared", "other"), {"SHARED_KEY": "connections"}),
+                 ("account", "accounts"), id="two endpoints on one name, Connections has the other"),
+    pytest.param((deepseek("@account"), {KEY: "accounts"}), (shared("@connections", f"    key_env: {KEY}\n"), {KEY: "connections"}),
+                 ("account", "accounts"), id="the account's DeepSeek, an endpoint in Connections on its name"),
+    pytest.param((ALIBABA, {"DASHSCOPE_API_KEY": "accounts"}), ("", {"ALIBABA_CODING_PLAN_API_KEY": "connections"}),
+                 ("dashscope-intl.aliyuncs.com/compatible-mode", "accounts"), id="two providers on one name, each in its home"),
+    pytest.param((ALIBABA, {"DASHSCOPE_API_KEY": "accounts"}), (OFF.format("alibaba-coding-plan"), {}),
+                 ("dashscope-intl.aliyuncs.com/compatible-mode", "accounts"), id="two providers on one name, the other switched off"),
+    pytest.param((ALIBABA + "  base_url: '@account'\n", {"DASHSCOPE_API_KEY": "accounts"}), ("", {"DASHSCOPE_API_KEY": "connections"}),
+                 ("account", "accounts"), id="one name for two providers, one at an address"),
     pytest.param(("model:\n  provider: gone\n  default: m\nfallback_providers:\n  - provider: deepseek\n    model: spare\n"
                   "    base_url: '@account'\n", {KEY: "accounts"}), ("", {KEY: "connections"}), ("account", "accounts"),
                  id="the account's fallback at an address"),
@@ -157,15 +182,17 @@ print(entry and entry.runtime_api_key)
 """
 
 
-def test_claudes_file_is_renewed_once_by_the_serve_and_the_chat_owner(tmp_path):
-    """Two real processes, one sign-in made in Connections that has run out: its one-time token is spent once and both
-    go on signed in. MUTATION: leave ``claude_file_row`` out of the pool and it is spent twice."""
+@pytest.mark.parametrize("where", ["profiles/base", "."])
+def test_claudes_file_is_renewed_once_by_the_serve_and_the_chat_owner(tmp_path, where):
+    """Two real processes, one sign-in that has run out, in Connections or in the account folder: its one-time token is spent
+    once and both go on signed in. MUTATION: leave ``claude_file_row`` out of the pool and it is spent twice; leave out
+    ``_is_in_the_account_alone`` and the serve has none."""
     root = tmp_path / "root"
     base = root / "profiles" / "base"
     for home in (base, root / "profiles" / "neko"):
         home.mkdir(parents=True)
         (home / "config.yaml").write_text("model:\n  provider: anthropic\n", encoding="utf-8")
-    (base / ".anthropic_oauth.json").write_text(json.dumps(
+    (root / where / ".anthropic_oauth.json").write_text(json.dumps(
         {"accessToken": "sk-ant-oat01-old", "refreshToken": "once", "expiresAt": 1700000000000}), encoding="utf-8")
     env = {**os.environ, "HOME": str(tmp_path), "HERMES_HEAD_HOME": str(base), "HERMES_LAUNCHER_SPAWNED": "1"}
     env.pop("HERMES_AUTH_HOME", None)
