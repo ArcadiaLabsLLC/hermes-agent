@@ -331,6 +331,12 @@ def _generation(rid: Any, params: dict, context: Any, verb: str) -> dict:
     def build() -> dict:
         from agent_runtime.characters import characters_operation_result
 
+        if verb in _LONG_RUNNING:
+            from agent_runtime.chat_tools import admit_for_toolsets
+
+            # The serve holds the picture providers back until something needs them, and this is no agent's turn.
+            # MUTATION: skip this and test_a_drawing_loads_the_picture_providers_the_serve_held_back reddens.
+            admit_for_toolsets(("image_gen",))
         payload = characters_operation_result(verb, params)
         if payload.get("ok") is False:
             return err(rid, ERR_CONFLICT, str(payload.get("error") or "The character step was refused."),
