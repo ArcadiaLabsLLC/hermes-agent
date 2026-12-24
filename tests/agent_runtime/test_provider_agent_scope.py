@@ -73,6 +73,16 @@ def test_usage_for_an_instance_runs_under_its_profile_and_echoes_it(agents, usag
     assert result["agent"] == {"persona_id": "neko", "persona_instance_id": "inst-neko", "profile": "neko"}
 
 
+def test_every_lane_for_an_instance_is_read_under_its_profile(agents, usage_homes, monkeypatch):
+    """Killing mutation: ``fetch_usage_lanes`` submitting ``usage_answer`` without the caller's context ->
+    the lane reads base's home, red."""
+    from agent_runtime.providers import account
+
+    monkeypatch.setattr(account, "_signed_in", lambda provider: provider == "anthropic")
+    family._runtime_provider_usage(1, {"persona_instance_id": "inst-neko"})
+    assert usage_homes == [agents["neko"].resolve()]
+
+
 def test_usage_without_an_agent_is_the_serves_home_and_carries_no_echo(agents, usage_homes):
     """Positive control: the unnamed read is unchanged. Killing mutation: ``named`` always True ->
     ``agent_unknown`` refusal, red."""

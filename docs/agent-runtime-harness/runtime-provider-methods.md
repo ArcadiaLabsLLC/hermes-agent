@@ -48,7 +48,7 @@ unknown.
 | method | bound on the work | budget |
 |---|---|---|
 | `runtime.provider.models` | memory or disk cache; with neither, one models.dev download with a 15 s deadline | 20 s |
-| `runtime.provider.usage` | per HTTP call 15 s (Codex, Anthropic), 10 s (OpenRouter), 8 s (Nous); Codex repeats its call once after a 401 and OpenRouter makes two; with no `provider` one shared 20 s deadline, so a slow lane can outlast the budget | 20 s |
+| `runtime.provider.usage` | per HTTP call 15 s (Codex, Anthropic), 10 s (OpenRouter), 8 s (Nous); Codex repeats its call once after a 401 and OpenRouter makes two; the whole read, one provider or all, ends at 15 s and a lane still out then answers `usage_read_failed` with `failure: TimeoutError` | 20 s |
 | `runtime.provider.reset` | the auth store lock (15 s) and a local write | 30 s |
 | `runtime.provider.credential.remove` | the auth store lock (15 s), source cleanup and a pool write | 30 s |
 | `runtime.provider.refresh` | token endpoint calls under upstream's HTTP timeouts; no single bound | 30 s |

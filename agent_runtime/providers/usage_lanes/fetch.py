@@ -80,16 +80,20 @@ def usage_answer(provider: str, *, active_provider: Optional[str]) -> dict:
     return view
 
 
-def provider_usage(provider: str) -> dict:
-    """``runtime.provider.usage``'s per-provider answer: [usage_answer] with the active provider resolved."""
-    return usage_answer(provider, active_provider=active_provider_id())
+def provider_usage(provider: str, *, timeout: float = DEFAULT_USAGE_TIMEOUT) -> dict:
+    """``runtime.provider.usage``'s per-provider answer: [usage_answer] with the active provider resolved,
+    under the same deadline as the read of every lane."""
+    (answer,) = fetch_usage_lanes([provider], active_provider=active_provider_id(), timeout=timeout)
+    return answer
 
 
 def fetch_usage_lanes(candidates: list[str], *, active_provider: Optional[str], timeout: float) -> list[dict]:
     """[usage_answer] for every candidate CONCURRENTLY, bounded by one overall wall-clock deadline. A lane
     past the deadline says ``usage_read_failed`` with ``failure: TimeoutError``; one lane failing never sinks
-    another. Never blocks process exit on a hung fetch."""
+    another. Each lane runs in the caller's context, so a read for one agent stays under that agent's profile.
+    Never blocks process exit on a hung fetch."""
     import concurrent.futures
+    import contextvars
 
     if not candidates:
         return []
@@ -97,7 +101,8 @@ def fetch_usage_lanes(candidates: list[str], *, active_provider: Optional[str], 
     deadline = time.monotonic() + max(0.0, float(timeout))
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(candidates))
     try:
-        futures = {pool.submit(usage_answer, p, active_provider=active_provider): p for p in candidates}
+        futures = {pool.submit(contextvars.copy_context().run, usage_answer, p, active_provider=active_provider): p
+                   for p in candidates}
         for future, provider in futures.items():
             # A shared deadline forwarded as each future's bound keeps the whole read ≈ timeout.
             remaining = max(0.0, deadline - time.monotonic())

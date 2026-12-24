@@ -22,7 +22,9 @@ __all__ = [
 
 # Typed per-provider account-limit snapshot Eternia reads instead of scraping the human /usage text.
 USAGE_SCHEMA = "hermes.account_usage/v1"
-DEFAULT_USAGE_TIMEOUT = 20.0
+#: One read's whole time, one provider or all: under the 20 s a client waits for ``runtime.provider.usage``
+#: (``runtime-provider-methods.md``, "Reply budgets"), with room for the way there and back.
+DEFAULT_USAGE_TIMEOUT = 15.0
 # Candidate lanes, in stable emission order: the keys of ``table.USAGE_LANES``, the one place a
 # provider gets a lane. A lane is answered only for a provider the operator is signed in to.
 _USAGE_LANE_PROVIDERS: tuple[str, ...] = tuple(USAGE_LANES)

@@ -293,6 +293,12 @@ def test_usage_lane_slower_than_deadline_times_out_bounded(monkeypatch):
     assert (lanes["anthropic"]["unavailable_reason"], lanes["anthropic"]["failure"]) == ("usage_read_failed", "TimeoutError")
     assert elapsed < 0.4
 
+    # One named provider has the same bound, and the default one ends inside the 20 s Eternia waits.
+    # MUTATION: ``provider_usage`` answering ``usage_answer`` directly -> the late windows, red.
+    named = usage_lanes.provider_usage("anthropic", timeout=0.05)
+    assert (named["unavailable_reason"], named["failure"]) == ("usage_read_failed", "TimeoutError")
+    assert usage_lanes.DEFAULT_USAGE_TIMEOUT <= 17
+
 
 def _http_status_error(status: int):
     """A real ``httpx.HTTPStatusError`` carrying ``status``, shaped like the one
