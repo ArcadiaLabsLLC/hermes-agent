@@ -11,6 +11,7 @@ from agent_runtime.chat_binding import add_instance
 
 import dataclasses
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -210,6 +211,37 @@ def test_an_unchecked_membership_is_unavailable_never_denied(world):
         assert call(MEMBER, method, **params)["error"]["data"]["reason"] == "membership_unavailable", method
     assert result(MEMBER, "runtime.persona.list")["complete"] is False
     assert result(None, "runtime.workspace.get", workspace_id=TEAM)["workspace"]["id"] == TEAM
+
+
+def test_the_discussions_list_answers_what_it_can_and_says_when_that_is_not_all(world, caplog):
+    """For Eternia's chat list: one workspace nobody can check or read never takes the others off it."""
+    from agent_runtime.discussions import NativeContext
+    from agent_runtime.install_roots import roots
+    from agent_runtime.store.workspaces import workspace_path
+    from hermes_constants import get_hermes_home
+
+    service = SimpleNamespace(context=NativeContext(roots.store_root(), get_hermes_home(), "install"))
+
+    def listed(account):
+        frame = serve_rpc.handle_request(
+            {"jsonrpc": "2.0", "id": 1, "method": "runtime.discussion.workspaces", "params": {}},
+            dataclasses.replace(_context(account), discussions=lambda: service))
+        assert not any(secret in json.dumps(frame) for secret in (world["realm"], *([TEAM] if account == STRANGER else ())))
+        return {row["id"] for row in frame["result"]["workspaces"]}, frame["result"]["complete"]
+
+    assert listed(MEMBER) == ({WORKSPACE, TEAM}, True)
+    assert listed(STRANGER) == ({WORKSPACE}, True)
+    world["backend"]["up"] = False
+    # MUTATION (``access.account_workspace_list``): answer True and the unreachable team is a whole list.
+    assert listed(MEMBER) == ({WORKSPACE}, False)
+    assert listed(STRANGER) == ({WORKSPACE}, True)
+    world["backend"]["up"] = True
+    workspace_path(WORKSPACE).write_text("{broken", encoding="utf-8")
+    # MUTATION (``store.base._list_models``): raise whatever *unreadable* is and one damaged record empties the list.
+    assert listed(MEMBER) == ({TEAM}, False)
+    assert WORKSPACE in caplog.text
+    workspace_path(TEAM).write_text("{broken", encoding="utf-8")
+    assert listed(MEMBER) == listed(STRANGER) == (set(), False)
 
 
 #: Each console-tier call that only tells of what it names, and what of the team it is asked about.

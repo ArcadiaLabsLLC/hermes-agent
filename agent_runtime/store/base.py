@@ -165,7 +165,9 @@ def activate_together(targets: list[tuple["ActiveArchiveStore", str | None]], *,
     return {key: value, "applied": True}
 
 
-def _list_models(cls: type[T], directory: Path) -> list[T]:
+def _list_models(cls: type[T], directory: Path, unreadable: list[str] | None = None) -> list[T]:
+    """The directory's records. One that cannot be read raises, or, with *unreadable* given, its file's name goes
+    there and the others are answered."""
     if not directory.exists():
         return []
     items: list[T] = []
@@ -176,6 +178,10 @@ def _list_models(cls: type[T], directory: Path) -> list[T]:
             # Archive moves are evidence-preserving but not invisible to UI polls:
             # a file can disappear after glob() and before read_text().
             continue
+        except Exception:
+            if unreadable is None:
+                raise
+            unreadable.append(path.stem)
     return sorted(items, key=lambda item: item.id)
 
 
@@ -202,6 +208,11 @@ class ActiveArchiveStore:
         if not include_archived:
             items = [item for item in items if not item.archived]
         return sorted(items, key=lambda item: (item.name.lower(), item.id))
+
+    def scan_all(self) -> tuple[list, list[str]]:
+        """Every record that can be read (archived too), and the file names of those that cannot."""
+        unreadable: list[str] = []
+        return _list_models(self._model, self._dir(), unreadable), unreadable
 
     def set_active(self, item_id: str | None, *, issued_at: str | None = None) -> dict:
         return activate_together([(self, item_id)], issued_at=issued_at)

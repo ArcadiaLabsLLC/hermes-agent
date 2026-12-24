@@ -59,8 +59,10 @@ from __future__ import annotations
 
 __layer__ = "stores"
 
+import logging
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import cache
 from typing import Any
 
 __all__ = [
@@ -72,9 +74,12 @@ __all__ = [
     "Intent",
     "Readable",
     "WorkspaceAccessUnknown",
+    "account_workspace_list",
     "account_workspaces",
     "workspace_permitted",
 ]
+
+logger = logging.getLogger(__name__)
 
 
 class Access(StrEnum):
@@ -443,16 +448,43 @@ def account_workspaces(reader, *, intent=Intent.READ, workspace_id=None):
             if _not_found(exc):
                 return {}
             raise WorkspaceAccessUnknown(workspace_id) from exc
-    allowed, unknown = {}, False
+    allowed, answers = _allowed(check, candidates)
+    if Access.UNKNOWN in answers:
+        # MUTATION: drop this raise and test_workspace_access_rule's unknown listing is silently short.
+        raise WorkspaceAccessUnknown(workspace_id or "*")
+    return allowed
+
+
+def account_workspace_list(reader) -> tuple[dict[str, AccountWorkspace], bool]:
+    """For a list a person reads: the workspaces *reader* may read, by id, and whether that is all of them. One whose
+    membership was not answered, or whose record cannot be read, is left out and never named to the reader."""
+    from agent_runtime.store import WorkspaceStore
+
+    # A realm is read as its first workspace asks for it, so a damaged realm record costs only its own workspaces.
+    candidates, unreadable = WorkspaceStore().scan_all()
+    for name in unreadable:
+        _log_unreadable(name)
+    allowed, answers = _allowed(AccessCheck(reader), candidates)
+    # MUTATION: answer True here and test_read_accounts' discussions list says it is complete without the team's.
+    return allowed, not unreadable and not any(answer.unasked for answer in answers)
+
+
+@cache
+def _log_unreadable(name: str) -> None:
+    """Once per record: a list is read many times."""
+    logger.warning("workspace record %s cannot be read; lists leave it out", name)
+
+
+def _allowed(check: AccessCheck, candidates) -> tuple[dict[str, AccountWorkspace], list[Access]]:
+    """The *candidates* the rule admits, by id, and its answer about each one."""
+
+    allowed, answers = {}, []
     for workspace in candidates:
         answer = check.workspace(workspace)
-        unknown = unknown or answer is Access.UNKNOWN
+        answers.append(answer)
         if answer in (Access.ALLOWED, Access.ARCHIVED):
             realm = check._realm(workspace.realm_id) if workspace.realm_id else None
             server = None if realm is None or realm is _UNREADABLE else realm.server_id
             allowed[workspace.id] = AccountWorkspace(workspace.id, workspace.name, workspace.archived,
                                                      workspace.created_at, workspace.realm_id, server)
-    if unknown:
-        # MUTATION: drop this raise and test_workspace_access_rule's unknown listing is silently short.
-        raise WorkspaceAccessUnknown(workspace_id or "*")
-    return allowed
+    return allowed, answers

@@ -81,10 +81,11 @@ def _catalog(service, operation, params, granted, own):
     if not owner or not granted():
         raise DiscussionError("scope_denied")
     from .native_context import owner_reader
-    visible = {k: w for k, w in service.context.authorized_workspaces(owner_reader(owner, own)).items() if not w.archived}
-    install = service.context.install_id
+    install, reader = service.context.install_id, owner_reader(owner, own)
     if operation == "workspaces":
-        return {"workspaces": [{"id": w.id, "name": w.name} for w in visible.values()], "install_id": install}
+        rows, complete = service.context.listed_workspaces(reader)
+        return {"workspaces": [{"id": w.id, "name": w.name} for w in rows], "install_id": install, "complete": complete}
+    visible = {k: w for k, w in service.context.authorized_workspaces(reader).items() if not w.archived}
     workspace = params["workspace_id"]
     if workspace not in visible:
         raise DiscussionError("workspace_not_found")

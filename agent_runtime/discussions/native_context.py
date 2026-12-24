@@ -71,6 +71,15 @@ class NativeContext:
                 raise DiscussionError("workspace_catalog_limit")
             return rows
 
+    def listed_workspaces(self, reader):
+        """The workspaces *reader* may read, archived ones left out, and whether that is all of them."""
+        from agent_runtime.workspace_access import account_workspace_list
+        with self.scope():
+            rows, complete = account_workspace_list(reader)
+            if len(rows) > 10000:
+                raise DiscussionError("workspace_catalog_limit")
+            return [row for row in rows.values() if not row.archived], complete
+
     def workspace_current(self, reviewed, *, write):
         with self.scope():
             return reviewed.current(write=write)
