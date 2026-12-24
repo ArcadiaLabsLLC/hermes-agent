@@ -17,6 +17,7 @@ With nothing bound every function is a no-op and the process env answers as befo
 
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator, MutableMapping
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -85,11 +86,18 @@ def apply_run_context_child_env(env: MutableMapping[str, str]) -> None:
     root = bound_runtime_root()
     if root:
         env[RUNTIME_ROOT_ENV] = root
-    from agent_runtime.install_roots import get_hermes_auth_home_override
+    from agent_runtime.install_roots import get_hermes_auth_home_override, launcher_spawned
+    from hermes_constants import get_process_hermes_home
 
     auth_home = get_hermes_auth_home_override()
+    # Where Eternia's Connections saves is told to its chat owner alone: an agent's command goes on with the folder that
+    # owner serves, as before the owner was told.
+    # MUTATION: hand on what the owner was told and test_chat_owner_sign_ins' terminal reads the other home.
+    told = os.environ.get(AUTH_HOME_ENV, "").strip() if launcher_spawned(os.environ) else ""
     if auth_home:
-        env[AUTH_HOME_ENV] = auth_home
+        env[AUTH_HOME_ENV] = str(get_process_hermes_home()) if auth_home == told else auth_home
+    elif told:
+        env.pop(AUTH_HOME_ENV, None)
     # A command run in a turn carries that turn's token and nothing else's; outside a turn none at all, so a
     # token from the serve's own environment can never reach a child.
     # MUTATION: skip this and test_a_turns_shell_carries_its_own_token_only sees no token in the turn's command.

@@ -19,17 +19,29 @@ def bound_provider_home() -> Path | None:
     return Path(home).expanduser().resolve() if home else None
 
 
+def _root_answers_for(bound: Path, root: Path) -> bool:
+    """Whether what ``bound`` lacks is looked up in ``root``, as upstream does for any named profile: only for a profile
+    of this very root. A sign-in home elsewhere (a QA pool, another account's folder) is asked alone."""
+    # MUTATION: answer True and test_chat_owner_sign_ins' foreign home is given the account's key.
+    return bound.parent == root.resolve() / "profiles"
+
+
 def provider_secret(key: str) -> str | None:
-    """The bound owner's value for *key*: None means unbound; empty is an authoritative miss
-    (a bound home must not borrow a profile's key). Errors propagate."""
+    """The bound owner's value for *key*, else its root's (``_root_answers_for``): None means unbound; empty is an
+    authoritative miss (a bound home must not borrow a profile's key). Errors propagate."""
     home = bound_provider_home()
     if home is None:
         return None
     from agent.secret_scope import build_profile_secret_scope
     from hermes_cli.env_loader import hydrate_profile_secret_sources
+    from hermes_constants import get_default_hermes_root
 
-    hydrate_profile_secret_sources(home)
-    return (build_profile_secret_scope(home).get(key) or "").strip()
+    root = get_default_hermes_root()
+    for asked in (home, root) if _root_answers_for(home, root) else (home,):
+        hydrate_profile_secret_sources(asked)
+        if value := (build_profile_secret_scope(asked).get(key) or "").strip():
+            return value
+    return ""
 
 
 def bound_provider_config() -> dict | None:
@@ -50,6 +62,13 @@ def bound_provider_config() -> dict | None:
 def provider_credential_file(name: str, profile_home: Path) -> Path:
     """The file upstream's native credential readers AND writers use: the bound owner's, else the profile's."""
     return (bound_provider_home() or profile_home) / name
+
+
+def provider_root_credential_file(name: str, root: Path) -> Path:
+    """The file upstream's readers fall back to, and renew a sign-in they found there in: ``root``'s, also for a bound
+    profile of that root. Any other bound owner's own, which upstream takes for "there is no other"."""
+    bound = bound_provider_home()
+    return (root if bound is None or _root_answers_for(bound, root) else bound) / name
 
 
 def owns_credential_home() -> bool:

@@ -280,10 +280,12 @@ async def _dialed(profile_home: Path, subject: str | None):
     """``subject`` None: the machine's owner, whom the owner's control socket names by itself."""
     from hermes_cli.gateway_client import GatewayUnavailableError, connect_gateway
     from hermes_cli.gateway_runtime import attachable, ensure_gateway_runtime
+    from agent_runtime.install_roots import owner_told_of_sign_ins
     from hermes_constants import set_hermes_home_override
 
     set_hermes_home_override(profile_home)  # whose chats: the ticket is minted for this profile alone
-    found = await asyncio.to_thread(ensure_gateway_runtime, profile_home, idle_exit=True, sessions_only=True)
+    with owner_told_of_sign_ins():
+        found = await asyncio.to_thread(ensure_gateway_runtime, profile_home, idle_exit=True, sessions_only=True)
     if not attachable(found):
         raise GatewayUnavailableError(f"gateway {found.state}: {found.reason_code or 'not_ready'}", found.state,
                                       found.reason_code)

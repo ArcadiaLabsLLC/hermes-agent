@@ -503,8 +503,8 @@ def _global_auth_file_path() -> Optional[Path]:
         global_root = get_default_hermes_root()
     except Exception:
         return None
-    from agent_runtime.providers import provider_credential_file
-    global_path = provider_credential_file("auth.json", global_root)
+    from agent_runtime.providers import provider_root_credential_file  # fork seam: a bound profile has its root too
+    global_path = provider_root_credential_file("auth.json", global_root)
     return None if _same_path(_auth_file_path(), global_path) else global_path
 
 

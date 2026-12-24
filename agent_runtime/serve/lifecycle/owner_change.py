@@ -22,6 +22,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from agent_runtime.install_roots import owner_told_of_sign_ins
 from agent_runtime.serve.lifecycle.owner_whole import ENGINES, PROBLEMS, WHOLE, missing_in
 from agent_runtime.serve.registry.serve_liveness import pid_alive
 from agent_runtime.vocabulary import HarnessLockUnavailable, hold_file_lock, read_json_dict, write_json_atomic
@@ -81,6 +82,7 @@ class _Owner(NamedTuple):
     uses: tuple[dict[str, str], dict[str, str]] | None = None
 
 
+@owner_told_of_sign_ins()
 def current_owner(home: Path) -> Any:
     """Upstream's ensure for the owner serving ``home``, an outdated one replaced first. Raises :class:`OwnerRefused`."""
 

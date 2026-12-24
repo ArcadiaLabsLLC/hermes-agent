@@ -62,8 +62,12 @@ program's sign-ins on the same machine ([Where sign-ins live](#where-sign-ins-li
 
 - **Provider sign-ins** (`auth.json`, `credential_rotation.json`, `.anthropic_oauth.json`) are in the bound auth home,
   `HERMES_AUTH_HOME` or its context override, else in the profile's `HERMES_HOME`
-  (`providers/credentials.py::provider_credential_file`). While one is bound, provider keys come from its `.env` too, and a
-  missing key there is the answer: never borrow the profile's.
+  (`providers/credentials.py::provider_credential_file`). While one is bound, provider keys come from its `.env` too. What a
+  bound home lacks is looked up in the Hermes root it is a profile of, sign-ins per provider and keys one by one, as for any
+  named profile; for a bound home that is no profile of this root the miss is the answer. Never borrow the agent's profile's.
+- **The chat owner** serves the whole root, while Eternia's serve saves sign-ins in its own profile (`profiles/base`): the
+  serve binds that home for the owner it starts (`install_roots/profile_home.py::owner_told_of_sign_ins`). An agent's
+  terminal is not told: its commands go on with the root's.
 - **`mcp-tokens/`, messaging pairings, `webhook_subscriptions.json`** and a profile's own `.env` always follow
   `HERMES_HOME`.
 - **The shared Nous login** is in `HERMES_SHARED_AUTH_DIR`, else `<Hermes root>/shared/`.

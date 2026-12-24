@@ -113,6 +113,30 @@ def get_hermes_auth_home() -> str:
     return os.environ.get("HERMES_AUTH_HOME", "").strip()
 
 
+def sign_ins_of_the_serve() -> str:
+    """The home this Eternia serve saves provider sign-ins and keys in, for the chat owner it starts, which serves the
+    whole root and is not that home. ``""`` for a serve on the root itself and for a Hermes Eternia did not start."""
+    from agent_runtime.install_roots.namespace_layout import launcher_spawned
+
+    home = _hc.get_process_hermes_home()
+    # MUTATION: answer for a Hermes nobody's Eternia started and test_chat_owner_sign_ins' plain Hermes is told one.
+    if not launcher_spawned(os.environ) or home.resolve() == _hc.get_default_hermes_root(home=home).resolve():
+        return ""
+    return str(home)
+
+
+@contextmanager
+def owner_told_of_sign_ins() -> Iterator[None]:
+    """Around the start of a chat owner: ``terminal_backends.local.gateway_child_env`` hands it the bound auth home."""
+    told = get_hermes_auth_home() or sign_ins_of_the_serve()
+    token = set_hermes_auth_home_override(told) if told else None
+    try:
+        yield
+    finally:
+        if token is not None:
+            reset_hermes_auth_home_override(token)
+
+
 def record_hermes_head_home_if_unset(path: str | Path | None) -> Token | None:
     """Record the OUTERMOST (operator/head) Hermes home for this context, once.
 

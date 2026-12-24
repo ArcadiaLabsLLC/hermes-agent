@@ -96,13 +96,13 @@ def test_the_installs_provider_is_asked_with_the_installs_key(two, how, own):
     assert set(installs) == {"Bearer new-key"} and profiles == []
 
 
-def _pick(authority, chat, provider, **refused):
+def _pick(authority, chat, provider, model="picked", **refused):
     async def pick():
         rpc, _ = await authority.client()
         held = await rpc("session.resume", session_id=chat)
         return await rpc("session.mutate", session_id=chat, request_id="pick", operation="model",
                          expected_revision=held["revision"], expected_generation=held["execution_generation"],
-                         payload={"model": "picked", "provider": provider}, **refused)
+                         payload={"model": model, "provider": provider}, **refused)
 
     return authority.run(pick())
 

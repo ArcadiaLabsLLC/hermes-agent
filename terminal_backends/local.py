@@ -28,6 +28,7 @@ from hermes_constants_scratch import subtree_touched_since, written_since
 from agent_runtime.vocabulary import augment_windows_system_path  # fork seam: Windows tooling PATH
 from agent_runtime.tool_guards import memoize_find_bash  # fork seam: no bash re-probe per command
 from agent_runtime.tool_guards import front_move_line, pinned_launcher_dir  # fork seam: the serving code's hermes first (RT-AGENT-TERMINAL-HERMES-RUNS-ANOTHER-INSTALL)
+from agent_runtime.install_roots import get_hermes_auth_home  # fork seam: gateway_child_env
 from agent_runtime.chat_turn import apply_run_context_child_env  # fork seam: the run's root + auth home (run-serialization S2); at import so a stop reads it from memory (STOP_PATH_MODULES preloads this module)
 from terminal_backends.environment import BaseEnvironment, _SHELL_ENV_NAME_RE
 from terminal_backends.environment_output import _pipe_stdin
@@ -639,6 +640,8 @@ def gateway_child_env(target_home: str | Path, base: Mapping[str, str] | None = 
     from the process env (systemd ``Environment=``) while the rest sits in config.yaml."""
     source = os.environ if base is None else base
     env = keep_deployment_stamps(_profile_child_env(base, target_home, True), source)
+    if told := get_hermes_auth_home():  # fork seam: Eternia's chat owner reads sign-ins where its serve saves them
+        env["HERMES_AUTH_HOME"] = told
     return keep_launch_login_name(env, target_home, source)
 
 
