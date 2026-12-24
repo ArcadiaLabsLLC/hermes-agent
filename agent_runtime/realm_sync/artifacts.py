@@ -58,6 +58,7 @@ __all__ = [
     "_workspace_realm_artifacts",
     "_workspaces_for_realm",
     "artifact_kind_counts",
+    "published_workspace_record",
     "realm_agent_selection_state",
     "realm_workspace_ids",
     "resolve_realm_sync_artifacts",
@@ -216,7 +217,7 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     projection = project_persona_definitions(
         published_persona_ids,
         raw_config=_raw_active_config(),
-        records=personas,
+        records=personas, realm_id=realm_id,
     )
     if projection.personas:
         artifacts.append(_persona_config_artifact(projection))
@@ -305,7 +306,8 @@ def _persona_instance_projection(instance_ids: list[str], realm_id: str, visibil
     from agent_runtime.realm_families import read_dropped_steering_ledger, read_persona_instance_baseline
     from agent_runtime.realm_families import body_as_pulled
 
-    projection = project_persona_instances(instance_ids, records=visibility.records, local_ids=visibility.local_ids)
+    projection = project_persona_instances(
+        instance_ids, records=visibility.records, local_ids=visibility.local_ids, realm_id=realm_id)
     ledger = read_dropped_steering_ledger(realm_id)
     if not ledger:
         return projection
@@ -513,6 +515,19 @@ def _published_realm_record(realm: Realm) -> bytes | None:
     return json.dumps(record, indent=2, sort_keys=True, default=str).encode("utf-8")
 
 
+def published_workspace_record(workspace_id: str, realm_id: str) -> bytes | None:
+    """The workspace record's published bytes when it uses a skill of another realm (``other_realms``); ``None`` =
+    the file verbatim."""
+    from agent_runtime.realm_families import without_other_realms
+
+    try:
+        record = json.loads(workspace_path(workspace_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    shared = without_other_realms(record, realm_id)
+    return None if shared == record else json.dumps(shared, indent=2, sort_keys=True, default=str).encode("utf-8")
+
+
 def _workspace_realm_artifacts(realm: Realm, workspaces: list[Workspace]) -> list[RealmSyncArtifact]:
     artifacts = [
         RealmSyncArtifact(
@@ -530,6 +545,7 @@ def _workspace_realm_artifacts(realm: Realm, workspaces: list[Workspace]) -> lis
                 source=workspace_path(workspace.id),
                 relative_path=f"store/workspaces/{roots.safe_path_token(workspace.id)}.json",
                 destination=workspace_path(workspace.id),
+                content=published_workspace_record(workspace.id, realm.id),
             )
         )
     return [item for item in artifacts if item.source.exists()]

@@ -45,7 +45,7 @@ INSTANCE_ID = "personainst_dev_agent_9682caf4"
 
 
 def _realm_workspace() -> tuple[str, str]:
-    realm = RealmStore().create(name="Realm")
+    realm = RealmStore().create(name="Realm", realm_id="realm_home")
     ws = WorkspaceStore().create(name="WS", realm_id=realm.id)
     realm = RealmStore().get(realm.id)
     realm.workspace_ids.append(ws.id)
