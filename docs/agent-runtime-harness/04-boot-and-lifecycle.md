@@ -60,7 +60,8 @@ the layout and the refusals are in `agent_runtime/install_roots/namespace_layout
 
 **The store shape guard** (`agent_runtime/install_roots/namespace_manifest.py`). An older build refuses a store that a
 newer one shaped, with no consent and no migration (the owner's rule). `ServeSession` asks `refuse_newer_store` after
-`booting`, before the skill install, the install identity and the serve token. An `epoch.value` above `STORE_EPOCH`, or
+`booting`, before the chat head is published, the skill install, the install identity and the serve token; the
+start-time seed before it (`start_time_setup.py`) skips such a store too, so only the log file has a new line. An `epoch.value` above `STORE_EPOCH`, or
 an unreadable one, is `namespace_epoch_newer`: one `namespace_refused` frame, a stderr line, exit 2. Otherwise the open
 stamps this build's epoch and `last_written_by`. `probe` shows the verdict; `seed` from a newer source and the phone's
 `configure_app_folder` refuse the same way. The manifest's keys are in [02](02-runtime-data-and-shapes.md).

@@ -226,9 +226,10 @@ class ServeSession(
         self._boot_prelude()
         from agent_runtime.install_roots import namespace_manifest
 
-        refused = namespace_manifest.refuse_newer_store(self.frames.emit)  # before any store write
+        refused = namespace_manifest.refuse_newer_store(self.frames.emit)
         if refused is not None:
             return refused
+        self._capture_homes()  # publishes the chat head: the serve's first store write
         self._boot_skills()
         self._init_request_state()
         self._swap_stdio()
@@ -344,6 +345,8 @@ class ServeSession(
             "event": "booting", "pid": os.getpid(), "schema_version": SERVE_SCHEMA_VERSION,
             "boot": self.timeline.stamps(),
         })
+
+    def _capture_homes(self) -> None:
         homes = capture_serve_homes(self.timeline.mark)
         self.serve_request_home, self.serve_head_home, self.serve_suggestion_home = (
             homes.request, homes.head, homes.suggestion)

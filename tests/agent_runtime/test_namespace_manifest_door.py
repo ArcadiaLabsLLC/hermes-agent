@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import subprocess
 import sys
@@ -42,6 +43,38 @@ def test_an_older_build_refuses_a_newer_namespace_with_the_update_message_and_wr
     assert frames[0]["reason"] == probed["refusal"]["reason"] == "namespace_epoch_newer"
     assert nm.UPDATE_MESSAGE in frames[0]["detail"] and nm.UPDATE_MESSAGE in probed["refusal"]["detail"]
     assert manifest.read_bytes() == before
+
+
+def test_a_serve_on_a_newer_store_leaves_every_file_as_it_was(env, monkeypatch):
+    """The whole verb, its start-time setup included. MUTATIONS: capture the homes before the refusal in
+    ``_run_in_scope`` (a chat head appears); drop ``store_is_newer`` from ``_seed_once_per_stores`` (the agent's
+    config is filled in)."""
+    from agent_runtime.serve_process import serve_loop
+    from hermes_cli.harness_parts import start_time_setup
+    from hermes_cli.harness_parts.entry import _harness_entry
+    from tests.agent_runtime.chat_seed import agent_with_profile
+
+    item = ns.layout(NS, env)
+    home = item.root / "profiles" / "base"
+    home.mkdir(parents=True)
+    for name, value in {**env, "HERMES_HOME": str(home), "HERMES_HEAD_HOME": str(home),
+                        "HERMES_AGENT_RUNTIME_ROOT": str(item.root / "agent-runtime")}.items():
+        monkeypatch.setenv(name, value)
+    config = agent_with_profile("neko")[0] / "config.yaml"
+    assert config.is_relative_to(item.root)
+    config.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(start_time_setup, "install_harness_globals", lambda: None)
+    monkeypatch.setattr(start_time_setup, "_MIGRATED", set())
+    item.manifest_path.write_text(json.dumps({"id": NS, "epoch": {"value": nm.STORE_EPOCH + 1}}), encoding="utf-8")
+
+    def files():
+        return {path: path.read_bytes() for path in item.root.rglob("*") if path.is_file()}
+
+    before, out = files(), io.StringIO()
+    assert _harness_entry(lambda _args: serve_loop(iter(()), out, socket_lane=False))(None) == nm.EXIT_REFUSED
+
+    assert [json.loads(line)["event"] for line in out.getvalue().splitlines()] == ["booting", "namespace_refused"]
+    assert files() == before
 
 
 def test_a_same_or_newer_build_opens_and_records_its_shape(env):
