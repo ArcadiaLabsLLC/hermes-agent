@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 import hermes_cli.plugins as plugins_mod
-from agent_runtime.serve_methods import TurnRequesters
+from agent_runtime.chat_turn import turn_authority_scope
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, CALLER_PEER, LOCAL_CONSOLE, RpcCaller
 
 _PEER = RpcCaller(kind=CALLER_PEER, transport="gateway", peer_install_id="other")
@@ -77,7 +77,7 @@ def test_a_channel_or_peer_turn_is_still_held(ask_you, requester):
     # nothing is asked, both red; drop the device_kind check in is_signed_in_user -> a channel reads as your own
     # device and runs unasked, the channel case red.
     asked, _ = ask_you
-    with TurnRequesters().scope(requester):
+    with turn_authority_scope(requester, ""):
         for tool, args in _flagged_calls():
             assert plugins_mod.resolve_pre_tool_block(tool, args) is None
     assert len(asked) == 3
@@ -89,7 +89,7 @@ def test_a_paired_devices_turn_is_not_held(ask_you, requester):
     # Mutation: is_machine_owner in place of is_signed_in_user in turn_flags._remote_requester -> your phone's and
     # your account computer's turns are asked -> red.
     asked, _ = ask_you
-    with TurnRequesters().scope(requester):
+    with turn_authority_scope(requester, ""):
         for tool, args in _flagged_calls():
             assert plugins_mod.resolve_pre_tool_block(tool, args) is None
     assert asked == []
@@ -100,7 +100,7 @@ def test_a_denied_approval_refuses_the_call(ask_you):
     # -> a "deny" still runs the command -> red.
     asked, answer = ask_you
     answer["choice"] = "deny"
-    with TurnRequesters().scope(_PEER):
+    with turn_authority_scope(_PEER, ""):
         for tool, args in _flagged_calls():
             assert plugins_mod.resolve_pre_tool_block(tool, args), (tool, args)
     assert len(asked) == 3
@@ -109,12 +109,12 @@ def test_a_denied_approval_refuses_the_call(ask_you):
 def test_the_operators_own_turn_is_not_held(ask_you):
     # Mutation: drop the is_machine_owner arm of is_signed_in_user -> your own console's turn is asked -> red.
     asked, _ = ask_you
-    with TurnRequesters().scope(LOCAL_CONSOLE):
+    with turn_authority_scope(LOCAL_CONSOLE, ""):
         for tool, args in _flagged_calls():
             assert plugins_mod.resolve_pre_tool_block(tool, args) is None
     for tool, args in _flagged_calls():  # the operator's shell, outside any serve turn
         assert plugins_mod.resolve_pre_tool_block(tool, args) is None
-    with TurnRequesters().scope(_PEER):  # and a remote turn's ordinary command is not held either
+    with turn_authority_scope(_PEER, ""):  # and a remote turn's ordinary command is not held either
         assert plugins_mod.resolve_pre_tool_block("terminal", {"command": "hermes harness persona list"}) is None
     assert asked == []
 
@@ -125,7 +125,6 @@ def test_a_lens_turn_is_held_unless_its_act_gate_judges_the_change(ask_you, monk
     # says -> the approved change is asked; take ``terminal`` out of READ_ONLY_BLOCKS -> the gate never sees it.
     from types import SimpleNamespace
 
-    from agent_runtime.chat_turn import turn_authority_scope
     from agent_runtime.lens import act
     from agent_runtime.vocabulary import LENS_CALLER
 

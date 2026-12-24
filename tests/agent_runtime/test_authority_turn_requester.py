@@ -263,7 +263,7 @@ def test_your_turns_shell_carries_a_token_the_serve_answers_until_the_turn_ends(
     authority, model, _persona = persona_turns
     held, lend = {}, TurnRequesters.lend
 
-    def lending(self, requester, chat="", holder=""):
+    def lending(self, requester, chat, holder=""):
         token = lend(self, requester, chat, holder)
         held[token] = (self, requester, chat)
         return token
