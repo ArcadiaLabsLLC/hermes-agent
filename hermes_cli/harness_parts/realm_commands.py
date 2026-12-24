@@ -289,7 +289,7 @@ def _cmd_realm_sync_revert(args) -> int:
     }
     refused = _realm_revert_coordinator_refusal(args, selection)
     if refused is not None:
-        print(emit_json(refused) if getattr(args, "json", False) else refused["status"])
+        print(emit_json(refused) if getattr(args, "json", False) else refused.get("message", refused["status"]))
         return 2
     envelope = realm_verbs.realm_sync_revert(
         args.realm_id, dry_run=bool(getattr(args, "dry_run", False)), **selection
