@@ -47,6 +47,7 @@ __layer__ = "stores"
 _LAZY_EXPORTS: dict[str, str] = {
     "AdoptRefused": "agent_runtime.realm_git.git_remote_adopt",
     "PushOutcome": "agent_runtime.realm_git.git_port",
+    "SHOWN_FILES": "agent_runtime.realm_git.path_diff",
     "SyncGitBackend": "agent_runtime.realm_git.git_plumbing",
     "_credential_git_config": "agent_runtime.realm_git.git_program",
     "_git_state": "agent_runtime.realm_git.git_plumbing",
@@ -73,6 +74,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "pinned": "agent_runtime.realm_git.guards",
     "realm_has_clone": "agent_runtime.realm_git.realm_clone",
     "realm_skills_dir": "agent_runtime.realm_git.realm_clone",
+    "changed_files": "agent_runtime.realm_git.path_diff",
+    "shown_diff": "agent_runtime.realm_git.path_diff",
     "skill_folder_content": "agent_runtime.realm_git.realm_clone",
     "remaining_history_time": "agent_runtime.realm_git.git_port",
     "restore_folder_from_commit": "agent_runtime.realm_git.git_plumbing",

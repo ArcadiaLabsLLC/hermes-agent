@@ -14,15 +14,12 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realm_git import skill_folder_content, sync_git
+from agent_runtime.realm_git import SHOWN_FILES, shown_diff, skill_folder_content, sync_git
 from agent_runtime.realm_kit import RealmSyncError, SyncFamily, agent_wrote, forget_settled_marks, person_saved
 from agent_runtime.realm_sync.drift_items import StoreDriftItem
 
 __layer__ = "stores"
 __all__ = ["agent_skill_rows", "changed_places", "refuse_changed_meanwhile", "skills_to_ask_about", "skills_with_content"]
-
-#: What one skill's row shows of its change; the rest is in the skill's folder.
-_DIFF_FILES, _DIFF_CHARS = 20, 20_000
 
 
 def skills_with_content(realm_id: str, repo: Path, items: list[StoreDriftItem]) -> dict[str, str | None]:
@@ -49,13 +46,7 @@ def agent_skill_rows(realm_id: str, repo: Path, items: list[StoreDriftItem]) -> 
         rel, mark = _skill_rel(realm_id, skill), agent_wrote(realm_id, skill, contents[skill]) or {}
         agent_id, agent_name = _agent_of(mark.get("chat_session_id"))
         paths = sorted(change.path for change in sync_git(repo).changed([rel], untracked_all=True))
-        diff, room = [], _DIFF_CHARS
-        for row in sync_git(repo).diff(paths[:_DIFF_FILES]):
-            shown = row.as_dict() | {"path": row.path.removeprefix(f"{rel}/")}
-            if len(row.text) > room:
-                shown |= {"body": "too_large", "text": ""}
-            room -= len(shown["text"])
-            diff.append(shown)
+        diff = [row | {"path": row["path"].removeprefix(f"{rel}/")} for row in shown_diff(sync_git(repo).diff(paths[:SHOWN_FILES]))]
         rows.append({"skill": skill, "content": contents[skill], "by_agent": bool(mark), "agent_id": agent_id,
                      "agent_name": agent_name, "at": mark.get("at"), "still_seconds": _still_for(repo, paths),
                      "files": len(paths), "diff": diff})

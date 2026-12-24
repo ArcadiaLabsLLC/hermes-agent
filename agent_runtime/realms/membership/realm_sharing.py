@@ -6,6 +6,7 @@ from agent_runtime.realms.membership.skill_repoint import repoint_agent_skill
 from agent_runtime.realms.membership.skill_share import (
     copy_skill_into_realm, realm_folder_skills, share_skill_into_realm, skill_share_plan,
 )
+from agent_runtime.realms.membership.skill_links import link_sides, replace_linked
 from agent_runtime.store import WorkspaceStore, workspace_path
 from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer, skill_pointer_row
 from agent_runtime.realm_git import compare, digest, seal, tips, tree_digest
@@ -37,6 +38,38 @@ def _references(realm, pointer):
     return agents, [workspace_path(key) for key in sorted(affected)]
 
 
+def _asked_pointer(p):
+    try:
+        return parse_skill_pointer(text(p, "pointer"))
+    except SkillPointerError:
+        invalid("pointer")
+
+
+def sync_link(scope, p, credential):
+    """The realm's linked skill is made to hold what the skill ``pointer`` names in the other realm holds, on this
+    computer: the realm's own publish sends it. Previewed with the difference, and refused once either side moved."""
+    realm = scope.realm
+    require_publish(realm, credential)
+    sides = link_sides(_asked_pointer(p), realm.id)
+    trees = tree_digest(sides.source), tree_digest(sides.target)
+    revision = seal("link", scope.key, str(sides.pointer), str(sides.source), str(sides.target), *trees)
+    result = scope.result() | {"from": skill_pointer_row(sides.pointer), "to": skill_pointer_row(sides.held),
+                               "dry_run": p["dry_run"], **sides.difference(*trees)}
+    if p["dry_run"]:
+        if "expected_link_revision" in p:
+            invalid("expected_link_revision")
+        return dict(result, link_revision=revision)
+    # MUTATION: skip this and test_a_sync_is_refused_once_either_side_moved writes what nobody was shown.
+    compare(p.get("expected_link_revision"), revision, "row_changed")
+
+    def verify(folder, tree):
+        if tree_digest(folder) != tree:
+            raise RealmSyncError("row_changed", "The skill changed while it was brought in step.")
+
+    replace_linked(sides, verify, *trees)
+    return result
+
+
 def skills(name, scope, p, credential):
     from agent_runtime.realm_git import realm_has_clone
     realm = scope.realm
@@ -44,10 +77,7 @@ def skills(name, scope, p, credential):
         return scope.result() | dict(realm_id=realm.id, cloned=realm_has_clone(realm),
                                      skills=realm_folder_skills(realm.id))
     require_publish(realm, credential)
-    try:
-        pointer = parse_skill_pointer(text(p, "pointer"))
-    except SkillPointerError:
-        invalid("pointer")
+    pointer = _asked_pointer(p)
     source, destination, new = skill_share_plan(pointer, realm.id)
     copied = pointer.realm_id is not None  # a realm keeps its folder, and nothing that points at it moves
     agents, workspaces = ([], []) if copied else _references(realm, pointer)

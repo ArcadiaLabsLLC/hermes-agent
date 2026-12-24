@@ -15,17 +15,21 @@ from __future__ import annotations
 
 import difflib
 import os
-from dataclasses import dataclass
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, replace
+from itertools import islice
 from pathlib import Path
 
 __layer__ = "stores"
-__all__ = ["MAX_SIDE_BYTES", "PathDiff", "path_diff", "working_bytes"]
+__all__ = ["MAX_SIDE_BYTES", "SHOWN_FILES", "changed_files", "PathDiff", "path_diff", "shown_diff", "working_bytes"]
 
 #: The most bytes either side may hold (the rule spec's ``max_read_bytes``); a larger side is ``too_large``.
 MAX_SIDE_BYTES = 5 * 1024 * 1024
 #: A NUL in this many leading bytes makes a side binary (the rule spec's ``binary_probe_bytes``).
 _BINARY_PROBE = 8192
 _CONTEXT_LINES = 3
+#: What one skill's row shows of its change; the rest is in the skill's folder.
+SHOWN_FILES, _SHOWN_CHARS = 20, 20_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +48,22 @@ class PathDiff:
 
     def as_dict(self) -> dict[str, str]:
         return {"path": self.path, "change": self.change, "body": self.body, "text": self.text}
+
+
+def shown_diff(rows: Iterable[PathDiff]) -> list[dict[str, str]]:
+    """The first of ``rows`` as a screen shows them; a text past what one skill may show is ``too_large``."""
+    shown, room = [], _SHOWN_CHARS
+    for row in islice(rows, SHOWN_FILES):
+        if len(row.text) > room:
+            row = replace(row, body="too_large", text="")
+        room -= len(row.text)
+        shown.append(row.as_dict())
+    return shown
+
+
+def changed_files(old: Path, new: Path, paths: Iterable[str]) -> Iterator[PathDiff]:
+    """Each of ``paths`` as it goes from the folder ``old`` to the folder ``new``."""
+    return (path_diff(path, working_bytes(old, path), working_bytes(new, path)) for path in paths)
 
 
 def working_bytes(repo: Path, path: str) -> bytes | None:
