@@ -294,3 +294,27 @@ def test_another_device_reads_the_words_and_the_attachments_name():
     for typed in ("see @file:src/main.py", "see @file:docs/attachments/n.txt now", "see @file:../profiles/notes.txt"):
         assert outward_text(typed) == outward_preview(typed) == typed
     assert outward_text("I typed --- Attached Context --- and /etc/hosts") == "I typed --- Attached Context --- and /etc/hosts"
+
+
+def test_a_teammate_reads_how_a_helper_ended_never_the_report(team, chat):
+    from agent.completion_notices.rendering import TimelineNotification, format_process_notification
+
+    why = "RuntimeError: cannot open /home/me/secret/plan.txt"
+    event = {"type": "async_delegation", "delegation_id": "deleg_1", "is_batch": True, "goals": ["Read the plan", "Sum up"],
+             "context": why, "results": [
+                 {"task_index": 0, "status": "error", "error": why, "live_transcript": "/home/me/live/task-0.log"},
+                 {"task_index": 1, "status": "completed", "summary": "All of it is in /home/me/sum.txt"}]}
+    text = format_process_notification(event)
+    notice = TimelineNotification.for_delegation(text, event)
+    for words, kind, line in ((text, notice.display_kind, notice.display_text),
+                              (why, "process_complete", "Background Process Completed: make")):
+        chat.messages.append("chat_1", NewMessage(role="user", content=words, display_kind=kind,
+                                                  display_metadata={"display_text": line}))
+    chat.messages.append("chat_1", NewMessage(role="assistant", content="The first one failed."))
+
+    assert export.share_workspace_chat(team["ws"], "chat_1", True, session_db=chat)["exported"] == 4
+    said = [line["content"] for line in _lines(_published(team["remote"], team["tmp"], "peer"))]
+    assert said == ["hello there", "[ASYNC DELEGATION BATCH COMPLETE — deleg_1]\nTASK 1/2  (status=error)\n"
+                    "TASK 2/2  (status=completed)", "Background Process Completed: make", "The first one failed."]
+    # This computer's own chat, which its agent goes on from, keeps the whole report.
+    assert transcript_rows(chat, "chat_1")[1]["content"] == text
