@@ -23,8 +23,8 @@ __all__ = ["setup_harness_parser"]
 
 
 def _harness_entry(fn):
-    """Wrap one harness handler: run the start-time setup and
-    render an exception escaping the handler as the harness error envelope (exit code from
+    """Wrap one harness handler: run the start-time setup, hold an agent's terminal to what it may do
+    (``agent_terminal``) and render an exception escaping the handler as the harness error envelope (exit code from
     ``emit_harness_error``). Idempotent."""
 
     import functools
@@ -55,7 +55,13 @@ def _harness_entry(fn):
             try:
                 run_start_time_setup()
                 try:
-                    return fn(args, *rest, **kwargs)
+                    from hermes_cli.harness_parts.agent_terminal import agent_at_the_terminal, record_agent_change
+
+                    agent = agent_at_the_terminal(fn.__name__)
+                    code = fn(args, *rest, **kwargs)
+                    if agent is not None and not code:
+                        record_agent_change(agent, fn.__name__, args)
+                    return code
                 except Exception as exc:
                     from hermes_cli.harness_parts.errors import emit_harness_error
 
