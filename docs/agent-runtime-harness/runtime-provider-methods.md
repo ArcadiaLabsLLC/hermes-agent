@@ -222,7 +222,7 @@ provider selected, `model.provider` goes back to `auto`. `env_tokens` names what
 | -32602 | `variable_required`; `site_packages_required` | `env_token.remove`; `pack.activate` |
 | 4001 | `login_not_found` | `signin.poll/complete/cancel` |
 | 4001 | `credential_unknown` | `reset`, `credential.remove` |
-| 4001 | `agent_unknown` (also when the two ids disagree) | `list`, `usage` |
+| 4001 | `agent_unknown` (also when the two ids disagree, or the asking account may not read the agent) | `list`, `usage` |
 | 4001 | `pack_not_found`: no absolute folder with an `engine-pack.json` one level up | `pack.activate` |
 | 4090 | `login_in_progress` (+`login_id`), `login_not_awaiting_code` (+`state`), `service_unavailable` (no serve behind the call) | `signin.*` |
 | 4090 | `host_store_unbound` | `key.set` on a phone |

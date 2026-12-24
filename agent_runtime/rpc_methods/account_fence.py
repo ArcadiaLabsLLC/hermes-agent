@@ -128,9 +128,9 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.profiles.avatar": (_I, "an agent profile's avatar, an install-wide template"),
     "runtime.prompt_observability.agent": (_W, "fenced: the agent's workspace; then only its own chat's prompt "
                                                "(ArtifactReader.admits)"),
-    "runtime.provider.list": (_I, "the install's model providers"),
+    "runtime.provider.list": (_W, "the install's model providers; an agent named is fenced by its workspace"),
     "runtime.provider.models": (_I, "the install's model providers"),
-    "runtime.provider.usage": (_I, "the install's model providers"),
+    "runtime.provider.usage": (_W, "the install's model providers; an agent named is fenced by its workspace"),
     "runtime.realm.agent_rekeys.resolve": (_C, "realm.py: resource-checked rekeys, hidden and unknown alike"),
     "runtime.realm.get": (_W, "fenced: the realm, by the rule's realm answer"),
     "runtime.realm.list": (_W, "fenced: the readable realms"),
