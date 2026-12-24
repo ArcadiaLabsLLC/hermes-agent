@@ -257,6 +257,7 @@ def test_no_line_about_a_file_carries_a_folder_outward():
         reply_pointer(f"[The user sent a voice message: {voice}]") + "\n\nsay": '[Replying to: ""]\n\nsay',
         f"say\n\n{hints}\n{gone}\n{frames}\n[screenshot]\n[screenshot]": "say\n[Attached: s.mp3]\n[Attached: c.mp4]",
         f"[The user sent a hologram in new words: {d}/h.bin and more]\n\nsay": "say",
+        f"see\n[The user attached an image but analysis failed ({'x' * 3000}). Use image_url: {d}/a.png]\nsay": "see\n\nsay",
     }
     parts = [{"type": "text", "text": f"say\n\n{hints}"}, {"type": "input_audio", "input_audio": {}},
              {"type": "text", "text": frames}, {"type": "image_url", "image_url": {"url": "data:x"}}]

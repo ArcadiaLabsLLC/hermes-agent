@@ -52,14 +52,14 @@ _REF = re.compile(r"(?<![\w/])@([A-Za-z][\w-]*):(?:([`\"'])([^\n]*?)(?:\2(?::\d+
 _STORED = re.compile(r"(?:^|[\\/])(?:\.hermes|(?:profiles|hermes-namespaces)[\\/][^\\/]+)[\\/]attachments[\\/][^\\/]+$")
 _CUT_REF = re.compile(r"\s*(?<![\w/])@(?:file|image):(?:([`\"'])(?:(?!\1).)*|\S*)\.\.\.$")
 _AT = r"(?:[A-Za-z]:[\\/]|[\\/]|~|file:)"  # where a path of this computer begins
-#: How each line the runtime writes about a file opens, with a path of this computer somewhere behind it. Bounded
-#: and never tried twice: a stranger's message is read by it too.
-_OURS = (r"\[(?:The user (?:sent|attached)|User (?:sent|attached)|Replied-to|voice message could|Video frames|Not attached"
-         r"|(?:Image|Audio|Video) attached|Examine it with|If you need a closer look|(?:image|video|audio|document) ')"
-         rf"(?>[^\n]{{0,2000}}?(?<![\w/\\.]){_AT}(?=\S))")
+#: How each line the runtime writes about a file opens; a path of this computer stands somewhere behind it.
+_OPENS = (r"\[(?:The user (?:sent|attached)|User (?:sent|attached)|Replied-to|voice message could|Video frames|Not attached"
+          r"|(?:Image|Audio|Video) attached|Examine it with|If you need a closer look|(?:image|video|audio|document) ')")
+_PATH = rf"(?<![\w/\\.]){_AT}(?=\S)"
 _PREVIEW_MARK = re.compile(r"\s*(?:\[(?:Image|Audio|Video) attached|\[The user (?:sent|attached) an image|@image:"
                            r"|--- (?:Attached Context|Context Warnings)|Attached files \(.+?\) are on disk at the FILE:"
-                           rf"|(?<!\S)(?:MEDIA|FILE):{_AT}|{_OURS})")
+                           rf"|(?<!\S)(?:MEDIA|FILE):{_AT}"
+                           rf"|{_OPENS}(?>[^\n]{{0,2000}}?{_PATH}|[^\n]{{2000}}))")
 #: A line or note written for the agent about a file, whole and from its line's start: the names or the path it gives.
 _NOTES = re.compile("^(?:" + "|".join((
     r"Attached files \(([^\n]+)\) are on disk at the FILE: paths; read the ones you need with read_file\."
@@ -75,7 +75,7 @@ _NOTES = re.compile("^(?:" + "|".join((
     rf"\[The user attached an image with this message\. [^\n]*? image_url: ({_AT}[^\n]*) instead of asking [^\n]*\]",
 )) + r")[ \t]*(?:\n+|\Z)", re.MULTILINE)
 #: Any other such line, also at the start of a reply's quote: it is nobody's words, so it goes whole.
-_OTHER_NOTE = re.compile(rf"^(\[Replying to[^\n\"]*: \"|){_OURS}[^\n]*?\](?=[ \t]*(?:\"\]|\n|\Z))", re.MULTILINE)
+_OTHER_NOTE = re.compile(rf"^(\[Replying to[^\n\"]*: \"|){_OPENS}(?>[^\n]*?{_PATH})[^\n]*?\](?=[ \t]*(?:\"\]|\n|\Z))", re.MULTILINE)
 #: Where the model took a clip itself (``agent.media_input``), the lines beside its hint are for the model alone.
 _CLIP = re.compile(rf"^\[(?:Audio|Video) attached at: {_AT}[^\n]* \| ", re.MULTILINE)
 _CLIP_PARTS = re.compile(r"^\[(?:Video frames from [^\n]*|audio omitted: not kept in saved history)\](?:\n|\Z)", re.MULTILINE)
