@@ -288,6 +288,8 @@ def _resolve_scope_cwd_placeholder(scope: dict[str, str]) -> None:
         home_fallback=str(Path.home()),
     )
     if resolved:
+        from agent_runtime.turn_run import folder_for_a_new_chat  # fork seam: HOME is another agent's while it runs
+        resolved = folder_for_a_new_chat(resolved)
         scope["TERMINAL_CWD"] = resolved
 
 

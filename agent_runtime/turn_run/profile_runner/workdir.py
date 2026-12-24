@@ -140,6 +140,10 @@ def root_run_lock(root_key: str | None):
                 del _ROOT_LOCKS[key]
 
 
+#: Each profile's ``home/`` a run made ``HOME``, and the process's own that it stood in for.
+_HOME_BEFORE: dict[str, str] = {}
+
+
 class _ProcessHomeGate:
     """``HOME`` is ONE process value: runs that want the same one hold it together, any other waits.
 
@@ -191,6 +195,8 @@ class _ProcessHomeGate:
         if home is not None:
             # MUTATION: leave this out and test_the_real_home_stays_known reads the profile's home for the person's.
             os.environ["HERMES_REAL_HOME"] = before["HERMES_REAL_HOME"] or get_real_home()
+            if before["HOME"] and before["HOME"] != home:
+                _HOME_BEFORE[home] = _HOME_BEFORE.get(before["HOME"], before["HOME"])  # a nested run's: the outer's own
             os.environ["HOME"] = home
         return before
 
@@ -258,6 +264,14 @@ class _ProcessHomeGate:
 
 #: The one gate every POSIX run passes for the ONE process write left: ``HOME`` (and the real home's name beside it).
 _PROCESS_HOME = _ProcessHomeGate()
+
+
+def folder_for_a_new_chat(resolved: str) -> str:
+    """The folder upstream resolved for a chat nobody chose one for: the person's home, also while another agent's run
+    has the process's ``HOME``, which upstream read there, or had it a moment ago."""
+
+    # MUTATION: answer ``resolved`` and test_a_new_chat_starts_in_the_persons_home_while_another_agent_works reddens.
+    return _HOME_BEFORE.get(resolved, resolved)
 
 
 @contextmanager
