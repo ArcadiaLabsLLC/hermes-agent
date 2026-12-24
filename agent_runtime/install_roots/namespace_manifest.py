@@ -120,13 +120,21 @@ def epoch_admitted(item: Any, *, write: bool = False) -> Decision:
     return decision
 
 
+def _own_decision(source: Mapping[str, str], *, write: bool) -> tuple[str | None, Decision]:
+    ns_id = namespace_stamp(source)
+    return ns_id, guard(layout(ns_id, source, long_paths=True).manifest_path if ns_id else None, write=write)
+
+
+def store_is_newer(env: Mapping[str, str] | None = None) -> bool:
+    """Whether this process's namespace has a shape this build cannot read; it writes nothing."""
+    return _own_decision(os.environ if env is None else env, write=False)[1].refusal is not None
+
+
 def refuse_newer_store(emit: Callable[[dict[str, Any]], None], env: Mapping[str, str] | None = None,
                        *, write: bool = True) -> int | None:
     """The serve's first act after ``booting``: ``None`` when its namespace opens, else :data:`EXIT_REFUSED`
     after one ``namespace_refused`` frame, before anything writes into the store."""
-    source = os.environ if env is None else env
-    ns_id = namespace_stamp(source)
-    decision = guard(layout(ns_id, source, long_paths=True).manifest_path if ns_id else None, write=write)
+    ns_id, decision = _own_decision(os.environ if env is None else env, write=write)
     if decision.refusal is None:
         return None
     answer = {"reason": decision.refusal, "detail": decision.detail(str(ns_id)), "epoch": decision.payload()}
