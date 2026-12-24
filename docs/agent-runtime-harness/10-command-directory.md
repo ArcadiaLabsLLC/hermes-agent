@@ -198,6 +198,7 @@ An agent has a bot of its own. It answers when four things are done:
 
 The bot runs on upstream's gateway in the session owner. An app is connected only when it has a gate of ours in front of
 its adapter (`agent_runtime/messaging/platforms/guard.py::GATES`); today that is Telegram alone.
+The installed edition carries Telegram's adapter and library; a phone carries no bot.
 
 For a live check without Telegram, `platforms.telegram.extra.base_url` in the agent profile's `config.yaml` names a
 stand-in such as `http://127.0.0.1:8081/bot`. Only this computer's own addresses are taken; with any other the bot is not

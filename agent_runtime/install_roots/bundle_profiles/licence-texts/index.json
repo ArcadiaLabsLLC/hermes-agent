@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "about": "Vetted licence texts for distributions whose wheel ships none (plan D4). scripts/bundle_licenses.py copies <distribution>/<version>/<file> into the output's licence-texts/ and cites it in licenses.json. An entry names the version it was vetted against; when the shipped version differs the override is not applied and the packager's verify fails until the text is re-vetted at the new version.",
+  "about": "Vetted licence texts for distributions whose wheel ships none (plan D4). scripts/bundle_licenses.py copies <distribution>/<version>/<file> into the output's licence-texts/ and cites it in licenses.json. An entry names the version it was vetted against; when the shipped version differs the override is not applied and the packager's verify fails until the text is re-vetted at the new version. An entry with `accepted` carries the owner's ruling on one copyleft distribution, for desktop bundles only: its texts go in front of the wheel's own licence files.",
   "overrides": {
     "ctranslate2": {
       "version": "4.8.3",
@@ -37,6 +37,16 @@
       "tag": "v25.12.19",
       "commit": "7e163021e59cca4f8e1e35a7c828b5c6b7915953",
       "evidence": "repository LICENSE at the tag; python/setup.py at the tag declares license='Apache 2.0', version='25.12.19'; no sdist on PyPI"
+    },
+    "python-telegram-bot": {
+      "version": "22.8",
+      "licence": "LGPL-3.0-only",
+      "accepted": "accepted by the project owner on 2026-12-24 for desktop installs only",
+      "files": {"NOTICE.txt": "cae7caf3a8495b8714f9e0b932978067fab743a0832237eaba63ee5df8fa320d"},
+      "source_url": "https://github.com/python-telegram-bot/python-telegram-bot/tree/v22.8",
+      "tag": "v22.8",
+      "commit": "afb9fc4898a4c84d9766a9b5c9b2bf35da81bd1c",
+      "evidence": "the 22.8 wheel: License-Expression LGPL-3.0-only, with the LGPL-3.0 and GPL-3.0 texts in its dist-info; the copyright notice stands only in the headers of its source files, so NOTICE.txt repeats it"
     },
     "tokenizers": {
       "version": "0.23.3",

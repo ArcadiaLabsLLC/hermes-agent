@@ -60,7 +60,7 @@ config:
   # Execution backends: only `local` may be created (Docker, SSH, Modal,
   # Daytona, Singularity, Vercel and plugin backends are refused).
   terminal.external_backends: false
-  # Messaging platforms: the messaging gateway starts no platform adapter.
+  # Messaging platforms: the messaging gateway starts no platform adapter, but for an agent's own bot set up in Eternia.
   gateway.platform_adapters: false
   # Checkout-bound: no git build stamp or repo dirty-state probes; identity is
   # the baked build stamp (.hermes_build_sha beside the installed package).
@@ -145,6 +145,7 @@ packaging:
     - tools.course_tool
     - tools.process_manage_tool       # off with the shell family; an agent whose grant brings terminal back needs it
     - tools.video_generation_tool
+    - plugins.platforms.telegram.adapter   # the plugin loader finds it by its folder
     - pm.security_packages            # pm.registry imports it for every package lookup: search_files finds ripgrep through it
     - agent.agent_runtime_helpers_dead_connections   # agent.client_lifecycle forwards to it at each turn's start
   # Optional extras (pyproject [project.optional-dependencies]) the bundle ships.
@@ -158,6 +159,9 @@ packaging:
     - anthropic     # Anthropic provider (core agent: providers On)
     - mcp           # MCP over HTTP (On); stdio servers are switched off by config
     - fal           # image generation (On)
+    # The agents' bots on Telegram: python-telegram-bot, LGPL-3.0, unmodified (owner 2026-12-24, desktop installs only;
+    # the ruling is in licence-texts/index.json). Upstream's extra also asks for tornado, which only a webhook needs.
+    - telegram
   # Base dependencies the bundle omits. Refused by the closure script unless
   # every import site in the kept modules is guarded (try/suppress ImportError).
   omitted_distributions:
@@ -201,11 +205,60 @@ packaging:
     - speech.wake_word.listener
     - speech.wake_word.engines
     - hermes_cli.voice
-    - gateway.platforms
-    - plugins.platforms
-    # The agents' own bots on chat apps: off in every bundle, as the adapters are.
-    - agent_runtime.messaging.platforms   # the bots part; the door and the upstream gateway part stay
-    - agent_runtime.rpc_methods.messaging   # the bots part's runtime.messaging.* methods
+    # Messaging: an agent's own bot on Telegram, set up in Eternia, is the one that ships (owner 2026-12-24, desktop
+    # installs only). `gateway.platform_adapters` above stays false: only such a bot is made past it, behind its guard
+    # (agent_runtime.messaging.platforms.guard). Every other adapter and every listener stays out.
+    - gateway.platforms.api_server
+    - gateway.platforms.api_server_authority_runs
+    - gateway.platforms.api_server_bot_chat
+    - gateway.platforms.api_server_config_guard
+    - gateway.platforms.api_server_cron_jobs
+    - gateway.platforms.api_server_drain
+    - gateway.platforms.api_server_fire_startup
+    - gateway.platforms.api_server_media_parts
+    - gateway.platforms.api_server_memory_sessions
+    - gateway.platforms.api_server_openai_routes
+    - gateway.platforms.api_server_profile_prefix
+    - gateway.platforms.api_server_request_options
+    - gateway.platforms.api_server_response_admissions
+    - gateway.platforms.api_server_response_identity
+    - gateway.platforms.api_server_response_store
+    - gateway.platforms.api_server_room_dispatch
+    - gateway.platforms.api_server_room_grants
+    - gateway.platforms.api_server_run_idempotency
+    - gateway.platforms.api_server_runs
+    - gateway.platforms.api_server_store
+    - gateway.platforms.api_server_turn_boundary
+    - gateway.platforms.msgraph_webhook
+    - gateway.platforms.shared_ingress
+    - gateway.platforms.tcp_site
+    - gateway.platforms.webhook
+    - gateway.platforms.webhook_coalesce
+    - gateway.platforms.webhook_delivery
+    - gateway.platforms.webhook_filters
+    - gateway.platforms.webhook_ingress
+    - gateway.platforms.webhook_mcp_events
+    - gateway.platforms.whatsapp_common
+    - plugins.platforms.a2a
+    - plugins.platforms.bluebubbles
+    - plugins.platforms.buzz
+    - plugins.platforms.discord
+    - plugins.platforms.email
+    - plugins.platforms.google_chat
+    - plugins.platforms.irc
+    - plugins.platforms.line
+    - plugins.platforms.matrix
+    - plugins.platforms.mattermost
+    - plugins.platforms.ntfy
+    - plugins.platforms.photon
+    - plugins.platforms.raft
+    - plugins.platforms.signal
+    - plugins.platforms.simplex
+    - plugins.platforms.slack
+    - plugins.platforms.sms
+    - plugins.platforms.teams
+    - plugins.platforms.whatsapp
+    - plugins.platforms.whatsapp_cloud
     # Checkout-bound (matrix: "—"): git revision skew, git update/repair, the
     # `hermes worktree` command, and the `hermes migrate` relay cut-over.
     # (hermes_cli.worktree_ops stays: kanban's worktree workspaces import it.)
@@ -277,7 +330,7 @@ packaging:
         - tools.computer_use.cua_backend_device
         - plugins/browser
         - plugins/computer_use
-    - why: "messaging adapters and the HTTP API server: gateway.platform_adapters is false, so the gateway starts none"
+    - why: "every messaging adapter but Telegram, and the HTTP API server: gateway.platform_adapters is false, so the gateway starts none"
       names:
         - gateway.platforms._http_client_limits
         - gateway.platforms.api_server_cron_jobs
@@ -352,7 +405,7 @@ packaging:
     - docs/agent-runtime-harness/harness-skills
   # Bundled plugin directories (plugins/<dir>) that ship; the loader finds
   # plugins by directory, so an unlisted one is simply not packaged. Left out:
-  # platforms (messaging, off), browser (shell family, switched off),
+  # platforms (only its telegram folder ships, by `roots`), browser (shell family, switched off),
   # google_meet (meeting bot, needs playwright), teams_pipeline (Teams messaging, off).
   plugins:
     - eternia-harness     # `harness serve` — the Launcher's wire
