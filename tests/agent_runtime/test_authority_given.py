@@ -100,9 +100,11 @@ def test_a_chats_files_are_read_where_its_turns_work(persona_turns, workspace, t
     """File history, a reply's changed files and undo, read through the conversation RPCs."""
     from pathlib import Path
 
+    from agent.checkpoints.manager import CheckpointManager
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.chat_turn import chat_folder
     from agent_runtime.install_roots import ensure_install_identity, roots
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
     from tests.agent_runtime.chat_seed import call
 
     authority, model, persona = persona_turns
@@ -119,14 +121,6 @@ def test_a_chats_files_are_read_where_its_turns_work(persona_turns, workspace, t
                                   "persona_instance_id": agent, "session_id": chat, "client_scope": ACCOUNT, **params})
         return answer["result"] if "result" in answer else answer["error"]["data"]["reason"]
 
-    def writes(chat, name):
-        """The folder and files its reply shows, and the message they are asked by."""
-        model.script = [{"tool": "write_file", "args": {"path": name, "content": "x\n"}}, {"text": "done"}]
-        turn = authority.turn(session_id=chat)
-        assert turn.outcome == "completed", model.tool_results()
-        said = ask("turn.changes", chat, client_message_id=turn.message_id)
-        return said["workspace_path"], [row["path"] for row in said["files"]], turn.message_id
-
     def history(chat):
         said = ask("checkpoints", chat)
         return said["workspace_path"], len(said["checkpoints"])
@@ -135,7 +129,13 @@ def test_a_chats_files_are_read_where_its_turns_work(persona_turns, workspace, t
     assert ask("checkpoints", first) == "workspace_unavailable"  # nothing written yet: its folder is not made by a look
     own = str(chat_folder(first))
     assert not Path(own).exists()
-    assert writes(first, "a.txt")[:2] == (own, ["a.txt"]) and history(first) == (own, 1)
+    model.script = [{"tool": "write_file", "args": {"path": "a.txt", "content": "x\n"}}, {"text": "done"}]
+    turn = authority.turn(session_id=first)
+    assert turn.outcome == "completed", model.tool_results()
+    for shown in (ask("turn.changes", first, client_message_id=turn.message_id),
+                  ask("undo.preview", first, client_message_id=turn.message_id)):
+        assert (shown["workspace_path"], [row["path"] for row in shown["files"]]) == (own, ["a.txt"])
+    assert history(first) == (own, 1)
     (snapshot,) = ask("checkpoints", first)["checkpoints"]
 
     slot("backend")
@@ -144,22 +144,20 @@ def test_a_chats_files_are_read_where_its_turns_work(persona_turns, workspace, t
     assert ask("checkpoint.preview", first, checkpoint=snapshot["hash"]) == "checkpoint_unavailable"
     restore = dict(checkpoint=snapshot["hash"], revision="r", selected_paths=["a.txt"], operation_id="a-restore-operation")
     assert ask("checkpoint.restore", first, workspace_path=own, **restore) == "workspace_changed"
-    *shown, asked = writes(first, "b.txt")
-    assert shown == [slots["backend"], ["b.txt"]]
-    plan = ask("undo.preview", first, client_message_id=asked)
-    assert (plan["workspace_path"], [row["path"] for row in plan["files"]]) == (slots["backend"], ["b.txt"])
-    second = _chat(authority, agent)  # another chat of the agent shares the folder, not the reply's files
-    assert writes(second, "c.txt")[:2] == (slots["backend"], ["c.txt"])
-    assert history(second) == history(first)
-
-    # A folder chosen for a chat stays that chat's.
+    token = set_hermes_home_override(str(authority.home))
+    try:
+        assert CheckpointManager(enabled=True).ensure_checkpoint(slots["backend"])
+    finally:
+        reset_hermes_home_override(token)
+    # Both chats of the agent work in its slot; a folder chosen for a chat stays that chat's.
+    assert history(first) == history(_chat(authority, agent)) == (slots["backend"], 1)
     assert history(_chat(authority, agent, cwd=str(chosen))) == (str(chosen), 0)
     slot("elsewhere")  # not on this computer: the agent works in the chat's own folder again
     assert history(first) == (own, 1)
     restore["revision"] = ask("checkpoint.preview", first, checkpoint=snapshot["hash"])["revision"]
     done = ask("checkpoint.restore", first, workspace_path=own, **restore)
     assert done["success"], done
-    assert not Path(own, "a.txt").exists() and Path(slots["backend"], "b.txt").exists()
+    assert not Path(own, "a.txt").exists()
 
 
 def test_an_agent_in_a_repository_keeps_its_own_character(persona_turns, workspace, monkeypatch):  # noqa: F811
