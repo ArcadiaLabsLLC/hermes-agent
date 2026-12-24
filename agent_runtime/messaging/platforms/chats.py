@@ -15,7 +15,7 @@ from agent_runtime.messaging.platforms.models import Platform
 __layer__ = "stores"
 __all__ = ["LABELS", "bot_chat_stamp", "with_a_guest"]
 
-LABELS = {Platform.TELEGRAM: "Telegram"}
+LABELS = {Platform.TELEGRAM: "Telegram", Platform.DISCORD: "Discord"}
 
 
 def bot_chat_stamp(home: Path, source: Any) -> dict[str, str | None] | None:

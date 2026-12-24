@@ -36,7 +36,7 @@ from typing import Any
 
 from agent_runtime.chat_turn import redact_persona_chat_text
 from agent_runtime.install_roots import shipped
-from agent_runtime.messaging.platforms import bots, telegram_gate
+from agent_runtime.messaging.platforms import bots, discord_gate, telegram_gate
 from agent_runtime.messaging.platforms.chats import bot_chat_stamp, with_a_guest
 from agent_runtime.messaging.platforms.models import Platform
 from agent_runtime.turn_run import guests_reply
@@ -48,9 +48,11 @@ __all__ = ["GATES", "bots_here", "put_the_guard_on"]
 logger = logging.getLogger(__name__)
 
 #: app -> what puts a gate at its adapter's own intake: ``gate(adapter, may, refused)``. It raises when it cannot.
-GATES: dict[Platform, Callable[..., None]] = {Platform.TELEGRAM: telegram_gate.gate}
+GATES: dict[Platform, Callable[..., None]] = {
+    Platform.TELEGRAM: telegram_gate.gate, Platform.DISCORD: discord_gate.gate}
+_SETTLED = {Platform.TELEGRAM: telegram_gate.settled, Platform.DISCORD: discord_gate.settled}
 #: The package each app needs.
-_NEEDS = {Platform.TELEGRAM: "telegram"}
+_NEEDS = {Platform.TELEGRAM: "telegram", Platform.DISCORD: "discord"}
 COMMANDS = frozenset({"new", "stop"})
 HELP = "Write what you want to say. /new starts a new chat, /stop ends the running reply."
 NEW, STOPPED = "A new chat begins.", "Stopped."
@@ -123,7 +125,7 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
         profile = Path(get_hermes_home()).name
         if not wanted(get_hermes_home(), platform):
             return None
-        _settle(config)
+        _settle(config, _ours(platform))
         token = _making.set(True)
         try:
             adapter = create(self, platform, config)
@@ -236,9 +238,9 @@ def _ours(platform: Any) -> Platform | None:
     return found if found in GATES else None
 
 
-def _settle(config: Any) -> None:
+def _settle(config: Any, platform: Platform) -> None:
     """What a profile's own settings may not change for a bot; upstream's second lock behind the guard."""
-    config.extra = telegram_gate.settled({
+    config.extra = _SETTLED[platform]({
         **(config.extra or {}), "allow_admin_from": ["-"], "group_allow_admin_from": ["-"],
         "user_allowed_commands": sorted(COMMANDS), "group_user_allowed_commands": [], "allow_from": [],
         "group_allow_from": [], "dm_policy": "allowlist", "group_policy": "disabled",

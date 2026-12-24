@@ -20,7 +20,8 @@ __layer__ = "lanes"
 __all__ = ["MESSAGING_VERBS", "run_messaging_verb"]
 
 #: app -> the key of its token as upstream reads it, and the shape a token has.
-_TOKENS = {Platform.TELEGRAM: ("TELEGRAM_BOT_TOKEN", re.compile(r"\d{3,20}:[A-Za-z0-9_-]{20,100}"))}
+_TOKENS = {Platform.TELEGRAM: ("TELEGRAM_BOT_TOKEN", re.compile(r"\d{3,20}:[A-Za-z0-9_-]{20,100}")),
+           Platform.DISCORD: ("DISCORD_BOT_TOKEN", re.compile(r"[A-Za-z0-9_-]{18,40}\.[A-Za-z0-9_-]{4,12}\.[A-Za-z0-9_-]{20,80}"))}
 
 
 def _text(params: Mapping[str, Any], key: str, *, most: int = 200) -> str:
