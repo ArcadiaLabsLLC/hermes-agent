@@ -28,7 +28,7 @@ from typing import Any
 
 from agent_runtime.agents import (
     PersonaInstanceStore, admit_new_profile_personas, directory_fields, home_agent_persona_id, instances_by_identity,
-    not_checked_readiness, offered, persona_profiles, readied_persona_ids)
+    not_checked_readiness, offered, persona_profiles, profile_avatar_version, readied_persona_ids)
 from agent_runtime.agent_actions import action_inventory, project_agent_read
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agent_views.roster import runtime_personas_by_id
@@ -155,7 +155,7 @@ def read_persona_list(*, skill_resolver: Any, authority=None, client_scope=None)
     it can place. Readiness follows the demand rule (:func:`persona_readiness`). A pure read:
     :func:`read_persona_list_with_new_profiles` admits new local profiles first
     (``admit_new_profile_personas``). Each row of either list also carries its
-    ``placements`` and ``gateway_running``, and the answer ``unlisted_instances`` (:func:`profile_placements`). *skill_resolver*
+    ``placements``, ``gateway_running`` and ``avatar_version``, and the answer ``unlisted_instances`` (:func:`profile_placements`). *skill_resolver*
     is the caller's (the serve passes prompt observability's)."""
 
     agents = list(runtime_personas_by_id().values())
@@ -175,6 +175,7 @@ def read_persona_list(*, skill_resolver: Any, authority=None, client_scope=None)
                 "home_agent": _persona_id(agent) == home,
                 "placements": placed.get(_persona_id(agent), []),
                 "gateway_running": _gateway_running(agent.hermes_profile, observed),
+                "avatar_version": profile_avatar_version(agent.hermes_profile),
                 # The same keys ``persona.get`` carries, from their one owner (``directory_fields``).
                 # MUTATION: drop this spread and test_a_persona_list_row_says_where_the_profile_came_from reddens.
                 **_origin(directory_fields(agent, scan.instances)),
@@ -183,7 +184,8 @@ def read_persona_list(*, skill_resolver: Any, authority=None, client_scope=None)
         ],
         "available_personas": [
             {**_lean(row), "placements": placed.get(row["persona_id"], []),
-             "gateway_running": _gateway_running(row["hermes_profile"], observed)}
+             "gateway_running": _gateway_running(row["hermes_profile"], observed),
+             "avatar_version": profile_avatar_version(row["hermes_profile"])}
             for row in templates
         ],
         "unlisted_instances": unlisted,

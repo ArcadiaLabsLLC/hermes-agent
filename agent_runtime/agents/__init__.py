@@ -98,6 +98,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_instances_dir": "agent_runtime.agents.locations",
     "portrait_png": "agent_runtime.agents.profiles.profile_avatar",
     "profile_avatar_for_token": "agent_runtime.agents.profiles.profile_avatar",
+    "profile_avatar_version": "agent_runtime.agents.profiles.profile_avatar",
     "_RESERVATION_ROLLED_BACK": "agent_runtime.agents.create.agent_create.outcome",
     "safe_skill_overrides": "agent_runtime.agents.identity.persona_assignments.profile",
     "account_display_name": "agent_runtime.agents.identity.account_name",

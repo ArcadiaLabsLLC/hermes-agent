@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import io
+import os
 import re
 from enum import StrEnum
 from pathlib import Path
@@ -41,25 +42,43 @@ class ProfileAvatarRefused(Refusal, ValueError):
         super().__init__(reason.value)
 
 
+def _avatar_file(home: Path, max_bytes: int) -> tuple[Path, str, os.stat_result] | str:
+    """The file the existing precedence order names, or why there is none to show."""
+    root = home.resolve()
+    for extension in AVATAR_EXTENSIONS:
+        candidate = home / "assets" / f"avatar{extension}"
+        if not candidate.is_file():
+            continue
+        real = candidate.resolve()
+        if not real.is_relative_to(root):
+            return "unavailable"
+        found = real.stat()
+        return (real, extension, found) if 0 < found.st_size <= max_bytes else "unavailable"
+    return "not_found"
+
+
 def read_profile_avatar(home: Path, *, max_bytes: int = AVATAR_MAX_BYTES) -> tuple[bytes, str] | str:
     """Read the existing precedence order; unsafe/unreadable art never escapes."""
     try:
-        root = home.resolve()
-        for extension in AVATAR_EXTENSIONS:
-            candidate = home / "assets" / f"avatar{extension}"
-            if not candidate.is_file():
-                continue
-            real = candidate.resolve()
-            if not real.is_relative_to(root):
-                return "unavailable"
-            size = real.stat().st_size
-            if size <= 0 or size > max_bytes:
-                return "unavailable"
-            data = real.read_bytes()
-            return (data, extension) if 0 < len(data) <= max_bytes else "unavailable"
-        return "not_found"
+        found = _avatar_file(home, max_bytes)
+        if isinstance(found, str):
+            return found
+        data = found[0].read_bytes()
+        return (data, found[1]) if 0 < len(data) <= max_bytes else "unavailable"
     except OSError:
         return "unavailable"
+
+
+def profile_avatar_version(profile: str | None) -> str | None:
+    """What a list row says of the picture ``runtime.profiles.avatar`` answers for *profile*: a short text that
+    changes with its file (by time, size and kind; the picture is not read), None when there is none to show."""
+    home = profile_home_for_token(profile) if profile else None
+    try:
+        found = _avatar_file(Path(home), AVATAR_MAX_BYTES) if home is not None else "not_found"
+    except OSError:
+        return None
+    # MUTATION: answer the size alone and test_a_list_row_says_when_its_picture_changed reads one version twice.
+    return None if isinstance(found, str) else f"{found[2].st_mtime_ns:x}-{found[2].st_size:x}{found[1]}"
 
 
 def profile_avatar_for_token(profile: str, *, max_bytes: int = AVATAR_MAX_BYTES) -> dict:
