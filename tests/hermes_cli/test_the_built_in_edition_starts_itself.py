@@ -14,7 +14,7 @@ import pytest
 from agent_runtime.install_roots import installed_profile, own_hermes_argv, store_root
 from agent_runtime.tool_guards import pinned_launcher_dir
 from bots import dm_delivery
-from hermes_cli import relaunch
+from hermes_cli import profile_cmd, profiles, relaunch
 from hermes_cli.fork_install import hold_to_shipped_plugins
 from terminal_backends import local
 from tests._downstream.real_bash import real_bash_or_skip
@@ -82,6 +82,19 @@ def test_an_agents_terminal(computer, monkeypatch):
                          capture_output=True, text=True)
     assert ran.returncode == 0, ran.stderr
     assert computer.said() == ["-m", "hermes_cli.main", "harness", "a", "b"]
+
+
+def test_a_profiles_shortcut(computer, tmp_path, monkeypatch, capsys):
+    """It would open the other one, or this one on the person's own data: none is written, and the words are shown."""
+    monkeypatch.setattr(profiles, "_get_wrapper_dir", lambda: tmp_path / "bin")
+    monkeypatch.setattr(profiles, "profile_exists", lambda name: True)
+    asked = SimpleNamespace(profile_name="ops", alias_name=None, remove=False)
+    with pytest.raises(SystemExit):
+        profile_cmd._profile_alias(asked)
+    assert "comes with Eternia" in "".join(capsys.readouterr()) and not (tmp_path / "bin").exists()
+    monkeypatch.setattr(installed_profile, "toolsets_withheld", lambda root=None: False)
+    profile_cmd._profile_alias(asked)
+    assert "hermes -p ops" in (tmp_path / "bin" / "ops").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("program", ["", None])

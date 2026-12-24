@@ -4,9 +4,14 @@ Upstream looks for a ``hermes`` on PATH where it starts Hermes again and where i
 computer. Eternia's built-in edition has no such file, so it would start another install, with the person's own home, or
 none. :data:`HELD` is put in place as each module is imported, by ``shipped_plugins``, and the edition is asked at each
 call. A developer's install looks as upstream's does. An agent's terminal: ``tool_guards.terminal_pinned_hermes``.
+
+A shortcut for one agent profile would start the other install too, and one naming this edition would open the person's own
+data folder: Eternia's is named only in the environment Eternia starts it with. So none is made, and its maker is told why.
 """
 
 from __future__ import annotations
+
+_NO_SHORTCUT = "the Hermes that comes with Eternia makes no shortcuts: it runs inside Eternia"
 
 
 def _own_argv() -> list[str] | None:
@@ -33,8 +38,18 @@ def _not_from_path(resolve):
     return resolved
 
 
+def _no_shortcut(collision):
+    def refused(name):
+        # Every maker of a shortcut asks this first.
+        # MUTATION: ask upstream's alone and test_a_profiles_shortcut is written.
+        return _NO_SHORTCUT if _own_argv() else collision(name)
+
+    return refused
+
+
 #: Module, function, and what holds it.
 HELD = (
     ("bots.dm_delivery", "_start_delivery", _delivered_by_this_install),
     ("hermes_cli.relaunch", "resolve_hermes_bin", _not_from_path),
+    ("hermes_cli.profiles", "check_alias_collision", _no_shortcut),
 )
