@@ -37,6 +37,19 @@ def _pair(scope, **kind):
     return redeem_pairing_code(_store_root(), code.code, **hello_fields())
 
 
+def _lent_gate(scope, owner):
+    from agent_runtime.serve_process.gateway_gate import DeviceGate
+    from agent_runtime.peer_calls import grants
+    from agent_runtime.vocabulary import CALLER_COMPUTER, COMPUTER_GRANT_ACCOUNT, RpcCaller
+
+    made = grants.grant_computer(_store_root(), computer_install_id="desk", pairing_device_id="dev_here",
+                                 computer_machine_id="mach_desk", phone_account_scope=lambda: scope)
+    held = grants.lookup_grant(_store_root(), made.computer_id)
+    return DeviceGate(RpcCaller(kind=CALLER_COMPUTER, computer_id=made.computer_id, transport="gateway",
+                                computer_grant=COMPUTER_GRANT_ACCOUNT),
+                      owner, grant=grants.bind_computer(_store_root(), held, lambda: scope))
+
+
 class _Refused(str):
     """A refusal's reason; whoever reads an answer out of it is told the reason."""
 
@@ -45,17 +58,19 @@ class _Refused(str):
 
 
 class _Link:
-    """A device's link with the owner in this process: the gate, over an ``AuthorityConnection``."""
+    """A device's link with the owner in this process: the gate, over an ``AuthorityConnection``. ``computer``: the one
+    of a computer this install lends its agents to, as a phone does."""
 
-    def __init__(self, authority, scope):
+    def __init__(self, authority, scope, *, computer=False):
         from agent_runtime.turn_requests import AuthorityClient
         from agent_runtime.serve_process.gateway_gate import DeviceGate
         from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_CONSOLE, RpcCaller
         from tests.agent_runtime.session_owner import _Transport
 
-        self.gate = DeviceGate(RpcCaller(kind=CALLER_DEVICE, device_id=_pair(scope).device_id, device_tier=TIER_CONSOLE,
-                                         device_kind=DEVICE_KIND_DEVICE, transport="gateway"),
-                               AuthorityClient(authority.held["runner"], authority.loop))
+        owner = AuthorityClient(authority.held["runner"], authority.loop)
+        self.gate = _lent_gate(scope, owner) if computer else DeviceGate(
+            RpcCaller(kind=CALLER_DEVICE, device_id=_pair(scope).device_id, device_tier=TIER_CONSOLE,
+                      device_kind=DEVICE_KIND_DEVICE, transport="gateway"), owner)
         self.authority, self.transport, self._owner = authority, _Transport(), None
         self.transport.client_identity = self.gate.label  # as the relay's first frame has it
 
@@ -649,12 +664,15 @@ def test_a_device_is_told_of_no_agent_it_may_not_read(persona_turns, seat, monke
 
 
 @pytest.mark.timeout(90)  # a real gateway start and three turns
-def test_what_a_removed_device_left_waiting_starts_when_a_person_says_so(persona_turns, seat):  # noqa: F811
+@pytest.mark.parametrize("computer", [False, True], ids=["a_device", "a_computer_a_phone_lends_to"])
+def test_what_a_removed_device_left_waiting_starts_when_a_person_says_so(persona_turns, seat, computer):  # noqa: F811
+    """MUTATION: ``DeviceGate.label`` names a computer as nobody and its messages start by themselves."""
     from agent_runtime.devices import remove_device
+    from agent_runtime.peer_calls.grants import revoke_grant
     from tests.agent_runtime.session_owner import _Transport
 
     authority, model, _persona = persona_turns
-    phone, answer = _Link(authority, MINE), threading.Event()
+    phone, answer = _Link(authority, MINE, computer=computer), threading.Event()
     chat, screen = phone.chat(seat), _Transport()
     model.script = [{"text": "first", "held": answer}]
     assert "admission_id" in phone.ask("prompt.submit", session_id=chat, text="one", submission_id="p1")
@@ -666,14 +684,18 @@ def test_what_a_removed_device_left_waiting_starts_when_a_person_says_so(persona
         rpc, _ = await authority.client(screen)
         return rpc, await rpc("session.resume", session_id=chat)
 
-    here, _shown = authority.run(opened())
+    here, now = authority.run(opened())
+    assert not now["queue_held"] and len(now["pending"]) == 3, "a sender that stands is not held"
 
     def shown():
         told = [event["params"]["payload"] for event in list(screen.events) if event["params"].get("type") == "session.info"]
         return next(((now["queue_held"], now["running"], [row["text"] for row in now["pending"]])
                      for now in reversed(told) if "queue_held" in now), None)
 
-    assert remove_device(_store_root(), phone.gate._caller.device_id).devices == 1
+    if computer:
+        assert revoke_grant(_store_root(), phone.gate._caller.computer_id)
+    else:
+        assert remove_device(_store_root(), phone.gate._caller.device_id).devices == 1
     answer.set()
     wait_until(lambda: shown() == (True, False, ["walnut", "copper"]), what="the list to be held", timeout=30)
     # A person's own message waits behind it.

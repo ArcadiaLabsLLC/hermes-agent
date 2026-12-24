@@ -83,12 +83,14 @@ class DeviceGate:
                                        separators=(",", ":"))
 
     @property
-    def label(self) -> dict[str, str] | None:
-        """What the owner writes beside this device's messages; a phone's own owner needs none for a computer."""
+    def label(self) -> dict[str, str]:
+        """What the owner writes beside this device's or computer's messages (``devices.left_waiting``)."""
 
-        from agent_runtime.devices import device_label
+        from agent_runtime.devices import computer_label, device_label
 
-        return None if self._caller.kind == CALLER_COMPUTER else device_label(self._caller.device_id)
+        if self._caller.kind == CALLER_COMPUTER:
+            return computer_label(self._caller.computer_id)
+        return device_label(self._caller.device_id)
 
     # -- the device's frames ------------------------------------------------
 

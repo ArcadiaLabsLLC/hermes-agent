@@ -28,6 +28,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CallWay": "agent_runtime.peer_calls.pair_call.calls",
     "GRANT_LEVELS": "agent_runtime.peer_calls.grants",
     "ReverseLanes": "agent_runtime.peer_calls.reverse_lane.lanes",
+    "computer_stands": "agent_runtime.peer_calls.grants",
     "dial_peer": "agent_runtime.peer_calls.dial",
     "admitted_device": "agent_runtime.peer_calls.serve_gateway_credentials",
     "authenticate_hello": "agent_runtime.peer_calls.serve_gateway_credentials",

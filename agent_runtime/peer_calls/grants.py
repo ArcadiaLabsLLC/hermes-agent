@@ -39,6 +39,7 @@ __all__ = [
     "GrantUnavailable",
     "PhoneAccountScope",
     "bind_computer",
+    "computer_stands",
     "GRANT_ACCOUNT",
     "GRANT_LEVELS",
     "REVERSE_GRANTS_FILENAME",
@@ -285,6 +286,14 @@ def lookup_grant(store_root: Path | str, computer_id: Any) -> ReverseGrant | Non
     computer_id = str(computer_id or "").strip()
     row = _rows(store_root).get(computer_id) if computer_id and len(computer_id) <= _ID_LIMIT else None
     return _grant_row(computer_id, row) if isinstance(row, dict) else None
+
+
+def computer_stands(computer_id: str) -> bool:
+    """Whether this phone still lends its agents to the computer whose grant has this id."""
+
+    from agent_runtime.devices import peer_store_root
+
+    return lookup_grant(peer_store_root(), computer_id) is not None
 
 
 def verify_lane_proof(store_root: Path | str, computer_id: Any, presented: Any, nonce: str, *,

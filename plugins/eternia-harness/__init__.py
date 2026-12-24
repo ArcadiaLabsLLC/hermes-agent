@@ -697,13 +697,14 @@ def _put_eternias_part_on_the_gateway() -> None:
     """Each holds for every chat of the process and takes hold once. Only a session owner has the gateway; it takes no
     chat before all of this is on (``owner_whole``)."""
     from agent_runtime.plugin_doors.harness import (
-        compress_local_chats_on_a_lent_model, fall_back_as_the_install, hold_connections_to_their_account,
+        compress_local_chats_on_a_lent_model, computer_stands, fall_back_as_the_install,
+        hold_connections_to_their_account,
         keep_agents_on_the_installs_model, keep_what_a_removed_device_left_waiting, learn_eternias_model_picks,
         lent_local_model, mask_settled_inputs, reach_every_listed_helper, settle_lost_automation,
         shorten_the_gateways_start, tell_chat_moves)
 
     hold_connections_to_their_account()  # Eternia signed in as one account changes no chat of another's
-    keep_what_a_removed_device_left_waiting()  # its waiting messages start when a person lets them
+    keep_what_a_removed_device_left_waiting(computer_stands)  # its waiting messages start when a person lets them
     mask_settled_inputs()  # a message whose turn ended keeps no secret its sender typed
     learn_eternias_model_picks()
     settle_lost_automation()  # a chat owner's start ends the automated messages the last one lost, so their chats go on

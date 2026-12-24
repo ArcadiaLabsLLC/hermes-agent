@@ -175,6 +175,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "gateway_devices_remove": "agent_runtime.devices.gateway_verbs.devices_remove",
     "GoneLines": "agent_runtime.devices.removal",
     "add_line_closer": "agent_runtime.devices.removal",
+    "computer_label": "agent_runtime.devices.left_waiting",
     "device_label": "agent_runtime.devices.left_waiting",
     "labelled_device": "agent_runtime.devices.left_waiting",
     "keep_what_a_removed_device_left_waiting": "agent_runtime.devices.left_waiting",
