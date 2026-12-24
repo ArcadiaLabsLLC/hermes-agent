@@ -13,7 +13,7 @@ from collections.abc import Iterable
 from typing import Any
 
 __layer__ = "stores"
-__all__ = ["outward_accounts", "outward_names", "sign_in_labels", "without_labels"]
+__all__ = ["outward_accounts", "outward_names", "outward_visibility", "sign_in_labels", "without_labels"]
 
 
 def outward_names(entries: Iterable[Any]) -> dict[str, str]:
@@ -39,6 +39,25 @@ def _entries(provider: str) -> list[Any]:
     from .credential_source import visible_entries
 
     return visible_entries(provider, load_pool(provider).entries())
+
+
+def outward_visibility(payload: dict) -> dict:
+    """The provider list (``build_provider_visibility``) under neutral names, a provider's own words in a health message
+    masked as a refusal's are."""
+    from .provider_refusal import operator_text
+
+    def told(row: dict, names: dict[str, str]) -> dict:
+        health = row["health"]
+        if health.get("message"):
+            health = {**health, "message": operator_text(health["message"])}
+        # An entry gone since the list was read has no number here.
+        return {**row, "label": names.get(row["id"], "Sign-in"), "health": health}
+
+    providers = []
+    for provider in payload["providers"]:
+        names = outward_names(_entries(provider["id"]))
+        providers.append({**provider, "credentials": [told(row, names) for row in provider["credentials"]]})
+    return {**payload, "providers": providers}
 
 
 def outward_accounts(provider: str, accounts: list[dict]) -> list[dict]:

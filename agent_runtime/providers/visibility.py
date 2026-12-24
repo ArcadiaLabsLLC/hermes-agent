@@ -135,17 +135,15 @@ def pool_provider_ids() -> set[str]:
     return {*(provider for provider, _ in canonical_registry_rows()), "openrouter", *list_custom_pool_providers()}
 
 
-def build_provider_visibility(*, outward: bool = False) -> dict:
+def build_provider_visibility() -> dict:
     """Typed, machine-readable snapshot of every credential pool — the contract
     the Launcher's provider/model surfaces consume instead of scraping the
     human `hermes auth list` table. Mirrors that command's provider iteration
     (skips empty pools, marks the selected credential) but emits structure, not
     prose, so a present-but-failing credential is never indistinguishable from
-    an absent one. ``outward``: for a caller that is not this machine's owner, under neutral sign-in names.
+    an absent one.
     """
     from agent.credential_pool import load_pool
-    from .provider_refusal import operator_text
-    from .sign_in_names import outward_names
     from .anthropic_source import entry_family
     from .credentials import credential_write_refusal, owned_pools, owns_credential_home
     from .credential_source import visible_entries
@@ -170,8 +168,6 @@ def build_provider_visibility(*, outward: bool = False) -> dict:
                 refused = refused_tokens(provider, stores)
             except Exception:  # the fold only darkens a row; it never breaks the payload
                 logger.warning("provider_token_fold_failed provider=%s", provider, exc_info=True)
-        # MUTATION: leave this {} and test_a_paired_device_reads_a_neutral_name_for_a_sign_in reads the login's own.
-        names = outward_names(entries) if outward else {}
         credentials = []
         for idx, entry in enumerate(entries, start=1):
             credentials.append(
@@ -180,7 +176,7 @@ def build_provider_visibility(*, outward: bool = False) -> dict:
                     "kind": (entry_family(entry) if provider == "anthropic"
                              else "api_key" if entry.auth_type == "api_key" else "account"),
                     "index": idx,
-                    "label": names.get(entry.id, entry.label),
+                    "label": entry.label,
                     "auth_type": entry.auth_type,
                     "source": display_source(entry.source),
                     "selected": current is not None and entry.id == current.id,
@@ -192,10 +188,6 @@ def build_provider_visibility(*, outward: bool = False) -> dict:
                     "token_preview": credential_token_preview(entry),
                 }
             )
-        if outward:
-            for row in credentials:
-                if row["health"].get("message"):  # may quote the provider's own words
-                    row["health"] = {**row["health"], "message": operator_text(row["health"]["message"])}
         providers_out.append({"id": provider, "credentials": credentials,
                               "credential_source": _credential_source(provider)})
     payload: dict = {

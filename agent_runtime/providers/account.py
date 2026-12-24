@@ -41,7 +41,10 @@ __all__ = [
 def provider_list(*, outward: bool = False) -> dict:
     from agent_runtime.providers.visibility import build_provider_visibility
 
-    return build_provider_visibility(outward=outward)
+    from .sign_in_names import outward_visibility
+
+    # MUTATION: answer it as built and test_a_paired_device_reads_a_neutral_name_for_a_sign_in reads the login's own.
+    return outward_visibility(build_provider_visibility()) if outward else build_provider_visibility()
 
 
 def _known(provider: str) -> None:

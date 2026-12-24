@@ -36,7 +36,7 @@ def test_provider_handler_failed_logs_its_traceback(monkeypatch, caplog):
 
     detail = "-".join(["provider", "visibility", "exploded"])  # a runtime value, not source text
 
-    def boom(**_):
+    def boom():
         raise RuntimeError(detail)
 
     monkeypatch.setattr(provider_visibility, "build_provider_visibility", boom)

@@ -235,7 +235,7 @@ def test_list_is_the_provider_visibility_envelope(monkeypatch):
 
     envelope = {"schema": "hermes.provider_visibility/v2", "providers": [],
                 "catalog": [{"id": "anthropic", "browser_login": True, "browser_login_methods": ["paste_code"]}]}
-    monkeypatch.setattr(provider_visibility, "build_provider_visibility", lambda **_: envelope)
+    monkeypatch.setattr(provider_visibility, "build_provider_visibility", lambda: envelope)
     result = _result(family._runtime_provider_list(1, {}))
     assert result == {"contract": 1, **envelope}
 
