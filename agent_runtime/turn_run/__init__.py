@@ -15,6 +15,7 @@ holds what upstream's gateway asks of a turn and ``profile_runner/`` the parts o
 - ``chat_sends``: The three chat sends (message, steer, peer chat) as checked, typed values the turn takes instead of
   raw params.
 - ``gateway/``: The turn engine's native-gateway modules, out of upstream's ``tui_gateway/``.
+- ``guest_turn``: the turn of somebody who writes to an agent's bot and is not its owner: a talk, with no reach.
 - ``local_compression``: Compressing a chat on a saved local model outside its turn (the gateway's pass before a turn,
   ``/compress``), on the model borrowed from the serve.
 - ``lost_automation``: An automated message lost with its chat's owner ends without asking a person, wherever an owner

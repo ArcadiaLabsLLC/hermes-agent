@@ -35,7 +35,25 @@ from agent_runtime.vocabulary import register_process_state
 __layer__ = "policy"
 
 
+class AllToolsBut(frozenset):
+    """A block that holds every tool but the few named, so one that comes later is blocked by itself. As a set it has
+    one member, that says so, for whoever compares or lists blocks."""
+
+    def __new__(cls, allowed: Iterable[str]) -> "AllToolsBut":
+        block = super().__new__(cls, (f"every tool but {', '.join(sorted(allowed))}",))
+        block.allowed = frozenset(allowed)
+        return block
+
+    def __contains__(self, name: object) -> bool:
+        return name not in self.allowed
+
+    def __or__(self, _more: Any) -> "AllToolsBut":
+        return self
+
+
 def _names(names: Iterable[Any] | None) -> frozenset[str]:
+    if isinstance(names, AllToolsBut):
+        return names
     return frozenset(str(name) for name in (names or ()) if name)
 
 
@@ -212,6 +230,7 @@ def reprune_turn_agent(session_id: Any = None) -> None:
 
 
 __all__ = [
+    "AllToolsBut",
     "BlockToken",
     "RUN_TOOL_BLOCKS",
     "ToolBlockStore",

@@ -15,7 +15,7 @@ Extraction: done (`RT-END-THE-TURN-PIPELINE-AND-AGENT-RUN-LEAVE-CHAT-TURN`); wav
 - Waits on: agents, chat-tools, chat-turn, devices, install-roots, runtime-config, skills, store, tool-guards, upstream-doors, vocabulary, workspaces.
 - Waited on by: harness-cli, prompt-observability, running-work, turn-run.
 - Uses (links): vocabulary (14), chat-turn (9), agents (7), chat-tools (4), skills (3), store (3), workspaces (3), devices (2), install-roots (2), upstream-doors (2), runtime-config (1), tool-guards (1).
-- Used by (links): turn-run (12), prompt-observability (8), harness-cli (3), running-work (1).
+- Used by (links): turn-run (13), prompt-observability (8), harness-cli (3), running-work (1).
 
 ### Upward edges it owns
 

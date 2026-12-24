@@ -71,6 +71,7 @@ def _wire(bot: Mapping[str, Any], home: Path) -> dict[str, Any]:
 
 def _list(params: Mapping[str, Any]) -> dict[str, Any]:
     """Every bot, and how the chat owner stands to it: ``running``, ``off``, or why not."""
+    from agent_runtime.install_roots import get_hermes_head_home
     from gateway.control_socket import query_gateway_control
     from hermes_cli.profiles import get_profile_dir
     from hermes_constants import get_default_hermes_root
@@ -92,7 +93,10 @@ def _list(params: Mapping[str, Any]) -> dict[str, Any]:
         else:
             state = "running" if f"{bot['profile']}.{bot['platform']}" in said["connected"] else "not_connected"
         rows.append({**row, "state": state})
-    return {"platforms": [each.value for each in Platform], **switches, "bots": rows}
+    # An earlier set-up is not taken over, and its file still holds a token: the page says where, so it can be deleted.
+    earlier = get_hermes_head_home() / "messaging" / "credentials.json"
+    return {"platforms": [each.value for each in Platform], **switches, "bots": rows,
+            "earlier_setup": str(earlier) if earlier.is_file() else None}
 
 
 def _change(params: Mapping[str, Any], change: Callable[[dict[str, Any]], None], *, make: bool = False) -> dict[str, Any]:

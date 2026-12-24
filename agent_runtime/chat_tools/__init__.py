@@ -106,6 +106,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "approval_policy_modes": "agent_runtime.chat_tools.approval_surface_policy",
     "approve_persona_toolset": "agent_runtime.chat_tools.bundled_toolsets",
     "attach_hit_parameters": "agent_runtime.chat_tools.tool_describe",
+    "AllToolsBut": "agent_runtime.chat_tools.tool_blocks",
     "blocked_call_message": "agent_runtime.chat_tools.tool_blocks",
     "blocked_tools_for": "agent_runtime.chat_tools.tool_blocks",
     "bound_tool_block": "agent_runtime.chat_tools.tool_blocks",

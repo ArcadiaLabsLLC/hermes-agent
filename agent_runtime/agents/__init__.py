@@ -139,6 +139,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ERR_CONFLICT": "agent_runtime.agents.create.agent_create.outcome",
     "ERR_HANDLER_FAILED": "agent_runtime.agents.create.agent_create.outcome",
     "ERR_INVALID_PARAMS": "agent_runtime.agents.create.agent_create.outcome",
+    "USER_PLACEHOLDER": "agent_runtime.agents.identity.account_name",
     "fill_user": "agent_runtime.agents.identity.account_name",
     "identity_aliases_for_rows": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
     "incompatible_skills": "agent_runtime.agents.create.persona_seed_defaults",

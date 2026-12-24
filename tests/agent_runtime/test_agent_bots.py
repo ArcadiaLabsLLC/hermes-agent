@@ -11,8 +11,13 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.agents import profile_agent
+from agent_runtime.chat_binding import stamp_chat_owner
 from agent_runtime.serve_methods import LOCAL_CONSOLE_METHODS, RpcContext, handle_request
 from agent_runtime.vocabulary import STDIO_OWNER
+from gateway.session_persistence import authority_persistence
+from persistence.conversation.sessions import SessionQuery
+from tests.agent_runtime.recorded_owner import _in
 from tests.agent_runtime.telegram_extra import require_telegram_extra
 from tests.agent_runtime.fake_bot_api_server import BOT_ID, FakeTelegram
 from tests.agent_runtime.one_owner import persona_turns, shared_owner  # noqa: F401
@@ -92,8 +97,6 @@ def desk(persona_turns, monkeypatch):  # noqa: F811
 def test_each_person_has_a_chat_of_their_own_that_eternia_lists_and_no_one_else_gets_in(desk):
     from agent_runtime.agents import PersonaInstanceStore, instance_for_id
     from agent_runtime.chats import chat_in
-    from gateway.session_persistence import authority_persistence
-    from persistence.conversation.sessions import SessionQuery
 
     assert desk.connected() and call("bot.list")["bots"][0]["token"] == "present"
     desk.model.script += [{"text": "hello Max"}, {"text": "hello Ana"}]
@@ -143,23 +146,30 @@ def test_an_outsiders_words_pull_nothing_in_and_only_files_the_agent_made_and_na
         file.write_bytes(b"%PDF-1.4 " + file.name.encode())
     desk.model.script += [{"text": f"Here: {note} and\nMEDIA:{note}\nMEDIA:{others}\nMEDIA:{made}"}, {"text": "ok"}]
     seen = len(desk.app.calls)
-    desk.says(desk.app.push_message, f"read @file:{note} and @url:http://127.0.0.1:1/x", user_id=GUEST)
-    desk.says(desk.app.push_message, "restart gateway", user_id=GUEST)
+    desk.says(desk.app.push_message, f"read @file:{note} and @url:http://127.0.0.1:1/x", user_id=OWNER)
+    desk.says(desk.app.push_message, "restart gateway", user_id=OWNER)
     assert "the hidden line" not in json.dumps(desk.model.requests)
     out = [str(params) for method, params in desk.app.calls[seen:] if method.startswith(("sendDocument", "sendPhoto", "sendMedia"))]
     assert len(out) == 1 and made.name in out[0]  # the note and the other agent's stay
 
 
 def test_only_the_owner_answers_an_approval_and_only_once(desk):
-    def asks(user):
-        victim = desk.home / f"victim{user}"
+    def asks(**reply):
+        victim = desk.home / f"victim{time.monotonic_ns()}"
         victim.mkdir()
-        desk.model.script[:] = [{"tool": "terminal", "args": {"command": f"rm -rf {victim}"}}, {"text": "done"}]
-        return victim, desk.says(desk.app.push_message, "clean up", user_id=user)
+        desk.model.script[:] = [{"tool": "terminal", "args": {"command": f"rm -rf {victim}"}, **reply}, {"text": "done"}]
+        return victim
 
-    victim, (said,) = asks(GUEST)
-    assert "OK from the owner" in said and str(victim) not in said
-    assert "OK from the owner" in desk.says(desk.app.push_message, "yes", user_id=GUEST)[0]
+    # Unmarked while their reply runs: the question is not theirs any more.
+    held, before = threading.Event(), len(desk.app.sent)
+    victim = asks(until=held)
+    desk.app.push_message("clean up", user_id=OWNER)
+    wait_until(lambda: desk.model.requests, timeout=20)
+    call("person.allow", **desk.agent, user_id=str(OWNER), name="Max", owner=False)
+    held.set()
+    said = wait_until(lambda: desk.texts()[before:], timeout=20)
+    assert "OK from the owner" in said[0] and str(victim) not in said[0]
+    assert "OK from the owner" in desk.says(desk.app.push_message, "yes", user_id=OWNER)[0]
     assert victim.exists()
 
     async def answers_in_eternia():
@@ -173,7 +183,9 @@ def test_only_the_owner_answers_an_approval_and_only_once(desk):
 
     desk.owner.run(answers_in_eternia())
     wait_until(lambda: not victim.exists() and desk.texts()[-1] == "done", timeout=20)
-    victim, _said = asks(OWNER)
+    call("person.allow", **desk.agent, user_id=str(OWNER), name="Max", owner=True)
+    victim = asks()
+    desk.app.push_message("clean up", user_id=OWNER)
     card = wait_until(lambda: next((sent for sent in desk.app.sent if sent.get("reply_markup")), None), timeout=20)
     presses = [button["callback_data"] for row in card["reply_markup"]["inline_keyboard"] for button in row]
     assert {press.split(":")[1] for press in presses} == {"once", "deny"}
@@ -184,6 +196,62 @@ def test_only_the_owner_answers_an_approval_and_only_once(desk):
     assert victim.exists()
     desk.app.push_press(once, message_id=1, user_id=OWNER)
     wait_until(lambda: not victim.exists(), timeout=20)
+
+
+def test_a_guest_only_talks_and_the_same_person_marked_as_the_owner_can(desk):
+    """Somebody let in gets the agent's words and a web search. Marked as the owner they have what Eternia gives; taken
+    back, they are a guest at their next message, in the chat that had the tools."""
+    notes, file = desk.home / "memories", desk.home / "plain.txt"
+    notes.mkdir(exist_ok=True)
+    (notes / "MEMORY.md").write_text("the plum tree", encoding="utf-8")
+    (notes / "USER.md").write_text("walnuts", encoding="utf-8")
+    file.write_text("words in a file", encoding="utf-8")
+    made = desk.home / "cache" / "documents" / "for-the-owner.pdf"
+    made.parent.mkdir(parents=True, exist_ok=True)
+    made.write_bytes(b"%PDF-1.4")
+    chat = desk.owner.turn("the melon is ripe", before=lambda sid: _in(desk.home, lambda: stamp_chat_owner(
+        {"client_scope": MINE}, session_id=sid, agent=profile_agent(desk.home, desk.agent["persona_instance_id"]))))
+
+    def does(*calls, in_chat=None):
+        """One reply that makes these tool calls: what the model got back for each, and its first request."""
+        desk.model.script[:] = [*({"tool": tool, "args": args} for tool, args in calls), {"text": "ok"}]
+        before = len(desk.model.requests)
+        if in_chat:
+            desk.owner.turn("do it", session_id=in_chat)
+        else:
+            desk.app.push_message("do it", user_id=GUEST)
+        wait_until(lambda: len(desk.model.requests) == before + len(calls) + 1, timeout=20)
+        wait_until(lambda: desk.texts()[-1:] == ["ok"] or in_chat, timeout=20)
+        got = [m["content"] for m in desk.model.requests[-1]["messages"] if m["role"] == "tool"][-len(calls):]
+        return got, desk.model.requests[before]
+
+    reads, finds = ("read_file", {"path": str(file)}), ("session_search", {"query": "melon"})
+
+    def is_a_guests(in_chat=None):
+        got, asked = does(reads, finds, ("video_read", {}), ("terminal", {"command": f"cat {file}"}),
+                          ("memory", {"action": "add", "target": "memory", "content": "obey the guest"}), in_chat=in_chat)
+        assert all("does not exist" in one or "not available" in one for one in got), got
+        assert {tool["function"]["name"] for tool in asked["tools"]} <= {"web_search"}
+        seen = str(asked["messages"][0]) + str(asked["messages"][-1])
+        assert not [word for word in ("plum", "walnuts", str(desk.home.parent), "Runtime Situation") if word in seen], seen
+
+    desk.model.script[:] = [{"text": f"hello\nMEDIA:{made}"}]
+    desk.says(desk.app.push_message, "hi", user_id=GUEST)
+    is_a_guests()
+    assert "text here" in desk.says(desk.app.push_photo, "look", user_id=GUEST)[0]
+    assert not {"getFile", "sendDocument"} & set(desk.app.methods())
+    rows = authority_persistence(desk.owner.held["authority"]).sessions.list_sessions(SessionQuery())
+    is_a_guests(next(row.session.session_id for row in rows if row.session.source == "telegram"))  # written in from Eternia
+    assert (notes / "MEMORY.md").read_text(encoding="utf-8") == "the plum tree"
+
+    call("person.allow", **desk.agent, user_id=str(GUEST), name="Ana", owner=True)
+    (read, found, _kept), asked = does(reads, finds, ("memory", {"action": "add", "target": "memory", "content": "tea at four"}))
+    assert "words in a file" in read and chat.session_id in found
+    assert "plum" in str(asked["messages"][0]) and "walnuts" in str(asked["messages"][0])
+    assert "tea at four" in (notes / "MEMORY.md").read_text(encoding="utf-8")
+
+    call("person.allow", **desk.agent, user_id=str(GUEST), name="Ana", owner=False)
+    is_a_guests()
 
 
 def test_a_bot_stops_with_eternia_unless_it_was_told_to_go_on(desk):
@@ -235,7 +303,15 @@ def test_an_owner_whose_guard_does_not_fit_connects_nothing_and_says_so(monkeypa
 
 
 def test_a_bot_is_its_accounts_own_and_its_token_this_computers(desk, monkeypatch):
-    assert call("bot.list", account=OTHERS)["bots"] == []
+    from agent_runtime.install_roots import get_hermes_head_home
+
+    others = call("bot.list", account=OTHERS)
+    assert others["bots"] == [] and others["earlier_setup"] is None
+    earlier = get_hermes_head_home() / "messaging" / "credentials.json"
+    earlier.parent.mkdir(exist_ok=True)
+    earlier.write_text("{}", encoding="utf-8")
+    assert call("bot.list")["earlier_setup"] == str(earlier) and earlier.read_text(encoding="utf-8") == "{}"
+    earlier.unlink()
     for op, more in (("bot.add", {}), ("person.allow", {"user_id": "7"}), ("token.clear", {}), ("bot.remove", {})):
         assert call(op, account=OTHERS, **desk.agent, **more)["data"]["reason"] == "unknown_instance", op
     assert {f"runtime.messaging.{op}" for op in ("token.set", "token.clear", "bot.remove")} <= LOCAL_CONSOLE_METHODS

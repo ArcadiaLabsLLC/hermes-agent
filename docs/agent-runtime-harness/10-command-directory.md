@@ -190,7 +190,8 @@ An agent has a bot of its own. It answers when four things are done:
 2. the one switch for all bots is on: `runtime.messaging.switch` with `on: true`;
 3. its token is saved with `runtime.messaging.token.set`, from this computer only;
 4. you are let in: send the bot a message, find your id under `refused` in `runtime.messaging.bot.list`, and pass it to
-   `runtime.messaging.person.allow`, with `owner: true` to answer approvals there.
+   `runtime.messaging.person.allow`, with `owner: true` for your own account alone: it has there what you have in
+   Eternia, and answers approvals. Without it a person only talks with the agent.
 
 `runtime.messaging.bot.list` shows its `state`; the calls are in
 [Messaging methods](03-transport-and-wire.md#messaging-methods). It answers direct messages only.

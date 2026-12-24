@@ -20,7 +20,7 @@ from agent_runtime.messaging.platforms.models import MessagingRefused, Platform,
 from agent_runtime.vocabulary import hold_file_lock, read_json_dict, write_json_atomic
 
 __layer__ = "stores"
-__all__ = ["admits", "all_bots", "answers", "change_bot", "change_switches", "note_refused", "read_bot",
+__all__ = ["admits", "all_bots", "answers", "change_bot", "change_switches", "is_owner", "note_refused", "read_bot",
            "read_switches", "remove_bot"]
 
 logger = logging.getLogger(__name__)
@@ -109,6 +109,16 @@ def admits(profile: str | None, platform: Platform, user_id: Any, chat_type: Any
         return str(chat_type or "") == "dm" and isinstance(person, dict) and (not owner or person.get("owner") is True)
     except Exception:
         logger.warning("who may write to a bot cannot be read; nobody is let in", exc_info=True)
+        return False
+
+
+def is_owner(profile: str, platform: Platform, user_id: Any) -> bool:
+    """Whether they are marked as the owner of this Hermes, also while the bots are off. Whatever cannot be told is no."""
+    try:
+        person = (read_bot(profile, platform) or {"people": {}})["people"].get(str(user_id or ""))
+        return isinstance(person, dict) and person.get("owner") is True
+    except Exception:
+        logger.warning("whether somebody is a bot's owner cannot be read; they are a guest", exc_info=True)
         return False
 
 

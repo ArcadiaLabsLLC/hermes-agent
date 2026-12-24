@@ -186,13 +186,14 @@ def _refuse_a_chat_that_says_too_little(seen, store, chat):
                                          "with this agent to go on.")
 
 
-#: Whose a chat is that upstream opened itself, by its profile's home and its source; what connects bots hands it in.
-_opened_outside: list = [lambda home, source: None]
+#: What connects bots hands in: whose a chat is that upstream opened itself, by its profile's home and its source, and
+#: whether a chat, by its row, is with somebody who is not the owner.
+_opened_outside: list = [lambda home, source: None, lambda home, row: False]
 
 
-def own_chats_opened_outside(whose):
+def own_chats_opened_outside(whose, with_a_guest):
     """``whose(home, source)`` answers what ``stamp_chat_owner`` is told of such a chat, or None."""
-    _opened_outside[0] = whose
+    _opened_outside[:] = whose, with_a_guest
 
 
 def _claimed(seen, ctx, store):
@@ -248,7 +249,8 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.turn_run.authority_turn_facts import own_message, skipped_question_note
     from agent_runtime.chat_turn import chat_folder_path_for
     from agent_runtime.turn_run.owner_suggestions import suggestion_after
-    from agent_runtime.chat_tools import bound_tool_block
+    from agent_runtime.chat_tools import AllToolsBut, bound_tool_block
+    from agent_runtime.turn_run.guest_turn import TOOLS, as_a_guest
     from agent_runtime.turn_run.operator_turn_policy import OperatorTurn
     from agent_runtime.turn_run.operator_turn_runtime import _blocked_tool_names_for_run, _enabled_toolsets_for_run
     from agent_runtime.chat_turn import ProfileRunnerError
@@ -259,11 +261,13 @@ def _policy(turn_runner, run, record, lent, seen, held):
     from agent_runtime.providers import refuse_an_unusable_chosen_credential, unsent_reason
     from gateway.session_authorities import active_authority
     from gateway.session_persistence import authority_persistence
+    from hermes_constants import get_hermes_home
 
     ctx = turn_runner._ctx
     store = authority_persistence(active_authority(turn_runner._runner))
     chat = _claimed(seen, ctx, store)
     _refuse_a_chat_that_says_too_little(seen, store, chat)
+    guest = _opened_outside[1](get_hermes_home(), chat.root if chat is not None else {"source": ctx.source.platform.value})
     # The agent's current chat follows the person, from this computer, their phone or their other one. The old engine
     # moved it on every turn but a separate chat's, so another agent's request took the person's schedules along.
     # Before the model is asked: an owner that dies mid-reply has it already. Before the turn is composed: a chat on its
@@ -273,14 +277,18 @@ def _policy(turn_runner, run, record, lent, seen, held):
             chat, place=chat_start.reuse_or_place):
         chat = chats.chat_in(store, ctx.session_id)
     root = str(chat.root["id"]) if chat is not None else ctx.session_id
+    agents: list = []
     given, folder_is_chosen = TurnGiven(), bool(run.get("workdir")) or _folder_is_chosen(store, chat)
     # MUTATION: pass no instance and test_what_looks_the_running_turn_up's row tool finds no calling agent.
     with _a_copy_that_is_here(seen, chat):
         runner, request, invocation = _policy_from_persona(
             ctx, run, root, chat.instance_id if chat is not None else None, _turn_account(store, ctx.session_id, run),
+            (lambda persona, _copy, **_: agents.append(persona) or {}) if guest else
             functools.partial(given_to_turn, given, root=root, turn_id=str(ctx.inbound_message_id or ctx.run_generation or ""),
                               history=_history(ctx), folder_is_chosen=folder_is_chosen, run_workdir=run.get("workdir"),
                               kept_agent=_kept_agent(turn_runner)))
+    if guest:
+        request = as_a_guest(request, agents[0], ctx.message)
     held.enter_context(invocation)
     held.enter_context(own_character())
     _validate_workdir(request.workdir)
@@ -288,12 +296,12 @@ def _policy(turn_runner, run, record, lent, seen, held):
     if binding.readiness != "ready":
         raise ProfileRunnerError(binding.summary)
     turn = seen["turn"] = OperatorTurn(runner, binding, request)
-    turn.note = "\n\n".join(filter(None, (given.note, skipped_question_note(root))))
+    turn.note = "" if guest else "\n\n".join(filter(None, (given.note, skipped_question_note(root))))
     typed, composed = ctx.message, request.user_message
     turn.tail = composed[len(typed):] if isinstance(typed, str) and typed and composed.startswith(typed) else ""
     with operator_turn_scopes.scopes(turn) as scope:
         _refuse_without_the_harness_guard(ProfileRunnerError)
-        turn.tail += lent_text(*lent, ctx.session_id)
+        turn.tail += "" if guest else lent_text(*lent, ctx.session_id)
         turn.mcp_scope = scope
         turn.stopped = functools.partial(_stopped_before_its_agent, turn_runner)
         turn.waits_for_servers = functools.partial(_say_what_it_waits_for, turn_runner)
@@ -307,10 +315,11 @@ def _policy(turn_runner, run, record, lent, seen, held):
             if (unsent := unsent_reason(exc, request.provider)) is not None:
                 _refuse(seen, *unsent)
             raise
-        blocked = _blocked_tool_names_for_run(request)
+        # MUTATION: block by name and test_a_guest_only_talks's guest gets no turn at all.
+        blocked = AllToolsBut(TOOLS) if guest else _blocked_tool_names_for_run(request)
         _leave_an_agent_built_with_other_tools(turn_runner, blocked)
         turn.toolsets = _enabled_toolsets_for_run(request, turn.admitted_servers)
-        if turn.toolsets is not None and "bot_room" in (ctx.enabled_toolsets or ()):
+        if turn.toolsets is not None and not guest and "bot_room" in (ctx.enabled_toolsets or ()):
             turn.toolsets = [*turn.toolsets, "bot_room"]  # a hosted room member keeps the room's own tools
         ctx.enabled_toolsets = turn.toolsets
         # Union: what the authority already took away (a room's clarify) stays away.
@@ -323,7 +332,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
         if turn.live is not None:
             owner = turn_runner._approval_owner
             turn.live.owner_chat = (owner[1] if owner else ctx.session_id) or ""
-        ctx.AIAgent = functools.partial(_policy_agent, turn, blocked, seen)
+        ctx.AIAgent = functools.partial(_policy_agent, turn, blocked, seen, guest)
         run_conversation = turn_runner._run_conversation_with_approval
 
         def with_policy(agent, *args):
@@ -704,10 +713,11 @@ def _slot_worktrees(ctx, workspace_id, request):
         seen.finish()
 
 
-def _policy_agent(turn, blocked, seen, **kwargs):
+def _policy_agent(turn, blocked, seen, guest=False, **kwargs):
     """The gateway's own agent arguments under the operator lane's construction policy."""
     from agent.auxiliary_unavailable import ProviderNotConfiguredError
     from agent_runtime.providers import unsent_reason
+    from agent_runtime.turn_run.guest_turn import hold_to_a_guest
     from agent_runtime.turn_run.operator_agent_build import build_agent
     from agent_runtime.turn_run.operator_agent_build import refuse_an_unshipped_transport
     from agent_runtime.chat_turn import ProfileRunnerError
@@ -719,6 +729,8 @@ def _policy_agent(turn, blocked, seen, **kwargs):
     kwargs.update(skip_context_files=request.skip_context_files, skip_memory=request.skip_memory,
                   load_soul_identity=False, blocked_tool_names=blocked, max_iterations=request.max_iterations,
                   cache_scope_id=request.cache_scope_id)
+    if guest:  # the look back after a turn writes memory and skills
+        kwargs["skip_background_review"] = True
     if turn.toolsets is not None:  # nothing between the seam and here may widen the scope
         kwargs["enabled_toolsets"] = [t for t in kwargs.get("enabled_toolsets") or () if t in turn.toolsets]
     if request.chat_lane_defer_tools:
@@ -731,6 +743,8 @@ def _policy_agent(turn, blocked, seen, **kwargs):
             _refuse(seen, *unsent)
         raise
     refuse_an_unshipped_transport(agent)
+    if guest:
+        hold_to_a_guest(agent, request, ProfileRunnerError)
     agent._eternia_blocked = frozenset(blocked)
     return agent
 

@@ -1061,8 +1061,10 @@ changes it.
 call names the agent (`persona_instance_id`, any copy of it), the app (`platform`) and the account (`client_scope`). A bot
 is its account's own: another account's call answers `unknown_instance`.
 
-- `bot.list` answers `{platforms, on, keep_answering, bots}`. Each bot has `people`, `refused` (the last 20 who
-  wrote and were not let in, by id and name), `token: present | absent` and `state`. The token is never shown.
+- `bot.list` answers `{platforms, on, keep_answering, bots, earlier_setup}`. Each bot has `people`, `refused` (the last 20
+  who wrote and were not let in, by id and name), `token: present | absent` and `state`. The token is never shown.
+  `earlier_setup` is the path of the retired bridge's token file while it is there, else null; Hermes neither reads nor
+  deletes it.
 - `state` is `running` or says why not: `off`, `token_absent`, `not_serving` (no chat owner runs), `guard_missing`,
   `not_connected`.
 - `switch {on, keep_answering}` is one switch for all bots of the account. While it is on they answer as long as Eternia
@@ -1072,6 +1074,11 @@ is its account's own: another account's call answers `unknown_instance`.
   message only. It counts from the next message on. That list is changed only here, never from the app.
 - `token.set {token}` and `token.clear` write the agent profile's own `.env`. They and `bot.remove` work on this computer
   only.
+
+A person marked `owner` has in the chat what they have in Eternia. Anybody else only talks with the agent: text both
+ways, its own instructions and character, and a web search. Their turn has no other tool, no memory, no notes about
+its owner, no folder, no other chat, and nothing they say is kept outside that chat (`turn_run/guest_turn.py`). It is
+asked at every turn, also when somebody goes on in such a chat from Eternia.
 
 A person marked `owner` gets an approval as a message with buttons, once or deny. Anybody else is told that it waits in
 Eternia. In the chat `/new` starts a new chat and `/stop` ends the running reply; no other command does anything.

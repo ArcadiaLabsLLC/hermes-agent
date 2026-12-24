@@ -17,6 +17,8 @@ What the gate and the guard hold, in this order:
   message is not greeted as the owner's: upstream would offer to keep what it learns of them as the agent's own user;
 * an approval is answered by a person marked as the owner alone, with a button, once or deny. Anybody else's waits in
   Eternia. No typed word answers one;
+* somebody who is not marked as the owner talks with the agent and no more (``turn_run/guest_turn.py``): they send text
+  and get text;
 * a file goes out only when the agent names it to be sent, and only from that agent's own folders for made files.
 """
 
@@ -32,7 +34,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.messaging.platforms import bots, telegram_gate
-from agent_runtime.messaging.platforms.chats import bot_chat_stamp
+from agent_runtime.messaging.platforms.chats import bot_chat_stamp, with_a_guest
 from agent_runtime.messaging.platforms.models import Platform
 from utils.path_containment import is_within
 
@@ -185,7 +187,8 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
     BasePlatformAdapter.filter_media_delivery_paths = staticmethod(files_the_agent_made)
     from agent_runtime.turn_run import own_chats_opened_outside
 
-    own_chats_opened_outside(bot_chat_stamp)
+    own_chats_opened_outside(bot_chat_stamp, lambda home, chat: (
+        run_sessions_only.sessions_only_active() and with_a_guest(home, chat)))
     # Last, and only now: until here a sessions-only gateway prepares no adapter at all.
     run_sessions_only.runner_sessions_only = functools.wraps(sessions_only)(
         lambda runner: sessions_only(runner) and not _opening.get())
@@ -218,6 +221,7 @@ def _settle(config: Any) -> None:
 def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None:
     may = functools.partial(bots.admits, profile, platform)
     take, card, prompt = adapter.handle_message, adapter.send_exec_approval, adapter._send_exec_approval_prompt
+    parts = adapter._extract_response_content
     writes_there: dict[str, str] = {}  # chat -> the one person in it
 
     GATES[platform](adapter, may, functools.partial(bots.note_refused, profile, platform))
@@ -247,12 +251,19 @@ def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None
             return await card(chat_id, command, session_key, *args, **kwargs)
         return await adapter.send(chat_id, WAITS)
 
+    async def answer_parts(response, event, *args, **kwargs):
+        found = await parts(response, event, *args, **kwargs)
+        # MUTATION: send them and test_a_guest_only_talks's guest gets the file made for the owner.
+        if not may(event.source.user_id, event.source.chat_type, owner=True):
+            found.images, found.media_files, found.local_files = [], [], []
+        return found
+
     async def _send_exec_approval_prompt(asked):
         asked.actions = [row for row in asked.actions if row[1] in _CHOICES]
         return await prompt(asked)
 
     adapter.handle_message, adapter.send_exec_approval = handle_message, send_exec_approval
-    adapter._send_exec_approval_prompt = _send_exec_approval_prompt
+    adapter._send_exec_approval_prompt, adapter._extract_response_content = _send_exec_approval_prompt, answer_parts
     adapter.extract_local_files = lambda content, *_a, **_k: ([], content)  # a path in a sentence is not a file to send
     adapter._eternia_guard = True
 
