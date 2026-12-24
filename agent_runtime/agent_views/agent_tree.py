@@ -36,8 +36,9 @@ from agent_runtime.project_files import Deadline, LinePattern, NameGlob
 from agent_runtime.project_files import grep_matches, search_header, tree_entries
 from agent_runtime.project_files import page
 from agent_runtime.project_files import DEFAULT_DEPTH, MAX_DEPTH, MAX_ENTRIES, MAX_MATCHES, ProjectFileRefusal
-from agent_runtime.vocabulary import Refusal
-from agent_runtime.workspace_access import Intent, workspace_permitted
+from agent_runtime.vocabulary import ERR_HANDLER_FAILED, Refusal
+from agent_runtime.workspace_access import Access, AccessCheck, Intent
+
 
 class AgentNotFound(Refusal, LookupError):
     """No persona instance by that id on this engine."""
@@ -48,6 +49,13 @@ class AgentNotFound(Refusal, LookupError):
     @property
     def detail(self) -> str:
         return str(self)
+
+
+class AgentUnchecked(AgentNotFound):
+    """Whether the reader may read this agent could not be asked."""
+
+    code = ERR_HANDLER_FAILED
+    reason = "membership_unavailable"
 
 
 @dataclass(frozen=True)
@@ -100,7 +108,8 @@ def context_project_roots(instance_id: str, reader, *, write: bool) -> tuple[str
 
 
 def agent_roots(instance_id: str, *, reader, write: bool = False) -> dict[str, AgentRoot]:
-    """The agent's roots by name: its assigned slots bound to a folder here, admissible ones only."""
+    """The agent's roots by name: its assigned slots bound to a folder here, admissible ones only. An agent the reader
+    may not read answers as one that does not exist, so nobody learns that it does; one placed in no workspace has none."""
 
     from agent_runtime.agents import SlotAssignmentRefused, show_instance_slots
 
@@ -108,7 +117,15 @@ def agent_roots(instance_id: str, *, reader, write: bool = False) -> dict[str, A
         shown = show_instance_slots(instance_id)
     except SlotAssignmentRefused as refused:
         raise AgentNotFound(instance_id) from refused
-    if not workspace_permitted(shown.get("workspace_id"), reader, intent=Intent.WRITE if write else Intent.READ):
+    workspace = shown.get("workspace_id")
+    answer = (AccessCheck(reader, intent=Intent.WRITE if write else Intent.READ).workspace(workspace)
+              if workspace else Access.MISSING)
+    # MUTATION: answer no roots for either and test_artifact_authority's stranger reads "no folders".
+    if answer is Access.UNKNOWN:
+        raise AgentUnchecked(instance_id)
+    if answer in (Access.DENIED, Access.UNPROVEN):
+        raise AgentNotFound(instance_id)
+    if answer is not Access.ALLOWED:
         return {}
     roots: dict[str, AgentRoot] = {}
     for row in shown.get("slots") or []:

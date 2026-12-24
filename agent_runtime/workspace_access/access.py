@@ -76,7 +76,6 @@ __all__ = [
     "WorkspaceAccessUnknown",
     "account_workspace_list",
     "account_workspaces",
-    "workspace_permitted",
 ]
 
 logger = logging.getLogger(__name__)
@@ -390,14 +389,6 @@ def _membership(realm: Any, scope: str, *, write: bool, own: bool = False) -> Ac
     # ``sync_auth_failed``: the credential is another realm's or expired, so the backend was not asked.
     return {"sync_remote_unreachable": Access.UNKNOWN, "sync_auth_failed": Access.UNPROVEN}.get(
         getattr(decision, "code", None), Access.DENIED)
-
-
-def workspace_permitted(workspace_id: str | None, reader: Any, *, intent: Intent = Intent.READ) -> bool:
-    """The rule's yes for one workspace by id (agent files, flow charts): anything but ALLOWED is no."""
-
-    if not workspace_id:
-        return False
-    return AccessCheck(reader, intent=intent).workspace(workspace_id) is Access.ALLOWED
 
 
 @dataclass(frozen=True, slots=True)
