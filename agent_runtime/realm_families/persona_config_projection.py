@@ -64,6 +64,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides, resolved_persona_records
+from agent_runtime.realm_families.other_realms import without_other_realms
 from agent_runtime.vocabulary import canonical_json_sha256
 
 from agent_runtime.agents import shipped_agent
@@ -360,6 +361,7 @@ def local_persona_bodies(
     *,
     config_path: Path | None = None,
     records: dict[str, Any] | None = None,
+    realm_id: str | None = None,
 ) -> dict[str, dict[str, Any]]:
     """What a publish would ship for each id RIGHT NOW — the ONE local body the
     pull, the drift walk and the revert compare against the baseline.
@@ -375,7 +377,7 @@ def local_persona_bodies(
     if records is None:
         records = resolved_persona_records(config_path)
     return project_persona_definitions(
-        persona_ids, raw_config=raw, records=records
+        persona_ids, raw_config=raw, records=records, realm_id=realm_id
     ).personas
 
 
@@ -384,6 +386,7 @@ def project_persona_definitions(
     *,
     raw_config: dict[str, Any] | None = None,
     records: dict[str, Any] | None = None,
+    realm_id: str | None = None,
 ) -> PersonaConfigProjection:
     """Build the portable projection for exactly ``persona_ids``.
 
@@ -398,6 +401,8 @@ def project_persona_definitions(
     Pruning to the wanted set is part of the contract: the projection must not
     leak definitions for personas this realm is not publishing
     (``resolve_realm_sync_artifacts`` already computes that set).
+
+    No body names a skill of a realm other than ``realm_id`` (``other_realms``).
 
     No body carries a model: an agent's model is its profile's, not realm-shared
     (owner 2026-12-20; :data:`PERSONA_DEF_ALLOWED_KEYS`).
@@ -446,6 +451,8 @@ def project_persona_definitions(
             body[name] = override_body[name]
             config_contributed.append(f"personas.{persona_id}.{name}")
             contributed += 1
+        if realm_id is not None:
+            body = without_other_realms(body, realm_id)
         if not body:
             missing.append(persona_id)
             continue

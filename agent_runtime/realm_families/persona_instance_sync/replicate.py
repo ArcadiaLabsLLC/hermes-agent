@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -30,6 +31,7 @@ from agent_runtime.agents import (
     persona_instances_dir,
     removal_activity,
 )
+from agent_runtime.realm_families.other_realms import other_realm_of
 from agent_runtime.vocabulary import (
     PersonaInstance,
     _coerce_travel_value,
@@ -47,11 +49,26 @@ __layer__ = "stores"
 __all__ = [
     "_replica_row",
     "apply_replicated_steering",
+    "keep_other_realms_skills",
     "park_replica",
     "replicate_instance",
     "retire_replica",
     "unpark_replica",
 ]
+
+
+def keep_other_realms_skills(incoming: list[str] | None, mine: Iterable[str] | None, realm_id: str) -> list[str] | None:
+    """The realm's skill list as a pull writes it here: ``incoming`` and the pointers of ``mine`` into the other realms
+    this computer holds. A pointer into a realm it does not hold came from an older publish and goes."""
+
+    from agent_runtime.store import RealmStore
+
+    others = [(item, other_realm_of(item, realm_id)) for item in mine or ()]
+    if not any(realm for _item, realm in others):
+        return incoming
+    held = {realm.id for realm in RealmStore().list_all()}
+    kept = [item for item, realm in others if realm in held]
+    return [*(incoming or ()), *kept] if kept else incoming
 
 
 def replicate_instance(
@@ -121,6 +138,8 @@ def replicate_instance(
         value = body.get(name, _MISSING_TRAVEL_FIELD)
         if value is _MISSING_TRAVEL_FIELD:
             value = cleared_travel_value(name)
+        if name == "skill_overrides":
+            value = keep_other_realms_skills(value, instance.skill_overrides, realm_id)
         setattr(instance, name, _coerce_travel_value(name, value))
     instance.updated_at = now()
 
