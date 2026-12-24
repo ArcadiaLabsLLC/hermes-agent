@@ -200,10 +200,26 @@ def declaration_state(record: Mapping[str, Any] | None) -> str | None:
     return str(declaration.get("state")) if isinstance(declaration, Mapping) and declaration.get("state") else None
 
 
-def workspace_boards(workspace_id: str, *, read_roots: Mapping[str, Path] | None = None) -> list[Board]:
-    """The declared boards, then the default brain's while its binding is live."""
+def let_go_of(record: Mapping[str, Any] | None, url: str | None) -> bool:
+    """This machine let go of the repository at ``url`` (``brain_remote.detach_left_remote``) and was not let in to
+    its realm again since: nothing lists it as a board, joins it or sends to it."""
 
-    found = declared_boards(workspace_id, read_roots=read_roots)
+    from agent_runtime.workspaces import normalize_remote
+
+    left = ((record or {}).get("left_remote") or {}).get("url")
+    # MUTATION: compare as written and test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it reddens.
+    return bool(left and url and not (record or {}).get("remote_url")
+                and normalize_remote(left) == normalize_remote(url))
+
+
+def workspace_boards(workspace_id: str, *, read_roots: Mapping[str, Path] | None = None) -> list[Board]:
+    """The declared boards, then the default brain's while its binding is live. The slot that declares a repository
+    this machine let go of (``brain_remote.detach_left_remote``) is no board here."""
+
+    record = read_binding(workspace_id)
+    # MUTATION: list it and test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it reads two boards.
+    found = [board for board in declared_boards(workspace_id, read_roots=read_roots)
+             if board.slot != DEFAULT_BRAIN_SLOT or not let_go_of(record, board.clone_url)]
     default = default_board(workspace_id, read_roots=read_roots)
     return [*found, default] if default is not None else found
 

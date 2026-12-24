@@ -64,6 +64,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DEFAULT_BRAIN_QUEUE_DIR": "agent_runtime.work.boards.work_store.board",
     "DEFAULT_BRAIN_SLOT": "agent_runtime.work.boards.work_store.board",
     "detach_left_remote": "agent_runtime.work.boards.work_store.brain_remote",
+    "let_in_again": "agent_runtime.work.boards.work_store.brain_remote",
+    "retire_left_slot": "agent_runtime.work.boards.work_store.brain_remote",
     "drop_worktrees": "agent_runtime.work.boards.work_store.worktrees",
     "engine": "agent_runtime.work.boards.work_store.engine",
     "engine_hooks": "agent_runtime.work.boards.serve_hooks",

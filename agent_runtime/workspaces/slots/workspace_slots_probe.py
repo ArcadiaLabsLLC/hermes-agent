@@ -73,7 +73,7 @@ def _run(argv: list[str], *, cwd: str | None = None, env: dict[str, str] | None 
                           stdin=subprocess.DEVNULL, check=False)
 
 
-def _normalize_remote(url: str) -> str:
+def normalize_remote(url: str) -> str:
     text = url.strip().rstrip("/")
     text = text[:-4] if text.lower().endswith(".git") else text
     text = re.sub(r"^[\w.-]+@([\w.-]+):", r"ssh://\1/", text)
@@ -109,7 +109,7 @@ def origin_matches(path: Path, slot: dict[str, Any], run: Runner | None = None) 
         url = _origin_url(path)
     except Exception:  # health: allow BLE001 -- any git failure is "not this repository", as a failed spawn was
         return False
-    return url is not None and _normalize_remote(url) == _normalize_remote(wanted)
+    return url is not None and normalize_remote(url) == normalize_remote(wanted)
 
 
 class _SlotProbe:
@@ -140,8 +140,8 @@ class _SlotProbe:
         if url is None:
             # A checkout with no ``origin`` is a repository that does not match the declaration.
             return CHECKOUT_REMOTE_MISMATCH
-        wanted = _normalize_remote(str((self.slot.get("repo") or {}).get("clone_url") or ""))
-        return CHECKOUT_MATCHES if _normalize_remote(url) == wanted else CHECKOUT_REMOTE_MISMATCH
+        wanted = normalize_remote(str((self.slot.get("repo") or {}).get("clone_url") or ""))
+        return CHECKOUT_MATCHES if normalize_remote(url) == wanted else CHECKOUT_REMOTE_MISMATCH
 
     def tool(self, tool: dict[str, Any]) -> dict[str, Any]:
         from hermes_platform.resolver import locate_command

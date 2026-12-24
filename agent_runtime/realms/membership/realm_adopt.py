@@ -78,9 +78,13 @@ def adopt_realms(
         )
     if not dry_run:
         from agent_runtime.realm_kit import clear_realm_revocation
+        from agent_runtime.work import let_in_again
 
+        readable, _ = WorkspaceStore().scan_all()
         for realm in adopted:
             _append_realm_adopted_event(realm)
+            for workspace_id in {*realm.workspace_ids, *(item.id for item in readable if item.realm_id == realm.id)}:
+                let_in_again(workspace_id, granted_at=granted_at)
             clear_realm_revocation(realm)  # a re-grant lifts a realm.revoked mark (a git-host loss)
     return adopted
 

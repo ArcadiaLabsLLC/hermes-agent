@@ -148,6 +148,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_fresh_document": "agent_runtime.workspaces.slots.workspace_slots",
     "apply_declared_set": "agent_runtime.workspaces.slots.workspace_slots",
     "snapshot_slots": "agent_runtime.workspaces.slots.workspace_slot_fills",
+    "normalize_remote": "agent_runtime.workspaces.slots.workspace_slots_probe",
+    "write_fill": "agent_runtime.workspaces.slots.workspace_slot_fills",
     "DEFAULT_REALM_ID": "agent_runtime.workspaces.manage.default_scope",
     "default_scope": "agent_runtime.workspaces.manage.default_scope",
     "DEFAULT_WORKSPACE_ID": "agent_runtime.workspaces.manage.default_scope",
