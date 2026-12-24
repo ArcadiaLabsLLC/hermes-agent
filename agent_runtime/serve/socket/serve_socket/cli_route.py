@@ -40,6 +40,7 @@ __all__ = [
     "RelayOutcome",
     "lent_local_model",
     "lent_turn_token",
+    "turn_chat",
     "realm_only_read_on_the_serve",
     "relay_argv",
 ]
@@ -287,6 +288,18 @@ def lent_turn_token(origin: str, session_id: str) -> Iterator[str]:
         except Exception:  # health: allow BLE001 -- no token is the closed answer: the turn's shell is refused
             logger.warning("no serve lent this turn a token; its harness changes are refused", exc_info=True)
         yield lent
+
+
+def turn_chat(token: str) -> str:
+    """The chat this root's live serve lent a turn's *token* for; ``""`` once the turn has ended, for a token it never
+    lent, and when no serve answers."""
+
+    try:
+        with _asked("runtime.gateway.turn_chat", {"token": token}, 3.0) as frame:
+            return str(((frame or {}).get("result") or {}).get("session_id") or "")
+    except Exception:  # health: allow BLE001 -- no answer is the closed one: nobody is named
+        logger.warning("no serve said which chat this turn's token is for", exc_info=True)
+        return ""
 
 
 @contextmanager

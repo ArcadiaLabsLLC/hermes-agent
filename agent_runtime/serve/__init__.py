@@ -120,6 +120,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "relay_argv": "agent_runtime.serve.socket.serve_socket.cli_route",
     "lent_local_model": "agent_runtime.serve.socket.serve_socket.cli_route",
     "lent_turn_token": "agent_runtime.serve.socket.serve_socket.cli_route",
+    "turn_chat": "agent_runtime.serve.socket.serve_socket.cli_route",
     "RelayKind": "agent_runtime.serve.socket.serve_socket.cli_route",
     "release_all": "agent_runtime.serve.socket.serve_workspace_subscriptions",
     "release_peer_directory": "agent_runtime.serve.socket.serve_peer_directory_subscriptions",
