@@ -110,6 +110,11 @@ def provider_credential_remove(provider: str, credential: str) -> dict:
     return {"provider": provider, "credential": credential, "removed": True}
 
 
+def _exit_text(exit_: SystemExit) -> str:
+    """What upstream's command said as it refused; an exit with a bare number, or nothing, said nothing."""
+    return exit_.code if isinstance(exit_.code, str) else ""
+
+
 def provider_refresh(provider: str, credential: str | None = None) -> dict:
     """Force one pooled OAuth grant to rotate (``hermes auth refresh``)."""
     from hermes_cli.auth_commands import auth_refresh_command
@@ -118,7 +123,7 @@ def provider_refresh(provider: str, credential: str | None = None) -> dict:
     try:
         auth_refresh_command(SimpleNamespace(provider=provider, target=credential))
     except SystemExit as exit_:
-        raise ProviderRefused("refresh_refused", str(exit_.code or ""), provider=provider) from None
+        raise ProviderRefused("refresh_refused", _exit_text(exit_), provider=provider) from None
     except Exception as exc:  # class name only, never the message
         raise ProviderRefused("refresh_failed", type(exc).__name__, provider=provider) from None
     return {"provider": provider, "credential": credential, "refreshed": True}
@@ -166,7 +171,7 @@ def provider_signout(provider: str) -> dict:
     try:
         auth_logout_command(SimpleNamespace(provider=provider))
     except SystemExit as exit_:
-        raise ProviderRefused("signout_refused", str(exit_.code or ""), provider=provider) from None
+        raise ProviderRefused("signout_refused", _exit_text(exit_), provider=provider) from None
     except Exception as exc:  # class name only, never the message
         raise ProviderRefused("signout_failed", type(exc).__name__, provider=provider) from None
     _remove_own_grant_files(provider)
@@ -311,7 +316,7 @@ def save_provider_key(provider: str, key: str, *, label: str | None = None, requ
     try:
         ack = set_key(provider, key, label=label)
     except NonInteractiveAuthError as refused:
-        raise ProviderRefused(refused.code, f"{requested_by} refused: {refused.code}") from None
+        raise ProviderRefused(refused.code) from None
     seed_default_model_after_signin(ack.get("provider") or provider, requested_by=requested_by)
     return {field: ack.get(field) for field in ("provider", "label", "key_var", "home", "credential_source")}
 

@@ -176,7 +176,7 @@ def _switched(cfg: dict, provider_id: str, model_id: str):
         custom_providers=get_compatible_custom_providers(cfg),
     )
     if not result.success:
-        raise DefaultModelRefused("model_rejected", str(result.error_message or "model switch rejected")[:500])
+        raise DefaultModelRefused("model_rejected", str(result.error_message or "model switch rejected"))
     return result
 
 
