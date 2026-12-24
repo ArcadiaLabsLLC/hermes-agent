@@ -121,6 +121,36 @@ def test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list(isolate_agen
     assert heard_after_stop == []
 
 
+def test_an_office_write_of_the_serve_itself_is_told_once(isolate_agent_runtime_root, monkeypatch):
+    """KILLING MUTATION (seen red): ``_store_wrote`` keeping no office event -> told by the office and the follower."""
+
+    from agent_runtime.office import OfficeStore
+    from agent_runtime.store import WorkspaceStore
+
+    workspace = WorkspaceStore().create(name="Team")
+    OfficeStore().ensure_surface(workspace.id, created_by="seed")
+    actor = {"persona_id": "qa", "persona_instance_id": "personainst_qa_agent_9c8a382f", "items": [
+        {"item_id": "personainst_qa_agent_9c8a382f", "kind": "agent", "persona_id": "qa", "position": [1.0, 2.0],
+         "scale": 1.0}]}
+
+    def _write():
+        OfficeStore().upsert_actor_outcome(workspace.id, actor, updated_by="operator")
+        WorkspaceStore().rename(workspace.id, "Team two")  # the log's next line: its notice comes after the office's
+
+    with running_serve() as handle, client(handle, name="watcher") as (watcher, _):
+        _subscribe(watcher)
+        watcher.send({"jsonrpc": "2.0", "id": "map", "method": "runtime.office.subscribe",
+                      "params": {"workspace_id": workspace.id}})
+        assert "result" in _read_rpc(watcher, "map")
+        read, methods = watcher.read_frame, []
+        monkeypatch.setattr(watcher, "read_frame", lambda: (
+            methods.append(((frame := read()) or {}).get("method")), frame)[1])
+        _, heard = _in_serve(watcher, monkeypatch, "write", _write)
+        _notices(watcher, lambda notice: notice["kind"] == "workspaces", heard=heard)
+
+    assert methods.count("runtime.office.patch") == 1
+
+
 def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isolate_agent_runtime_root, monkeypatch):
     """Each list-row write of an agent says so once, naming the workspaces it left or joined, whether another
     process wrote it (the writes outside the serve here reach it by the event log alone, as the command line's do)

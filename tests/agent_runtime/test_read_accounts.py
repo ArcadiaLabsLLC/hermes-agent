@@ -416,6 +416,23 @@ def test_only_its_readers_hear_a_realm_archived(world, backend_up, hears):
     assert "error" in call(MEMBER, "runtime.realm.get", realm_id=world["realm"])
 
 
+def test_a_stranger_cannot_watch_another_accounts_office(world):
+    """KILLING MUTATION (seen red): ``_office_watch`` not asking ``_office_refused`` -> the stranger hears the push."""
+
+    from agent_runtime.serve import publish_office_change, release_all
+
+    heard = {MEMBER: [], STRANGER: []}
+    answers = {account: call(account, "runtime.office.subscribe", emit=sink.append, workspace_id=TEAM)
+               for account, sink in heard.items()}
+    try:
+        publish_office_change(TEAM)
+    finally:
+        for account in heard:
+            release_all(account)
+    assert "result" in answers[MEMBER] and "error" in answers[STRANGER]
+    assert [len(frames) for frames in heard.values()] == [1, 0]
+
+
 def test_a_stranger_cannot_watch_another_accounts_agents(world):
     from agent_runtime.serve.socket.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
 
