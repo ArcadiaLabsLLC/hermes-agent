@@ -617,14 +617,16 @@ def test_a_left_realms_promoted_brain_pushes_nowhere(workspace, host):
 
 @pytest.mark.parametrize(("computer", "reason"), [
     ("made the board", "membership_left"), ("joined it", "membership_kicked"), ("joined it", "realm_deleted"),
-    ("joined it in a folder of its own", "membership_left"), ("joined it and made another", "membership_left")])
+    ("joined it in a folder of its own", "membership_left"), ("joined it and made another", "membership_left"),
+    ("never opened it", "membership_left")])
 def test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it(workspace, host, tmp_path, computer, reason):
     """Through ``runtime.realm.revoked``, while another workspace's record cannot be read: the call answers an error,
     Work written next stays on this machine and the realm waits, still bound. Once the record reads, the same call
     finishes the leave; it finishes a realm saved as local that owes no ids of its own as well. The same on the
     computer that made the shared repository and on one that joined it; a folder the person had already keeps its
     other remotes, and the board stays in it. A press of the board meanwhile joins and sends nothing, also when the
-    realm writes the same address another way; a second repository its record names is let go of too."""
+    realm writes the same address another way; a second repository its record names is let go of too, and the task
+    only that one had stays listed."""
     from agent_runtime.realm_kit import read_rekey_journal
     from agent_runtime.realm_kit.rekey_journal import rekey_journal_path
     from agent_runtime.serve_methods import serve_rpc
@@ -638,7 +640,9 @@ def test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it(workspace, ho
     root = default_brain_dir(workspace)
     if computer != "made the board":
         _become_a_second_machine(workspace, tmp_path)
-        if computer == "joined it":
+        if computer == "never opened it":
+            pass
+        elif computer == "joined it":
             default_brain.ensure_default_brain(workspace, issued_at=LATER)
         else:
             root = tmp_path / "mine"
@@ -649,10 +653,11 @@ def test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it(workspace, ho
                 other = tmp_path / "other"
                 subprocess.run(["git", "clone", "-q", url, str(other)], check=True, capture_output=True)
                 _git(other, "remote", "set-url", "origin", f"{url}-other")
+                _commit_row(other, "WORK-OTHERA", push=False)
                 brain_remote._write_binding(workspace, {
                     "slot": "brain", "path": str(other), "brain_dir": board.workspace_boards(workspace)[0].brain_dir, "default_branch": "main",
                     "remote_url": f"{url}-other", "declaration": {"state": "pending"}})
-    remotes = _git(root, "remote").split()
+    remotes = _git(root, "remote").split() if root.exists() else []
     team_tip = _git(team, "rev-parse", "main")
     unreadable = workspace_path(WorkspaceStore().create(name="Elsewhere").id)
     good = unreadable.read_bytes()
@@ -664,6 +669,7 @@ def test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it(workspace, ho
         return frame.get("result")
 
     assert leave() is None
+    default_brain.ensure_default_brain(workspace, issued_at=LATER)  # a press
     [listed] = [b for b in board.workspace_boards(workspace) if b.slot == "brain"]
     raw = "- **`WORK-LOCALA` — written after the leave** · READY 2026-11-12"
     receipt = work_sync.writer_for(listed).apply(RowOp(RowRef("brain", QUEUE_NOTE_PATH, "WORK-LOCALA"), Op.APPEND,
@@ -679,6 +685,7 @@ def test_a_leave_keeps_new_work_here_and_a_second_call_finishes_it(workspace, ho
     assert (pressed.checkout, pressed.clone_url, _git(team, "rev-parse", "main")) == (root, None, team_tip)
     if computer == "joined it and made another":
         assert _git(tmp_path / "other", "remote").strip() == ""
+        assert "WORK-OTHERA" in board.ids_in_brain(pressed)
 
     unreadable.write_bytes(good)
     assert leave()["became_local"] is True

@@ -53,6 +53,9 @@ class WorkspaceManageReason(StrEnum):
     #: refusal carries ``owner_realm_id`` and ``owner_realm_name`` for the client's confirm dialog
     #: (RT-WORKSPACE-MOVE-OUT-OF-SERVER-REALM).
     CONFIRM_LEAVE = "workspace_move_confirm_required"
+    #: A task of its board is being written this moment, so the board could not let go of the shared repository:
+    #: nothing was moved, and the same move goes through once that write is done.
+    BOARD_BUSY = "workspace_board_busy"
 
 
 class WorkspaceManageRefused(Refusal, ValueError):
@@ -311,10 +314,12 @@ def workspace_actions(workspaces: Sequence[Workspace], realms: Sequence[Realm]) 
 def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_realm: Any = None,
                          credential: Any = None, membership: Any = None) -> tuple[dict, dict]:
     """Move a workspace into ``realm_id``. Returns ``(workspace_row, flags)`` with ``flags`` =
-    ``{moved, from_realm_id, active_workspace_id, publish_owed}``: ``moved`` is False when that realm
+    ``{moved, from_realm_id, active_workspace_id, publish_owed, board_disconnected}``: ``moved`` is False when that realm
     already owned it whole (nothing written); ``from_realm_id`` is the realm it left (None for a
     realm-less one); ``active_workspace_id`` is the active pointer after the reconcile;
-    ``publish_owed`` is the server-bound realms this move changed, in the order to publish them.
+    ``publish_owed`` is the server-bound realms this move changed, in the order to publish them;
+    ``board_disconnected`` is True when the workspace's task board had the repository of the server's realm it left
+    and no longer syncs (:func:`_board_before_a_move`).
 
     The rules, all decided here:
 
@@ -356,13 +361,13 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
     Publish order (``publish_owed``): the TARGET first when it is server-bound, then the source —
     so the workspace is never absent from both remotes.
 
-    Writes, under the assign lock: the workspace's ``realm_id`` back-reference first, then every
+    Writes, under the assign lock: the board (:func:`_board_before_a_move`), the workspace's ``realm_id``, every
     source realm's ``workspace_ids`` entry out, then the target's in — so a crash in between leaves
-    a state a replay of the same move heals. Last, the active-workspace reconcile: when the moved
-    workspace is the ACTIVE one and the active realm is not the target, the active realm keeps the
-    operator and the workspace pointer falls to that realm's next workspace
-    (``reconcile_active_workspace_to_realm``) — the two pointers never straddle realms.
+    a state a replay of the same move heals. Last, when the moved workspace is the ACTIVE one and the active realm
+    is not the target, the pointer falls to that realm's next workspace (``reconcile_active_workspace_to_realm``).
     """
+    from agent_runtime.work import board_moved
+
     target_id = _clean_id(realm_id)
     workspaces, realms = WorkspaceStore(), RealmStore()
     with workspace_realm_assign_lock():
@@ -379,9 +384,11 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
             credential=credential, membership=membership,
         )
         moved = workspace.realm_id != target.id
+        left, disconnected = _board_before_a_move(workspace.id, shared, target)
         if moved:
             workspace.realm_id = target.id
             workspace = workspaces.save(workspace)
+        board_moved(workspace.id, left, target)
         for source in sources:
             record_deleted_workspace(source, workspace.id)
             realms.save(source)
@@ -401,8 +408,27 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
                 pass
     publish_owed = [realm.id for realm in ([target] if target.server_id else []) + shared] if moved else []
     flags = {"moved": moved, "from_realm_id": from_realm_id, "active_workspace_id": workspaces.active_id(),
-             "publish_owed": publish_owed}
+             "publish_owed": publish_owed, "board_disconnected": disconnected}
     return workspace_row(workspace), flags
+
+
+def _board_before_a_move(workspace_id: str, shared: list[Realm], target: Realm) -> tuple[str | None, bool]:
+    """Before the move is written: the workspace's task board stops sending to the server's realm it leaves, as at a
+    leave (``realm_leave.make_realm_local``), and its slot document is ready for the server's realm it goes back to.
+    ``(the server it leaves, whether a board here lost its repository)``."""
+    from agent_runtime.vocabulary import now_iso
+    from agent_runtime.work import WorkRefused, detach_left_remote, restore_left_slot
+
+    left, let_go = next((source.server_id for source in shared if source.server_id != target.server_id), None), None
+    try:
+        # MUTATION: let go after the save and test_a_move_out_disconnects_the_board's refused move is made.
+        if left is not None:
+            let_go = detach_left_remote(workspace_id, at=now_iso(), server_id=left, moved=True)
+    except WorkRefused as busy:
+        raise WorkspaceManageRefused(WorkspaceManageReason.BOARD_BUSY, detail=busy.reason.value) from busy
+    if target.server_id:
+        restore_left_slot(workspace_id, server_id=target.server_id)
+    return left, let_go is not None
 
 
 def _admit_leaving_shared_realms(shared: list, from_realm_id: str | None, confirm: Any, credential: Any,

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -221,7 +221,11 @@ def workspace_boards(workspace_id: str, *, read_roots: Mapping[str, Path] | None
     found = [board for board in declared_boards(workspace_id, read_roots=read_roots)
              if board.slot != DEFAULT_BRAIN_SLOT or not let_go_of(record, board.clone_url)]
     default = default_board(workspace_id, read_roots=read_roots)
-    return [*found, default] if default is not None else found
+    if default is None:
+        return found
+    # The realm's default was a Project (``brain_remote.retire_left_slot``): new tasks land on the workspace's own.
+    own = "boards" in ((record or {}).get("left_document") or {}) and not any(board.board_default for board in found)
+    return [*found, replace(default, board_default=own)]
 
 
 def notes(board: Board) -> list[Path]:

@@ -209,7 +209,9 @@ def _ensure(workspace_id: str, issued_at: str) -> tuple[Board, bool]:
     _commit_skeleton(root, workspace_id, machine)
     _write_binding(workspace_id, {"slot": DEFAULT_BRAIN_SLOT, "path": str(root), "brain_dir": QUEUE_DIR,
                                   "default_branch": "main", "created_at": issued_at, "machine": machine,
-                                  "remote_url": None})
+                                  "remote_url": None,
+                                  **{key: held for key in ("left_remote", "left_document")
+                                     if (held := (record or {}).get(key))}})
     return _default(workspace_id), True
 
 
