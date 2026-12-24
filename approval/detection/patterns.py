@@ -14,6 +14,7 @@ import tempfile
 import unicodedata
 
 from agent_runtime.chat_tools import read_only_code  # fork: RT-FU-A-READ-ONLY-CHECK-IN-A-HELPERS-TERMINAL-WAITS-ON-AN-APPROVAL
+from agent_runtime.tool_guards import config_address_rule  # fork: agent_runtime/tool_guards/config_address.py
 from agent.file_safety import SHELL_RC_FILES
 from approval.detection import parser_budget as _parser_budget
 from approval.detection.parser_budget import _scan_backtick_end, _scan_dollar_paren_end, _scan_shell
@@ -862,6 +863,7 @@ DANGEROUS_PATTERNS = [
     # so it cannot backtrack exponentially the way a plain nested `*` does.
     (_CMDPOS + _HERMES_CONFIG_SET_APPROVAL_POLICY,
      "hermes config set approval settings"),
+    *((_CMDPOS + pattern, asks) for pattern, asks in [config_address_rule(_HERMES_CONFIG_SET_APPROVAL_POLICY)]),  # fork
     (rf'{_GIT}clean\s+-[^\s]*f', "git clean with force (deletes untracked files)"),
     # `-D` = `-d --force`: only the capital short flag is force-delete, so the group opts out of
     # the module-wide re.IGNORECASE and relies on _lower_preserving_flags keeping dash-prefixed
