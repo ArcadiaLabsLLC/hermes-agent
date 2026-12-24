@@ -160,11 +160,48 @@ def shared_sessions_of(home: ChatHome | str) -> list[str]:
 
 
 def _shared_record(path: Path) -> dict[str, Any] | None:
+    record = _held_record(path)
+    return record if record is not None and record.get("shared") else None
+
+
+def _held_record(path: Path) -> dict[str, Any] | None:
+    """The cursor as written, also of a chat no longer shared because its workspace left the realm."""
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    return record if isinstance(record, dict) and record.get("shared") else None
+    return record if isinstance(record, dict) else None
+
+
+def stop_sharing_chats(workspace_id: str, *, at: str) -> list[str]:
+    """The workspace leaves the realm its chats were shared in: no chat of this machine is sent there any more, from
+    now on, whatever turn runs or export waits. What was sent stays, and so do the chats here. The cursor stays as
+    ``shared: false``: a chat the person shares again goes on where it stopped. The sessions, answered again by a
+    repeat."""
+    from contextlib import ExitStack
+
+    from agent_runtime.work import Reason, WorkRefused
+    from agent_runtime.workspaces import SlotRefused
+
+    home, stopped = home_of(workspace_id), []
+    records = sorted(home.exports_dir().glob("*.json")) if home.exports_dir().is_dir() else []
+    with ExitStack() as held:
+        if any(_shared_record(path) for path in records):
+            try:
+                # MUTATION: skip the wait and test_a_chat_stops_after_the_export_under_way sends after the let-go.
+                held.enter_context(chats_writer(home)[0].admitted())
+            except (SlotRefused, WorkRefused) as refused:
+                if refused.reason is Reason.INDEX_LOCKED:
+                    raise
+                # Else nothing here can send them: no export runs.
+        for path in records:
+            record = _held_record(path) or {}
+            if record.get("shared"):
+                record = {**record, "shared": False, "left_at": at}
+                atomic_json_write(path, record, indent=2, sort_keys=True)
+            if record.get("left_at"):
+                stopped.append(str(record.get("session_id") or path.stem))
+    return stopped
 
 
 def writer_file_name() -> str:
@@ -357,10 +394,19 @@ def export_session(home: ChatHome | str, session_id: str, session_db: Any, *,
                    persona_instance_id: str | None = None) -> dict[str, Any]:
     """Append this chat's new active messages to this writer's file and publish them; the counts."""
 
+    home = home_of(home)
+    if load_cursor(home, session_id) is None:
+        return {**home.tag(), "session_id": session_id, "exported": 0, "shared": False}
+    # The cursor is read and written under the writer's admission, so an export is over, or sees that sharing ended.
+    with chats_writer(home)[0].admitted():
+        return _export_held(home, session_id, session_db, persona_instance_id)
+
+
+def _export_held(home: ChatHome, session_id: str, session_db: Any, persona_instance_id: str | None) -> dict[str, Any]:
     from agent_runtime.observability import receipts
 
-    home = home_of(home)
     cursor = load_cursor(home, session_id)
+    # MUTATION: go on with the cursor read before the wait and test_a_chat_stops_after_the_export_under_way sends.
     if cursor is None:
         return {**home.tag(), "session_id": session_id, "exported": 0, "shared": False}
     lines, following = pending_lines(session_db, session_id, cursor, persona_instance_id=persona_instance_id)
@@ -401,8 +447,10 @@ def share_workspace_chat(home: ChatHome | str, session_id: str, shared: Any, *, 
     if session_db is None or not session_record_row(session_db, session_id):
         raise _refused(REASON_SESSION_NOT_FOUND, session_id)
     if load_cursor(home, session_id) is None:
-        _write_cursor(home, session_id, {**home.tag(), "session_id": session_id, "shared": True,
-                                         "last_id": 0, "seq": 0, "shared_at": _now()})
+        # MUTATION: start at 0 again and test_a_chat_shared_again_after_the_return_goes_on_where_it_stopped reddens.
+        before = {key: value for key, value in (_held_record(home.export_path(session_id)) or {}).items() if key != "left_at"}
+        _write_cursor(home, session_id, {"last_id": 0, "seq": 0, "shared_at": _now(), **before,
+                                         **home.tag(), "session_id": session_id, "shared": True})
     return export_session(home, session_id, session_db)
 
 

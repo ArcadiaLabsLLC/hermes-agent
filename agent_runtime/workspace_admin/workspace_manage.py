@@ -314,12 +314,13 @@ def workspace_actions(workspaces: Sequence[Workspace], realms: Sequence[Realm]) 
 def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_realm: Any = None,
                          credential: Any = None, membership: Any = None) -> tuple[dict, dict]:
     """Move a workspace into ``realm_id``. Returns ``(workspace_row, flags)`` with ``flags`` =
-    ``{moved, from_realm_id, active_workspace_id, publish_owed, board_disconnected}``: ``moved`` is False when that realm
+    ``{moved, from_realm_id, active_workspace_id, publish_owed, board_disconnected, chats_unshared}``: ``moved`` is False when that realm
     already owned it whole (nothing written); ``from_realm_id`` is the realm it left (None for a
     realm-less one); ``active_workspace_id`` is the active pointer after the reconcile;
     ``publish_owed`` is the server-bound realms this move changed, in the order to publish them;
     ``board_disconnected`` is True when the workspace's task board had the repository of the server's realm it left
-    and no longer syncs (:func:`_board_before_a_move`).
+    and no longer syncs, ``chats_unshared`` how many chats this machine shared there and shares no more
+    (:func:`_board_before_a_move`).
 
     The rules, all decided here:
 
@@ -384,7 +385,7 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
             credential=credential, membership=membership,
         )
         moved = workspace.realm_id != target.id
-        left, disconnected = _board_before_a_move(workspace.id, shared, target)
+        left, let_go = _board_before_a_move(workspace.id, shared, target)
         if moved:
             workspace.realm_id = target.id
             workspace = workspaces.save(workspace)
@@ -408,27 +409,30 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
                 pass
     publish_owed = [realm.id for realm in ([target] if target.server_id else []) + shared] if moved else []
     flags = {"moved": moved, "from_realm_id": from_realm_id, "active_workspace_id": workspaces.active_id(),
-             "publish_owed": publish_owed, "board_disconnected": disconnected}
+             "publish_owed": publish_owed, **let_go}
     return workspace_row(workspace), flags
 
 
-def _board_before_a_move(workspace_id: str, shared: list[Realm], target: Realm) -> tuple[str | None, bool]:
-    """Before the move is written: the workspace's task board stops sending to the server's realm it leaves, as at a
-    leave (``realm_leave.make_realm_local``), and its slot document is ready for the server's realm it goes back to.
-    ``(the server it leaves, whether a board here lost its repository)``."""
+def _board_before_a_move(workspace_id: str, shared: list[Realm], target: Realm) -> tuple[str | None, dict[str, Any]]:
+    """Before the move is written: the workspace's task board and the chats shared in it stop sending to
+    the server's realm it leaves, as at a leave (``realm_leave.make_realm_local``), and its slot document is ready for
+    the server's realm it goes back to.
+    ``(the server it leaves, the answer's two flags)``."""
     from agent_runtime.vocabulary import now_iso
-    from agent_runtime.work import WorkRefused, detach_left_remote, restore_left_slot
+    from agent_runtime.shared_chats import let_go_of_the_realm
+    from agent_runtime.work import WorkRefused, restore_left_slot
 
     left, let_go = next((source.server_id for source in shared if source.server_id != target.server_id), None), None
     try:
         # MUTATION: let go after the save and test_a_move_out_disconnects_the_board's refused move is made.
         if left is not None:
-            let_go = detach_left_remote(workspace_id, at=now_iso(), server_id=left, moved=True)
+            let_go = let_go_of_the_realm(workspace_id, at=now_iso(), server_id=left, moved=True)
     except WorkRefused as busy:
         raise WorkspaceManageRefused(WorkspaceManageReason.BOARD_BUSY, detail=busy.reason.value) from busy
     if target.server_id:
         restore_left_slot(workspace_id, server_id=target.server_id)
-    return left, let_go is not None
+    return left, {"board_disconnected": let_go is not None and let_go.board is not None,
+                  "chats_unshared": len(let_go.chats) if let_go else 0}
 
 
 def _admit_leaving_shared_realms(shared: list, from_realm_id: str | None, confirm: Any, credential: Any,

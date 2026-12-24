@@ -8,6 +8,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
+from agent_runtime.shared_chats import workspace_chat_export as chat_export
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.work import OPERATOR, Op, RowOp, RowRef, board, default_brain, default_brain_dir, service
 from agent_runtime.work import sync as work_sync
@@ -54,6 +55,7 @@ def test_a_move_out_disconnects_the_board(team, host, monkeypatch):
     publish_realm_sync(mine.id)
     team.join("laptop", shared)
     default_brain.ensure_default_brain(ws, issued_at=LATER)
+    chat_export._write_cursor(chat_export.home_of(ws), "chat_1", {"session_id": "chat_1", "shared": True})
     _own_realm(team, "laptop", "Mine", mine.id)
     pull_realm_sync(mine.id)
     tip = _git(shared_board, "rev-parse", "main")
@@ -81,6 +83,7 @@ def test_a_move_out_disconnects_the_board(team, host, monkeypatch):
     team_member = "laptop"
     pull_realm_sync(mine.id)
     on_her_own()
+    assert chat_export.load_cursor(ws, "chat_1") is None  # the chat shared from this computer is shared no more
 
     team.be("alice")
     back = _move(workspace_id=ws, realm_id=shared.id)["result"]

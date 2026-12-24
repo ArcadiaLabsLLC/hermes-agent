@@ -68,11 +68,12 @@ def _overwrite_generic_families(artifacts: list[RealmSyncArtifact], *, realm: Re
 
 
 def _let_go_of_the_board(workspace_id: str, held_by: str, realm: Realm) -> str | None:
-    """The workspace was moved out of a server's realm on another computer: its board here lets go of the shared
+    """The workspace was moved out of a server's realm on another computer: its board and chats here let go of the shared
     repository before the record says so (``workspace_manage.move_workspace_realm``). The server it left, or None."""
     from agent_runtime.realm_kit import RealmSyncError
     from agent_runtime.vocabulary import NotFound, now_iso
-    from agent_runtime.work import WorkRefused, detach_left_remote
+    from agent_runtime.shared_chats import let_go_of_the_realm
+    from agent_runtime.work import WorkRefused
 
     try:
         server_id = RealmStore().get(held_by).server_id
@@ -82,7 +83,7 @@ def _let_go_of_the_board(workspace_id: str, held_by: str, realm: Realm) -> str |
         return None
     try:
         # MUTATION: skip this and test_a_move_out_disconnects_the_board's other computer sends on.
-        detach_left_remote(workspace_id, at=now_iso(), server_id=server_id, moved=True)
+        let_go_of_the_realm(workspace_id, at=now_iso(), server_id=server_id, moved=True)
     except WorkRefused as busy:
         raise RealmSyncError("workspace_board_busy", "A task is being written; pull again in a moment.",
                              retryable=True, safe_details={"workspace_id": workspace_id}) from busy

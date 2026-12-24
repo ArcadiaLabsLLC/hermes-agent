@@ -202,6 +202,9 @@ def retire_left_slot(workspace_id: str, *, server_id: str | None) -> None:
     # MUTATION: leave the category and test_a_move_out_disconnects_the_board's new task is offered the shared Project.
     if ((document.get("categories") or {}).get("boards") or {}).get("slot") not in (None, DEFAULT_BRAIN_SLOT):
         taken["boards"] = document["categories"].pop("boards")
+    # The chats' sharing too (``shared_chats.let_go``): nobody shares one into the realm's Project from here.
+    if ((document.get("categories") or {}).get("chats") or {}).get("shared"):
+        taken["chats"] = document["categories"].pop("chats")
     if taken:
         before = (record or {}).get("left_document") or {}
         _write_binding(workspace_id, {
@@ -224,8 +227,9 @@ def restore_left_slot(workspace_id: str, *, server_id: str) -> None:
     document = load_document(workspace_id)
     if left.get("slot"):
         document.setdefault("slots", {}).setdefault(DEFAULT_BRAIN_SLOT, left["slot"])
-    if left.get("boards"):
-        document.setdefault("categories", {}).setdefault("boards", left["boards"])
+    for name in ("boards", "chats"):
+        if left.get(name):
+            document.setdefault("categories", {}).setdefault(name, left[name])
     write_document(workspace_id, document)
     _write_binding(workspace_id, {**record, "left_document": None})
 
