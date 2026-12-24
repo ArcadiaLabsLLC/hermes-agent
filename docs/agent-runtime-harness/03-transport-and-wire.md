@@ -880,6 +880,11 @@ skill into the realm's clone and repoints the agents and workspaces that use it:
 is copied instead (`copied: true`): that realm keeps it and every pointer stays. Refusals: `realm_not_cloned`,
 `skill_stays_local`, `skill_name_taken`.
 
+`runtime.skills.links.list` answers `{links, complete}`: one `{copy, origin, state}` per skill copied from one realm
+into another on this computer. `state` is `same`, `origin_changed`, `copy_changed`, `both_changed`, `origin_gone` or
+`unreadable`, against what both held when they last were the same. A link shows only to who may read both realms;
+`complete` is false when that could not be told.
+
 ### Workspace slot methods
 
 A workspace declares slots (`runtime.workspace.slots.declare`, shared with the realm); each machine fills

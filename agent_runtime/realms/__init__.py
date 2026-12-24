@@ -40,6 +40,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "realm_sync_revert": "agent_runtime.realms.membership.realm_verbs",
     "realm_sync_status": "agent_runtime.realms.membership.realm_verbs",
     "realm_verbs": "agent_runtime.realms.membership.realm_verbs",
+    "linked_skills": "agent_runtime.realms.membership.skill_links",
     "RealmSelectionInvalid": "agent_runtime.realms.membership.realm_verbs",
 }
 
