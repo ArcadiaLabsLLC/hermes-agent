@@ -121,11 +121,15 @@ def test_a_workspace_or_realm_write_pushes_a_notice_naming_its_list(isolate_agen
     assert heard_after_stop == []
 
 
-def test_an_office_write_of_the_serve_itself_is_told_once(isolate_agent_runtime_root, monkeypatch):
-    """KILLING MUTATION (seen red): ``_store_wrote`` keeping no office event -> told by the office and the follower."""
+def test_an_office_write_of_the_serve_itself_is_told_once(isolate_agent_runtime_root, monkeypatch, caplog):
+    """And a damaged office line in the log costs no other line's notice.
+
+    KILLING MUTATIONS (each seen red): ``_store_wrote`` keeping no office event -> told by the office and the follower;
+    the follower not asking whether the line names a workspace -> it gives up the read and skips the log."""
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.store import WorkspaceStore
+    from agent_runtime.store import EventLog, WorkspaceStore
+    from agent_runtime.vocabulary import Event
 
     workspace = WorkspaceStore().create(name="Team")
     OfficeStore().ensure_surface(workspace.id, created_by="seed")
@@ -134,6 +138,7 @@ def test_an_office_write_of_the_serve_itself_is_told_once(isolate_agent_runtime_
          "scale": 1.0}]}
 
     def _write():
+        EventLog().append(Event(workspace.created_at, "office.surface.created", None, None, None, {"workspace_id": []}))
         OfficeStore().upsert_actor_outcome(workspace.id, actor, updated_by="operator")
         WorkspaceStore().rename(workspace.id, "Team two")  # the log's next line: its notice comes after the office's
 
@@ -149,6 +154,7 @@ def test_an_office_write_of_the_serve_itself_is_told_once(isolate_agent_runtime_
         _notices(watcher, lambda notice: notice["kind"] == "workspaces", heard=heard)
 
     assert methods.count("runtime.office.patch") == 1
+    assert "follower read failed" not in caplog.text
 
 
 def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isolate_agent_runtime_root, monkeypatch):
