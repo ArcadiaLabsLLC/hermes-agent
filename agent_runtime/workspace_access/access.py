@@ -65,6 +65,8 @@ from enum import StrEnum
 from functools import cache
 from typing import Any
 
+from agent_runtime.install_roots import safe_path_token
+
 __all__ = [
     "OPERATOR",
     "Access",
@@ -142,7 +144,7 @@ OPERATOR = AccessReader(None, True)
 class Readable:
     """What one reader may read of one kind (workspaces, or realms): ``ids`` (``None`` for the operator: every one)
     and whether any answer was never given (:attr:`Access.unasked`; a list built from ``ids`` is then incomplete). For workspaces,
-    ``hidden`` holds the existing ones it may not read and ``homeless`` says whether it reads a thing placed in no
+    ``hidden`` holds the existing ones it may not read (one whose record cannot be read too) and ``homeless`` says whether it reads a thing placed in no
     workspace, or in one since deleted (:meth:`AccessCheck.placed`)."""
 
     ids: frozenset[str] | None
@@ -155,7 +157,8 @@ class Readable:
 
         if self.ids is None or workspace_id in self.ids:
             return True
-        return self.homeless and workspace_id not in self.hidden
+        # A record that cannot be read is hidden by its file's name.
+        return self.homeless and self.hidden.isdisjoint((workspace_id, safe_path_token(workspace_id)))
 
 
 def _not_found(exc: BaseException) -> bool:
@@ -260,11 +263,13 @@ class AccessCheck:
             from agent_runtime.store import WorkspaceStore
 
             try:
-                workspaces = WorkspaceStore().list_all(include_archived=True)
+                workspaces, unreadable = WorkspaceStore().scan_all()
                 self._load_realms()
             except Exception:
                 return Readable(frozenset(), True)
-            self._readable = _readable({item.id: self.workspace(item) for item in workspaces},
+            # MUTATION: leave the unreadable out and test_a_broken_record's stranger reads that workspace's agent.
+            self._readable = _readable({**dict.fromkeys(unreadable, Access.UNKNOWN),
+                                        **{item.id: self.workspace(item) for item in workspaces}},
                                        homeless=self.placed(None) is Access.ALLOWED)
         return self._readable
 
@@ -274,16 +279,19 @@ class AccessCheck:
         if self.reader.unbounded:
             return Readable(None, False)
         try:
-            self._load_realms()
+            unreadable = self._load_realms()
         except Exception:
             return Readable(frozenset(), True)
-        return _readable({key: self.realm(realm) for key, realm in self._realms.items() if realm is not _UNREADABLE})
+        return _readable({**dict.fromkeys(unreadable, Access.UNKNOWN),
+                          **{key: self.realm(realm) for key, realm in self._realms.items() if realm is not _UNREADABLE}})
 
-    def _load_realms(self) -> None:
+    def _load_realms(self) -> list[str]:
+        """Read every realm once; answers the file names of those that cannot be read."""
         from agent_runtime.store import RealmStore
 
-        for realm in RealmStore().list_all(include_archived=True):
-            self._realms[realm.id] = realm
+        realms, unreadable = RealmStore().scan_all()
+        self._realms.update({realm.id: realm for realm in realms})
+        return unreadable
 
     def _owned_by_no_account(self, workspace: Any) -> bool:
         """No account owns the workspace: it sits in no realm, or in one with no server (asked once the realm read)."""

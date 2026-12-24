@@ -67,7 +67,11 @@ def read_pointer(path: Path, key: str) -> str | None:
 
 
 def _read_model(cls: type[T], path: Path) -> T:
-    return from_jsonable(cls, read_model_json(path))
+    record = from_jsonable(cls, read_model_json(path))
+    if record is None:
+        # MUTATION: answer it and test_a_broken_record's file holding ``null`` fails the whole list.
+        raise ValueError(f"{path.name} holds no record")
+    return record
 
 
 def _write_model(path: Path, model) -> None:

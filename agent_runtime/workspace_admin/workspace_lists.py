@@ -17,13 +17,13 @@ from typing import Any
 from agent_runtime import work
 from agent_runtime.agent_views import offered_persona_instances
 from agent_runtime.workspace_admin.default_realm import default_realm_id
-from agent_runtime.workspace_admin.realm_manage import realm_actions
+from agent_runtime.workspace_admin.realm_manage import RealmManageReason, realm_actions
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.vocabulary import Realm, Workspace, to_jsonable
+from agent_runtime.vocabulary import NotFound, Realm, Workspace, to_jsonable
 from agent_runtime.workspace_admin.workspace_manage import move_into_action, workspace_actions
 from agent_runtime.workspace_admin.workspace_rows import realm_summary, workspace_card, workspace_summary
 from agent_runtime.agents import placements_by_workspace
-from agent_runtime.workspaces import known_machine_id
+from agent_runtime.workspaces import DEFAULT_REALM_ID, known_machine_id
 
 __layer__ = "lanes"
 
@@ -95,14 +95,18 @@ def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None
 
     With *readable* (``workspaces.Readable``, an account's): only the workspaces it admits, before the limit;
     an unscoped answer's scope is ``account``, ``complete`` is false when any membership could not be checked,
-    and an active workspace it may not read is null."""
+    and an active workspace it may not read is null.
 
-    realms = RealmStore().list_all(include_archived=True)
-    if realm_id is not None and not any(realm.id == realm_id for realm in realms):
+    A workspace or realm record that cannot be read leaves the others listed and ``complete`` false, so nothing may
+    be concluded from an absence; only the operator (no *readable*) reads which workspaces, in ``unreadable``."""
+
+    realms, lost_realms = RealmStore().scan_all()
+    if realm_id is not None and not realm_exists(realm_id):
         return None
     store = WorkspaceStore()
+    listed, lost = store.scan_all()
     # MUTATION: drop the realm filter and test_the_workspace_list_is_scoped_by_realm_newest_first reddens.
-    workspaces = [item for item in store.list_all(include_archived=True)
+    workspaces = [item for item in listed
                   if (realm_id is None or item.realm_id == realm_id)
                   and (readable is None or readable.admits(item.id))]
     activity = {item.id: work.read_activity(item.id) for item in workspaces}
@@ -129,7 +133,10 @@ def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None
         "active_workspace_id": active_id if readable is None or readable.admits(active_id) else None,
         "scope": {"kind": kind, "realm_id": realm_id, "limit": limit},
         # MUTATION: drop the unknown arm and test_read_accounts' unreachable list answers complete.
-        "complete": len(kept) == len(ordered) and not (readable is not None and readable.unknown),
+        # MUTATION: drop the records and test_a_broken_record's operator is told the list is whole.
+        "complete": len(kept) == len(ordered) and not (lost or lost_realms or (readable is not None and readable.unknown)),
+        # MUTATION: answer it to every reader and test_a_broken_record's stranger learns the broken one's id.
+        **({"unreadable": lost} if lost and readable is None else {}),
     }
 
 
@@ -140,28 +147,38 @@ def _lean(row: dict[str, Any], fields: Sequence[str]) -> dict[str, Any]:
 
 
 def realm_exists(realm_id: str) -> bool:
-    """Whether a realm (archived too) has that id: a realm-scoped list's unknown scope is ``not_found``."""
+    """Whether a realm (archived too) has that id: a realm-scoped list's unknown scope is ``not_found``. A record that
+    cannot be read raises: it is not a missing one."""
 
-    return any(item.id == realm_id for item in RealmStore().list_all(include_archived=True))
+    try:
+        return RealmStore().get(realm_id).id == realm_id
+    except NotFound:
+        return False
 
 
 def read_workspace(workspace_id: str) -> dict[str, Any] | None:
     """One workspace's full row plus its actions; ``None`` when no workspace has that id."""
 
     store = WorkspaceStore()
-    workspace = next((item for item in store.list_all(include_archived=True) if item.id == workspace_id), None)
-    if workspace is None:
+    try:
+        workspace = store.get(workspace_id)
+    except NotFound:
         return None
     row = workspace_summary(workspace, persona_instances=offered_persona_instances(), active_id=store.active_id())
-    row["actions"] = workspace_actions([workspace], RealmStore().list_all(include_archived=True))[workspace.id]
+    row["actions"] = workspace_actions([workspace], RealmStore().scan_all()[0])[workspace.id]
     return row
 
 
-def _realm_actions(realm: Realm, workspaces: Sequence[Workspace], active_id: str | None, default_id: str | None) -> dict:
-    return {
+def _realm_actions(realm: Realm, workspaces: Sequence[Workspace], lost: Sequence[str], active_id: str | None,
+                   default_id: str | None) -> dict:
+    actions = {
         **realm_actions(realm, workspaces=workspaces, active_id=active_id, default_id=default_id),
         "move_workspace_in": move_into_action(realm),
     }
+    # MUTATION: drop this and test_a_broken_record's realm is offered for archiving as an empty one.
+    if lost and actions["archive"]["allowed"] and not realm.archived:
+        actions["archive"] = {"allowed": False, "reason": RealmManageReason.WORKSPACE_UNREADABLE.value}
+    return actions
 
 
 def read_realm_list(*, limit: int | None = None, check: Any = None) -> dict[str, Any]:
@@ -172,23 +189,28 @@ def read_realm_list(*, limit: int | None = None, check: Any = None) -> dict[str,
     *check* is the asking reader's ``AccessCheck`` (``None``: this install's own code, the operator). A reader
     that is not unbounded sees only the realms it admits, before the limit; ``complete`` says whether every
     membership was checked, and an active or default realm it may not read is null. ``rekeyed_from`` is null
-    unless the reader may see re-key history (``AccessCheck.rekey_history``)."""
+    unless the reader may see re-key history (``AccessCheck.rekey_history``).
+
+    A realm record that cannot be read leaves the others listed and ``complete`` false; only the operator reads which
+    ones, in ``unreadable``. Its answer carries neither key while every record reads."""
 
     readable = None if check is None or check.reader.unbounded else check.readable_realms()
     history = check is None or check.rekey_history()
     store = RealmStore()
-    realms = store.list_all(include_archived=True)
+    realms, lost_realms = store.scan_all()
     shown = [item for item in realms if readable is None or readable.admits(item.id)]
     ordered = sorted(shown, key=lambda item: (to_jsonable(item.updated_at) or "", item.id), reverse=True)
     kept = ordered[:limit]
     active_id = store.active_id()
-    workspaces = WorkspaceStore().list_all(include_archived=True) if kept else []
-    default_id = default_realm_id(realms)
+    workspaces, lost = WorkspaceStore().scan_all() if kept else ([], [])
+    # While the default realm's own record cannot be read, no other one is named in its place.
+    # MUTATION: drop the condition and test_a_broken_record's other realm is the default.
+    default_id = None if (store.default_pointer_id() or DEFAULT_REALM_ID) in lost_realms else default_realm_id(realms)
     answer = {
         "realms": [
             {**_lean(realm_summary(item, workspaces=workspaces, active_id=active_id), REALM_LIST_FIELDS),
              **({} if history else {"rekeyed_from": None}),
-             "actions": _realm_actions(item, workspaces, active_id, default_id)}
+             "actions": _realm_actions(item, workspaces, lost, active_id, default_id)}
             for item in kept
         ],
         "active_realm_id": active_id,
@@ -198,6 +220,8 @@ def read_realm_list(*, limit: int | None = None, check: Any = None) -> dict[str,
         answer["active_realm_id"] = active_id if readable.admits(active_id) else None
         answer["default_realm_id"] = default_id if readable.admits(default_id) else None
         answer["complete"] = not readable.unknown
+    elif lost_realms:
+        answer.update(complete=False, unreadable=lost_realms)
     return answer
 
 
@@ -205,12 +229,12 @@ def read_realm(realm_id: str) -> dict[str, Any] | None:
     """One realm's full row plus its actions; ``None`` when no realm has that id."""
 
     store = RealmStore()
-    realms = store.list_all(include_archived=True)
-    realm = next((item for item in realms if item.id == realm_id), None)
-    if realm is None:
+    try:
+        realm = store.get(realm_id)
+    except NotFound:
         return None
-    workspaces = WorkspaceStore().list_all(include_archived=True)
+    workspaces, lost = WorkspaceStore().scan_all()
     active_id = store.active_id()
     row = realm_summary(realm, workspaces=workspaces, active_id=active_id)
-    row["actions"] = _realm_actions(realm, workspaces, active_id, default_realm_id(realms))
+    row["actions"] = _realm_actions(realm, workspaces, lost, active_id, default_realm_id(store.scan_all()[0]))
     return row
