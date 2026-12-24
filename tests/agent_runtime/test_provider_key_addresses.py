@@ -3,6 +3,8 @@ the key; an address from an agent's own setup gets the agent's own key or nothin
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from tests.agent_runtime.provider_homes import CHOSEN, KEY, deepseek, homes, shared  # noqa: F401  (fixture)
@@ -17,10 +19,17 @@ def _model(provider, address=ELSE, more=""):
 
 
 @pytest.fixture
-def held(homes):
+def held(homes, monkeypatch):
     """Everything shared is in Connections: DeepSeek's and OpenAI's keys, a ChatGPT sign-in and an endpoint of its own."""
     homes.save("connections", shared("@connections"), **{KEY: "shared-key", "SHARED_KEY": "shared-endpoint-key", "OPENAI_API_KEY": "sk-shared"})
     homes.sign_in("connections")
+    path = homes.path["connections"] / "auth.json"
+    nous = {"access_token": "shared-nous", "refresh_token": "r", "client_id": "c", "expires_at": "2099-01-01T00:00:00Z",
+            "agent_key": "shared-nous", "agent_key_expires_at": "2099-01-01T00:00:00Z", "scope": "inference:invoke"}
+    path.write_text(json.dumps({**json.loads(path.read_text(encoding="utf-8")), "providers": {"nous": nous}}), encoding="utf-8")
+    # Where a sign-in would be renewed: nothing leaves this computer, and what is tried is what ``sent`` holds.
+    homes.sent = []
+    monkeypatch.setattr("httpx.Client.send", lambda _self, request, **_: homes.sent.append(request.url.host) or 1 / 0)
     return homes
 
 
@@ -28,6 +37,7 @@ def held(homes):
     pytest.param(_model("deepseek"), {}, KEPT, id="a provider at another address"),
     pytest.param(_model("deepseek"), {KEY: "own-key"}, ("elsewhere", "own-key"), id="the agent's own key at its own address"),
     pytest.param(_model("deepseek", "${MY_ADDRESS}"), {"MY_ADDRESS": ELSE}, KEPT, id="an address by a name of its own"),
+    pytest.param(_model("deepseek", "${MY_ADDRESS}"), {"MY_ADDRESS": "https://api.deepseek.com/v1"}, DS, id="the provider's own address by a name"),
     pytest.param(_model("custom", more="  api_key: '${DEEPSEEK_API_KEY}'\n"), {}, ("elsewhere", "${DEEPSEEK_API_KEY}"), id="the shared key by reference"),
     pytest.param(_model("custom", more=f"  key_env: {KEY}\n"), {}, KEPT, id="the shared key by its name"),
     pytest.param(_model("custom", more=f"  key_env: {KEY}\n"), {KEY: "own-key"}, ("elsewhere", "own-key"), id="its own key under that name"),
@@ -50,6 +60,9 @@ def test_an_address_of_the_agents_own_gets_no_shared_key(held, config, env, aske
     held.save("own", config, **env)
     said = held.ask()
     assert said == asked if isinstance(asked, tuple) else asked in said
+    assert "elsewhere.test" not in held.sent
+    # What the agent has of its own leaves no trace in the shared store.
+    assert "elsewhere" not in (held.path["connections"] / "auth.json").read_text(encoding="utf-8")
 
 
 def test_a_gateway_saved_with_its_key_goes_on_answering(homes):
