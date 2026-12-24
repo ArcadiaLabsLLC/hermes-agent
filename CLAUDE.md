@@ -29,6 +29,8 @@ Cite another repository's file with its repo prefix in backticks (`EterniaLaunch
   today's main, through the real path, and what does a person or a correct result gain? Rewrite a wrong row, close a
   done one, hand a churn one back with the reason. Only then claim and build: `EterniaLauncher/docs/agent_context/WORK_TRACKING.md`,
   "Starting a row" (churn: its step 5, and the row kind `churn`).
+- **Expect a row's premise to be wrong or stale**, your own verdict and a helper's included (owner 2026-12-24): try to
+  refute it, say if you ran or only read it, and look again if main changed those files before you build.
 - A task closes when what it specified works; anything else goes under the domain's follow-ups task.
 - The lane that builds a change that shows in Eternia reads it live itself before it reports.
 
