@@ -138,7 +138,8 @@ def test_only_this_machines_own_console_is_lent_a_turn_token_or_a_local_model():
     for caller in (phone, bot, computer, _PEER, UNKNOWN_CALLER):
         for lent in (name, model):
             assert not authorize(method_tier(lent), caller, method=lent).ok, (lent, caller)
-    request, serve = {"jsonrpc": "2.0", "id": 1, "method": name, "params": {"origin": "local"}}, TurnRequesters()
+    request, serve = {"jsonrpc": "2.0", "id": 1, "method": name,
+                      "params": {"origin": "local", "session_id": "chat"}}, TurnRequesters()
     assert "error" in handle_request(request, RpcContext(caller=LOCAL_CONSOLE))
     unheld = handle_request({**request, "method": model, "params": {"model_id": "m", "persona_instance_id": "p", "turn_id": "t"}},
                             RpcContext(caller=LOCAL_CONSOLE))

@@ -5,8 +5,8 @@ Row ``RT-PKG-A-HARNESS-COMMAND-AN-AGENT-RUNS-FROM-ITS-SHELL-IS-NOT-THE-MACHINE-O
 turn's requester (the ``RpcCaller`` its transport proved), binds it for the turn's tool threads
 (``chat_turn.turn_authority_scope``, which puts it in each command's env) and forgets it when the turn ends. A
 ``harness`` verb run from that shell relays to this serve with the token, and the serve runs it as that requester
-(:func:`bound_cli_requester`, read by ``hermes_cli.harness_parts.cli_authority``). The token lives only in this
-process's memory and the turn's command env: never a file, a log or ``os.environ``.
+(:func:`bound_cli_requester`, read by ``hermes_cli.harness_parts.cli_authority``) in the chat it keeps with the token.
+The token lives only in this process's memory and the turn's command env: never a file, a log or ``os.environ``.
 
 **What this does not stop, deliberately.** The agent's shell runs as the same OS user as the operator, so an agent
 that sets out to get around this can: unset its env and look like the operator's own shell, read
@@ -39,15 +39,17 @@ class TurnRequesters:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._by_token: dict[str, tuple[RpcCaller, str]] = {}  # and its holder: a connection, or the token itself
+        #: token -> its requester, its chat and its holder: a connection, or the token itself.
+        self._by_token: dict[str, tuple[RpcCaller, str, str]] = {}
 
-    def lend(self, requester: RpcCaller, holder: str = "") -> str:
-        """A token for *requester*, held until :meth:`drop` of *holder* (the session owner's connection for a turn
-        that runs in its process: it closes with the turn, or with the process)."""
+    def lend(self, requester: RpcCaller, chat: str = "", holder: str = "") -> str:
+        """A token for *requester*'s turn in *chat*, held until :meth:`drop` of *holder* (the session owner's
+        connection for a turn that runs in its process: it closes with the turn, or with the process). One lent for no
+        chat relays nothing."""
 
         token = secrets.token_urlsafe(32)
         with self._lock:
-            self._by_token[token] = (requester, holder or token)
+            self._by_token[token] = (requester, chat, holder or token)
         return token
 
     def drop(self, holder: str) -> None:
@@ -55,7 +57,7 @@ class TurnRequesters:
 
         # MUTATION: keep the token past the turn and test_a_token_from_an_ended_turn_is_refused sees it relay.
         with self._lock:
-            self._by_token = {token: held for token, held in self._by_token.items() if held[1] != holder}
+            self._by_token = {token: held for token, held in self._by_token.items() if held[-1] != holder}
 
     @contextmanager
     def scope(self, requester: RpcCaller) -> Iterator[str]:
@@ -79,6 +81,13 @@ class TurnRequesters:
         with self._lock:
             held = self._by_token.get(token)
         return held[0] if held else None
+
+    def chat_for_token(self, token: object) -> str:
+        """The chat of the turn *token* was lent for; ``""`` for a token none of its running turns holds."""
+
+        with self._lock:
+            held = self._by_token.get(token) if isinstance(token, str) else None
+        return held[1] if held else ""
 
 
 #: The requester a relayed ``harness`` verb runs as, bound by the argv lane for one request.

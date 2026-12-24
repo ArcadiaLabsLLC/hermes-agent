@@ -55,7 +55,7 @@ class _ArgvRequest:
         #: The ``RpcCaller`` this request runs as (``serve_methods.authorization.turn_tokens``): the connection's, or the
         #: turn requester a relayed verb's token names. ``None`` runs as before (a direct dispatch in a test).
         self.requester = None
-        #: The session a relayed verb's turn shell named, bound for the record (``requested_by``) only.
+        #: The chat of the turn a relayed verb came from, kept with its token: which agent asks.
         self.relayed_session = None
         self.rid = rid
         self.argv = argv

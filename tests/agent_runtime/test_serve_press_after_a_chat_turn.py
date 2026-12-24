@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 
 from agent_runtime.vocabulary import AutonomyLevel
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_serve_socket_lane import client, running_serve
 from tests.agent_runtime.test_serve_rpc_agent_create import (
     WORKSPACE,
@@ -88,3 +89,35 @@ def test_a_press_after_a_chat_turn_acts_as_you(qa_persona, dev_persona, monkeypa
     assert steer[0] == 0 and seen["steer"] == "operator"
     assert retired[0] == 0, retired[1]
     assert yours not in _instances()
+
+
+def test_a_relayed_command_acts_in_the_chat_its_token_was_lent_for(qa_persona, dev_persona, monkeypatch):
+    """An agent's shell that names another agent's chat, or none, still acts as itself, and as nobody once its turn has
+    ended; no token is lent for a turn that names no chat. Mutation: read ``turn_session`` off the frame in ``_dispatch_argv_request``."""
+    monkeypatch.delenv("HERMES_SESSION_ID", raising=False)
+    lead = _lead(dev_persona, AutonomyLevel.PROPOSE_ONLY)
+    seen: dict = {}
+
+    def asked(connection, frame):
+        connection.send({"id": "a", **frame})
+        while (answer := connection.read_frame()).get("event") not in ("exit", "error", None):
+            pass
+        return answer
+
+    def lent(connection, **params):
+        return asked(connection, {"jsonrpc": "2.0", "method": "runtime.gateway.turn_token",
+                                  "params": {"origin": "local", **params}})
+
+    def steer(connection, **frame):
+        seen.pop("steer", None)
+        answer = asked(connection, {"argv": ["harness", "persona", "instance", "steer", "x"], **frame})
+        return seen.get("steer"), answer.get("error")
+
+    with running_serve(dispatch=_serve_dispatch("unused", seen), pool_size=1) as handle:
+        with client(handle, name="shell") as (shell, _hello):
+            with client(handle, name="turn") as (turn, _hello):
+                assert "error" in lent(turn)
+                token = lent(turn, session_id=lead["default_chat_session_id"])["result"]["token"]
+                for named in ({}, {"turn_session": ""}, {"turn_session": "another-agents-chat"}):
+                    assert steer(shell, turn_authority=token, **named) == (lead["persona_instance_id"], None)
+            wait_for(lambda: steer(shell, turn_authority=token) == (None, "turn_authority_invalid"), 5)

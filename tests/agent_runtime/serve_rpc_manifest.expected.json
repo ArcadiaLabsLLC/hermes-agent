@@ -799,7 +799,8 @@
       "port"
     ],
     "runtime.gateway.turn_token": [
-      "origin"
+      "origin",
+      "session_id"
     ],
     "runtime.health": [],
     "runtime.lists.subscribe": [

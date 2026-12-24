@@ -263,18 +263,20 @@ def test_your_turns_shell_carries_a_token_the_serve_answers_until_the_turn_ends(
     authority, model, _persona = persona_turns
     held, lend = {}, TurnRequesters.lend
 
-    def lending(self, requester, holder=""):
-        token = lend(self, requester, holder)
-        held[token] = (self, requester)
+    def lending(self, requester, chat="", holder=""):
+        token = lend(self, requester, chat, holder)
+        held[token] = (self, requester, chat)
         return token
 
     monkeypatch.setattr(TurnRequesters, "lend", lending)
     with running_serve():
         for identity, kind in ((_owner(), LOCAL_CONSOLE.kind), (_PHONE, CALLER_DEVICE), (_PEER, None)):
             authority.identity = identity
-            model.script = [{"tool": "terminal", "args": {"command": "echo [$HERMES_SESSION_TURN_AUTHORITY]"}}]
+            model.script = [{"tool": "terminal", "args": {
+                "command": "echo [$HERMES_SESSION_TURN_AUTHORITY] $HERMES_SESSION_ID"}}]
             authority.turn()
-            token = json.loads(model.tool_results()[-1])["output"].strip("[]\n ")
+            token, chat = json.loads(model.tool_results()[-1])["output"].strip("[\n ").split("] ")
             assert (held[token][1].kind if token else None) == kind
-            if token:  # the serve hears the closed connection on its own thread
+            if token:  # kept with the turn's own chat; the serve hears the closed connection on its own thread
+                assert held[token][2] == chat
                 wait_for(lambda held=held[token][0], token=token: held.requester_for_token(token) is None, 5)
