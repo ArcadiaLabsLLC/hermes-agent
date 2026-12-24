@@ -12,6 +12,7 @@ import queue
 import threading
 import uuid
 from dataclasses import replace
+from types import SimpleNamespace
 from unittest.mock import create_autospec
 
 import pytest
@@ -40,8 +41,10 @@ def _pair(scope, **kind):
 def _lent_gate(scope, owner):
     from agent_runtime.serve_process.gateway_gate import DeviceGate
     from agent_runtime.peer_calls import grants
+    from agent_runtime.store import owner_runs_here
     from agent_runtime.vocabulary import CALLER_COMPUTER, COMPUTER_GRANT_ACCOUNT, RpcCaller
 
+    owner_runs_here(SimpleNamespace(phone_account_scope=lambda: scope, running=lambda: None))  # the phone's app
     made = grants.grant_computer(_store_root(), computer_install_id="desk", pairing_device_id="dev_here",
                                  computer_machine_id="mach_desk", phone_account_scope=lambda: scope)
     held = grants.lookup_grant(_store_root(), made.computer_id)
@@ -627,8 +630,6 @@ def test_unpairing_access_off_and_a_gone_owner_each_end_a_live_link(gateway_on, 
 
 
 def test_only_a_paired_device_has_a_chat_link():
-    from types import SimpleNamespace
-
     from agent_runtime.serve_process.gateway_relay import GatewayRelays
 
     device = {"transport": "gateway", "authenticated": True, "device_id": "d1", "device_tier": "console"}

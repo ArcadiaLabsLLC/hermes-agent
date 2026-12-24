@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
-from typing import Any, Iterable, NamedTuple, Protocol
+from typing import Any, Callable, Iterable, NamedTuple, Protocol
 
 from agent_runtime.vocabulary import register_process_state, safe_assignment_token
 
@@ -36,6 +36,9 @@ _BACKGROUND_IDS = {"delegation": "delegation_id", "process": "process_id"}
 
 class OwnerHere(Protocol):
     """The session owner a phone's app runs in its own process: ``(gateway, its event loop)``."""
+
+    #: Answers the signed-in account's scope, None while it changes; None where the app names no account.
+    phone_account_scope: Callable[[], str | None] | None
 
     def running(self) -> tuple[Any, Any] | None: ...
 

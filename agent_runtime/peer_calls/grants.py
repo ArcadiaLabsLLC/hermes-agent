@@ -289,11 +289,16 @@ def lookup_grant(store_root: Path | str, computer_id: Any) -> ReverseGrant | Non
 
 
 def computer_stands(computer_id: str) -> bool:
-    """Whether this phone still lends its agents to the computer whose grant has this id."""
+    """Whether this phone still lends its agents to the computer whose grant has this id: the grant is there, and the
+    account it was given on is the one signed in now. An app that is closing has none."""
 
     from agent_runtime.devices import peer_store_root
+    from agent_runtime.store import owner_in_this_process
 
-    return lookup_grant(peer_store_root(), computer_id) is not None
+    grant, here = lookup_grant(peer_store_root(), computer_id), owner_in_this_process()
+    # MUTATION: ask for the grant alone and test_every_agent_of_the_account_chats_with_the_person_and_with_a_granted
+    # _computer reads the waiting message as sent on.
+    return None not in (grant, here) and phone_account(here.phone_account_scope) == grant.client_scope
 
 
 def verify_lane_proof(store_root: Path | str, computer_id: Any, presented: Any, nonce: str, *,

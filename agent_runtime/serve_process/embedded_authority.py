@@ -143,8 +143,9 @@ CLOSED = "the app's link to its chats is closed"
 class EmbeddedAuthority:
     """The app's one session authority: :meth:`send` its lines from any thread, the first one starts it."""
 
-    def __init__(self, write_line: Callable[[str], None]) -> None:
-        self._write_line = write_line
+    def __init__(self, write_line: Callable[[str], None],
+                 phone_account_scope: Callable[[], str | None] | None = None) -> None:
+        self._write_line, self.phone_account_scope = write_line, phone_account_scope
         self._lock = threading.Lock()
         self._waiting: deque[str] = deque()  # frames read off the pipe and not yet handed to the handler
         self._running = self._closed = False
