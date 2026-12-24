@@ -305,7 +305,7 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
                   persona_instance_id: str | None = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """``(lines, next cursor)``: every active message after the cursor, as turn-log lines."""
 
-    from agent_runtime.chat_media import with_shown_text
+    from agent_runtime.chat_media import notice_line, outward_notice, with_shown_text
     from agent_runtime.vocabulary import scrub_secret_value_tree, scrub_secret_values
     from session_rules.turns import project_compaction_message_for_display
 
@@ -324,6 +324,9 @@ def pending_lines(session_db: Any, session_id: str, cursor: dict[str, Any], *,
         if (message := project_compaction_message_for_display(message)) is None:
             continue
         message = with_shown_text(message)
+        # MUTATION: share its words and test_a_teammate_reads_how_a_helper_ended_never_the_report reads the folder.
+        if line := notice_line(message):
+            message = {**message, "content": outward_notice(message.get("content"), line)}
         seq += 1
         content, attachments = shared_attachments(message.get("content") or "", typed=message.get("role") == "user")
         line = {"turn_uid": uid, "seq": seq, "role": message.get("role"), "ts": message.get("timestamp"),

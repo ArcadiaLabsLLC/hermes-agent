@@ -9,7 +9,6 @@ the operator view's one text rule and bounds, the rest with its secret values ma
 from __future__ import annotations
 
 import json
-import re
 from collections.abc import Callable, Iterable, Mapping
 from functools import partial
 from typing import Any
@@ -81,10 +80,6 @@ _SKILLS_REFUSED = "SkillsNotLoadable"
 #: Never in an event, whatever carries it.
 _NEVER = frozenset({"api_content", "attachments", "attachments_v1", "cwd", "display_messages", "open_requests", "path",
                     "paths"})
-
-#: The first line of each report on helpers, and in it how each task ended (``agent/completion_notices/rendering.py``).
-_REPORT = re.compile(r"^\[ASYNC DELEGATION [^\n\]]*\]", re.MULTILINE)
-_TASK_END = re.compile(r"^--- .*?TASK (\d+/\d+).*?  \(status=(\w+)", re.MULTILINE)
 
 #: ``(tool, its arguments, its decoded result)`` -> the files the call changed and its diff's own, under the names a
 #: device reads (``gateway_gate._files_of``).
@@ -191,15 +186,10 @@ def _said(row: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _noticed(shown: dict[str, Any], line: Any) -> dict[str, Any]:
-    """A notice this computer wrote for its agent (a helper or a command ended): how each helper's task ended, else
-    *line*, its own for the person. Its text names where files lie here and holds errors as they were raised."""
+    from agent_runtime.chat_media import outward_notice
 
-    def told(text: Any) -> str:
-        reports = _REPORT.findall(text) if isinstance(text, str) else []
-        ends = [f"TASK {task}  (status={end})" for task, end in _TASK_END.findall(text)] if reports else []
-        return "\n".join([*reports, *ends]) or str(_masked(line))
-
-    return {key: told(value) if key in ("content", "text") else value for key, value in shown.items()}
+    return {key: str(_masked(outward_notice(value, line))) if key in ("content", "text") else value
+            for key, value in shown.items()}
 
 
 def _pending(rows: list[Any]) -> list[dict[str, Any]]:
@@ -289,10 +279,11 @@ def _message(row: Any, calls: Mapping[str, Any], files_of: FilesOf) -> dict[str,
 
         shown = _only(with_shown_text(row), _ROW)
     if row.get("role") == "user":
-        line = metadata.get("display_text") if isinstance(metadata, Mapping) else None
+        from agent_runtime.chat_media import notice_line
+
+        line = notice_line(row)
         # MUTATION: show its words and test_a_device_reads_a_failed_helpers_report_by_its_line_alone reads the folder.
-        notice = line and row.get("display_kind") not in (None, "", "steer")
-        shown = _noticed(shown, line) if notice else _said(shown)
+        shown = _noticed(shown, line) if line else _said(shown)
         if isinstance(metadata, Mapping):
             shown["display_metadata"] = _said(_only(metadata, _SAID))
         return shown
