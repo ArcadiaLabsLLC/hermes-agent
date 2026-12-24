@@ -8,28 +8,27 @@ no owner existed (None, the profile's own file).
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
-from agent_runtime.install_roots import get_hermes_auth_home
+from agent_runtime.providers.homes import bound_home as bound_provider_home, secret_homes, shared_definitions, shared_homes
 
 __layer__ = "stores"
 
 
-def bound_provider_home() -> Path | None:
-    home = get_hermes_auth_home()
-    return Path(home).expanduser().resolve() if home else None
-
-
 def provider_secret(key: str) -> str | None:
-    """The bound owner's value for *key*: None means unbound; empty is an authoritative miss
-    (a bound home must not borrow a profile's key). Errors propagate."""
+    """The value of *key* in the home of the provider it belongs to (``homes.home_of``): None means unbound; empty is an
+    authoritative miss (a bound home must not borrow a profile's key). Errors propagate."""
     home = bound_provider_home()
     if home is None:
         return None
     from agent.secret_scope import build_profile_secret_scope
     from hermes_cli.env_loader import hydrate_profile_secret_sources
 
-    hydrate_profile_secret_sources(home)
-    return (build_profile_secret_scope(home).get(key) or "").strip()
+    for asked in secret_homes(shared, key) if (shared := shared_homes()) else (home,):
+        hydrate_profile_secret_sources(asked)
+        if value := (build_profile_secret_scope(asked).get(key) or "").strip():
+            return value
+    return ""
 
 
 def bound_provider_config() -> dict | None:
@@ -38,6 +37,8 @@ def bound_provider_config() -> dict | None:
     home = bound_provider_home()
     if home is None:
         return None
+    if shared := shared_homes():
+        return shared_definitions(shared, {held.path: held.config for held in shared.homes})
     from utils import load_yaml_file_readonly
 
     try:
@@ -48,8 +49,46 @@ def bound_provider_config() -> dict | None:
 
 
 def provider_credential_file(name: str, profile_home: Path) -> Path:
-    """The file upstream's native credential readers AND writers use: the bound owner's, else the profile's."""
+    """The file upstream's native credential readers AND writers use: the bound owner's, else the profile's. Of an
+    install's two homes ``auth.json`` is Connections', with the account folder's behind it for each provider
+    (``provider_root_credential_file``); Claude's file is whichever home answers for it."""
+    if shared := shared_homes():
+        return (shared.home_of("anthropic") if name == ".anthropic_oauth.json" else shared.homes[0].path) / name
     return (bound_provider_home() or profile_home) / name
+
+
+def provider_root_credential_file(name: str, root: Path) -> Path:
+    """The file upstream's readers fall back to for a provider, and renew a sign-in they found there in: the account
+    folder's behind Connections', else the bound owner's own, which upstream takes for "there is no other"."""
+    return root / name if shared_homes() else provider_credential_file(name, root)
+
+
+def account_sign_ins(store: dict) -> dict:
+    """*store*, the account folder's auth.json, without the providers that Connections answers for."""
+    if (shared := shared_homes()) is None:
+        return store
+    account = shared.homes[1].path
+    # MUTATION: answer ``store`` and test_what_is_removed_in_connections's sign-in comes back.
+    return {**store, **{section: {name: rows for name, rows in store[section].items() if shared.home_of(name) == account}
+                        for section in ("providers", "credential_pool") if isinstance(store.get(section), dict)}}
+
+
+def claude_file_row(pool: Any, entry: Any, borrowed_from: Path | None) -> Any:
+    """*entry*, when it is the pool's row for Claude's file, with what the file holds now (``CredentialPool._adopt``); the
+    same object when that is what it has, and for any other row. The file is the one its renewal is written to:
+    *borrowed_from*, the root's, for a row that a profile borrows."""
+    if entry.source != "hermes_pkce":
+        return entry
+    from agent_runtime.secret_files import secret_files
+    from agent_runtime.upstream_doors import anthropic_oauth_file
+    from utils.files import read_json_or_empty
+
+    held = read_json_or_empty(secret_files.view(borrowed_from or anthropic_oauth_file()))
+    if not held.get("refreshToken") or held["refreshToken"] == entry.refresh_token:
+        return entry
+    no_error = {name: None for name in vars(entry) if name.startswith(("last_status", "last_error"))}
+    return pool._adopt(entry, access_token=held["accessToken"], refresh_token=held["refreshToken"],
+                       expires_at_ms=held.get("expiresAt") or entry.expires_at_ms, **no_error)
 
 
 def owns_credential_home() -> bool:
