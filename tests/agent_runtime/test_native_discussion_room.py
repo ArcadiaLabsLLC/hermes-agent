@@ -64,7 +64,7 @@ def test_unavailable_room_member_does_not_block_other_members(engine, monkeypatc
     service, context = engine
     resolve = context.resolve
 
-    def unavailable(ref, workspace_id, *, require_placement=True, require_ready=True, visible=None):
+    def unavailable(ref, workspace_id, *, require_placement=True, require_ready=True, **_listed):
         if ref.instance_id == "personainst_0" and require_ready:
             raise DiscussionError("profile_unavailable")
         return resolve(ref, workspace_id)

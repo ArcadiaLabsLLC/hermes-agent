@@ -455,9 +455,10 @@ def account_workspaces(reader, *, intent=Intent.READ, workspace_id=None):
     return allowed
 
 
-def account_workspace_list(reader) -> tuple[dict[str, AccountWorkspace], bool]:
+def account_workspace_list(reader) -> tuple[dict[str, AccountWorkspace], bool, frozenset[str]]:
     """For a list a person reads: the workspaces *reader* may read, by id, and whether that is all of them. One whose
-    membership was not answered, or whose record cannot be read, is left out and never named to the reader."""
+    membership was not answered, or whose record cannot be read, is left out and never named to the reader. Third, for
+    this side alone: the ids of those nobody could check (for a record that cannot be read, its file's name)."""
     from agent_runtime.store import WorkspaceStore
 
     # A realm is read as its first workspace asks for it, so a damaged realm record costs only its own workspaces.
@@ -466,7 +467,9 @@ def account_workspace_list(reader) -> tuple[dict[str, AccountWorkspace], bool]:
         _log_unreadable(name)
     allowed, answers = _allowed(AccessCheck(reader), candidates)
     # MUTATION: answer True here and test_read_accounts' discussions list says it is complete without the team's.
-    return allowed, not unreadable and not any(answer.unasked for answer in answers)
+    complete = not unreadable and not any(answer.unasked for answer in answers)
+    unknown = (item.id for item, answer in zip(candidates, answers, strict=True) if answer is Access.UNKNOWN)
+    return allowed, complete, frozenset((*unreadable, *unknown))
 
 
 @cache
