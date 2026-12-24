@@ -64,6 +64,11 @@ program's sign-ins on the same machine ([Where sign-ins live](#where-sign-ins-li
   `HERMES_AUTH_HOME` or its context override, else in the profile's `HERMES_HOME`
   (`providers/credentials.py::provider_credential_file`). While one is bound, provider keys come from its `.env` too, and a
   missing key there is the answer: never borrow the profile's.
+- **In a turn under Eternia** the install has two homes: `profiles/base`, where Connections saves, and the account folder,
+  the root above it. Each provider is resolved whole in one of them (`providers/homes.py::_Shared.home_of`): Connections'
+  when anything was saved, removed or switched off there, else the account folder's. A shared default or fallback model with
+  an address other than its provider's own is asked with a key of the home that names it, or not at all. Nothing is copied.
+  An agent's terminal is told `HERMES_AUTH_HOME`, the account folder, and reads that one alone.
 - **`mcp-tokens/`, messaging pairings, `webhook_subscriptions.json`** and a profile's own `.env` always follow
   `HERMES_HOME`.
 - **The shared Nous login** is in `HERMES_SHARED_AUTH_DIR`, else `<Hermes root>/shared/`.

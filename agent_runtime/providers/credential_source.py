@@ -302,6 +302,7 @@ def unsent_reason(exc: BaseException, provider: Optional[str]) -> Optional[tuple
     for any other failure. The sentence names the provider and nothing of *exc*, whose text may hold a path or address."""
     from agent.auxiliary_unavailable import ProviderNotConfiguredError
     from hermes_cli.auth_constants import AuthError
+    from hermes_cli.models import provider_label
 
     from agent_runtime.providers.login_expiry import NamedProviderNotConfiguredError, refused_key_error
     from agent_runtime.providers.provider_refusal_verdict import PROVIDER_UNAVAILABLE_REASON
@@ -312,10 +313,15 @@ def unsent_reason(exc: BaseException, provider: Optional[str]) -> Optional[tuple
         return exc.credentials_reason, str(exc)
     if (refused := refused_key_error(exc, provider)) is not None:
         return refused.credentials_reason, str(refused)
-    if provider in (None, "", "auto") or not isinstance(exc, (AuthError, ProviderNotConfiguredError)):
+    if provider in (None, "", "auto"):
         return None
-    why = "is not set up on this computer" if getattr(exc, "code", None) == "invalid_provider" else "has no key or sign-in that works here"
-    return PROVIDER_UNAVAILABLE_REASON, (f"The provider '{provider}' {why}, so nothing was sent. Set it up again or choose "
+    switched_off = (_providers_config().get(provider) or {}).get("enabled") is False
+    if not switched_off and not isinstance(exc, (AuthError, ProviderNotConfiguredError)):
+        return None
+    why, fix = ("is switched off", "Switch it on") if switched_off else (
+        ("is not set up on this computer", "Set it up") if getattr(exc, "code", None) == "invalid_provider" else
+        ("has no key or sign-in that works here", "Connect it"))
+    return PROVIDER_UNAVAILABLE_REASON, (f"{provider_label(provider)} {why}, so nothing was sent. {fix} in Connections, or choose "
                                          "another model, then send the message again.")
 
 
