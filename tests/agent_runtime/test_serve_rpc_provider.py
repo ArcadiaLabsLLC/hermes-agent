@@ -235,7 +235,7 @@ def test_list_is_the_provider_visibility_envelope(monkeypatch):
 
     envelope = {"schema": "hermes.provider_visibility/v2", "providers": [],
                 "catalog": [{"id": "anthropic", "browser_login": True, "browser_login_methods": ["paste_code"]}]}
-    monkeypatch.setattr(provider_visibility, "build_provider_visibility", lambda: envelope)
+    monkeypatch.setattr(provider_visibility, "build_provider_visibility", lambda **_: envelope)
     result = _result(family._runtime_provider_list(1, {}))
     assert result == {"contract": 1, **envelope}
 
@@ -777,6 +777,9 @@ def test_a_paired_device_reads_no_login_email(monkeypatch):
     assert "owner@example.test" not in json.dumps([one, every])
     owner = _result(family._runtime_provider_usage(1, {"provider": "anthropic"}, RpcContext(caller=LOCAL_CONSOLE)))
     assert owner["account"]["email"] == "owner@example.test"
+    # An organisation named after the login says it too. MUTATION: keep it in ``without_login_email`` and this reddens.
+    snapshot.raw["account"]["organisation"] = "owner@example.test's Organization"
+    assert _result(family._runtime_provider_usage(1, {"provider": "anthropic"}, device))["account"]["organisation"] is None
 
 
 def test_a_raised_usage_read_names_its_class(monkeypatch):

@@ -9,7 +9,7 @@ from typing import Any
 from agent_runtime.vocabulary import ERR_INVALID_PARAMS, ERR_NOT_FOUND, Refusal, clip_display_text
 
 __layer__ = "models"
-__all__ = ["ProviderRefused"]
+__all__ = ["ProviderRefused", "operator_text"]
 
 _ADDRESS = re.compile(r"\b([a-z][a-z0-9+.-]*)://(?:[^\s/?#@]*@)*([^\s/?#@'\"<>)},;]*)\S*", re.IGNORECASE)
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
@@ -27,7 +27,7 @@ _KEY_LIKE = re.compile(
 _READ_CHARS = 2000
 
 
-def _operator_text(said: str) -> str:
+def operator_text(said: str) -> str:
     """Upstream's text as any reader may see it: an address keeps its scheme and host alone, a login's email and
     a key of no known shape are hidden, then the shared display masking (keys, tokens, local paths) and its bound."""
     text = said[:_READ_CHARS]
@@ -53,6 +53,6 @@ class ProviderRefused(Refusal):
     def __init__(self, reason: str, message: str = "", **data: Any) -> None:
         super().__init__(reason)
         self.reason = reason
-        self.message = _operator_text(message)
+        self.message = operator_text(message)
         self.detail = self.message or None
         self.data = data

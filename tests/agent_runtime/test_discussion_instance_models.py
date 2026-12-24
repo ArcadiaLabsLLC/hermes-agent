@@ -16,6 +16,7 @@ from tests.agent_runtime.office_seed import seed_workspace_record
 from tests.agent_runtime.placed_agent import chat_head, OWNER, OTHER  # noqa: F401  (fixtures)
 from tests.agent_runtime.placed_agent import qa_persona, placed_agent, PERSONA, WORKSPACE  # noqa: F401  (fixtures)
 from tests.agent_runtime.test_discussion_runtime import RoomAuthority, room_service, wait_until
+from tests.agent_runtime.test_sign_in_names import EMAIL, KEY_EMAIL, NAMES, USERNAME, sign_ins  # noqa: F401  (fixture)
 
 pytestmark = pytest.mark.timeout(90)
 PROVIDER = "custom:test-endpoint"
@@ -185,3 +186,17 @@ def test_an_account_starts_a_room_locally_and_changes_no_local_agent(native_room
     # This computer's console naming no account lists every room.
     everyone = execute(service, "run.list", {}, actor_id="operator")["runs"]
     assert {run["run_id"], room["run_id"]} <= {row["run_id"] for row in everyone}
+
+
+def test_a_paired_device_reads_a_members_accounts_by_neutral_names(native_room, sign_ins):  # noqa: F811
+    """This computer's console reads the accounts as they are named here, a paired device by neutral names."""
+    service, run, (member, _) = native_room
+    asked = dict(workspace_id=run["workspace_id"], run_id=run["run_id"], member_id=member["member_id"],
+                 client_scope=OWNER)
+
+    def labels(answer):
+        return [row["label"] for row in answer["facts"]["provider_usage"]["deepseek"]["accounts"]]
+
+    own = execute(service, "run.member_models", asked, actor_id="owner-console")
+    assert labels(own) == [EMAIL, USERNAME, "Work key", KEY_EMAIL]
+    assert labels(_device(service, "run.member_models", asked)) == NAMES

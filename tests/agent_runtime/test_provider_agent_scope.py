@@ -118,7 +118,7 @@ def test_list_for_an_agent_runs_on_the_worker_lane_under_its_profile(agents, mon
     from hermes_constants import get_hermes_home
 
     monkeypatch.setattr(provider_visibility, "build_provider_visibility",
-                        lambda: {"home": str(get_hermes_home().resolve())})
+                        lambda **_: {"home": str(get_hermes_home().resolve())})
     spawned = []
     context = RpcContext(spawn_reply=lambda build: spawned.append(build) or True)
     assert family._runtime_provider_list(7, {"persona_instance_id": "inst-neko"}, context) is DEFERRED
