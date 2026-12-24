@@ -118,15 +118,15 @@ def test_a_key_goes_to_no_address_it_was_not_saved_for(homes, account, connectio
     assert said == asked if isinstance(asked, tuple) else asked in said
 
 
-@pytest.mark.parametrize("ends, token", [(9_000, "file"), (1_000, "row"), (None, "row")])
-def test_claudes_file_is_taken_when_it_is_the_newer_one(tmp_path, monkeypatch, ends, token):
+@pytest.mark.parametrize("held, token", [({"accessToken": "file", "expiresAt": 9_000}, "file"),
+                                         ({"accessToken": "file", "expiresAt": 1_000}, "row"), ({"expiresAt": 9_000}, "row")])
+def test_claudes_file_is_taken_when_it_is_the_newer_one(tmp_path, held, token):
     """What a renewal reads once it has the lock. A half-written file is no pair."""
     from types import SimpleNamespace
 
     from agent_runtime.providers import claude_file_row
 
-    held = {"accessToken": "file", "refreshToken": "file", "expiresAt": ends} if ends else {"refreshToken": "file"}
-    (tmp_path / "held").write_text(json.dumps(held), encoding="utf-8")
+    (tmp_path / "held").write_text(json.dumps({"refreshToken": "file", **held}), encoding="utf-8")
     row = SimpleNamespace(source="hermes_pkce", access_token="row", refresh_token="row", expires_at_ms=5_000, last_status="dead")
     pool = SimpleNamespace(_adopt=lambda entry, **new: SimpleNamespace(**{**vars(entry), **new}))
     assert claude_file_row(pool, row, tmp_path / "held").access_token == token
