@@ -44,6 +44,7 @@ class _Shared(NamedTuple):
     fallbacks: tuple[dict, ...] | None  # the shared list, None when it has its own or neither home has one
     pinned: dict[str, Path]  # the home of each provider a default or fallback in use has an address for
     variables: dict[str, set[Path]]  # the homes whose entry in use names this variable as its key
+    own: Path  # that agent's profile
 
     def home_of(self, provider: str) -> Path:
         """The home *provider* is resolved in, whole. The address of a shared default or fallback decides, then Connections
@@ -99,14 +100,18 @@ def bound_home() -> Path | None:
 def secret_homes(shared: _Shared, variable: str) -> tuple[Path, ...]:
     """Where *variable* may be read, the first that has it: the home of what it is the key of, both when nothing says,
     none when it is the key of two things in different homes."""
+    found = {shared.home_of(name) for name in variable_providers(variable)} | shared.variables.get(variable, set())
+    # MUTATION: answer the first of two and that test's last case sends one of them.
+    return tuple(found) if len(found) == 1 else () if found else tuple(home.path for home in shared.homes)
+
+
+def variable_providers(variable: str) -> set[str]:
+    """The providers whose key or address *variable* is."""
     from hermes_cli.auth import PROVIDER_REGISTRY
 
     plain = re.sub(r"_\d+$", "", variable)
-    names = {name for name, provider in PROVIDER_REGISTRY.items()
-             if plain in (*provider.api_key_env_vars, provider.base_url_env_var)} | ({_VARIABLES[plain]} if plain in _VARIABLES else set())
-    found = {shared.home_of(name) for name in names} | shared.variables.get(variable, set())
-    # MUTATION: answer the first of two and that test's last case sends one of them.
-    return tuple(found) if len(found) == 1 else () if found else tuple(home.path for home in shared.homes)
+    return {_name(name) for name, provider in PROVIDER_REGISTRY.items()
+            if plain in (*provider.api_key_env_vars, provider.base_url_env_var)} | ({_VARIABLES[plain]} if plain in _VARIABLES else set())
 
 
 def shared_definitions(shared: _Shared, configs: dict[Path, dict]) -> dict[str, Any]:
@@ -123,35 +128,10 @@ def shared_definitions(shared: _Shared, configs: dict[Path, dict]) -> dict[str, 
         if isinstance(providers := config.get("providers"), dict):
             found["providers"] = {**found.get("providers", {}), **{k: v for k, v in providers.items() if ours(path, k, v)}}
         if isinstance(listed := config.get("custom_providers"), list):
-            found["custom_providers"] = [entry for entry in listed if ours(path, _listed_name(entry), entry)] + found.get("custom_providers", [])
+            found["custom_providers"] = [entry for entry in listed if ours(path, listed_name(entry), entry)] + found.get("custom_providers", [])
         if "model_catalog" in config:
             found["model_catalog"] = config["model_catalog"]
     return found
-
-
-def filled_from_the_install(install: Path, shared: _Shared | None, live: dict) -> dict:
-    """*live*, an agent's profile config, with the provider definitions of the install's homes (*shared*, else *install*
-    alone) in place of its own, and their default model and fallback models where it names none: the ONE rule of the
-    turn's checks (``provider_configuration``) and of the chat's own config (``agent_profile_config``), so what is checked
-    is what is asked. A profile may hold an entry of the same name, as a copied agent's does, without its key. A read
-    view: nothing is written to the profile."""
-    from agent_runtime.runtime_config import configuration_at
-    from hermes_cli.fallback_config import get_fallback_chain
-
-    # MUTATION: keep the profile's entries and test_the_installs_provider_is_asked_with_the_installs_key reddens.
-    filled = {key: value for key, value in live.items() if key not in _DEFINITIONS}
-    configs = {path: configuration_at(path) for path in ([home.path for home in shared.homes] if shared else [install])}
-    filled.update(shared_definitions(shared, configs) if shared else {k: v for k, v in configs[install].items() if k in _DEFINITIONS})
-    model = shared.model if shared else install
-    if not filled.get("model") and model and configs[model].get("model"):
-        filled["model"] = configs[model]["model"]
-    # MUTATION: skip this and test_the_installs_fallback_answers_when_the_first_model_cannot reddens.
-    if not get_fallback_chain(live):
-        listed = shared.fallbacks if shared else get_fallback_chain(configs[install])
-        if listed is not None:
-            filled.pop("fallback_model", None)
-            filled["fallback_providers"] = [dict(entry) for entry in listed]
-    return filled
 
 
 def _name(provider: Any) -> str:
@@ -167,7 +147,7 @@ def _name(provider: Any) -> str:
     return known.id if (known := PROVIDER_REGISTRY.get(name)) else name
 
 
-def _listed_name(entry: Any) -> str:
+def listed_name(entry: Any) -> str:
     return str(entry.get("name") or entry.get("base_url") or "") if isinstance(entry, dict) else ""
 
 
@@ -180,7 +160,7 @@ def _entries(config: dict) -> Iterator[tuple[str, dict]]:
                 yield name, entry
     for entry in listed if isinstance(listed, list) else ():
         if isinstance(entry, dict):
-            yield _name(_listed_name(entry)), entry
+            yield _name(listed_name(entry)), entry
 
 
 def _answers(entry: Any) -> bool:
@@ -259,7 +239,7 @@ def _shared(connections: _Home, account: _Home, own: Path) -> _Shared:
     if not get_fallback_chain(config):
         listed, home = next(((listed, home) for home in (connections, account) if (listed := get_fallback_chain(home.config))), (None, account))
         chain = None if listed is None else tuple(entry for entry in listed if usable(entry, home))
-    shared = _Shared((connections, account), model, chain, pinned, variables)
+    shared = _Shared((connections, account), model, chain, pinned, variables, own)
     for home in shared.homes:
         for name, entry in _entries(home.config):
             for key in ("key_env", "api_key_env"):
