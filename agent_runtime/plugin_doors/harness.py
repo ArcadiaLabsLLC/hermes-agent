@@ -55,6 +55,7 @@ DOOR: dict[str, str] = {
     "surface_gateway_session": "agent_runtime.chat_tools",
     "leave_remote_writes_to_the_owners_answer": "agent_runtime.chat_turn",
     "hold_other_shells": "agent_runtime.chat_tools",
+    "read_every_zone_name": "agent_runtime.messaging",
     "AuthorityAnswerers": "agent_runtime.app_functions",
     "let_go_of_chats": "agent_runtime.agents",
     "profile_agent": "agent_runtime.agents",

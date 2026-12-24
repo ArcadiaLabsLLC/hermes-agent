@@ -16,6 +16,7 @@ only the names in ``__all__``; the modules here import one another, never this d
   profile argument (``gateway_boot``).
 - ``locations``: where messaging keeps its machine-local JSON state: chat bindings, allowed operators and recently
   refused senders.
+- ``message_times``: the time in front of a message is read back whatever its time zone is called.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -74,6 +75,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "QUEUED_NOTICE": "agent_runtime.messaging.platforms.owner_turns",
     "Reason": "agent_runtime.messaging.platforms.models",
     "REASON_EXTERNAL_ACCESS_OFF": "agent_runtime.messaging.upstream_gateway.gateway_channel",
+    "read_every_zone_name": "agent_runtime.messaging.message_times",
     "RECENT_MAX": "agent_runtime.messaging.platforms.refused",
     "RefusedSenders": "agent_runtime.messaging.platforms.refused",
     "RESOLUTION_ACTIVE_PROFILE_MARKER": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
