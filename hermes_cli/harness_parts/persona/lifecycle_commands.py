@@ -202,7 +202,7 @@ def _cmd_persona_instance_create(args) -> int:
         return _place_or_make_through_agent_create(
             args, persona_id=persona_id, persona=persona, independent=independent, display_name=display_name,
             owner=owner, agents_own=agents_own, coordinator_id=coordinator_id,
-                coordinator_scope=coordinator_scope,
+            coordinator_scope=coordinator_scope,
         )
     if display_name:
         # RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT: the chat opens on an instance placed by the
