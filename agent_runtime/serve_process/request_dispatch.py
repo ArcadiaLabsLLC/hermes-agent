@@ -239,16 +239,19 @@ class RequestDispatch:
             owner=self._owner_of(connection),
             sink=None if connection is None else sink,
         )
+        relayed = "turn_authority" in message
+        # The chat kept with the token, never one the frame names. Read first: a turn that ends in between is refused.
+        # MUTATION: take the frame's own and test_a_relayed_command_acts_in_the_chat_its_token_was_lent_for reddens.
+        chat = self.turn_requesters.chat_for_token(message["turn_authority"]) if relayed else None
         requester = self._argv_requester(message, connection)
-        if requester is None:
+        if requester is None or (relayed and not chat):
             # A turn's shell relays with its turn's token; a token no running turn holds (an ended turn, a guess,
             # another shell's copy gone stale) runs nothing, never as the machine owner.
             sink.emit({"id": rid, "event": "error", "error": "turn_authority_invalid",
                        "detail": "this command came from an agent's turn that has ended or is unknown; nothing ran"})
             return
         request.requester = requester
-        if "turn_authority" in message and isinstance(message.get("turn_session"), str):
-            request.relayed_session = message["turn_session"]
+        request.relayed_session = chat
         self._submit_request(request, sink)
 
     def _argv_requester(self, message: dict[str, Any], connection: Any) -> Any:

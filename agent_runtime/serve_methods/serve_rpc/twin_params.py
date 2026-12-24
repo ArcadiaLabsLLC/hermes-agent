@@ -43,7 +43,7 @@ PETS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 #: the method twins of the ``harness gateway`` verbs; each key is the verb's own argparse destination.
 GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.gateway.attach": (),
-    "runtime.gateway.turn_token": ("origin",),
+    "runtime.gateway.turn_token": ("origin", "session_id"),
     "runtime.gateway.devices.list": (),
     "runtime.gateway.devices.remove": ("bot_device_ids", "devices"),
     "runtime.gateway.id": (),
