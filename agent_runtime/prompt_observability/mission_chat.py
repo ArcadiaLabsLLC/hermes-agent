@@ -276,7 +276,7 @@ class MissionChatObservability:
                 "name": "Hermes core prompt",
                 "kind": "system_core",
                 "status": "loaded_by_profile_runner",
-                "summary": "Universal Hermes identity fallback, tool guidance, skills index, environment guidance, and model/session metadata.",
+                "summary": "Universal Hermes identity fallback and tool guidance.",
                 "owner": "hermes",
                 "group": "hermes_core",
                 "order": 10,
