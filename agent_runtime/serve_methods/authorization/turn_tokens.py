@@ -61,7 +61,8 @@ class TurnRequesters:
             self._by_token = {token: held for token, held in self._by_token.items() if held[-1] != holder}
 
     def requester_for_token(self, token: object) -> RpcCaller | None:
-        """This serve's live turn requester for *token*; ``None`` for a token none of its running turns holds."""
+        """This serve's live turn requester for *token*; ``None`` for a token none of its running turns holds. Not
+        ``None`` is no permission: a token may stand for ``UNKNOWN_CALLER``, and whoever asks here must refuse it."""
 
         if not isinstance(token, str) or not token:
             return None

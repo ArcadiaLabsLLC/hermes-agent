@@ -296,8 +296,8 @@ def lent_turn_token(origin: str, session_id: str) -> Iterator[str]:
 
 
 def turn_chat(token: str) -> tuple[str, str]:
-    """The chat this root's live serve lent a turn's *token* for and the kind of caller who started it; two ``""`` once the turn has ended, for a token it never
-    lent, and when no serve answers."""
+    """The chat this root's live serve lent a turn's *token* for and the kind of caller who started it; two
+    ``""`` once the turn has ended, for a token it never lent, and when no serve answers."""
 
     try:
         with _asked("runtime.gateway.turn_chat", {"token": token}, _TURN_WAIT_SECONDS) as frame:
