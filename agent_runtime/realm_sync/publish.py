@@ -57,6 +57,7 @@ from agent_runtime.realm_sync.pull_overwrite import _pulled_artifact_bytes
 from agent_runtime.realm_sync.pull_receipt import last_pull_at
 from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.realm_sync.record_merge import STAMP_FIELDS
+from agent_runtime.realm_sync.first_pull import clear_subtree_but_skills
 from agent_runtime.realm_sync.workspace_changes import realm_published_in_clone
 
 logger = logging.getLogger(__name__)
@@ -246,7 +247,7 @@ def _stage_commit_and_push(
     git = sync_git(repo)
     gitattributes_pending = ".gitattributes" in add_paths and bool(git.changed([".gitattributes"]))
     if content_changed:
-        _clear_subtree_but_skills(subtree)
+        clear_subtree_but_skills(subtree)
         for artifact in artifacts:
             target = subtree / artifact.relative_path
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -306,20 +307,6 @@ def _skill_folder_changes(repo: Path, realm: Realm) -> list[str]:
     subtree_rel = f"realms/{roots.safe_path_token(realm.id)}"
     changes = sync_git(repo).changed([f"{subtree_rel}/skills"], untracked_all=True)
     return sorted({change.path.removeprefix(f"{subtree_rel}/") for change in changes})
-
-
-def _clear_subtree_but_skills(subtree: Path) -> None:
-    """Remove everything a publish rewrites from the realm subtree, leaving its skills folder in place."""
-
-    if not subtree.exists():
-        return
-    for child in subtree.iterdir():
-        if child.name == "skills":
-            continue
-        if child.is_dir() and not child.is_symlink():
-            shutil.rmtree(child)
-        else:
-            child.unlink()
 
 
 def _push_upstream(repo: Path, *, credential: RealmSyncCredential | None = None) -> None:

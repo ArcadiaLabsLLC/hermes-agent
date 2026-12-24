@@ -150,9 +150,8 @@ class DulwichRemoteSteps(DulwichMergeSteps):
                 head = symrefs.get(b"HEAD")
                 if head not in heads:
                     head = next((ref for ref in (HEADS + b"main", HEADS + b"master") if ref in heads),
-                                min(heads) if heads else head)
-                if head:
-                    repo.refs.set_symbolic_ref(b"HEAD", head)
+                                min(heads) if heads else head or HEADS + b"main")
+                repo.refs.set_symbolic_ref(b"HEAD", head)
                 if head in heads:
                     repo.refs[head] = heads[head]
                     section = (b"branch", head[len(HEADS):])

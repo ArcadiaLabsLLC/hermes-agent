@@ -29,6 +29,7 @@ __all__ = [
     "_refresh_remote_tracking",
     "_reset_clone_to_team_copy",
     "_sync_state",
+    "fetch_remote",
     "restore_folder_from_commit",
     "sync_git",
     "sync_git_backend",
@@ -196,6 +197,19 @@ def _has_remote(repo: Path) -> bool:
     return bool(sync_git(repo).remotes())
 
 
+def fetch_remote(git: SyncGit, credential: RealmSyncCredential | None) -> None:
+    """Fetch, and track the remote's branch once there is one: a phone's clone made while the repository was empty,
+    or one that followed its realm into an empty repository, tracks none and would never see the team's commits."""
+
+    from agent_runtime.realm_git.git_remote_adopt import _ensure_upstream
+
+    git.fetch(credential)
+    branch = git.current_branch()
+    if branch and git.resolve(f"refs/remotes/origin/{branch}"):
+        # MUTATION: drop this and test_a_team_that_published_first_is_seen_and_pulled[dulwich] reddens.
+        _ensure_upstream(git, branch)
+
+
 def _refresh_remote_tracking(repo: Path, *, credential: RealmSyncCredential | None = None) -> dict[str, Any]:
     """Best-effort ``git fetch`` so ``_git_state``'s ahead/behind answer against
     the remote AS IT IS, not as the last pull/publish left it cached.
@@ -212,7 +226,7 @@ def _refresh_remote_tracking(repo: Path, *, credential: RealmSyncCredential | No
     if not _has_remote(repo):
         return {"checked": False, "error": None, "failure": None}
     try:
-        sync_git(repo).fetch(credential)
+        fetch_remote(sync_git(repo), credential)
     except RealmSyncError as exc:
         # ``failure``: the refusal itself, so the status read can report a host auth refusal
         # (``host_refusal``) -- never part of an envelope.

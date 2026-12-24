@@ -236,10 +236,10 @@ class DulwichLocalSteps:
             head = self._resolve(repo, "HEAD")
             ahead = behind = 0
             upstream = self._upstream(repo)
-            if upstream is not None and head is not None:
+            if upstream is not None:
                 theirs = repo.refs[upstream[0]]
-                ahead = sum(1 for _ in repo.get_walker(include=[head], exclude=[theirs]))
-                behind = sum(1 for _ in repo.get_walker(include=[theirs], exclude=[head]))
+                ahead = sum(1 for _ in repo.get_walker(include=[head], exclude=[theirs])) if head is not None else 0
+                behind = sum(1 for _ in repo.get_walker(include=[theirs], exclude=[head] if head is not None else []))
             elif head is not None and self._remote_tips(repo) is not None:
                 tips = self._remote_tips(repo) or []
                 ahead = sum(1 for _ in repo.get_walker(include=[head], exclude=tips))
