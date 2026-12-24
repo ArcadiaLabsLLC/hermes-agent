@@ -1651,6 +1651,7 @@ features:
           What an external gateway's channel credential may reach and when, which home a gateway
           booted under, and the hermes gateway command's fork half.
         paths:
+          - agent_runtime/messaging/message_times.py
           - agent_runtime/messaging/upstream_gateway/
 
   - id: devices

@@ -9,7 +9,7 @@ Lets your agents talk on chat platforms such as Telegram, and keeps the fork's s
 - **platforms** (The Telegram bridge): Binds a platform chat to an agent, admits its senders, carries its messages and approval cards, and answers the runtime.messaging calls.
 - **upstream_gateway** (Upstream's messaging gateway, fork side): What an external gateway's channel credential may reach and when, which home a gateway booted under, and the hermes gateway command's fork half.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 19 / 2,829; not sorted yet 2 / 433.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 19 / 2,831; not sorted yet 3 / 466.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.messaging.binding.clear`: hermes-connection
@@ -33,7 +33,7 @@ Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 
 - Waits on: agents, chat-settings, chats, install-roots, observability, runtime-config, secret-files, store, turn-requests, upstream-doors, vocabulary, work.
 - Waited on by: harness-cli, hermes-install, peer-calls, rpc-methods, serve-methods, serve-process.
-- Uses (links): vocabulary (19), work (8), install-roots (7), turn-requests (7), agents (5), observability (5), runtime-config (3), chats (2), store (2), chat-settings (1), secret-files (1), upstream-doors (1).
+- Uses (links): vocabulary (20), work (8), install-roots (7), turn-requests (7), agents (5), observability (5), runtime-config (3), chats (2), store (2), chat-settings (1), secret-files (1), upstream-doors (1).
 - Used by (links): rpc-methods (7), hermes-install (3), harness-cli (2), peer-calls (1), serve-methods (1), serve-process (1).
 
 ### Upward edges it owns
@@ -46,8 +46,9 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/messaging/__init__.py` |  | platforms | 108 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. | harness-cli, hermes-install, peer-calls, rpc-methods, serve-methods, serve-process, upstream | hermes_cli/ (3) |
+| `agent_runtime/messaging/__init__.py` |  | platforms | 110 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. | harness-cli, hermes-install, peer-calls, plugin-doors, rpc-methods, serve-methods, serve-process, upstream | hermes_cli/ (3) |
 | `agent_runtime/messaging/locations.py` | where messaging keeps its machine-local JSON state: chat bindings, allowed operators and recently refused senders. | platforms | 49 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
+| `agent_runtime/messaging/message_times.py` | the time in front of a message is read back whatever its time zone is called. | upstream_gateway | 33 | not sorted yet |  |  |  |  |
 | `agent_runtime/messaging/platforms/__init__.py` |  | platforms | 22 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. | rpc-methods, serve-process |  |
 | `agent_runtime/messaging/platforms/approvals.py` | shows an exec approval on a bound root to the operator as a platform card. | platforms | 255 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
 | `agent_runtime/messaging/platforms/bindings.py` | platform chat to persona instance bindings, a pointer and never a session. | platforms | 148 | good | move whole | Messaging bridge, bindings, credentials, operators, approvals, transport and gateway channel/home-receipt code with live callers; one job each. |  |  |
