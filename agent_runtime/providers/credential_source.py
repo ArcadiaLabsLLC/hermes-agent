@@ -319,9 +319,9 @@ def unsent_reason(exc: BaseException, provider: Optional[str]) -> Optional[tuple
     if provider_kept(provider):
         label = provider_label(provider)
         return PROVIDER_UNAVAILABLE_REASON, (
-            f"This agent's own setup has an address for {label} that was not saved together with your key or sign-in, so "
-            "nothing was sent. Save a key with that address in this agent's own setup, or save the address in Connections, "
-            "then send the message again.")
+            f"This agent's own setup sends {label} to an address that was not saved together with your key or sign-in, so "
+            "nothing was sent. Give this agent its own key for that address, or take the address out of its setup, then send "
+            "the message again.")
     switched_off = (_providers_config().get(provider) or {}).get("enabled") is False
     if not switched_off and not isinstance(exc, (AuthError, ProviderNotConfiguredError)):
         return None
