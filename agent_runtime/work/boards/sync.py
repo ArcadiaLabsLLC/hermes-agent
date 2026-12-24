@@ -16,6 +16,7 @@ from typing import Any
 from agent_runtime.work.boards.work_store import board as boards_store
 from agent_runtime.work.boards.work_store.board import Board
 from agent_runtime.work.boards.work_store.brain_skeleton import this_machine
+from agent_runtime.work.boards.work_store.left_board import board_to_write
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.worktrees import checkout_token, work_worktree_for
 from agent_runtime.work.boards.work_store.writer import Writer
@@ -46,7 +47,7 @@ class Synced:
 
 
 def writer_for(board: Board) -> Writer:
-    return Writer(board, machine_id=this_machine())
+    return Writer(board, machine_id=this_machine(), to_write=board_to_write)
 
 
 def worktree_brain(board: Board) -> Board:
