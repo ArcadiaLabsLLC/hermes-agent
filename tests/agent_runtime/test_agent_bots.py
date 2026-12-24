@@ -126,22 +126,28 @@ def test_each_person_has_a_chat_of_their_own_that_eternia_lists_and_no_one_else_
     assert logs and not [word for word in (desk.token, desk.token.split(":")[1], "secret words", "Ana") if word in logs]
 
 
-def test_an_outsiders_words_pull_nothing_in_and_only_named_files_of_hermes_go_out(desk, monkeypatch, tmp_path):
+def test_an_outsiders_words_pull_nothing_in_and_only_files_the_agent_made_and_named_go_out(desk, monkeypatch):
     # Where upstream looks for it when the chat has no folder of its own.
-    monkeypatch.setattr("gateway.session_context_refs._inbound_cwd", lambda *_: str(tmp_path))
-    note = tmp_path / "note.txt"
+    monkeypatch.setattr("gateway.session_context_refs._inbound_cwd", lambda *_: str(desk.home))
+    monkeypatch.setattr("gateway.platforms.base._MEDIA_DELIVERY_DENIED_PREFIXES", ())  # the test home lies in /dev/shm
+    note = desk.home / "note.txt"
     note.write_text("the hidden line", encoding="utf-8")
     commands = ("/yolo", "/restart", "/approve", "/plan something")
     for at, command in enumerate(commands):  # the adapter leaves about a second between two answers to one chat
         desk.app.push_message(command, user_id=(OWNER, GUEST)[at % 2])
     wait_until(lambda: sum("/new starts" in text.replace("\\", "") for text in desk.texts()) == len(commands), timeout=20)
     assert not desk.model.requests
-    desk.model.script += [{"text": f"Here: {note} and MEDIA:{note}"}, {"text": "ok"}]
+    made, others = (home / "cache" / "documents" / f"{home.name}.pdf" for home in (desk.home, desk.home.parent / "other"))
+    for file in (made, others):
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(b"%PDF-1.4 " + file.name.encode())
+    desk.model.script += [{"text": f"Here: {note} and\nMEDIA:{note}\nMEDIA:{others}\nMEDIA:{made}"}, {"text": "ok"}]
     seen = len(desk.app.calls)
     desk.says(desk.app.push_message, f"read @file:{note} and @url:http://127.0.0.1:1/x", user_id=GUEST)
     desk.says(desk.app.push_message, "restart gateway", user_id=GUEST)
     assert "the hidden line" not in json.dumps(desk.model.requests)
-    assert not {"sendDocument", "sendPhoto", "sendMediaGroup"} & {method for method, _ in desk.app.calls[seen:]}
+    out = [str(params) for method, params in desk.app.calls[seen:] if method.startswith(("sendDocument", "sendPhoto", "sendMedia"))]
+    assert len(out) == 1 and made.name in out[0]  # the note and the other agent's stay
 
 
 def test_only_the_owner_answers_an_approval_and_only_once(desk):

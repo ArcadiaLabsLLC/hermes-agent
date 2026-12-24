@@ -17,7 +17,7 @@ What the gate and the guard hold, in this order:
   message is not greeted as the owner's: upstream would offer to keep what it learns of them as the agent's own user;
 * an approval is answered by a person marked as the owner alone, with a button, once or deny. Anybody else's waits in
   Eternia. No typed word answers one;
-* a file goes out only when the agent names it to be sent, and only from Hermes' own folders for made files.
+* a file goes out only when the agent names it to be sent, and only from that agent's own folders for made files.
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ from typing import Any
 from agent_runtime.messaging.platforms import bots, telegram_gate
 from agent_runtime.messaging.platforms.chats import bot_chat_stamp
 from agent_runtime.messaging.platforms.models import Platform
+from utils.path_containment import is_within
 
 __layer__ = "lanes"
 __all__ = ["GATES", "bots_here", "put_the_guard_on"]
@@ -157,13 +158,21 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
         return (*signature(home), tuple(app.value for app in GATES if wanted(name, app)))
 
     @functools.wraps(files_named)
-    def files_from_hermes_own_folders(*args, **kwargs):
+    def files_the_agent_made(*args, **kwargs):
         # MUTATION: hand it on as it is and test_an_outsiders_words_pull_nothing_in's note.txt is sent to the app.
-        token = _sending.set(run_sessions_only.sessions_only_active())
+        ours = run_sessions_only.sessions_only_active()
+        token = _sending.set(ours)
         try:
-            return files_named(*args, **kwargs)
+            files = files_named(*args, **kwargs)
         finally:
             _sending.reset(token)
+        if not ours:
+            return files
+        from hermes_constants import get_hermes_home
+
+        # Upstream takes every profile's made files for the sender's. MUTATION: so does this, and the other agent's go out.
+        own = Path(get_hermes_home()).resolve()
+        return [file for file in files if is_within(file[0], own) and not is_within(file[0], own / "profiles")]
 
     gateway._create_adapter, gateway._connect_adapter_bounded = create_guarded, connect_guarded
     gateway._load_secondary_profile_config = load_wanted
@@ -173,7 +182,7 @@ def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
     media_policy.media_delivery_trust_recent = functools.wraps(trust)(lambda: not _sending.get() and trust())
     logging.getLogger("agent.turn_context").addFilter(_WordsOffTheLog())
     LocalSessionAdapter.filter_media_delivery_paths = staticmethod(files_named)  # what Eternia itself shows
-    BasePlatformAdapter.filter_media_delivery_paths = staticmethod(files_from_hermes_own_folders)
+    BasePlatformAdapter.filter_media_delivery_paths = staticmethod(files_the_agent_made)
     from agent_runtime.turn_run import own_chats_opened_outside
 
     own_chats_opened_outside(bot_chat_stamp)
