@@ -2,7 +2,7 @@
 (01-system-architecture.md § Which git runs a sync).
 
 Each scenario builds ONE starting state — a bare remote, a member who committed, a teammate who pushed
-first — copies the member's clone twice, and runs ``merge_remote_theirs`` on each copy: the git program's
+first — copies the member's clone twice, and runs ``merge_theirs`` on each copy: the git program's
 ``git pull --no-rebase --no-edit -X theirs`` (``git_binary.BinarySyncGit``) and the stdlib diff3 merge
 (``git_dulwich.DulwichSyncGit`` over ``merge_theirs.FavouringMerger``). Equal result trees by id, or
 equal conflict sets — a file/directory clash by path prefix, never by git's ``p~HEAD`` spelling.
@@ -108,7 +108,8 @@ def _start(tmp_path: Path, base: dict, theirs: dict, ours: dict) -> Path:
 
 def _settle(member: Path, copy: Path, backend: Callable[[Path], object]) -> tuple[str | None, frozenset[str], tuple[str, ...]]:
     shutil.copytree(member, copy, symlinks=True)
-    outcome = backend(copy).merge_remote_theirs(None)  # type: ignore[attr-defined]
+    _sh(copy, "fetch", "-q")
+    outcome = backend(copy).merge_theirs("origin/main")  # type: ignore[attr-defined]
     if outcome.conflicts:
         return None, frozenset(path.split("~", 1)[0] for path in outcome.conflicts), outcome.dropped
     assert _sh(copy, "status", "--porcelain") == ""  # committed: no merge left half-done
@@ -132,13 +133,15 @@ def test_a_teammates_delete_wins_over_the_members_edit_in_the_tree(tmp_path):
 
     base, theirs, ours = _SCENARIOS["modify/delete"]
     member = _start(tmp_path, base, theirs, ours)
-    assert DulwichSyncGit(member).merge_remote_theirs(None).dropped == ("r/a.txt",)
+    _sh(member, "fetch", "-q")
+    assert DulwichSyncGit(member).merge_theirs("origin/main").dropped == ("r/a.txt",)
     assert not (member / "r/a.txt").exists()
     assert _sh(member, "ls-tree", "-r", "--name-only", "HEAD").splitlines() == ["r/keep.txt"]
     base, theirs, ours = _SCENARIOS["delete/modify"]
     (tmp_path / "back").mkdir()
     member = _start(tmp_path / "back", base, theirs, ours)
-    assert BinarySyncGit(member).merge_remote_theirs(None).dropped == ("r/a.txt",)
+    _sh(member, "fetch", "-q")
+    assert BinarySyncGit(member).merge_theirs("origin/main").dropped == ("r/a.txt",)
     assert (member / "r/a.txt").read_text(encoding="utf-8") == _edit(3, "THEIRS")
 
 
@@ -148,7 +151,8 @@ def test_a_settled_race_is_a_two_parent_commit_on_the_phone(tmp_path):
     head = _sh(member, "rev-parse", "HEAD")
     _sh(member, "fetch", "-q")
     upstream = _sh(member, "rev-parse", "origin/main")
-    assert DulwichSyncGit(member).merge_remote_theirs(None).conflicts == ()
+    _sh(member, "fetch", "-q")
+    assert DulwichSyncGit(member).merge_theirs("origin/main").conflicts == ()
     assert _sh(member, "rev-list", "--parents", "-n1", "HEAD").split()[1:] == [head, upstream]
     assert _sh(member, "log", "-1", "--format=%an") == "Hermes Realm Sync"
     assert _sh(member, "status", "--porcelain") == ""

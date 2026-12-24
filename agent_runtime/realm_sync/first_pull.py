@@ -15,9 +15,10 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from agent_runtime.realm_membership import RealmSyncCredential
 
-from agent_runtime.realm_git import _realm_subtree, fetch_remote, skill_folder_content, sync_git, verify_fetch
+from agent_runtime.realm_git import _realm_subtree, fetch_remote, sync_git, verify_fetch
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_sync.drift import unpublished_skill_places
+from agent_runtime.realm_sync.own_skills import give_way, make_way
 from agent_runtime.realm_sync.sync_repo import _pull_remote_into_repo, pin_is_ours
 from agent_runtime.vocabulary import Realm
 
@@ -31,20 +32,22 @@ def pull_team_copy(realm: Realm, repo: Path, *, credential: RealmSyncCredential 
     ``published_before``: the realm took a publish of this clone, so a history it does not share is no first pull."""
 
     git = sync_git(repo)
-    if not _shares_history(git):
-        fetch_remote(git, credential)
-        verify_fetch(git)
-        if not git.has_remote_refs():
-            return ()  # nothing is published yet
-        upstream = git.upstream()
-        tip = git.resolve(upstream) if upstream else None
-        if tip and not _shares_history(git):
-            _refuse_other_work(realm, repo, published_before=published_before)
-            replaced = _make_room(realm, repo, tip, dry_run=dry_run)
-            # The commit compared above, with no second trip to the network: nothing may fail in between.
-            _pull_remote_into_repo(repo, tip=tip)
-            return replaced
-    return _pull_remote_into_repo(repo, credential=credential)
+    fetch_remote(git, credential)
+    verify_fetch(git)
+    if not git.has_remote_refs():
+        return ()  # nothing is published yet
+    upstream = git.upstream()
+    tip = git.resolve(upstream) if upstream else None
+    if tip is None:
+        raise RealmSyncError("sync_remote_unreachable", "The realm's repository has no branch this computer's copy follows.")
+    if _shares_history(git):
+        replaced = make_way(realm, repo, tip, dry_run=dry_run)
+    else:
+        _refuse_other_work(realm, repo, published_before=published_before)
+        replaced = _make_room(realm, repo, tip, dry_run=dry_run)
+    # The commit compared above, with no second trip to the network: nothing may fail in between.
+    dropped = _pull_remote_into_repo(repo, tip)
+    return (*replaced, *(path for path in dropped if not any(path.startswith(f"{skill}/") for skill in replaced)))
 
 
 def _shares_history(git) -> bool:
@@ -83,33 +86,9 @@ def _make_room(realm: Realm, repo: Path, tip: str, *, dry_run: bool) -> tuple[st
     with tempfile.TemporaryDirectory(prefix="realm-first-pull-") as tmp:
         team = git.read_tree_at(tip, rel, Path(tmp))
         for place in unpublished_skill_places(realm.id, repo) if team else ():
-            if (team / place).exists() and _give_way(skills / place, team / place, place, dry_run=dry_run):
+            if (team / place).exists() and give_way(realm, skills / place, team / place, place, dry_run=dry_run):
                 replaced.append(f"{rel}/{place}")
     return tuple(replaced)
-
-
-def _give_way(mine: Path, theirs: Path, place: str, *, dry_run: bool) -> bool:
-    """Whether what is here had other words than the team's; the files both have alike just go."""
-
-    from agent_runtime.skills import keep_skill
-
-    # MUTATION: call them equal and test_a_second_first_publish_comes_free_by_a_pull finds no archived skill.
-    if _content(mine) == _content(theirs) is not None:
-        for file in [theirs, *theirs.rglob("*")]:
-            if file.is_file() or file.is_symlink():
-                (mine / file.relative_to(theirs)).unlink(missing_ok=True)
-        return False
-    if not dry_run:
-        keep_skill(mine, place)
-    elif mine.is_dir():
-        shutil.rmtree(mine)
-    else:
-        mine.unlink()
-    return True
-
-
-def _content(place: Path) -> str | bytes | None:
-    return place.read_bytes() if place.is_file() else skill_folder_content(place)
 
 
 def clear_subtree_but_skills(subtree: Path) -> None:

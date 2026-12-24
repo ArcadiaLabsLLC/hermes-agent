@@ -4,6 +4,7 @@ pure-Python git (the fork feature ``realm-git``, in realm-kit's slot above it).
 Modules, lowest first:
 
 - ``realm_clone``: where a realm's synced clone is on this machine and its skills folder, as other features read it.
+- ``line_join``: three versions of one text joined line by line, one side whole where both changed one place.
 - ``merge_theirs``: a pure-Python three-way text merge where the remote side wins overlapping hunks, for the phone's
   git.
 - ``path_diff``: one changed path's diff (``HEAD`` blob against the working file), shared by both git backends.
@@ -58,6 +59,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_realm_subtree": "agent_runtime.realm_git.realm_clone",
     "_redact_text": "agent_runtime.realm_git.git_redaction",
     "_refresh_remote_tracking": "agent_runtime.realm_git.git_plumbing",
+    "Favour": "agent_runtime.realm_git.line_join",
+    "merge_lines": "agent_runtime.realm_git.line_join",
     "fetch_remote": "agent_runtime.realm_git.git_plumbing",
     "_reset_clone_to_team_copy": "agent_runtime.realm_git.git_plumbing",
     "_review_checkout": "agent_runtime.realm_git.realm_clone",

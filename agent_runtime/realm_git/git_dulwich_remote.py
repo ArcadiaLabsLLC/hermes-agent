@@ -19,7 +19,7 @@ from agent_runtime.realm_git.git_dulwich_words import HEADS, REMOTES, b, failure
 from agent_runtime.realm_git.git_dulwich_worktree import reset_worktree
 from agent_runtime.realm_git.git_program import MERGE_REMOTE_THEIRS_STEP, _push_was_rejected, push_step
 from agent_runtime.realm_git.git_port import FetchOutcome, MergeOutcome, PushOutcome, PushReport
-from agent_runtime.realm_git.merge_theirs import Favour
+from agent_runtime.realm_git.line_join import Favour
 from agent_runtime.realm_kit import RealmSyncError
 
 if TYPE_CHECKING:
@@ -165,17 +165,6 @@ class DulwichRemoteSteps(DulwichMergeSteps):
             raise RealmSyncError(exc.code, "Could not clone realm sync repository.", retryable=exc.retryable,
                                  safe_details={key: value for key, value in exc.safe_details.items() if key != "git_args"}) from exc
 
-    def pull_fast_forward(self, auth: RealmSyncCredential | None) -> None:
-        step = ["pull", "--ff-only"]
-        with self._open() as repo:
-            self._fetch(repo, auth, step)
-            from agent_runtime.realm_git.review_pin import verify_fetch
-            verify_fetch(self)
-            upstream = self._upstream(repo)
-            if upstream is None:
-                raise failure(step, "There is no tracking information for the current branch.")
-        self.fast_forward(upstream[1])
-
     def fast_forward(self, tip: str) -> None:
         step = ["pull", "--ff-only"]
         with self._open() as repo:
@@ -188,23 +177,19 @@ class DulwichRemoteSteps(DulwichMergeSteps):
                 raise failure(step, "fatal: Not possible to fast-forward, aborting.")
             self._move_to(repo, head, theirs, branch, step)
 
-    def merge_remote_theirs(self, auth: RealmSyncCredential | None) -> MergeOutcome:
+    def merge_theirs(self, tip: str) -> MergeOutcome:
         step = list(MERGE_REMOTE_THEIRS_STEP)
         with self._open() as repo:
-            self._fetch(repo, auth, step)
-            from agent_runtime.realm_git.review_pin import verify_fetch
-            verify_fetch(self)
-            upstream = self._upstream(repo)
-            if upstream is None:
-                raise failure(step, "There is no tracking information for the current branch.")
-            theirs, head, branch = repo.refs[upstream[0]], self._resolve(repo, "HEAD"), self._head_ref(repo)
+            theirs, head, branch = self._resolve(repo, tip), self._resolve(repo, "HEAD"), self._head_ref(repo)
+            if theirs is None:
+                raise failure(step, f"merge: {tip} - not something we can merge")
             if head == theirs or (head is not None and can_fast_forward(repo, theirs, head)):
                 return MergeOutcome()  # already up to date
             if head is None or can_fast_forward(repo, head, theirs):
                 self._move_to(repo, head, theirs, branch, step)  # git's pull fast-forwards when it can
                 return MergeOutcome()
             url = s(get(repo.get_config(), (b"remote", b"origin"), b"url") or b"origin")
-            message = f"Merge branch '{upstream[1].split('/', 1)[-1]}' of {url}\n"
+            message = f"Merge branch '{s(branch or b'').removeprefix('refs/heads/')}' of {url}\n"
             return self._merge(repo, head, theirs, branch, Favour.THEIRS, message, step)
 
     def push(self, auth: RealmSyncCredential | None, *, set_upstream: bool, branch: str | None = None) -> PushReport:

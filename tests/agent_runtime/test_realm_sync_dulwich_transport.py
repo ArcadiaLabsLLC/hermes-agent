@@ -143,7 +143,8 @@ def test_clone_fetch_pull_and_push_carry_the_header_and_never_store_it(tmp_path,
     theirs = _teammate_publishes(tmp_path, bare, "realms/b.txt", "b\n")
     git.fetch(credential)
     assert git.state().behind == 1
-    git.pull_fast_forward(credential)
+    git.fetch(credential)
+    git.fast_forward("origin/main")
     assert git.resolve("HEAD") == theirs
 
     _member_commits(repo, "realms/c.txt", "c\n")
@@ -205,10 +206,12 @@ if env | grep -q brokered-sekret; then echo "$1 leaked" >> "{record}"; else echo
         (repo / ".git/hooks" / name).write_text(f'#!/bin/sh\nexec "{spy}" hook\n', encoding="utf-8")
         (repo / ".git/hooks" / name).chmod(0o755)
     _teammate_publishes(tmp_path, bare, "realms/b.txt", "b\n")
-    git.pull_fast_forward(credential)
+    git.fetch(credential)
+    git.fast_forward("origin/main")
     _teammate_publishes(tmp_path, bare, "realms/c.txt", "c\n")
     _member_commits(repo, "realms/mine.md", "mine\n")
-    git.merge_remote_theirs(credential)
+    git.fetch(credential)
+    git.merge_theirs("origin/main")
     assert git.push(credential, set_upstream=False).outcome is PushOutcome.PUSHED
 
     assert _tip(bare) == git.resolve("HEAD")

@@ -29,6 +29,7 @@
     },
     "id": "realm_fixture_denied",
     "incoming_artifact_counts": {},
+    "kept_skills": [],
     "kind": "realm_sync",
     "last_publish": null,
     "last_pull": null,

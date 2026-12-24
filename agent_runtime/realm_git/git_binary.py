@@ -250,26 +250,15 @@ class BinarySyncGit:
             return FetchOutcome.EMPTY_REMOTE
         raise _git_failure(list(args), proc, self._secret(extra))
 
-    def pull_fast_forward(self, auth: RealmSyncCredential | None) -> None:
-        self._step("fetch", extra=_credential_git_config(auth))
-        from agent_runtime.realm_git.review_pin import verify_fetch
-        verify_fetch(self, fetch_head=True)
-        self.fast_forward("FETCH_HEAD")
-
     def fast_forward(self, tip: str) -> None:
         self._step("merge", "--ff-only", tip)  # its filters and hooks never see the credential
 
-    def merge_remote_theirs(self, auth: RealmSyncCredential | None) -> MergeOutcome:
-        extra = _credential_git_config(auth)
-        proc = self._proc(("fetch",), extra)
+    def merge_theirs(self, tip: str) -> MergeOutcome:
+        proc = self._proc(("merge", "--no-edit", "-X", "theirs", tip))
         if proc.returncode == 0:
-            from agent_runtime.realm_git.review_pin import verify_fetch
-            verify_fetch(self, fetch_head=True)
-            proc = self._proc(("merge", "--no-edit", "-X", "theirs", "FETCH_HEAD"))
-            if proc.returncode == 0:
-                return MergeOutcome()
+            return MergeOutcome()
         if not self._unmerged_stages():
-            raise _git_failure(list(MERGE_REMOTE_THEIRS_STEP), proc, self._secret(extra))
+            raise _git_failure(list(MERGE_REMOTE_THEIRS_STEP), proc, self._secret(()))
         dropped = self._settle_modify_delete()
         conflicts = tuple(sorted(self._unmerged_stages()))
         if conflicts:

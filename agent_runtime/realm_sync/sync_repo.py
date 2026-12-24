@@ -250,8 +250,8 @@ def pin_is_ours(repo: Path) -> bool:
         return False
 
 
-def _pull_remote_into_repo(repo: Path, *, credential: RealmSyncCredential | None = None, tip: str | None = None) -> tuple[str, ...]:
-    """``git pull``, past the one untracked file hermes itself writes.
+def _pull_remote_into_repo(repo: Path, tip: str) -> tuple[str, ...]:
+    """Bring the team's commit ``tip``, which is fetched already, into the clone, past the one untracked file hermes itself writes.
 
     Fast-forward while the local branch only TRAILS the remote — the ordinary case. A branch
     that has DIVERGED (a publish of ours the remote never took, because another member won
@@ -272,8 +272,6 @@ def _pull_remote_into_repo(repo: Path, *, credential: RealmSyncCredential | None
     commit brings the tracked one, and the pin is re-materialized after (a remote that tracks none
     gets the untracked copy back). A foreign untracked ``.gitattributes`` is left for git to refuse.
 
-    ``tip``: a commit that is here already; the branch goes to it and nothing is fetched.
-
     Answers the repository paths whose local change a diverged merge dropped for the team's copy
     (``_merge_remote``); ``()`` for a fast-forward.
     """
@@ -285,12 +283,9 @@ def _pull_remote_into_repo(repo: Path, *, credential: RealmSyncCredential | None
         except OSError:
             pass
     try:
-        if tip is not None:
-            git.fast_forward(tip)
-            return ()
         if _git_state(repo)["ahead"]:
-            return _merge_remote(repo, credential=credential)
-        git.pull_fast_forward(credential)
+            return _merge_remote(repo, tip)
+        git.fast_forward(tip)
         return ()
     finally:
         _ensure_repo_gitattributes(repo)
