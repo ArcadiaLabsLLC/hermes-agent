@@ -124,6 +124,8 @@ def _single_reads(w):
         ("runtime.persona.instance.resolve", exact(w["team"]), exact("personainst_ghost")),
         ("runtime.operator.conversation.skills", _agents_skills(w["team"]), _agents_skills("personainst_ghost")),
         ("runtime.provider.list", {"persona_instance_id": w["team"]}, {"persona_instance_id": "personainst_ghost"}),
+        ("runtime.persona.instance.slots.show", {"persona_instance_id": w["team"]},
+         {"persona_instance_id": "personainst_ghost"}),
         ("runtime.provider.usage", {"persona_instance_id": w["team"]}, {"persona_instance_id": "personainst_ghost"}),
     ]
 
@@ -234,7 +236,7 @@ def test_a_console_read_tells_a_stranger_nothing(world):
 
     ours = ("not_found", "membership_unavailable")
     for method in CONSOLE_READS:
-        assert reason(STRANGER, method) == "not_found", method
+        assert reason(STRANGER, method) == ("instance_not_found" if "instance" in method else "not_found"), method
         assert reason(MEMBER, method) not in ours and reason(None, method) not in ours, method
     assert result(STRANGER, "runtime.level.get", workspace_id=WORKSPACE)["present"] is False  # any account's to read
     world["backend"]["up"] = False

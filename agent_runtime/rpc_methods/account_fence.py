@@ -227,10 +227,10 @@ def changes(*keys: str, when: Callable[[dict], bool] = lambda params: True, pull
     return declare
 
 
-def reads(*keys: str):
+def reads(*keys: str, missing: Callable[[Any], dict] | None = None):
     """Declare, under ``@method`` of a console-tier call that tells of what its params name and changes nothing, those
     params (as :func:`changes` names them). A paired caller's is answered where its account may read each now; else as a
-    missing thing is."""
+    missing thing is (*missing*: the method's own answer for an id that names nothing; default ``not_found``)."""
 
     def declare(handler):
         @functools.wraps(handler)
@@ -247,9 +247,10 @@ def reads(*keys: str):
                 for key in keys:
                     ask = {"realm_id": check.realm, "workspace_id": check.workspace}.get(_last(key), check.instance)
                     value, ids = _ids(key, params)
+                    unknown = functools.partial(missing, value) if missing else None
                     # MUTATION: skip this loop and test_a_console_read_tells_a_stranger_nothing reads the team's level.
                     for thing in _stored(_last(key), ids):
-                        if (frame := refusal(rid, ask(thing), _last(key), value)) is not None:
+                        if (frame := refusal(rid, ask(thing), _last(key), value, missing=unknown)) is not None:
                             return frame
                 return handler(rid, params, replace(context, spawn_reply=None))
 
