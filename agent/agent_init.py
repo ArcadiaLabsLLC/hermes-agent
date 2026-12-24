@@ -902,6 +902,8 @@ def _construct_openai_client(agent, client_kwargs, base_url):
 
 
 def _build_client(agent, api_key, base_url, fallback_model):
+    from agent_runtime.providers import refuse_shared_key_at  # fork seam: a helper's address takes its parent's key along
+    refuse_shared_key_at(base_url, api_key)
     # LLM client per wire mode (raw_codex=True: the main agent needs direct
     # responses.stream()). One provider/model timeout up front so every path applies it.
     agent._anthropic_client = None
