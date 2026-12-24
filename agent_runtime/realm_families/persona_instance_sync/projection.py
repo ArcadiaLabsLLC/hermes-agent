@@ -14,6 +14,7 @@ from typing import Any
 from agent_runtime.vocabulary import canonical_json_sha256
 
 from agent_runtime.vocabulary import looks_like_persona_instance_id
+from agent_runtime.realm_families.other_realms import without_other_realms
 from agent_runtime.realm_kit import (
     PERSONA_INSTANCE_ALLOWED_KEYS,
     hash_spelled_body,
@@ -147,8 +148,12 @@ def _wire_mapping(value: dict) -> dict[str, Any]:
 _OMITTED_WHEN_OFF: frozenset[str] = frozenset({"recall_shared_workspaces"})
 
 
-def project_persona_instance(record: Any, *, dropped: list[str] | None = None) -> dict[str, Any]:
-    """Project ONE persona-instance record through the allowlist.
+def project_persona_instance(
+    record: Any, *, dropped: list[str] | None = None, realm_id: str | None = None
+) -> dict[str, Any]:
+    """Project ONE persona-instance record through the allowlist, as ``realm_id``'s copy may hold it: no skill of
+    another realm, and never another realm as the agent's own (it may have been made before its workspace moved).
+    Every compare with that realm's copy passes the realm; without one the body is this computer's own.
 
     Field names come FROM the record (dataclass fields when it is one), never
     from a hard-coded list — the ``_record_field_names`` precedent, and what
@@ -185,7 +190,12 @@ def project_persona_instance(record: Any, *, dropped: list[str] | None = None) -
             body[key] = _wire_value(value)
         except TypeError:
             accounting.append(f"instances.{instance_id}.{name}")
-    return body
+    if realm_id is None:
+        return body
+    if "realm_id" in body:
+        # MUTATION: leave it as stored and test_a_publish_names_no_other_realm_and_the_person_keeps_the_skill reddens.
+        body["realm_id"] = realm_id
+    return without_other_realms(body, realm_id)
 
 
 def shared_instance_body(body: dict[str, Any], local_ids: frozenset[str]) -> dict[str, Any]:
@@ -209,6 +219,7 @@ def project_persona_instances(
     *,
     records: Mapping[str, Any] | None = None,
     local_ids: frozenset[str] | None = None,
+    realm_id: str | None = None,
 ) -> PersonaInstanceProjection:
     """Build the portable projection for exactly ``instance_ids``.
 
@@ -265,7 +276,7 @@ def project_persona_instances(
                 }
             )
             continue
-        body = project_persona_instance(record, dropped=dropped)
+        body = project_persona_instance(record, dropped=dropped, realm_id=realm_id)
         if not body.get("persona_id"):
             refused.append(
                 {

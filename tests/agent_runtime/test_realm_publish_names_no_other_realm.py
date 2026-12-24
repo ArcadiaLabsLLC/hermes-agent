@@ -1,0 +1,80 @@
+"""What a realm publishes never tells its members of another realm the publisher is in (security)."""
+from __future__ import annotations
+
+import subprocess
+from dataclasses import replace
+
+import pytest
+
+from agent_runtime.agents import AgentStore, PersonaInstanceStore, ensure_persisted_personas
+from agent_runtime.office import OfficeStore
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, realm_sync_status
+from agent_runtime.runtime_config import load_agent_runtime_config
+from agent_runtime.store import RealmStore, WorkspaceStore
+from agent_runtime.vocabulary import AgentPersona, PersonaInstance
+from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
+
+AGENT = "personainst_scout_agent_9682caf4"
+OWN = "local/knots"
+
+
+def _named_in(team: _Team, realm, *words: str) -> list[str]:
+    """Every published file of ``realm`` that holds one of ``words``."""
+    found = subprocess.run(
+        ["git", "-C", str(team.remote(realm.server_id)), "grep", "-l", "-F",
+         *(part for word in words for part in ("-e", word)), "main"],
+        capture_output=True, text=True, check=False)
+    return found.stdout.split()
+
+
+def _scout() -> AgentPersona:
+    return next(row for row in ensure_persisted_personas(load_agent_runtime_config()) if row.id == "scout")
+
+
+def _lists(workspace_id: str) -> tuple[list[str], list[str], list[str]]:
+    return (PersonaInstanceStore().get(AGENT).skill_overrides, _scout().skills,
+            WorkspaceStore().get(workspace_id).skills)
+
+
+def test_a_publish_names_no_other_realm_and_the_person_keeps_the_skill(tmp_path, monkeypatch):
+    """An agent, its persona and its workspace use a skill of Orchard; the agent was also made in Orchard. Harbour's
+    members get all three without it.
+
+    Mutations: answer ``value`` whole in ``without_other_realms`` -> the three files name Orchard; leave ``realm_id``
+    in ``project_persona_instance`` as stored -> ``persona_instances.yaml`` names it; answer ``incoming`` in
+    ``keep_other_realms_skills`` -> Alice's pull of Bob's edits takes her skill away."""
+    team = _Team(tmp_path, monkeypatch)
+    harbour = team.found("alice", "Harbour", "srv_harbour")
+    orchard = RealmStore().create(name="Orchard")
+    press = f"realm/{orchard.id}/apple-press"
+    workspace = WorkspaceStore().create(name="Dock", realm_id=harbour.id)
+    workspace.skills = [OWN, press]
+    WorkspaceStore().save(workspace)
+    AgentStore().save(AgentPersona(id="scout", display_name="Scout", role="developer", skills=[OWN, press]))
+    PersonaInstanceStore().write(PersonaInstance(
+        id=AGENT, persona_id="scout", role="developer", display_name="Scout", runtime_root=str(tmp_path),
+        realm_id=orchard.id, workspace_id=workspace.id, skill_overrides=[OWN, press]))
+    OfficeStore().upsert_actor(workspace.id, {"persona_id": "scout", "persona_instance_id": AGENT, "items": [
+        {"item_id": "scout", "persona_id": "scout", "kind": "agent", "position": [1.0, 2.0], "folder": "Agents"}]})
+    whole = ([OWN, press],) * 3
+
+    publish_realm_sync(harbour.id)
+    assert _named_in(team, harbour, AGENT)  # the agent itself did go out
+    assert _named_in(team, harbour, orchard.id, "apple-press") == []
+    assert _lists(workspace.id) == whole
+
+    team.join("bob", harbour)
+    assert _lists(workspace.id)[::2] == ([OWN], [OWN])  # an agent's own list is read from its record, which Bob has not
+    assert PersonaInstanceStore().get(AGENT).realm_id == harbour.id
+    more = [OWN, "local/tides"]
+    PersonaInstanceStore().patch_fields(AGENT, skill_overrides=more)
+    AgentStore().save(replace(_scout(), skills=more))
+    shared = WorkspaceStore().get(workspace.id)
+    shared.skills = more
+    WorkspaceStore().save(shared)
+    publish_realm_sync(harbour.id)
+
+    team.be("alice")
+    pull_realm_sync(harbour.id)
+    assert [set(skills) for skills in _lists(workspace.id)] == [{*more, press}] * 3
+    assert realm_sync_status(harbour.id)["unpublished_changes"] is False

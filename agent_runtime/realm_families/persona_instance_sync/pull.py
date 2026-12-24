@@ -39,7 +39,7 @@ from agent_runtime.realm_families.persona_instance_sync.sidecars import (
 __layer__ = "stores"
 
 
-def _local_projection_hash(store, instance_id: str):
+def _local_projection_hash(store, instance_id: str, realm_id: str):
     """``(hash, record, refusal_code)`` for the LOCAL row.
 
     A row whose file EXISTS and will not decode is refused rather than reported
@@ -59,7 +59,7 @@ def _local_projection_hash(store, instance_id: str):
         if path.exists():
             return None, None, "local_row_unreadable"
         return None, None, None
-    return persona_instance_def_hash(project_persona_instance(record)), record, None
+    return persona_instance_def_hash(project_persona_instance(record, realm_id=realm_id)), record, None
 
 
 def _locally_archived_actor_keys() -> set[str]:
@@ -192,7 +192,9 @@ def _healable_dropped_parents(
     expected = persona_instance_def_hash(_remote_body_without_edges(remote_body, parents))
     return parents if expected == local_hash else []
 
-def _record_still_absent(store, next_ledger, instance_id: str, remote_body: dict[str, Any], dropped) -> None:
+def _record_still_absent(
+    store, next_ledger, instance_id: str, remote_body: dict[str, Any], dropped, *, realm_id: str
+) -> None:
     """Record a row's ``parent_absent`` drops for a later heal, with the body as minted.
 
     Only ``parent_absent`` is recorded. A self edge and a cycle are refusals of
@@ -224,7 +226,7 @@ def _record_still_absent(store, next_ledger, instance_id: str, remote_body: dict
     }
     try:
         # MUTATION: drop this line and test_the_owners_three_rounds_pull_revert_all_pull_never_show_the_agent_changed reddens.
-        entry["minted_hash"] = persona_instance_def_hash(project_persona_instance(store.get(instance_id)))
+        entry["minted_hash"] = persona_instance_def_hash(project_persona_instance(store.get(instance_id), realm_id=realm_id))
     except Exception:  # see the docstring: the heal half still stands
         pass
     next_ledger[instance_id] = entry
@@ -273,7 +275,7 @@ def settle_reverted_instance(realm_id: str, store, instance_id: str, remote_body
     parents = [str(item) for item in (remote_body.get("steered_by") or [])]
     _applied, dropped = apply_replicated_steering(store, instance_id, parents, realm_id=realm_id)
     ledger = read_dropped_steering_ledger(realm_id)
-    _record_still_absent(store, ledger, instance_id, remote_body, dropped)
+    _record_still_absent(store, ledger, instance_id, remote_body, dropped, realm_id=realm_id)
     write_dropped_steering_ledger(realm_id, ledger)
 
 
@@ -370,7 +372,7 @@ class PullPass:
                 # learns this row existed.
                 self.summary.refused.append(refusal.as_dict())
                 return None
-        local_hash, local_record, local_refusal = _local_projection_hash(self.store, instance_id)
+        local_hash, local_record, local_refusal = _local_projection_hash(self.store, instance_id, self.realm_id)
         if local_refusal is not None:
             self.summary.refused.append(
                 Refusal(instance_id, local_refusal, "local instance row will not decode").as_dict()
@@ -491,7 +493,7 @@ class PullPass:
                 continue
             for row in dropped:
                 self.summary.steering_dropped.append({"key": instance_id, **row})
-            _record_still_absent(self.store, next_ledger, instance_id, remote_body, dropped)
+            _record_still_absent(self.store, next_ledger, instance_id, remote_body, dropped, realm_id=self.realm_id)
             if pending is not None:
                 self._settle_heal(instance_id, pending, applied)
         return next_ledger
@@ -627,7 +629,7 @@ def restore_parked_agents(realm_id: str, *, only: set[str] | None = None) -> lis
     if restored:
         baseline = read_persona_instance_baseline(realm_id)
         for instance_id in restored:
-            body_hash = _local_projection_hash(store, instance_id)[0]
+            body_hash = _local_projection_hash(store, instance_id, realm_id)[0]
             if body_hash is not None:
                 baseline[instance_baseline_key(instance_id)] = body_hash
         write_persona_instance_baseline(realm_id, baseline)
