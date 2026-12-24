@@ -16,7 +16,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-SERVICE = Path(__file__).resolve().parents[3] / "docs" / "agent-runtime-harness" / "reference" / "service"
+SERVICE = Path(__file__).resolve().parents[2] / "docs" / "agent-runtime-harness" / "reference" / "service"
 TASK_NS = {"t": "http://schemas.microsoft.com/windows/2004/02/mit/task"}
 
 

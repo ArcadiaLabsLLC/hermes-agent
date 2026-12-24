@@ -34,6 +34,8 @@ WHOLE = "eternia_whole"
 ENGINES = "eternia_engines"
 #: And ``{pack: why this process does not use it}``.
 PROBLEMS = "eternia_engine_problems"
+#: And how the agents' bots on chat apps stand (``messaging.bots_here``); absent on a phone, which has none.
+BOTS = "eternia_bots"
 _FAILED = re.compile(rb"Failed to load plugin 'eternia-harness': ([^\r\n]+)")
 _LOG_TAIL = 256 * 1024
 
@@ -77,6 +79,7 @@ def missing_in_this_process(home: Path) -> str | None:
 def _tell_it_is_whole() -> None:
     from gateway import control_socket
 
+    from agent_runtime.install_roots import runs_here
     from agent_runtime.providers import engines_here
 
     identify = control_socket.build_identify_payload
@@ -89,6 +92,10 @@ def _tell_it_is_whole() -> None:
         # MUTATION: answer HERMES_ENGINE_PACKS and test_an_owner_says_the_engine_folder_it_uses reads the other one.
         engines, problems = engines_here()
         said = {**identify(), ENGINES: engines, PROBLEMS: problems}
+        if runs_here("agent_runtime.messaging.platforms"):
+            from agent_runtime.messaging import bots_here
+
+            said[BOTS] = bots_here()
         # MUTATION: say it always and test_an_owner_whose_plugin_failed_does_not_say_it_is_whole reddens.
         whole = missing_in_this_process(Path(said.get("hermes_home") or ".")) is None
         # Not at the first: that one the gateway asks of itself, before its socket is open. An attach asks several times.

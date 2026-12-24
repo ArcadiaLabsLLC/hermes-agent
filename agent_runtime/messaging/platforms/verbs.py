@@ -1,209 +1,204 @@
-"""The messaging stores' verbs: one table, read by the serve's ``runtime.messaging.*``
-methods and by the bridge.
+"""The messaging verbs: one table, run by the serve's ``runtime.messaging.*`` methods.
 
-:data:`MESSAGING_VERBS` maps each verb to its tier and service function; :func:`run_messaging_verb` runs one
-and raises :class:`MessagingRefused`. ``status`` is ``read``; ``refused.recent`` is ``console`` beside
-``operator.list`` since both name platform users; writes are ``console``. Credential and platform writes wake
-the running serve's lane. The status feed's subscription is a connection operation, so it is two functions
-(:func:`subscribe_messaging_status`, :func:`unsubscribe_messaging_status`) that refuse with a typed reason;
-the serve maps every reason to its code and words (``agent_runtime/rpc_methods/messaging.py``).
-
-The token never leaves: ``credential.set`` answers ``{"credential": "present"}``, ``status`` the same word,
-the receipts carry the platform alone.
+A bot is one agent's on one app, named by any copy of the agent: its profile holds the bot. Its token is written to
+that profile's ``.env`` with Hermes' own writer and never leaves: every answer says ``present`` or ``absent``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable, Mapping
-from datetime import UTC, datetime
+import re
+from collections.abc import Callable, Mapping
+from pathlib import Path
 from typing import Any
 
-from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.runtime_config import PLUGIN_ID, harness_setting
-from agent_runtime.observability import emit
-from agent_runtime.messaging.platforms import credentials, serve_lane
-from agent_runtime.messaging.platforms.bindings import BindingStore, bind_chat, chat_key, field_text
+from agent_runtime.messaging.platforms import bots
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason, platform_of
-from agent_runtime.messaging.platforms.operators import Operator, OperatorStore
-from agent_runtime.messaging.platforms.refused import RefusedSenders
-from agent_runtime.messaging.platforms.status_feed import LaneMark
+from agent_runtime.observability import emit
+from agent_runtime.vocabulary import TIER_CONSOLE
 
 __layer__ = "lanes"
-__all__ = [
-    "MESSAGING_VERBS",
-    "messaging_status",
-    "run_messaging_verb",
-    "subscribe_messaging_status",
-    "unsubscribe_messaging_status",
-]
+__all__ = ["MESSAGING_VERBS", "run_messaging_verb"]
+
+#: app -> the key of its token as upstream reads it, and the shape a token has.
+_TOKENS = {Platform.TELEGRAM: ("TELEGRAM_BOT_TOKEN", re.compile(r"\d{3,20}:[A-Za-z0-9_-]{20,100}"))}
 
 
-def _now() -> str:
-    return datetime.now(UTC).isoformat(timespec="seconds")
+def _text(params: Mapping[str, Any], key: str, *, most: int = 200) -> str:
+    value = params.get(key)
+    text = str(value).strip() if isinstance(value, (str, int)) and not isinstance(value, bool) else ""
+    if not text or len(text) > most:
+        raise MessagingRefused(Reason.INVALID, key)
+    return text
 
 
+def _agent(params: Mapping[str, Any]) -> tuple[str, Path]:
+    """``(instance id, profile home)`` of the agent the call names."""
+    from agent_runtime.agents import PersonaInstanceStore, agent_home, instance_for_id
 
-def _optional_platform(params: Mapping[str, Any]) -> Platform | None:
-    return platform_of(params["platform"]) if params.get("platform") else None
-
-
-def _status_settings() -> dict[str, Any]:
-    bindings, operators = BindingStore().list(), OperatorStore().list()
-    return {
-        "enabled": harness_setting("messaging_enabled", False) is True,
-        "default_persona": harness_setting("messaging_default_persona", None) or None,
-        "platforms": {
-            platform.value: {
-                "credential": credentials.credential_state(platform),
-                "bindings": sum(1 for b in bindings if b.platform is platform),
-                "operators": sum(1 for o in operators if o.platform is platform),
-            }
-            for platform in Platform
-        },
-    }
+    found = instance_for_id(_text(params, "persona_instance_id"), PersonaInstanceStore().list_all())
+    if found is None:
+        raise MessagingRefused(Reason.UNKNOWN_INSTANCE, "persona_instance_id")
+    if (home := agent_home(found[1].persona_id)) is None:
+        raise MessagingRefused(Reason.NO_PROFILE, "persona_instance_id")
+    return found[0], home
 
 
-def _add_lanes(result: dict[str, Any], marks: dict[Platform, LaneMark]) -> dict[str, Any]:
-    for platform in Platform:
-        result["platforms"][platform.value]["lane"] = serve_lane.lane_state(platform, marks)
-    return result
+def _in_profile(home: Path, run: Callable[[], Any]) -> Any:
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+
+    token = set_hermes_home_override(home)
+    try:
+        return run()
+    finally:
+        reset_hermes_home_override(token)
 
 
-def messaging_status(_params: Mapping[str, Any], _by: str) -> dict[str, Any]:
-    return _add_lanes(_status_settings(), serve_lane.lane_snapshot())
+def _token_held(home: Path, platform: Platform) -> bool:
+    from dotenv import dotenv_values
+
+    return bool(dotenv_values(home / ".env").get(_TOKENS[platform][0])) if (home / ".env").is_file() else False
 
 
-def subscribe_messaging_status(connection_key: Hashable | None, sink: Callable | None) -> dict[str, Any]:
-    """The status baseline plus ``subscribed: true``; later lane changes reach ``sink`` as notifications.
-
-    Refuses ``NO_PUSH_CHANNEL`` (no connection key or sink), ``UNAVAILABLE`` (no lane runs) or
-    ``SUBSCRIPTION_BUSY`` (the previous update to this connection is still being sent).
-    """
-    if connection_key is None or sink is None:
-        raise MessagingRefused(Reason.NO_PUSH_CHANNEL)
-    lane = serve_lane.current()
-    if lane is None:
-        raise MessagingRefused(Reason.UNAVAILABLE)
-    baseline = _status_settings()
-    marks = lane.status_feed.subscribe(connection_key, sink)
-    if marks is None:
-        raise MessagingRefused(Reason.SUBSCRIPTION_BUSY)
-    return _add_lanes(baseline, marks) | {"subscribed": True}
+def _wire(bot: Mapping[str, Any], home: Path) -> dict[str, Any]:
+    platform = Platform(bot["platform"])
+    return {"persona_instance_id": bot["persona_instance_id"], "platform": platform.value,
+            "token": "present" if _token_held(home, platform) else "absent",
+            "on": bot["on"], "keep_answering": bot["keep_answering"],
+            "people": [{"user_id": who, "name": person.get("name", ""), "owner": person.get("owner") is True}
+                       for who, person in bot["people"].items()],
+            "refused": [{"user_id": who, "name": row.get("name", ""), "at": row["at"]}
+                        for who, row in reversed(bot["refused"].items())]}
 
 
-def unsubscribe_messaging_status(connection_key: Hashable | None) -> dict[str, Any]:
-    """Release the connection's own feed; always answers ``subscribed: false``."""
-    lane = serve_lane.current()
-    if lane is not None and connection_key is not None:
-        lane.status_feed.unsubscribe(connection_key)
-    return {"subscribed": False}
+def _list(params: Mapping[str, Any]) -> dict[str, Any]:
+    """Every bot, and how the chat owner stands to it: ``running``, ``off``, or why not."""
+    from gateway.control_socket import query_gateway_control
+    from hermes_cli.profiles import get_profile_dir
+    from hermes_constants import get_default_hermes_root
+
+    said = (query_gateway_control(get_default_hermes_root(), "identify", timeout=2.0) or {}).get("eternia_bots")
+    rows = []
+    for bot in bots.all_bots():
+        if bot["client_scope"] != params["client_scope"]:
+            continue
+        row = _wire(bot, get_profile_dir(bot["profile"]))
+        if not row["on"]:
+            state = "off"
+        elif row["token"] == "absent":
+            state = "token_absent"
+        elif said is None:
+            state = "not_serving"
+        elif said["problem"]:
+            state = "guard_missing"
+        else:
+            state = "running" if f"{bot['profile']}.{bot['platform']}" in said["connected"] else "not_connected"
+        rows.append({**row, "state": state})
+    return {"platforms": [each.value for each in Platform], "bots": rows}
 
 
-def _write_enabled(enabled: bool) -> None:
-    """``plugins.entries.eternia-harness.settings.messaging_enabled`` through hermes's own config writer."""
-    from hermes_cli.config import load_config, save_config
-
-    config = load_config()
-    node: dict[str, Any] = config
-    for segment in ("plugins", "entries", PLUGIN_ID, "settings"):
-        child = node.get(segment)
-        if not isinstance(child, dict):
-            child = node[segment] = {}
-        node = child
-    node["messaging_enabled"] = enabled
-    save_config(config)
-
-
-def _platform_switch(enabled: bool) -> Callable[[Mapping[str, Any], str], dict[str, Any]]:
-    def switch(params: Mapping[str, Any], by: str) -> dict[str, Any]:
-        platform = platform_of(params.get("platform") or Platform.TELEGRAM.value)
-        _write_enabled(enabled)
-        serve_lane.poke()
-        emit("messaging.platform.enabled" if enabled else "messaging.platform.disabled", platform=platform.value, by=by)
-        return {"platform": platform.value, "enabled": enabled, "lane": serve_lane.lane_state(platform)}
-    return switch
-
-
-
-def _binding_clear(params: Mapping[str, Any], by: str) -> dict[str, Any]:
+def _change(params: Mapping[str, Any], change: Callable[[dict[str, Any]], None], *, make: bool = False) -> dict[str, Any]:
     platform = platform_of(params.get("platform"))
-    chat_id, thread_id = chat_key(params.get("chat_id"), params.get("thread_id"))
-    cleared = BindingStore().clear(platform, chat_id, thread_id)
-    emit("messaging.binding.cleared", platform=platform.value, chat_id=chat_id, thread_id=thread_id,
-         cleared=cleared, by=by)
-    return {"cleared": cleared}
+    _instance, home = _agent(params)
+    _refuse_anothers(home, platform, params)
+    return {"bot": _wire(bots.change_bot(home.name, platform, change, make=make), home)}
 
 
-def _binding_list(params: Mapping[str, Any], _by: str) -> dict[str, Any]:
-    return {"bindings": [b.wire() for b in BindingStore().list(_optional_platform(params))]}
+def _refuse_anothers(home: Path, platform: Platform, params: Mapping[str, Any]) -> None:
+    """A bot another account set up here is not there for this one."""
+    bot = bots.read_bot(home.name, platform)
+    # MUTATION: leave it out and test_a_bot_is_its_accounts_own's second account on this computer takes it over.
+    if bot is not None and bot["client_scope"] != params["client_scope"]:
+        raise MessagingRefused(Reason.UNKNOWN_INSTANCE, "persona_instance_id")
 
 
-def _operator_allow(params: Mapping[str, Any], by: str) -> dict[str, Any]:
+def _save(params: Mapping[str, Any]) -> dict[str, Any]:
+    """Make the agent's bot, or change whether it answers, and whether it goes on when Eternia is closed."""
+    switches = {key: params[key] for key in ("on", "keep_answering") if key in params}
+    if not all(isinstance(value, bool) for value in switches.values()):
+        raise MessagingRefused(Reason.INVALID, "on")
+    instance = _agent(params)[0]
+
+    def change(bot: dict[str, Any]) -> None:
+        bot.setdefault("persona_instance_id", instance)
+        bot.setdefault("client_scope", params["client_scope"])
+        bot.update(switches)
+
+    return _change(params, change, make=True)
+
+
+def _remove(params: Mapping[str, Any]) -> dict[str, Any]:
     platform = platform_of(params.get("platform"))
-    user_id = field_text(params.get("user_id"), "user_id")
-    display = field_text(params.get("display"), "display", required=False) or ""
-    operator = OperatorStore().allow(Operator(platform, user_id, display, by, _now()))
-    emit("messaging.operator.allowed", platform=platform.value, user_id=user_id, by=by)
-    return {"operator": operator.wire()}
+    _instance, home = _agent(params)
+    _refuse_anothers(home, platform, params)
+    bots.remove_bot(home.name, platform)
+    _token_clear(params)
+    return {"removed": True}
 
 
-def _operator_revoke(params: Mapping[str, Any], by: str) -> dict[str, Any]:
+def _allow(params: Mapping[str, Any]) -> dict[str, Any]:
+    who, owner = _text(params, "user_id", most=80), params.get("owner", False)
+    if not isinstance(owner, bool):
+        raise MessagingRefused(Reason.INVALID, "owner")
+    # A person is named by the app's own id; a star or a list is nobody.
+    if not re.fullmatch(r"[A-Za-z0-9_.@:+-]+", who):
+        raise MessagingRefused(Reason.INVALID, "user_id")
+    name = " ".join(str(params.get("name") or "").split())[:80]
+
+    def change(bot: dict[str, Any]) -> None:
+        bot["people"][who] = {"name": name, "owner": owner}
+        bot["refused"].pop(who, None)
+
+    return _change(params, change)
+
+
+def _revoke(params: Mapping[str, Any]) -> dict[str, Any]:
+    who = _text(params, "user_id", most=80)
+    return _change(params, lambda bot: bot["people"].pop(who, None))
+
+
+def _token_set(params: Mapping[str, Any]) -> dict[str, Any]:
+    from hermes_cli.config import save_env_value
+
     platform = platform_of(params.get("platform"))
-    user_id = field_text(params.get("user_id"), "user_id")
-    revoked = OperatorStore().revoke(platform, user_id)
-    emit("messaging.operator.revoked", platform=platform.value, user_id=user_id, revoked=revoked, by=by)
-    return {"revoked": revoked}
+    _instance, home = _agent(params)
+    _refuse_anothers(home, platform, params)
+    key, shape = _TOKENS[platform]
+    token = params.get("token")
+    if not isinstance(token, str) or not shape.fullmatch(token := token.strip()):
+        raise MessagingRefused(Reason.TOKEN_INVALID, "token")
+    _in_profile(home, lambda: save_env_value(key, token))
+    return {"token": "present"}
 
 
-def _operator_list(params: Mapping[str, Any], _by: str) -> dict[str, Any]:
-    return {"operators": [o.wire() for o in OperatorStore().list(_optional_platform(params))]}
+def _token_clear(params: Mapping[str, Any]) -> dict[str, Any]:
+    from hermes_cli.config import remove_env_value
 
-
-def _refused_recent(params: Mapping[str, Any], _by: str) -> dict[str, Any]:
-    """The last refused strangers per platform, a user allowed since left out — the console's Allow list."""
-    named = _optional_platform(params)
-    platforms = [named] if named is not None else list(Platform)
-    store, operators = RefusedSenders(), OperatorStore()
-    return {"refused": {platform.value: [row for row in store.recent(platform)
-                                         if not operators.is_allowed(platform, row["user_id"])]
-                        for platform in platforms}}
-
-
-def _credential_set(params: Mapping[str, Any], by: str) -> dict[str, Any]:
     platform = platform_of(params.get("platform"))
-    credentials.set_token(platform, params.get("token"))
-    serve_lane.poke()
-    emit("messaging.credential.set", platform=platform.value, by=by)
-    return {"platform": platform.value, "credential": credentials.credential_state(platform)}
+    _instance, home = _agent(params)
+    _refuse_anothers(home, platform, params)
+    _in_profile(home, lambda: remove_env_value(_TOKENS[platform][0]))
+    return {"token": "absent"}
 
 
-def _credential_clear(params: Mapping[str, Any], by: str) -> dict[str, Any]:
-    platform = platform_of(params.get("platform"))
-    cleared = credentials.clear_token(platform)
-    serve_lane.poke()
-    emit("messaging.credential.cleared", platform=platform.value, cleared=cleared, by=by)
-    return {"platform": platform.value, "cleared": cleared, "credential": credentials.credential_state(platform)}
-
-
-#: verb -> (tier, service function). The one routing table: the serve's methods, their tiers and the bridge read it.
-MESSAGING_VERBS: dict[str, tuple[str, Callable[[Mapping[str, Any], str], dict[str, Any]]]] = {
-    "status": (TIER_READ, messaging_status),
-    "binding.set": (TIER_CONSOLE, lambda params, by: bind_chat(params, by, emit=emit)),
-    "binding.clear": (TIER_CONSOLE, _binding_clear),
-    "binding.list": (TIER_CONSOLE, _binding_list),
-    "operator.allow": (TIER_CONSOLE, _operator_allow),
-    "operator.revoke": (TIER_CONSOLE, _operator_revoke),
-    "operator.list": (TIER_CONSOLE, _operator_list),
-    "refused.recent": (TIER_CONSOLE, _refused_recent),
-    "credential.set": (TIER_CONSOLE, _credential_set),
-    "credential.clear": (TIER_CONSOLE, _credential_clear),
-    "platform.enable": (TIER_CONSOLE, _platform_switch(True)),
-    "platform.disable": (TIER_CONSOLE, _platform_switch(False)),
+#: verb -> (tier, service function).
+MESSAGING_VERBS: dict[str, tuple[str, Callable[[Mapping[str, Any]], dict[str, Any]]]] = {
+    "bot.list": (TIER_CONSOLE, _list),
+    "bot.save": (TIER_CONSOLE, _save),
+    "bot.remove": (TIER_CONSOLE, _remove),
+    "person.allow": (TIER_CONSOLE, _allow),
+    "person.revoke": (TIER_CONSOLE, _revoke),
+    "token.set": (TIER_CONSOLE, _token_set),
+    "token.clear": (TIER_CONSOLE, _token_clear),
 }
 
-def run_messaging_verb(op: str, params: Mapping[str, Any] | None, *, by: str) -> dict[str, Any]:
-    """Run one verb. Raises :class:`MessagingRefused`; the serve's methods and the bridge both call this."""
-    row = MESSAGING_VERBS.get(op)
-    if row is None:
-        raise MessagingRefused(Reason.INVALID, "op")
-    return row[1](dict(params or {}), by)
+
+def run_messaging_verb(op: str, params: Mapping[str, Any], *, account: str | None) -> dict[str, Any]:
+    """Run one verb for ``account``, the caller's proven one; one that changed something has the chat owner look at the bots at once."""
+    answer = MESSAGING_VERBS[op][1]({**params, "client_scope": account})
+    if op != "bot.list":
+        from gateway.control_socket import rescan_gateway_profiles
+        from hermes_constants import get_default_hermes_root
+
+        emit(f"messaging.{op}", platform=str(params.get("platform")))
+        rescan_gateway_profiles(get_default_hermes_root())
+    return answer

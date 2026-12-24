@@ -1,0 +1,259 @@
+"""The guard in front of every bot, and the only way one is connected.
+
+The chat owner runs upstream's gateway as ``--sessions-only``, which connects no chat app and runs no cron ticker. That
+stays so. This module opens one door in it: an agent's own bot, which its record (``bots``) says is to answer, on an app
+whose adapter has a gate of ours (:data:`GATES`). The door is opened last and by the guard itself, so an owner in which
+any part of the guard could not be put on connects nothing (:func:`problem` says why), and an adapter that reaches the
+connect without its gate is not connected.
+
+What the gate and the guard hold, in this order:
+
+* the app's gate asks who writes before anything of theirs is fetched, kept, logged or shown to a model: people the bot's
+  record names, in a chat with the bot alone;
+* upstream's own question whether someone may use the bot is answered by the same record, whatever its settings say;
+* of commands only ``/new`` and ``/stop`` go through, ``/help`` is answered here; every other word with a slash is
+  answered with what there is, and is neither a command nor a skill;
+* ``@file:`` and its like in a person's words stay words;
+* an approval is answered by a person marked as the owner alone, with a button, once or deny. Anybody else's waits in
+  Eternia. No typed word answers one;
+* a file goes out only when the agent names it to be sent, and only from Hermes' own folders for made files.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import functools
+import logging
+import weakref
+from collections.abc import Callable
+from contextvars import ContextVar
+from pathlib import Path
+from typing import Any
+
+from agent_runtime.messaging.platforms import bots, telegram_gate
+from agent_runtime.messaging.platforms.models import Platform
+
+__layer__ = "lanes"
+__all__ = ["GATES", "bots_here", "put_the_guard_on"]
+
+logger = logging.getLogger(__name__)
+
+#: app -> what puts a gate at its adapter's own intake: ``gate(adapter, may, refused)``. It raises when it cannot.
+GATES: dict[Platform, Callable[..., None]] = {Platform.TELEGRAM: telegram_gate.gate}
+COMMANDS = frozenset({"new", "stop"})
+HELP = "Write what you want to say. /new starts a new chat, /stop ends the running reply."
+WAITS = "This needs an OK from the owner, in Eternia."
+BUTTONS = "Use the buttons under the question to answer it."
+_CHOICES = frozenset({"once", "deny"})
+
+_problem: list[str | None] = ["the guard was not put on"]
+_opening: ContextVar[bool] = ContextVar("eternia_bot_opening", default=False)
+_sending: ContextVar[bool] = ContextVar("eternia_bot_sending", default=False)
+_gateway: list[Any] = [None]
+
+
+def put_the_guard_on(eternia_open: Callable[[], bool]) -> None:
+    """Called at each profile's registration; takes hold once a process. Never raises: without it no bot connects and
+    the agents' chats go on."""
+    from gateway.run import GatewayRunner
+
+    if _problem[0] is None or hasattr(GatewayRunner._create_adapter, "__wrapped__"):
+        return
+    try:
+        _put_on(GatewayRunner, eternia_open)
+        _problem[0] = None
+    except Exception as exc:
+        _problem[0] = f"{type(exc).__name__}: {exc}"
+        logger.error("the guard in front of the agents' bots could not be put on, so none is connected: %s", _problem[0])
+
+
+class _WordsOffTheLog(logging.Filter):
+    """Upstream writes the start of every message into its log. One that came from an app is left out."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if str(record.msg).startswith("conversation turn:") and isinstance(args, tuple) and args[3] in set(Platform):
+            # MUTATION: leave it and test_each_person_has_a_chat_of_their_own finds Ana's words in the log.
+            record.args = (*args[:5], "(from an app)", *args[6:])
+        return True
+
+
+def _put_on(gateway: Any, eternia_open: Callable[[], bool]) -> None:
+    from gateway import media_policy, run_profile_reconcile, run_sessions_only
+    from gateway.platforms.base import BasePlatformAdapter
+    from gateway.session_local import LocalSessionAdapter
+
+    # Every name first: one that upstream renamed leaves nothing half done.
+    create, connect = gateway._create_adapter, gateway._connect_adapter_bounded
+    load, prepare = gateway._load_secondary_profile_config, gateway._prepare_one_profile_platform
+    may_use, expand = gateway._is_user_authorized, gateway._expand_inbound_context_references
+    signature, sessions_only = run_profile_reconcile.profile_serve_signature, run_sessions_only.runner_sessions_only
+    strict, trust = media_policy.media_delivery_strict, media_policy.media_delivery_trust_recent
+    files_named = BasePlatformAdapter.filter_media_delivery_paths
+
+    def wanted(profile: str, platform: Any) -> bool:
+        ours = _ours(platform)
+        return ours is not None and bots.answers(bots.read_bot(profile, ours), eternia_open=eternia_open())
+
+    @functools.wraps(create)
+    def create_guarded(self, platform, config):
+        if not _is_chat_owner(self):
+            return create(self, platform, config)
+        from hermes_constants import get_hermes_home
+
+        profile = Path(get_hermes_home()).name
+        if not wanted(profile, platform):
+            return None
+        _settle(config)
+        adapter = create(self, platform, config)
+        if adapter is not None:
+            _gateway[0] = weakref.ref(self)
+            _guard(self, adapter, profile, _ours(platform))
+        return adapter
+
+    @functools.wraps(connect)
+    async def connect_guarded(self, adapter, platform, **how):
+        # MUTATION: connect it anyway and test_no_bot_without_its_guard's stripped adapter polls.
+        if _is_chat_owner(self) and getattr(adapter, "_eternia_guard", None) is not True:
+            logger.error("a %s adapter without its guard is not connected", getattr(platform, "value", platform))
+            return False
+        return await connect(self, adapter, platform, **how)
+
+    @functools.wraps(load)
+    async def load_wanted(self, profile_name, profile_home):
+        config = await load(self, profile_name, profile_home)
+        if _is_chat_owner(self):
+            for platform, settings in config.platforms.items():
+                settings.enabled = wanted(profile_name, platform)
+        return config
+
+    @functools.wraps(prepare)
+    async def prepare_opened(self, *args, **kwargs):
+        token = _opening.set(True)
+        try:
+            return await prepare(self, *args, **kwargs)
+        finally:
+            _opening.reset(token)
+
+    @functools.wraps(may_use)
+    def may_use_by_record(self, source, **how):
+        ours = _ours(source.platform)
+        if ours is None or not _is_chat_owner(self):
+            return may_use(self, source, **how)
+        return bots.admits(source.profile, ours, source.user_id, source.chat_type)
+
+    @functools.wraps(expand)
+    async def words_stay_words(self, source, session_key, message_text):
+        # MUTATION: expand them and test_an_outsiders_words_pull_nothing_in's file is in front of the model.
+        if _ours(source.platform) is not None and _is_chat_owner(self):
+            return message_text
+        return await expand(self, source, session_key, message_text)
+
+    @functools.wraps(signature)
+    def with_the_bots(home):
+        name = Path(home).name
+        return (*signature(home), tuple(app.value for app in GATES if wanted(name, app)))
+
+    @functools.wraps(files_named)
+    def files_from_hermes_own_folders(*args, **kwargs):
+        # MUTATION: hand it on as it is and test_an_outsiders_words_pull_nothing_in's note.txt is sent to the app.
+        token = _sending.set(run_sessions_only.sessions_only_active())
+        try:
+            return files_named(*args, **kwargs)
+        finally:
+            _sending.reset(token)
+
+    gateway._create_adapter, gateway._connect_adapter_bounded = create_guarded, connect_guarded
+    gateway._load_secondary_profile_config = load_wanted
+    gateway._is_user_authorized, gateway._expand_inbound_context_references = may_use_by_record, words_stay_words
+    run_profile_reconcile.profile_serve_signature = with_the_bots  # upstream's own look every 30 s follows the records
+    media_policy.media_delivery_strict = functools.wraps(strict)(lambda: _sending.get() or strict())
+    media_policy.media_delivery_trust_recent = functools.wraps(trust)(lambda: not _sending.get() and trust())
+    logging.getLogger("agent.turn_context").addFilter(_WordsOffTheLog())
+    LocalSessionAdapter.filter_media_delivery_paths = staticmethod(files_named)  # what Eternia itself shows
+    BasePlatformAdapter.filter_media_delivery_paths = staticmethod(files_from_hermes_own_folders)
+    # Last, and only now: until here a sessions-only gateway prepares no adapter at all.
+    run_sessions_only.runner_sessions_only = functools.wraps(sessions_only)(
+        lambda runner: sessions_only(runner) and not _opening.get())
+    gateway._prepare_one_profile_platform = prepare_opened
+
+
+def _is_chat_owner(gateway: Any) -> bool:
+    """A gateway a person runs themselves is theirs: nothing here touches it."""
+    return getattr(gateway, "_sessions_only", False) is True
+
+
+def _ours(platform: Any) -> Platform | None:
+    try:
+        found = Platform(getattr(platform, "value", platform))
+    except ValueError:
+        return None
+    return found if found in GATES else None
+
+
+def _settle(config: Any) -> None:
+    """What a profile's own settings may not change for a bot; upstream's second lock behind the guard."""
+    config.extra = telegram_gate.settled({
+        **(config.extra or {}), "allow_admin_from": ["-"], "group_allow_admin_from": ["-"],
+        "user_allowed_commands": sorted(COMMANDS), "group_user_allowed_commands": [], "allow_from": [],
+        "group_allow_from": [], "dm_policy": "allowlist", "group_policy": "disabled",
+        "unauthorized_dm_behavior": "ignore"})
+    config.gateway_restart_notification = False
+
+
+def _guard(gateway: Any, adapter: Any, profile: str, platform: Platform) -> None:
+    may = functools.partial(bots.admits, profile, platform)
+    take, card, prompt = adapter.handle_message, adapter.send_exec_approval, adapter._send_exec_approval_prompt
+    writes_there: dict[str, str] = {}  # chat -> the one person in it
+
+    GATES[platform](adapter, may, functools.partial(bots.note_refused, profile, platform))
+
+    async def handle_message(event):
+        source = event.source
+        if event.internal:
+            return await take(event)
+        # MUTATION: leave the question to the app's gate and a message that came another way is a turn.
+        if not may(source.user_id, source.chat_type):
+            return None
+        writes_there[str(source.chat_id)] = str(source.user_id)
+        words = (event.text or "").strip()
+        if words.startswith("/") and event.get_command() not in COMMANDS:
+            await adapter.send(source.chat_id, HELP)
+            return None
+        # A typed "restart gateway" would be made a command further in.
+        event.allow_gateway_control = words.startswith("/")
+        if _waits_for_an_answer(adapter, event) and words.casefold() in gateway._plaintext_approval_words():
+            await adapter.send(source.chat_id, BUTTONS if may(source.user_id, source.chat_type, owner=True) else WAITS)
+            return None
+        return await take(event)
+
+    async def send_exec_approval(chat_id, command, session_key, *args, **kwargs):
+        # MUTATION: send everybody the card and test_only_the_owner_answers_an_approval's guest reads the command.
+        if may(writes_there.get(str(chat_id)), "dm", owner=True):
+            return await card(chat_id, command, session_key, *args, **kwargs)
+        return await adapter.send(chat_id, WAITS)
+
+    async def _send_exec_approval_prompt(asked):
+        asked.actions = [row for row in asked.actions if row[1] in _CHOICES]
+        return await prompt(asked)
+
+    adapter.handle_message, adapter.send_exec_approval = handle_message, send_exec_approval
+    adapter._send_exec_approval_prompt = _send_exec_approval_prompt
+    adapter.extract_local_files = lambda content, *_a, **_k: ([], content)  # a path in a sentence is not a file to send
+    adapter._eternia_guard = True
+
+
+def _waits_for_an_answer(adapter: Any, event: Any) -> bool:
+    from approval.gate import has_blocking_approval
+
+    return has_blocking_approval(adapter._event_session_key(event))
+
+
+def bots_here() -> dict[str, Any]:
+    """For the owner's ``identify`` answer: ``{"problem"}`` when the guard is not on, and each bot that is connected."""
+    gateway = _gateway[0]() if _gateway[0] is not None else None
+    connected: list[str] = []
+    with contextlib.suppress(Exception):
+        connected = [f"{name}.{app.value}" for name, apps in (gateway._profile_adapters if gateway else {}).items()
+                     for app in apps]
+    return {"problem": _problem[0], "connected": sorted(connected)}

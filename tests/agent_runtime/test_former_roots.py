@@ -79,8 +79,6 @@ def test_what_hermes_stored_by_path_is_read_where_it_is_now(account):
     from agent_runtime.lens.store import LensStore
     from agent_runtime.lens.store_actions import record_action, set_after_digest
     from agent_runtime.local_llm.config import ConfigStore, default_config
-    from agent_runtime.messaging.platforms.models import Platform
-    from agent_runtime.messaging.platforms.owner_turns import OwnerTurns
     from agent_runtime.turn_requests import note_run, run_record_path, sent_runs
     from agent_runtime.turn_run.authority_policy import _run_record
     from agent_runtime.workspaces.slots.workspace_slot_env import set_slot_fill, slot_fill
@@ -107,9 +105,6 @@ def test_what_hermes_stored_by_path_is_read_where_it_is_now(account):
                           decided_by="rules", result="ran", why=None, undoable=True, created_ms=1, undo_handle=before.handle())
     undo.keep_image(lens, acted["action_id"], before)
     set_after_digest(lens, acted["action_id"], undo.file_digest(lens_wrote))
-    turns = OwnerTurns(None, None, None, platform=Platform.TELEGRAM, scope=None)
-    turns._dir().mkdir(parents=True)
-    (turns._dir() / "1.json").write_text(json.dumps({"state": "sent", "at": 1, "home": str(home)}), encoding="utf-8")
 
     account.move("one")
     account.move("two", keep=False)
@@ -123,7 +118,6 @@ def test_what_hermes_stored_by_path_is_read_where_it_is_now(account):
         str(clone / ".venv"))
     assert [note["home"] for note in sent_runs("rows")] == [str(home)]
     assert _run_record("work:r", AssertionError)[0]["workdir"] == str(clone)
-    assert [note["home"] for _path, note in turns.notes()] == [str(home)]
     assert ConfigStore(account.root / "config.yaml").read()["model_roots"] == [str(account.root / "models"), outside]
     undo.undo(LensStore(), acted["action_id"], now_ms=2)
     assert (clone / "note.md").read_text(encoding="utf-8") == "before"

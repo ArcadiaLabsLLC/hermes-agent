@@ -1,5 +1,5 @@
-"""What a serve starts beside its request lanes for Work: the Work executor with its row door, the schedule ticker, the
-realm-less workspaces' shared-chat fold and the messaging bridge.
+"""What a serve starts beside its request lanes for Work: the Work executor with its row door, the schedule ticker and the
+realm-less workspaces' shared-chat fold.
 """
 
 from __future__ import annotations
@@ -20,18 +20,17 @@ def start_serve_work_engine(session: Any) -> Any:
     A claim starts its agent's turn on ``session.work_executor`` (the RPC context's ``work_executor`` door) and a
     schedule fire through the scheduler started here, on ``session.start_row`` (``work.fire_row`` bound to the
     executor and the boards) (RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-
-    RUN-RECORDS). The messaging lane (``messaging.serve_lane``) starts last, on the same executor, where it runs.
+    RUN-RECORDS).
 
     The executor starts on every install: they carry chat goals too (a direct turn's goal settle, a judge
     ``wait``'s wake on the queued-send runner's pass) and a phone keeps those. Each step over a module a bundle
     profile switches off asks ``module_presence.runs_here``. On a phone the row door is handed no board sync
-    (``work.boards.serve_hooks.engine_hooks``), and the brains' remote check and the messaging bridge are not
+    (``work.boards.serve_hooks.engine_hooks``), and the brains' remote check is not
     built (RT-FU-A-PHONE-RUNS-A-FEATURE-ONLY-WHEN-ITS-PROFILE-SWITCHES-IT-ON). Returns
     the executor.
     """
 
     from agent_runtime.chat_tools import shipped
-    from agent_runtime.install_roots import runs_here
     from agent_runtime.work import engine_hooks, fire_row, home_scope
     from agent_runtime.work import PersonaTurnExecutor
 
@@ -43,10 +42,6 @@ def start_serve_work_engine(session: Any) -> Any:
     if shipped("agent_runtime.shared_chats.workspace_chat_fold"):
         # A realm-less workspace's shared chats ride no realm pull (RT-PROJECT-CHAT-FOLD-REALMLESS).
         start_realmless_fold_ticker(stop_event=session.liveness_stop, home=home)
-    if runs_here("agent_runtime.messaging.platforms"):  # both bundle manifests switch it off
-        from agent_runtime.messaging import start_messaging_bridge
-
-        start_messaging_bridge(session)
     return session.work_executor
 
 

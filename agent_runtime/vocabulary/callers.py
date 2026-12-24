@@ -35,7 +35,6 @@ __all__ = [
     "DEVICE_SUBJECT_PROVIDER",
     "LENS_CALLER",
     "LENS_SUBJECT_PROVIDER",
-    "MESSAGING_SUBJECT_PROVIDER",
     "LOCAL_CONSOLE",
     "PEER_REQUESTED_BY_PREFIX",
     "ROUTE_MACHINE_KIND",
@@ -150,8 +149,6 @@ DEVICE_SUBJECT_PROVIDER = "eternia-device"
 LENS_SUBJECT_PROVIDER = "eternia-lens"
 #: The same, for what an agent sends another agent: ``[provider, install, agent instance]``.
 AGENT_SUBJECT_PROVIDER = "eternia-agent"
-#: The same, for a chat platform's sender (``[provider, platform, user id]``): held as an outsider's turn is.
-MESSAGING_SUBJECT_PROVIDER = "eternia-messaging"
 #: An external gateway of the owner's (a ``channel`` credential), as the user of its own turns: its device id.
 CHANNEL_SUBJECT_PROVIDER = "eternia-channel"
 

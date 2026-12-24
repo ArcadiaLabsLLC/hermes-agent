@@ -186,6 +186,28 @@ def _refuse_a_chat_that_says_too_little(seen, store, chat):
                                          "with this agent to go on.")
 
 
+def _a_bots_chat(seen, ctx, chat):
+    """The chat as it stands, unless somebody opened it by writing to the agent's bot: that one is made the agent's and
+    its account's before its first turn (``messaging.bot_chat_stamp``), and None says to read it again."""
+    from agent_runtime.agents import profile_agent
+    from agent_runtime.chat_binding import stamp_chat_owner
+    from agent_runtime.install_roots import runs_here
+    from hermes_constants import get_hermes_home
+
+    if not runs_here("agent_runtime.messaging.platforms"):  # a phone has no bots
+        return chat
+    from agent_runtime.messaging import bot_chat_stamp
+
+    home = get_hermes_home()
+    if (chat is not None and chat.instance_id is not None) or (stamp := bot_chat_stamp(home, ctx.source)) is None:
+        return chat
+    if (agent := profile_agent(home, stamp["persona_instance_id"])) is None:
+        _refuse(seen, "retired_persona_instance", "The agent of this bot was removed, so nothing was sent.")
+    # MUTATION: leave it unstamped and test_each_person_has_a_chat_of_their_own's chat is in no list of Eternia's.
+    stamp_chat_owner(stamp, session_id=ctx.session_id, agent=agent)
+    return None
+
+
 @contextmanager
 def _a_copy_that_is_here(seen, chat):
     """Refuses the turn composed inside when its chat's agent copy was removed or its record does not read, and when the
@@ -235,7 +257,7 @@ def _policy(turn_runner, run, record, lent, seen, held):
 
     ctx = turn_runner._ctx
     store = authority_persistence(active_authority(turn_runner._runner))
-    chat = chats.chat_in(store, ctx.session_id)
+    chat = _a_bots_chat(seen, ctx, chats.chat_in(store, ctx.session_id)) or chats.chat_in(store, ctx.session_id)
     _refuse_a_chat_that_says_too_little(seen, store, chat)
     # The agent's current chat follows the person, from this computer, their phone or their other one. The old engine
     # moved it on every turn but a separate chat's, so another agent's request took the person's schedules along.

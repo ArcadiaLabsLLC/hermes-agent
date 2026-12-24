@@ -230,7 +230,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "LENS_CALLER": "agent_runtime.vocabulary.callers",
     "LENS_SUBJECT_PROVIDER": "agent_runtime.vocabulary.callers",
     "CHANNEL_SUBJECT_PROVIDER": "agent_runtime.vocabulary.callers",
-    "MESSAGING_SUBJECT_PROVIDER": "agent_runtime.vocabulary.callers",
     "LOCAL_CONSOLE": "agent_runtime.vocabulary.callers",
     "DEVICE_SUBJECT_PROVIDER": "agent_runtime.vocabulary.callers",
     "locate_git": "agent_runtime.vocabulary.host_tools",

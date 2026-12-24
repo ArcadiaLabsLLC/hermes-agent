@@ -11,9 +11,10 @@ import socket
 import threading
 import time
 
+from agent_runtime.install_roots import runs_here
 from agent_runtime.serve.lifecycle.owner_rest import let_the_owner_rest
 from agent_runtime.serve.lifecycle.owner_tool_servers import take_chats_before_tool_servers
-from agent_runtime.vocabulary import when_whole
+from agent_runtime.vocabulary import read_json_dict, when_whole
 
 __layer__ = "lanes"
 __all__ = ["quicken_owner_start", "shorten_the_gateways_start"]
@@ -38,6 +39,24 @@ def shorten_the_gateways_start() -> None:
     _leave_messaging_platforms_unread(run_platform_reconcile.GatewayPlatformReconcileMixin)
     take_chats_before_tool_servers(run)
     let_the_owner_rest()
+    if runs_here("agent_runtime.messaging.platforms"):  # no phone connects a bot
+        from agent_runtime.messaging import put_the_guard_on
+
+        put_the_guard_on(eternia_is_open)
+
+
+def eternia_is_open() -> bool:
+    """Whether a Hermes that serves Eternia runs on this store and its Eternia was not quit; for a bot that is to answer
+    only then. It is looked at each time upstream looks for changed profiles."""
+    from agent_runtime.install_roots import store_root
+    from agent_runtime.launcher_supervision import launcher_supervision_state_path
+    from agent_runtime.serve.registry.serve_listing import another_serve_is_live
+
+    # MUTATION: skip the Quit and test_a_bot_stops_with_eternia's service keeps the bot on.
+    said = read_json_dict(launcher_supervision_state_path()) or {}
+    gone, beat = said.get("quit"), said.get("last_beat")
+    quit_ = bool(gone and beat) and (gone.get("pid"), gone.get("created")) == (beat.get("pid"), beat.get("created"))
+    return not quit_ and another_serve_is_live(store_root())
 
 
 def _leave_messaging_platforms_unread(gateway) -> None:

@@ -172,9 +172,10 @@ LOCAL_CONSOLE_METHODS: frozenset[str] = frozenset(
         "runtime.files.status",
         "runtime.files.diff",
         # a platform bot token is a secret of THIS runtime; a paired device
-        # holding ``console`` may bind chats and allow operators, never write or clear the token.
-        "runtime.messaging.credential.set",
-        "runtime.messaging.credential.clear",
+        # on this account may let people in, never write or clear the token.
+        "runtime.messaging.token.set",
+        "runtime.messaging.token.clear",
+        "runtime.messaging.bot.remove",  # it clears the token
         # RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-RUNNING-HERMES: the typed twins of the argv
         # verbs Eternia ran as a local child are no wider than that child. Archive and delete remove a
         # workspace the desktop operator may be standing in (Eternia marks them localOnly).

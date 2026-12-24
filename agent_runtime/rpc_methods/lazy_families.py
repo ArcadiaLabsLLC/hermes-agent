@@ -68,7 +68,7 @@ def ensure_batch_methods():
 def ensure_messaging_methods():
     from agent_runtime.install_roots import runs_here
 
-    # both bundle manifests switch the package off, so a bundled build has no such methods.
-    if not is_registered("runtime.messaging.status") and runs_here("agent_runtime.messaging.platforms"):
+    # the phone's bundle switches the package off, so it has no such methods.
+    if not is_registered("runtime.messaging.bot.list") and runs_here("agent_runtime.messaging.platforms"):
         from agent_runtime.rpc_methods.messaging import register
         register(method)

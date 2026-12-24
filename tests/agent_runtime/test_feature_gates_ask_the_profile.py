@@ -87,9 +87,6 @@ def _serve_start(monkeypatch) -> list[str]:
 
     for name in ("start_serve_scheduler", "start_realmless_fold_ticker"):
         monkeypatch.setattr(work_engine, name, step(name))
-    from agent_runtime.messaging import serve_lane
-
-    monkeypatch.setattr(serve_lane, "start_messaging_bridge", lambda session: started.append("messaging"))
     work_engine.start_serve_work_engine(SimpleNamespace(serve_request_home=None, drain_state=None,
                                                          liveness_stop=None))
     return started
@@ -103,7 +100,7 @@ def test_a_phone_serve_start_builds_only_what_its_profile_runs(monkeypatch, phon
 
 def test_a_developer_serve_start_builds_every_step(monkeypatch):
     assert _serve_start(monkeypatch) == ["engine", "start_serve_scheduler",
-                                         "start_realmless_fold_ticker", "messaging"]
+                                         "start_realmless_fold_ticker"]
 
 
 def test_a_phone_registers_no_verb_of_a_feature_its_profile_switches_off(monkeypatch, phone):
