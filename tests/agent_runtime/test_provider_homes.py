@@ -119,7 +119,7 @@ def test_a_key_goes_to_no_address_it_was_not_saved_for(homes, account, connectio
 
 
 @pytest.mark.parametrize("held, token", [({"accessToken": "file", "expiresAt": 9_000}, "file"),
-                                         ({"accessToken": "file", "expiresAt": 1_000}, "row"), ({"expiresAt": 9_000}, "row")])
+                                         ({"accessToken": "file", "expiresAt": 5_000}, "row"), ({"expiresAt": 9_000}, "row")])
 def test_claudes_file_is_taken_when_it_is_the_newer_one(tmp_path, held, token):
     """What a renewal reads once it has the lock. A half-written file is no pair."""
     from types import SimpleNamespace
@@ -130,6 +130,21 @@ def test_claudes_file_is_taken_when_it_is_the_newer_one(tmp_path, held, token):
     row = SimpleNamespace(source="hermes_pkce", access_token="row", refresh_token="row", expires_at_ms=5_000, last_status="dead")
     pool = SimpleNamespace(_adopt=lambda entry, **new: SimpleNamespace(**{**vars(entry), **new}))
     assert claude_file_row(pool, row, tmp_path / "held").access_token == token
+
+
+@pytest.mark.parametrize("row_ends, token", [(5_000_000_000_000, "row"), (4_000_000_000_000, "file")])
+@pytest.mark.parametrize("home", ["account", "connections"])
+def test_claudes_file_left_behind_is_not_taken(homes, home, row_ends, token):
+    """A pair is good for one renewal; which of the two is spent, its date says."""
+    from agent.credential_pool import load_pool
+
+    (homes.path[home] / ".anthropic_oauth.json").write_text(json.dumps(
+        {"accessToken": "file", "refreshToken": "f", "expiresAt": 4_500_000_000_000}), encoding="utf-8")
+    (homes.path[home] / "auth.json").write_text(json.dumps({"version": 1, "providers": {}, "credential_pool": {"anthropic": [
+        {"id": "r", "label": "r", "auth_type": "oauth", "priority": 0, "source": "hermes_pkce", "access_token": "row",
+         "refresh_token": "r", "expires_at_ms": row_ends}]}}), encoding="utf-8")
+    homes.save("own", "model:\n  provider: anthropic\n  default: m\n")
+    assert homes.in_a_turn(lambda: load_pool("anthropic").select()).access_token == token
 
 
 RENEW = """
