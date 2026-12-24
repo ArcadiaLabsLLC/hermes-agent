@@ -37,7 +37,7 @@ _HELPER_SOURCES = frozenset({"subagent", PERSONA_CHAT_SCRATCH_SOURCE})
 def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
                      agent: tuple[str, str] | None) -> dict[str, Any]:
     """RPC ``chat_owner.stamp {session_id, persona_instance_id, client_scope, title?, lens_monitor_id?, peer_install_id?,
-    channel_source?, channel_key?, channel_sender?}`` -> the stamp. Only a chat with no
+    channel_source?, channel_key?, channel_sender?, asked_by?}`` -> the stamp. Only a chat with no
     message and no owner takes one, or a branch its origin's own; the same stamp again answers it; any other is refused.
     ``agent``: the ``(persona id, instance id)`` the asked instance is in this profile (``agents.profile_agent``)."""
 
@@ -56,6 +56,8 @@ def stamp_chat_owner(params: dict[str, Any], *, session_id: str | None,
             stamp[key] = str(params[key])
     # Where an external gateway's conversation came from, as its rows have always said: a fact, not whose chat it is.
     origin = {key: str(params[key]) for key in ("channel_source", "channel_key", "channel_sender") if params.get(key)}
+    if asked := params.get("asked_by"):  # {session_id, persona_instance_id}: the agent's chat that asked for this one
+        origin["_dispatched_from"] = {key: str(asked[key]) for key in ("session_id", "persona_instance_id")}
     with open_persistence(profile_scope(home=home)) as db, chat_root_config_lock(str(session_id or "")):
         row = owner_row(db, session_id) if session_id else None
         if row is None:
