@@ -184,6 +184,18 @@ def _store_wrote(event_type: str, payload: Mapping[str, Any]) -> None:
     _written.set()
 
 
+def _tell_office_watchers(event: Any) -> None:
+    """Tell a workspace's map watchers of an office event another process wrote."""
+
+    if event is None or not event.type.startswith("office."):
+        return
+    if (wrote := _office_event(event.type, event.payload)) in _own_office:
+        _own_office.discard(wrote)
+    elif isinstance(workspace_id := event.payload.get("workspace_id"), str):
+        # An odd line of the log may name no workspace: skipped alone, not the notices behind it.
+        publish_office_change(workspace_id)
+
+
 def hear_store_writes() -> None:
     """Wake the follower on this serve's own store writes (its store bus, ``store.add_store_event_listener``). Kept
     once per serve; called where a connection subscribes, inside the serve's scope."""
@@ -266,12 +278,7 @@ def _follow(offset: int) -> None:
                 if event is not None and event.type == ListKind.FLOW:
                     publish_list_change(ListKind.FLOW, event.payload)
                 # MUTATION: drop this and test_a_chat_another_process_made's map hears nothing of the new agent.
-                if event is not None and event.type.startswith("office."):
-                    if (wrote := _office_event(event.type, event.payload)) in _own_office:
-                        _own_office.discard(wrote)
-                    elif isinstance(workspace_id := event.payload.get("workspace_id"), str):
-                        # An odd line of the log may name no workspace: skipped alone, not the notices behind it.
-                        publish_office_change(workspace_id)
+                _tell_office_watchers(event)
                 if (moved := _list_move(event)) is not None:
                     publish_list_change(*moved)
                 if (move := _chat_move(event)) is not None:
