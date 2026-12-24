@@ -176,7 +176,7 @@ def _store_home():
 @pytest.mark.skipif(sys.platform == "win32", reason="every ask reads the stores there")
 def test_a_reply_that_ends_between_two_asks_shows_at_the_next_and_leaves_after_its_half_hour(turns, home, monkeypatch):
     """Another process writes it, into the store's ``-wal`` file alone. KILLING MUTATIONS, in ``owner_running``:
-    ``_ended_of`` not comparing the files, or ``_files`` naming only ``state.db`` -> the reply never shows ended;
+    ``_ended_of`` not comparing the files, or ``_store_as_written`` naming only ``state.db`` -> the reply never shows ended;
     ``_ended_of`` answering every kept turn -> it stays after its half hour."""
     from agent_runtime.running_work.running import ended
 

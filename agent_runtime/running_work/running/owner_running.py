@@ -91,7 +91,7 @@ def _ended_of(home: Path, since: float, limit: int) -> list[_Ended]:
     """The store's ended turns: those kept while its files stand as they were, else read. Opening a store costs more
     than all it is asked, and a list on a screen asks every agent's store each second."""
 
-    files = _files(home)  # before the read: what is written during it is read again next time
+    files = _store_as_written(home)  # before the read: what is written during it is read again next time
     was, from_, most, turns = _kept.get(home, (None, 0.0, 0, []))
     # MUTATION: leave out ``was != files`` and test_a_reply_that_ends_between_two_asks shows at neither.
     if files is None or was != files or since < from_ or limit != most:
@@ -104,7 +104,7 @@ def _ended_of(home: Path, since: float, limit: int) -> list[_Ended]:
     return [turn for turn in turns if turn[2] >= since]
 
 
-def _files(home: Path) -> tuple | None:
+def _store_as_written(home: Path) -> tuple | None:
     """The store's two files as they stand, for telling whether anything was written since; None where that cannot be
     told. A commit moves the ``-wal`` alone, and that file is reused in place, so its size need not move."""
 
