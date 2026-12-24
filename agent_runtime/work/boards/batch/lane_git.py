@@ -88,7 +88,10 @@ def board_clone(workspace_id: str, slot: str) -> Clone:
     """The slot's checkout on this machine, from the workspace's boards; ``slot_unbound`` when it has none."""
 
     from agent_runtime.work.boards.work_store import board as boards_store
+    from agent_runtime.work.boards.work_store.left_board import let_go_if_left
 
+    if slot == boards_store.DEFAULT_BRAIN_SLOT:
+        let_go_if_left(workspace_id)
     found = next((b for b in boards_store.workspace_boards(workspace_id) if b.slot == slot), None)
     if found is None or found.checkout is None or not (found.checkout / ".git").exists():
         raise WorkRefused(Reason.SLOT_UNBOUND, slot)

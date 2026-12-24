@@ -26,6 +26,7 @@ A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 - ``brain_promotion``: promotion to a remote, when asked.
 - ``git_host_account``: the GitHub door the default brain's promotion uses: the connected account and its repos.
 - ``brain_remote``: what the remote looks like from here.
+- ``left_board``: lets go of a shared board whose workspace left on an older build.
 - ``brain_paths``: the brain-path list Eternia reads (one file naming every brain here), rewritten on every brain
   or workspace write.
 - ``checkout_remote``: the brains' remote check (a fetch when the Work view reads, at most one a minute per
